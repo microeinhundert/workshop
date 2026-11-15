@@ -35,7 +35,9 @@ export function requireAttachmentUrl(file) {
   const trustedHost =
     url.hostname === 'oaiusercontent.com' ||
     url.hostname.endsWith('.oaiusercontent.com') ||
-    url.hostname === 'files.openai.com';
+    url.hostname === 'files.openai.com' ||
+    // Exact regional file host observed in native ChatGPT attachment calls.
+    url.hostname === 'oaisdmntprdenmarkeast.blob.core.windows.net';
   const rejection =
     url.protocol !== 'https:'
       ? 'non_https_url'

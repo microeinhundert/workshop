@@ -133,3 +133,22 @@ describe('Draft image attachments', () => {
     assert.equal(f.requests('bfl.ai').length, 0);
   });
 });
+
+describe('Regional ChatGPT attachment persistence', () => {
+  it('saves the regional-host attachment into the intended draft slot', async (t) => {
+    const f = studio(t);
+    const draft = await f.tool('compose_create');
+    f.fetch.mock.mockImplementation(async () => new Response(f.images.scene));
+    const attached = await f.tool('compose_attach_image', {
+      draft_id: draft.id,
+      role: 'scene',
+      file: {
+        ...imageFile(),
+        download_url:
+          'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private',
+      },
+    });
+    const stored = f.bucket.map.get(`users/alice/images/${attached.scene.id}`);
+    assert.deepEqual(stored.data, f.images.scene);
+  });
+});

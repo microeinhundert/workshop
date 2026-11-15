@@ -11,6 +11,27 @@ describe('Chat image downloads', () => {
     ['embedded credentials', 'https://user:pass@files.oaiusercontent.com/image'],
     ['a nonstandard port', 'https://files.oaiusercontent.com:444/image'],
     ['a local file URL', 'file:///tmp/photo.png'],
+    ['an unrelated Azure account', 'https://unrelated.blob.core.windows.net/photo'],
+    [
+      'a deceptive Azure host suffix',
+      'https://oaisdmntprdenmarkeast.blob.core.windows.net.evil.test/photo',
+    ],
+    [
+      'a subdomain of the regional file host',
+      'https://evil.oaisdmntprdenmarkeast.blob.core.windows.net/photo',
+    ],
+    [
+      'plain HTTP on the regional file host',
+      'http://oaisdmntprdenmarkeast.blob.core.windows.net/photo',
+    ],
+    [
+      'credentials on the regional file host',
+      'https://user:pass@oaisdmntprdenmarkeast.blob.core.windows.net/photo',
+    ],
+    [
+      'a nonstandard port on the regional file host',
+      'https://oaisdmntprdenmarkeast.blob.core.windows.net:444/photo',
+    ],
   ]) {
     it(`rejects ${name} before making a network request`, async (t) => {
       const fetch = t.mock.fn();
@@ -166,5 +187,26 @@ describe('Chat image downloads', () => {
     );
     await assert.rejects(source.download(imageFile()));
     assert.equal(cancel.mock.callCount(), 1);
+  });
+});
+
+describe('Native regional ChatGPT file host', () => {
+  it('downloads image bytes from the exact observed host', async (t) => {
+    const bytes = png();
+    const fetch = t.mock.fn(async () => new Response(bytes));
+    const image = await new ChatImageSource(fetch).download({
+      ...imageFile(),
+      download_url:
+        'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private',
+    });
+    assert.deepEqual(image.data, bytes);
+  });
+
+  it('preserves the temporary download signature in the actual request', async (t) => {
+    const fetch = t.mock.fn(async () => new Response(png()));
+    const download_url =
+      'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private';
+    await new ChatImageSource(fetch).download({ ...imageFile(), download_url });
+    assert.equal(fetch.mock.calls[0].arguments[0], download_url);
   });
 });
