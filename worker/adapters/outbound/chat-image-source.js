@@ -1,6 +1,21 @@
 const MAX_BYTES = 9 * 1024 * 1024;
-const UPLOAD_AGAIN =
-  'The chat image download expired or failed. Attach the photo again and retry on the same draft.';
+class AttachmentError extends Error {
+  constructor(
+    code,
+    message,
+    { retryable = false, httpStatus, stage = 'download' } = {},
+  ) {
+    super(message);
+    Object.assign(this, { code, retryable, httpStatus, stage });
+  }
+}
+
+const downloadFailed = () =>
+  new AttachmentError(
+    'ATTACHMENT_DOWNLOAD_FAILED',
+    'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.',
+    { retryable: true },
+  );
 
 function downloadUrl(file) {
   if (
@@ -10,14 +25,20 @@ function downloadUrl(file) {
     typeof file.download_url !== 'string' ||
     file.download_url.length > 16384
   )
-    throw Error(
-      'Select an uploaded chat image using the file input; a path or file ID alone cannot attach it.',
+    throw new AttachmentError(
+      'ATTACHMENT_FILE_INPUT_REQUIRED',
+      'ChatGPT did not supply a usable native file input. Refresh the plugin tools and select the existing attachment; a path or file ID alone cannot attach it.',
+      { stage: 'file_binding' },
     );
   let url;
   try {
     url = new URL(file.download_url);
   } catch {
-    throw Error('Invalid chat image download URL');
+    throw new AttachmentError(
+      'ATTACHMENT_URL_INVALID',
+      'Invalid chat image download URL',
+      { stage: 'file_binding' },
+    );
   }
   const trustedHost =
     url.hostname === 'oaiusercontent.com' ||
@@ -31,8 +52,10 @@ function downloadUrl(file) {
     url.port ||
     url.hash
   )
-    throw Error(
-      'Use the temporary download URL supplied for an uploaded ChatGPT file.',
+    throw new AttachmentError(
+      'ATTACHMENT_URL_UNSUPPORTED',
+      'The download URL for this ChatGPT file is not supported by Studio. Report this error instead of asking for the same upload again.',
+      { stage: 'file_binding' },
     );
   return url.href;
 }
@@ -54,16 +77,24 @@ export class ChatImageSource {
       });
       if (!response.ok) {
         await response.body?.cancel();
-        throw Error(UPLOAD_AGAIN);
+        const redirect = response.status >= 300 && response.status < 400;
+        throw new AttachmentError(
+          'ATTACHMENT_HTTP_ERROR',
+          redirect
+            ? `ChatGPT file access returned a redirect (HTTP ${response.status}). Studio did not follow it; report this error instead of requesting another upload.`
+            : `ChatGPT file access returned HTTP ${response.status}. ${response.status === 429 ? 'Wait before retrying file access.' : 'Refresh file access for the same attachment before requesting another upload.'}`,
+          { httpStatus: response.status, retryable: !redirect },
+        );
       }
       const length = Number(response.headers.get('content-length'));
       if (length > MAX_BYTES) {
         await response.body?.cancel();
-        throw Error(
+        throw new AttachmentError(
+          'ATTACHMENT_TOO_LARGE',
           'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.',
         );
       }
-      if (!response.body) throw Error(UPLOAD_AGAIN);
+      if (!response.body) throw downloadFailed();
       reader = response.body.getReader();
       const chunks = [];
       let size = 0;
@@ -72,7 +103,8 @@ export class ChatImageSource {
         if (done) break;
         size += value.byteLength;
         if (size > MAX_BYTES)
-          throw Error(
+          throw new AttachmentError(
+            'ATTACHMENT_TOO_LARGE',
             'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.',
           );
         chunks.push(value);
@@ -91,13 +123,15 @@ export class ChatImageSource {
           ? 'image/jpeg'
           : null;
       if (!mime)
-        throw Error(
+        throw new AttachmentError(
+          'ATTACHMENT_FORMAT_UNSUPPORTED',
           'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.',
+          { stage: 'image_validation' },
         );
       return { mime, data };
     } catch (error) {
       if (controller.signal.aborted || error instanceof TypeError)
-        throw Error(UPLOAD_AGAIN);
+        throw downloadFailed();
       throw error;
     } finally {
       clearTimeout(timer);

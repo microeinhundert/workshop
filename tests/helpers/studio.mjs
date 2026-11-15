@@ -15,6 +15,7 @@ export function studio(t, options = {}) {
     result: options.result || png({ width: 640, color: 32 }),
   };
   t.mock.method(console, 'info', () => {});
+  t.mock.method(console, 'warn', () => {});
   const fetch = t.mock.method(globalThis, 'fetch', async (url, init) => {
     const value = String(url);
     if (value === imageFile('scene').download_url) return new Response(images.scene);

@@ -66,10 +66,41 @@ export async function handleMcp(message, { service, origin }) {
   if (method === 'resources/read')
     throw Error('This plugin uses conversational chat; custom UI is disabled');
   if (method !== 'tools/call') return undefined;
+  if (params.name === 'compose_attach_image') {
+    const file = params.arguments?.file;
+    console.info(
+      JSON.stringify({
+        event: 'compose_attachment_started',
+        has_file_input: !!file && typeof file === 'object',
+        has_file_id: typeof file?.file_id === 'string' && !!file.file_id,
+        has_download_url: typeof file?.download_url === 'string' && !!file.download_url,
+      }),
+    );
+  }
   try {
     const data = await invokeTool(service(), params.name, params.arguments || {});
     return toolResponse(params.name, await present(data, origin));
   } catch (error) {
+    if (params.name === 'compose_attach_image') {
+      const code = /^ATTACHMENT_[A-Z_]+$/.test(error.code || '')
+        ? error.code
+        : 'ATTACHMENT_DRAFT_OR_IMAGE_INVALID';
+      console.warn(
+        JSON.stringify({
+          event: 'compose_attachment_failed',
+          code,
+          stage: error.stage || 'draft_or_image_validation',
+          http_status: error.httpStatus || null,
+        }),
+      );
+      return {
+        isError: true,
+        content: [{ type: 'text', text: error.message }],
+        structuredContent: {
+          error: { code, message: error.message, retryable: error.retryable === true },
+        },
+      };
+    }
     return { isError: true, content: [{ type: 'text', text: error.message }] };
   }
 }

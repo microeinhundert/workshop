@@ -59,11 +59,14 @@ describe('Chat image downloads', () => {
   });
 
   for (const status of [302, 403, 404, 429]) {
-    it(`returns a retryable message for HTTP ${status}`, async (t) => {
+    it(`identifies the upstream HTTP ${status} failure`, async (t) => {
       const source = new ChatImageSource(
         t.mock.fn(async () => new Response(null, { status })),
       );
-      await assert.rejects(source.download(imageFile()), /Attach the photo again/);
+      await assert.rejects(source.download(imageFile()), {
+        code: 'ATTACHMENT_HTTP_ERROR',
+        httpStatus: status,
+      });
     });
   }
 
@@ -87,8 +90,22 @@ describe('Chat image downloads', () => {
     );
     await assert.rejects(source.download(imageFile()), {
       message:
-        'The chat image download expired or failed. Attach the photo again and retry on the same draft.',
+        'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.',
     });
+  });
+
+  it('marks a rejected URL as requiring a configuration fix', async (t) => {
+    const source = new ChatImageSource(t.mock.fn());
+    await assert.rejects(
+      source.download({
+        ...imageFile(),
+        download_url: 'https://untrusted.test/image.png',
+      }),
+      {
+        code: 'ATTACHMENT_URL_UNSUPPORTED',
+        retryable: false,
+      },
+    );
   });
 
   it('rejects HTML even when the server claims it is PNG', async (t) => {
