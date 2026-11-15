@@ -36,7 +36,7 @@ function validateRows(rows){
   if(r.from===null){if(r.src_bbox!==null||r.tgt_bbox===null)throw Error('New rows require null source and a target box');}
   else if(r.src_bbox===null)throw Error('Reference rows need a source box');
   if(r.src_bbox!==null)checkBox(r.src_bbox);if(r.tgt_bbox!==null)checkBox(r.tgt_bbox);
-  if(r.from==='ref_image_0'&&JSON.stringify(r.src_bbox)===JSON.stringify(r.tgt_bbox))throw Error('Preservation boxes are disabled. Use boxes only for changed regions and preserve everything else in text.');
+  if(r.from==='ref_image_0'&&JSON.stringify(r.src_bbox)===JSON.stringify(r.tgt_bbox))throw Error('Preservation boxes are disabled. Use boxes only for changed regions; omit preservation instructions.');
  }
  return JSON.parse(JSON.stringify(rows));
 }
@@ -45,7 +45,9 @@ function boxPrompt(d){
  const actions=rows.map(r=>{const tag='<'+r.id+'>';if(r.tgt_bbox===null)return 'Remove '+tag+' from <'+r.from+'> and restore the scene behind it.';if(r.from===null)return 'Create '+tag+' in its target box: '+r.desc+'.';return 'Place '+tag+' from <'+r.from+'> in its target box: '+r.desc+'.'}).join(' ');
  return 'Edit <ref_image_0> (image 1) directly. Use <ref_image_1> (image 2) as the identity reference for the edited person.\n\n'+prompt+'\n\n'+actions+'\n'+JSON.stringify(rows);
 }
-async function resultObject(env,root,did,jid){return (await env.BUCKET.get(root+'results/'+did+'/'+jid))||(await env.BUCKET.get(root+'results/'+jid));}
+async function resultObject(env,root,did,jid,options){return (await env.BUCKET.get(root+'results/'+did+'/'+jid,options))||(await env.BUCKET.get(root+'results/'+jid,options));}
+async function resultMetadata(env,root,did,jid){return (await env.BUCKET.head(root+'results/'+did+'/'+jid))||(await env.BUCKET.head(root+'results/'+jid));}
+function resultInfo(o,origin,did,jid,job){return o?{available:true,mime:o.httpMetadata.contentType,size_bytes:o.size,download_url:origin+'/download/'+did+'/'+jid,fetch_url:job.result_source_url||null}:null;}
 const specs=[
  ['compose_open','Read connection and composition status for the conversational workflow',{draft_id:{type:'string'}}],
  ['compose_status','Read BFL connection status and saved compositions',{}],
@@ -56,9 +58,11 @@ const specs=[
  ['compose_generate','Submit one paid FLUX 3 Image generation for this draft. Never retry with a different request_id after an uncertain response.',{draft_id:{type:'string'},request_id:{type:'string'}}],
  ['compose_history','List saved generations of a draft with request IDs and lineage; use these IDs to select any image for follow-up editing',{draft_id:{type:'string'},cursor:{type:'string'}}],
  ['compose_edit','Start a follow-up draft using any completed generation as the base image and preserving the original person reference. Does not generate or charge.',{draft_id:{type:'string'},source_request_id:{type:'string'},instruction:{type:'string'}}],
- ['compose_poll','Check an existing BFL job and download its result; never submits a new generation',{draft_id:{type:'string'},request_id:{type:'string'}}]
+ ['compose_result','Get a completed image download link without returning image bytes; no new generation',{draft_id:{type:'string'},request_id:{type:'string'}}],
+ ['compose_result_chunk','Recover a stored image in bounded 48 KiB chunks when direct download is unavailable. Reassemble locally; do not print the data.',{draft_id:{type:'string'},request_id:{type:'string'},offset:{type:'integer',minimum:0}}],
+ ['compose_poll','Check an existing BFL job and cache its result; returns small status metadata, never inline image bytes or a new generation',{draft_id:{type:'string'},request_id:{type:'string'}}]
 ];
-function toolList(){return specs.map(([name,description,properties])=>({name,description,inputSchema:{type:'object',properties,additionalProperties:false,required:Object.keys(properties).filter(x=>!(name==='compose_open')&&!(name==='compose_history'&&x==='cursor')&&!(name==='compose_update'&&['prompt','choices','outfits','boxes'].includes(x)))},annotations:{readOnlyHint:['compose_open','compose_status','compose_read','compose_history'].includes(name),destructiveHint:false,openWorldHint:name==='compose_generate'}}))}
+function toolList(){return specs.map(([name,description,properties])=>({name,description,inputSchema:{type:'object',properties,additionalProperties:false,required:Object.keys(properties).filter(x=>!(name==='compose_open')&&!(name==='compose_history'&&x==='cursor')&&!(name==='compose_update'&&['prompt','choices','outfits','boxes'].includes(x)))},annotations:{readOnlyHint:['compose_open','compose_status','compose_read','compose_history','compose_result','compose_result_chunk'].includes(name),destructiveHint:false,openWorldHint:name==='compose_generate'}}))}
 async function draft(env,id,did){const d=await read(env,prefix(id)+'drafts/'+safeId(did));if(!d)throw Error('Composition not found');return d}
 async function getImages(env,id,d){const out={};for(const role of ['scene','person'])if(d[role]){const o=await env.BUCKET.get(prefix(id)+'images/'+d[role].id);if(o)out[role]={...d[role],data:b64(new Uint8Array(await o.arrayBuffer()))}}return out}
 async function execute(name,a,env,id,origin){
@@ -95,10 +99,24 @@ async function execute(name,a,env,id,origin){
   try{const imgs=await getImages(env,id,job.input);const r=await externalFetch(API,{method:'POST',headers:{'x-key':key,'content-type':'application/json'},body:JSON.stringify({prompt,images:[imgs.scene.data,imgs.person.data],resolution:'2k',aspect_ratio:'auto',grounding:false})});if(!r.ok){job.status='Rejected';job.message='BFL returned HTTP '+r.status+'. Check the connection, credits or request.'}else{const res=await r.json();job.bfl_id=res.id;job.polling_url=pollURL(res.polling_url);job.status='Pending';job.cost=res.cost??null}}catch{job.status='Unknown';job.message='Submission outcome is uncertain. Do not submit again; check your BFL dashboard.'}
   await write(env,jk,job);d.lastJob=jid;await save();return job;
  }
+ if(name==='compose_result'||name==='compose_result_chunk'){
+  const job=await read(env,jk);if(!job||job.status!=='Ready')throw Error('The result is not ready; poll the existing job first');
+  if(name==='compose_result_chunk'){
+   if(!Number.isSafeInteger(a.offset)||a.offset<0)throw Error('Invalid download offset');
+   const full=await resultMetadata(env,root,d.id,jid);if(!full)throw Error('Result not stored yet; poll the existing job');
+   if(a.offset>=full.size)return {offset:a.offset,next_offset:a.offset,total_bytes:full.size,eof:true,data:''};
+   const o=await resultObject(env,root,d.id,jid,{range:{offset:a.offset,length:49152}});const data=new Uint8Array(await o.arrayBuffer());
+   return {mime:o.httpMetadata.contentType,offset:a.offset,next_offset:a.offset+data.length,total_bytes:full.size,eof:a.offset+data.length>=full.size,data:b64(data)};
+  }
+  const o=await resultMetadata(env,root,d.id,jid);if(!o)throw Error('Result not stored yet; poll the existing job');
+  // Legacy jobs did not save the signed BFL delivery URL. Recover it without resubmitting.
+  if(!job.result_source_url&&job.polling_url){try{const key=await getKey(env,id);if(key){const r=await externalFetch(pollURL(job.polling_url),{headers:{'x-key':key},signal:AbortSignal.timeout(10000)});if(r.ok){const current=await r.json();if(current.status==='Ready'&&current.result?.sample){const u=new URL(current.result.sample);if(u.protocol==='https:'&&!u.username&&!u.password){job.result_source_url=u.href;await write(env,jk,job)}}}}}catch{}}
+  return {id:jid,draft_id:d.id,status:'Ready',result:resultInfo(o,origin,d.id,jid,job)};
+ }
  if(name==='compose_poll'){
-  const job=await read(env,jk);if(!job)throw Error('Job not found');if(job.status==='Ready'){const o=await resultObject(env,root,d.id,jid);return {...job,result:o?{mime:o.httpMetadata.contentType,data:b64(new Uint8Array(await o.arrayBuffer()))}:null}}
-  if(!job.polling_url)return job;const key=await getKey(env,id);if(!key)throw Error('Reconnect BFL to resume');const r=await externalFetch(pollURL(job.polling_url),{headers:{'x-key':key}});if(!r.ok)throw Error('Polling failed; resume the same job later');const res=await r.json();job.status=res.status;job.progress=res.progress??null;
-  if(res.status==='Ready'){const u=new URL(res.result?.sample);if(u.protocol!=='https:'||u.username||u.password)throw Error('Invalid BFL result URL');const host=u.hostname;if(!(host.endsWith('.bfl.ai')||host.endsWith('.bfl.ml')||host.endsWith('.blob.core.windows.net')||host.endsWith('.amazonaws.com')))throw Error('Unrecognized BFL download host; result remains at BFL');const image=await externalFetch(u.href);const mime=image.headers.get('content-type')?.split(';')[0];if(!image.ok||!['image/jpeg','image/png','image/webp'].includes(mime))throw Error('Result download failed; resume this job');const data=new Uint8Array(await image.arrayBuffer());if(data.length>24*1024*1024)throw Error('Result too large');await env.BUCKET.put(root+'results/'+d.id+'/'+jid,data,{httpMetadata:{contentType:mime}})}
+  const job=await read(env,jk);if(!job)throw Error('Job not found');if(job.status==='Ready'){const o=await resultMetadata(env,root,d.id,jid);if(o)return {id:jid,draft_id:d.id,status:'Ready',result:resultInfo(o,origin,d.id,jid,job)};}
+  if(!job.polling_url)return job;const key=await getKey(env,id);if(!key)throw Error('Reconnect BFL to resume');const r=await externalFetch(pollURL(job.polling_url),{headers:{'x-key':key},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Polling failed; resume the same job later');const res=await r.json();job.status=res.status;job.progress=res.progress??null;
+  if(res.status==='Ready'){const u=new URL(res.result?.sample);if(u.protocol!=='https:'||u.username||u.password)throw Error('Invalid BFL result URL');const host=u.hostname;if(!(host.endsWith('.bfl.ai')||host.endsWith('.bfl.ml')||host.endsWith('.blob.core.windows.net')||host.endsWith('.amazonaws.com')))throw Error('Unrecognized BFL download host; result remains at BFL');const image=await externalFetch(u.href,{signal:AbortSignal.timeout(20000)});const mime=image.headers.get('content-type')?.split(';')[0];if(!image.ok||!['image/jpeg','image/png','image/webp'].includes(mime))throw Error('Result download failed; resume this job');const data=new Uint8Array(await image.arrayBuffer());if(data.length>24*1024*1024)throw Error('Result too large');await env.BUCKET.put(root+'results/'+d.id+'/'+jid,data,{httpMetadata:{contentType:mime}});job.result_source_url=u.href}
   await write(env,jk,job);if(job.status==='Ready')return execute(name,a,env,id,origin);return job;
  }
  throw Error('Unknown tool');
@@ -112,8 +130,24 @@ export default {async fetch(req,env){const url=new URL(req.url);try{
   else if(q.method==='tools/list')result={tools:toolList()};
   else if(q.method==='resources/list')result={resources:[]};
   else if(q.method==='resources/read')throw Error('This plugin uses conversational chat; custom UI is disabled');
-  else if(q.method==='tools/call'){try{const data=await execute(q.params.name,q.params.arguments||{},env,owner(req),url.origin);result={content:[{type:'text',text:JSON.stringify({...data,images:undefined,result:data.result?{available:true}:undefined,polling_url:undefined})},...(q.params.name==='compose_read'?Object.values(data.images||{}).map(i=>({type:'image',data:i.data,mimeType:i.mime})):[]),...(data.result?[{type:'image',data:data.result.data,mimeType:data.result.mime}]:[])],structuredContent:{...data,polling_url:undefined}}}catch(e){result={isError:true,content:[{type:'text',text:e.message}]}}}
+  else if(q.method==='tools/call'){
+   try{
+    const data=await execute(q.params.name,q.params.arguments||{},env,owner(req),url.origin);
+    const chunk=q.params.name==='compose_result_chunk';
+    const summary={...data,images:data.images?Object.fromEntries(Object.entries(data.images).map(([role,i])=>[role,{...i,data:undefined}])):undefined,polling_url:undefined,...(chunk?{data:undefined}:{})};
+    const content=[{type:'text',text:JSON.stringify(summary)}];
+    if(q.params.name==='compose_read')for(const i of Object.values(data.images||{}))content.push({type:'image',data:i.data,mimeType:i.mime});
+    if(q.params.name==='compose_result'&&data.result)content.push({type:'resource_link',uri:data.result.fetch_url||data.result.download_url,name:'flux-composition',mimeType:data.result.mime,size:data.result.size_bytes,description:'Completed FLUX image. Download and display it separately from status polling.'});
+    result={content,structuredContent:chunk?{...data,polling_url:undefined}:summary};
+    console.info(JSON.stringify({event:'compose_tool_completed',tool:q.params.name,status:data.status||'ok',response_bytes:JSON.stringify(result).length,result_bytes:data.result?.size_bytes||null}));
+   }catch(e){result={isError:true,content:[{type:'text',text:e.message}]}}
+  }
   else return json({jsonrpc:'2.0',id:q.id,error:{code:-32601,message:'Method not found'}});return json({jsonrpc:'2.0',id:q.id,result});
+ }
+ if(url.pathname.startsWith('/download/')){
+  if(req.method!=='GET')return new Response(null,{status:405});const id=owner(req);const parts=url.pathname.split('/');if(parts.length!==4)return new Response('Not found',{status:404});
+  const did=safeId(parts[2]),jid=safeId(parts[3]);await draft(env,id,did);const job=await read(env,prefix(id)+'jobs/'+did+'/'+jid);if(!job||job.status!=='Ready')return new Response('Not ready',{status:404});const o=await resultObject(env,prefix(id),did,jid);if(!o)return new Response('Result not stored',{status:404});
+  const mime=o.httpMetadata.contentType;const ext=mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg';return new Response(o.body,{headers:{'content-type':mime,'content-disposition':'attachment; filename="flux-composition.'+ext+'"','cache-control':'private, no-store','x-content-type-options':'nosniff'}});
  }
  if(url.pathname.startsWith('/api/')){const id=owner(req);if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return json({error:'Forbidden'},403);const a=await req.json();if(url.pathname==='/api/connect'){if(typeof a.key!=='string'||a.key.trim().length<8||a.key.length>4096)throw Error('Enter a valid BFL key');const r=await externalFetch('https://api.bfl.ai/v1/credits',{headers:{'x-key':a.key.trim()}});if(!r.ok)throw Error('BFL did not accept the key (HTTP '+r.status+').');await putKey(env,id,a.key.trim());return json({connected:true})}if(url.pathname==='/api/disconnect'){await env.BUCKET.delete(prefix(id)+'credential');return json({connected:false})}if(url.pathname==='/api/tool')return json(await execute(a.name,a.arguments||{},env,id,url.origin));return json({error:'Not found'},404)}
  if(url.pathname==='/'||url.pathname==='/connect')return new Response(HTML.replaceAll('__ORIGIN__',url.origin),{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
