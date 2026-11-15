@@ -1,5 +1,4 @@
 const API='https://api.bfl.ai/v1/flux-3-image';
-const UI='ui://flux-compose/studio.html';
 const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 const safeId=x=>{if(typeof x!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(x))throw Error('Invalid identifier');return x};
 const owner=req=>{const id=req.headers.get('oai-authenticated-user-id');if(!id)throw Error('Sign in to your private Studio to continue');return safeId(id)};
@@ -15,7 +14,7 @@ function pollURL(value){const u=new URL(value);if(u.protocol!=='https:'||!(u.hos
 function validPrompt(value){if(typeof value!=='string'||value.trim().length<30||value.length>30000)throw Error('Provide a complete composition prompt');if(/@[A-Za-z_][\w-]*/.test(value))throw Error('Use image 1 for the scene and image 2 for the person');return value}
 function imageDimensions(data,mime){if(mime==='image/png'&&data.length>24&&data[0]===137&&data[1]===80){const v=new DataView(data.buffer,data.byteOffset,data.byteLength);return [v.getUint32(16),v.getUint32(20)]}if(mime==='image/jpeg'&&data[0]===255&&data[1]===216){let i=2;while(i+9<data.length){if(data[i++]!==255)continue;const marker=data[i++];if(marker===217||marker===218)break;if(marker===216||marker===0)continue;const len=data[i]*256+data[i+1];if([192,193,194].includes(marker))return [data[i+5]*256+data[i+6],data[i+3]*256+data[i+4]];if(len<2)break;i+=len}}throw Error('Use a valid JPEG or PNG image')}
 const specs=[
- ['compose_open','Open the guided FLUX Person Compose Studio',{draft_id:{type:'string'}}],
+ ['compose_open','Read connection and composition status for the conversational workflow',{draft_id:{type:'string'}}],
  ['compose_status','Read BFL connection status and saved compositions',{}],
  ['compose_create','Create an empty composition draft',{}],
  ['compose_read','Read a composition including scene and person images',{draft_id:{type:'string'}}],
@@ -24,7 +23,7 @@ const specs=[
  ['compose_generate','Submit one paid FLUX 3 Image generation for this draft. Never retry with a different request_id after an uncertain response.',{draft_id:{type:'string'},request_id:{type:'string'}}],
  ['compose_poll','Check an existing BFL job and download its result; never submits a new generation',{draft_id:{type:'string'},request_id:{type:'string'}}]
 ];
-function toolList(){return specs.map(([name,description,properties])=>({name,description,inputSchema:{type:'object',properties,additionalProperties:false,required:Object.keys(properties).filter(x=>!(name==='compose_open')&&!(name==='compose_update'&&['prompt','choices','outfits'].includes(x)))},annotations:{readOnlyHint:['compose_open','compose_status','compose_read'].includes(name),destructiveHint:false,openWorldHint:name==='compose_generate'},_meta:{ui:{resourceUri:UI,visibility:['app','model']}}}))}
+function toolList(){return specs.map(([name,description,properties])=>({name,description,inputSchema:{type:'object',properties,additionalProperties:false,required:Object.keys(properties).filter(x=>!(name==='compose_open')&&!(name==='compose_update'&&['prompt','choices','outfits'].includes(x)))},annotations:{readOnlyHint:['compose_open','compose_status','compose_read'].includes(name),destructiveHint:false,openWorldHint:name==='compose_generate'}}))}
 async function draft(env,id,did){const d=await read(env,prefix(id)+'drafts/'+safeId(did));if(!d)throw Error('Composition not found');return d}
 async function getImages(env,id,d){const out={};for(const role of ['scene','person'])if(d[role]){const o=await env.BUCKET.get(prefix(id)+'images/'+d[role].id);if(o)out[role]={...d[role],data:b64(new Uint8Array(await o.arrayBuffer()))}}return out}
 async function execute(name,a,env,id,origin){
@@ -55,13 +54,13 @@ async function execute(name,a,env,id,origin){
 export default {async fetch(req,env){const url=new URL(req.url);try{
  if(url.pathname==='/mcp'){
   if(req.method==='GET')return new Response('Method not allowed',{status:405});if(req.method!=='POST')return new Response(null,{status:405});const q=await req.json();let result;
-  if(q.method==='server/discover')result={resultType:'complete',supportedVersions:['2026-07-28'],capabilities:{tools:{},resources:{}}};
-  else if(q.method==='initialize')result={protocolVersion:q.params?.protocolVersion||'2025-11-25',serverInfo:{name:'flux-person-compose-studio',version:'1.0.0'},capabilities:{tools:{},resources:{}}};
+  if(q.method==='server/discover')result={resultType:'complete',supportedVersions:['2026-07-28'],capabilities:{tools:{}}};
+  else if(q.method==='initialize')result={protocolVersion:q.params?.protocolVersion||'2025-11-25',serverInfo:{name:'flux-person-compose-studio',version:'1.0.0'},capabilities:{tools:{}}};
   else if(q.method.startsWith('notifications/'))return new Response(null,{status:202});
   else if(q.method==='tools/list')result={tools:toolList()};
-  else if(q.method==='resources/list')result={resources:[{uri:UI,name:'FLUX Person Compose Studio',mimeType:'text/html;profile=mcp-app'}]};
-  else if(q.method==='resources/read') {if(q.params.uri!==UI)throw Error('Unknown resource');result={contents:[{uri:UI,mimeType:'text/html;profile=mcp-app',text:HTML.replaceAll('__ORIGIN__',url.origin),_meta:{ui:{prefersBorder:true,csp:{connectDomains:[url.origin],resourceDomains:[url.origin,'https://dashboard.bfl.ai']}},'openai/ui':{availableDisplayModes:['inline','fullscreen']}}}]}}
-  else if(q.method==='tools/call'){try{const data=await execute(q.params.name,q.params.arguments||{},env,owner(req),url.origin);result={content:[{type:'text',text:JSON.stringify({...data,images:undefined,result:data.result?{available:true}:undefined,polling_url:undefined})}],structuredContent:{...data,polling_url:undefined}}}catch(e){result={isError:true,content:[{type:'text',text:e.message}]}}}
+  else if(q.method==='resources/list')result={resources:[]};
+  else if(q.method==='resources/read')throw Error('This plugin uses conversational chat; custom UI is disabled');
+  else if(q.method==='tools/call'){try{const data=await execute(q.params.name,q.params.arguments||{},env,owner(req),url.origin);result={content:[{type:'text',text:JSON.stringify({...data,images:undefined,result:data.result?{available:true}:undefined,polling_url:undefined})},...(q.params.name==='compose_read'?Object.values(data.images||{}).map(i=>({type:'image',data:i.data,mimeType:i.mime})):[]),...(data.result?[{type:'image',data:data.result.data,mimeType:data.result.mime}]:[])],structuredContent:{...data,polling_url:undefined}}}catch(e){result={isError:true,content:[{type:'text',text:e.message}]}}}
   else return json({jsonrpc:'2.0',id:q.id,error:{code:-32601,message:'Method not found'}});return json({jsonrpc:'2.0',id:q.id,result});
  }
  if(url.pathname.startsWith('/api/')){const id=owner(req);if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return json({error:'Forbidden'},403);const a=await req.json();if(url.pathname==='/api/connect'){if(typeof a.key!=='string'||a.key.trim().length<8||a.key.length>4096)throw Error('Enter a valid BFL key');const r=await fetch('https://api.bfl.ai/v1/credits',{headers:{'x-key':a.key.trim()},redirect:'error'});if(!r.ok)throw Error('BFL did not accept the key (HTTP '+r.status+').');await putKey(env,id,a.key.trim());return json({connected:true})}if(url.pathname==='/api/disconnect'){await env.BUCKET.delete(prefix(id)+'credential');return json({connected:false})}if(url.pathname==='/api/tool')return json(await execute(a.name,a.arguments||{},env,id,url.origin));return json({error:'Not found'},404)}
