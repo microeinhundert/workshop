@@ -4,16 +4,38 @@ class Bucket{map=new Map();async get(k){const v=this.map.get(k);return v?{json:a
 const env={BUCKET:new Bucket(),CREDENTIAL_ENCRYPTION_KEY:'ab'.repeat(32)};
 const origin='https://test.example';
 async function api(name,args={},user='alice'){const req=new Request(origin+'/api/tool',{method:'POST',headers:{origin,'content-type':'application/json','oai-authenticated-user-id':user},body:JSON.stringify({name,arguments:args})});const r=await worker.fetch(req,env);const out=await r.json();return {status:r.status,...out}}
-const realFetch=globalThis.fetch;let submissions=0;globalThis.fetch=async(url,opts)=>{assert.equal(opts.redirect,'manual');if(String(url).endsWith('/credits'))return Response.json({credits:100});if(String(url).endsWith('/flux-3-image')){submissions++;const body=JSON.parse(opts.body);assert.equal(body.resolution,'2k');assert.equal(body.aspect_ratio,'auto');assert.equal(body.images.length,2);assert.ok(body.prompt.includes('image 1'));return Response.json({id:'bfl-test',polling_url:'https://api.bfl.ai/v1/get_result?id=bfl-test'})}if(String(url).includes('get_result'))return Response.json({status:'Pending'});throw Error('Unexpected fetch')};
+const realFetch=globalThis.fetch;let submissions=0;let pollStatus="Pending";const sentPayloads=[];let generatedPNG;globalThis.fetch=async(url,opts)=>{assert.equal(opts.redirect,'manual');if(String(url).endsWith('/credits'))return Response.json({credits:100});if(String(url).endsWith('/flux-3-image')){submissions++;const body=JSON.parse(opts.body);sentPayloads.push(body);const rows=JSON.parse(body.prompt.slice(body.prompt.lastIndexOf('\n')+1));assert.ok(rows.length);assert.equal(rows[0].id,'person_1');assert.equal(body.resolution,'2k');assert.equal(body.aspect_ratio,'auto');assert.equal(body.images.length,2);assert.ok(body.prompt.includes('image 1'));assert.ok(!/preserv|unchanged|keep the rest/i.test(body.prompt));return Response.json({id:'bfl-test',polling_url:'https://api.bfl.ai/v1/get_result?id=bfl-test'})}if(String(url).includes('get_result'))return Response.json(pollStatus==='Ready'?{status:'Ready',result:{sample:'https://delivery.bfl.ai/test.png'}}:{status:'Pending'});if(String(url)==='https://delivery.bfl.ai/test.png'){assert.ok(!opts.headers?.['x-key']);return new Response(generatedPNG,{headers:{'content-type':'image/png'}})}throw Error('Unexpected fetch')};
 const missing=await worker.fetch(new Request(origin+'/api/tool',{method:'POST',headers:{origin},body:'{}'}),env);assert.equal(missing.status,400);
 let r=await worker.fetch(new Request(origin+'/api/connect',{method:'POST',headers:{origin,'oai-authenticated-user-id':'alice'},body:JSON.stringify({key:'bfl-test-private-key'})}),env);assert.equal(r.status,200);assert.ok(!new TextDecoder().decode(env.BUCKET.map.get('users/alice/credential').data).includes('bfl-test-private-key'));
 assert.equal((await api('compose_status')).connected,true);assert.equal((await api('compose_status',{},'bob')).connected,false);
 const d=await api('compose_create');assert.ok(d.id);assert.equal((await api('compose_read',{draft_id:d.id},'bob')).status,400);
 const png=new Uint8Array(25);png[0]=137;png[1]=80;const v=new DataView(png.buffer);v.setUint32(16,512);v.setUint32(20,512);const data=Buffer.from(png).toString('base64');
 for(const role of ['scene','person']){const r=await api('compose_upload',{draft_id:d.id,role,mime:'image/png',data});assert.ok(r[role])}
-await api('compose_update',{draft_id:d.id,prompt:'Edit image 1 by replacing the person with the person from image 2. Preserve framing.'});
+const boxes=[{id:'person_1',from:'ref_image_1',src_bbox:[50,100,950,900],tgt_bbox:[100,300,900,700],desc:'The reference person in the measured scene position'},{id:'hair_1',from:null,src_bbox:null,tgt_bbox:[150,330,850,680],desc:'Hair hanging to the knees behind the shoulders'}];
+await api('compose_update',{draft_id:d.id,boxes,prompt:'Edit image 1 by replacing the person with the person from image 2.'});
 const args={draft_id:d.id,request_id:'one-request'};await Promise.all([api('compose_generate',args),api('compose_generate',args)]);assert.equal(submissions,1);await api('compose_generate',args);assert.equal(submissions,1);
 assert.equal((await api('compose_poll',args)).status,'Pending');assert.equal(submissions,1);
+// Invalid layouts fail before reaching BFL; source/output roles and integer grid are enforced.
+for(const invalid of [[],[{...boxes[0],tgt_bbox:[200,400,100,700]}],[{...boxes[0],src_bbox:[0,0,1001,1000]}],[{...boxes[0],from:'ref_image_2'}],[{...boxes[0],from:null}],[{...boxes[0],tgt_bbox:[1.5,0,100,100]}],[boxes[0],boxes[0]],[{id:'keep_1',from:'ref_image_0',src_bbox:[0,0,200,200],tgt_bbox:[0,0,200,200],desc:'Preserve background'}]]){
+ const bad=await api('compose_update',{draft_id:d.id,boxes:invalid});assert.equal(bad.status,400);
+}
+assert.equal(submissions,1);
+assert.equal((await api('compose_edit',{draft_id:d.id,source_request_id:'one-request',instruction:'Make the hair knee-length'})).status,400);
+pollStatus='Ready';generatedPNG=new Uint8Array(png);new DataView(generatedPNG.buffer).setUint32(16,640);generatedPNG[24]=42;
+const ready=await api('compose_poll',args);assert.equal(ready.status,'Ready');assert.equal(ready.result.data,Buffer.from(generatedPNG).toString('base64'));const readyAgain=await api('compose_poll',args);assert.equal(readyAgain.result.data,ready.result.data);assert.equal(submissions,1);
+// Replacing the original draft's person must not change an existing generation's identity source.
+const originalPerson=JSON.parse(new TextDecoder().decode(env.BUCKET.map.get('users/alice/jobs/'+d.id+'/one-request').data)).input.person.id;
+await api('compose_upload',{draft_id:d.id,role:'person',data,mime:'image/png'});
+const child=await api('compose_edit',{draft_id:d.id,source_request_id:'one-request',instruction:'Extend the hair to the knees'});
+assert.ok(child.id);assert.notEqual(child.id,d.id);assert.equal(child.parent.request_id,'one-request');assert.equal(child.person.id,originalPerson);assert.deepEqual(child.boxes,[]);
+const inspected=await api('compose_read',{draft_id:child.id});assert.equal(inspected.images.scene.data,ready.result.data);assert.equal(inspected.images.person.data,data);
+assert.equal((await api('compose_generate',{draft_id:child.id,request_id:'edit-request'})).status,400); // requires fresh boxes for the generated base
+await api('compose_update',{draft_id:child.id,boxes,prompt:'Edit image 1 by extending hair to the knees, with the identity shown in image 2.'});
+const edited=await api('compose_generate',{draft_id:child.id,request_id:'edit-request'});assert.equal(edited.status,'Pending');assert.equal(sentPayloads[1].images[0],ready.result.data);assert.equal(sentPayloads[1].images[1],data);assert.equal(submissions,2);
+const branch=await api('compose_edit',{draft_id:d.id,source_request_id:'one-request',instruction:'Change the outfit to blue linen'});assert.notEqual(branch.id,child.id);assert.equal(branch.parent.draft_id,d.id);
+assert.equal((await api('compose_history',{draft_id:d.id})).generations[0].request_id,'one-request');
+assert.equal((await api('compose_edit',{draft_id:d.id,source_request_id:'one-request',instruction:'Edit'},'bob')).status,400);
+assert.equal((await api('compose_read',{draft_id:d.id})).id,d.id); // parent preserved
 r=await worker.fetch(new Request(origin+'/api/connect',{method:'POST',headers:{origin:'https://evil.example','oai-authenticated-user-id':'alice'},body:'{}'}),env);assert.equal(r.status,403);
 const mcp=await worker.fetch(new Request(origin+'/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})}),env);const tools=(await mcp.json()).result.tools;assert.ok(tools.length>0);assert.ok(tools.every(t=>!t._meta?.ui));
 const resourceList=await worker.fetch(new Request(origin+'/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:2,method:'resources/list'})}),env);assert.deepEqual((await resourceList.json()).result.resources,[]);
@@ -22,4 +44,4 @@ let redirectCalls=0;
 globalThis.fetch=async(url,opts)=>{redirectCalls++;assert.equal(opts.redirect,'manual');assert.equal(String(url),'https://api.bfl.ai/v1/credits');return new Response(null,{status:302,headers:{location:'https://untrusted.example/steal'}})};
 const redirectResponse=await worker.fetch(new Request(origin+'/api/connect',{method:'POST',headers:{origin,'oai-authenticated-user-id':'redirect-user'},body:JSON.stringify({key:'test-private-key'})}),env);
 assert.equal(redirectResponse.status,400);assert.match((await redirectResponse.json()).error,/unexpected redirect/);assert.equal(redirectCalls,1);assert.equal(env.BUCKET.map.has('users/redirect-user/credential'),false);
-globalThis.fetch=realFetch;console.log('PASS: authentication, CSRF, encrypted key storage, user isolation, image slots, fixed BFL payload, concurrency idempotency, resume absence of custom UI resources, Workers manual redirects and no credential forwarding.');
+globalThis.fetch=realFetch;console.log('PASS: authentication, CSRF, encrypted key storage, user isolation, image slots, fixed BFL payload, concurrency idempotency, resume absence of custom UI resources, Workers manual redirects and no credential forwarding; box validation, result-based follow-ups, reference snapshots and branching history.');
