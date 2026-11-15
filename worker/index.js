@@ -1135,19 +1135,26 @@ async function handleMcp(message, { service, origin }) {
   } catch (error) {
     if (params.name === "compose_attach_image") {
       const code = /^ATTACHMENT_[A-Z_]+$/.test(error.code || "") ? error.code : "ATTACHMENT_DRAFT_OR_IMAGE_INVALID";
+      const urlDiagnostic = error.urlRejection ? { url_rejection: error.urlRejection, download_host: error.urlHost || null } : {};
       console.warn(
         JSON.stringify({
           event: "compose_attachment_failed",
           code,
           stage: error.stage || "draft_or_image_validation",
-          http_status: error.httpStatus || null
+          http_status: error.httpStatus || null,
+          ...urlDiagnostic
         })
       );
       return {
         isError: true,
         content: [{ type: "text", text: error.message }],
         structuredContent: {
-          error: { code, message: error.message, retryable: error.retryable === true }
+          error: {
+            code,
+            message: error.message,
+            retryable: error.retryable === true,
+            ...urlDiagnostic
+          }
         }
       };
     }
@@ -1391,9 +1398,9 @@ var BflError = class extends StudioError {
 var CredentialConfigurationError = class extends StudioError {
 };
 var AttachmentError = class extends StudioError {
-  constructor(code, message, { retryable = false, httpStatus, stage = "download" } = {}) {
+  constructor(code, message, { retryable = false, httpStatus, stage = "download", urlHost, urlRejection } = {}) {
     super(message);
-    Object.assign(this, { code, retryable, httpStatus, stage });
+    Object.assign(this, { code, retryable, httpStatus, stage, urlHost, urlRejection });
   }
 };
 
@@ -1599,13 +1606,18 @@ function requireAttachmentUrl(file) {
     );
   }
   const trustedHost = url.hostname === "oaiusercontent.com" || url.hostname.endsWith(".oaiusercontent.com") || url.hostname === "files.openai.com";
-  if (url.protocol !== "https:" || !trustedHost || url.username || url.password || url.port || url.hash)
-    throw new AttachmentError(
-      "ATTACHMENT_URL_UNSUPPORTED",
-      "The download URL for this ChatGPT file is not supported by Studio. Report this error instead of asking for the same upload again.",
-      { stage: "file_binding" }
-    );
+  const rejection = url.protocol !== "https:" ? "non_https_url" : !trustedHost ? "untrusted_host" : url.username || url.password ? "embedded_credentials" : url.port ? "nonstandard_port" : url.hash ? "url_fragment" : null;
+  requireSupportedAttachmentUrl(url, rejection);
   return url.href;
+}
+function requireSupportedAttachmentUrl(url, rejection) {
+  if (!rejection) return;
+  const host = ["https:", "http:"].includes(url.protocol) && /^[a-z0-9.:[\]-]{1,253}$/i.test(url.hostname) ? url.hostname : null;
+  throw new AttachmentError(
+    "ATTACHMENT_URL_UNSUPPORTED",
+    `Studio rejected the attachment URL: ${rejection}${host ? ` (host: ${host})` : ""}. Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.`,
+    { stage: "file_binding", urlHost: host, urlRejection: rejection }
+  );
 }
 async function requireAttachmentResponse(response) {
   if (!response.ok) {

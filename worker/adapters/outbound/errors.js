@@ -6,9 +6,9 @@ export class AttachmentError extends StudioError {
   constructor(
     code,
     message,
-    { retryable = false, httpStatus, stage = 'download' } = {},
+    { retryable = false, httpStatus, stage = 'download', urlHost, urlRejection } = {},
   ) {
     super(message);
-    Object.assign(this, { code, retryable, httpStatus, stage });
+    Object.assign(this, { code, retryable, httpStatus, stage, urlHost, urlRejection });
   }
 }

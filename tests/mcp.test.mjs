@@ -81,3 +81,58 @@ describe('MCP transport', () => {
     assert.doesNotMatch(logs, /test-private|file-scene|oaiusercontent/);
   });
 });
+
+async function rejectedUrl(t, download_url) {
+  const f = studio(t);
+  const draft = await f.tool('compose_create');
+  const response = await f.call('compose_attach_image', {
+    draft_id: draft.id,
+    role: 'scene',
+    file: { ...imageFile(), download_url },
+  });
+  return { f, response, log: JSON.parse(console.warn.mock.calls[0].arguments[0]) };
+}
+
+describe('Attachment URL rejection diagnostics', () => {
+  it('records only the rejected HTTP hostname', async (t) => {
+    const { log } = await rejectedUrl(
+      t,
+      'https://unknown.example/private-photo?signature=secret',
+    );
+    assert.equal(log.download_host, 'unknown.example');
+  });
+
+  for (const [reason, url] of [
+    ['untrusted_host', 'https://unknown.example/photo?signature=secret'],
+    ['non_https_url', 'http://files.oaiusercontent.com/photo?signature=secret'],
+    ['embedded_credentials', 'https://private:secret@files.oaiusercontent.com/photo'],
+    ['nonstandard_port', 'https://files.oaiusercontent.com:444/photo'],
+    ['url_fragment', 'https://files.oaiusercontent.com/photo#secret'],
+  ]) {
+    it(`reports the specific ${reason} rejection`, async (t) => {
+      const { response } = await rejectedUrl(t, url);
+      assert.equal(response.structuredContent.error.url_rejection, reason);
+    });
+  }
+
+  it('omits file pointers from non-HTTP hostname diagnostics', async (t) => {
+    const { log } = await rejectedUrl(t, 'sediment://file-secret');
+    assert.equal(log.download_host, null);
+  });
+
+  it('keeps signed URL secrets out of the failure response and logs', async (t) => {
+    const { response, log } = await rejectedUrl(
+      t,
+      'https://private:password@unknown.example/private-photo?signature=secret#fragment',
+    );
+    assert.doesNotMatch(
+      JSON.stringify({ response, log }),
+      /password|private-photo|signature|secret|fragment/,
+    );
+  });
+
+  it('rejects an unsupported host before fetching it', async (t) => {
+    const { f } = await rejectedUrl(t, 'https://unknown.example/photo');
+    assert.equal(f.fetch.mock.callCount(), 0);
+  });
+});

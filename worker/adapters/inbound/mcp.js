@@ -85,19 +85,28 @@ export async function handleMcp(message, { service, origin }) {
       const code = /^ATTACHMENT_[A-Z_]+$/.test(error.code || '')
         ? error.code
         : 'ATTACHMENT_DRAFT_OR_IMAGE_INVALID';
+      const urlDiagnostic = error.urlRejection
+        ? { url_rejection: error.urlRejection, download_host: error.urlHost || null }
+        : {};
       console.warn(
         JSON.stringify({
           event: 'compose_attachment_failed',
           code,
           stage: error.stage || 'draft_or_image_validation',
           http_status: error.httpStatus || null,
+          ...urlDiagnostic,
         }),
       );
       return {
         isError: true,
         content: [{ type: 'text', text: error.message }],
         structuredContent: {
-          error: { code, message: error.message, retryable: error.retryable === true },
+          error: {
+            code,
+            message: error.message,
+            retryable: error.retryable === true,
+            ...urlDiagnostic,
+          },
         },
       };
     }

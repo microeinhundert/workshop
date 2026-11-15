@@ -36,20 +36,37 @@ export function requireAttachmentUrl(file) {
     url.hostname === 'oaiusercontent.com' ||
     url.hostname.endsWith('.oaiusercontent.com') ||
     url.hostname === 'files.openai.com';
-  if (
-    url.protocol !== 'https:' ||
-    !trustedHost ||
-    url.username ||
-    url.password ||
-    url.port ||
-    url.hash
-  )
-    throw new AttachmentError(
-      'ATTACHMENT_URL_UNSUPPORTED',
-      'The download URL for this ChatGPT file is not supported by Studio. Report this error instead of asking for the same upload again.',
-      { stage: 'file_binding' },
-    );
+  const rejection =
+    url.protocol !== 'https:'
+      ? 'non_https_url'
+      : !trustedHost
+        ? 'untrusted_host'
+        : url.username || url.password
+          ? 'embedded_credentials'
+          : url.port
+            ? 'nonstandard_port'
+            : url.hash
+              ? 'url_fragment'
+              : null;
+  requireSupportedAttachmentUrl(url, rejection);
   return url.href;
+}
+
+function requireSupportedAttachmentUrl(url, rejection) {
+  if (!rejection) return;
+  // Never include the path, query, fragment, user info or file ID in diagnostics.
+  // Non-HTTP URL authorities can contain file pointers rather than hostnames.
+  const host =
+    ['https:', 'http:'].includes(url.protocol) &&
+    /^[a-z0-9.:[\]-]{1,253}$/i.test(url.hostname)
+      ? url.hostname
+      : null;
+  throw new AttachmentError(
+    'ATTACHMENT_URL_UNSUPPORTED',
+    `Studio rejected the attachment URL: ${rejection}${host ? ` (host: ${host})` : ''}. ` +
+      'Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.',
+    { stage: 'file_binding', urlHost: host, urlRejection: rejection },
+  );
 }
 
 export async function requireAttachmentResponse(response) {
