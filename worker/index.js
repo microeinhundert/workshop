@@ -503,6 +503,12 @@ var CompositionService = class {
     composition.attach(role, image.reference(imageId));
     return this.save(composition);
   }
+  async attachImage(id, { role, file }) {
+    await this.composition(id);
+    if (!["scene", "person"].includes(role)) throw Error("Invalid image role");
+    const image = await this.ports.chatImages.download(file);
+    return this.upload(id, { role, ...image });
+  }
   async update(id, changes) {
     const composition = await this.composition(id);
     composition.revise(changes);
@@ -705,8 +711,27 @@ var specs = [
     { draft_id: { type: "string" } }
   ],
   [
+    "compose_attach_image",
+    "Attach a user-uploaded chat photo to an existing draft as scene or person. Preferred for conversation attachments: pass the native file input, not base64 or a path. Downloads and stores JPEG/PNG bytes, returns saved image ID and dimensions. Never generates or charges.",
+    {
+      draft_id: { type: "string" },
+      role: { type: "string", enum: ["scene", "person"] },
+      file: {
+        type: "object",
+        properties: {
+          download_url: { type: "string" },
+          file_id: { type: "string" },
+          mime_type: { type: "string" },
+          file_name: { type: "string" }
+        },
+        required: ["download_url", "file_id"],
+        additionalProperties: false
+      }
+    }
+  ],
+  [
     "compose_upload",
-    "Attach an image to the scene or person slot",
+    "Attach raw base64 JPEG/PNG bytes to the scene or person slot. For chat file attachments prefer compose_attach_image. Never pass paths, file IDs, URLs or data URLs as data.",
     {
       draft_id: { type: "string" },
       role: { type: "string", enum: ["scene", "person"] },
@@ -794,7 +819,8 @@ function toolList() {
       ].includes(name),
       destructiveHint: false,
       openWorldHint: name === "compose_generate"
-    }
+    },
+    ...name === "compose_attach_image" ? { _meta: { "openai/fileParams": ["file"] } } : {}
   }));
 }
 
@@ -818,9 +844,17 @@ async function invokeTool(service, name, args = {}) {
     compose_status: () => service.status(),
     compose_create: () => service.create(),
     compose_read: () => service.read(args.draft_id),
+    compose_attach_image: () => service.attachImage(args.draft_id, {
+      role: args.role,
+      file: args.file
+    }),
     compose_upload: () => {
-      if (typeof args.data !== "string" || args.data.length > 12 * 1024 * 1024)
+      if (typeof args.data === "string" && args.data.length > 12 * 1024 * 1024)
         throw Error("Image is too large");
+      if (typeof args.data !== "string" || !args.data.length || args.data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(args.data))
+        throw Error(
+          "Expected raw base64 JPEG/PNG bytes. For a chat attachment, use compose_attach_image with its file input; paths, URLs and file IDs are not base64."
+        );
       return service.upload(args.draft_id, {
         role: args.role,
         mime: args.mime,
@@ -1308,6 +1342,95 @@ var BflImageGenerator = class {
   }
 };
 
+// worker/adapters/outbound/chat-image-source.js
+var MAX_BYTES = 9 * 1024 * 1024;
+var UPLOAD_AGAIN = "The chat image download expired or failed. Attach the photo again and retry on the same draft.";
+function downloadUrl(file) {
+  if (!file || typeof file.file_id !== "string" || !file.file_id.trim() || typeof file.download_url !== "string" || file.download_url.length > 16384)
+    throw Error(
+      "Select an uploaded chat image using the file input; a path or file ID alone cannot attach it."
+    );
+  let url;
+  try {
+    url = new URL(file.download_url);
+  } catch {
+    throw Error("Invalid chat image download URL");
+  }
+  const trustedHost = url.hostname === "oaiusercontent.com" || url.hostname.endsWith(".oaiusercontent.com") || url.hostname === "files.openai.com";
+  if (url.protocol !== "https:" || !trustedHost || url.username || url.password || url.port || url.hash)
+    throw Error(
+      "Use the temporary download URL supplied for an uploaded ChatGPT file."
+    );
+  return url.href;
+}
+var ChatImageSource = class {
+  constructor(fetcher = (...args) => fetch(...args)) {
+    this.fetcher = fetcher;
+  }
+  async download(file) {
+    const url = downloadUrl(file);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2e4);
+    let reader;
+    try {
+      const response = await this.fetcher(url, {
+        redirect: "manual",
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw Error(UPLOAD_AGAIN);
+      }
+      const length = Number(response.headers.get("content-length"));
+      if (length > MAX_BYTES) {
+        await response.body?.cancel();
+        throw Error(
+          "Image exceeds the 9 MiB upload limit. Resize the photo and attach it again."
+        );
+      }
+      if (!response.body) throw Error(UPLOAD_AGAIN);
+      reader = response.body.getReader();
+      const chunks = [];
+      let size = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > MAX_BYTES)
+          throw Error(
+            "Image exceeds the 9 MiB upload limit. Resize the photo and attach it again."
+          );
+        chunks.push(value);
+      }
+      const data = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of chunks) {
+        data.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      const png = [137, 80, 78, 71, 13, 10, 26, 10];
+      const mime = png.every((byte, i) => data[i] === byte) ? "image/png" : data[0] === 255 && data[1] === 216 && data[2] === 255 ? "image/jpeg" : null;
+      if (!mime)
+        throw Error(
+          "The attachment must be a JPEG or PNG photo. Convert the image and attach it again."
+        );
+      return { mime, data };
+    } catch (error) {
+      if (controller.signal.aborted || error instanceof TypeError)
+        throw Error(UPLOAD_AGAIN);
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      if (reader) {
+        try {
+          await reader.cancel();
+        } catch {
+        }
+      }
+    }
+  }
+};
+
 // worker/core.js
 function createApplication(environment, overrides = {}) {
   const generator = overrides.generator || new BflImageGenerator();
@@ -1323,6 +1446,7 @@ function createApplication(environment, overrides = {}) {
         encryptionKey: environment.CREDENTIAL_ENCRYPTION_KEY
       }),
       generator,
+      chatImages: overrides.chatImages || new ChatImageSource(),
       ids: overrides.ids || (() => crypto.randomUUID()),
       now: overrides.now || (() => (/* @__PURE__ */ new Date()).toISOString())
     });

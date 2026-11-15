@@ -60,6 +60,13 @@ export class CompositionService {
     composition.attach(role, image.reference(imageId));
     return this.save(composition);
   }
+  async attachImage(id, { role, file }) {
+    // Authorize the existing user-scoped draft before making any external request.
+    await this.composition(id);
+    if (!['scene', 'person'].includes(role)) throw Error('Invalid image role');
+    const image = await this.ports.chatImages.download(file);
+    return this.upload(id, { role, ...image });
+  }
   async update(id, changes) {
     const composition = await this.composition(id);
     composition.revise(changes);

@@ -4,6 +4,7 @@ import { createHttpHandler } from './adapters/inbound/http.js';
 import { storageAdapters } from './adapters/outbound/r2-storage.js';
 import { EncryptedCredentialVault } from './adapters/outbound/credential-vault.js';
 import { BflImageGenerator } from './adapters/outbound/bfl-generator.js';
+import { ChatImageSource } from './adapters/outbound/chat-image-source.js';
 
 /** Composition root: the only place that knows both the ports and adapters. */
 export function createApplication(environment, overrides = {}) {
@@ -20,6 +21,7 @@ export function createApplication(environment, overrides = {}) {
         encryptionKey: environment.CREDENTIAL_ENCRYPTION_KEY,
       }),
       generator,
+      chatImages: overrides.chatImages || new ChatImageSource(),
       ids: overrides.ids || (() => crypto.randomUUID()),
       now: overrides.now || (() => new Date().toISOString()),
     });

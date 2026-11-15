@@ -41,8 +41,27 @@ const specs = [
     { draft_id: { type: 'string' } },
   ],
   [
+    'compose_attach_image',
+    'Attach a user-uploaded chat photo to an existing draft as scene or person. Preferred for conversation attachments: pass the native file input, not base64 or a path. Downloads and stores JPEG/PNG bytes, returns saved image ID and dimensions. Never generates or charges.',
+    {
+      draft_id: { type: 'string' },
+      role: { type: 'string', enum: ['scene', 'person'] },
+      file: {
+        type: 'object',
+        properties: {
+          download_url: { type: 'string' },
+          file_id: { type: 'string' },
+          mime_type: { type: 'string' },
+          file_name: { type: 'string' },
+        },
+        required: ['download_url', 'file_id'],
+        additionalProperties: false,
+      },
+    },
+  ],
+  [
     'compose_upload',
-    'Attach an image to the scene or person slot',
+    'Attach raw base64 JPEG/PNG bytes to the scene or person slot. For chat file attachments prefer compose_attach_image. Never pass paths, file IDs, URLs or data URLs as data.',
     {
       draft_id: { type: 'string' },
       role: { type: 'string', enum: ['scene', 'person'] },
@@ -137,6 +156,9 @@ function toolList() {
       destructiveHint: false,
       openWorldHint: name === 'compose_generate',
     },
+    ...(name === 'compose_attach_image'
+      ? { _meta: { 'openai/fileParams': ['file'] } }
+      : {}),
   }));
 }
 

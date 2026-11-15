@@ -9,9 +9,23 @@ export async function invokeTool(service, name, args = {}) {
     compose_status: () => service.status(),
     compose_create: () => service.create(),
     compose_read: () => service.read(args.draft_id),
+    compose_attach_image: () =>
+      service.attachImage(args.draft_id, {
+        role: args.role,
+        file: args.file,
+      }),
     compose_upload: () => {
-      if (typeof args.data !== 'string' || args.data.length > 12 * 1024 * 1024)
+      if (typeof args.data === 'string' && args.data.length > 12 * 1024 * 1024)
         throw Error('Image is too large');
+      if (
+        typeof args.data !== 'string' ||
+        !args.data.length ||
+        args.data.length % 4 !== 0 ||
+        !/^[A-Za-z0-9+/]*={0,2}$/.test(args.data)
+      )
+        throw Error(
+          'Expected raw base64 JPEG/PNG bytes. For a chat attachment, use compose_attach_image with its file input; paths, URLs and file IDs are not base64.',
+        );
       return service.upload(args.draft_id, {
         role: args.role,
         mime: args.mime,

@@ -20,23 +20,24 @@ rejects outward imports and direct infrastructure access in the inner layers.
 
 ## Source map
 
-| Layer            | Files                                          | Responsibility                                                              |
-| ---------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
-| Composition root | `worker/core.js`                               | Dependency injection and Worker entrypoint                                  |
-| Domain           | `worker/domain/composition.js`                 | Composition state, reference roles, revisions and follow-up branching       |
-| Domain           | `worker/domain/generation.js`                  | Generation lifecycle, input snapshots and history summaries                 |
-| Domain           | `worker/domain/identity.js`                    | Valid identifiers and immutable `GenerationRef`                             |
-| Domain           | `worker/domain/layout.js`                      | Replacement layout validation and affirmative prompt construction           |
-| Domain           | `worker/domain/image.js`                       | Upload invariants, dimensions and image reference metadata                  |
-| Application      | `worker/application/composition-service.js`    | Orchestration of composition, generation, recovery and credential use cases |
-| Ports            | `worker/application/ports.js`                  | Repository, asset, credential, generator, clock and identifier contracts    |
-| Inbound          | `worker/adapters/inbound/http.js`              | HTTP routing, authenticated user scope, CSRF and streamed downloads         |
-| Inbound          | `worker/adapters/inbound/mcp.js`               | MCP protocol and bounded tool response presentation                         |
-| Inbound          | `worker/adapters/inbound/tool-router.js`       | Wire arguments, application dispatch and binary serialization               |
-| Inbound          | `worker/adapters/inbound/tool-contracts.js`    | Public tool schemas                                                         |
-| Outbound         | `worker/adapters/outbound/r2-storage.js`       | Scoped repositories and asset storage, including existing storage layouts   |
-| Outbound         | `worker/adapters/outbound/credential-vault.js` | Per-user encrypted API keys, compatible with existing saved credentials     |
-| Outbound         | `worker/adapters/outbound/bfl-generator.js`    | BFL submission, polling, verification and image download                    |
+| Layer            | Files                                           | Responsibility                                                              |
+| ---------------- | ----------------------------------------------- | --------------------------------------------------------------------------- |
+| Composition root | `worker/core.js`                                | Dependency injection and Worker entrypoint                                  |
+| Domain           | `worker/domain/composition.js`                  | Composition state, reference roles, revisions and follow-up branching       |
+| Domain           | `worker/domain/generation.js`                   | Generation lifecycle, input snapshots and history summaries                 |
+| Domain           | `worker/domain/identity.js`                     | Valid identifiers and immutable `GenerationRef`                             |
+| Domain           | `worker/domain/layout.js`                       | Replacement layout validation and affirmative prompt construction           |
+| Domain           | `worker/domain/image.js`                        | Upload invariants, dimensions and image reference metadata                  |
+| Application      | `worker/application/composition-service.js`     | Orchestration of composition, generation, recovery and credential use cases |
+| Ports            | `worker/application/ports.js`                   | Repository, asset, credential, generator, clock and identifier contracts    |
+| Inbound          | `worker/adapters/inbound/http.js`               | HTTP routing, authenticated user scope, CSRF and streamed downloads         |
+| Inbound          | `worker/adapters/inbound/mcp.js`                | MCP protocol and bounded tool response presentation                         |
+| Inbound          | `worker/adapters/inbound/tool-router.js`        | Wire arguments, application dispatch and binary serialization               |
+| Inbound          | `worker/adapters/inbound/tool-contracts.js`     | Public tool schemas                                                         |
+| Outbound         | `worker/adapters/outbound/r2-storage.js`        | Scoped repositories and asset storage, including existing storage layouts   |
+| Outbound         | `worker/adapters/outbound/credential-vault.js`  | Per-user encrypted API keys, compatible with existing saved credentials     |
+| Outbound         | `worker/adapters/outbound/bfl-generator.js`     | BFL submission, polling, verification and image download                    |
+| Outbound         | `worker/adapters/outbound/chat-image-source.js` | Bounded download of native ChatGPT image attachments                        |
 
 ## Ownership and recurring data
 

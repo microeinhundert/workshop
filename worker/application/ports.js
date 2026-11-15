@@ -25,6 +25,8 @@
  *   recoverUrl:(url:string,key:string)=>Promise<string|null>}} ImageGenerator
  * @typedef {{compositions:CompositionRepository, generations:GenerationRepository,
  *   images:ImageStore, results:ResultStore, credentials:CredentialVault,
- *   generator:ImageGenerator, ids:()=>string, now:()=>string}} Ports
+ *   generator:ImageGenerator,
+ *   chatImages:{download:(file:object)=>Promise<{mime:string,data:Uint8Array}>},
+ *   ids:()=>string, now:()=>string}} Ports
  */
 export {};
