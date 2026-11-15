@@ -1,28 +1,47 @@
-# Sites Worker ESM starter
+# FLUX Person Compose
 
-Use this starter for a static microsite, click counter, or simple internal UI whose state is browser-scoped. It has no dependencies and needs no install.
+Private BFL backend for the conversational ChatGPT plugin. The creative workflow
+runs in chat; the website only configures the user's API key.
 
-Edit `worker/index.js`, then publish through the Sites hosting workflow with this starter's build and validation in `commands`.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the complete source map.
 
-The build copies only `worker/index.js` and `.openai/hosting.json`. Do not add standalone asset files. Embed any essential raster bytes in `worker/index.js` and serve or reference them as a data URL.
+## Source files
 
-Pass these argument arrays as `commands`:
+| File                            | Purpose                                                                |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| `worker/core.js`                | MCP tools, BFL requests, boxes, generation history and result delivery |
+| `worker/studio.html`            | Private API-key setup page, including its CSS and browser code         |
+| `scripts/build.mjs`             | Builds one readable, self-contained Worker module                      |
+| `scripts/test.mjs`              | Regression checks with mocked BFL requests                             |
+| `scripts/lib/memory-bucket.mjs` | Shared in-memory storage for tests and local preview                   |
+| `scripts/preview.mjs`           | Local-only HTTP adapter with isolated temporary storage                |
+| `.openai/hosting.json`          | Hosting identity and storage bindings; no secret values                |
 
-```json
-[
-  ["bash", "scripts/build.sh"],
-  ["node", "scripts/validate-artifact.mjs"]
-]
+`worker/index.js` and `dist/` are generated build outputs. Edit the modules under
+`worker/domain`, `worker/application` and `worker/adapters`, or `studio.html`, then rebuild. The production Worker has no package dependencies.
+
+## Development
+
+```sh
+npm install
+npm run format
+npm run format:check
+npm run build
+npm test
+npm run validate
 ```
 
-The deterministic build produces:
+JavaScript, HTML, CSS and JSON use Prettier with the checked-in configuration.
+The plugin's separate Python fallback uses Black with its standard settings.
+Formatting tools are development-only dependencies.
 
-```text
-dist/
-├── .openai/
-│   └── hosting.json
-└── server/
-    └── index.js
-```
+Run `npm run build` before `npm run dev`. The local preview uses temporary
+in-memory storage and cannot access production images or saved credentials.
+Follow the hosting workflow for production publication; it checks and pushes the
+source commit before packaging the matching build output.
 
-`dist/server/index.js` is an ES module with a default export containing `fetch(request, env, ctx)`. Edit `worker/index.js`, not the generated file under `dist/`.
+## Runtime configuration
+
+Set `CREDENTIAL_ENCRYPTION_KEY` through the hosted secret settings. BFL API keys
+are entered privately through `/connect`, verified with BFL, and stored encrypted
+per user. Do not place credentials in source, hosting manifests, logs or prompts.

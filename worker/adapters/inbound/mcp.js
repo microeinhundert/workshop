@@ -1,0 +1,75 @@
+import { toolList } from './tool-contracts.js';
+import { invokeTool, present } from './tool-router.js';
+
+function toolResponse(name, data) {
+  const chunk = name === 'compose_result_chunk';
+  const summary = {
+    ...data,
+    images: data.images
+      ? Object.fromEntries(
+          Object.entries(data.images).map(([role, image]) => [
+            role,
+            { ...image, data: undefined },
+          ]),
+        )
+      : undefined,
+    polling_url: undefined,
+    ...(chunk ? { data: undefined } : {}),
+  };
+  const content = [{ type: 'text', text: JSON.stringify(summary) }];
+  if (name === 'compose_read') {
+    for (const image of Object.values(data.images || {}))
+      content.push({ type: 'image', data: image.data, mimeType: image.mime });
+  }
+  if (name === 'compose_result' && data.result)
+    content.push({
+      type: 'resource_link',
+      uri: data.result.fetch_url || data.result.download_url,
+      name: 'flux-composition',
+      mimeType: data.result.mime,
+      size: data.result.size_bytes,
+      description:
+        'Completed FLUX image. Download and display it separately from status polling.',
+    });
+  const result = {
+    content,
+    structuredContent: chunk ? { ...data, polling_url: undefined } : summary,
+  };
+  console.info(
+    JSON.stringify({
+      event: 'compose_tool_completed',
+      tool: name,
+      status: data.status || 'ok',
+      response_bytes: JSON.stringify(result).length,
+      result_bytes: data.result?.size_bytes || null,
+    }),
+  );
+  return result;
+}
+
+export async function handleMcp(message, { service, origin }) {
+  const { method, params = {} } = message;
+  if (method === 'server/discover')
+    return {
+      resultType: 'complete',
+      supportedVersions: ['2026-07-28'],
+      capabilities: { tools: {} },
+    };
+  if (method === 'initialize')
+    return {
+      protocolVersion: params.protocolVersion || '2025-11-25',
+      serverInfo: { name: 'flux-person-compose-studio', version: '1.0.0' },
+      capabilities: { tools: {} },
+    };
+  if (method === 'tools/list') return { tools: toolList() };
+  if (method === 'resources/list') return { resources: [] };
+  if (method === 'resources/read')
+    throw Error('This plugin uses conversational chat; custom UI is disabled');
+  if (method !== 'tools/call') return undefined;
+  try {
+    const data = await invokeTool(service(), params.name, params.arguments || {});
+    return toolResponse(params.name, await present(data, origin));
+  } catch (error) {
+    return { isError: true, content: [{ type: 'text', text: error.message }] };
+  }
+}

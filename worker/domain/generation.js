@@ -1,0 +1,74 @@
+import { GenerationRef } from './identity.js';
+import { ReferenceImages } from './composition.js';
+
+export class Generation {
+  #record;
+  constructor(record) {
+    this.#record = structuredClone(record);
+  }
+  static start(ref, input, now) {
+    return new Generation({
+      id: ref.requestId,
+      draft_id: ref.draftId,
+      status: 'Submitting',
+      created: now,
+      input,
+      resolution: '2k',
+      aspect_ratio: 'auto',
+    });
+  }
+  get ref() {
+    return new GenerationRef(this.#record.draft_id, this.#record.id);
+  }
+  get ready() {
+    return this.#record.status === 'Ready';
+  }
+  get pollingUrl() {
+    return this.#record.polling_url;
+  }
+  get sourceUrl() {
+    return this.#record.result_source_url;
+  }
+  get references() {
+    return new ReferenceImages(this.#record.input);
+  }
+  requireReady(message = 'The result is not ready; poll the existing job first') {
+    if (!this.ready) throw Error(message);
+  }
+  personReference(fallback) {
+    const person = this.#record.input?.person || fallback;
+    if (!person) throw Error('Person reference is missing');
+    return person;
+  }
+  submitted(result) {
+    Object.assign(this.#record, result);
+  }
+  uncertain() {
+    Object.assign(this.#record, {
+      status: 'Unknown',
+      message:
+        'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.',
+    });
+  }
+  observe(result) {
+    this.#record.status = result.status;
+    this.#record.progress = result.progress ?? null;
+  }
+  downloaded(sourceUrl) {
+    this.#record.result_source_url = sourceUrl;
+  }
+  toJSON() {
+    return structuredClone(this.#record);
+  }
+  summary() {
+    const j = this.#record;
+    return {
+      request_id: j.id,
+      status: j.status,
+      created: j.created,
+      parent: j.input?.parent || null,
+      prompt: j.input?.prompt || null,
+      boxes: j.input?.boxes || null,
+    };
+  }
+}

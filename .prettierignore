@@ -1,0 +1,4 @@
+dist/
+node_modules/
+worker/index.js
+package-lock.json

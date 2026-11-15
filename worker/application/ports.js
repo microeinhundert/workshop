@@ -1,0 +1,30 @@
+/**
+ * Outbound ports. Implementations are injected at the composition root.
+ * Domain and use cases never import Cloudflare bindings, fetch or HTTP adapters.
+ *
+ * @typedef {{mime: string, size: number, body: ReadableStream|Uint8Array,
+ *   readBytes: () => Promise<Uint8Array>}} StoredAsset
+ * @typedef {{get: (id:string)=>Promise<import('../domain/composition.js').Composition|null>,
+ *   save: (composition:import('../domain/composition.js').Composition)=>Promise<void>,
+ *   list: ()=>Promise<Array<import('../domain/composition.js').Composition>>}} CompositionRepository
+ * @typedef {{get: (ref:import('../domain/identity.js').GenerationRef)=>Promise<import('../domain/generation.js').Generation|null>,
+ *   save: (generation:import('../domain/generation.js').Generation)=>Promise<void>,
+ *   claim: (generation:import('../domain/generation.js').Generation)=>Promise<boolean>,
+ *   list: (draftId:string,cursor?:string)=>Promise<{items:Array<import('../domain/generation.js').Generation>,cursor:string|null}>}} GenerationRepository
+ * @typedef {{get:(id:string)=>Promise<StoredAsset|null>,
+ *   put:(id:string,asset:{mime:string,data:Uint8Array})=>Promise<void>}} ImageStore
+ * @typedef {{get:(ref:import('../domain/identity.js').GenerationRef,range?:object)=>Promise<StoredAsset|null>,
+ *   head:(ref:import('../domain/identity.js').GenerationRef)=>Promise<{mime:string,size:number}|null>,
+ *   put:(ref:import('../domain/identity.js').GenerationRef,asset:{mime:string,data:Uint8Array})=>Promise<void>}} ResultStore
+ * @typedef {{configured:()=>Promise<boolean>, get:()=>Promise<string|null>,
+ *   save:(key:string)=>Promise<void>, remove:()=>Promise<void>}} CredentialVault
+ * @typedef {{verify:(key:string)=>Promise<void>,
+ *   submit:(request:object,key:string)=>Promise<object>,
+ *   poll:(url:string,key:string,timeout?:number)=>Promise<object>,
+ *   download:(url:string)=>Promise<{mime:string,data:Uint8Array}>,
+ *   recoverUrl:(url:string,key:string)=>Promise<string|null>}} ImageGenerator
+ * @typedef {{compositions:CompositionRepository, generations:GenerationRepository,
+ *   images:ImageStore, results:ResultStore, credentials:CredentialVault,
+ *   generator:ImageGenerator, ids:()=>string, now:()=>string}} Ports
+ */
+export {};

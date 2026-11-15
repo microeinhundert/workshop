@@ -1,0 +1,225 @@
+import { Composition } from '../domain/composition.js';
+import { Generation } from '../domain/generation.js';
+import { imageDimensions, ImageUpload } from '../domain/image.js';
+
+/** Application use cases. Only outbound port contracts cross this boundary. */
+export class CompositionService {
+  /** @param {import('./ports.js').Ports} ports */
+  constructor(ports) {
+    this.ports = ports;
+  }
+
+  async loadReferences(references) {
+    const images = {};
+    for (const [role, reference] of references.entries()) {
+      const asset = await this.ports.images.get(reference.id);
+      if (asset) images[role] = { ...reference, asset };
+    }
+    return images;
+  }
+  async composition(id) {
+    const composition = await this.ports.compositions.get(id);
+    if (!composition) throw Error('Composition not found');
+    return composition;
+  }
+  async generation(ref) {
+    await this.composition(ref.draftId);
+    const generation = await this.ports.generations.get(ref);
+    if (!generation) throw Error('Job not found');
+    return generation;
+  }
+  async save(composition) {
+    composition.touch(this.ports.now());
+    await this.ports.compositions.save(composition);
+    return composition.toJSON();
+  }
+  async status(draftId) {
+    return {
+      connected: await this.ports.credentials.configured(),
+      drafts: (await this.ports.compositions.list()).map((composition) =>
+        composition.summary(),
+      ),
+      draft_id: draftId || null,
+    };
+  }
+  async create() {
+    return this.save(Composition.create(this.ports.ids(), this.ports.now()));
+  }
+  async read(id) {
+    const composition = await this.composition(id);
+    return {
+      ...composition.toJSON(),
+      images: await this.loadReferences(composition.references),
+    };
+  }
+  async upload(id, { role, mime, data }) {
+    const composition = await this.composition(id);
+    const image = new ImageUpload({ role, mime, data });
+    const imageId = this.ports.ids();
+    await this.ports.images.put(imageId, image);
+    composition.attach(role, image.reference(imageId));
+    return this.save(composition);
+  }
+  async update(id, changes) {
+    const composition = await this.composition(id);
+    composition.revise(changes);
+    return this.save(composition);
+  }
+  async history(id, cursor) {
+    const composition = await this.composition(id);
+    const page = await this.ports.generations.list(id, cursor);
+    return {
+      draft_id: id,
+      parent: composition.parent,
+      generations: page.items.map((generation) => generation.summary()),
+      next_cursor: page.cursor,
+    };
+  }
+  async edit(ref, instruction) {
+    const composition = await this.composition(ref.draftId);
+    const generation = await this.ports.generations.get(ref);
+    if (!generation) throw Error('Select a completed generation from this draft');
+    generation.requireReady('Select a completed generation from this draft');
+    const result = await this.ports.results.get(ref);
+    if (!result)
+      throw Error('The generated image is not available; resume its download first');
+    const image = { mime: result.mime, data: await result.readBytes() };
+    const imageId = this.ports.ids();
+    await this.ports.images.put(imageId, image);
+    let dimensions = {};
+    try {
+      const [width, height] = imageDimensions(image.data, image.mime);
+      dimensions = { width, height };
+    } catch {
+      /* BFL may return WebP, whose dimensions need no revalidation here. */
+    }
+    const child = composition.branch({
+      id: this.ports.ids(),
+      scene: { id: imageId, mime: image.mime, ...dimensions },
+      generation,
+      instruction,
+      now: this.ports.now(),
+    });
+    return this.save(child);
+  }
+  async generate(ref) {
+    const composition = await this.composition(ref.draftId);
+    const existing = await this.ports.generations.get(ref);
+    if (existing) return existing.toJSON();
+    const input = composition.generationInput();
+    const key = await this.ports.credentials.get();
+    if (!key) throw Error('Connect BFL on the private setup page first');
+    const generation = Generation.start(ref, input.snapshot, this.ports.now());
+    if (!(await this.ports.generations.claim(generation)))
+      return ((await this.ports.generations.get(ref)) || generation).toJSON();
+    try {
+      const images = await this.loadReferences(generation.references);
+      generation.submitted(
+        await this.ports.generator.submit({ prompt: input.prompt, images }, key),
+      );
+    } catch {
+      generation.uncertain();
+    }
+    await this.ports.generations.save(generation);
+    composition.markSubmitted(ref.requestId);
+    await this.save(composition);
+    return generation.toJSON();
+  }
+  descriptor(generation, asset) {
+    return {
+      id: generation.ref.requestId,
+      draft_id: generation.ref.draftId,
+      status: 'Ready',
+      result: {
+        available: true,
+        mime: asset.mime,
+        size_bytes: asset.size,
+        fetch_url: generation.sourceUrl || null,
+      },
+    };
+  }
+  async poll(ref) {
+    const generation = await this.generation(ref);
+    if (generation.ready) {
+      const asset = await this.ports.results.head(ref);
+      if (asset) return this.descriptor(generation, asset);
+    }
+    if (!generation.pollingUrl) return generation.toJSON();
+    const key = await this.ports.credentials.get();
+    if (!key) throw Error('Reconnect BFL to resume');
+    const result = await this.ports.generator.poll(generation.pollingUrl, key);
+    generation.observe(result);
+    if (generation.ready) {
+      const image = await this.ports.generator.download(result.result?.sample);
+      await this.ports.results.put(ref, image);
+      generation.downloaded(result.result.sample);
+    }
+    await this.ports.generations.save(generation);
+    return generation.ready
+      ? this.descriptor(generation, await this.ports.results.head(ref))
+      : generation.toJSON();
+  }
+  async result(ref) {
+    const generation = await this.generation(ref);
+    generation.requireReady();
+    const asset = await this.ports.results.head(ref);
+    if (!asset) throw Error('Result not stored yet; poll the existing job');
+    if (!generation.sourceUrl && generation.pollingUrl) {
+      try {
+        const key = await this.ports.credentials.get();
+        const source = key
+          ? await this.ports.generator.recoverUrl(generation.pollingUrl, key)
+          : null;
+        if (source) {
+          generation.downloaded(source);
+          await this.ports.generations.save(generation);
+        }
+      } catch {
+        /* Stored downloads remain available when an old BFL URL expires. */
+      }
+    }
+    return this.descriptor(generation, asset);
+  }
+  async resultChunk(ref, offset) {
+    const generation = await this.generation(ref);
+    generation.requireReady();
+    if (!Number.isSafeInteger(offset) || offset < 0)
+      throw Error('Invalid download offset');
+    const asset = await this.ports.results.head(ref);
+    if (!asset) throw Error('Result not stored yet; poll the existing job');
+    if (offset >= asset.size)
+      return {
+        offset,
+        next_offset: offset,
+        total_bytes: asset.size,
+        eof: true,
+        bytes: new Uint8Array(),
+      };
+    const part = await this.ports.results.get(ref, { offset, length: 49152 });
+    const bytes = await part.readBytes();
+    return {
+      mime: part.mime,
+      offset,
+      next_offset: offset + bytes.length,
+      total_bytes: asset.size,
+      eof: offset + bytes.length >= asset.size,
+      bytes,
+    };
+  }
+  async download(ref) {
+    const generation = await this.generation(ref);
+    if (!generation.ready) return null;
+    return this.ports.results.get(ref);
+  }
+  async connect(key) {
+    if (typeof key !== 'string' || key.trim().length < 8 || key.length > 4096)
+      throw Error('Enter a valid BFL key');
+    await this.ports.generator.verify(key.trim());
+    await this.ports.credentials.save(key.trim());
+    return { connected: true };
+  }
+  async disconnect() {
+    await this.ports.credentials.remove();
+    return { connected: false };
+  }
+}
