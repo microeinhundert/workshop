@@ -15,7 +15,7 @@ explicit outbound port contracts.
 - `worker/core.js` composes the application. Tests can inject deterministic IDs,
   a clock or an alternative generator without modifying use cases.
 
-`scripts/check-architecture.mjs` checks actual bundled module dependencies and
+`tests/architecture.test.mjs` checks actual bundled module dependencies and
 rejects outward imports and direct infrastructure access in the inner layers.
 
 ## Source map

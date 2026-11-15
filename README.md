@@ -12,7 +12,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the compl
 | `worker/core.js`                | MCP tools, BFL requests, boxes, generation history and result delivery |
 | `worker/studio.html`            | Private API-key setup page, including its CSS and browser code         |
 | `scripts/build.mjs`             | Builds one readable, self-contained Worker module                      |
-| `scripts/test.mjs`              | Regression checks with mocked BFL requests                             |
+| `tests/*.test.mjs`              | Focused Node test-runner suites with isolated mocks and fixtures       |
 | `scripts/lib/memory-bucket.mjs` | Shared in-memory storage for tests and local preview                   |
 | `scripts/preview.mjs`           | Local-only HTTP adapter with isolated temporary storage                |
 | `.openai/hosting.json`          | Hosting identity and storage bindings; no secret values                |
@@ -32,8 +32,19 @@ npm run validate
 ```
 
 JavaScript, HTML, CSS and JSON use Prettier with the checked-in configuration.
-The plugin's separate Python fallback uses Black with its standard settings.
 Formatting tools are development-only dependencies.
+
+## Tests
+
+`npm test` rebuilds the Worker and runs all suites with Node's built-in `node:test`
+library and strict assertions. Tests cover one behavior each and create fresh
+storage and provider fixtures. Scoped mocks restore automatically after each test;
+the suite never contacts BFL or production storage.
+
+Suites under `tests/` cover application use cases, HTTP and MCP adapters, native
+attachments, provider requests, layouts, generation, edits, result delivery,
+architecture boundaries and deployment artifacts. Shared fixture builders live
+in `tests/helpers/`. `npm run validate` runs only the artifact tests after a build.
 
 Run `npm run build` before `npm run dev`. The local preview uses temporary
 in-memory storage and cannot access production images or saved credentials.

@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { studio, testKey } from './helpers/studio.mjs';
+
+describe('HTTP authentication', () => {
+  it('rejects a tool request without a signed-in user', async (t) => {
+    const f = studio(t);
+    assert.equal((await f.api('compose_create', {}, null)).status, 400);
+  });
+
+  it('rejects cross-origin credential changes', async (t) => {
+    const f = studio(t);
+    const response = await f.request('/api/connect', {
+      requestOrigin: 'https://evil.example',
+      body: { key: testKey },
+    });
+    assert.equal(response.status, 403);
+  });
+
+  it('rejects access to another user’s draft', async (t) => {
+    const f = studio(t);
+    const draft = await f.tool('compose_create');
+    assert.equal(
+      (await f.api('compose_read', { draft_id: draft.id }, 'bob')).status,
+      400,
+    );
+  });
+});
+
+describe('BFL credentials', () => {
+  it('stores the key encrypted', async (t) => {
+    const f = studio(t);
+    await f.connect();
+    const stored = new TextDecoder().decode(
+      f.bucket.map.get('users/alice/credential').data,
+    );
+    assert.ok(!stored.includes(testKey));
+  });
+
+  it('reports a successfully saved connection', async (t) => {
+    const f = studio(t);
+    await f.connect();
+    assert.equal((await f.tool('compose_status')).connected, true);
+  });
+
+  it('keeps connection status scoped to the signed-in user', async (t) => {
+    const f = studio(t);
+    await f.connect();
+    assert.equal((await f.tool('compose_status', {}, 'bob')).connected, false);
+  });
+
+  it('does not persist credentials after a provider redirect', async (t) => {
+    const f = studio(t);
+    f.fetch.mock.mockImplementation(
+      async () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: 'https://untrusted.example/steal' },
+        }),
+    );
+    await f.request('/api/connect', { body: { key: testKey } });
+    assert.equal(f.bucket.map.has('users/alice/credential'), false);
+  });
+});

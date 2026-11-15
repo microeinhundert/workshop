@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "build": "bash scripts/build.sh",
-    "validate": "node scripts/validate-artifact.mjs",
+    "validate": "node --test tests/artifact.test.mjs",
     "dev": "node scripts/preview.mjs",
-    "test": "node scripts/check-architecture.mjs && node scripts/test-application.mjs && node scripts/test.mjs && node scripts/test-chat-attachments.mjs",
+    "pretest": "npm run build",
+    "test": "node --test tests/*.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
