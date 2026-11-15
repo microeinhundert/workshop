@@ -495,19 +495,17 @@ var CompositionService = class {
       images: await this.loadReferences(composition.references)
     };
   }
-  async upload(id, { role, mime, data }) {
+  async attachImage(id, { role, file }) {
     const composition = await this.composition(id);
-    const image = new ImageUpload({ role, mime, data });
+    if (!["scene", "person"].includes(role)) throw Error("Invalid image role");
+    const image = new ImageUpload({
+      role,
+      ...await this.ports.chatImages.download(file)
+    });
     const imageId = this.ports.ids();
     await this.ports.images.put(imageId, image);
     composition.attach(role, image.reference(imageId));
     return this.save(composition);
-  }
-  async attachImage(id, { role, file }) {
-    await this.composition(id);
-    if (!["scene", "person"].includes(role)) throw Error("Invalid image role");
-    const image = await this.ports.chatImages.download(file);
-    return this.upload(id, { role, ...image });
   }
   async update(id, changes) {
     const composition = await this.composition(id);
@@ -712,7 +710,7 @@ var specs = [
   ],
   [
     "compose_attach_image",
-    "Attach a user-uploaded chat photo to an existing draft as scene or person. Preferred for conversation attachments: pass the native file input, not base64 or a path. Downloads and stores JPEG/PNG bytes, returns saved image ID and dimensions. Never generates or charges.",
+    "Attach a user-uploaded chat photo to an existing draft as scene or person using the native file input. Downloads and stores JPEG/PNG bytes, returns saved image ID and dimensions. Never generates or charges.",
     {
       draft_id: { type: "string" },
       role: { type: "string", enum: ["scene", "person"] },
@@ -727,16 +725,6 @@ var specs = [
         required: ["download_url", "file_id"],
         additionalProperties: false
       }
-    }
-  ],
-  [
-    "compose_upload",
-    "Attach raw base64 JPEG/PNG bytes to the scene or person slot. For chat file attachments prefer compose_attach_image. Never pass paths, file IDs, URLs or data URLs as data.",
-    {
-      draft_id: { type: "string" },
-      role: { type: "string", enum: ["scene", "person"] },
-      data: { type: "string" },
-      mime: { type: "string" }
     }
   ],
   [
@@ -848,19 +836,6 @@ async function invokeTool(service, name, args = {}) {
       role: args.role,
       file: args.file
     }),
-    compose_upload: () => {
-      if (typeof args.data === "string" && args.data.length > 12 * 1024 * 1024)
-        throw Error("Image is too large");
-      if (typeof args.data !== "string" || !args.data.length || args.data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(args.data))
-        throw Error(
-          "Expected raw base64 JPEG/PNG bytes. For a chat attachment, use compose_attach_image with its file input; paths, URLs and file IDs are not base64."
-        );
-      return service.upload(args.draft_id, {
-        role: args.role,
-        mime: args.mime,
-        data: decodeBase64(args.data)
-      });
-    },
     compose_update: () => service.update(args.draft_id, args),
     compose_history: () => service.history(args.draft_id, args.cursor),
     compose_edit: () => service.edit(

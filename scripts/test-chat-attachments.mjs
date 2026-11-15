@@ -53,6 +53,7 @@ const error = (r, pattern) => {
 
 try {
   const tools = (await rpc('tools/list')).tools;
+  assert.ok(!tools.some((tool) => tool.name === 'compose_upload'));
   const attach = tools.find((t) => t.name === 'compose_attach_image');
   assert.deepEqual(attach._meta['openai/fileParams'], ['file']);
   assert.deepEqual(attach.inputSchema.properties.file.required, [
@@ -137,30 +138,8 @@ try {
     'Unauthorized drafts and untrusted inputs must not download',
   );
 
-  for (const data of [
-    '/mnt/data/photo.jpeg',
-    'sediment://file',
-    'data:image/png;base64,AAAA',
-    '!!!!',
-  ]) {
-    error(
-      await call('compose_upload', {
-        draft_id: draft.id,
-        role: 'scene',
-        mime: 'image/png',
-        data,
-      }),
-      /compose_attach_image/,
-    );
-  }
-  result(
-    await call('compose_upload', {
-      draft_id: draft.id,
-      role: 'scene',
-      mime: 'image/png',
-      data: Buffer.from(png).toString('base64'),
-    }),
-  );
+  error(await call('compose_upload'), /Unknown tool/);
+  assert.equal(fetches, 2, 'The retired tool must not download or store anything');
   const before = result(await call('compose_read', { draft_id: draft.id }));
 
   for (const status of [302, 403, 404, 429]) {
@@ -227,7 +206,7 @@ try {
   assert.equal((await call('compose_status')).structuredContent.connected, false);
   assert.ok(![...bucket.map.keys()].some((k) => k.includes('/jobs/')));
   console.log(
-    'PASS: native chat file schema, both draft slots, byte persistence, user isolation, bounded downloads, safe failures, legacy uploads and zero BFL requests',
+    'PASS: native chat file schema, both draft slots, byte persistence, user isolation, bounded downloads, safe failures, retired endpoint rejection and zero BFL requests',
   );
 } finally {
   globalThis.fetch = originalFetch;

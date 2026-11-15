@@ -61,6 +61,7 @@ const ports = {
     },
   },
   credentials: { get: async () => 'test-key', configured: async () => true },
+  chatImages: { download: async () => ({ mime: 'image/png', data: png }) },
   generator: {
     submit: async () => {
       submissions++;
@@ -73,7 +74,7 @@ const ports = {
 const app = new CompositionService(ports);
 const draft = await app.create();
 for (const role of ['scene', 'person'])
-  await app.upload(draft.id, { role, mime: 'image/png', data: png });
+  await app.attachImage(draft.id, { role, file: { file_id: 'test-photo' } });
 await app.update(draft.id, {
   prompt: 'Place the person from image 2 in the selected position in image 1.',
   boxes: [

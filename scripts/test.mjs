@@ -26,6 +26,10 @@ const sentPayloads = [];
 let generatedPNG;
 globalThis.fetch = async (url, opts) => {
   assert.equal(opts.redirect, 'manual');
+  if (String(url) === 'https://files.oaiusercontent.com/test-photo.png') {
+    assert.equal(opts.headers, undefined);
+    return new Response(png, { headers: { 'content-type': 'image/png' } });
+  }
   if (String(url).endsWith('/credits')) return Response.json({ credits: 100 });
   if (String(url).endsWith('/flux-3-image')) {
     submissions++;
@@ -85,18 +89,19 @@ const d = await api('compose_create');
 assert.ok(d.id);
 assert.equal((await api('compose_read', { draft_id: d.id }, 'bob')).status, 400);
 const png = new Uint8Array(25);
-png[0] = 137;
-png[1] = 80;
+png.set([137, 80, 78, 71, 13, 10, 26, 10]);
 const v = new DataView(png.buffer);
 v.setUint32(16, 512);
 v.setUint32(20, 512);
-const data = Buffer.from(png).toString('base64');
+const file = {
+  file_id: 'file-test-photo',
+  download_url: 'https://files.oaiusercontent.com/test-photo.png',
+};
 for (const role of ['scene', 'person']) {
-  const r = await api('compose_upload', {
+  const r = await api('compose_attach_image', {
     draft_id: d.id,
     role,
-    mime: 'image/png',
-    data,
+    file,
   });
   assert.ok(r[role]);
 }
@@ -181,11 +186,10 @@ const originalPerson = JSON.parse(
     env.BUCKET.map.get('users/alice/jobs/' + d.id + '/one-request').data,
   ),
 ).input.person.id;
-await api('compose_upload', {
+await api('compose_attach_image', {
   draft_id: d.id,
   role: 'person',
-  data,
-  mime: 'image/png',
+  file,
 });
 const child = await api('compose_edit', {
   draft_id: d.id,
@@ -199,7 +203,7 @@ assert.equal(child.person.id, originalPerson);
 assert.deepEqual(child.boxes, []);
 const inspected = await api('compose_read', { draft_id: child.id });
 assert.equal(inspected.images.scene.data, Buffer.from(generatedPNG).toString('base64'));
-assert.equal(inspected.images.person.data, data);
+assert.equal(inspected.images.person.data, Buffer.from(png).toString('base64'));
 assert.equal(
   (await api('compose_generate', { draft_id: child.id, request_id: 'edit-request' }))
     .status,
@@ -217,7 +221,7 @@ const edited = await api('compose_generate', {
 });
 assert.equal(edited.status, 'Pending');
 assert.equal(sentPayloads[1].images[0], Buffer.from(generatedPNG).toString('base64'));
-assert.equal(sentPayloads[1].images[1], data);
+assert.equal(sentPayloads[1].images[1], Buffer.from(png).toString('base64'));
 assert.equal(submissions, 2);
 const branch = await api('compose_edit', {
   draft_id: d.id,
