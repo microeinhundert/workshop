@@ -1,4 +1,12 @@
-import { identifier, GenerationRef } from '../../domain/identity.js';
+import {
+  requireAuthenticatedUser,
+  requireApiWrite,
+  requireRequestMethod,
+  requireDownloadPath,
+  requireDownloadAsset,
+} from './guards.js';
+import { ForbiddenError, HttpResponseError } from './errors.js';
+import { GenerationRef } from '../../domain/identity.js';
 import { handleMcp } from './mcp.js';
 import { invokeTool, present } from './tool-router.js';
 
@@ -8,17 +16,12 @@ const json = (value, status = 200) =>
     headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   });
 
-function authenticatedUser(request) {
-  const userId = request.headers.get('oai-authenticated-user-id');
-  if (!userId) throw Error('Sign in to your private Studio to continue');
-  return identifier(userId);
-}
-
 async function mcpRoute(request, context) {
-  if (request.method !== 'POST')
-    return new Response(request.method === 'GET' ? 'Method not allowed' : null, {
-      status: 405,
-    });
+  requireRequestMethod(
+    request,
+    'POST',
+    request.method === 'GET' ? 'Method not allowed' : null,
+  );
   const message = await request.json();
   if (message.method.startsWith('notifications/'))
     return new Response(null, { status: 202 });
@@ -33,11 +36,11 @@ async function mcpRoute(request, context) {
 }
 
 async function downloadRoute(request, url, service) {
-  if (request.method !== 'GET') return new Response(null, { status: 405 });
+  requireRequestMethod(request, 'GET');
   const parts = url.pathname.split('/');
-  if (parts.length !== 4) return new Response('Not found', { status: 404 });
+  requireDownloadPath(parts);
   const asset = await service().download(new GenerationRef(parts[2], parts[3]));
-  if (!asset) return new Response('Result not stored', { status: 404 });
+  requireDownloadAsset(asset);
   const extension =
     asset.mime === 'image/png' ? 'png' : asset.mime === 'image/webp' ? 'webp' : 'jpg';
   return new Response(asset.body, {
@@ -52,8 +55,7 @@ async function downloadRoute(request, url, service) {
 
 async function apiRoute(request, url, service) {
   const application = service();
-  if (request.method !== 'POST' || request.headers.get('origin') !== url.origin)
-    return json({ error: 'Forbidden' }, 403);
+  requireApiWrite(request, url);
   const body = await request.json();
   if (url.pathname === '/api/connect') return json(await application.connect(body.key));
   if (url.pathname === '/api/disconnect') return json(await application.disconnect());
@@ -72,7 +74,8 @@ export function createHttpHandler({ serviceFor, html }) {
   return async function handle(request) {
     const url = new URL(request.url);
     let scopedService;
-    const service = () => (scopedService ??= serviceFor(authenticatedUser(request)));
+    const service = () =>
+      (scopedService ??= serviceFor(requireAuthenticatedUser(request)));
     try {
       if (url.pathname === '/mcp')
         return await mcpRoute(request, { service, origin: url.origin });
@@ -91,7 +94,12 @@ export function createHttpHandler({ serviceFor, html }) {
         });
       return new Response('Not found', { status: 404 });
     } catch (error) {
-      return json({ error: error.message || 'Request failed' }, 400);
+      if (error instanceof HttpResponseError)
+        return new Response(error.body, { status: error.httpStatus });
+      return json(
+        { error: error.message || 'Request failed' },
+        error instanceof ForbiddenError ? 403 : 400,
+      );
     }
   };
 }

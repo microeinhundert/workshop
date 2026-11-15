@@ -104,6 +104,15 @@ var studio_default = `<!doctype html>
     >
   </main>
   <script>
+    class ConnectionError extends Error {
+      constructor(message) {
+        super(message);
+        this.name = 'ConnectionError';
+      }
+    }
+    function requireConnectionResponse(response, body) {
+      if (!response.ok) throw new ConnectionError(body.error || 'Connection failed');
+    }
     const status = document.getElementById('status');
     async function send(path, body) {
       const r = await fetch(path, {
@@ -112,7 +121,7 @@ var studio_default = `<!doctype html>
         body: JSON.stringify(body),
       });
       const d = await r.json();
-      if (!r.ok) throw Error(d.error || 'Connection failed');
+      requireConnectionResponse(r, d);
       return d;
     }
     document.getElementById('connect').onclick = async () => {
@@ -144,47 +153,158 @@ var studio_default = `<!doctype html>
 </html>
 `;
 
-// worker/domain/layout.js
+// worker/domain/errors.js
+var StudioError = class extends Error {
+  constructor(message, options) {
+    super(message, options);
+    this.name = new.target.name;
+  }
+};
+var ValidationError = class extends StudioError {
+};
+var MissingReferenceError = class extends StudioError {
+};
+var GenerationNotReadyError = class extends StudioError {
+};
+
+// worker/domain/guards.js
+function requireIdentifier(value) {
+  if (typeof value !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(value)) {
+    throw new ValidationError("Invalid identifier");
+  }
+  return value;
+}
+function requireImageRole(role) {
+  if (!["scene", "person"].includes(role))
+    throw new ValidationError("Invalid image role");
+}
+function requireReferencePair({ scene, person }) {
+  if (!scene || !person)
+    throw new MissingReferenceError("Add scene and person images first");
+}
+function requirePersonReference(person) {
+  if (!person) throw new MissingReferenceError("Person reference is missing");
+  return person;
+}
+function requireGenerationReady(ready, message) {
+  if (!ready) throw new GenerationNotReadyError(message);
+}
+function requireChoices(choices) {
+  if (JSON.stringify(choices).length > 1e4)
+    throw new ValidationError("Choices too long");
+}
+function requireOutfits(outfits) {
+  if (!Array.isArray(outfits) || outfits.length > 6)
+    throw new ValidationError("Invalid outfits");
+}
+function requireEditInstruction(instruction) {
+  if (typeof instruction !== "string" || !instruction.trim() || instruction.length > 2e4)
+    throw new ValidationError("Provide the follow-up edit instruction");
+}
+
+// worker/application/errors.js
+var NotFoundError = class extends StudioError {
+};
+var ConnectionRequiredError = class extends StudioError {
+};
+var ResultUnavailableError = class extends StudioError {
+};
+
+// worker/application/guards.js
+function requireComposition(composition) {
+  if (!composition) throw new NotFoundError("Composition not found");
+  return composition;
+}
+function requireGeneration(generation, message = "Job not found") {
+  if (!generation) throw new NotFoundError(message);
+  return generation;
+}
+function requireStoredResult(result, message = "Result not stored yet; poll the existing job") {
+  if (!result) throw new ResultUnavailableError(message);
+  return result;
+}
+function requireBflConnection(key, message) {
+  if (!key) throw new ConnectionRequiredError(message);
+  return key;
+}
+function requireDownloadOffset(offset) {
+  if (!Number.isSafeInteger(offset) || offset < 0)
+    throw new ValidationError("Invalid download offset");
+}
+function requireBflKey(key) {
+  if (typeof key !== "string" || key.trim().length < 8 || key.length > 4096)
+    throw new ValidationError("Enter a valid BFL key");
+  return key.trim();
+}
+
+// worker/domain/layout-guards.js
 function validPrompt(value) {
   if (typeof value !== "string" || value.trim().length < 30 || value.length > 3e4)
-    throw Error("Provide a complete composition prompt");
+    throw new ValidationError("Provide a complete composition prompt");
   if (/@[A-Za-z_][\w-]*/.test(value))
-    throw Error("Use image 1 for the scene and image 2 for the person");
+    throw new ValidationError("Use image 1 for the scene and image 2 for the person");
   return value;
 }
 function checkBox(box) {
   if (!Array.isArray(box) || box.length !== 4 || box.some((x) => !Number.isInteger(x) || x < 0 || x > 1e3) || box[0] >= box[2] || box[1] >= box[3])
-    throw Error(
+    throw new ValidationError(
       "Boxes must be [top,left,bottom,right] integers on a 0\u20131000 grid with positive area"
     );
 }
 function validateRows(rows) {
   if (!Array.isArray(rows) || !rows.length || rows.length > 64)
-    throw Error("Save 1\u201364 measured bounding-box rows before generating");
+    throw new ValidationError("Save 1\u201364 measured bounding-box rows before generating");
   const ids = /* @__PURE__ */ new Set();
   for (const r of rows) {
-    if (!r || typeof r !== "object" || Object.keys(r).sort().join(",") !== "desc,from,id,src_bbox,tgt_bbox")
-      throw Error("Each row needs exactly id, from, src_bbox, tgt_bbox, desc");
-    if (typeof r.id !== "string" || !/^[a-z][a-z0-9_]*_[0-9]+$/.test(r.id) || /^ref_image_/.test(r.id) || ids.has(r.id))
-      throw Error("Use unique lowercase element IDs ending in _1, _2, etc.");
+    requireRowShape(r);
+    requireRowIdentity(r, ids);
     ids.add(r.id);
-    if (typeof r.desc !== "string" || !r.desc.trim() || r.desc.length > 4e3)
-      throw Error("Each box needs a concrete description");
-    if (r.from !== null && !["ref_image_0", "ref_image_1"].includes(r.from))
-      throw Error("Box references must be ref_image_0 (base) or ref_image_1 (person)");
-    if (r.from === null) {
-      if (r.src_bbox !== null || r.tgt_bbox === null)
-        throw Error("New rows require null source and a target box");
-    } else if (r.src_bbox === null) throw Error("Reference rows need a source box");
-    if (r.src_bbox !== null) checkBox(r.src_bbox);
-    if (r.tgt_bbox !== null) checkBox(r.tgt_bbox);
-    if (r.from === "ref_image_0" && JSON.stringify(r.src_bbox) === JSON.stringify(r.tgt_bbox))
-      throw Error(
-        "Preservation boxes are disabled. Use boxes only for changed regions; omit preservation instructions."
-      );
+    requireRowDescription(r);
+    requireRowReference(r);
+    requireRowBoxes(r);
+    requireChangedRegion(r);
   }
   return JSON.parse(JSON.stringify(rows));
 }
+function requireRowShape(r) {
+  if (!r || typeof r !== "object" || Object.keys(r).sort().join(",") !== "desc,from,id,src_bbox,tgt_bbox")
+    throw new ValidationError(
+      "Each row needs exactly id, from, src_bbox, tgt_bbox, desc"
+    );
+}
+function requireRowIdentity(r, ids) {
+  if (typeof r.id !== "string" || !/^[a-z][a-z0-9_]*_[0-9]+$/.test(r.id) || /^ref_image_/.test(r.id) || ids.has(r.id))
+    throw new ValidationError(
+      "Use unique lowercase element IDs ending in _1, _2, etc."
+    );
+}
+function requireRowDescription(r) {
+  if (typeof r.desc !== "string" || !r.desc.trim() || r.desc.length > 4e3)
+    throw new ValidationError("Each box needs a concrete description");
+}
+function requireRowReference(r) {
+  if (r.from !== null && !["ref_image_0", "ref_image_1"].includes(r.from))
+    throw new ValidationError(
+      "Box references must be ref_image_0 (base) or ref_image_1 (person)"
+    );
+}
+function requireRowBoxes(r) {
+  if (r.from === null) {
+    if (r.src_bbox !== null || r.tgt_bbox === null)
+      throw new ValidationError("New rows require null source and a target box");
+  } else if (r.src_bbox === null)
+    throw new ValidationError("Reference rows need a source box");
+  if (r.src_bbox !== null) checkBox(r.src_bbox);
+  if (r.tgt_bbox !== null) checkBox(r.tgt_bbox);
+}
+function requireChangedRegion(r) {
+  if (r.from === "ref_image_0" && JSON.stringify(r.src_bbox) === JSON.stringify(r.tgt_bbox))
+    throw new ValidationError(
+      "Preservation boxes are disabled. Use boxes only for changed regions; omit preservation instructions."
+    );
+}
+
+// worker/domain/layout.js
 var ReplacementLayout = class {
   constructor({ prompt, boxes }) {
     this.caption = validPrompt(prompt);
@@ -221,7 +341,7 @@ var ReferenceImages = class {
     this.person = person;
   }
   requirePair() {
-    if (!this.scene || !this.person) throw Error("Add scene and person images first");
+    requireReferencePair(this);
     return this;
   }
   entries() {
@@ -260,13 +380,11 @@ var Composition = class _Composition {
     if (changes.boxes !== void 0) this.#record.boxes = validateRows(changes.boxes);
     if (changes.prompt !== void 0) this.#record.prompt = validPrompt(changes.prompt);
     if (changes.choices) {
-      if (JSON.stringify(changes.choices).length > 1e4)
-        throw Error("Choices too long");
+      requireChoices(changes.choices);
       this.#record.choices = copy(changes.choices);
     }
     if (changes.outfits) {
-      if (!Array.isArray(changes.outfits) || changes.outfits.length > 6)
-        throw Error("Invalid outfits");
+      requireOutfits(changes.outfits);
       this.#record.outfits = changes.outfits.map((outfit) => ({
         title: String(outfit.title).slice(0, 100),
         description: String(outfit.description).slice(0, 1e3)
@@ -287,8 +405,7 @@ var Composition = class _Composition {
     };
   }
   branch({ id, scene, generation, instruction, now }) {
-    if (typeof instruction !== "string" || !instruction.trim() || instruction.length > 2e4)
-      throw Error("Provide the follow-up edit instruction");
+    requireEditInstruction(instruction);
     const person = generation.personReference(this.#record.person);
     return new _Composition({
       id,
@@ -321,12 +438,7 @@ var Composition = class _Composition {
 };
 
 // worker/domain/identity.js
-function identifier(value) {
-  if (typeof value !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(value)) {
-    throw Error("Invalid identifier");
-  }
-  return value;
-}
+var identifier = requireIdentifier;
 var GenerationRef = class {
   constructor(draftId, requestId) {
     this.draftId = identifier(draftId);
@@ -371,12 +483,11 @@ var Generation = class _Generation {
     return new ReferenceImages(this.#record.input);
   }
   requireReady(message = "The result is not ready; poll the existing job first") {
-    if (!this.ready) throw Error(message);
+    requireGenerationReady(this.ready, message);
   }
   personReference(fallback) {
     const person = this.#record.input?.person || fallback;
-    if (!person) throw Error("Person reference is missing");
-    return person;
+    return requirePersonReference(person);
   }
   submitted(result) {
     Object.assign(this.#record, result);
@@ -410,7 +521,7 @@ var Generation = class _Generation {
   }
 };
 
-// worker/domain/image.js
+// worker/domain/image-guards.js
 function imageDimensions(data, mime) {
   if (mime === "image/png" && data.length > 24 && data[0] === 137 && data[1] === 80) {
     const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
@@ -430,15 +541,25 @@ function imageDimensions(data, mime) {
       i += len;
     }
   }
-  throw Error("Use a valid JPEG or PNG image");
+  throw new ValidationError("Use a valid JPEG or PNG image");
 }
+function requireImageFormat(role, mime) {
+  if (!["scene", "person"].includes(role) || !["image/jpeg", "image/png"].includes(mime))
+    throw new ValidationError("Invalid image role or format");
+}
+function requireImageDimensions(width, height) {
+  if (width < 256 || height < 256 || width * height > 16e6)
+    throw new ValidationError(
+      "Images must be at least 256\xD7256 and at most 16 megapixels"
+    );
+}
+
+// worker/domain/image.js
 var ImageUpload = class {
   constructor({ role, mime, data }) {
-    if (!["scene", "person"].includes(role) || !["image/jpeg", "image/png"].includes(mime))
-      throw Error("Invalid image role or format");
+    requireImageFormat(role, mime);
     const [width, height] = imageDimensions(data, mime);
-    if (width < 256 || height < 256 || width * height > 16e6)
-      throw Error("Images must be at least 256\xD7256 and at most 16 megapixels");
+    requireImageDimensions(width, height);
     Object.assign(this, { role, mime, data, width, height });
   }
   reference(id) {
@@ -462,13 +583,13 @@ var CompositionService = class {
   }
   async composition(id) {
     const composition = await this.ports.compositions.get(id);
-    if (!composition) throw Error("Composition not found");
+    requireComposition(composition);
     return composition;
   }
   async generation(ref) {
     await this.composition(ref.draftId);
     const generation = await this.ports.generations.get(ref);
-    if (!generation) throw Error("Job not found");
+    requireGeneration(generation);
     return generation;
   }
   async save(composition) {
@@ -497,7 +618,7 @@ var CompositionService = class {
   }
   async attachImage(id, { role, file }) {
     const composition = await this.composition(id);
-    if (!["scene", "person"].includes(role)) throw Error("Invalid image role");
+    requireImageRole(role);
     const image = new ImageUpload({
       role,
       ...await this.ports.chatImages.download(file)
@@ -525,11 +646,13 @@ var CompositionService = class {
   async edit(ref, instruction) {
     const composition = await this.composition(ref.draftId);
     const generation = await this.ports.generations.get(ref);
-    if (!generation) throw Error("Select a completed generation from this draft");
+    requireGeneration(generation, "Select a completed generation from this draft");
     generation.requireReady("Select a completed generation from this draft");
     const result = await this.ports.results.get(ref);
-    if (!result)
-      throw Error("The generated image is not available; resume its download first");
+    requireStoredResult(
+      result,
+      "The generated image is not available; resume its download first"
+    );
     const image = { mime: result.mime, data: await result.readBytes() };
     const imageId = this.ports.ids();
     await this.ports.images.put(imageId, image);
@@ -554,7 +677,7 @@ var CompositionService = class {
     if (existing) return existing.toJSON();
     const input = composition.generationInput();
     const key = await this.ports.credentials.get();
-    if (!key) throw Error("Connect BFL on the private setup page first");
+    requireBflConnection(key, "Connect BFL on the private setup page first");
     const generation = Generation.start(ref, input.snapshot, this.ports.now());
     if (!await this.ports.generations.claim(generation))
       return (await this.ports.generations.get(ref) || generation).toJSON();
@@ -592,7 +715,7 @@ var CompositionService = class {
     }
     if (!generation.pollingUrl) return generation.toJSON();
     const key = await this.ports.credentials.get();
-    if (!key) throw Error("Reconnect BFL to resume");
+    requireBflConnection(key, "Reconnect BFL to resume");
     const result = await this.ports.generator.poll(generation.pollingUrl, key);
     generation.observe(result);
     if (generation.ready) {
@@ -607,7 +730,7 @@ var CompositionService = class {
     const generation = await this.generation(ref);
     generation.requireReady();
     const asset2 = await this.ports.results.head(ref);
-    if (!asset2) throw Error("Result not stored yet; poll the existing job");
+    requireStoredResult(asset2);
     if (!generation.sourceUrl && generation.pollingUrl) {
       try {
         const key = await this.ports.credentials.get();
@@ -624,10 +747,9 @@ var CompositionService = class {
   async resultChunk(ref, offset) {
     const generation = await this.generation(ref);
     generation.requireReady();
-    if (!Number.isSafeInteger(offset) || offset < 0)
-      throw Error("Invalid download offset");
+    requireDownloadOffset(offset);
     const asset2 = await this.ports.results.head(ref);
-    if (!asset2) throw Error("Result not stored yet; poll the existing job");
+    requireStoredResult(asset2);
     if (offset >= asset2.size)
       return {
         offset,
@@ -653,10 +775,9 @@ var CompositionService = class {
     return this.ports.results.get(ref);
   }
   async connect(key) {
-    if (typeof key !== "string" || key.trim().length < 8 || key.length > 4096)
-      throw Error("Enter a valid BFL key");
-    await this.ports.generator.verify(key.trim());
-    await this.ports.credentials.save(key.trim());
+    const validatedKey = requireBflKey(key);
+    await this.ports.generator.verify(validatedKey);
+    await this.ports.credentials.save(validatedKey);
     return { connected: true };
   }
   async disconnect() {
@@ -664,6 +785,68 @@ var CompositionService = class {
     return { connected: false };
   }
 };
+
+// worker/adapters/inbound/errors.js
+var AuthenticationError = class extends StudioError {
+};
+var UnknownToolError = class extends StudioError {
+};
+var UnsupportedResourceError = class extends StudioError {
+};
+var ForbiddenError = class extends StudioError {
+  constructor() {
+    super("Forbidden");
+    this.httpStatus = 403;
+  }
+};
+var HttpResponseError = class extends StudioError {
+  constructor(body, httpStatus) {
+    super(body || "Method not allowed");
+    Object.assign(this, { body, httpStatus });
+  }
+};
+var MethodNotAllowedError = class extends HttpResponseError {
+  constructor(body = null) {
+    super(body, 405);
+  }
+};
+var DownloadNotFoundError = class extends HttpResponseError {
+  constructor(message) {
+    super(message, 404);
+  }
+};
+
+// worker/adapters/inbound/guards.js
+function requireAuthenticatedUser(request) {
+  const userId = request.headers.get("oai-authenticated-user-id");
+  if (!userId)
+    throw new AuthenticationError("Sign in to your private Studio to continue");
+  return identifier(userId);
+}
+function requireApiWrite(request, url) {
+  if (request.method !== "POST" || request.headers.get("origin") !== url.origin)
+    throw new ForbiddenError();
+}
+function requireTool(routes, name) {
+  if (!Object.hasOwn(routes, name)) throw new UnknownToolError("Unknown tool");
+  return routes[name];
+}
+function requireSupportedResourceMethod(method) {
+  if (method === "resources/read")
+    throw new UnsupportedResourceError(
+      "This plugin uses conversational chat; custom UI is disabled"
+    );
+}
+function requireRequestMethod(request, method, body = null) {
+  if (request.method !== method) throw new MethodNotAllowedError(body);
+}
+function requireDownloadPath(parts) {
+  if (parts.length !== 4) throw new DownloadNotFoundError("Not found");
+}
+function requireDownloadAsset(asset2) {
+  if (!asset2) throw new DownloadNotFoundError("Result not stored");
+  return asset2;
+}
 
 // worker/adapters/inbound/tool-contracts.js
 var bboxSchema = {
@@ -847,8 +1030,7 @@ async function invokeTool(service, name, args = {}) {
     compose_result: () => service.result(generationRef()),
     compose_result_chunk: () => service.resultChunk(generationRef(), args.offset)
   };
-  if (!routes[name]) throw Error("Unknown tool");
-  return routes[name]();
+  return requireTool(routes, name)();
 }
 async function present(data, origin) {
   const output = { ...data };
@@ -934,8 +1116,7 @@ async function handleMcp(message, { service, origin }) {
     };
   if (method === "tools/list") return { tools: toolList() };
   if (method === "resources/list") return { resources: [] };
-  if (method === "resources/read")
-    throw Error("This plugin uses conversational chat; custom UI is disabled");
+  requireSupportedResourceMethod(method);
   if (method !== "tools/call") return void 0;
   if (params.name === "compose_attach_image") {
     const file = params.arguments?.file;
@@ -979,16 +1160,12 @@ var json = (value, status = 200) => new Response(JSON.stringify(value), {
   status,
   headers: { "content-type": "application/json", "cache-control": "no-store" }
 });
-function authenticatedUser(request) {
-  const userId = request.headers.get("oai-authenticated-user-id");
-  if (!userId) throw Error("Sign in to your private Studio to continue");
-  return identifier(userId);
-}
 async function mcpRoute(request, context) {
-  if (request.method !== "POST")
-    return new Response(request.method === "GET" ? "Method not allowed" : null, {
-      status: 405
-    });
+  requireRequestMethod(
+    request,
+    "POST",
+    request.method === "GET" ? "Method not allowed" : null
+  );
   const message = await request.json();
   if (message.method.startsWith("notifications/"))
     return new Response(null, { status: 202 });
@@ -1002,11 +1179,11 @@ async function mcpRoute(request, context) {
   return json({ jsonrpc: "2.0", id: message.id, result });
 }
 async function downloadRoute(request, url, service) {
-  if (request.method !== "GET") return new Response(null, { status: 405 });
+  requireRequestMethod(request, "GET");
   const parts = url.pathname.split("/");
-  if (parts.length !== 4) return new Response("Not found", { status: 404 });
+  requireDownloadPath(parts);
   const asset2 = await service().download(new GenerationRef(parts[2], parts[3]));
-  if (!asset2) return new Response("Result not stored", { status: 404 });
+  requireDownloadAsset(asset2);
   const extension = asset2.mime === "image/png" ? "png" : asset2.mime === "image/webp" ? "webp" : "jpg";
   return new Response(asset2.body, {
     headers: {
@@ -1019,8 +1196,7 @@ async function downloadRoute(request, url, service) {
 }
 async function apiRoute(request, url, service) {
   const application = service();
-  if (request.method !== "POST" || request.headers.get("origin") !== url.origin)
-    return json({ error: "Forbidden" }, 403);
+  requireApiWrite(request, url);
   const body = await request.json();
   if (url.pathname === "/api/connect") return json(await application.connect(body.key));
   if (url.pathname === "/api/disconnect") return json(await application.disconnect());
@@ -1037,7 +1213,7 @@ function createHttpHandler({ serviceFor, html }) {
   return async function handle(request) {
     const url = new URL(request.url);
     let scopedService;
-    const service = () => scopedService ??= serviceFor(authenticatedUser(request));
+    const service = () => scopedService ??= serviceFor(requireAuthenticatedUser(request));
     try {
       if (url.pathname === "/mcp")
         return await mcpRoute(request, { service, origin: url.origin });
@@ -1056,7 +1232,12 @@ function createHttpHandler({ serviceFor, html }) {
         });
       return new Response("Not found", { status: 404 });
     } catch (error) {
-      return json({ error: error.message || "Request failed" }, 400);
+      if (error instanceof HttpResponseError)
+        return new Response(error.body, { status: error.httpStatus });
+      return json(
+        { error: error.message || "Request failed" },
+        error instanceof ForbiddenError ? 403 : 400
+      );
     }
   };
 }
@@ -1204,6 +1385,25 @@ function storageAdapters(bucket, userId) {
   };
 }
 
+// worker/adapters/outbound/errors.js
+var BflError = class extends StudioError {
+};
+var CredentialConfigurationError = class extends StudioError {
+};
+var AttachmentError = class extends StudioError {
+  constructor(code, message, { retryable = false, httpStatus, stage = "download" } = {}) {
+    super(message);
+    Object.assign(this, { code, retryable, httpStatus, stage });
+  }
+};
+
+// worker/adapters/outbound/credential-guards.js
+function requireEncryptionKey(key) {
+  if (!key)
+    throw new CredentialConfigurationError("Credential storage needs configuration");
+  return key;
+}
+
 // worker/adapters/outbound/credential-vault.js
 var EncryptedCredentialVault = class {
   constructor(storage, { userId, encryptionKey }) {
@@ -1212,7 +1412,7 @@ var EncryptedCredentialVault = class {
     this.encryptionKey = encryptionKey;
   }
   async key() {
-    if (!this.encryptionKey) throw Error("Credential storage needs configuration");
+    requireEncryptionKey(this.encryptionKey);
     return crypto.subtle.importKey(
       "raw",
       Uint8Array.from(this.encryptionKey.match(/../g), (value) => parseInt(value, 16)),
@@ -1258,31 +1458,66 @@ var EncryptedCredentialVault = class {
   }
 };
 
-// worker/adapters/outbound/bfl-generator.js
-function pollingUrl(value) {
-  const url = new URL(value);
+// worker/adapters/outbound/bfl-guards.js
+function requirePollingUrl(value) {
+  const url = requireUrl(value, "Invalid BFL polling host");
   if (url.protocol !== "https:" || !(url.hostname === "api.bfl.ai" || url.hostname.endsWith(".bfl.ai")) || url.username || url.password)
-    throw Error("Invalid BFL polling host");
+    throw new BflError("Invalid BFL polling host");
   return url.href;
 }
+function requireUrl(value, message) {
+  try {
+    return new URL(value);
+  } catch (cause) {
+    throw new BflError(message, { cause });
+  }
+}
+function requireNoBflRedirect(response) {
+  if (response.status >= 300 && response.status < 400)
+    throw new BflError(
+      "BFL returned an unexpected redirect. The request was stopped without forwarding credentials."
+    );
+}
+function requireAcceptedBflKey(response) {
+  if (!response.ok)
+    throw new BflError(`BFL did not accept the key (HTTP ${response.status}).`);
+}
+function requireSuccessfulPoll(response) {
+  if (!response.ok) throw new BflError("Polling failed; resume the same job later");
+}
+function requireResultUrl(value) {
+  const url = requireUrl(value, "Invalid BFL result URL");
+  if (url.protocol !== "https:" || url.username || url.password)
+    throw new BflError("Invalid BFL result URL");
+  if (![".bfl.ai", ".bfl.ml", ".blob.core.windows.net", ".amazonaws.com"].some(
+    (suffix) => url.hostname.endsWith(suffix)
+  ))
+    throw new BflError("Unrecognized BFL download host; result remains at BFL");
+  return url;
+}
+function requireResultResponse(response, mime) {
+  if (!response.ok || !["image/jpeg", "image/png", "image/webp"].includes(mime))
+    throw new BflError("Result download failed; resume this job");
+}
+function requireResultSize(size) {
+  if (size > 24 * 1024 * 1024) throw new BflError("Result too large");
+}
+
+// worker/adapters/outbound/bfl-generator.js
 var BflImageGenerator = class {
   constructor(fetcher = (...args) => fetch(...args)) {
     this.fetcher = fetcher;
   }
   async request(url, options = {}) {
     const response = await this.fetcher(url, { ...options, redirect: "manual" });
-    if (response.status >= 300 && response.status < 400)
-      throw Error(
-        "BFL returned an unexpected redirect. The request was stopped without forwarding credentials."
-      );
+    requireNoBflRedirect(response);
     return response;
   }
   async verify(key) {
     const response = await this.request("https://api.bfl.ai/v1/credits", {
       headers: { "x-key": key }
     });
-    if (!response.ok)
-      throw Error(`BFL did not accept the key (HTTP ${response.status}).`);
+    requireAcceptedBflKey(response);
   }
   async submit({ prompt, images }, key) {
     const response = await this.request("https://api.bfl.ai/v1/flux-3-image", {
@@ -1307,17 +1542,17 @@ var BflImageGenerator = class {
     const result = await response.json();
     return {
       bfl_id: result.id,
-      polling_url: pollingUrl(result.polling_url),
+      polling_url: requirePollingUrl(result.polling_url),
       status: "Pending",
       cost: result.cost ?? null
     };
   }
   async poll(url, key, timeout = 15e3) {
-    const response = await this.request(pollingUrl(url), {
+    const response = await this.request(requirePollingUrl(url), {
       headers: { "x-key": key },
       signal: AbortSignal.timeout(timeout)
     });
-    if (!response.ok) throw Error("Polling failed; resume the same job later");
+    requireSuccessfulPoll(response);
     return response.json();
   }
   async recoverUrl(url, key) {
@@ -1327,39 +1562,26 @@ var BflImageGenerator = class {
     return sample.protocol === "https:" && !sample.username && !sample.password ? sample.href : null;
   }
   async download(value) {
-    const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password)
-      throw Error("Invalid BFL result URL");
-    if (![".bfl.ai", ".bfl.ml", ".blob.core.windows.net", ".amazonaws.com"].some(
-      (suffix) => url.hostname.endsWith(suffix)
-    ))
-      throw Error("Unrecognized BFL download host; result remains at BFL");
+    const url = requireResultUrl(value);
     const response = await this.request(url.href, {
       signal: AbortSignal.timeout(2e4)
     });
     const mime = response.headers.get("content-type")?.split(";")[0];
-    if (!response.ok || !["image/jpeg", "image/png", "image/webp"].includes(mime))
-      throw Error("Result download failed; resume this job");
+    requireResultResponse(response, mime);
     const data = new Uint8Array(await response.arrayBuffer());
-    if (data.length > 24 * 1024 * 1024) throw Error("Result too large");
+    requireResultSize(data.length);
     return { mime, data };
   }
 };
 
-// worker/adapters/outbound/chat-image-source.js
+// worker/adapters/outbound/attachment-guards.js
 var MAX_BYTES = 9 * 1024 * 1024;
-var AttachmentError = class extends Error {
-  constructor(code, message, { retryable = false, httpStatus, stage = "download" } = {}) {
-    super(message);
-    Object.assign(this, { code, retryable, httpStatus, stage });
-  }
-};
 var downloadFailed = () => new AttachmentError(
   "ATTACHMENT_DOWNLOAD_FAILED",
   "Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.",
   { retryable: true }
 );
-function downloadUrl(file) {
+function requireAttachmentUrl(file) {
   if (!file || typeof file.file_id !== "string" || !file.file_id.trim() || typeof file.download_url !== "string" || file.download_url.length > 16384)
     throw new AttachmentError(
       "ATTACHMENT_FILE_INPUT_REQUIRED",
@@ -1385,12 +1607,55 @@ function downloadUrl(file) {
     );
   return url.href;
 }
+async function requireAttachmentResponse(response) {
+  if (!response.ok) {
+    await response.body?.cancel();
+    const redirect = response.status >= 300 && response.status < 400;
+    throw new AttachmentError(
+      "ATTACHMENT_HTTP_ERROR",
+      redirect ? `ChatGPT file access returned a redirect (HTTP ${response.status}). Studio did not follow it; report this error instead of requesting another upload.` : `ChatGPT file access returned HTTP ${response.status}. ${response.status === 429 ? "Wait before retrying file access." : "Refresh file access for the same attachment before requesting another upload."}`,
+      { httpStatus: response.status, retryable: !redirect }
+    );
+  }
+  const length = Number(response.headers.get("content-length"));
+  if (length > MAX_BYTES) {
+    await response.body?.cancel();
+    requireAttachmentSize(length);
+  }
+}
+function requireAttachmentBody(body) {
+  if (!body) throw downloadFailed();
+  return body;
+}
+function requireAttachmentSize(size) {
+  if (size > MAX_BYTES)
+    throw new AttachmentError(
+      "ATTACHMENT_TOO_LARGE",
+      "Image exceeds the 9 MiB upload limit. Resize the photo and attach it again."
+    );
+}
+function requireAttachmentMime(data) {
+  const png = [137, 80, 78, 71, 13, 10, 26, 10];
+  const mime = png.every((byte, i) => data[i] === byte) ? "image/png" : data[0] === 255 && data[1] === 216 && data[2] === 255 ? "image/jpeg" : null;
+  if (!mime)
+    throw new AttachmentError(
+      "ATTACHMENT_FORMAT_UNSUPPORTED",
+      "The attachment must be a JPEG or PNG photo. Convert the image and attach it again.",
+      { stage: "image_validation" }
+    );
+  return mime;
+}
+function attachmentDownloadError(error, signal) {
+  return signal.aborted || error instanceof TypeError ? downloadFailed() : error;
+}
+
+// worker/adapters/outbound/chat-image-source.js
 var ChatImageSource = class {
   constructor(fetcher = (...args) => fetch(...args)) {
     this.fetcher = fetcher;
   }
   async download(file) {
-    const url = downloadUrl(file);
+    const url = requireAttachmentUrl(file);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 2e4);
     let reader;
@@ -1399,36 +1664,15 @@ var ChatImageSource = class {
         redirect: "manual",
         signal: controller.signal
       });
-      if (!response.ok) {
-        await response.body?.cancel();
-        const redirect = response.status >= 300 && response.status < 400;
-        throw new AttachmentError(
-          "ATTACHMENT_HTTP_ERROR",
-          redirect ? `ChatGPT file access returned a redirect (HTTP ${response.status}). Studio did not follow it; report this error instead of requesting another upload.` : `ChatGPT file access returned HTTP ${response.status}. ${response.status === 429 ? "Wait before retrying file access." : "Refresh file access for the same attachment before requesting another upload."}`,
-          { httpStatus: response.status, retryable: !redirect }
-        );
-      }
-      const length = Number(response.headers.get("content-length"));
-      if (length > MAX_BYTES) {
-        await response.body?.cancel();
-        throw new AttachmentError(
-          "ATTACHMENT_TOO_LARGE",
-          "Image exceeds the 9 MiB upload limit. Resize the photo and attach it again."
-        );
-      }
-      if (!response.body) throw downloadFailed();
-      reader = response.body.getReader();
+      await requireAttachmentResponse(response);
+      reader = requireAttachmentBody(response.body).getReader();
       const chunks = [];
       let size = 0;
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > MAX_BYTES)
-          throw new AttachmentError(
-            "ATTACHMENT_TOO_LARGE",
-            "Image exceeds the 9 MiB upload limit. Resize the photo and attach it again."
-          );
+        requireAttachmentSize(size);
         chunks.push(value);
       }
       const data = new Uint8Array(size);
@@ -1437,19 +1681,10 @@ var ChatImageSource = class {
         data.set(chunk, offset);
         offset += chunk.byteLength;
       }
-      const png = [137, 80, 78, 71, 13, 10, 26, 10];
-      const mime = png.every((byte, i) => data[i] === byte) ? "image/png" : data[0] === 255 && data[1] === 216 && data[2] === 255 ? "image/jpeg" : null;
-      if (!mime)
-        throw new AttachmentError(
-          "ATTACHMENT_FORMAT_UNSUPPORTED",
-          "The attachment must be a JPEG or PNG photo. Convert the image and attach it again.",
-          { stage: "image_validation" }
-        );
+      const mime = requireAttachmentMime(data);
       return { mime, data };
     } catch (error) {
-      if (controller.signal.aborted || error instanceof TypeError)
-        throw downloadFailed();
-      throw error;
+      throw attachmentDownloadError(error, controller.signal);
     } finally {
       clearTimeout(timer);
       if (reader) {

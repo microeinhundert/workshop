@@ -1,3 +1,4 @@
+import { requireGenerationReady, requirePersonReference } from './guards.js';
 import { GenerationRef } from './identity.js';
 import { ReferenceImages } from './composition.js';
 
@@ -33,12 +34,11 @@ export class Generation {
     return new ReferenceImages(this.#record.input);
   }
   requireReady(message = 'The result is not ready; poll the existing job first') {
-    if (!this.ready) throw Error(message);
+    requireGenerationReady(this.ready, message);
   }
   personReference(fallback) {
     const person = this.#record.input?.person || fallback;
-    if (!person) throw Error('Person reference is missing');
-    return person;
+    return requirePersonReference(person);
   }
   submitted(result) {
     Object.assign(this.#record, result);

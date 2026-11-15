@@ -67,3 +67,5 @@ Run `npm test` for the architectural dependency check, infrastructure-independen
 application tests and HTTP/MCP/BFL/storage regression suite. `npm run build` bundles
 the source using esbuild without minification. Production needs no Node packages;
 Prettier and esbuild are development dependencies only.
+
+Validation checks live in named guard helpers within their owning layer. Domain guards enforce identifiers, image rules, layouts, and composition state; application guards enforce resource availability and connection prerequisites; adapter guards enforce authentication, request origin, and provider/file-download boundaries. Custom errors extend `StudioError`, with separate validation, reference, generation-state, lookup, connection, result, provider, credential, attachment, and transport failures. Error messages and HTTP/MCP response contracts remain stable; attachment errors retain their diagnostic codes, stages, and retry guidance. The setup page uses its own `ConnectionError` and response guard.

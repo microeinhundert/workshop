@@ -62,3 +62,23 @@ describe('BFL credentials', () => {
     assert.equal(f.bucket.map.has('users/alice/credential'), false);
   });
 });
+
+describe('HTTP guard response compatibility', () => {
+  it('keeps the MCP method rejection body', async (t) => {
+    const response = await studio(t).request('/mcp', { method: 'GET' });
+    assert.equal(await response.text(), 'Method not allowed');
+  });
+
+  it('keeps the MCP method rejection status', async (t) => {
+    assert.equal((await studio(t).request('/mcp', { method: 'GET' })).status, 405);
+  });
+
+  it('keeps the download method rejection body empty', async (t) => {
+    assert.equal(await (await studio(t).request('/download/draft/job')).text(), '');
+  });
+
+  it('rejects malformed download paths before accessing storage', async (t) => {
+    const response = await studio(t).request('/download/draft', { method: 'GET' });
+    assert.equal(response.status, 404);
+  });
+});

@@ -1,16 +1,13 @@
+import {
+  requirePollingUrl,
+  requireNoBflRedirect,
+  requireAcceptedBflKey,
+  requireSuccessfulPoll,
+  requireResultUrl,
+  requireResultResponse,
+  requireResultSize,
+} from './bfl-guards.js';
 import { encodeBase64 } from '../../shared/encoding.js';
-
-function pollingUrl(value) {
-  const url = new URL(value);
-  if (
-    url.protocol !== 'https:' ||
-    !(url.hostname === 'api.bfl.ai' || url.hostname.endsWith('.bfl.ai')) ||
-    url.username ||
-    url.password
-  )
-    throw Error('Invalid BFL polling host');
-  return url.href;
-}
 
 export class BflImageGenerator {
   constructor(fetcher = (...args) => fetch(...args)) {
@@ -18,18 +15,14 @@ export class BflImageGenerator {
   }
   async request(url, options = {}) {
     const response = await this.fetcher(url, { ...options, redirect: 'manual' });
-    if (response.status >= 300 && response.status < 400)
-      throw Error(
-        'BFL returned an unexpected redirect. The request was stopped without forwarding credentials.',
-      );
+    requireNoBflRedirect(response);
     return response;
   }
   async verify(key) {
     const response = await this.request('https://api.bfl.ai/v1/credits', {
       headers: { 'x-key': key },
     });
-    if (!response.ok)
-      throw Error(`BFL did not accept the key (HTTP ${response.status}).`);
+    requireAcceptedBflKey(response);
   }
   async submit({ prompt, images }, key) {
     const response = await this.request('https://api.bfl.ai/v1/flux-3-image', {
@@ -54,17 +47,17 @@ export class BflImageGenerator {
     const result = await response.json();
     return {
       bfl_id: result.id,
-      polling_url: pollingUrl(result.polling_url),
+      polling_url: requirePollingUrl(result.polling_url),
       status: 'Pending',
       cost: result.cost ?? null,
     };
   }
   async poll(url, key, timeout = 15000) {
-    const response = await this.request(pollingUrl(url), {
+    const response = await this.request(requirePollingUrl(url), {
       headers: { 'x-key': key },
       signal: AbortSignal.timeout(timeout),
     });
-    if (!response.ok) throw Error('Polling failed; resume the same job later');
+    requireSuccessfulPoll(response);
     return response.json();
   }
   async recoverUrl(url, key) {
@@ -76,23 +69,14 @@ export class BflImageGenerator {
       : null;
   }
   async download(value) {
-    const url = new URL(value);
-    if (url.protocol !== 'https:' || url.username || url.password)
-      throw Error('Invalid BFL result URL');
-    if (
-      !['.bfl.ai', '.bfl.ml', '.blob.core.windows.net', '.amazonaws.com'].some(
-        (suffix) => url.hostname.endsWith(suffix),
-      )
-    )
-      throw Error('Unrecognized BFL download host; result remains at BFL');
+    const url = requireResultUrl(value);
     const response = await this.request(url.href, {
       signal: AbortSignal.timeout(20000),
     });
     const mime = response.headers.get('content-type')?.split(';')[0];
-    if (!response.ok || !['image/jpeg', 'image/png', 'image/webp'].includes(mime))
-      throw Error('Result download failed; resume this job');
+    requireResultResponse(response, mime);
     const data = new Uint8Array(await response.arrayBuffer());
-    if (data.length > 24 * 1024 * 1024) throw Error('Result too large');
+    requireResultSize(data.length);
     return { mime, data };
   }
 }

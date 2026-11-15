@@ -103,6 +103,15 @@
     >
   </main>
   <script>
+    class ConnectionError extends Error {
+      constructor(message) {
+        super(message);
+        this.name = 'ConnectionError';
+      }
+    }
+    function requireConnectionResponse(response, body) {
+      if (!response.ok) throw new ConnectionError(body.error || 'Connection failed');
+    }
     const status = document.getElementById('status');
     async function send(path, body) {
       const r = await fetch(path, {
@@ -111,7 +120,7 @@
         body: JSON.stringify(body),
       });
       const d = await r.json();
-      if (!r.ok) throw Error(d.error || 'Connection failed');
+      requireConnectionResponse(r, d);
       return d;
     }
     document.getElementById('connect').onclick = async () => {

@@ -1,3 +1,9 @@
+import {
+  requireReferencePair,
+  requireChoices,
+  requireOutfits,
+  requireEditInstruction,
+} from './guards.js';
 import { ReplacementLayout, validPrompt, validateRows } from './layout.js';
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -10,7 +16,7 @@ export class ReferenceImages {
   }
 
   requirePair() {
-    if (!this.scene || !this.person) throw Error('Add scene and person images first');
+    requireReferencePair(this);
     return this;
   }
 
@@ -57,13 +63,11 @@ export class Composition {
     if (changes.boxes !== undefined) this.#record.boxes = validateRows(changes.boxes);
     if (changes.prompt !== undefined) this.#record.prompt = validPrompt(changes.prompt);
     if (changes.choices) {
-      if (JSON.stringify(changes.choices).length > 10000)
-        throw Error('Choices too long');
+      requireChoices(changes.choices);
       this.#record.choices = copy(changes.choices);
     }
     if (changes.outfits) {
-      if (!Array.isArray(changes.outfits) || changes.outfits.length > 6)
-        throw Error('Invalid outfits');
+      requireOutfits(changes.outfits);
       this.#record.outfits = changes.outfits.map((outfit) => ({
         title: String(outfit.title).slice(0, 100),
         description: String(outfit.description).slice(0, 1000),
@@ -86,12 +90,7 @@ export class Composition {
   }
 
   branch({ id, scene, generation, instruction, now }) {
-    if (
-      typeof instruction !== 'string' ||
-      !instruction.trim() ||
-      instruction.length > 20000
-    )
-      throw Error('Provide the follow-up edit instruction');
+    requireEditInstruction(instruction);
     const person = generation.personReference(this.#record.person);
     return new Composition({
       id,

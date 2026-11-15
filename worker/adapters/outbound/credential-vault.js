@@ -1,3 +1,4 @@
+import { requireEncryptionKey } from './credential-guards.js';
 import { encodeBase64, decodeBase64 } from '../../shared/encoding.js';
 
 export class EncryptedCredentialVault {
@@ -7,7 +8,7 @@ export class EncryptedCredentialVault {
     this.encryptionKey = encryptionKey;
   }
   async key() {
-    if (!this.encryptionKey) throw Error('Credential storage needs configuration');
+    requireEncryptionKey(this.encryptionKey);
     return crypto.subtle.importKey(
       'raw',
       Uint8Array.from(this.encryptionKey.match(/../g), (value) => parseInt(value, 16)),

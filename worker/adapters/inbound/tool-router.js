@@ -1,3 +1,4 @@
+import { requireTool } from './guards.js';
 import { GenerationRef } from '../../domain/identity.js';
 import { encodeBase64 } from '../../shared/encoding.js';
 
@@ -26,8 +27,7 @@ export async function invokeTool(service, name, args = {}) {
     compose_result: () => service.result(generationRef()),
     compose_result_chunk: () => service.resultChunk(generationRef(), args.offset),
   };
-  if (!routes[name]) throw Error('Unknown tool');
-  return routes[name]();
+  return requireTool(routes, name)();
 }
 
 /** Binary and URL serialization belongs to the transport, not the use cases. */

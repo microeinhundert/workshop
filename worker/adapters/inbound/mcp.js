@@ -1,3 +1,4 @@
+import { requireSupportedResourceMethod } from './guards.js';
 import { toolList } from './tool-contracts.js';
 import { invokeTool, present } from './tool-router.js';
 
@@ -63,8 +64,7 @@ export async function handleMcp(message, { service, origin }) {
     };
   if (method === 'tools/list') return { tools: toolList() };
   if (method === 'resources/list') return { resources: [] };
-  if (method === 'resources/read')
-    throw Error('This plugin uses conversational chat; custom UI is disabled');
+  requireSupportedResourceMethod(method);
   if (method !== 'tools/call') return undefined;
   if (params.name === 'compose_attach_image') {
     const file = params.arguments?.file;

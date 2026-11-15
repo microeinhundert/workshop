@@ -1,3 +1,12 @@
+import { requireImageRole } from '../domain/guards.js';
+import {
+  requireComposition,
+  requireGeneration,
+  requireStoredResult,
+  requireBflConnection,
+  requireDownloadOffset,
+  requireBflKey,
+} from './guards.js';
 import { Composition } from '../domain/composition.js';
 import { Generation } from '../domain/generation.js';
 import { imageDimensions, ImageUpload } from '../domain/image.js';
@@ -19,13 +28,13 @@ export class CompositionService {
   }
   async composition(id) {
     const composition = await this.ports.compositions.get(id);
-    if (!composition) throw Error('Composition not found');
+    requireComposition(composition);
     return composition;
   }
   async generation(ref) {
     await this.composition(ref.draftId);
     const generation = await this.ports.generations.get(ref);
-    if (!generation) throw Error('Job not found');
+    requireGeneration(generation);
     return generation;
   }
   async save(composition) {
@@ -55,7 +64,7 @@ export class CompositionService {
   async attachImage(id, { role, file }) {
     // Authorize the existing user-scoped draft before making any external request.
     const composition = await this.composition(id);
-    if (!['scene', 'person'].includes(role)) throw Error('Invalid image role');
+    requireImageRole(role);
     const image = new ImageUpload({
       role,
       ...(await this.ports.chatImages.download(file)),
@@ -83,11 +92,13 @@ export class CompositionService {
   async edit(ref, instruction) {
     const composition = await this.composition(ref.draftId);
     const generation = await this.ports.generations.get(ref);
-    if (!generation) throw Error('Select a completed generation from this draft');
+    requireGeneration(generation, 'Select a completed generation from this draft');
     generation.requireReady('Select a completed generation from this draft');
     const result = await this.ports.results.get(ref);
-    if (!result)
-      throw Error('The generated image is not available; resume its download first');
+    requireStoredResult(
+      result,
+      'The generated image is not available; resume its download first',
+    );
     const image = { mime: result.mime, data: await result.readBytes() };
     const imageId = this.ports.ids();
     await this.ports.images.put(imageId, image);
@@ -113,7 +124,7 @@ export class CompositionService {
     if (existing) return existing.toJSON();
     const input = composition.generationInput();
     const key = await this.ports.credentials.get();
-    if (!key) throw Error('Connect BFL on the private setup page first');
+    requireBflConnection(key, 'Connect BFL on the private setup page first');
     const generation = Generation.start(ref, input.snapshot, this.ports.now());
     if (!(await this.ports.generations.claim(generation)))
       return ((await this.ports.generations.get(ref)) || generation).toJSON();
@@ -151,7 +162,7 @@ export class CompositionService {
     }
     if (!generation.pollingUrl) return generation.toJSON();
     const key = await this.ports.credentials.get();
-    if (!key) throw Error('Reconnect BFL to resume');
+    requireBflConnection(key, 'Reconnect BFL to resume');
     const result = await this.ports.generator.poll(generation.pollingUrl, key);
     generation.observe(result);
     if (generation.ready) {
@@ -168,7 +179,7 @@ export class CompositionService {
     const generation = await this.generation(ref);
     generation.requireReady();
     const asset = await this.ports.results.head(ref);
-    if (!asset) throw Error('Result not stored yet; poll the existing job');
+    requireStoredResult(asset);
     if (!generation.sourceUrl && generation.pollingUrl) {
       try {
         const key = await this.ports.credentials.get();
@@ -188,10 +199,9 @@ export class CompositionService {
   async resultChunk(ref, offset) {
     const generation = await this.generation(ref);
     generation.requireReady();
-    if (!Number.isSafeInteger(offset) || offset < 0)
-      throw Error('Invalid download offset');
+    requireDownloadOffset(offset);
     const asset = await this.ports.results.head(ref);
-    if (!asset) throw Error('Result not stored yet; poll the existing job');
+    requireStoredResult(asset);
     if (offset >= asset.size)
       return {
         offset,
@@ -217,10 +227,9 @@ export class CompositionService {
     return this.ports.results.get(ref);
   }
   async connect(key) {
-    if (typeof key !== 'string' || key.trim().length < 8 || key.length > 4096)
-      throw Error('Enter a valid BFL key');
-    await this.ports.generator.verify(key.trim());
-    await this.ports.credentials.save(key.trim());
+    const validatedKey = requireBflKey(key);
+    await this.ports.generator.verify(validatedKey);
+    await this.ports.credentials.save(validatedKey);
     return { connected: true };
   }
   async disconnect() {

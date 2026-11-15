@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import worker from '../../worker/index.js';
 import { MemoryBucket } from '../../scripts/lib/memory-bucket.mjs';
 import { png, imageFile, layout, caption } from './images.mjs';
@@ -37,7 +38,7 @@ export function studio(t, options = {}) {
       return new Response(state.result, {
         headers: { 'content-type': 'image/png' },
       });
-    throw Error(`Unexpected test network request: ${value}`);
+    assert.fail(`Unexpected test network request: ${value}`);
   });
   const requests = (suffix) =>
     fetch.mock.calls.filter((call) => String(call.arguments[0]).includes(suffix));
@@ -66,8 +67,11 @@ export function studio(t, options = {}) {
   }
   async function tool(name, args = {}, user = 'alice') {
     const response = await api(name, args, user);
-    if (response.status !== 200)
-      throw Error(`Fixture setup failed: ${JSON.stringify(response)}`);
+    assert.equal(
+      response.status,
+      200,
+      `Fixture setup failed: ${JSON.stringify(response)}`,
+    );
     return response.body;
   }
   async function rpc(method, params = {}, user = 'alice') {
@@ -81,7 +85,7 @@ export function studio(t, options = {}) {
     (await rpc('tools/call', { name, arguments: args }, user)).result;
   async function connect() {
     const response = await request('/api/connect', { body: { key: testKey } });
-    if (!response.ok) throw Error('Could not configure fixture credentials');
+    assert.equal(response.ok, true, 'Could not configure fixture credentials');
   }
   const attach = (id, role) =>
     tool('compose_attach_image', { draft_id: id, role, file: imageFile(role) });

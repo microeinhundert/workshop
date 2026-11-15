@@ -1,0 +1,35 @@
+import { ValidationError } from '../domain/errors.js';
+import {
+  NotFoundError,
+  ConnectionRequiredError,
+  ResultUnavailableError,
+} from './errors.js';
+
+export function requireComposition(composition) {
+  if (!composition) throw new NotFoundError('Composition not found');
+  return composition;
+}
+export function requireGeneration(generation, message = 'Job not found') {
+  if (!generation) throw new NotFoundError(message);
+  return generation;
+}
+export function requireStoredResult(
+  result,
+  message = 'Result not stored yet; poll the existing job',
+) {
+  if (!result) throw new ResultUnavailableError(message);
+  return result;
+}
+export function requireBflConnection(key, message) {
+  if (!key) throw new ConnectionRequiredError(message);
+  return key;
+}
+export function requireDownloadOffset(offset) {
+  if (!Number.isSafeInteger(offset) || offset < 0)
+    throw new ValidationError('Invalid download offset');
+}
+export function requireBflKey(key) {
+  if (typeof key !== 'string' || key.trim().length < 8 || key.length > 4096)
+    throw new ValidationError('Enter a valid BFL key');
+  return key.trim();
+}

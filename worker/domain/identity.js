@@ -1,9 +1,6 @@
-export function identifier(value) {
-  if (typeof value !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(value)) {
-    throw Error('Invalid identifier');
-  }
-  return value;
-}
+import { requireIdentifier } from './guards.js';
+
+export const identifier = requireIdentifier;
 
 /** Identifies one generation without passing draft/request ID pairs everywhere. */
 export class GenerationRef {
