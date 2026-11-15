@@ -1,0 +1,70 @@
+const API='https://api.bfl.ai/v1/flux-3-image';
+const UI='ui://flux-compose/studio.html';
+const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
+const safeId=x=>{if(typeof x!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(x))throw Error('Invalid identifier');return x};
+const owner=req=>{const id=req.headers.get('oai-authenticated-user-id');if(!id)throw Error('Sign in to your private Studio to continue');return safeId(id)};
+const prefix=id=>'users/'+id+'/';
+async function read(env,key){const o=await env.BUCKET.get(key);return o?o.json():null}
+async function write(env,key,value){await env.BUCKET.put(key,JSON.stringify(value),{httpMetadata:{contentType:'application/json'}})}
+function b64(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}
+function bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function cryptoKey(env){if(!env.CREDENTIAL_ENCRYPTION_KEY)throw Error('Credential storage needs configuration');return crypto.subtle.importKey('raw',Uint8Array.from(env.CREDENTIAL_ENCRYPTION_KEY.match(/../g),x=>parseInt(x,16)), 'AES-GCM',false,['encrypt','decrypt'])}
+async function getKey(env,id){const c=await read(env,prefix(id)+'credential');if(!c)return null;const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(c.iv),additionalData:new TextEncoder().encode(id)},await cryptoKey(env),bytes(c.data));return new TextDecoder().decode(raw)}
+async function putKey(env,id,value){const iv=crypto.getRandomValues(new Uint8Array(12));const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(id)},await cryptoKey(env),new TextEncoder().encode(value));await write(env,prefix(id)+'credential',{iv:b64(iv),data:b64(new Uint8Array(encrypted))})}
+function pollURL(value){const u=new URL(value);if(u.protocol!=='https:'||!(u.hostname==='api.bfl.ai'||u.hostname.endsWith('.bfl.ai'))||u.username||u.password)throw Error('Invalid BFL polling host');return u.href}
+function validPrompt(value){if(typeof value!=='string'||value.trim().length<30||value.length>30000)throw Error('Provide a complete composition prompt');if(/@[A-Za-z_][\w-]*/.test(value))throw Error('Use image 1 for the scene and image 2 for the person');return value}
+function imageDimensions(data,mime){if(mime==='image/png'&&data.length>24&&data[0]===137&&data[1]===80){const v=new DataView(data.buffer,data.byteOffset,data.byteLength);return [v.getUint32(16),v.getUint32(20)]}if(mime==='image/jpeg'&&data[0]===255&&data[1]===216){let i=2;while(i+9<data.length){if(data[i++]!==255)continue;const marker=data[i++];if(marker===217||marker===218)break;if(marker===216||marker===0)continue;const len=data[i]*256+data[i+1];if([192,193,194].includes(marker))return [data[i+5]*256+data[i+6],data[i+3]*256+data[i+4]];if(len<2)break;i+=len}}throw Error('Use a valid JPEG or PNG image')}
+const specs=[
+ ['compose_open','Open the guided FLUX Person Compose Studio',{draft_id:{type:'string'}}],
+ ['compose_status','Read BFL connection status and saved compositions',{}],
+ ['compose_create','Create an empty composition draft',{}],
+ ['compose_read','Read a composition including scene and person images',{draft_id:{type:'string'}}],
+ ['compose_upload','Attach an image to the scene or person slot',{draft_id:{type:'string'},role:{type:'string',enum:['scene','person']},data:{type:'string'},mime:{type:'string'}}],
+ ['compose_update','Save creative choices and a complete five-paragraph prompt; does not generate',{draft_id:{type:'string'},prompt:{type:'string'},choices:{type:'object'},outfits:{type:'array',items:{type:'object',properties:{title:{type:'string'},description:{type:'string'}},required:['title','description']}}}],
+ ['compose_generate','Submit one paid FLUX 3 Image generation for this draft. Never retry with a different request_id after an uncertain response.',{draft_id:{type:'string'},request_id:{type:'string'}}],
+ ['compose_poll','Check an existing BFL job and download its result; never submits a new generation',{draft_id:{type:'string'},request_id:{type:'string'}}]
+];
+function toolList(){return specs.map(([name,description,properties])=>({name,description,inputSchema:{type:'object',properties,additionalProperties:false,required:Object.keys(properties).filter(x=>!(name==='compose_open')&&!(name==='compose_update'&&['prompt','choices','outfits'].includes(x)))},annotations:{readOnlyHint:['compose_open','compose_status','compose_read'].includes(name),destructiveHint:false,openWorldHint:name==='compose_generate'},_meta:{ui:{resourceUri:UI,visibility:['app','model']}}}))}
+async function draft(env,id,did){const d=await read(env,prefix(id)+'drafts/'+safeId(did));if(!d)throw Error('Composition not found');return d}
+async function getImages(env,id,d){const out={};for(const role of ['scene','person'])if(d[role]){const o=await env.BUCKET.get(prefix(id)+'images/'+d[role].id);if(o)out[role]={...d[role],data:b64(new Uint8Array(await o.arrayBuffer()))}}return out}
+async function execute(name,a,env,id,origin){
+ const root=prefix(id);
+ if(name==='compose_status'||name==='compose_open') {const listed=await env.BUCKET.list({prefix:root+'drafts/',limit:30});const drafts=await Promise.all(listed.objects.map(o=>read(env,o.key)));return {connected:!!(await read(env,root+'credential')),setup_url:origin+'/connect',drafts:drafts.filter(Boolean).map(d=>({id:d.id,updated:d.updated,hasScene:!!d.scene,hasPerson:!!d.person})),draft_id:a.draft_id||null}}
+ if(name==='compose_create'){const d={id:crypto.randomUUID(),choices:{mode:'replace',clothing:'reference',pose:'scene'},prompt:'',updated:new Date().toISOString()};await write(env,root+'drafts/'+d.id,d);return d}
+ const d=await draft(env,id,a.draft_id);const save=async()=>{d.updated=new Date().toISOString();await write(env,root+'drafts/'+d.id,d);return d};
+ if(name==='compose_read')return {...d,images:await getImages(env,id,d)};
+ if(name==='compose_upload'){if(!['scene','person'].includes(a.role)||!['image/jpeg','image/png'].includes(a.mime))throw Error('Invalid image role or format');if(typeof a.data!=='string'||a.data.length>12*1024*1024)throw Error('Image is too large');const data=bytes(a.data);const [w,h]=imageDimensions(data,a.mime);if(w<256||h<256||w*h>16000000)throw Error('Images must be at least 256×256 and at most 16 megapixels');const iid=crypto.randomUUID();await env.BUCKET.put(root+'images/'+iid,data,{httpMetadata:{contentType:a.mime}});d[a.role]={id:iid,mime:a.mime,width:w,height:h};d.prompt='';d.outfits=[];return save()}
+ if(name==='compose_update'){if(a.prompt!==undefined)d.prompt=validPrompt(a.prompt);if(a.choices){const choices=JSON.stringify(a.choices);if(choices.length>10000)throw Error('Choices too long');d.choices=JSON.parse(choices)}if(a.outfits){if(!Array.isArray(a.outfits)||a.outfits.length>6)throw Error('Invalid outfits');d.outfits=a.outfits.map(x=>({title:String(x.title).slice(0,100),description:String(x.description).slice(0,1000)}))}return save()}
+ const jid=safeId(a.request_id);const jk=root+'jobs/'+d.id+'/'+jid;
+ if(name==='compose_generate'){
+  const existing=await read(env,jk);if(existing)return existing;
+  if(!d.scene||!d.person)throw Error('Add scene and person images first');const prompt=validPrompt(d.prompt);const key=await getKey(env,id);if(!key)throw Error('Connect BFL on the private setup page first');
+  const job={id:jid,draft_id:d.id,status:'Submitting',created:new Date().toISOString()};
+  const claimed=await env.BUCKET.put(jk,JSON.stringify(job),{onlyIf:{etagDoesNotMatch:'*'}});if(!claimed)return (await read(env,jk))||job;
+  try{const imgs=await getImages(env,id,d);const r=await fetch(API,{method:'POST',redirect:'error',headers:{'x-key':key,'content-type':'application/json'},body:JSON.stringify({prompt:'Edit image 1 directly as the base scene. Use image 2 as the person identity reference. Preserve image 1 framing and background.\n\n'+prompt,images:[imgs.scene.data,imgs.person.data],resolution:'2k',aspect_ratio:'auto',grounding:false})});if(!r.ok){job.status='Rejected';job.message='BFL returned HTTP '+r.status+'. Check the connection, credits or request.'}else{const res=await r.json();job.bfl_id=res.id;job.polling_url=pollURL(res.polling_url);job.status='Pending';job.cost=res.cost??null}}catch{job.status='Unknown';job.message='Submission outcome is uncertain. Do not submit again; check your BFL dashboard.'}
+  await write(env,jk,job);d.lastJob=jid;await save();return job;
+ }
+ if(name==='compose_poll'){
+  const job=await read(env,jk);if(!job)throw Error('Job not found');if(job.status==='Ready'){const o=await env.BUCKET.get(root+'results/'+jid);return {...job,result:o?{mime:o.httpMetadata.contentType,data:b64(new Uint8Array(await o.arrayBuffer()))}:null}}
+  if(!job.polling_url)return job;const key=await getKey(env,id);if(!key)throw Error('Reconnect BFL to resume');const r=await fetch(pollURL(job.polling_url),{headers:{'x-key':key},redirect:'error'});if(!r.ok)throw Error('Polling failed; resume the same job later');const res=await r.json();job.status=res.status;job.progress=res.progress??null;
+  if(res.status==='Ready'){const u=new URL(res.result?.sample);if(u.protocol!=='https:'||u.username||u.password)throw Error('Invalid BFL result URL');const host=u.hostname;if(!(host.endsWith('.bfl.ai')||host.endsWith('.bfl.ml')||host.endsWith('.blob.core.windows.net')||host.endsWith('.amazonaws.com')))throw Error('Unrecognized BFL download host; result remains at BFL');const image=await fetch(u.href,{redirect:'error'});const mime=image.headers.get('content-type')?.split(';')[0];if(!image.ok||!['image/jpeg','image/png','image/webp'].includes(mime))throw Error('Result download failed; resume this job');const data=new Uint8Array(await image.arrayBuffer());if(data.length>24*1024*1024)throw Error('Result too large');await env.BUCKET.put(root+'results/'+jid,data,{httpMetadata:{contentType:mime}})}
+  await write(env,jk,job);if(job.status==='Ready')return execute(name,a,env,id,origin);return job;
+ }
+ throw Error('Unknown tool');
+}
+export default {async fetch(req,env){const url=new URL(req.url);try{
+ if(url.pathname==='/mcp'){
+  if(req.method==='GET')return new Response('Method not allowed',{status:405});if(req.method!=='POST')return new Response(null,{status:405});const q=await req.json();let result;
+  if(q.method==='server/discover')result={resultType:'complete',supportedVersions:['2026-07-28'],capabilities:{tools:{},resources:{}}};
+  else if(q.method==='initialize')result={protocolVersion:q.params?.protocolVersion||'2025-11-25',serverInfo:{name:'flux-person-compose-studio',version:'1.0.0'},capabilities:{tools:{},resources:{}}};
+  else if(q.method.startsWith('notifications/'))return new Response(null,{status:202});
+  else if(q.method==='tools/list')result={tools:toolList()};
+  else if(q.method==='resources/list')result={resources:[{uri:UI,name:'FLUX Person Compose Studio',mimeType:'text/html;profile=mcp-app'}]};
+  else if(q.method==='resources/read') {if(q.params.uri!==UI)throw Error('Unknown resource');result={contents:[{uri:UI,mimeType:'text/html;profile=mcp-app',text:HTML.replaceAll('__ORIGIN__',url.origin),_meta:{ui:{prefersBorder:true,csp:{connectDomains:[url.origin],resourceDomains:[url.origin,'https://dashboard.bfl.ai']}},'openai/ui':{availableDisplayModes:['inline','fullscreen']}}}]}}
+  else if(q.method==='tools/call'){try{const data=await execute(q.params.name,q.params.arguments||{},env,owner(req),url.origin);result={content:[{type:'text',text:JSON.stringify({...data,images:undefined,result:data.result?{available:true}:undefined,polling_url:undefined})}],structuredContent:{...data,polling_url:undefined}}}catch(e){result={isError:true,content:[{type:'text',text:e.message}]}}}
+  else return json({jsonrpc:'2.0',id:q.id,error:{code:-32601,message:'Method not found'}});return json({jsonrpc:'2.0',id:q.id,result});
+ }
+ if(url.pathname.startsWith('/api/')){const id=owner(req);if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return json({error:'Forbidden'},403);const a=await req.json();if(url.pathname==='/api/connect'){if(typeof a.key!=='string'||a.key.trim().length<8||a.key.length>4096)throw Error('Enter a valid BFL key');const r=await fetch('https://api.bfl.ai/v1/credits',{headers:{'x-key':a.key.trim()},redirect:'error'});if(!r.ok)throw Error('BFL did not accept the key (HTTP '+r.status+').');await putKey(env,id,a.key.trim());return json({connected:true})}if(url.pathname==='/api/disconnect'){await env.BUCKET.delete(prefix(id)+'credential');return json({connected:false})}if(url.pathname==='/api/tool')return json(await execute(a.name,a.arguments||{},env,id,url.origin));return json({error:'Not found'},404)}
+ if(url.pathname==='/'||url.pathname==='/connect')return new Response(HTML.replaceAll('__ORIGIN__',url.origin),{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
+ return new Response('Not found',{status:404});
+ }catch(e){return json({error:e.message||'Request failed'},400)}}};

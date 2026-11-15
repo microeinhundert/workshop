@@ -1,0 +1,10 @@
+{
+  "d1": null,
+  "r2": {
+    "binding": "BUCKET"
+  },
+  "project_id": "appgprj_6af9e64261e08191a05e8c3ea0b5779e",
+  "capabilities": [
+    "mcp"
+  ]
+}
