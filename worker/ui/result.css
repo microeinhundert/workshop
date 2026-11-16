@@ -1,175 +1,173 @@
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background: #f5f5f1;
-  color: #243128;
-  font:
-    16px/1.5 system-ui,
-    sans-serif;
-}
-header {
-  border-bottom: 1px solid #dce2d8;
-  background: #fff;
-}
-nav {
-  max-width: 1120px;
-  margin: auto;
-  padding: 20px 28px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-.brand {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.025em;
-}
-.private {
-  color: #586956;
-  font-size: 13px;
-  white-space: nowrap;
-}
-main {
-  max-width: 1120px;
-  margin: auto;
-  padding: 40px 28px max(36px, env(safe-area-inset-bottom));
-}
-.heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 24px;
-}
-h1 {
-  margin: 0 0 8px;
-  font:
-    38px/1.2 Georgia,
-    serif;
-}
-p {
-  margin: 0;
-  color: #586956;
-}
-.download {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 12px 24px;
-  border-radius: 10px;
-  background: #35583f;
-  color: white;
-  text-decoration: none;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.download:hover {
-  background: #264630;
-}
-a:focus-visible {
-  outline: 3px solid #739b6c;
-  outline-offset: 4px;
-}
-figure {
-  margin: 0;
-  border: 1px solid #dce2d8;
-  border-radius: 16px;
-  overflow: hidden;
-  background: #e8ece5;
-}
-.preview {
-  padding: 20px;
-  display: grid;
-  place-items: center;
-  min-height: 240px;
-}
-img {
-  display: block;
-  max-width: 100%;
-  max-height: 72vh;
-  width: auto;
-  height: auto;
-  border-radius: 4px;
-}
-figcaption {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  background: white;
-  color: #586956;
-  font-size: 14px;
-}
-.help {
-  margin-top: 20px;
-  font-size: 14px;
-  max-width: 680px;
-}
-@media (max-width: 600px) {
-  nav {
-    padding: 16px;
-    gap: 12px;
+@layer page {
+  .detail-page {
+    max-width: 1320px;
   }
-  .brand {
-    max-width: 210px;
+  .detail-page .page-topline {
+    margin-bottom: 41px;
   }
-  main {
-    padding: 28px 16px max(28px, env(safe-area-inset-bottom));
+  .detail-page .page-heading {
+    margin-bottom: 31px;
   }
-  .heading {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 20px;
-  }
-  h1 {
-    font-size: 32px;
+  figure {
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    overflow: hidden;
+    background: #e9ede5;
   }
   .preview {
-    padding: 8px;
-    min-height: 180px;
+    display: grid;
+    place-items: center;
+    padding: 30px;
+    min-height: 300px;
   }
-  img {
-    max-height: 65vh;
+  .preview img {
+    display: block;
+    max-width: 100%;
+    max-height: 75vh;
+    width: auto;
+    height: auto;
+    box-shadow: 0 3px 18px #1b231a0d;
   }
   figcaption {
-    padding: 14px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    font-size: 10px;
+    color: var(--muted);
   }
-}
-
-.generation-prompt {
-  margin-top: 24px;
-  padding: 20px;
-  background: white;
-  border: 1px solid #dce2d8;
-  border-radius: 14px;
-}
-.generation-prompt summary {
-  cursor: pointer;
-  font-weight: 600;
-  min-height: 28px;
-}
-.generation-prompt summary:focus-visible {
-  outline: 3px solid #739b6c;
-  outline-offset: 4px;
-}
-.prompt-note {
-  margin-top: 12px;
-  font-size: 14px;
-}
-.prompt-text {
-  margin: 16px 0 0;
-  max-height: 32rem;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font:
-    13px/1.6 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
-  color: #243128;
+  .image-credit {
+    display: inline-flex;
+    gap: 9px;
+    align-items: center;
+  }
+  .meta-separator {
+    display: inline-block;
+    color: #c2c9bd;
+    padding: 0 8px;
+  }
+  .generation-prompt {
+    margin-top: 24px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .generation-prompt summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    cursor: pointer;
+    padding: 22px 25px;
+    list-style: none;
+  }
+  .generation-prompt summary::-webkit-details-marker {
+    display: none;
+  }
+  .generation-prompt .section-label {
+    display: block;
+    font-size: 8px;
+    margin-bottom: 5px;
+  }
+  .summary-title {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+  .disclosure {
+    color: var(--muted);
+    font-size: 21px;
+    font-weight: 300;
+    line-height: 1;
+  }
+  .generation-prompt[open] .disclosure {
+    transform: rotate(45deg);
+  }
+  .prompt-body {
+    border-top: 1px solid var(--line);
+    padding: 23px 25px 25px;
+  }
+  .prompt-note {
+    font-size: 11px;
+    color: var(--muted);
+    max-width: 650px;
+    line-height: 1.8;
+  }
+  .prompt-text {
+    margin: 20px 0 0;
+    padding: 21px;
+    max-height: 28rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    border: 1px solid #e8ece3;
+    border-radius: 6px;
+    background: #f8faf5;
+    color: #465140;
+    font:
+      13px/1.8 ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+  }
+  .download-help {
+    margin-top: 24px;
+    color: var(--muted);
+    max-width: 650px;
+    font-size: 11px;
+  }
+  .download-help summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    list-style: none;
+  }
+  .download-help summary::-webkit-details-marker {
+    display: none;
+  }
+  .help {
+    font-size: 11px;
+    line-height: 1.8;
+    padding-bottom: 10px;
+  }
+  @media (max-width: 760px) {
+    .detail-page .page-topline {
+      margin-bottom: 31px;
+    }
+    .preview {
+      padding: 12px;
+      min-height: 220px;
+    }
+    .preview img {
+      max-height: 65vh;
+    }
+    figcaption {
+      padding: 14px;
+      font-size: 9px;
+      gap: 10px;
+    }
+    .meta-separator {
+      padding: 0 4px;
+    }
+    .generation-prompt summary {
+      padding: 19px;
+    }
+    .prompt-body {
+      padding: 19px;
+    }
+    .prompt-text {
+      padding: 15px;
+      font-size: 12px;
+    }
+    .download {
+      width: 100%;
+    }
+  }
 }

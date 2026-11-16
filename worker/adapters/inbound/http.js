@@ -82,7 +82,7 @@ export function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml })
     try {
       if (url.pathname === '/mcp')
         return await mcpRoute(request, { service, origin: url.origin });
-      if (url.pathname === '/generations') {
+      if (url.pathname === '/' || url.pathname === '/generations') {
         requireRequestMethod(request, 'GET');
         service();
         return galleryPage(galleryHtml);
@@ -95,7 +95,7 @@ export function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml })
         return await downloadRoute(request, url, service);
       if (url.pathname.startsWith('/api/'))
         return await apiRoute(request, url, service);
-      if (url.pathname === '/' || url.pathname === '/connect')
+      if (url.pathname === '/connect')
         return htmlResponse(html.replaceAll('__ORIGIN__', url.origin));
       return new Response('Not found', { status: 404 });
     } catch (error) {

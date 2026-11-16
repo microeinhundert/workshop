@@ -150,3 +150,11 @@ attachment downloader and JPEG/PNG validation. Combined inputs are limited to
 20 MiB to bound Worker memory; missing stored images and oversized input sets fail
 before reserving a paid request. Native uploads and reference removal never submit
 to BFL. Reference metadata includes size_bytes; legacy assets use storage metadata.
+
+The Studio opens on the private gallery at `/` and `/generations`; connection setup
+remains at `/connect`. All three views share navigation and design tokens from
+`worker/ui/navigation.html` and `worker/ui/shared.css`, composed into the existing
+standalone page bundles. The responsive navigation rail becomes a compact header
+on mobile. The gallery retains pagination and confirmed deletion; result details
+retain the image download and full prompt. Connection status is read from Studio
+and supports keyboard form submission without exposing or retaining the key input.

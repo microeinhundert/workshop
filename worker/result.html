@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>Your composition · FLUX Person Compose Studio</title>
     <style>
@@ -12,44 +12,81 @@
     </style>
   </head>
   <body>
-    <header>
-      <nav aria-label="Studio">
-        <span class="brand">FLUX Person Compose Studio</span
-        ><a class="private" href="/generations">All generations</a>
-      </nav>
-    </header>
-    <main>
-      <div class="heading">
-        <div>
-          <h1>Your composition</h1>
-          <p>Preview your finished image, then save a copy.</p>
+    __STUDIO_NAV__
+    <main id="main" class="workspace">
+      <div class="page detail-page">
+        <div class="page-topline">
+          <a href="/generations"
+            ><span aria-hidden="true">←</span> Back to generations</a
+          ><span class="private-label"
+            ><span class="privacy-dot" aria-hidden="true"></span> Private
+            composition</span
+          >
         </div>
-        <a class="download" href="/download/__RESULT_PATH__" download
-          >Download __FORMAT__</a
-        >
+        <header class="page-heading heading">
+          <div>
+            <p class="eyebrow">THE FINISHED FRAME</p>
+            <h1>Your composition<span class="heading-dot">.</span></h1>
+            <p class="intro">Preview the full image, or save a copy.</p>
+          </div>
+          <a
+            class="button button-primary download"
+            href="/download/__RESULT_PATH__"
+            download
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" />
+            </svg>
+            Download __FORMAT__</a
+          >
+        </header>
+        <figure>
+          <div class="preview">
+            <img
+              src="/image/__RESULT_PATH__"
+              alt="Your completed FLUX person composition"
+              fetchpriority="high"
+            />
+          </div>
+          <figcaption>
+            <span class="image-credit"
+              ><span class="privacy-dot" aria-hidden="true"></span> BFL FLUX 3
+              Image</span
+            ><span>__FORMAT__ <span class="meta-separator">/</span> __SIZE__</span>
+          </figcaption>
+        </figure>
+        <details class="generation-prompt" open>
+          <summary>
+            <span
+              ><span class="section-label">BEHIND THE IMAGE</span
+              ><span class="summary-title">Generation prompt</span></span
+            ><span class="disclosure" aria-hidden="true">+</span>
+          </summary>
+          <div class="prompt-body">
+            <p class="prompt-note">__PROMPT_NOTE__</p>
+            <pre class="prompt-text">__PROMPT_TEXT__</pre>
+          </div>
+        </details>
+        <details class="download-help">
+          <summary>Saving on iPhone or iPad <span aria-hidden="true">↗</span></summary>
+          <p class="help">
+            On iPhone or iPad, Download may open the system share sheet. Choose Save
+            Image or Save to Files when available. You can also touch and hold the
+            preview to see the image actions supported by your browser.
+          </p>
+        </details>
+        <footer class="page-footer">
+          <span>FLUX Person Compose Studio</span
+          ><a href="/generations"
+            >Back to your collection <span aria-hidden="true">↑</span></a
+          >
+        </footer>
       </div>
-      <figure>
-        <div class="preview">
-          <img
-            src="/image/__RESULT_PATH__"
-            alt="Your completed FLUX person composition"
-            fetchpriority="high"
-          />
-        </div>
-        <figcaption>
-          <span>Generated with BFL FLUX 3 Image</span><span>__FORMAT__ · __SIZE__</span>
-        </figcaption>
-      </figure>
-      <details class="generation-prompt" open>
-        <summary>Generation prompt</summary>
-        <p class="prompt-note">__PROMPT_NOTE__</p>
-        <pre class="prompt-text">__PROMPT_TEXT__</pre>
-      </details>
-      <p class="help">
-        On iPhone or iPad, Download may open the system share sheet. Choose Save Image
-        or Save to Files when available. You can also touch and hold the preview to see
-        the image actions supported by your browser.
-      </p>
     </main>
   </body>
 </html>

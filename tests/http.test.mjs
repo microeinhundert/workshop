@@ -84,6 +84,16 @@ describe('HTTP guard response compatibility', () => {
 });
 
 describe('Private page response security', () => {
+  it('opens the generations gallery at the Studio root', async (t) => {
+    const response = await studio(t).request('/', { method: 'GET' });
+    assert.match(await response.text(), /id="grid"/);
+  });
+
+  it('requires authentication at the Studio root', async (t) => {
+    const response = await studio(t).request('/', { method: 'GET', user: null });
+    assert.equal(response.status, 400);
+  });
+
   it('authorizes exactly the script nonce rendered into the gallery', async (t) => {
     const response = await studio(t).request('/generations', { method: 'GET' });
     const html = await response.text();

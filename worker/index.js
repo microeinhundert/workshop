@@ -1,11 +1,2714 @@
 // worker/studio.html
-var studio_default = '<!doctype html>\n<html lang="en">\n  <meta charset="utf-8" /><meta\n    name="viewport"\n    content="width=device-width,initial-scale=1"\n  /><title>FLUX Person Compose \u2014 BFL connection</title\n  ><style>\n    body {\n  font:\n    16px/1.6 system-ui,\n    sans-serif;\n  background: #f5f5f1;\n  color: #243128;\n  margin: 0;\n}\nmain {\n  max-width: 560px;\n  margin: 8vh auto;\n  padding: 32px;\n  background: white;\n  border: 1px solid #dee4da;\n  border-radius: 16px;\n}\nh1 {\n  font:\n    30px Georgia,\n    serif;\n}\ninput {\n  box-sizing: border-box;\n  width: 100%;\n  font: inherit;\n  padding: 12px;\n  border: 1px solid #b5c3b1;\n  border-radius: 8px;\n  margin: 8px 0 20px;\n}\nbutton {\n  font: inherit;\n  border: 1px solid #b5c3b1;\n  background: #35583f;\n  color: white;\n  border-radius: 8px;\n  padding: 10px 16px;\n  cursor: pointer;\n}\nbutton + button {\n  background: white;\n  color: #35583f;\n}\nsmall {\n  color: #687266;\n}\nlabel {\n  display: block;\n}\na {\n  color: #35583f;\n}\n#status {\n  min-height: 28px;\n}\n@media (max-width: 600px) {\n  main {\n    margin: 20px 12px;\n    padding: 22px;\n  }\n}\n\n  </style>\n  <main>\n    <small>FLUX PERSON COMPOSE \xB7 PRIVATE SETUP</small>\n    <p><a href="/generations">View all generations</a></p>\n    <h1>Connect BFL, then return to chat.</h1>\n    <p>\n      The composition workflow happens in your ChatGPT conversation. This page is only\n      for securely configuring your API key.\n    </p>\n    <ol>\n      <li>\n        Sign in to\n        <a href="https://dashboard.bfl.ai/" target="_blank" rel="noopener"\n          >BFL Dashboard</a\n        >.\n      </li>\n      <li>\n        Select your organization or project and create an API key using its API-key\n        controls.\n      </li>\n      <li>Ensure the account has credits, then paste the key below.</li>\n    </ol>\n    <label for="key">BFL API key</label\n    ><input\n      id="key"\n      type="password"\n      autocomplete="off"\n      placeholder="Enter privately here"\n    /><button id="connect">Verify & connect</button>\n    <button id="disconnect">Remove saved key</button>\n    <p id="status" role="status" aria-live="polite"></p>\n    <small\n      >Your key is encrypted on the server and never sent to the conversation.\n      Verification checks BFL access without generating an image. After connecting,\n      return to chat and say \u201CBFL is connected.\u201D</small\n    >\n  </main>\n  <script>\n    (() => {\n  // worker/ui/api.js\n  var StudioRequestError = class extends Error {\n    constructor(message, options) {\n      super(message, options);\n      this.name = "StudioRequestError";\n    }\n  };\n  function requireSuccessfulResponse(response, body, fallback) {\n    if (!response.ok)\n      throw new StudioRequestError(\n        typeof body?.error === "string" ? body.error : fallback\n      );\n    return body;\n  }\n  async function postJSON(path, body, fallback = "The request failed. Please try again.") {\n    let response;\n    try {\n      response = await fetch(path, {\n        method: "POST",\n        headers: { "content-type": "application/json" },\n        body: JSON.stringify(body)\n      });\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Could not reach Studio. Check your connection and try again.",\n        { cause }\n      );\n    }\n    let data;\n    try {\n      data = await response.json();\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Studio returned an unreadable response. Please try again.",\n        { cause }\n      );\n    }\n    return requireSuccessfulResponse(response, data, fallback);\n  }\n\n  // worker/ui/studio.js\n  var status = document.getElementById("status");\n  document.getElementById("connect").onclick = async () => {\n    const field = document.getElementById("key");\n    const key = field.value;\n    field.value = "";\n    const button = document.getElementById("connect");\n    button.disabled = true;\n    status.textContent = "Verifying\\u2026";\n    try {\n      await postJSON("/api/connect", { key }, "Connection failed");\n      status.textContent = "BFL connected. Return to your ChatGPT conversation to continue.";\n    } catch (e) {\n      status.textContent = e.message;\n    } finally {\n      button.disabled = false;\n    }\n  };\n  document.getElementById("disconnect").onclick = async () => {\n    try {\n      await postJSON("/api/disconnect", {}, "Connection failed");\n      status.textContent = "Saved key removed.";\n    } catch (e) {\n      status.textContent = e.message;\n    }\n  };\n})();\n;\n  </script>\n</html>\n';
+var studio_default = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Connection \xB7 FLUX Person Compose Studio</title>
+    <style>
+      @layer base, components, page;
+@layer base {
+  :root {
+    color-scheme: light;
+    --canvas: #f8f9f6;
+    --surface: #fff;
+    --ink: #202723;
+    --muted: #69716b;
+    --line: #e1e5de;
+    --soft: #eef1eb;
+    --sage: #6f8069;
+    --danger: #a54136;
+    --rail: 224px;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font:
+      14px/1.6 -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 4px;
+  }
+  button,
+  input {
+    font: inherit;
+  }
+  button,
+  a,
+  input,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--sage);
+    outline-offset: 4px;
+  }
+  p,
+  h1,
+  h2,
+  h3,
+  figure {
+    margin: 0;
+  }
+  h1 {
+    font-size: clamp(32px, 3.3vw, 48px);
+    line-height: 1.12;
+    letter-spacing: -0.055em;
+    font-weight: 500;
+  }
+  h2 {
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+    font-weight: 500;
+  }
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  ::selection {
+    background: #dce7d5;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+@layer components {
+  .sidebar {
+    width: var(--rail);
+    position: fixed;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    padding: 39px 22px 24px;
+    border-right: 1px solid var(--line);
+    background: var(--canvas);
+    z-index: 5;
+  }
+  .brand {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    margin: 0 16px;
+    align-self: flex-start;
+  }
+  .brand-word {
+    font-size: 32px;
+    letter-spacing: -0.075em;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .brand-dot {
+    font-size: 19px;
+    display: inline-block;
+    margin-left: 7px;
+    font-weight: 400;
+    vertical-align: top;
+    padding-top: 3px;
+  }
+  .brand-caption {
+    font-size: 10px;
+    letter-spacing: 0.035em;
+    margin-top: 6px;
+    color: var(--muted);
+  }
+  .sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 54px;
+  }
+  .nav-link {
+    padding: 11px 14px;
+    min-height: 44px;
+    border-radius: 7px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .nav-link:hover {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .nav-link[aria-current] {
+    background: var(--ink);
+    color: #fff;
+  }
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 20px 14px 0;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .privacy-dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--sage);
+    flex-shrink: 0;
+  }
+  .skip-link {
+    position: fixed;
+    z-index: 10;
+    left: 16px;
+    top: -70px;
+    padding: 10px 16px;
+    background: var(--ink);
+    color: white;
+    border-radius: 6px;
+  }
+  .skip-link:focus {
+    top: 12px;
+  }
+  .workspace {
+    margin-left: var(--rail);
+    min-height: 100svh;
+  }
+  .page {
+    max-width: 1456px;
+    padding: 34px clamp(28px, 4.2vw, 68px) max(30px, env(safe-area-inset-bottom));
+    margin: 0 auto;
+  }
+  .page-topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 53px;
+  }
+  .page-topline a {
+    text-decoration: none;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .private-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .page-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 28px;
+    margin-bottom: 45px;
+  }
+  .eyebrow,
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .eyebrow {
+    margin-bottom: 17px;
+  }
+  .heading-dot {
+    color: var(--sage);
+  }
+  .intro {
+    margin-top: 15px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .button {
+    min-height: 44px;
+    padding: 12px 19px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    font-size: 12px;
+    line-height: 1.5;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  .button-primary {
+    background: var(--ink);
+    color: #fff;
+  }
+  .button-primary:hover {
+    background: #38443b;
+  }
+  .button-secondary {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  .button-secondary:hover {
+    background: var(--soft);
+    border-color: #cbd2c6;
+  }
+  .button-danger {
+    background: var(--danger);
+    color: #fff;
+  }
+  .button-danger:hover {
+    background: #87362c;
+  }
+  .text-button {
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    padding: 10px 0;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    color: var(--muted);
+  }
+  .page-footer {
+    margin-top: 58px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    color: var(--muted);
+    font-size: 10px;
+  }
+  .page-footer a {
+    text-decoration: none;
+  }
+  .state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 4px 9px;
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .state-pill[data-state='ready'] {
+    color: #4a6543;
+    background: #f0f5ec;
+    border-color: #dce6d5;
+  }
+  .state-pill[data-state='ready']::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #648258;
+  }
+  .state-pill[data-state='error'] {
+    color: var(--danger);
+    background: #fff5f2;
+    border-color: #ecd6d1;
+  }
+  @media (min-width: 1700px) {
+    .page {
+      padding-top: 42px;
+    }
+  }
+  @media (max-width: 1100px) {
+    :root {
+      --rail: 195px;
+    }
+    .sidebar {
+      padding-inline: 14px;
+    }
+    .page-heading {
+      gap: 20px;
+    }
+  }
+  @media (max-width: 760px) {
+    .sidebar {
+      position: static;
+      width: 100%;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 19px 22px 15px;
+      gap: 19px;
+    }
+    .brand {
+      margin: 0;
+    }
+    .brand-word {
+      font-size: 26px;
+    }
+    .brand-caption {
+      margin-top: 3px;
+      font-size: 9px;
+    }
+    .sidebar nav {
+      margin: 0;
+      flex-direction: row;
+      gap: 6px;
+    }
+    .nav-link {
+      font-size: 12px;
+      gap: 8px;
+      padding: 9px 13px;
+    }
+    .nav-link svg {
+      width: 15px;
+      height: 15px;
+    }
+    .sidebar-footer {
+      display: none;
+    }
+    .workspace {
+      margin-left: 0;
+      min-height: calc(100svh - 147px);
+    }
+    .page {
+      padding: 24px 22px max(24px, env(safe-area-inset-bottom));
+    }
+    .page-topline {
+      margin-bottom: 35px;
+      font-size: 10px;
+      gap: 12px;
+    }
+    .private-label {
+      font-size: 9px;
+      gap: 6px;
+    }
+    .page-heading {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 23px;
+      margin-bottom: 32px;
+    }
+    .eyebrow {
+      font-size: 9px;
+      margin-bottom: 13px;
+    }
+    .intro {
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+    .page-footer {
+      margin-top: 38px;
+      font-size: 9px;
+    }
+  }
+}
+
+@layer page {
+  .connection-page {
+    max-width: 1310px;
+  }
+  .connection-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: clamp(35px, 5vw, 80px);
+    align-items: start;
+    padding-top: 8px;
+  }
+  .connection-card {
+    padding: 32px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .connection-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 29px;
+  }
+  .provider-monogram {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+    background: var(--canvas);
+  }
+  .connection-card h2 {
+    font-size: 23px;
+  }
+  .card-description {
+    font-size: 13px;
+    margin-top: 9px;
+    color: var(--muted);
+  }
+  form {
+    margin-top: 31px;
+  }
+  label {
+    display: block;
+    font-weight: 500;
+    font-size: 12px;
+    margin-bottom: 9px;
+  }
+  input {
+    width: 100%;
+    padding: 13px 14px;
+    min-height: 48px;
+    border: 1px solid #d5dcd0;
+    background: #fdfefb;
+    color: var(--ink);
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  input::placeholder {
+    color: #91978d;
+  }
+  input:focus {
+    border-color: var(--sage);
+  }
+  .field-help {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.7;
+    margin-top: 10px;
+  }
+  #connect {
+    width: 100%;
+    margin-top: 24px;
+    justify-content: space-between;
+  }
+  .connection-notice {
+    font-size: 12px;
+    line-height: 1.7;
+    color: #4a6543;
+  }
+  .connection-notice:not(:empty) {
+    margin-top: 18px;
+  }
+  .connection-notice[data-state='error'] {
+    color: var(--danger);
+  }
+  .disconnect-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    border-top: 1px solid var(--line);
+    margin-top: 25px;
+    padding-top: 12px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .connection-guide {
+    padding: 21px 0 0;
+  }
+  .connection-guide .eyebrow {
+    font-size: 9px;
+    margin-bottom: 15px;
+  }
+  .connection-guide h2 {
+    font-size: 26px;
+  }
+  .setup-steps {
+    list-style: none;
+    padding: 0;
+    margin: 31px 0 0;
+  }
+  .setup-steps li {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 27px;
+  }
+  .step-number {
+    font-size: 10px;
+    color: var(--sage);
+    border: 1px solid #dbe2d5;
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+  }
+  .setup-steps h3 {
+    font-size: 12px;
+    margin: 2px 0 6px;
+    font-weight: 500;
+  }
+  .setup-steps p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.8;
+    max-width: 350px;
+  }
+  .return-link {
+    display: inline-flex;
+    gap: 20px;
+    align-items: center;
+    min-height: 44px;
+    font-size: 11px;
+    text-decoration: none;
+    margin-left: 44px;
+  }
+  @media (max-width: 1000px) {
+    .connection-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+      max-width: 560px;
+    }
+    .connection-guide {
+      padding: 8px 8px 0;
+    }
+  }
+  @media (max-width: 760px) {
+    input {
+      font-size: 16px;
+    }
+    .connection-card {
+      padding: 25px;
+    }
+    .connection-layout {
+      max-width: none;
+      padding-top: 0;
+    }
+    .connection-card-top {
+      margin-bottom: 25px;
+    }
+    .connection-guide {
+      padding-inline: 3px;
+    }
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+<aside class="sidebar" aria-label="Studio navigation">
+  <a class="brand" href="/generations" aria-label="FLUX Person Compose Studio home">
+    <span class="brand-word"
+      >FLUX<span class="brand-dot" aria-hidden="true">\u2197</span></span
+    >
+    <span class="brand-caption">Person Compose Studio</span>
+  </a>
+  <nav aria-label="Studio">
+    <a class="nav-link" href="/generations" >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <rect x="3.5" y="3.5" width="6" height="6" rx="1.5" />
+        <rect x="14.5" y="3.5" width="6" height="6" rx="1.5" />
+        <rect x="3.5" y="14.5" width="6" height="6" rx="1.5" />
+        <rect x="14.5" y="14.5" width="6" height="6" rx="1.5" />
+      </svg>
+      Generations
+    </a>
+    <a class="nav-link" href="/connect" aria-current="page">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />
+        <circle cx="12" cy="7" r="2.5" />
+        <circle cx="16" cy="17" r="2.5" />
+      </svg>
+      Connection
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <span class="privacy-dot" aria-hidden="true"></span> Private workspace
+  </div>
+</aside>
+
+    <main id="main" class="workspace">
+      <div class="page connection-page">
+        <div class="page-topline">
+          <span>Studio / Connection</span
+          ><span class="private-label"
+            ><span class="privacy-dot" aria-hidden="true"></span> Private setup</span
+          >
+        </div>
+        <header class="page-heading">
+          <div>
+            <p class="eyebrow">THE ENGINE BEHIND YOUR IMAGES</p>
+            <h1>A direct connection<span class="heading-dot">.</span></h1>
+            <p class="intro">Connect Black Forest Labs. Keep creating in chat.</p>
+          </div>
+        </header>
+        <div class="connection-layout">
+          <section class="connection-card" aria-labelledby="connection-title">
+            <div class="connection-card-top">
+              <span class="provider-monogram" aria-hidden="true">BFL</span
+              ><span id="connection-state" class="state-pill"
+                >Checking connection\u2026</span
+              >
+            </div>
+            <h2 id="connection-title">Black Forest Labs</h2>
+            <p class="card-description">
+              Your API key connects Studio to FLUX 3 Image.
+            </p>
+            <form id="connection-form">
+              <label for="key">API key</label>
+              <input
+                id="key"
+                name="key"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                required
+                minlength="8"
+                maxlength="4096"
+                placeholder="Paste your BFL API key"
+                aria-describedby="key-help"
+              />
+              <p id="key-help" class="field-help">
+                Encrypted on the server. Never shared in your conversation.
+              </p>
+              <button id="connect" class="button button-primary" type="submit">
+                Connect BFL <span aria-hidden="true">\u2197</span>
+              </button>
+            </form>
+            <p
+              id="status"
+              class="connection-notice"
+              role="status"
+              aria-live="polite"
+            ></p>
+            <div class="disconnect-row" id="disconnect-row" hidden>
+              <span>A key is securely saved.</span
+              ><button id="disconnect" class="text-button" type="button">
+                Remove saved key
+              </button>
+            </div>
+          </section>
+          <section class="connection-guide" aria-labelledby="guide-title">
+            <p class="eyebrow">A MOMENT TO SET UP</p>
+            <h2 id="guide-title">Then, back to the ideas.</h2>
+            <ol class="setup-steps">
+              <li>
+                <span class="step-number" aria-hidden="true">01</span>
+                <div>
+                  <h3>Get your API key</h3>
+                  <p>
+                    Open the
+                    <a href="https://dashboard.bfl.ai/" target="_blank" rel="noopener"
+                      >BFL Dashboard <span aria-hidden="true">\u2197</span></a
+                    >, select your organization or project, and create an API key.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="step-number" aria-hidden="true">02</span>
+                <div>
+                  <h3>Connect securely</h3>
+                  <p>
+                    Ensure your BFL account has credits, then paste the key here.
+                    Verification doesn\u2019t generate an image.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="step-number" aria-hidden="true">03</span>
+                <div>
+                  <h3>Continue in ChatGPT</h3>
+                  <p>
+                    Return to your conversation and say \u201CBFL is connected.\u201D Your drafts
+                    and references will be waiting.
+                  </p>
+                </div>
+              </li>
+            </ol>
+            <a class="return-link" href="/generations"
+              >Explore your generations <span aria-hidden="true">\u2192</span></a
+            >
+          </section>
+        </div>
+        <footer class="page-footer">
+          <span>FLUX Person Compose Studio</span
+          ><span>Your workspace stays private.</span>
+        </footer>
+      </div>
+    </main>
+    <script>
+      (() => {
+  // worker/ui/api.js
+  var StudioRequestError = class extends Error {
+    constructor(message, options) {
+      super(message, options);
+      this.name = "StudioRequestError";
+    }
+  };
+  function requireSuccessfulResponse(response, body, fallback) {
+    if (!response.ok)
+      throw new StudioRequestError(
+        typeof body?.error === "string" ? body.error : fallback
+      );
+    return body;
+  }
+  async function postJSON(path, body, fallback = "The request failed. Please try again.") {
+    let response;
+    try {
+      response = await fetch(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body)
+      });
+    } catch (cause) {
+      throw new StudioRequestError(
+        "Could not reach Studio. Check your connection and try again.",
+        { cause }
+      );
+    }
+    let data;
+    try {
+      data = await response.json();
+    } catch (cause) {
+      throw new StudioRequestError(
+        "Studio returned an unreadable response. Please try again.",
+        { cause }
+      );
+    }
+    return requireSuccessfulResponse(response, data, fallback);
+  }
+  function callTool(name, args = {}) {
+    return postJSON("/api/tool", { name, arguments: args });
+  }
+
+  // worker/ui/studio.js
+  var status = document.getElementById("status");
+  var state = document.getElementById("connection-state");
+  var form = document.getElementById("connection-form");
+  var connectButton = document.getElementById("connect");
+  var disconnectButton = document.getElementById("disconnect");
+  var disconnectRow = document.getElementById("disconnect-row");
+  var busy = false;
+  var changed = false;
+  function connectionState(connected) {
+    state.textContent = connected ? "Connected" : "Not connected";
+    state.dataset.state = connected ? "ready" : "idle";
+    disconnectRow.hidden = !connected;
+    connectButton.textContent = connected ? "Update connection" : "Connect BFL";
+  }
+  function notice(message, error = false) {
+    status.textContent = message;
+    status.dataset.state = error ? "error" : "success";
+  }
+  function setBusy(value) {
+    busy = value;
+    connectButton.disabled = value;
+    disconnectButton.disabled = value;
+  }
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    const field = document.getElementById("key");
+    const key = field.value;
+    field.value = "";
+    changed = true;
+    setBusy(true);
+    notice("Verifying your connection\\u2026");
+    try {
+      await postJSON("/api/connect", { key }, "Connection failed");
+      connectionState(true);
+      notice("You\\u2019re connected. Return to your ChatGPT conversation to continue.");
+    } catch (error) {
+      notice(error.message, true);
+    } finally {
+      setBusy(false);
+    }
+  });
+  disconnectButton.addEventListener("click", async () => {
+    if (busy) return;
+    changed = true;
+    setBusy(true);
+    try {
+      await postJSON("/api/disconnect", {}, "Connection failed");
+      connectionState(false);
+      notice("Saved key removed. You can reconnect at any time.");
+    } catch (error) {
+      notice(error.message, true);
+    } finally {
+      setBusy(false);
+    }
+  });
+  callTool("compose_status").then((result) => {
+    if (!changed) connectionState(result.connected);
+  }).catch(() => {
+    if (!changed) state.textContent = "Status unavailable";
+  });
+})();
+;
+    </script>
+  </body>
+</html>
+`;
 
 // worker/result.html
-var result_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width, initial-scale=1, viewport-fit=cover"\n    />\n    <title>Your composition \xB7 FLUX Person Compose Studio</title>\n    <style>\n      * {\n  box-sizing: border-box;\n}\nbody {\n  margin: 0;\n  background: #f5f5f1;\n  color: #243128;\n  font:\n    16px/1.5 system-ui,\n    sans-serif;\n}\nheader {\n  border-bottom: 1px solid #dce2d8;\n  background: #fff;\n}\nnav {\n  max-width: 1120px;\n  margin: auto;\n  padding: 20px 28px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 20px;\n}\n.brand {\n  font-size: 14px;\n  font-weight: 700;\n  letter-spacing: 0.025em;\n}\n.private {\n  color: #586956;\n  font-size: 13px;\n  white-space: nowrap;\n}\nmain {\n  max-width: 1120px;\n  margin: auto;\n  padding: 40px 28px max(36px, env(safe-area-inset-bottom));\n}\n.heading {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  gap: 24px;\n  margin-bottom: 24px;\n}\nh1 {\n  margin: 0 0 8px;\n  font:\n    38px/1.2 Georgia,\n    serif;\n}\np {\n  margin: 0;\n  color: #586956;\n}\n.download {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 48px;\n  padding: 12px 24px;\n  border-radius: 10px;\n  background: #35583f;\n  color: white;\n  text-decoration: none;\n  font-weight: 600;\n  white-space: nowrap;\n}\n.download:hover {\n  background: #264630;\n}\na:focus-visible {\n  outline: 3px solid #739b6c;\n  outline-offset: 4px;\n}\nfigure {\n  margin: 0;\n  border: 1px solid #dce2d8;\n  border-radius: 16px;\n  overflow: hidden;\n  background: #e8ece5;\n}\n.preview {\n  padding: 20px;\n  display: grid;\n  place-items: center;\n  min-height: 240px;\n}\nimg {\n  display: block;\n  max-width: 100%;\n  max-height: 72vh;\n  width: auto;\n  height: auto;\n  border-radius: 4px;\n}\nfigcaption {\n  display: flex;\n  justify-content: space-between;\n  gap: 16px;\n  padding: 16px 20px;\n  background: white;\n  color: #586956;\n  font-size: 14px;\n}\n.help {\n  margin-top: 20px;\n  font-size: 14px;\n  max-width: 680px;\n}\n@media (max-width: 600px) {\n  nav {\n    padding: 16px;\n    gap: 12px;\n  }\n  .brand {\n    max-width: 210px;\n  }\n  main {\n    padding: 28px 16px max(28px, env(safe-area-inset-bottom));\n  }\n  .heading {\n    align-items: stretch;\n    flex-direction: column;\n    gap: 20px;\n  }\n  h1 {\n    font-size: 32px;\n  }\n  .preview {\n    padding: 8px;\n    min-height: 180px;\n  }\n  img {\n    max-height: 65vh;\n  }\n  figcaption {\n    padding: 14px;\n  }\n}\n\n.generation-prompt {\n  margin-top: 24px;\n  padding: 20px;\n  background: white;\n  border: 1px solid #dce2d8;\n  border-radius: 14px;\n}\n.generation-prompt summary {\n  cursor: pointer;\n  font-weight: 600;\n  min-height: 28px;\n}\n.generation-prompt summary:focus-visible {\n  outline: 3px solid #739b6c;\n  outline-offset: 4px;\n}\n.prompt-note {\n  margin-top: 12px;\n  font-size: 14px;\n}\n.prompt-text {\n  margin: 16px 0 0;\n  max-height: 32rem;\n  overflow: auto;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  font:\n    13px/1.6 ui-monospace,\n    SFMono-Regular,\n    Menlo,\n    monospace;\n  color: #243128;\n}\n\n    </style>\n  </head>\n  <body>\n    <header>\n      <nav aria-label="Studio">\n        <span class="brand">FLUX Person Compose Studio</span\n        ><a class="private" href="/generations">All generations</a>\n      </nav>\n    </header>\n    <main>\n      <div class="heading">\n        <div>\n          <h1>Your composition</h1>\n          <p>Preview your finished image, then save a copy.</p>\n        </div>\n        <a class="download" href="/download/__RESULT_PATH__" download\n          >Download __FORMAT__</a\n        >\n      </div>\n      <figure>\n        <div class="preview">\n          <img\n            src="/image/__RESULT_PATH__"\n            alt="Your completed FLUX person composition"\n            fetchpriority="high"\n          />\n        </div>\n        <figcaption>\n          <span>Generated with BFL FLUX 3 Image</span><span>__FORMAT__ \xB7 __SIZE__</span>\n        </figcaption>\n      </figure>\n      <details class="generation-prompt" open>\n        <summary>Generation prompt</summary>\n        <p class="prompt-note">__PROMPT_NOTE__</p>\n        <pre class="prompt-text">__PROMPT_TEXT__</pre>\n      </details>\n      <p class="help">\n        On iPhone or iPad, Download may open the system share sheet. Choose Save Image\n        or Save to Files when available. You can also touch and hold the preview to see\n        the image actions supported by your browser.\n      </p>\n    </main>\n  </body>\n</html>\n';
+var result_default = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Your composition \xB7 FLUX Person Compose Studio</title>
+    <style>
+      @layer base, components, page;
+@layer base {
+  :root {
+    color-scheme: light;
+    --canvas: #f8f9f6;
+    --surface: #fff;
+    --ink: #202723;
+    --muted: #69716b;
+    --line: #e1e5de;
+    --soft: #eef1eb;
+    --sage: #6f8069;
+    --danger: #a54136;
+    --rail: 224px;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font:
+      14px/1.6 -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 4px;
+  }
+  button,
+  input {
+    font: inherit;
+  }
+  button,
+  a,
+  input,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--sage);
+    outline-offset: 4px;
+  }
+  p,
+  h1,
+  h2,
+  h3,
+  figure {
+    margin: 0;
+  }
+  h1 {
+    font-size: clamp(32px, 3.3vw, 48px);
+    line-height: 1.12;
+    letter-spacing: -0.055em;
+    font-weight: 500;
+  }
+  h2 {
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+    font-weight: 500;
+  }
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  ::selection {
+    background: #dce7d5;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+@layer components {
+  .sidebar {
+    width: var(--rail);
+    position: fixed;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    padding: 39px 22px 24px;
+    border-right: 1px solid var(--line);
+    background: var(--canvas);
+    z-index: 5;
+  }
+  .brand {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    margin: 0 16px;
+    align-self: flex-start;
+  }
+  .brand-word {
+    font-size: 32px;
+    letter-spacing: -0.075em;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .brand-dot {
+    font-size: 19px;
+    display: inline-block;
+    margin-left: 7px;
+    font-weight: 400;
+    vertical-align: top;
+    padding-top: 3px;
+  }
+  .brand-caption {
+    font-size: 10px;
+    letter-spacing: 0.035em;
+    margin-top: 6px;
+    color: var(--muted);
+  }
+  .sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 54px;
+  }
+  .nav-link {
+    padding: 11px 14px;
+    min-height: 44px;
+    border-radius: 7px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .nav-link:hover {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .nav-link[aria-current] {
+    background: var(--ink);
+    color: #fff;
+  }
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 20px 14px 0;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .privacy-dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--sage);
+    flex-shrink: 0;
+  }
+  .skip-link {
+    position: fixed;
+    z-index: 10;
+    left: 16px;
+    top: -70px;
+    padding: 10px 16px;
+    background: var(--ink);
+    color: white;
+    border-radius: 6px;
+  }
+  .skip-link:focus {
+    top: 12px;
+  }
+  .workspace {
+    margin-left: var(--rail);
+    min-height: 100svh;
+  }
+  .page {
+    max-width: 1456px;
+    padding: 34px clamp(28px, 4.2vw, 68px) max(30px, env(safe-area-inset-bottom));
+    margin: 0 auto;
+  }
+  .page-topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 53px;
+  }
+  .page-topline a {
+    text-decoration: none;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .private-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .page-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 28px;
+    margin-bottom: 45px;
+  }
+  .eyebrow,
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .eyebrow {
+    margin-bottom: 17px;
+  }
+  .heading-dot {
+    color: var(--sage);
+  }
+  .intro {
+    margin-top: 15px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .button {
+    min-height: 44px;
+    padding: 12px 19px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    font-size: 12px;
+    line-height: 1.5;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  .button-primary {
+    background: var(--ink);
+    color: #fff;
+  }
+  .button-primary:hover {
+    background: #38443b;
+  }
+  .button-secondary {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  .button-secondary:hover {
+    background: var(--soft);
+    border-color: #cbd2c6;
+  }
+  .button-danger {
+    background: var(--danger);
+    color: #fff;
+  }
+  .button-danger:hover {
+    background: #87362c;
+  }
+  .text-button {
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    padding: 10px 0;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    color: var(--muted);
+  }
+  .page-footer {
+    margin-top: 58px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    color: var(--muted);
+    font-size: 10px;
+  }
+  .page-footer a {
+    text-decoration: none;
+  }
+  .state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 4px 9px;
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .state-pill[data-state='ready'] {
+    color: #4a6543;
+    background: #f0f5ec;
+    border-color: #dce6d5;
+  }
+  .state-pill[data-state='ready']::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #648258;
+  }
+  .state-pill[data-state='error'] {
+    color: var(--danger);
+    background: #fff5f2;
+    border-color: #ecd6d1;
+  }
+  @media (min-width: 1700px) {
+    .page {
+      padding-top: 42px;
+    }
+  }
+  @media (max-width: 1100px) {
+    :root {
+      --rail: 195px;
+    }
+    .sidebar {
+      padding-inline: 14px;
+    }
+    .page-heading {
+      gap: 20px;
+    }
+  }
+  @media (max-width: 760px) {
+    .sidebar {
+      position: static;
+      width: 100%;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 19px 22px 15px;
+      gap: 19px;
+    }
+    .brand {
+      margin: 0;
+    }
+    .brand-word {
+      font-size: 26px;
+    }
+    .brand-caption {
+      margin-top: 3px;
+      font-size: 9px;
+    }
+    .sidebar nav {
+      margin: 0;
+      flex-direction: row;
+      gap: 6px;
+    }
+    .nav-link {
+      font-size: 12px;
+      gap: 8px;
+      padding: 9px 13px;
+    }
+    .nav-link svg {
+      width: 15px;
+      height: 15px;
+    }
+    .sidebar-footer {
+      display: none;
+    }
+    .workspace {
+      margin-left: 0;
+      min-height: calc(100svh - 147px);
+    }
+    .page {
+      padding: 24px 22px max(24px, env(safe-area-inset-bottom));
+    }
+    .page-topline {
+      margin-bottom: 35px;
+      font-size: 10px;
+      gap: 12px;
+    }
+    .private-label {
+      font-size: 9px;
+      gap: 6px;
+    }
+    .page-heading {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 23px;
+      margin-bottom: 32px;
+    }
+    .eyebrow {
+      font-size: 9px;
+      margin-bottom: 13px;
+    }
+    .intro {
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+    .page-footer {
+      margin-top: 38px;
+      font-size: 9px;
+    }
+  }
+}
+
+@layer page {
+  .detail-page {
+    max-width: 1320px;
+  }
+  .detail-page .page-topline {
+    margin-bottom: 41px;
+  }
+  .detail-page .page-heading {
+    margin-bottom: 31px;
+  }
+  figure {
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    overflow: hidden;
+    background: #e9ede5;
+  }
+  .preview {
+    display: grid;
+    place-items: center;
+    padding: 30px;
+    min-height: 300px;
+  }
+  .preview img {
+    display: block;
+    max-width: 100%;
+    max-height: 75vh;
+    width: auto;
+    height: auto;
+    box-shadow: 0 3px 18px #1b231a0d;
+  }
+  figcaption {
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .image-credit {
+    display: inline-flex;
+    gap: 9px;
+    align-items: center;
+  }
+  .meta-separator {
+    display: inline-block;
+    color: #c2c9bd;
+    padding: 0 8px;
+  }
+  .generation-prompt {
+    margin-top: 24px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .generation-prompt summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    cursor: pointer;
+    padding: 22px 25px;
+    list-style: none;
+  }
+  .generation-prompt summary::-webkit-details-marker {
+    display: none;
+  }
+  .generation-prompt .section-label {
+    display: block;
+    font-size: 8px;
+    margin-bottom: 5px;
+  }
+  .summary-title {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+  .disclosure {
+    color: var(--muted);
+    font-size: 21px;
+    font-weight: 300;
+    line-height: 1;
+  }
+  .generation-prompt[open] .disclosure {
+    transform: rotate(45deg);
+  }
+  .prompt-body {
+    border-top: 1px solid var(--line);
+    padding: 23px 25px 25px;
+  }
+  .prompt-note {
+    font-size: 11px;
+    color: var(--muted);
+    max-width: 650px;
+    line-height: 1.8;
+  }
+  .prompt-text {
+    margin: 20px 0 0;
+    padding: 21px;
+    max-height: 28rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    border: 1px solid #e8ece3;
+    border-radius: 6px;
+    background: #f8faf5;
+    color: #465140;
+    font:
+      13px/1.8 ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+  }
+  .download-help {
+    margin-top: 24px;
+    color: var(--muted);
+    max-width: 650px;
+    font-size: 11px;
+  }
+  .download-help summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    list-style: none;
+  }
+  .download-help summary::-webkit-details-marker {
+    display: none;
+  }
+  .help {
+    font-size: 11px;
+    line-height: 1.8;
+    padding-bottom: 10px;
+  }
+  @media (max-width: 760px) {
+    .detail-page .page-topline {
+      margin-bottom: 31px;
+    }
+    .preview {
+      padding: 12px;
+      min-height: 220px;
+    }
+    .preview img {
+      max-height: 65vh;
+    }
+    figcaption {
+      padding: 14px;
+      font-size: 9px;
+      gap: 10px;
+    }
+    .meta-separator {
+      padding: 0 4px;
+    }
+    .generation-prompt summary {
+      padding: 19px;
+    }
+    .prompt-body {
+      padding: 19px;
+    }
+    .prompt-text {
+      padding: 15px;
+      font-size: 12px;
+    }
+    .download {
+      width: 100%;
+    }
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+<aside class="sidebar" aria-label="Studio navigation">
+  <a class="brand" href="/generations" aria-label="FLUX Person Compose Studio home">
+    <span class="brand-word"
+      >FLUX<span class="brand-dot" aria-hidden="true">\u2197</span></span
+    >
+    <span class="brand-caption">Person Compose Studio</span>
+  </a>
+  <nav aria-label="Studio">
+    <a class="nav-link" href="/generations" aria-current="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <rect x="3.5" y="3.5" width="6" height="6" rx="1.5" />
+        <rect x="14.5" y="3.5" width="6" height="6" rx="1.5" />
+        <rect x="3.5" y="14.5" width="6" height="6" rx="1.5" />
+        <rect x="14.5" y="14.5" width="6" height="6" rx="1.5" />
+      </svg>
+      Generations
+    </a>
+    <a class="nav-link" href="/connect" >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />
+        <circle cx="12" cy="7" r="2.5" />
+        <circle cx="16" cy="17" r="2.5" />
+      </svg>
+      Connection
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <span class="privacy-dot" aria-hidden="true"></span> Private workspace
+  </div>
+</aside>
+
+    <main id="main" class="workspace">
+      <div class="page detail-page">
+        <div class="page-topline">
+          <a href="/generations"
+            ><span aria-hidden="true">\u2190</span> Back to generations</a
+          ><span class="private-label"
+            ><span class="privacy-dot" aria-hidden="true"></span> Private
+            composition</span
+          >
+        </div>
+        <header class="page-heading heading">
+          <div>
+            <p class="eyebrow">THE FINISHED FRAME</p>
+            <h1>Your composition<span class="heading-dot">.</span></h1>
+            <p class="intro">Preview the full image, or save a copy.</p>
+          </div>
+          <a
+            class="button button-primary download"
+            href="/download/__RESULT_PATH__"
+            download
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" />
+            </svg>
+            Download __FORMAT__</a
+          >
+        </header>
+        <figure>
+          <div class="preview">
+            <img
+              src="/image/__RESULT_PATH__"
+              alt="Your completed FLUX person composition"
+              fetchpriority="high"
+            />
+          </div>
+          <figcaption>
+            <span class="image-credit"
+              ><span class="privacy-dot" aria-hidden="true"></span> BFL FLUX 3
+              Image</span
+            ><span>__FORMAT__ <span class="meta-separator">/</span> __SIZE__</span>
+          </figcaption>
+        </figure>
+        <details class="generation-prompt" open>
+          <summary>
+            <span
+              ><span class="section-label">BEHIND THE IMAGE</span
+              ><span class="summary-title">Generation prompt</span></span
+            ><span class="disclosure" aria-hidden="true">+</span>
+          </summary>
+          <div class="prompt-body">
+            <p class="prompt-note">__PROMPT_NOTE__</p>
+            <pre class="prompt-text">__PROMPT_TEXT__</pre>
+          </div>
+        </details>
+        <details class="download-help">
+          <summary>Saving on iPhone or iPad <span aria-hidden="true">\u2197</span></summary>
+          <p class="help">
+            On iPhone or iPad, Download may open the system share sheet. Choose Save
+            Image or Save to Files when available. You can also touch and hold the
+            preview to see the image actions supported by your browser.
+          </p>
+        </details>
+        <footer class="page-footer">
+          <span>FLUX Person Compose Studio</span
+          ><a href="/generations"
+            >Back to your collection <span aria-hidden="true">\u2191</span></a
+          >
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>
+`;
 
 // worker/generations.html
-var generations_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width,initial-scale=1,viewport-fit=cover"\n    />\n    <title>Your generations \xB7 FLUX Person Compose Studio</title>\n    <style>\n      * {\n  box-sizing: border-box;\n}\nbody {\n  margin: 0;\n  background: #f5f5f1;\n  color: #243128;\n  font:\n    16px/1.5 system-ui,\n    sans-serif;\n}\nheader {\n  background: white;\n  border-bottom: 1px solid #dce2d8;\n}\nnav {\n  max-width: 1160px;\n  margin: auto;\n  padding: 20px 28px;\n  display: flex;\n  justify-content: space-between;\n  gap: 16px;\n}\nnav strong {\n  font-size: 14px;\n}\na {\n  color: #35583f;\n}\nmain {\n  max-width: 1160px;\n  margin: auto;\n  padding: 36px 28px;\n}\nh1 {\n  font:\n    38px/1.2 Georgia,\n    serif;\n  margin: 0 0 8px;\n}\n.intro,\ntime,\n.status {\n  color: #586956;\n}\n#notice {\n  min-height: 28px;\n  margin: 20px 0 12px;\n}\n#grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));\n  gap: 20px;\n}\narticle {\n  border: 1px solid #dce2d8;\n  border-radius: 14px;\n  overflow: hidden;\n  background: white;\n}\n.preview {\n  background: #e8ece5;\n  aspect-ratio: 4/3;\n  display: grid;\n  place-items: center;\n  text-decoration: none;\n  color: #586956;\n}\n.preview img {\n  width: 100%;\n  height: 100%;\n  object-fit: cover;\n}\n.body {\n  padding: 18px;\n}\nh2 {\n  margin: 0 0 6px;\n  font-size: 17px;\n}\ntime,\n.status {\n  font-size: 13px;\n}\n.prompt {\n  margin: 12px 0 20px;\n  font-size: 14px;\n  overflow-wrap: anywhere;\n}\n.actions {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n}\nbutton,\n.view {\n  font: inherit;\n  min-height: 44px;\n  padding: 9px 16px;\n  border-radius: 8px;\n  border: 1px solid #b5c3b1;\n  background: white;\n  cursor: pointer;\n  text-decoration: none;\n}\n.view,\n.primary {\n  background: #35583f;\n  color: white;\n  border-color: #35583f;\n}\n.delete {\n  color: #9a382f;\n  border-color: #dfb9b4;\n}\nbutton:disabled {\n  opacity: 0.5;\n  cursor: wait;\n}\na:focus-visible,\nbutton:focus-visible {\n  outline: 3px solid #739b6c;\n  outline-offset: 3px;\n}\n#more {\n  display: block;\n  margin: 28px auto;\n}\n[hidden] {\n  display: none !important;\n}\ndialog {\n  width: min(440px, calc(100% - 32px));\n  padding: 28px;\n  border: 1px solid #dce2d8;\n  border-radius: 16px;\n  color: #243128;\n}\ndialog::backdrop {\n  background: #172b1c88;\n}\ndialog h2 {\n  font:\n    26px Georgia,\n    serif;\n}\ndialog p {\n  color: #586956;\n}\ndialog .actions {\n  justify-content: flex-end;\n  margin-top: 24px;\n}\n#confirm {\n  background: #a23e32;\n  border-color: #a23e32;\n  color: white;\n}\n#delete-error {\n  color: #9a382f;\n}\n@media (max-width: 600px) {\n  nav {\n    padding: 16px;\n    font-size: 14px;\n  }\n  main {\n    padding: 28px 16px;\n  }\n  h1 {\n    font-size: 32px;\n  }\n}\n\n    </style>\n  </head>\n  <body>\n    <header>\n      <nav aria-label="Studio">\n        <strong>FLUX Person Compose Studio</strong><a href="/connect">BFL connection</a>\n      </nav>\n    </header>\n    <main>\n      <h1>Your generations</h1>\n      <p class="intro">\n        Browse your saved images and open a composition to preview or download it.\n      </p>\n      <p id="notice" role="status" aria-live="polite">Loading generations\u2026</p>\n      <div id="grid" aria-label="Saved generations"></div>\n      <button id="more" hidden>Load more</button>\n      <button id="retry" hidden>Try loading again</button>\n      <noscript\n        >Enable JavaScript to browse and manage your saved generations.</noscript\n      >\n    </main>\n    <dialog id="delete-dialog" aria-labelledby="delete-title">\n      <h2 id="delete-title">Delete this generation?</h2>\n      <p>\n        This permanently removes its saved image and history entry. Drafts and reference\n        photos stay. This does not cancel a BFL job or refund its charge.\n      </p>\n      <p id="delete-error" role="alert"></p>\n      <div class="actions">\n        <button id="cancel">Cancel</button\n        ><button id="confirm">Delete generation</button>\n      </div>\n    </dialog>\n    <script nonce="__NONCE__">\n      (() => {\n  // worker/ui/api.js\n  var StudioRequestError = class extends Error {\n    constructor(message, options) {\n      super(message, options);\n      this.name = "StudioRequestError";\n    }\n  };\n  function requireSuccessfulResponse(response, body, fallback) {\n    if (!response.ok)\n      throw new StudioRequestError(\n        typeof body?.error === "string" ? body.error : fallback\n      );\n    return body;\n  }\n  async function postJSON(path, body, fallback = "The request failed. Please try again.") {\n    let response;\n    try {\n      response = await fetch(path, {\n        method: "POST",\n        headers: { "content-type": "application/json" },\n        body: JSON.stringify(body)\n      });\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Could not reach Studio. Check your connection and try again.",\n        { cause }\n      );\n    }\n    let data;\n    try {\n      data = await response.json();\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Studio returned an unreadable response. Please try again.",\n        { cause }\n      );\n    }\n    return requireSuccessfulResponse(response, data, fallback);\n  }\n  function callTool(name, args = {}) {\n    return postJSON("/api/tool", { name, arguments: args });\n  }\n\n  // worker/ui/generations.js\n  var grid = document.getElementById("grid");\n  var notice = document.getElementById("notice");\n  var more = document.getElementById("more");\n  var retry = document.getElementById("retry");\n  var dialog = document.getElementById("delete-dialog");\n  var confirmButton = document.getElementById("confirm");\n  var cancelButton = document.getElementById("cancel");\n  var deleteError = document.getElementById("delete-error");\n  var items = /* @__PURE__ */ new Map();\n  var cursor;\n  var selected;\n  var busy = false;\n  function key(item) {\n    return `${item.draft_id}/${item.request_id}`;\n  }\n  function element(tag, className, text) {\n    const node = document.createElement(tag);\n    if (className) node.className = className;\n    if (text) node.textContent = text;\n    return node;\n  }\n  function render() {\n    grid.replaceChildren();\n    const sorted = [...items.values()].sort(\n      (a, b) => (b.created || "").localeCompare(a.created || "")\n    );\n    for (const item of sorted) {\n      const card = element("article");\n      const preview = element(item.view_url ? "a" : "div", "preview");\n      if (item.view_url) {\n        preview.href = item.view_url;\n        preview.setAttribute("aria-label", "View composition");\n        const image = element("img");\n        image.src = item.image_url;\n        image.alt = "Generated person composition";\n        image.loading = "lazy";\n        image.decoding = "async";\n        image.addEventListener(\n          "error",\n          () => preview.replaceChildren(element("span", "", "Preview unavailable"))\n        );\n        preview.append(image);\n      } else preview.textContent = item.status;\n      const body = element("div", "body");\n      body.append(element("h2", "", "Person composition"));\n      const time = element("time");\n      if (item.created) {\n        time.dateTime = item.created;\n        time.textContent = new Date(item.created).toLocaleString();\n      }\n      body.append(time, element("span", "status", ` \\xB7 ${item.status}`));\n      body.append(\n        element(\n          "p",\n          "prompt",\n          item.prompt ? item.prompt.slice(0, 180) : "No caption saved"\n        )\n      );\n      const actions = element("div", "actions");\n      if (item.view_url) {\n        const view = element("a", "view", "View image");\n        view.href = item.view_url;\n        actions.append(view);\n      }\n      const remove = element("button", "delete", "Delete");\n      remove.addEventListener("click", () => {\n        selected = item;\n        deleteError.textContent = "";\n        dialog.showModal();\n        cancelButton.focus();\n      });\n      actions.append(remove);\n      body.append(actions);\n      card.append(preview, body);\n      grid.append(card);\n    }\n    notice.textContent = items.size ? `${items.size} generation${items.size === 1 ? "" : "s"} shown${cursor ? " \\xB7 more available" : ""}` : cursor ? "No generations on this page. Load more to continue." : "No saved generations yet.";\n    more.hidden = !cursor;\n  }\n  async function load() {\n    if (busy) return;\n    busy = true;\n    more.disabled = true;\n    retry.hidden = true;\n    try {\n      const page = await callTool("compose_generations", cursor ? { cursor } : {});\n      for (const item of page.generations) items.set(key(item), item);\n      cursor = page.next_cursor;\n      render();\n    } catch (error) {\n      notice.textContent = error.message;\n      retry.hidden = false;\n    } finally {\n      busy = false;\n      more.disabled = false;\n    }\n  }\n  more.addEventListener("click", load);\n  retry.addEventListener("click", load);\n  cancelButton.addEventListener("click", () => dialog.close());\n  dialog.addEventListener("cancel", (event) => {\n    if (confirmButton.disabled) event.preventDefault();\n  });\n  confirmButton.addEventListener("click", async () => {\n    if (!selected || confirmButton.disabled) return;\n    confirmButton.disabled = true;\n    cancelButton.disabled = true;\n    deleteError.textContent = "";\n    try {\n      await callTool("compose_delete_generation", {\n        draft_id: selected.draft_id,\n        request_id: selected.request_id\n      });\n      items.delete(key(selected));\n      dialog.close();\n      render();\n      notice.textContent = "Generation deleted.";\n    } catch (error) {\n      deleteError.textContent = error.message;\n    } finally {\n      confirmButton.disabled = false;\n      cancelButton.disabled = false;\n    }\n  });\n  load();\n})();\n;\n    </script>\n  </body>\n</html>\n';
+var generations_default = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Your generations \xB7 FLUX Person Compose Studio</title>
+    <style>
+      @layer base, components, page;
+@layer base {
+  :root {
+    color-scheme: light;
+    --canvas: #f8f9f6;
+    --surface: #fff;
+    --ink: #202723;
+    --muted: #69716b;
+    --line: #e1e5de;
+    --soft: #eef1eb;
+    --sage: #6f8069;
+    --danger: #a54136;
+    --rail: 224px;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font:
+      14px/1.6 -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 4px;
+  }
+  button,
+  input {
+    font: inherit;
+  }
+  button,
+  a,
+  input,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--sage);
+    outline-offset: 4px;
+  }
+  p,
+  h1,
+  h2,
+  h3,
+  figure {
+    margin: 0;
+  }
+  h1 {
+    font-size: clamp(32px, 3.3vw, 48px);
+    line-height: 1.12;
+    letter-spacing: -0.055em;
+    font-weight: 500;
+  }
+  h2 {
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+    font-weight: 500;
+  }
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  ::selection {
+    background: #dce7d5;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+@layer components {
+  .sidebar {
+    width: var(--rail);
+    position: fixed;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    padding: 39px 22px 24px;
+    border-right: 1px solid var(--line);
+    background: var(--canvas);
+    z-index: 5;
+  }
+  .brand {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    margin: 0 16px;
+    align-self: flex-start;
+  }
+  .brand-word {
+    font-size: 32px;
+    letter-spacing: -0.075em;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .brand-dot {
+    font-size: 19px;
+    display: inline-block;
+    margin-left: 7px;
+    font-weight: 400;
+    vertical-align: top;
+    padding-top: 3px;
+  }
+  .brand-caption {
+    font-size: 10px;
+    letter-spacing: 0.035em;
+    margin-top: 6px;
+    color: var(--muted);
+  }
+  .sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 54px;
+  }
+  .nav-link {
+    padding: 11px 14px;
+    min-height: 44px;
+    border-radius: 7px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .nav-link:hover {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .nav-link[aria-current] {
+    background: var(--ink);
+    color: #fff;
+  }
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 20px 14px 0;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .privacy-dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--sage);
+    flex-shrink: 0;
+  }
+  .skip-link {
+    position: fixed;
+    z-index: 10;
+    left: 16px;
+    top: -70px;
+    padding: 10px 16px;
+    background: var(--ink);
+    color: white;
+    border-radius: 6px;
+  }
+  .skip-link:focus {
+    top: 12px;
+  }
+  .workspace {
+    margin-left: var(--rail);
+    min-height: 100svh;
+  }
+  .page {
+    max-width: 1456px;
+    padding: 34px clamp(28px, 4.2vw, 68px) max(30px, env(safe-area-inset-bottom));
+    margin: 0 auto;
+  }
+  .page-topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 53px;
+  }
+  .page-topline a {
+    text-decoration: none;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .private-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .page-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 28px;
+    margin-bottom: 45px;
+  }
+  .eyebrow,
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .eyebrow {
+    margin-bottom: 17px;
+  }
+  .heading-dot {
+    color: var(--sage);
+  }
+  .intro {
+    margin-top: 15px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .button {
+    min-height: 44px;
+    padding: 12px 19px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    font-size: 12px;
+    line-height: 1.5;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  .button-primary {
+    background: var(--ink);
+    color: #fff;
+  }
+  .button-primary:hover {
+    background: #38443b;
+  }
+  .button-secondary {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  .button-secondary:hover {
+    background: var(--soft);
+    border-color: #cbd2c6;
+  }
+  .button-danger {
+    background: var(--danger);
+    color: #fff;
+  }
+  .button-danger:hover {
+    background: #87362c;
+  }
+  .text-button {
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    padding: 10px 0;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    color: var(--muted);
+  }
+  .page-footer {
+    margin-top: 58px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    color: var(--muted);
+    font-size: 10px;
+  }
+  .page-footer a {
+    text-decoration: none;
+  }
+  .state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 4px 9px;
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .state-pill[data-state='ready'] {
+    color: #4a6543;
+    background: #f0f5ec;
+    border-color: #dce6d5;
+  }
+  .state-pill[data-state='ready']::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #648258;
+  }
+  .state-pill[data-state='error'] {
+    color: var(--danger);
+    background: #fff5f2;
+    border-color: #ecd6d1;
+  }
+  @media (min-width: 1700px) {
+    .page {
+      padding-top: 42px;
+    }
+  }
+  @media (max-width: 1100px) {
+    :root {
+      --rail: 195px;
+    }
+    .sidebar {
+      padding-inline: 14px;
+    }
+    .page-heading {
+      gap: 20px;
+    }
+  }
+  @media (max-width: 760px) {
+    .sidebar {
+      position: static;
+      width: 100%;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 19px 22px 15px;
+      gap: 19px;
+    }
+    .brand {
+      margin: 0;
+    }
+    .brand-word {
+      font-size: 26px;
+    }
+    .brand-caption {
+      margin-top: 3px;
+      font-size: 9px;
+    }
+    .sidebar nav {
+      margin: 0;
+      flex-direction: row;
+      gap: 6px;
+    }
+    .nav-link {
+      font-size: 12px;
+      gap: 8px;
+      padding: 9px 13px;
+    }
+    .nav-link svg {
+      width: 15px;
+      height: 15px;
+    }
+    .sidebar-footer {
+      display: none;
+    }
+    .workspace {
+      margin-left: 0;
+      min-height: calc(100svh - 147px);
+    }
+    .page {
+      padding: 24px 22px max(24px, env(safe-area-inset-bottom));
+    }
+    .page-topline {
+      margin-bottom: 35px;
+      font-size: 10px;
+      gap: 12px;
+    }
+    .private-label {
+      font-size: 9px;
+      gap: 6px;
+    }
+    .page-heading {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 23px;
+      margin-bottom: 32px;
+    }
+    .eyebrow {
+      font-size: 9px;
+      margin-bottom: 13px;
+    }
+    .intro {
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+    .page-footer {
+      margin-top: 38px;
+      font-size: 9px;
+    }
+  }
+}
+
+@layer page {
+  .collection-toolbar {
+    border-top: 1px solid var(--line);
+    padding: 21px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+  }
+  #notice {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 26px 22px;
+  }
+  #grid:empty[aria-busy='true']::before {
+    content: '';
+    border-radius: 10px;
+    height: 300px;
+    grid-column: 1/-1;
+    background: linear-gradient(110deg, #edf0e9 25%, #f4f6f0 40%, #edf0e9 55%);
+    background-size: 200% 100%;
+    animation: loading-shimmer 2s ease-in-out infinite;
+  }
+  @keyframes loading-shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  article {
+    min-width: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    transition:
+      box-shadow 0.2s,
+      border-color 0.2s;
+  }
+  article:hover {
+    border-color: #ccd3c6;
+    box-shadow: 0 5px 22px #20272307;
+  }
+  article .preview {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4/5;
+    overflow: hidden;
+    background: #e9ede5;
+    text-decoration: none;
+    color: var(--muted);
+  }
+  article .preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s;
+  }
+  article:hover .preview img {
+    transform: scale(1.025);
+  }
+  .preview-fallback {
+    text-align: center;
+    padding: 20px;
+    font-size: 12px;
+  }
+  .preview-fallback::before {
+    content: '\u2733';
+    display: block;
+    font-size: 30px;
+    margin-bottom: 10px;
+    color: #8e9c84;
+  }
+  .body {
+    padding: 17px 18px 12px;
+  }
+  .card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 5px;
+  }
+  article h2 {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  time {
+    color: var(--muted);
+    font-size: 10px;
+  }
+  .prompt {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 13px 0 16px;
+    line-height: 1.65;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    min-height: 40px;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+  }
+  .view {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: 11px;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .view::after {
+    content: '\u2197';
+    color: var(--muted);
+  }
+  .delete {
+    padding: 8px;
+    margin-right: -8px;
+    border: 0;
+    background: transparent;
+    color: #7e857d;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 5px;
+    display: grid;
+    place-items: center;
+  }
+  .delete svg {
+    width: 15px;
+    height: 15px;
+  }
+  .delete:hover {
+    color: var(--danger);
+    background: #fcf0ed;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 75px 24px 90px;
+    border: 1px dashed #d5ddce;
+    border-radius: 12px;
+    background: #fbfcf9;
+  }
+  .empty-symbol {
+    display: block;
+    font-size: 52px;
+    line-height: 1;
+    color: #8b9a80;
+    margin-bottom: 25px;
+  }
+  .empty-state h2 {
+    font-size: 25px;
+    margin-bottom: 14px;
+  }
+  .empty-state p {
+    max-width: 350px;
+    margin: 0 auto;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .empty-note {
+    display: block;
+    margin-top: 29px;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+  }
+  .pagination {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 28px;
+  }
+  .pagination:has(button:not([hidden])) {
+    margin-top: 35px;
+  }
+  dialog {
+    width: min(460px, calc(100% - 32px));
+    padding: 32px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 24px 80px #14201826;
+  }
+  dialog::backdrop {
+    background: #16231d55;
+    backdrop-filter: blur(4px);
+  }
+  .dialog-icon {
+    display: grid;
+    place-items: center;
+    width: 37px;
+    height: 37px;
+    border: 1px solid #eed7d1;
+    border-radius: 50%;
+    background: #fff6f3;
+    color: var(--danger);
+    margin-bottom: 26px;
+    font-size: 22px;
+  }
+  dialog .eyebrow {
+    font-size: 9px;
+    margin-bottom: 10px;
+  }
+  dialog h2 {
+    font-size: 25px;
+    margin-bottom: 15px;
+  }
+  dialog p:not(.eyebrow) {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  dialog .actions {
+    border: 0;
+    padding: 0;
+    margin-top: 27px;
+    justify-content: flex-end;
+    gap: 9px;
+  }
+  #delete-error:not(:empty) {
+    margin-top: 12px;
+    color: var(--danger);
+  }
+  @media (min-width: 1600px) {
+    #grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 1200px) {
+    #grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 760px) {
+    #grid {
+      gap: 18px 14px;
+    }
+    article .preview {
+      aspect-ratio: 4/5;
+    }
+    .body {
+      padding: 13px 13px 7px;
+    }
+    .collection-toolbar {
+      padding: 18px 0;
+    }
+  }
+  @media (max-width: 480px) {
+    #grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+    article .preview {
+      aspect-ratio: 1;
+    }
+    .card-heading {
+      margin-bottom: 4px;
+    }
+    .body {
+      padding: 17px 18px 9px;
+    }
+    .collection-toolbar .section-label {
+      font-size: 9px;
+    }
+    #notice {
+      font-size: 10px;
+    }
+    dialog {
+      padding: 24px;
+    }
+    dialog .actions {
+      flex-direction: column-reverse;
+      align-items: stretch;
+    }
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+<aside class="sidebar" aria-label="Studio navigation">
+  <a class="brand" href="/generations" aria-label="FLUX Person Compose Studio home">
+    <span class="brand-word"
+      >FLUX<span class="brand-dot" aria-hidden="true">\u2197</span></span
+    >
+    <span class="brand-caption">Person Compose Studio</span>
+  </a>
+  <nav aria-label="Studio">
+    <a class="nav-link" href="/generations" aria-current="page">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <rect x="3.5" y="3.5" width="6" height="6" rx="1.5" />
+        <rect x="14.5" y="3.5" width="6" height="6" rx="1.5" />
+        <rect x="3.5" y="14.5" width="6" height="6" rx="1.5" />
+        <rect x="14.5" y="14.5" width="6" height="6" rx="1.5" />
+      </svg>
+      Generations
+    </a>
+    <a class="nav-link" href="/connect" >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />
+        <circle cx="12" cy="7" r="2.5" />
+        <circle cx="16" cy="17" r="2.5" />
+      </svg>
+      Connection
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <span class="privacy-dot" aria-hidden="true"></span> Private workspace
+  </div>
+</aside>
+
+    <main id="main" class="workspace">
+      <div class="page">
+        <div class="page-topline">
+          <span>Studio / Library</span
+          ><span class="private-label"
+            ><span class="privacy-dot" aria-hidden="true"></span> Only visible to
+            you</span
+          >
+        </div>
+        <header class="page-heading">
+          <div>
+            <p class="eyebrow">THE COLLECTION</p>
+            <h1>Your generations<span class="heading-dot">.</span></h1>
+            <p class="intro">Compositions, versions, and the ideas behind them.</p>
+          </div>
+          <a
+            class="button button-primary"
+            href="https://chatgpt.com/plugins/plugin_asdk_app_sites_b692168177b881918f6176d47a06e9e5"
+            target="_blank"
+            rel="noopener"
+            >Open in ChatGPT <span aria-hidden="true">\u2197</span></a
+          >
+        </header>
+        <div class="collection-toolbar">
+          <span class="section-label">ALL GENERATIONS</span>
+          <p id="notice" role="status" aria-live="polite">Loading your collection\u2026</p>
+        </div>
+        <div id="grid" aria-label="Saved generations" aria-busy="true"></div>
+        <section id="empty-state" class="empty-state" hidden>
+          <span class="empty-symbol" aria-hidden="true">\u2733</span>
+          <h2>Your collection starts here.</h2>
+          <p>
+            Your saved compositions will appear here. Start with a scene and a person in
+            your ChatGPT conversation.
+          </p>
+          <span class="empty-note">Create in chat. Collect here.</span>
+        </section>
+        <div class="pagination">
+          <button id="more" class="button button-secondary" hidden>
+            Load more generations <span aria-hidden="true">\u2193</span></button
+          ><button id="retry" class="button button-secondary" hidden>
+            Try loading again
+          </button>
+        </div>
+        <noscript
+          >Enable JavaScript to browse and manage your saved generations.</noscript
+        >
+        <footer class="page-footer">
+          <span>FLUX Person Compose Studio</span><span>Made with BFL FLUX 3 Image</span>
+        </footer>
+      </div>
+    </main>
+    <dialog
+      id="delete-dialog"
+      aria-labelledby="delete-title"
+      aria-describedby="delete-description"
+    >
+      <span class="dialog-icon" aria-hidden="true">\u2212</span>
+      <p class="eyebrow">MANAGE GENERATION</p>
+      <h2 id="delete-title">Delete this generation?</h2>
+      <p id="delete-description">
+        This permanently removes its saved image and history entry. Drafts and reference
+        photos stay. This does not cancel a BFL job or refund its charge.
+      </p>
+      <p id="delete-error" role="alert"></p>
+      <div class="actions">
+        <button id="cancel" class="button button-secondary">Keep generation</button
+        ><button id="confirm" class="button button-danger">Delete generation</button>
+      </div>
+    </dialog>
+    <script nonce="__NONCE__">
+      (() => {
+  // worker/ui/api.js
+  var StudioRequestError = class extends Error {
+    constructor(message, options) {
+      super(message, options);
+      this.name = "StudioRequestError";
+    }
+  };
+  function requireSuccessfulResponse(response, body, fallback) {
+    if (!response.ok)
+      throw new StudioRequestError(
+        typeof body?.error === "string" ? body.error : fallback
+      );
+    return body;
+  }
+  async function postJSON(path, body, fallback = "The request failed. Please try again.") {
+    let response;
+    try {
+      response = await fetch(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body)
+      });
+    } catch (cause) {
+      throw new StudioRequestError(
+        "Could not reach Studio. Check your connection and try again.",
+        { cause }
+      );
+    }
+    let data;
+    try {
+      data = await response.json();
+    } catch (cause) {
+      throw new StudioRequestError(
+        "Studio returned an unreadable response. Please try again.",
+        { cause }
+      );
+    }
+    return requireSuccessfulResponse(response, data, fallback);
+  }
+  function callTool(name, args = {}) {
+    return postJSON("/api/tool", { name, arguments: args });
+  }
+
+  // worker/ui/generations.js
+  var grid = document.getElementById("grid");
+  var notice = document.getElementById("notice");
+  var more = document.getElementById("more");
+  var retry = document.getElementById("retry");
+  var dialog = document.getElementById("delete-dialog");
+  var confirmButton = document.getElementById("confirm");
+  var cancelButton = document.getElementById("cancel");
+  var deleteError = document.getElementById("delete-error");
+  var emptyState = document.getElementById("empty-state");
+  var items = /* @__PURE__ */ new Map();
+  var cursor;
+  var selected;
+  var busy = false;
+  function key(item) {
+    return \`\${item.draft_id}/\${item.request_id}\`;
+  }
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+  function render() {
+    grid.replaceChildren();
+    const sorted = [...items.values()].sort(
+      (a, b) => (b.created || "").localeCompare(a.created || "")
+    );
+    for (const item of sorted) {
+      const card = element("article");
+      const preview = element(item.view_url ? "a" : "div", "preview");
+      if (item.view_url) {
+        preview.href = item.view_url;
+        preview.setAttribute("aria-label", "View composition");
+        const image = element("img");
+        image.src = item.image_url;
+        image.alt = "Generated person composition";
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.addEventListener(
+          "error",
+          () => preview.replaceChildren(
+            element("span", "preview-fallback", "Preview unavailable")
+          )
+        );
+        preview.append(image);
+      } else preview.append(element("span", "preview-fallback", item.status));
+      const body = element("div", "body");
+      const heading = element("div", "card-heading");
+      const state = element("span", "state-pill", item.status);
+      state.dataset.state = item.status === "Ready" ? "ready" : ["Pending", "Reasoning", "Generating", "Submitting"].includes(item.status) ? "pending" : "error";
+      heading.append(element("h2", "", "Person composition"), state);
+      body.append(heading);
+      const time = element("time");
+      if (item.created) {
+        time.dateTime = item.created;
+        time.textContent = new Date(item.created).toLocaleDateString(void 0, {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        });
+      }
+      body.append(time);
+      body.append(
+        element(
+          "p",
+          "prompt",
+          item.prompt ? item.prompt.slice(0, 180) : "No caption saved"
+        )
+      );
+      const actions = element("div", "actions");
+      if (item.view_url) {
+        const view = element("a", "view", "View composition");
+        view.href = item.view_url;
+        actions.append(view);
+      }
+      const remove = element("button", "delete");
+      remove.setAttribute(
+        "aria-label",
+        \`Delete generation\${time.textContent ? " from " + time.textContent : ""}\`
+      );
+      remove.title = "Delete generation";
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("fill", "none");
+      icon.setAttribute("stroke", "currentColor");
+      icon.setAttribute("stroke-width", "1.5");
+      icon.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7");
+      icon.append(path);
+      remove.append(icon);
+      remove.addEventListener("click", () => {
+        selected = item;
+        deleteError.textContent = "";
+        dialog.showModal();
+        cancelButton.focus();
+      });
+      actions.append(remove);
+      body.append(actions);
+      card.append(preview, body);
+      grid.append(card);
+    }
+    notice.textContent = items.size ? \`\${items.size} generation\${items.size === 1 ? "" : "s"} shown\${cursor ? " \\xB7 more available" : ""}\` : cursor ? "No generations on this page. Load more to continue." : "No saved generations yet.";
+    emptyState.hidden = items.size > 0 || !!cursor;
+    more.hidden = !cursor;
+  }
+  async function load() {
+    if (busy) return;
+    busy = true;
+    grid.setAttribute("aria-busy", "true");
+    more.disabled = true;
+    retry.hidden = true;
+    try {
+      const page = await callTool("compose_generations", cursor ? { cursor } : {});
+      for (const item of page.generations) items.set(key(item), item);
+      cursor = page.next_cursor;
+      render();
+    } catch (error) {
+      notice.textContent = error.message;
+      retry.hidden = false;
+    } finally {
+      busy = false;
+      grid.setAttribute("aria-busy", "false");
+      more.disabled = false;
+    }
+  }
+  more.addEventListener("click", load);
+  retry.addEventListener("click", load);
+  cancelButton.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("cancel", (event) => {
+    if (confirmButton.disabled) event.preventDefault();
+  });
+  confirmButton.addEventListener("click", async () => {
+    if (!selected || confirmButton.disabled) return;
+    confirmButton.disabled = true;
+    cancelButton.disabled = true;
+    deleteError.textContent = "";
+    try {
+      await callTool("compose_delete_generation", {
+        draft_id: selected.draft_id,
+        request_id: selected.request_id
+      });
+      items.delete(key(selected));
+      dialog.close();
+      render();
+      notice.textContent = "Generation deleted.";
+      notice.tabIndex = -1;
+      notice.focus();
+    } catch (error) {
+      deleteError.textContent = error.message;
+    } finally {
+      confirmButton.disabled = false;
+      cancelButton.disabled = false;
+    }
+  });
+  load();
+})();
+;
+    </script>
+  </body>
+</html>
+`;
 
 // worker/domain/errors.js
 var StudioError = class extends Error {
@@ -1620,7 +4323,7 @@ function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml }) {
     try {
       if (url.pathname === "/mcp")
         return await mcpRoute(request, { service, origin: url.origin });
-      if (url.pathname === "/generations") {
+      if (url.pathname === "/" || url.pathname === "/generations") {
         requireRequestMethod(request, "GET");
         service();
         return galleryPage(galleryHtml);
@@ -1633,7 +4336,7 @@ function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml }) {
         return await downloadRoute(request, url, service);
       if (url.pathname.startsWith("/api/"))
         return await apiRoute(request, url, service);
-      if (url.pathname === "/" || url.pathname === "/connect")
+      if (url.pathname === "/connect")
         return htmlResponse(html.replaceAll("__ORIGIN__", url.origin));
       return new Response("Not found", { status: 404 });
     } catch (error) {

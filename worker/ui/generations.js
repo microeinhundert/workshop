@@ -8,6 +8,7 @@ const dialog = document.getElementById('delete-dialog'),
   confirmButton = document.getElementById('confirm');
 const cancelButton = document.getElementById('cancel'),
   deleteError = document.getElementById('delete-error');
+const emptyState = document.getElementById('empty-state');
 const items = new Map();
 let cursor,
   selected,
@@ -38,18 +39,33 @@ function render() {
       image.loading = 'lazy';
       image.decoding = 'async';
       image.addEventListener('error', () =>
-        preview.replaceChildren(element('span', '', 'Preview unavailable')),
+        preview.replaceChildren(
+          element('span', 'preview-fallback', 'Preview unavailable'),
+        ),
       );
       preview.append(image);
-    } else preview.textContent = item.status;
+    } else preview.append(element('span', 'preview-fallback', item.status));
     const body = element('div', 'body');
-    body.append(element('h2', '', 'Person composition'));
+    const heading = element('div', 'card-heading');
+    const state = element('span', 'state-pill', item.status);
+    state.dataset.state =
+      item.status === 'Ready'
+        ? 'ready'
+        : ['Pending', 'Reasoning', 'Generating', 'Submitting'].includes(item.status)
+          ? 'pending'
+          : 'error';
+    heading.append(element('h2', '', 'Person composition'), state);
+    body.append(heading);
     const time = element('time');
     if (item.created) {
       time.dateTime = item.created;
-      time.textContent = new Date(item.created).toLocaleString();
+      time.textContent = new Date(item.created).toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
     }
-    body.append(time, element('span', 'status', ` · ${item.status}`));
+    body.append(time);
     body.append(
       element(
         'p',
@@ -59,11 +75,26 @@ function render() {
     );
     const actions = element('div', 'actions');
     if (item.view_url) {
-      const view = element('a', 'view', 'View image');
+      const view = element('a', 'view', 'View composition');
       view.href = item.view_url;
       actions.append(view);
     }
-    const remove = element('button', 'delete', 'Delete');
+    const remove = element('button', 'delete');
+    remove.setAttribute(
+      'aria-label',
+      `Delete generation${time.textContent ? ' from ' + time.textContent : ''}`,
+    );
+    remove.title = 'Delete generation';
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('fill', 'none');
+    icon.setAttribute('stroke', 'currentColor');
+    icon.setAttribute('stroke-width', '1.5');
+    icon.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7');
+    icon.append(path);
+    remove.append(icon);
     remove.addEventListener('click', () => {
       selected = item;
       deleteError.textContent = '';
@@ -80,11 +111,13 @@ function render() {
     : cursor
       ? 'No generations on this page. Load more to continue.'
       : 'No saved generations yet.';
+  emptyState.hidden = items.size > 0 || !!cursor;
   more.hidden = !cursor;
 }
 async function load() {
   if (busy) return;
   busy = true;
+  grid.setAttribute('aria-busy', 'true');
   more.disabled = true;
   retry.hidden = true;
   try {
@@ -97,6 +130,7 @@ async function load() {
     retry.hidden = false;
   } finally {
     busy = false;
+    grid.setAttribute('aria-busy', 'false');
     more.disabled = false;
   }
 }
@@ -120,6 +154,8 @@ confirmButton.addEventListener('click', async () => {
     dialog.close();
     render();
     notice.textContent = 'Generation deleted.';
+    notice.tabIndex = -1;
+    notice.focus();
   } catch (error) {
     deleteError.textContent = error.message;
   } finally {

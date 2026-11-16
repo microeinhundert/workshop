@@ -10,6 +10,10 @@ const pages = [
 
 /** Produce self-contained pages from readable templates and browser modules. */
 export async function compilePages(root) {
+  const [sharedStyles, navigation] = await Promise.all([
+    readFile(resolve(root, 'worker/ui/shared.css'), 'utf8'),
+    readFile(resolve(root, 'worker/ui/navigation.html'), 'utf8'),
+  ]);
   const entries = await Promise.all(
     pages.map(async ({ name, script }) => {
       const path = resolve(root, 'worker', `${name}.html`);
@@ -17,7 +21,22 @@ export async function compilePages(root) {
         readFile(path, 'utf8'),
         readFile(resolve(root, 'worker/ui', `${name}.css`), 'utf8'),
       ]);
-      let html = template.replace('__PAGE_STYLES__', () => styles);
+      const nav = navigation
+        .replace(
+          '__LIBRARY_CURRENT__',
+          name === 'generations'
+            ? 'aria-current="page"'
+            : name === 'result'
+              ? 'aria-current="true"'
+              : '',
+        )
+        .replace(
+          '__CONNECTION_CURRENT__',
+          name === 'studio' ? 'aria-current="page"' : '',
+        );
+      let html = template
+        .replace('__PAGE_STYLES__', () => sharedStyles + '\n' + styles)
+        .replace('__STUDIO_NAV__', () => nav);
       if (script) {
         const bundle = await build({
           entryPoints: [resolve(root, 'worker/ui', `${name}.js`)],
