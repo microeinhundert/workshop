@@ -1,19 +1,22 @@
 import { requireGenerationReady, requirePersonReference } from './guards.js';
 import { GenerationRef } from './identity.js';
 import { ReferenceImages } from './composition.js';
+import { ReplacementLayout } from './layout.js';
+import { ValidationError } from './errors.js';
 
 export class Generation {
   #record;
   constructor(record) {
     this.#record = structuredClone(record);
   }
-  static start(ref, input, now) {
+  static start(ref, input, now, submittedPrompt) {
     return new Generation({
       id: ref.requestId,
       draft_id: ref.draftId,
       status: 'Submitting',
       created: now,
       input,
+      ...(submittedPrompt !== undefined ? { submitted_prompt: submittedPrompt } : {}),
       resolution: '2k',
       aspect_ratio: 'auto',
     });
@@ -73,6 +76,23 @@ export class Generation {
   }
   toJSON() {
     return structuredClone(this.#record);
+  }
+  promptDetails() {
+    if (
+      typeof this.#record.submitted_prompt === 'string' &&
+      this.#record.submitted_prompt.length
+    )
+      return { text: this.#record.submitted_prompt, source: 'submitted' };
+    const input = this.#record.input;
+    const caption = input?.prompt;
+    if (typeof caption !== 'string' || !caption.length)
+      return { text: '', source: 'unavailable' };
+    try {
+      return { text: new ReplacementLayout(input).toPrompt(), source: 'reconstructed' };
+    } catch (error) {
+      if (!(error instanceof ValidationError)) throw error;
+      return { text: caption, source: 'saved' };
+    }
   }
   gallerySummary() {
     const record = this.#record;

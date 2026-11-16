@@ -139,3 +139,37 @@ figcaption {
     padding: 14px;
   }
 }
+
+.generation-prompt {
+  margin-top: 24px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #dce2d8;
+  border-radius: 14px;
+}
+.generation-prompt summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 28px;
+}
+.generation-prompt summary:focus-visible {
+  outline: 3px solid #739b6c;
+  outline-offset: 4px;
+}
+.prompt-note {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.prompt-text {
+  margin: 16px 0 0;
+  max-height: 32rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    13px/1.6 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  color: #243128;
+}

@@ -111,3 +111,10 @@ Application services are split by workflow under `worker/application/`, with
 are maintained under `worker/ui/`; `scripts/lib/compile-pages.mjs` embeds their
 compiled output into the page templates during `npm run build`. Run a build before
 previewing browser-source changes. Pages remain self-contained on deployment.
+
+Version detail pages show the generation prompt below the image. New jobs save the
+exact assembled BFL prompt before submission. This text stays with that generation
+when the draft is edited and is not repeated in normal tool responses. Older jobs
+reconstruct it from the saved caption/layout and label that origin; incomplete
+legacy snapshots show the saved caption or an unavailable state. Prompt text is
+HTML-escaped and remains behind the existing owner-only result access checks.

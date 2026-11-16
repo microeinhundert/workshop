@@ -50,8 +50,8 @@ async function resultRoute(request, url, service, template) {
   const parts = url.pathname.split('/');
   requireDownloadPath(parts);
   const ref = new GenerationRef(parts[2], parts[3]);
-  const { result } = await service().preview(ref);
-  return resultPage(template, ref, result);
+  const { result, prompt_details } = await service().preview(ref);
+  return resultPage(template, ref, result, prompt_details);
 }
 
 async function apiRoute(request, url, service) {

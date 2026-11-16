@@ -68,7 +68,12 @@ export class GenerationService {
     const input = composition.generationInput();
     const key = await this.ports.credentials.get();
     requireBflConnection(key, 'Connect BFL on the private setup page first');
-    const generation = Generation.start(ref, input.snapshot, this.ports.now());
+    const generation = Generation.start(
+      ref,
+      input.snapshot,
+      this.ports.now(),
+      input.prompt,
+    );
     if (!(await this.ports.generations.claim(generation)))
       return ((await this.ports.generations.get(ref)) || generation).toJSON();
     try {

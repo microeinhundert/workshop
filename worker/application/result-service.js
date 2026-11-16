@@ -17,7 +17,10 @@ export class ResultService {
     generation.requireReady();
     const asset = await this.ports.results.head(ref);
     requireStoredResult(asset);
-    return resultDescriptor(generation, asset);
+    return {
+      ...resultDescriptor(generation, asset),
+      prompt_details: generation.promptDetails(),
+    };
   }
 
   async result(ref) {

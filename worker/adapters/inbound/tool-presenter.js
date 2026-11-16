@@ -3,6 +3,8 @@ import { encodeBase64 } from '../../shared/encoding.js';
 /** Binary and URL serialization belongs to the transport, not the use cases. */
 export async function present(data, origin) {
   const output = { ...data };
+  // The exact submitted prompt is stored for private detail pages, not repeated in tool responses.
+  delete output.submitted_prompt;
   if ('connected' in output && output.drafts) {
     output.setup_url = origin + '/connect';
     output.gallery_url = origin + '/generations';
