@@ -1,4 +1,4 @@
-import { requireGenerationReady, requirePersonReference } from './guards.js';
+import { requireGenerationReady } from './guards.js';
 import { GenerationRef } from './identity.js';
 import { ReferenceImages } from './composition.js';
 import { ReplacementLayout } from './layout.js';
@@ -51,9 +51,8 @@ export class Generation {
   requireReady(message = 'The result is not ready; poll the existing job first') {
     requireGenerationReady(this.ready, message);
   }
-  personReference(fallback) {
-    const person = this.#record.input?.person || fallback;
-    return requirePersonReference(person);
+  get inputSnapshot() {
+    return structuredClone(this.#record.input || {});
   }
   submitted(result) {
     Object.assign(this.#record, result);

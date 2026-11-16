@@ -3,6 +3,8 @@ import {
   requireChoices,
   requireOutfits,
   requireEditInstruction,
+  requireRevisedPrompt,
+  requireOriginalRevisionReferences,
 } from './guards.js';
 import { ReplacementLayout, validPrompt, validateRows } from './layout.js';
 
@@ -61,7 +63,10 @@ export class Composition {
 
   revise(changes) {
     if (changes.boxes !== undefined) this.#record.boxes = validateRows(changes.boxes);
-    if (changes.prompt !== undefined) this.#record.prompt = validPrompt(changes.prompt);
+    if (changes.prompt !== undefined) {
+      this.#record.prompt = validPrompt(changes.prompt);
+      delete this.#record.revision_pending;
+    }
     if (changes.choices) {
       requireChoices(changes.choices);
       this.#record.choices = copy(changes.choices);
@@ -76,6 +81,8 @@ export class Composition {
   }
 
   generationInput() {
+    requireOriginalRevisionReferences(this.#record.parent, this.#record.reference_mode);
+    requireRevisedPrompt(this.#record.revision_pending);
     this.references.requirePair();
     return {
       prompt: new ReplacementLayout(this.#record).toPrompt(),
@@ -85,24 +92,31 @@ export class Composition {
         prompt: this.#record.prompt,
         boxes: this.#record.boxes,
         parent: this.#record.parent || null,
+        choices: this.#record.choices,
+        outfits: this.#record.outfits || [],
+        reference_mode: this.#record.reference_mode || null,
       }),
     };
   }
 
-  branch({ id, scene, generation, instruction, now }) {
+  branch({ id, source, references, generation, instruction, now }) {
     requireEditInstruction(instruction);
-    const person = generation.personReference(this.#record.person);
+    requireReferencePair(references);
     return new Composition({
       id,
-      scene,
-      person: copy(person),
+      ...copy(references),
+      reference_mode: 'original',
       parent: generation.ref.toJSON(),
-      choices: { mode: 'followup', instruction },
-      prompt:
-        'Edit image 1: ' +
-        instruction.trim() +
-        '. Render the edited person with the identity supplied by image 2.',
-      boxes: [],
+      choices: copy(source.choices || {}),
+      outfits: copy(source.outfits || []),
+      prompt: source.prompt || '',
+      boxes: copy(
+        !source.parent || source.reference_mode === 'original'
+          ? source.boxes || []
+          : [],
+      ),
+      revision_instruction: instruction.trim(),
+      revision_pending: true,
       updated: now,
     });
   }

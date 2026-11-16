@@ -73,7 +73,7 @@ const specs = [
   ],
   [
     'compose_update',
-    'Save creative choices and a complete five-paragraph prompt; does not generate',
+    'Save creative choices and a complete final-image prompt; does not generate',
     {
       draft_id: { type: 'string' },
       prompt: { type: 'string' },
@@ -96,12 +96,12 @@ const specs = [
   ],
   [
     'compose_history',
-    'List saved generations of a draft with request IDs and lineage; use these IDs to select any image for follow-up editing',
+    'List saved generations of a draft with request IDs and lineage; use these IDs to select any version for prompt revision',
     { draft_id: { type: 'string' }, cursor: { type: 'string' } },
   ],
   [
     'compose_edit',
-    'Start a follow-up draft using any completed generation as the base image and preserving the original person reference. Does not generate or charge.',
+    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. Does not generate or charge.',
     {
       draft_id: { type: 'string' },
       source_request_id: { type: 'string' },

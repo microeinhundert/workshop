@@ -36,9 +36,11 @@ function requireReferencePair({ scene, person }) {
   if (!scene || !person)
     throw new MissingReferenceError("Add scene and person images first");
 }
-function requirePersonReference(person) {
-  if (!person) throw new MissingReferenceError("Person reference is missing");
-  return person;
+function requireRevisedPrompt(pending) {
+  if (pending)
+    throw new ValidationError(
+      "Save the complete revised composition prompt before generating this fresh version"
+    );
 }
 function requireGenerationReady(ready, message) {
   if (!ready) throw new GenerationNotReadyError(message);
@@ -55,6 +57,25 @@ function requireEditInstruction(instruction) {
   if (typeof instruction !== "string" || !instruction.trim() || instruction.length > 2e4)
     throw new ValidationError("Provide the follow-up edit instruction");
 }
+function requireOriginalRevisionReferences(parent, referenceMode) {
+  if (parent && referenceMode !== "original")
+    throw new ValidationError(
+      "This older draft uses a generated base. Create a fresh prompt revision with compose_edit from its completed source version."
+    );
+}
+
+// worker/domain/identity.js
+var identifier = requireIdentifier;
+var GenerationRef = class {
+  constructor(draftId, requestId) {
+    this.draftId = identifier(draftId);
+    this.requestId = identifier(requestId);
+    Object.freeze(this);
+  }
+  toJSON() {
+    return { draft_id: this.draftId, request_id: this.requestId };
+  }
+};
 
 // worker/domain/layout-guards.js
 function validPrompt(value) {
@@ -197,7 +218,10 @@ var Composition = class _Composition {
   }
   revise(changes) {
     if (changes.boxes !== void 0) this.#record.boxes = validateRows(changes.boxes);
-    if (changes.prompt !== void 0) this.#record.prompt = validPrompt(changes.prompt);
+    if (changes.prompt !== void 0) {
+      this.#record.prompt = validPrompt(changes.prompt);
+      delete this.#record.revision_pending;
+    }
     if (changes.choices) {
       requireChoices(changes.choices);
       this.#record.choices = copy(changes.choices);
@@ -211,6 +235,8 @@ var Composition = class _Composition {
     }
   }
   generationInput() {
+    requireOriginalRevisionReferences(this.#record.parent, this.#record.reference_mode);
+    requireRevisedPrompt(this.#record.revision_pending);
     this.references.requirePair();
     return {
       prompt: new ReplacementLayout(this.#record).toPrompt(),
@@ -219,21 +245,29 @@ var Composition = class _Composition {
         person: this.#record.person,
         prompt: this.#record.prompt,
         boxes: this.#record.boxes,
-        parent: this.#record.parent || null
+        parent: this.#record.parent || null,
+        choices: this.#record.choices,
+        outfits: this.#record.outfits || [],
+        reference_mode: this.#record.reference_mode || null
       })
     };
   }
-  branch({ id, scene, generation, instruction, now }) {
+  branch({ id, source, references, generation, instruction, now }) {
     requireEditInstruction(instruction);
-    const person = generation.personReference(this.#record.person);
+    requireReferencePair(references);
     return new _Composition({
       id,
-      scene,
-      person: copy(person),
+      ...copy(references),
+      reference_mode: "original",
       parent: generation.ref.toJSON(),
-      choices: { mode: "followup", instruction },
-      prompt: "Edit image 1: " + instruction.trim() + ". Render the edited person with the identity supplied by image 2.",
-      boxes: [],
+      choices: copy(source.choices || {}),
+      outfits: copy(source.outfits || []),
+      prompt: source.prompt || "",
+      boxes: copy(
+        !source.parent || source.reference_mode === "original" ? source.boxes || [] : []
+      ),
+      revision_instruction: instruction.trim(),
+      revision_pending: true,
       updated: now
     });
   }
@@ -354,6 +388,12 @@ function requirePollWait(seconds) {
       `Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds`
     );
 }
+function requireUnvisitedRevision(ref, visited) {
+  const key = JSON.stringify(ref.toJSON());
+  if (visited.has(key) || visited.size >= 100)
+    throw new ValidationError("Original reference history is invalid or too deep");
+  visited.add(key);
+}
 
 // worker/application/draft-service.js
 var DraftService = class {
@@ -415,47 +455,40 @@ var DraftService = class {
     composition.revise(changes);
     return this.save(composition);
   }
+  async originalReferences(generation) {
+    const person = generation.inputSnapshot.person;
+    const visited = /* @__PURE__ */ new Set();
+    while (true) {
+      const input = generation.inputSnapshot;
+      if (!input.parent || input.reference_mode === "original")
+        return { scene: input.scene, person };
+      const ref = new GenerationRef(input.parent.draft_id, input.parent.request_id);
+      requireUnvisitedRevision(ref, visited);
+      await this.composition(ref.draftId);
+      generation = requireGeneration(
+        await this.ports.generations.get(ref),
+        "Original reference history is unavailable; start from the original uploaded photos"
+      );
+      requireVisibleGeneration(generation);
+    }
+  }
   async edit(ref, instruction) {
     const composition = await this.composition(ref.draftId);
     const generation = await this.ports.generations.get(ref);
     requireGeneration(generation, "Select a completed generation from this draft");
     requireVisibleGeneration(generation);
     generation.requireReady("Select a completed generation from this draft");
-    const result = await this.ports.results.get(ref);
-    requireStoredResult(
-      result,
-      "The generated image is not available; resume its download first"
-    );
-    const image = { mime: result.mime, data: await result.readBytes() };
-    const imageId = this.ports.ids();
-    await this.ports.images.put(imageId, image);
-    let dimensions = {};
-    try {
-      const [width, height] = imageDimensions(image.data, image.mime);
-      dimensions = { width, height };
-    } catch {
-    }
+    const source = generation.inputSnapshot;
+    const references = await this.originalReferences(generation);
     const child = composition.branch({
       id: this.ports.ids(),
-      scene: { id: imageId, mime: image.mime, ...dimensions },
+      source,
+      references,
       generation,
       instruction,
       now: this.ports.now()
     });
     return this.save(child);
-  }
-};
-
-// worker/domain/identity.js
-var identifier = requireIdentifier;
-var GenerationRef = class {
-  constructor(draftId, requestId) {
-    this.draftId = identifier(draftId);
-    this.requestId = identifier(requestId);
-    Object.freeze(this);
-  }
-  toJSON() {
-    return { draft_id: this.draftId, request_id: this.requestId };
   }
 };
 
@@ -507,9 +540,8 @@ var Generation = class _Generation {
   requireReady(message = "The result is not ready; poll the existing job first") {
     requireGenerationReady(this.ready, message);
   }
-  personReference(fallback) {
-    const person = this.#record.input?.person || fallback;
-    return requirePersonReference(person);
+  get inputSnapshot() {
+    return structuredClone(this.#record.input || {});
   }
   submitted(result) {
     Object.assign(this.#record, result);
@@ -1168,7 +1200,7 @@ var specs = [
   ],
   [
     "compose_update",
-    "Save creative choices and a complete five-paragraph prompt; does not generate",
+    "Save creative choices and a complete final-image prompt; does not generate",
     {
       draft_id: { type: "string" },
       prompt: { type: "string" },
@@ -1191,12 +1223,12 @@ var specs = [
   ],
   [
     "compose_history",
-    "List saved generations of a draft with request IDs and lineage; use these IDs to select any image for follow-up editing",
+    "List saved generations of a draft with request IDs and lineage; use these IDs to select any version for prompt revision",
     { draft_id: { type: "string" }, cursor: { type: "string" } }
   ],
   [
     "compose_edit",
-    "Start a follow-up draft using any completed generation as the base image and preserving the original person reference. Does not generate or charge.",
+    "Prepare a fresh-version draft from a completed version\u2019s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. Does not generate or charge.",
     {
       draft_id: { type: "string" },
       source_request_id: { type: "string" },

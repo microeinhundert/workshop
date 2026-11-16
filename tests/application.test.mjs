@@ -45,10 +45,11 @@ describe('Composition application use cases', () => {
     assert.equal(child.person.id, original.person.id);
   });
 
-  it('clears source bounding boxes when branching an edit', async (t) => {
+  it('retains the selected version’s layout when branching a revision', async (t) => {
     const f = application(t);
-    const { ref } = await f.completed();
-    assert.deepEqual((await f.app.edit(ref, 'Extend the hair')).boxes, []);
+    const { draft, ref } = await f.completed();
+    const original = await f.app.read(draft.id);
+    assert.deepEqual((await f.app.edit(ref, 'Extend the hair')).boxes, original.boxes);
   });
 
   it('advances the chunk offset by the returned byte count', async (t) => {

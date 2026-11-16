@@ -19,9 +19,11 @@ export function requireReferencePair({ scene, person }) {
   if (!scene || !person)
     throw new MissingReferenceError('Add scene and person images first');
 }
-export function requirePersonReference(person) {
-  if (!person) throw new MissingReferenceError('Person reference is missing');
-  return person;
+export function requireRevisedPrompt(pending) {
+  if (pending)
+    throw new ValidationError(
+      'Save the complete revised composition prompt before generating this fresh version',
+    );
 }
 export function requireGenerationReady(ready, message) {
   if (!ready) throw new GenerationNotReadyError(message);
@@ -41,4 +43,11 @@ export function requireEditInstruction(instruction) {
     instruction.length > 20000
   )
     throw new ValidationError('Provide the follow-up edit instruction');
+}
+
+export function requireOriginalRevisionReferences(parent, referenceMode) {
+  if (parent && referenceMode !== 'original')
+    throw new ValidationError(
+      'This older draft uses a generated base. Create a fresh prompt revision with compose_edit from its completed source version.',
+    );
 }

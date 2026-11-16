@@ -73,8 +73,10 @@ existing follow-up drafts remain independent of the deleted result.
 
 Result access checks ownership before returning private streamed bytes or viewer
 HTML. Existing R2 paths, encrypted keys and legacy result fallback remain supported.
-Large files use private links or bounded chunk recovery. Follow-up drafts branch
-from the selected stored output and keep the original identity reference.
+Large files use private links or bounded chunk recovery. Follow-up drafts copy the selected version’s saved prompt, choices and layout,
+retaining the original uploaded scene and identity references. The generated output
+is never used as an input. Submission requires a saved complete revised prompt;
+historical generated-base ancestry is resolved back to its original references.
 
 ## Browser build and response policy
 

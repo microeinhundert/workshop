@@ -118,3 +118,15 @@ when the draft is edited and is not repeated in normal tool responses. Older job
 reconstruct it from the saved caption/layout and label that origin; incomplete
 legacy snapshots show the saved caption or an unavailable state. Prompt text is
 HTML-escaped and remains behind the existing owner-only result access checks.
+
+Follow-up versions use prompt revision rather than the generated output as an image
+input. `compose_edit` copies the selected generation’s saved caption, layout and
+choices into a child draft, reusing the original uploaded scene and identity.
+`revision_instruction` records the requested change; `revision_pending` blocks
+submission until `compose_update` saves the complete revised prompt. Update all
+relevant layout descriptions and bounds against the original scene as needed.
+Generation snapshots retain choices and reference provenance for later revisions.
+Historical image-edit lineage is traced back to its original scene; missing or
+deleted ancestry fails safely. Old unsubmitted drafts based on generated images
+must be replaced with a fresh `compose_edit` branch. Preparing a revision never
+reads/copies result pixels or submits a paid generation.

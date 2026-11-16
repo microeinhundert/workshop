@@ -49,3 +49,10 @@ export function requirePollWait(seconds) {
       `Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds`,
     );
 }
+
+export function requireUnvisitedRevision(ref, visited) {
+  const key = JSON.stringify(ref.toJSON());
+  if (visited.has(key) || visited.size >= 100)
+    throw new ValidationError('Original reference history is invalid or too deep');
+  visited.add(key);
+}
