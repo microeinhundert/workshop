@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import worker from '../../worker/index.js';
+import worker, { createApplication } from '../../worker/index.js';
 import { MemoryBucket } from '../../scripts/lib/memory-bucket.mjs';
 import { png, imageFile, layout, caption } from './images.mjs';
 
@@ -10,6 +10,9 @@ export const testKey = 'bfl-test-private-key';
 export function studio(t, options = {}) {
   const bucket = new MemoryBucket();
   const environment = { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: 'ab'.repeat(32) };
+  const handler = options.pollingClock
+    ? createApplication(environment, { pollingClock: options.pollingClock })
+    : (request) => worker.fetch(request, environment);
   const images = { scene: png(), person: png({ height: 512, color: 144 }) };
   const state = {
     ready: false,
@@ -49,13 +52,12 @@ export function studio(t, options = {}) {
   ) {
     const headers = { 'content-type': 'application/json', origin: requestOrigin };
     if (user) headers['oai-authenticated-user-id'] = user;
-    return worker.fetch(
+    return handler(
       new Request(origin + path, {
         method,
         headers,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       }),
-      environment,
     );
   }
   async function api(name, args = {}, user = 'alice') {

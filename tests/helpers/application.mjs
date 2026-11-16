@@ -8,7 +8,8 @@ export function application(t) {
     images = new Map(),
     results = new Map();
   const bytes = png();
-  let sequence = 0;
+  let sequence = 0,
+    tick = 0;
   const key = (ref) => JSON.stringify(ref);
   const asset = (image) => ({
     mime: image.mime,
@@ -77,6 +78,12 @@ export function application(t) {
     credentials: { get: async () => 'test-key', configured: async () => true },
     chatImages: { download: async () => ({ mime: 'image/png', data: bytes }) },
     generator,
+    pollingClock: {
+      now: () => tick,
+      sleep: async (milliseconds) => {
+        tick += milliseconds;
+      },
+    },
   });
   async function prepared() {
     const draft = await app.create();

@@ -620,6 +620,10 @@ function requireGalleryCursor(cursor) {
   if (cursor !== void 0 && (typeof cursor !== "string" || cursor.length > 4096))
     throw new ValidationError("Invalid generations cursor");
 }
+function requirePollWait(seconds) {
+  if (!Number.isInteger(seconds) || seconds < 0 || seconds > 20)
+    throw new ValidationError("Polling wait must be an integer from 0 to 20 seconds");
+}
 
 // worker/domain/layout-guards.js
 function validPrompt(value) {
@@ -897,6 +901,8 @@ var Generation = class _Generation {
   observe(result) {
     this.#record.status = result.status;
     this.#record.progress = result.progress ?? null;
+    const error = result.error || result.details?.error;
+    this.#record.error = typeof error === "string" ? error.slice(0, 2e3) : null;
   }
   downloaded(sourceUrl) {
     this.#record.result_source_url = sourceUrl;
@@ -916,6 +922,9 @@ var Generation = class _Generation {
     };
   }
 };
+function isGenerationPending(status) {
+  return ["Pending", "Reasoning", "Generating"].includes(status);
+}
 
 // worker/domain/image-guards.js
 function imageDimensions(data, mime) {
@@ -1131,7 +1140,7 @@ var CompositionService = class {
       }
     };
   }
-  async poll(ref) {
+  async poll(ref, timeout = 15e3) {
     const generation = await this.generation(ref);
     if (generation.ready) {
       const asset2 = await this.ports.results.head(ref);
@@ -1140,7 +1149,7 @@ var CompositionService = class {
     if (!generation.pollingUrl) return generation.toJSON();
     const key = await this.ports.credentials.get();
     requireBflConnection(key, "Reconnect BFL to resume");
-    const result = await this.ports.generator.poll(generation.pollingUrl, key);
+    const result = await this.ports.generator.poll(generation.pollingUrl, key, timeout);
     generation.observe(result);
     if (generation.ready) {
       const image = await this.ports.generator.download(result.result?.sample);
@@ -1152,6 +1161,33 @@ var CompositionService = class {
       requireVisibleGeneration(await this.ports.generations.get(ref));
     }
     return generation.ready ? this.descriptor(generation, await this.ports.results.head(ref)) : generation.toJSON();
+  }
+  async waitForGeneration(ref, seconds = 0) {
+    requirePollWait(seconds);
+    const clock = this.ports.pollingClock;
+    const deadline = seconds ? clock.now() + seconds * 1e3 : 0;
+    let state = await this.poll(ref, seconds ? Math.min(15e3, seconds * 1e3) : 15e3);
+    const canContinue = () => isGenerationPending(state.status) && !!state.polling_url;
+    while (seconds && canContinue() && clock.now() < deadline) {
+      await clock.sleep(Math.min(2e3, deadline - clock.now()));
+      if (clock.now() >= deadline) break;
+      state = await this.poll(ref, Math.min(15e3, deadline - clock.now()));
+    }
+    const summary = state.result ? state : {
+      id: state.id,
+      draft_id: state.draft_id,
+      status: state.status,
+      progress: state.progress ?? null,
+      error: state.error ?? null,
+      message: state.message ?? null
+    };
+    return {
+      ...summary,
+      polling: {
+        continue_polling: canContinue(),
+        retry_after_seconds: canContinue() ? 2 : null
+      }
+    };
   }
   async preview(ref) {
     const generation = await this.generation(ref);
@@ -1407,8 +1443,12 @@ var specs = [
   ],
   [
     "compose_poll",
-    "Check an existing BFL job and cache its result; returns small status metadata, never inline image bytes or a new generation",
-    { draft_id: { type: "string" }, request_id: { type: "string" } }
+    "Poll an existing generation without submitting a new one. Set wait_seconds:20 to check periodically for up to 20 seconds. When polling.continue_polling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result and deliver its view_url.",
+    {
+      draft_id: { type: "string" },
+      request_id: { type: "string" },
+      wait_seconds: { type: "integer", minimum: 0, maximum: 20 }
+    }
   ]
 ];
 function toolList() {
@@ -1420,7 +1460,7 @@ function toolList() {
       properties,
       additionalProperties: false,
       required: Object.keys(properties).filter(
-        (x) => !(name === "compose_open") && !(["compose_history", "compose_generations"].includes(name) && x === "cursor") && !(name === "compose_update" && ["prompt", "choices", "outfits", "boxes"].includes(x))
+        (x) => !(name === "compose_open") && !(name === "compose_poll" && x === "wait_seconds") && !(["compose_history", "compose_generations"].includes(name) && x === "cursor") && !(name === "compose_update" && ["prompt", "choices", "outfits", "boxes"].includes(x))
       )
     },
     annotations: {
@@ -1474,7 +1514,7 @@ async function invokeTool(service, name, args = {}) {
       args.instruction
     ),
     compose_generate: () => service.generate(generationRef()),
-    compose_poll: () => service.poll(generationRef()),
+    compose_poll: () => service.waitForGeneration(generationRef(), args.wait_seconds),
     compose_result: () => service.result(generationRef()),
     compose_result_chunk: () => service.resultChunk(generationRef(), args.offset)
   };
@@ -2261,6 +2301,16 @@ var ChatImageSource = class {
   }
 };
 
+// worker/adapters/outbound/polling-clock.js
+var PollingClock = class {
+  now() {
+    return Date.now();
+  }
+  sleep(milliseconds) {
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
+  }
+};
+
 // worker/core.js
 function createApplication(environment, overrides = {}) {
   const generator = overrides.generator || new BflImageGenerator();
@@ -2276,6 +2326,7 @@ function createApplication(environment, overrides = {}) {
         encryptionKey: environment.CREDENTIAL_ENCRYPTION_KEY
       }),
       generator,
+      pollingClock: overrides.pollingClock || new PollingClock(),
       chatImages: overrides.chatImages || new ChatImageSource(),
       ids: overrides.ids || (() => crypto.randomUUID()),
       now: overrides.now || (() => (/* @__PURE__ */ new Date()).toISOString())

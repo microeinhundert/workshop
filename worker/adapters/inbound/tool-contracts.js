@@ -122,8 +122,12 @@ const specs = [
   ],
   [
     'compose_poll',
-    'Check an existing BFL job and cache its result; returns small status metadata, never inline image bytes or a new generation',
-    { draft_id: { type: 'string' }, request_id: { type: 'string' } },
+    'Poll an existing generation without submitting a new one. Set wait_seconds:20 to check periodically for up to 20 seconds. When polling.continue_polling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result and deliver its view_url.',
+    {
+      draft_id: { type: 'string' },
+      request_id: { type: 'string' },
+      wait_seconds: { type: 'integer', minimum: 0, maximum: 20 },
+    },
   ],
 ];
 function toolList() {
@@ -137,6 +141,7 @@ function toolList() {
       required: Object.keys(properties).filter(
         (x) =>
           !(name === 'compose_open') &&
+          !(name === 'compose_poll' && x === 'wait_seconds') &&
           !(
             ['compose_history', 'compose_generations'].includes(name) && x === 'cursor'
           ) &&

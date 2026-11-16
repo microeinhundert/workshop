@@ -28,6 +28,7 @@
  * @typedef {{compositions:CompositionRepository, generations:GenerationRepository,
  *   images:ImageStore, results:ResultStore, credentials:CredentialVault,
  *   generator:ImageGenerator,
+ *   pollingClock:{now:()=>number,sleep:(milliseconds:number)=>Promise<void>},
  *   chatImages:{download:(file:object)=>Promise<{mime:string,data:Uint8Array}>},
  *   ids:()=>string, now:()=>string}} Ports
  */

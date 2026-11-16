@@ -41,3 +41,8 @@ export function requireGalleryCursor(cursor) {
   if (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 4096))
     throw new ValidationError('Invalid generations cursor');
 }
+
+export function requirePollWait(seconds) {
+  if (!Number.isInteger(seconds) || seconds < 0 || seconds > 20)
+    throw new ValidationError('Polling wait must be an integer from 0 to 20 seconds');
+}

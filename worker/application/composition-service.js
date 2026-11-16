@@ -8,9 +8,10 @@ import {
   requireBflKey,
   requireVisibleGeneration,
   requireGalleryCursor,
+  requirePollWait,
 } from './guards.js';
 import { Composition } from '../domain/composition.js';
-import { Generation } from '../domain/generation.js';
+import { Generation, isGenerationPending } from '../domain/generation.js';
 import { imageDimensions, ImageUpload } from '../domain/image.js';
 
 /** Application use cases. Only outbound port contracts cross this boundary. */
@@ -184,7 +185,7 @@ export class CompositionService {
       },
     };
   }
-  async poll(ref) {
+  async poll(ref, timeout = 15000) {
     const generation = await this.generation(ref);
     if (generation.ready) {
       const asset = await this.ports.results.head(ref);
@@ -193,7 +194,7 @@ export class CompositionService {
     if (!generation.pollingUrl) return generation.toJSON();
     const key = await this.ports.credentials.get();
     requireBflConnection(key, 'Reconnect BFL to resume');
-    const result = await this.ports.generator.poll(generation.pollingUrl, key);
+    const result = await this.ports.generator.poll(generation.pollingUrl, key, timeout);
     generation.observe(result);
     if (generation.ready) {
       const image = await this.ports.generator.download(result.result?.sample);
@@ -207,6 +208,35 @@ export class CompositionService {
     return generation.ready
       ? this.descriptor(generation, await this.ports.results.head(ref))
       : generation.toJSON();
+  }
+  async waitForGeneration(ref, seconds = 0) {
+    requirePollWait(seconds);
+    const clock = this.ports.pollingClock;
+    const deadline = seconds ? clock.now() + seconds * 1000 : 0;
+    let state = await this.poll(ref, seconds ? Math.min(15000, seconds * 1000) : 15000);
+    const canContinue = () => isGenerationPending(state.status) && !!state.polling_url;
+    while (seconds && canContinue() && clock.now() < deadline) {
+      await clock.sleep(Math.min(2000, deadline - clock.now()));
+      if (clock.now() >= deadline) break;
+      state = await this.poll(ref, Math.min(15000, deadline - clock.now()));
+    }
+    const summary = state.result
+      ? state
+      : {
+          id: state.id,
+          draft_id: state.draft_id,
+          status: state.status,
+          progress: state.progress ?? null,
+          error: state.error ?? null,
+          message: state.message ?? null,
+        };
+    return {
+      ...summary,
+      polling: {
+        continue_polling: canContinue(),
+        retry_after_seconds: canContinue() ? 2 : null,
+      },
+    };
   }
   async preview(ref) {
     const generation = await this.generation(ref);

@@ -25,7 +25,7 @@ export async function invokeTool(service, name, args = {}) {
         args.instruction,
       ),
     compose_generate: () => service.generate(generationRef()),
-    compose_poll: () => service.poll(generationRef()),
+    compose_poll: () => service.waitForGeneration(generationRef(), args.wait_seconds),
     compose_result: () => service.result(generationRef()),
     compose_result_chunk: () => service.resultChunk(generationRef(), args.offset),
   };

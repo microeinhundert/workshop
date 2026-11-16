@@ -89,3 +89,18 @@ creating another paid submission. Conditional job writes stop concurrent polls
 from overwriting the marker; a late result download is purged. A failed image purge
 can be retried with the same deletion arguments. Legacy request-only result files
 are removed unless another live generation still references the same legacy key.
+
+`compose_poll({draft_id,request_id,wait_seconds?})` supports automatic completion
+tracking. `wait_seconds` is an optional integer from 0 to 20; omitted/0 preserves
+the original single-check behavior. A waiting call checks the same saved BFL job
+at a two-second cadence until completion, a terminal state, or the wait window
+expires. Pending responses are compact and include
+`polling.continue_polling` / `polling.retry_after_seconds`; ChatGPT continues the
+same request automatically in its active turn and delivers the result viewer link
+when Ready. It never resubmits a paid generation to poll or recover status.
+
+Waits are awaited and bounded inside the hosted request, not detached background
+work. Provider checks use the remaining wait budget for their timeout; downloading
+and caching a finished image can require additional transfer time. Polling stops
+on failures or a deleted job. No proactive completion message is promised after
+the host stops the assistant turn or the user closes the conversation.

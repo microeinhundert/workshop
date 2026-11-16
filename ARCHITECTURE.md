@@ -77,3 +77,9 @@ Deleted record with a live job. If an in-flight poll loses this race, the applic
 purges its late result download. Tombstones are omitted from history and gallery
 pages but still reserve paid request IDs. Drafts and their reference assets remain
 independent of generation-result deletion.
+
+Bounded completion polling is an application use case with an injected clock/sleep
+port. The hosted adapter provides awaited timers; tests provide a deterministic
+clock. Existing single-check calls remain compatible. The use case returns only
+compact state and continuation hints while pending, then the existing stored
+result descriptor at completion. It never reaches the paid submission path.

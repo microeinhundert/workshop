@@ -65,6 +65,8 @@ export class Generation {
   observe(result) {
     this.#record.status = result.status;
     this.#record.progress = result.progress ?? null;
+    const error = result.error || result.details?.error;
+    this.#record.error = typeof error === 'string' ? error.slice(0, 2000) : null;
   }
   downloaded(sourceUrl) {
     this.#record.result_source_url = sourceUrl;
@@ -83,4 +85,9 @@ export class Generation {
       boxes: j.input?.boxes || null,
     };
   }
+}
+
+/** Provider states that can progress without a new paid submission. */
+export function isGenerationPending(status) {
+  return ['Pending', 'Reasoning', 'Generating'].includes(status);
 }
