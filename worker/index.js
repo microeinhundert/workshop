@@ -2831,6 +2831,24 @@ function requirePromptReferences(text, count) {
   }
 }
 
+// worker/domain/generation-settings.js
+var DEFAULT_RESOLUTION = "2k";
+var RESOLUTIONS = Object.freeze([
+  "768sq",
+  "1k",
+  "1.5k",
+  "2k",
+  "4k",
+  "match_input"
+]);
+function requireResolution(value = DEFAULT_RESOLUTION) {
+  if (!RESOLUTIONS.includes(value))
+    throw new ValidationError(
+      "Choose an output resolution: 768sq, 1k, 1.5k, 2k, 4k or match_input"
+    );
+  return value;
+}
+
 // worker/domain/layout-guards.js
 function validPrompt(value, referenceCount = 2) {
   if (typeof value !== "string" || value.trim().length < 30 || value.length > 3e4)
@@ -2974,7 +2992,10 @@ var ReferenceImages = class {
 var Composition = class _Composition {
   #record;
   constructor(record) {
-    this.#record = copy(record);
+    this.#record = copy({
+      ...record,
+      resolution: record.resolution ?? DEFAULT_RESOLUTION
+    });
   }
   static create(id, now) {
     return new _Composition({
@@ -3024,6 +3045,8 @@ var Composition = class _Composition {
     this.#record.revision_pending = true;
   }
   revise(changes) {
+    if (changes.resolution !== void 0)
+      this.#record.resolution = requireResolution(changes.resolution);
     if (changes.boxes !== void 0)
       this.#record.boxes = validateRows(
         changes.boxes,
@@ -3055,6 +3078,7 @@ var Composition = class _Composition {
     return {
       prompt: new ReplacementLayout(this.#record).toPrompt(),
       snapshot: copy({
+        resolution: requireResolution(this.#record.resolution),
         scene: this.#record.scene,
         person: this.#record.person,
         references: this.#record.references || [],
@@ -3073,6 +3097,7 @@ var Composition = class _Composition {
     return new _Composition({
       id,
       ...copy(references),
+      resolution: requireResolution(source.resolution),
       reference_mode: "original",
       parent: generation.ref.toJSON(),
       choices: copy(source.choices || {}),
@@ -3350,9 +3375,12 @@ var Generation = class _Generation {
       created: now,
       input,
       ...submittedPrompt !== void 0 ? { submitted_prompt: submittedPrompt } : {},
-      resolution: "2k",
+      resolution: requireResolution(input.resolution),
       aspect_ratio: "auto"
     });
+  }
+  get resolution() {
+    return this.#record.resolution ?? this.#record.input?.resolution ?? DEFAULT_RESOLUTION;
   }
   get ref() {
     return new GenerationRef(this.#record.draft_id, this.#record.id);
@@ -3385,7 +3413,10 @@ var Generation = class _Generation {
     requireGenerationReady(this.ready, message);
   }
   get inputSnapshot() {
-    return structuredClone(this.#record.input || {});
+    return {
+      ...structuredClone(this.#record.input || {}),
+      resolution: this.resolution
+    };
   }
   submitted(result) {
     Object.assign(this.#record, result);
@@ -3429,7 +3460,8 @@ var Generation = class _Generation {
       request_id: record.id,
       status: record.status,
       created: record.created || null,
-      prompt: record.input?.prompt || ""
+      prompt: record.input?.prompt || "",
+      resolution: this.resolution
     };
   }
   summary() {
@@ -3440,7 +3472,8 @@ var Generation = class _Generation {
       created: j.created,
       parent: j.input?.parent || null,
       prompt: j.input?.prompt || null,
-      boxes: j.input?.boxes || null
+      boxes: j.input?.boxes || null,
+      resolution: this.resolution
     };
   }
 };
@@ -3499,6 +3532,7 @@ function resultDescriptor(generation, asset2) {
     id: generation.ref.requestId,
     draft_id: generation.ref.draftId,
     status: "Ready",
+    resolution: generation.resolution,
     result: {
       available: true,
       mime: asset2.mime,
@@ -3573,7 +3607,10 @@ var GenerationService = class {
       return (await this.ports.generations.get(ref) || generation).toJSON();
     try {
       generation.submitted(
-        await this.ports.generator.submit({ prompt: input.prompt, images }, key)
+        await this.ports.generator.submit(
+          { prompt: input.prompt, images, resolution: input.snapshot.resolution },
+          key
+        )
       );
     } catch {
       generation.uncertain();
@@ -4060,10 +4097,15 @@ var specs = [
   ],
   [
     "compose_update",
-    "Save creative choices and a complete final-image prompt; does not generate",
+    "Save creative choices, output resolution and a complete final-image prompt; does not generate",
     {
       draft_id: { type: "string" },
       prompt: { type: "string" },
+      resolution: {
+        type: "string",
+        enum: [...RESOLUTIONS],
+        description: "Output resolution requested in chat; saved on this draft. Defaults to 2k for new/legacy drafts. Resolution classes are not exact pixel dimensions; match_input follows the first reference size. Does not generate or charge."
+      },
       boxes: rowsSchema,
       choices: { type: "object" },
       outfits: {
@@ -4128,7 +4170,7 @@ function toolList() {
       properties,
       additionalProperties: false,
       required: Object.keys(properties).filter(
-        (x) => !(name === "compose_open") && !(name === "compose_attach_image" && ["reference_key", "purpose"].includes(x)) && !(name === "compose_poll" && x === "wait_seconds") && !(["compose_history", "compose_generations"].includes(name) && x === "cursor") && !(name === "compose_update" && ["prompt", "choices", "outfits", "boxes"].includes(x))
+        (x) => !(name === "compose_open") && !(name === "compose_attach_image" && ["reference_key", "purpose"].includes(x)) && !(name === "compose_poll" && x === "wait_seconds") && !(["compose_history", "compose_generations"].includes(name) && x === "cursor") && !(name === "compose_update" && ["prompt", "choices", "outfits", "boxes", "resolution"].includes(x))
       )
     },
     annotations: {
@@ -4645,11 +4687,11 @@ function requireResultUrl(value) {
   return url;
 }
 function requireResultResponse(response, mime) {
-  if (!response.ok || !["image/jpeg", "image/png", "image/webp"].includes(mime))
+  if (!response.ok || !response.body || !["image/jpeg", "image/png", "image/webp"].includes(mime))
     throw new BflError("Result download failed; resume this job");
 }
 function requireResultSize(size) {
-  if (size > 24 * 1024 * 1024) throw new BflError("Result too large");
+  if (size > 48 * 1024 * 1024) throw new BflError("Result too large");
 }
 
 // worker/adapters/outbound/bfl-generator.js
@@ -4668,7 +4710,8 @@ var BflImageGenerator = class {
     });
     requireAcceptedBflKey(response);
   }
-  async submit({ prompt, images }, key) {
+  async submit({ prompt, images, resolution = DEFAULT_RESOLUTION }, key) {
+    requireResolution(resolution);
     const encodedImages = [];
     for (const image of Object.values(images))
       encodedImages.push(encodeBase64(await image.asset.readBytes()));
@@ -4678,7 +4721,7 @@ var BflImageGenerator = class {
       body: JSON.stringify({
         prompt,
         images: encodedImages,
-        resolution: "2k",
+        resolution,
         aspect_ratio: "auto",
         grounding: false
       })
@@ -4717,8 +4760,32 @@ var BflImageGenerator = class {
     });
     const mime = response.headers.get("content-type")?.split(";")[0];
     requireResultResponse(response, mime);
-    const data = new Uint8Array(await response.arrayBuffer());
-    requireResultSize(data.length);
+    const declaredSize = response.headers.get("content-length");
+    if (declaredSize !== null) requireResultSize(Number(declaredSize));
+    const reader = response.body.getReader();
+    const chunks = [];
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value: value2 } = await reader.read();
+        if (done) break;
+        size += value2.byteLength;
+        requireResultSize(size);
+        chunks.push(value2);
+      }
+    } catch (error) {
+      await reader.cancel().catch(() => {
+      });
+      throw error;
+    } finally {
+      reader.releaseLock();
+    }
+    const data = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      data.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
     return { mime, data };
   }
 };

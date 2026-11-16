@@ -12,6 +12,7 @@ import {
   requireReferenceCapacity,
   requireReferenceExists,
 } from './reference-guards.js';
+import { DEFAULT_RESOLUTION, requireResolution } from './generation-settings.js';
 import { ReplacementLayout, validPrompt, validateRows } from './layout.js';
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -59,7 +60,10 @@ export class ReferenceImages {
 export class Composition {
   #record;
   constructor(record) {
-    this.#record = copy(record);
+    this.#record = copy({
+      ...record,
+      resolution: record.resolution ?? DEFAULT_RESOLUTION,
+    });
   }
 
   static create(id, now) {
@@ -116,6 +120,8 @@ export class Composition {
   }
 
   revise(changes) {
+    if (changes.resolution !== undefined)
+      this.#record.resolution = requireResolution(changes.resolution);
     if (changes.boxes !== undefined)
       this.#record.boxes = validateRows(
         changes.boxes,
@@ -148,6 +154,7 @@ export class Composition {
     return {
       prompt: new ReplacementLayout(this.#record).toPrompt(),
       snapshot: copy({
+        resolution: requireResolution(this.#record.resolution),
         scene: this.#record.scene,
         person: this.#record.person,
         references: this.#record.references || [],
@@ -167,6 +174,7 @@ export class Composition {
     return new Composition({
       id,
       ...copy(references),
+      resolution: requireResolution(source.resolution),
       reference_mode: 'original',
       parent: generation.ref.toJSON(),
       choices: copy(source.choices || {}),

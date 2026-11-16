@@ -158,3 +158,20 @@ standalone page bundles. The responsive navigation rail becomes a compact header
 on mobile. The gallery retains pagination and confirmed deletion; result details
 retain the image download and full prompt. Connection status is read from Studio
 and supports keyboard form submission without exposing or retaining the key input.
+
+Output resolution is a saved draft setting, not prompt prose. User requests such as
+"generate in 4K" are routed by the plugin to `compose_update({draft_id,
+resolution:"4k"})`, then the normal explicit-generation flow. New and legacy drafts
+still default to `2k`. Supported BFL classes are `768sq`, `1k`, `1.5k`, `2k`, `4k`
+and `match_input` (see https://docs.bfl.ai/api-reference/utility/generate-an-image-with-flux-3).
+Exact pixel dimensions vary with aspect ratio; width/height overrides are not exposed.
+Resolution is snapshotted with each submission, reported in job/history/result
+metadata and inherited from the selected version by a fresh prompt-revision draft.
+Changing a draft setting does not mutate previous jobs or bypass request idempotency,
+reference checks or generation consent. Resolution-like wording in a caption alone
+does not override the structured setting. Grounding remains false and aspect ratio
+automatic.
+
+Provider result downloads accept up to 48 MiB for larger-resolution images. The
+adapter checks declared size and counts streamed bytes, cancelling as soon as the
+limit is exceeded before assembling the result. Upload limits remain unchanged.

@@ -79,7 +79,10 @@ export class GenerationService {
       return ((await this.ports.generations.get(ref)) || generation).toJSON();
     try {
       generation.submitted(
-        await this.ports.generator.submit({ prompt: input.prompt, images }, key),
+        await this.ports.generator.submit(
+          { prompt: input.prompt, images, resolution: input.snapshot.resolution },
+          key,
+        ),
       );
     } catch {
       generation.uncertain();

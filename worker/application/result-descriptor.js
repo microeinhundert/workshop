@@ -3,6 +3,7 @@ export function resultDescriptor(generation, asset) {
     id: generation.ref.requestId,
     draft_id: generation.ref.draftId,
     status: 'Ready',
+    resolution: generation.resolution,
     result: {
       available: true,
       mime: asset.mime,

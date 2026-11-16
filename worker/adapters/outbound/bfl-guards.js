@@ -45,9 +45,13 @@ export function requireResultUrl(value) {
   return url;
 }
 export function requireResultResponse(response, mime) {
-  if (!response.ok || !['image/jpeg', 'image/png', 'image/webp'].includes(mime))
+  if (
+    !response.ok ||
+    !response.body ||
+    !['image/jpeg', 'image/png', 'image/webp'].includes(mime)
+  )
     throw new BflError('Result download failed; resume this job');
 }
 export function requireResultSize(size) {
-  if (size > 24 * 1024 * 1024) throw new BflError('Result too large');
+  if (size > 48 * 1024 * 1024) throw new BflError('Result too large');
 }

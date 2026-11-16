@@ -1,3 +1,4 @@
+import { RESOLUTIONS } from '../../domain/generation-settings.js';
 import { MAX_POLL_WAIT_SECONDS } from '../../application/polling-policy.js';
 
 const bboxSchema = {
@@ -88,10 +89,16 @@ const specs = [
   ],
   [
     'compose_update',
-    'Save creative choices and a complete final-image prompt; does not generate',
+    'Save creative choices, output resolution and a complete final-image prompt; does not generate',
     {
       draft_id: { type: 'string' },
       prompt: { type: 'string' },
+      resolution: {
+        type: 'string',
+        enum: [...RESOLUTIONS],
+        description:
+          'Output resolution requested in chat; saved on this draft. Defaults to 2k for new/legacy drafts. Resolution classes are not exact pixel dimensions; match_input follows the first reference size. Does not generate or charge.',
+      },
       boxes: rowsSchema,
       choices: { type: 'object' },
       outfits: {
@@ -167,7 +174,7 @@ function toolList() {
           ) &&
           !(
             name === 'compose_update' &&
-            ['prompt', 'choices', 'outfits', 'boxes'].includes(x)
+            ['prompt', 'choices', 'outfits', 'boxes', 'resolution'].includes(x)
           ),
       ),
     },

@@ -1,3 +1,4 @@
+import { DEFAULT_RESOLUTION, requireResolution } from './generation-settings.js';
 import { requireGenerationReady } from './guards.js';
 import { GenerationRef } from './identity.js';
 import { ReferenceImages } from './composition.js';
@@ -17,9 +18,14 @@ export class Generation {
       created: now,
       input,
       ...(submittedPrompt !== undefined ? { submitted_prompt: submittedPrompt } : {}),
-      resolution: '2k',
+      resolution: requireResolution(input.resolution),
       aspect_ratio: 'auto',
     });
+  }
+  get resolution() {
+    return (
+      this.#record.resolution ?? this.#record.input?.resolution ?? DEFAULT_RESOLUTION
+    );
   }
   get ref() {
     return new GenerationRef(this.#record.draft_id, this.#record.id);
@@ -52,7 +58,10 @@ export class Generation {
     requireGenerationReady(this.ready, message);
   }
   get inputSnapshot() {
-    return structuredClone(this.#record.input || {});
+    return {
+      ...structuredClone(this.#record.input || {}),
+      resolution: this.resolution,
+    };
   }
   submitted(result) {
     Object.assign(this.#record, result);
@@ -101,6 +110,7 @@ export class Generation {
       status: record.status,
       created: record.created || null,
       prompt: record.input?.prompt || '',
+      resolution: this.resolution,
     };
   }
   summary() {
@@ -112,6 +122,7 @@ export class Generation {
       parent: j.input?.parent || null,
       prompt: j.input?.prompt || null,
       boxes: j.input?.boxes || null,
+      resolution: this.resolution,
     };
   }
 }

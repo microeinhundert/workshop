@@ -7,6 +7,10 @@ import {
   requireResultResponse,
   requireResultSize,
 } from './bfl-guards.js';
+import {
+  DEFAULT_RESOLUTION,
+  requireResolution,
+} from '../../domain/generation-settings.js';
 import { encodeBase64 } from '../../shared/encoding.js';
 
 export class BflImageGenerator {
@@ -24,7 +28,8 @@ export class BflImageGenerator {
     });
     requireAcceptedBflKey(response);
   }
-  async submit({ prompt, images }, key) {
+  async submit({ prompt, images, resolution = DEFAULT_RESOLUTION }, key) {
+    requireResolution(resolution);
     const encodedImages = [];
     for (const image of Object.values(images))
       encodedImages.push(encodeBase64(await image.asset.readBytes()));
@@ -34,7 +39,7 @@ export class BflImageGenerator {
       body: JSON.stringify({
         prompt,
         images: encodedImages,
-        resolution: '2k',
+        resolution,
         aspect_ratio: 'auto',
         grounding: false,
       }),
@@ -75,8 +80,31 @@ export class BflImageGenerator {
     });
     const mime = response.headers.get('content-type')?.split(';')[0];
     requireResultResponse(response, mime);
-    const data = new Uint8Array(await response.arrayBuffer());
-    requireResultSize(data.length);
+    const declaredSize = response.headers.get('content-length');
+    if (declaredSize !== null) requireResultSize(Number(declaredSize));
+    const reader = response.body.getReader();
+    const chunks = [];
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        requireResultSize(size);
+        chunks.push(value);
+      }
+    } catch (error) {
+      await reader.cancel().catch(() => {});
+      throw error;
+    } finally {
+      reader.releaseLock();
+    }
+    const data = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      data.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
     return { mime, data };
   }
 }
