@@ -22,3 +22,18 @@ describe('Deployment artifact', () => {
     assert.equal(typeof worker.default?.fetch, 'function');
   });
 });
+
+describe('Compiled Studio pages', () => {
+  for (const path of ['/connect', '/generations']) {
+    it(`embeds the scripts and styles for ${path}`, async () => {
+      const { default: worker } = await import('../worker/index.js');
+      const response = await worker.fetch(
+        new Request(`https://test.example${path}`, {
+          headers: { 'oai-authenticated-user-id': 'alice' },
+        }),
+        {},
+      );
+      assert.doesNotMatch(await response.text(), /__PAGE_(?:SCRIPT|STYLES)__/);
+    });
+  }
+});

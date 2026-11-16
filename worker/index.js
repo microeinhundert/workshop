@@ -1,534 +1,11 @@
 // worker/studio.html
-var studio_default = `<!doctype html>
-<html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>FLUX Person Compose \u2014 BFL connection</title
-  ><style>
-    body {
-      font:
-        16px/1.6 system-ui,
-        sans-serif;
-      background: #f5f5f1;
-      color: #243128;
-      margin: 0;
-    }
-    main {
-      max-width: 560px;
-      margin: 8vh auto;
-      padding: 32px;
-      background: white;
-      border: 1px solid #dee4da;
-      border-radius: 16px;
-    }
-    h1 {
-      font:
-        30px Georgia,
-        serif;
-    }
-    input {
-      box-sizing: border-box;
-      width: 100%;
-      font: inherit;
-      padding: 12px;
-      border: 1px solid #b5c3b1;
-      border-radius: 8px;
-      margin: 8px 0 20px;
-    }
-    button {
-      font: inherit;
-      border: 1px solid #b5c3b1;
-      background: #35583f;
-      color: white;
-      border-radius: 8px;
-      padding: 10px 16px;
-      cursor: pointer;
-    }
-    button + button {
-      background: white;
-      color: #35583f;
-    }
-    small {
-      color: #687266;
-    }
-    label {
-      display: block;
-    }
-    a {
-      color: #35583f;
-    }
-    #status {
-      min-height: 28px;
-    }
-    @media (max-width: 600px) {
-      main {
-        margin: 20px 12px;
-        padding: 22px;
-      }
-    }
-  </style>
-  <main>
-    <small>FLUX PERSON COMPOSE \xB7 PRIVATE SETUP</small>
-    <p><a href="/generations">View all generations</a></p>
-    <h1>Connect BFL, then return to chat.</h1>
-    <p>
-      The composition workflow happens in your ChatGPT conversation. This page is only
-      for securely configuring your API key.
-    </p>
-    <ol>
-      <li>
-        Sign in to
-        <a href="https://dashboard.bfl.ai/" target="_blank" rel="noopener"
-          >BFL Dashboard</a
-        >.
-      </li>
-      <li>
-        Select your organization or project and create an API key using its API-key
-        controls.
-      </li>
-      <li>Ensure the account has credits, then paste the key below.</li>
-    </ol>
-    <label for="key">BFL API key</label
-    ><input
-      id="key"
-      type="password"
-      autocomplete="off"
-      placeholder="Enter privately here"
-    /><button id="connect">Verify & connect</button>
-    <button id="disconnect">Remove saved key</button>
-    <p id="status" role="status" aria-live="polite"></p>
-    <small
-      >Your key is encrypted on the server and never sent to the conversation.
-      Verification checks BFL access without generating an image. After connecting,
-      return to chat and say \u201CBFL is connected.\u201D</small
-    >
-  </main>
-  <script>
-    class ConnectionError extends Error {
-      constructor(message) {
-        super(message);
-        this.name = 'ConnectionError';
-      }
-    }
-    function requireConnectionResponse(response, body) {
-      if (!response.ok) throw new ConnectionError(body.error || 'Connection failed');
-    }
-    const status = document.getElementById('status');
-    async function send(path, body) {
-      const r = await fetch(path, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const d = await r.json();
-      requireConnectionResponse(r, d);
-      return d;
-    }
-    document.getElementById('connect').onclick = async () => {
-      const field = document.getElementById('key');
-      const key = field.value;
-      field.value = '';
-      const button = document.getElementById('connect');
-      button.disabled = true;
-      status.textContent = 'Verifying\u2026';
-      try {
-        await send('/api/connect', { key });
-        status.textContent =
-          'BFL connected. Return to your ChatGPT conversation to continue.';
-      } catch (e) {
-        status.textContent = e.message;
-      } finally {
-        button.disabled = false;
-      }
-    };
-    document.getElementById('disconnect').onclick = async () => {
-      try {
-        await send('/api/disconnect', {});
-        status.textContent = 'Saved key removed.';
-      } catch (e) {
-        status.textContent = e.message;
-      }
-    };
-  </script>
-</html>
-`;
+var studio_default = '<!doctype html>\n<html lang="en">\n  <meta charset="utf-8" /><meta\n    name="viewport"\n    content="width=device-width,initial-scale=1"\n  /><title>FLUX Person Compose \u2014 BFL connection</title\n  ><style>\n    body {\n  font:\n    16px/1.6 system-ui,\n    sans-serif;\n  background: #f5f5f1;\n  color: #243128;\n  margin: 0;\n}\nmain {\n  max-width: 560px;\n  margin: 8vh auto;\n  padding: 32px;\n  background: white;\n  border: 1px solid #dee4da;\n  border-radius: 16px;\n}\nh1 {\n  font:\n    30px Georgia,\n    serif;\n}\ninput {\n  box-sizing: border-box;\n  width: 100%;\n  font: inherit;\n  padding: 12px;\n  border: 1px solid #b5c3b1;\n  border-radius: 8px;\n  margin: 8px 0 20px;\n}\nbutton {\n  font: inherit;\n  border: 1px solid #b5c3b1;\n  background: #35583f;\n  color: white;\n  border-radius: 8px;\n  padding: 10px 16px;\n  cursor: pointer;\n}\nbutton + button {\n  background: white;\n  color: #35583f;\n}\nsmall {\n  color: #687266;\n}\nlabel {\n  display: block;\n}\na {\n  color: #35583f;\n}\n#status {\n  min-height: 28px;\n}\n@media (max-width: 600px) {\n  main {\n    margin: 20px 12px;\n    padding: 22px;\n  }\n}\n\n  </style>\n  <main>\n    <small>FLUX PERSON COMPOSE \xB7 PRIVATE SETUP</small>\n    <p><a href="/generations">View all generations</a></p>\n    <h1>Connect BFL, then return to chat.</h1>\n    <p>\n      The composition workflow happens in your ChatGPT conversation. This page is only\n      for securely configuring your API key.\n    </p>\n    <ol>\n      <li>\n        Sign in to\n        <a href="https://dashboard.bfl.ai/" target="_blank" rel="noopener"\n          >BFL Dashboard</a\n        >.\n      </li>\n      <li>\n        Select your organization or project and create an API key using its API-key\n        controls.\n      </li>\n      <li>Ensure the account has credits, then paste the key below.</li>\n    </ol>\n    <label for="key">BFL API key</label\n    ><input\n      id="key"\n      type="password"\n      autocomplete="off"\n      placeholder="Enter privately here"\n    /><button id="connect">Verify & connect</button>\n    <button id="disconnect">Remove saved key</button>\n    <p id="status" role="status" aria-live="polite"></p>\n    <small\n      >Your key is encrypted on the server and never sent to the conversation.\n      Verification checks BFL access without generating an image. After connecting,\n      return to chat and say \u201CBFL is connected.\u201D</small\n    >\n  </main>\n  <script>\n    (() => {\n  // worker/ui/api.js\n  var StudioRequestError = class extends Error {\n    constructor(message, options) {\n      super(message, options);\n      this.name = "StudioRequestError";\n    }\n  };\n  function requireSuccessfulResponse(response, body, fallback) {\n    if (!response.ok)\n      throw new StudioRequestError(\n        typeof body?.error === "string" ? body.error : fallback\n      );\n    return body;\n  }\n  async function postJSON(path, body, fallback = "The request failed. Please try again.") {\n    let response;\n    try {\n      response = await fetch(path, {\n        method: "POST",\n        headers: { "content-type": "application/json" },\n        body: JSON.stringify(body)\n      });\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Could not reach Studio. Check your connection and try again.",\n        { cause }\n      );\n    }\n    let data;\n    try {\n      data = await response.json();\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Studio returned an unreadable response. Please try again.",\n        { cause }\n      );\n    }\n    return requireSuccessfulResponse(response, data, fallback);\n  }\n\n  // worker/ui/studio.js\n  var status = document.getElementById("status");\n  document.getElementById("connect").onclick = async () => {\n    const field = document.getElementById("key");\n    const key = field.value;\n    field.value = "";\n    const button = document.getElementById("connect");\n    button.disabled = true;\n    status.textContent = "Verifying\\u2026";\n    try {\n      await postJSON("/api/connect", { key }, "Connection failed");\n      status.textContent = "BFL connected. Return to your ChatGPT conversation to continue.";\n    } catch (e) {\n      status.textContent = e.message;\n    } finally {\n      button.disabled = false;\n    }\n  };\n  document.getElementById("disconnect").onclick = async () => {\n    try {\n      await postJSON("/api/disconnect", {}, "Connection failed");\n      status.textContent = "Saved key removed.";\n    } catch (e) {\n      status.textContent = e.message;\n    }\n  };\n})();\n;\n  </script>\n</html>\n';
 
 // worker/result.html
-var result_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width, initial-scale=1, viewport-fit=cover"\n    />\n    <title>Your composition \xB7 FLUX Person Compose Studio</title>\n    <style>\n      * {\n        box-sizing: border-box;\n      }\n      body {\n        margin: 0;\n        background: #f5f5f1;\n        color: #243128;\n        font:\n          16px/1.5 system-ui,\n          sans-serif;\n      }\n      header {\n        border-bottom: 1px solid #dce2d8;\n        background: #fff;\n      }\n      nav {\n        max-width: 1120px;\n        margin: auto;\n        padding: 20px 28px;\n        display: flex;\n        align-items: center;\n        justify-content: space-between;\n        gap: 20px;\n      }\n      .brand {\n        font-size: 14px;\n        font-weight: 700;\n        letter-spacing: 0.025em;\n      }\n      .private {\n        color: #586956;\n        font-size: 13px;\n        white-space: nowrap;\n      }\n      main {\n        max-width: 1120px;\n        margin: auto;\n        padding: 40px 28px max(36px, env(safe-area-inset-bottom));\n      }\n      .heading {\n        display: flex;\n        align-items: flex-end;\n        justify-content: space-between;\n        gap: 24px;\n        margin-bottom: 24px;\n      }\n      h1 {\n        margin: 0 0 8px;\n        font:\n          38px/1.2 Georgia,\n          serif;\n      }\n      p {\n        margin: 0;\n        color: #586956;\n      }\n      .download {\n        display: inline-flex;\n        align-items: center;\n        justify-content: center;\n        min-height: 48px;\n        padding: 12px 24px;\n        border-radius: 10px;\n        background: #35583f;\n        color: white;\n        text-decoration: none;\n        font-weight: 600;\n        white-space: nowrap;\n      }\n      .download:hover {\n        background: #264630;\n      }\n      a:focus-visible {\n        outline: 3px solid #739b6c;\n        outline-offset: 4px;\n      }\n      figure {\n        margin: 0;\n        border: 1px solid #dce2d8;\n        border-radius: 16px;\n        overflow: hidden;\n        background: #e8ece5;\n      }\n      .preview {\n        padding: 20px;\n        display: grid;\n        place-items: center;\n        min-height: 240px;\n      }\n      img {\n        display: block;\n        max-width: 100%;\n        max-height: 72vh;\n        width: auto;\n        height: auto;\n        border-radius: 4px;\n      }\n      figcaption {\n        display: flex;\n        justify-content: space-between;\n        gap: 16px;\n        padding: 16px 20px;\n        background: white;\n        color: #586956;\n        font-size: 14px;\n      }\n      .help {\n        margin-top: 20px;\n        font-size: 14px;\n        max-width: 680px;\n      }\n      @media (max-width: 600px) {\n        nav {\n          padding: 16px;\n          gap: 12px;\n        }\n        .brand {\n          max-width: 210px;\n        }\n        main {\n          padding: 28px 16px max(28px, env(safe-area-inset-bottom));\n        }\n        .heading {\n          align-items: stretch;\n          flex-direction: column;\n          gap: 20px;\n        }\n        h1 {\n          font-size: 32px;\n        }\n        .preview {\n          padding: 8px;\n          min-height: 180px;\n        }\n        img {\n          max-height: 65vh;\n        }\n        figcaption {\n          padding: 14px;\n        }\n      }\n    </style>\n  </head>\n  <body>\n    <header>\n      <nav aria-label="Studio">\n        <span class="brand">FLUX Person Compose Studio</span\n        ><a class="private" href="/generations">All generations</a>\n      </nav>\n    </header>\n    <main>\n      <div class="heading">\n        <div>\n          <h1>Your composition</h1>\n          <p>Preview your finished image, then save a copy.</p>\n        </div>\n        <a class="download" href="/download/__RESULT_PATH__" download\n          >Download __FORMAT__</a\n        >\n      </div>\n      <figure>\n        <div class="preview">\n          <img\n            src="/image/__RESULT_PATH__"\n            alt="Your completed FLUX person composition"\n            fetchpriority="high"\n          />\n        </div>\n        <figcaption>\n          <span>Generated with BFL FLUX 3 Image</span><span>__FORMAT__ \xB7 __SIZE__</span>\n        </figcaption>\n      </figure>\n      <p class="help">\n        On iPhone or iPad, Download may open the system share sheet. Choose Save Image\n        or Save to Files when available. You can also touch and hold the preview to see\n        the image actions supported by your browser.\n      </p>\n    </main>\n  </body>\n</html>\n';
+var result_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width, initial-scale=1, viewport-fit=cover"\n    />\n    <title>Your composition \xB7 FLUX Person Compose Studio</title>\n    <style>\n      * {\n  box-sizing: border-box;\n}\nbody {\n  margin: 0;\n  background: #f5f5f1;\n  color: #243128;\n  font:\n    16px/1.5 system-ui,\n    sans-serif;\n}\nheader {\n  border-bottom: 1px solid #dce2d8;\n  background: #fff;\n}\nnav {\n  max-width: 1120px;\n  margin: auto;\n  padding: 20px 28px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 20px;\n}\n.brand {\n  font-size: 14px;\n  font-weight: 700;\n  letter-spacing: 0.025em;\n}\n.private {\n  color: #586956;\n  font-size: 13px;\n  white-space: nowrap;\n}\nmain {\n  max-width: 1120px;\n  margin: auto;\n  padding: 40px 28px max(36px, env(safe-area-inset-bottom));\n}\n.heading {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  gap: 24px;\n  margin-bottom: 24px;\n}\nh1 {\n  margin: 0 0 8px;\n  font:\n    38px/1.2 Georgia,\n    serif;\n}\np {\n  margin: 0;\n  color: #586956;\n}\n.download {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 48px;\n  padding: 12px 24px;\n  border-radius: 10px;\n  background: #35583f;\n  color: white;\n  text-decoration: none;\n  font-weight: 600;\n  white-space: nowrap;\n}\n.download:hover {\n  background: #264630;\n}\na:focus-visible {\n  outline: 3px solid #739b6c;\n  outline-offset: 4px;\n}\nfigure {\n  margin: 0;\n  border: 1px solid #dce2d8;\n  border-radius: 16px;\n  overflow: hidden;\n  background: #e8ece5;\n}\n.preview {\n  padding: 20px;\n  display: grid;\n  place-items: center;\n  min-height: 240px;\n}\nimg {\n  display: block;\n  max-width: 100%;\n  max-height: 72vh;\n  width: auto;\n  height: auto;\n  border-radius: 4px;\n}\nfigcaption {\n  display: flex;\n  justify-content: space-between;\n  gap: 16px;\n  padding: 16px 20px;\n  background: white;\n  color: #586956;\n  font-size: 14px;\n}\n.help {\n  margin-top: 20px;\n  font-size: 14px;\n  max-width: 680px;\n}\n@media (max-width: 600px) {\n  nav {\n    padding: 16px;\n    gap: 12px;\n  }\n  .brand {\n    max-width: 210px;\n  }\n  main {\n    padding: 28px 16px max(28px, env(safe-area-inset-bottom));\n  }\n  .heading {\n    align-items: stretch;\n    flex-direction: column;\n    gap: 20px;\n  }\n  h1 {\n    font-size: 32px;\n  }\n  .preview {\n    padding: 8px;\n    min-height: 180px;\n  }\n  img {\n    max-height: 65vh;\n  }\n  figcaption {\n    padding: 14px;\n  }\n}\n\n    </style>\n  </head>\n  <body>\n    <header>\n      <nav aria-label="Studio">\n        <span class="brand">FLUX Person Compose Studio</span\n        ><a class="private" href="/generations">All generations</a>\n      </nav>\n    </header>\n    <main>\n      <div class="heading">\n        <div>\n          <h1>Your composition</h1>\n          <p>Preview your finished image, then save a copy.</p>\n        </div>\n        <a class="download" href="/download/__RESULT_PATH__" download\n          >Download __FORMAT__</a\n        >\n      </div>\n      <figure>\n        <div class="preview">\n          <img\n            src="/image/__RESULT_PATH__"\n            alt="Your completed FLUX person composition"\n            fetchpriority="high"\n          />\n        </div>\n        <figcaption>\n          <span>Generated with BFL FLUX 3 Image</span><span>__FORMAT__ \xB7 __SIZE__</span>\n        </figcaption>\n      </figure>\n      <p class="help">\n        On iPhone or iPad, Download may open the system share sheet. Choose Save Image\n        or Save to Files when available. You can also touch and hold the preview to see\n        the image actions supported by your browser.\n      </p>\n    </main>\n  </body>\n</html>\n';
 
 // worker/generations.html
-var generations_default = `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
-    <title>Your generations \xB7 FLUX Person Compose Studio</title>
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        background: #f5f5f1;
-        color: #243128;
-        font:
-          16px/1.5 system-ui,
-          sans-serif;
-      }
-      header {
-        background: white;
-        border-bottom: 1px solid #dce2d8;
-      }
-      nav {
-        max-width: 1160px;
-        margin: auto;
-        padding: 20px 28px;
-        display: flex;
-        justify-content: space-between;
-        gap: 16px;
-      }
-      nav strong {
-        font-size: 14px;
-      }
-      a {
-        color: #35583f;
-      }
-      main {
-        max-width: 1160px;
-        margin: auto;
-        padding: 36px 28px;
-      }
-      h1 {
-        font:
-          38px/1.2 Georgia,
-          serif;
-        margin: 0 0 8px;
-      }
-      .intro,
-      time,
-      .status {
-        color: #586956;
-      }
-      #notice {
-        min-height: 28px;
-        margin: 20px 0 12px;
-      }
-      #grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-        gap: 20px;
-      }
-      article {
-        border: 1px solid #dce2d8;
-        border-radius: 14px;
-        overflow: hidden;
-        background: white;
-      }
-      .preview {
-        background: #e8ece5;
-        aspect-ratio: 4/3;
-        display: grid;
-        place-items: center;
-        text-decoration: none;
-        color: #586956;
-      }
-      .preview img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-      .body {
-        padding: 18px;
-      }
-      h2 {
-        margin: 0 0 6px;
-        font-size: 17px;
-      }
-      time,
-      .status {
-        font-size: 13px;
-      }
-      .prompt {
-        margin: 12px 0 20px;
-        font-size: 14px;
-        overflow-wrap: anywhere;
-      }
-      .actions {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-      }
-      button,
-      .view {
-        font: inherit;
-        min-height: 44px;
-        padding: 9px 16px;
-        border-radius: 8px;
-        border: 1px solid #b5c3b1;
-        background: white;
-        cursor: pointer;
-        text-decoration: none;
-      }
-      .view,
-      .primary {
-        background: #35583f;
-        color: white;
-        border-color: #35583f;
-      }
-      .delete {
-        color: #9a382f;
-        border-color: #dfb9b4;
-      }
-      button:disabled {
-        opacity: 0.5;
-        cursor: wait;
-      }
-      a:focus-visible,
-      button:focus-visible {
-        outline: 3px solid #739b6c;
-        outline-offset: 3px;
-      }
-      #more {
-        display: block;
-        margin: 28px auto;
-      }
-      [hidden] {
-        display: none !important;
-      }
-      dialog {
-        width: min(440px, calc(100% - 32px));
-        padding: 28px;
-        border: 1px solid #dce2d8;
-        border-radius: 16px;
-        color: #243128;
-      }
-      dialog::backdrop {
-        background: #172b1c88;
-      }
-      dialog h2 {
-        font:
-          26px Georgia,
-          serif;
-      }
-      dialog p {
-        color: #586956;
-      }
-      dialog .actions {
-        justify-content: flex-end;
-        margin-top: 24px;
-      }
-      #confirm {
-        background: #a23e32;
-        border-color: #a23e32;
-        color: white;
-      }
-      #delete-error {
-        color: #9a382f;
-      }
-      @media (max-width: 600px) {
-        nav {
-          padding: 16px;
-          font-size: 14px;
-        }
-        main {
-          padding: 28px 16px;
-        }
-        h1 {
-          font-size: 32px;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <header>
-      <nav aria-label="Studio">
-        <strong>FLUX Person Compose Studio</strong><a href="/connect">BFL connection</a>
-      </nav>
-    </header>
-    <main>
-      <h1>Your generations</h1>
-      <p class="intro">
-        Browse your saved images and open a composition to preview or download it.
-      </p>
-      <p id="notice" role="status" aria-live="polite">Loading generations\u2026</p>
-      <div id="grid" aria-label="Saved generations"></div>
-      <button id="more" hidden>Load more</button>
-      <button id="retry" hidden>Try loading again</button>
-      <noscript
-        >Enable JavaScript to browse and manage your saved generations.</noscript
-      >
-    </main>
-    <dialog id="delete-dialog" aria-labelledby="delete-title">
-      <h2 id="delete-title">Delete this generation?</h2>
-      <p>
-        This permanently removes its saved image and history entry. Drafts and reference
-        photos stay. This does not cancel a BFL job or refund its charge.
-      </p>
-      <p id="delete-error" role="alert"></p>
-      <div class="actions">
-        <button id="cancel">Cancel</button
-        ><button id="confirm">Delete generation</button>
-      </div>
-    </dialog>
-    <script nonce="__NONCE__">
-      class StudioRequestError extends Error {
-        constructor(message) {
-          super(message);
-          this.name = 'StudioRequestError';
-        }
-      }
-      function requireToolResponse(response, body) {
-        if (!response.ok)
-          throw new StudioRequestError(
-            body.error || 'The request failed. Please try again.',
-          );
-        return body;
-      }
-      async function tool(name, args = {}) {
-        const response = await fetch('/api/tool', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name, arguments: args }),
-        });
-        return requireToolResponse(response, await response.json());
-      }
-      const grid = document.getElementById('grid'),
-        notice = document.getElementById('notice');
-      const more = document.getElementById('more'),
-        retry = document.getElementById('retry');
-      const dialog = document.getElementById('delete-dialog'),
-        confirmButton = document.getElementById('confirm');
-      const cancelButton = document.getElementById('cancel'),
-        deleteError = document.getElementById('delete-error');
-      const items = new Map();
-      let cursor,
-        selected,
-        busy = false;
-      function key(item) {
-        return \`\${item.draft_id}/\${item.request_id}\`;
-      }
-      function element(tag, className, text) {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text) node.textContent = text;
-        return node;
-      }
-      function render() {
-        grid.replaceChildren();
-        const sorted = [...items.values()].sort((a, b) =>
-          (b.created || '').localeCompare(a.created || ''),
-        );
-        for (const item of sorted) {
-          const card = element('article');
-          const preview = element(item.view_url ? 'a' : 'div', 'preview');
-          if (item.view_url) {
-            preview.href = item.view_url;
-            preview.setAttribute('aria-label', 'View composition');
-            const image = element('img');
-            image.src = item.image_url;
-            image.alt = 'Generated person composition';
-            image.loading = 'lazy';
-            image.decoding = 'async';
-            image.addEventListener('error', () =>
-              preview.replaceChildren(element('span', '', 'Preview unavailable')),
-            );
-            preview.append(image);
-          } else preview.textContent = item.status;
-          const body = element('div', 'body');
-          body.append(element('h2', '', 'Person composition'));
-          const time = element('time');
-          if (item.created) {
-            time.dateTime = item.created;
-            time.textContent = new Date(item.created).toLocaleString();
-          }
-          body.append(time, element('span', 'status', \` \xB7 \${item.status}\`));
-          body.append(
-            element(
-              'p',
-              'prompt',
-              item.prompt ? item.prompt.slice(0, 180) : 'No caption saved',
-            ),
-          );
-          const actions = element('div', 'actions');
-          if (item.view_url) {
-            const view = element('a', 'view', 'View image');
-            view.href = item.view_url;
-            actions.append(view);
-          }
-          const remove = element('button', 'delete', 'Delete');
-          remove.addEventListener('click', () => {
-            selected = item;
-            deleteError.textContent = '';
-            dialog.showModal();
-            cancelButton.focus();
-          });
-          actions.append(remove);
-          body.append(actions);
-          card.append(preview, body);
-          grid.append(card);
-        }
-        notice.textContent = items.size
-          ? \`\${items.size} generation\${items.size === 1 ? '' : 's'} shown\${cursor ? ' \xB7 more available' : ''}\`
-          : cursor
-            ? 'No generations on this page. Load more to continue.'
-            : 'No saved generations yet.';
-        more.hidden = !cursor;
-      }
-      async function load() {
-        if (busy) return;
-        busy = true;
-        more.disabled = true;
-        retry.hidden = true;
-        try {
-          const page = await tool('compose_generations', cursor ? { cursor } : {});
-          for (const item of page.generations) items.set(key(item), item);
-          cursor = page.next_cursor;
-          render();
-        } catch (error) {
-          notice.textContent = error.message;
-          retry.hidden = false;
-        } finally {
-          busy = false;
-          more.disabled = false;
-        }
-      }
-      more.addEventListener('click', load);
-      retry.addEventListener('click', load);
-      cancelButton.addEventListener('click', () => dialog.close());
-      dialog.addEventListener('cancel', (event) => {
-        if (confirmButton.disabled) event.preventDefault();
-      });
-      confirmButton.addEventListener('click', async () => {
-        if (!selected || confirmButton.disabled) return;
-        confirmButton.disabled = true;
-        cancelButton.disabled = true;
-        deleteError.textContent = '';
-        try {
-          await tool('compose_delete_generation', {
-            draft_id: selected.draft_id,
-            request_id: selected.request_id,
-          });
-          items.delete(key(selected));
-          dialog.close();
-          render();
-          notice.textContent = 'Generation deleted.';
-        } catch (error) {
-          deleteError.textContent = error.message;
-        } finally {
-          confirmButton.disabled = false;
-          cancelButton.disabled = false;
-        }
-      });
-      load();
-    </script>
-  </body>
-</html>
-`;
+var generations_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width,initial-scale=1,viewport-fit=cover"\n    />\n    <title>Your generations \xB7 FLUX Person Compose Studio</title>\n    <style>\n      * {\n  box-sizing: border-box;\n}\nbody {\n  margin: 0;\n  background: #f5f5f1;\n  color: #243128;\n  font:\n    16px/1.5 system-ui,\n    sans-serif;\n}\nheader {\n  background: white;\n  border-bottom: 1px solid #dce2d8;\n}\nnav {\n  max-width: 1160px;\n  margin: auto;\n  padding: 20px 28px;\n  display: flex;\n  justify-content: space-between;\n  gap: 16px;\n}\nnav strong {\n  font-size: 14px;\n}\na {\n  color: #35583f;\n}\nmain {\n  max-width: 1160px;\n  margin: auto;\n  padding: 36px 28px;\n}\nh1 {\n  font:\n    38px/1.2 Georgia,\n    serif;\n  margin: 0 0 8px;\n}\n.intro,\ntime,\n.status {\n  color: #586956;\n}\n#notice {\n  min-height: 28px;\n  margin: 20px 0 12px;\n}\n#grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));\n  gap: 20px;\n}\narticle {\n  border: 1px solid #dce2d8;\n  border-radius: 14px;\n  overflow: hidden;\n  background: white;\n}\n.preview {\n  background: #e8ece5;\n  aspect-ratio: 4/3;\n  display: grid;\n  place-items: center;\n  text-decoration: none;\n  color: #586956;\n}\n.preview img {\n  width: 100%;\n  height: 100%;\n  object-fit: cover;\n}\n.body {\n  padding: 18px;\n}\nh2 {\n  margin: 0 0 6px;\n  font-size: 17px;\n}\ntime,\n.status {\n  font-size: 13px;\n}\n.prompt {\n  margin: 12px 0 20px;\n  font-size: 14px;\n  overflow-wrap: anywhere;\n}\n.actions {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n}\nbutton,\n.view {\n  font: inherit;\n  min-height: 44px;\n  padding: 9px 16px;\n  border-radius: 8px;\n  border: 1px solid #b5c3b1;\n  background: white;\n  cursor: pointer;\n  text-decoration: none;\n}\n.view,\n.primary {\n  background: #35583f;\n  color: white;\n  border-color: #35583f;\n}\n.delete {\n  color: #9a382f;\n  border-color: #dfb9b4;\n}\nbutton:disabled {\n  opacity: 0.5;\n  cursor: wait;\n}\na:focus-visible,\nbutton:focus-visible {\n  outline: 3px solid #739b6c;\n  outline-offset: 3px;\n}\n#more {\n  display: block;\n  margin: 28px auto;\n}\n[hidden] {\n  display: none !important;\n}\ndialog {\n  width: min(440px, calc(100% - 32px));\n  padding: 28px;\n  border: 1px solid #dce2d8;\n  border-radius: 16px;\n  color: #243128;\n}\ndialog::backdrop {\n  background: #172b1c88;\n}\ndialog h2 {\n  font:\n    26px Georgia,\n    serif;\n}\ndialog p {\n  color: #586956;\n}\ndialog .actions {\n  justify-content: flex-end;\n  margin-top: 24px;\n}\n#confirm {\n  background: #a23e32;\n  border-color: #a23e32;\n  color: white;\n}\n#delete-error {\n  color: #9a382f;\n}\n@media (max-width: 600px) {\n  nav {\n    padding: 16px;\n    font-size: 14px;\n  }\n  main {\n    padding: 28px 16px;\n  }\n  h1 {\n    font-size: 32px;\n  }\n}\n\n    </style>\n  </head>\n  <body>\n    <header>\n      <nav aria-label="Studio">\n        <strong>FLUX Person Compose Studio</strong><a href="/connect">BFL connection</a>\n      </nav>\n    </header>\n    <main>\n      <h1>Your generations</h1>\n      <p class="intro">\n        Browse your saved images and open a composition to preview or download it.\n      </p>\n      <p id="notice" role="status" aria-live="polite">Loading generations\u2026</p>\n      <div id="grid" aria-label="Saved generations"></div>\n      <button id="more" hidden>Load more</button>\n      <button id="retry" hidden>Try loading again</button>\n      <noscript\n        >Enable JavaScript to browse and manage your saved generations.</noscript\n      >\n    </main>\n    <dialog id="delete-dialog" aria-labelledby="delete-title">\n      <h2 id="delete-title">Delete this generation?</h2>\n      <p>\n        This permanently removes its saved image and history entry. Drafts and reference\n        photos stay. This does not cancel a BFL job or refund its charge.\n      </p>\n      <p id="delete-error" role="alert"></p>\n      <div class="actions">\n        <button id="cancel">Cancel</button\n        ><button id="confirm">Delete generation</button>\n      </div>\n    </dialog>\n    <script nonce="__NONCE__">\n      (() => {\n  // worker/ui/api.js\n  var StudioRequestError = class extends Error {\n    constructor(message, options) {\n      super(message, options);\n      this.name = "StudioRequestError";\n    }\n  };\n  function requireSuccessfulResponse(response, body, fallback) {\n    if (!response.ok)\n      throw new StudioRequestError(\n        typeof body?.error === "string" ? body.error : fallback\n      );\n    return body;\n  }\n  async function postJSON(path, body, fallback = "The request failed. Please try again.") {\n    let response;\n    try {\n      response = await fetch(path, {\n        method: "POST",\n        headers: { "content-type": "application/json" },\n        body: JSON.stringify(body)\n      });\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Could not reach Studio. Check your connection and try again.",\n        { cause }\n      );\n    }\n    let data;\n    try {\n      data = await response.json();\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Studio returned an unreadable response. Please try again.",\n        { cause }\n      );\n    }\n    return requireSuccessfulResponse(response, data, fallback);\n  }\n  function callTool(name, args = {}) {\n    return postJSON("/api/tool", { name, arguments: args });\n  }\n\n  // worker/ui/generations.js\n  var grid = document.getElementById("grid");\n  var notice = document.getElementById("notice");\n  var more = document.getElementById("more");\n  var retry = document.getElementById("retry");\n  var dialog = document.getElementById("delete-dialog");\n  var confirmButton = document.getElementById("confirm");\n  var cancelButton = document.getElementById("cancel");\n  var deleteError = document.getElementById("delete-error");\n  var items = /* @__PURE__ */ new Map();\n  var cursor;\n  var selected;\n  var busy = false;\n  function key(item) {\n    return `${item.draft_id}/${item.request_id}`;\n  }\n  function element(tag, className, text) {\n    const node = document.createElement(tag);\n    if (className) node.className = className;\n    if (text) node.textContent = text;\n    return node;\n  }\n  function render() {\n    grid.replaceChildren();\n    const sorted = [...items.values()].sort(\n      (a, b) => (b.created || "").localeCompare(a.created || "")\n    );\n    for (const item of sorted) {\n      const card = element("article");\n      const preview = element(item.view_url ? "a" : "div", "preview");\n      if (item.view_url) {\n        preview.href = item.view_url;\n        preview.setAttribute("aria-label", "View composition");\n        const image = element("img");\n        image.src = item.image_url;\n        image.alt = "Generated person composition";\n        image.loading = "lazy";\n        image.decoding = "async";\n        image.addEventListener(\n          "error",\n          () => preview.replaceChildren(element("span", "", "Preview unavailable"))\n        );\n        preview.append(image);\n      } else preview.textContent = item.status;\n      const body = element("div", "body");\n      body.append(element("h2", "", "Person composition"));\n      const time = element("time");\n      if (item.created) {\n        time.dateTime = item.created;\n        time.textContent = new Date(item.created).toLocaleString();\n      }\n      body.append(time, element("span", "status", ` \\xB7 ${item.status}`));\n      body.append(\n        element(\n          "p",\n          "prompt",\n          item.prompt ? item.prompt.slice(0, 180) : "No caption saved"\n        )\n      );\n      const actions = element("div", "actions");\n      if (item.view_url) {\n        const view = element("a", "view", "View image");\n        view.href = item.view_url;\n        actions.append(view);\n      }\n      const remove = element("button", "delete", "Delete");\n      remove.addEventListener("click", () => {\n        selected = item;\n        deleteError.textContent = "";\n        dialog.showModal();\n        cancelButton.focus();\n      });\n      actions.append(remove);\n      body.append(actions);\n      card.append(preview, body);\n      grid.append(card);\n    }\n    notice.textContent = items.size ? `${items.size} generation${items.size === 1 ? "" : "s"} shown${cursor ? " \\xB7 more available" : ""}` : cursor ? "No generations on this page. Load more to continue." : "No saved generations yet.";\n    more.hidden = !cursor;\n  }\n  async function load() {\n    if (busy) return;\n    busy = true;\n    more.disabled = true;\n    retry.hidden = true;\n    try {\n      const page = await callTool("compose_generations", cursor ? { cursor } : {});\n      for (const item of page.generations) items.set(key(item), item);\n      cursor = page.next_cursor;\n      render();\n    } catch (error) {\n      notice.textContent = error.message;\n      retry.hidden = false;\n    } finally {\n      busy = false;\n      more.disabled = false;\n    }\n  }\n  more.addEventListener("click", load);\n  retry.addEventListener("click", load);\n  cancelButton.addEventListener("click", () => dialog.close());\n  dialog.addEventListener("cancel", (event) => {\n    if (confirmButton.disabled) event.preventDefault();\n  });\n  confirmButton.addEventListener("click", async () => {\n    if (!selected || confirmButton.disabled) return;\n    confirmButton.disabled = true;\n    cancelButton.disabled = true;\n    deleteError.textContent = "";\n    try {\n      await callTool("compose_delete_generation", {\n        draft_id: selected.draft_id,\n        request_id: selected.request_id\n      });\n      items.delete(key(selected));\n      dialog.close();\n      render();\n      notice.textContent = "Generation deleted.";\n    } catch (error) {\n      deleteError.textContent = error.message;\n    } finally {\n      confirmButton.disabled = false;\n      cancelButton.disabled = false;\n    }\n  });\n  load();\n})();\n;\n    </script>\n  </body>\n</html>\n';
 
 // worker/domain/errors.js
 var StudioError = class extends Error {
@@ -577,59 +54,6 @@ function requireOutfits(outfits) {
 function requireEditInstruction(instruction) {
   if (typeof instruction !== "string" || !instruction.trim() || instruction.length > 2e4)
     throw new ValidationError("Provide the follow-up edit instruction");
-}
-
-// worker/application/polling-policy.js
-var MAX_POLL_WAIT_SECONDS = 20;
-var POLL_CHECK_INTERVAL_MS = 2e3;
-var POLL_REQUEST_TIMEOUT_MS = 15e3;
-
-// worker/application/errors.js
-var NotFoundError = class extends StudioError {
-};
-var ConnectionRequiredError = class extends StudioError {
-};
-var ResultUnavailableError = class extends StudioError {
-};
-
-// worker/application/guards.js
-function requireComposition(composition) {
-  if (!composition) throw new NotFoundError("Composition not found");
-  return composition;
-}
-function requireGeneration(generation, message = "Job not found") {
-  if (!generation) throw new NotFoundError(message);
-  return generation;
-}
-function requireStoredResult(result, message = "Result not stored yet; poll the existing job") {
-  if (!result) throw new ResultUnavailableError(message);
-  return result;
-}
-function requireBflConnection(key, message) {
-  if (!key) throw new ConnectionRequiredError(message);
-  return key;
-}
-function requireDownloadOffset(offset) {
-  if (!Number.isSafeInteger(offset) || offset < 0)
-    throw new ValidationError("Invalid download offset");
-}
-function requireBflKey(key) {
-  if (typeof key !== "string" || key.trim().length < 8 || key.length > 4096)
-    throw new ValidationError("Enter a valid BFL key");
-  return key.trim();
-}
-function requireVisibleGeneration(generation) {
-  if (generation.deleted) throw new NotFoundError("Generation deleted");
-}
-function requireGalleryCursor(cursor) {
-  if (cursor !== void 0 && (typeof cursor !== "string" || cursor.length > 4096))
-    throw new ValidationError("Invalid generations cursor");
-}
-function requirePollWait(seconds) {
-  if (!Number.isInteger(seconds) || seconds < 0 || seconds > MAX_POLL_WAIT_SECONDS)
-    throw new ValidationError(
-      `Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds`
-    );
 }
 
 // worker/domain/layout-guards.js
@@ -832,6 +256,196 @@ var Composition = class _Composition {
   }
 };
 
+// worker/domain/image-guards.js
+function imageDimensions(data, mime) {
+  if (mime === "image/png" && data.length > 24 && data[0] === 137 && data[1] === 80) {
+    const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    return [v.getUint32(16), v.getUint32(20)];
+  }
+  if (mime === "image/jpeg" && data[0] === 255 && data[1] === 216) {
+    let i = 2;
+    while (i + 9 < data.length) {
+      if (data[i++] !== 255) continue;
+      const marker = data[i++];
+      if (marker === 217 || marker === 218) break;
+      if (marker === 216 || marker === 0) continue;
+      const len = data[i] * 256 + data[i + 1];
+      if ([192, 193, 194].includes(marker))
+        return [data[i + 5] * 256 + data[i + 6], data[i + 3] * 256 + data[i + 4]];
+      if (len < 2) break;
+      i += len;
+    }
+  }
+  throw new ValidationError("Use a valid JPEG or PNG image");
+}
+function requireImageFormat(role, mime) {
+  if (!["scene", "person"].includes(role) || !["image/jpeg", "image/png"].includes(mime))
+    throw new ValidationError("Invalid image role or format");
+}
+function requireImageDimensions(width, height) {
+  if (width < 256 || height < 256 || width * height > 16e6)
+    throw new ValidationError(
+      "Images must be at least 256\xD7256 and at most 16 megapixels"
+    );
+}
+
+// worker/domain/image.js
+var ImageUpload = class {
+  constructor({ role, mime, data }) {
+    requireImageFormat(role, mime);
+    const [width, height] = imageDimensions(data, mime);
+    requireImageDimensions(width, height);
+    Object.assign(this, { role, mime, data, width, height });
+  }
+  reference(id) {
+    return { id, mime: this.mime, width: this.width, height: this.height };
+  }
+};
+
+// worker/application/polling-policy.js
+var MAX_POLL_WAIT_SECONDS = 20;
+var POLL_CHECK_INTERVAL_MS = 2e3;
+var POLL_REQUEST_TIMEOUT_MS = 15e3;
+
+// worker/application/errors.js
+var NotFoundError = class extends StudioError {
+};
+var ConnectionRequiredError = class extends StudioError {
+};
+var ResultUnavailableError = class extends StudioError {
+};
+
+// worker/application/guards.js
+function requireComposition(composition) {
+  if (!composition) throw new NotFoundError("Composition not found");
+  return composition;
+}
+function requireGeneration(generation, message = "Job not found") {
+  if (!generation) throw new NotFoundError(message);
+  return generation;
+}
+function requireStoredResult(result, message = "Result not stored yet; poll the existing job") {
+  if (!result) throw new ResultUnavailableError(message);
+  return result;
+}
+function requireBflConnection(key, message) {
+  if (!key) throw new ConnectionRequiredError(message);
+  return key;
+}
+function requireDownloadOffset(offset) {
+  if (!Number.isSafeInteger(offset) || offset < 0)
+    throw new ValidationError("Invalid download offset");
+}
+function requireBflKey(key) {
+  if (typeof key !== "string" || key.trim().length < 8 || key.length > 4096)
+    throw new ValidationError("Enter a valid BFL key");
+  return key.trim();
+}
+function requireVisibleGeneration(generation) {
+  if (generation.deleted) throw new NotFoundError("Generation deleted");
+}
+function requireGalleryCursor(cursor) {
+  if (cursor !== void 0 && (typeof cursor !== "string" || cursor.length > 4096))
+    throw new ValidationError("Invalid generations cursor");
+}
+function requirePollWait(seconds) {
+  if (!Number.isInteger(seconds) || seconds < 0 || seconds > MAX_POLL_WAIT_SECONDS)
+    throw new ValidationError(
+      `Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds`
+    );
+}
+
+// worker/application/draft-service.js
+var DraftService = class {
+  /** @param {import('./ports.js').Ports} ports */
+  constructor(ports) {
+    this.ports = ports;
+  }
+  async loadReferences(references) {
+    const images = {};
+    for (const [role, reference] of references.entries()) {
+      const asset2 = await this.ports.images.get(reference.id);
+      if (asset2) images[role] = { ...reference, asset: asset2 };
+    }
+    return images;
+  }
+  async composition(id) {
+    const composition = await this.ports.compositions.get(id);
+    requireComposition(composition);
+    return composition;
+  }
+  async save(composition) {
+    composition.touch(this.ports.now());
+    await this.ports.compositions.save(composition);
+    return composition.toJSON();
+  }
+  async status(draftId) {
+    return {
+      connected: await this.ports.credentials.configured(),
+      drafts: (await this.ports.compositions.list()).map(
+        (composition) => composition.summary()
+      ),
+      draft_id: draftId || null
+    };
+  }
+  async create() {
+    return this.save(Composition.create(this.ports.ids(), this.ports.now()));
+  }
+  async read(id) {
+    const composition = await this.composition(id);
+    return {
+      ...composition.toJSON(),
+      images: await this.loadReferences(composition.references)
+    };
+  }
+  async attachImage(id, { role, file }) {
+    const composition = await this.composition(id);
+    requireImageRole(role);
+    const image = new ImageUpload({
+      role,
+      ...await this.ports.chatImages.download(file)
+    });
+    const imageId = this.ports.ids();
+    await this.ports.images.put(imageId, image);
+    composition.attach(role, image.reference(imageId));
+    return this.save(composition);
+  }
+  async update(id, changes) {
+    const composition = await this.composition(id);
+    composition.revise(changes);
+    return this.save(composition);
+  }
+  async edit(ref, instruction) {
+    const composition = await this.composition(ref.draftId);
+    const generation = await this.ports.generations.get(ref);
+    requireGeneration(generation, "Select a completed generation from this draft");
+    requireVisibleGeneration(generation);
+    generation.requireReady("Select a completed generation from this draft");
+    const result = await this.ports.results.get(ref);
+    requireStoredResult(
+      result,
+      "The generated image is not available; resume its download first"
+    );
+    const image = { mime: result.mime, data: await result.readBytes() };
+    const imageId = this.ports.ids();
+    await this.ports.images.put(imageId, image);
+    let dimensions = {};
+    try {
+      const [width, height] = imageDimensions(image.data, image.mime);
+      dimensions = { width, height };
+    } catch {
+    }
+    const child = composition.branch({
+      id: this.ports.ids(),
+      scene: { id: imageId, mime: image.mime, ...dimensions },
+      generation,
+      instruction,
+      now: this.ports.now()
+    });
+    return this.save(child);
+  }
+};
+
 // worker/domain/identity.js
 var identifier = requireIdentifier;
 var GenerationRef = class {
@@ -988,125 +602,44 @@ var GenerationPolling = class {
   }
 };
 
-// worker/domain/image-guards.js
-function imageDimensions(data, mime) {
-  if (mime === "image/png" && data.length > 24 && data[0] === 137 && data[1] === 80) {
-    const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
-    return [v.getUint32(16), v.getUint32(20)];
-  }
-  if (mime === "image/jpeg" && data[0] === 255 && data[1] === 216) {
-    let i = 2;
-    while (i + 9 < data.length) {
-      if (data[i++] !== 255) continue;
-      const marker = data[i++];
-      if (marker === 217 || marker === 218) break;
-      if (marker === 216 || marker === 0) continue;
-      const len = data[i] * 256 + data[i + 1];
-      if ([192, 193, 194].includes(marker))
-        return [data[i + 5] * 256 + data[i + 6], data[i + 3] * 256 + data[i + 4]];
-      if (len < 2) break;
-      i += len;
+// worker/application/result-descriptor.js
+function resultDescriptor(generation, asset2) {
+  return {
+    id: generation.ref.requestId,
+    draft_id: generation.ref.draftId,
+    status: "Ready",
+    result: {
+      available: true,
+      mime: asset2.mime,
+      size_bytes: asset2.size,
+      fetch_url: generation.sourceUrl || null
     }
-  }
-  throw new ValidationError("Use a valid JPEG or PNG image");
-}
-function requireImageFormat(role, mime) {
-  if (!["scene", "person"].includes(role) || !["image/jpeg", "image/png"].includes(mime))
-    throw new ValidationError("Invalid image role or format");
-}
-function requireImageDimensions(width, height) {
-  if (width < 256 || height < 256 || width * height > 16e6)
-    throw new ValidationError(
-      "Images must be at least 256\xD7256 and at most 16 megapixels"
-    );
+  };
 }
 
-// worker/domain/image.js
-var ImageUpload = class {
-  constructor({ role, mime, data }) {
-    requireImageFormat(role, mime);
-    const [width, height] = imageDimensions(data, mime);
-    requireImageDimensions(width, height);
-    Object.assign(this, { role, mime, data, width, height });
-  }
-  reference(id) {
-    return { id, mime: this.mime, width: this.width, height: this.height };
-  }
-};
-
-// worker/application/composition-service.js
-var CompositionService = class {
-  /** @param {import('./ports.js').Ports} ports */
-  constructor(ports) {
+// worker/application/generation-service.js
+var GenerationService = class {
+  /**
+   * @param {import('./ports.js').Ports} ports
+   * @param {import('./draft-service.js').DraftService} drafts
+   */
+  constructor(ports, drafts) {
     this.ports = ports;
+    this.drafts = drafts;
     this.polling = new GenerationPolling({
       clock: ports.pollingClock,
       check: (ref, timeout) => this.poll(ref, timeout)
     });
   }
-  async loadReferences(references) {
-    const images = {};
-    for (const [role, reference] of references.entries()) {
-      const asset2 = await this.ports.images.get(reference.id);
-      if (asset2) images[role] = { ...reference, asset: asset2 };
-    }
-    return images;
-  }
-  async composition(id) {
-    const composition = await this.ports.compositions.get(id);
-    requireComposition(composition);
-    return composition;
-  }
   async generation(ref) {
-    await this.composition(ref.draftId);
+    await this.drafts.composition(ref.draftId);
     const generation = await this.ports.generations.get(ref);
     requireGeneration(generation);
     requireVisibleGeneration(generation);
     return generation;
   }
-  async save(composition) {
-    composition.touch(this.ports.now());
-    await this.ports.compositions.save(composition);
-    return composition.toJSON();
-  }
-  async status(draftId) {
-    return {
-      connected: await this.ports.credentials.configured(),
-      drafts: (await this.ports.compositions.list()).map(
-        (composition) => composition.summary()
-      ),
-      draft_id: draftId || null
-    };
-  }
-  async create() {
-    return this.save(Composition.create(this.ports.ids(), this.ports.now()));
-  }
-  async read(id) {
-    const composition = await this.composition(id);
-    return {
-      ...composition.toJSON(),
-      images: await this.loadReferences(composition.references)
-    };
-  }
-  async attachImage(id, { role, file }) {
-    const composition = await this.composition(id);
-    requireImageRole(role);
-    const image = new ImageUpload({
-      role,
-      ...await this.ports.chatImages.download(file)
-    });
-    const imageId = this.ports.ids();
-    await this.ports.images.put(imageId, image);
-    composition.attach(role, image.reference(imageId));
-    return this.save(composition);
-  }
-  async update(id, changes) {
-    const composition = await this.composition(id);
-    composition.revise(changes);
-    return this.save(composition);
-  }
   async history(id, cursor) {
-    const composition = await this.composition(id);
+    const composition = await this.drafts.composition(id);
     const page = await this.ports.generations.list(id, cursor);
     return {
       draft_id: id,
@@ -1124,44 +657,15 @@ var CompositionService = class {
     };
   }
   async deleteGeneration(ref) {
-    await this.composition(ref.draftId);
+    await this.drafts.composition(ref.draftId);
     const generation = requireGeneration(await this.ports.generations.get(ref));
     generation.delete(this.ports.now());
     await this.ports.generations.save(generation);
     await this.ports.results.remove(ref);
     return { ...ref.toJSON(), status: "Deleted", deleted: true };
   }
-  async edit(ref, instruction) {
-    const composition = await this.composition(ref.draftId);
-    const generation = await this.ports.generations.get(ref);
-    requireGeneration(generation, "Select a completed generation from this draft");
-    requireVisibleGeneration(generation);
-    generation.requireReady("Select a completed generation from this draft");
-    const result = await this.ports.results.get(ref);
-    requireStoredResult(
-      result,
-      "The generated image is not available; resume its download first"
-    );
-    const image = { mime: result.mime, data: await result.readBytes() };
-    const imageId = this.ports.ids();
-    await this.ports.images.put(imageId, image);
-    let dimensions = {};
-    try {
-      const [width, height] = imageDimensions(image.data, image.mime);
-      dimensions = { width, height };
-    } catch {
-    }
-    const child = composition.branch({
-      id: this.ports.ids(),
-      scene: { id: imageId, mime: image.mime, ...dimensions },
-      generation,
-      instruction,
-      now: this.ports.now()
-    });
-    return this.save(child);
-  }
   async generate(ref) {
-    const composition = await this.composition(ref.draftId);
+    const composition = await this.drafts.composition(ref.draftId);
     const existing = await this.ports.generations.get(ref);
     if (existing) return existing.toJSON();
     const input = composition.generationInput();
@@ -1171,7 +675,7 @@ var CompositionService = class {
     if (!await this.ports.generations.claim(generation))
       return (await this.ports.generations.get(ref) || generation).toJSON();
     try {
-      const images = await this.loadReferences(generation.references);
+      const images = await this.drafts.loadReferences(generation.references);
       generation.submitted(
         await this.ports.generator.submit({ prompt: input.prompt, images }, key)
       );
@@ -1181,27 +685,14 @@ var CompositionService = class {
     if (await this.ports.generations.save(generation) === false)
       return (await this.ports.generations.get(ref)).toJSON();
     composition.markSubmitted(ref.requestId);
-    await this.save(composition);
+    await this.drafts.save(composition);
     return generation.toJSON();
-  }
-  descriptor(generation, asset2) {
-    return {
-      id: generation.ref.requestId,
-      draft_id: generation.ref.draftId,
-      status: "Ready",
-      result: {
-        available: true,
-        mime: asset2.mime,
-        size_bytes: asset2.size,
-        fetch_url: generation.sourceUrl || null
-      }
-    };
   }
   async poll(ref, timeout = POLL_REQUEST_TIMEOUT_MS) {
     const generation = await this.generation(ref);
     if (generation.ready) {
       const asset2 = await this.ports.results.head(ref);
-      if (asset2) return this.descriptor(generation, asset2);
+      if (asset2) return resultDescriptor(generation, asset2);
     }
     if (!generation.pollingUrl) return generation.toJSON();
     const key = await this.ports.credentials.get();
@@ -1217,20 +708,32 @@ var CompositionService = class {
       await this.ports.results.remove(ref);
       requireVisibleGeneration(await this.ports.generations.get(ref));
     }
-    return generation.ready ? this.descriptor(generation, await this.ports.results.head(ref)) : generation.toJSON();
+    return generation.ready ? resultDescriptor(generation, await this.ports.results.head(ref)) : generation.toJSON();
   }
   async waitForGeneration(ref, seconds = 0) {
     return this.polling.wait(ref, seconds);
   }
+};
+
+// worker/application/result-service.js
+var ResultService = class {
+  /**
+   * @param {import('./ports.js').Ports} ports
+   * @param {(ref: import('../domain/identity.js').GenerationRef) => Promise<import('../domain/generation.js').Generation>} loadGeneration
+   */
+  constructor(ports, loadGeneration) {
+    this.ports = ports;
+    this.loadGeneration = loadGeneration;
+  }
   async preview(ref) {
-    const generation = await this.generation(ref);
+    const generation = await this.loadGeneration(ref);
     generation.requireReady();
     const asset2 = await this.ports.results.head(ref);
     requireStoredResult(asset2);
-    return this.descriptor(generation, asset2);
+    return resultDescriptor(generation, asset2);
   }
   async result(ref) {
-    const generation = await this.generation(ref);
+    const generation = await this.loadGeneration(ref);
     generation.requireReady();
     const asset2 = await this.ports.results.head(ref);
     requireStoredResult(asset2);
@@ -1245,10 +748,10 @@ var CompositionService = class {
       } catch {
       }
     }
-    return this.descriptor(generation, asset2);
+    return resultDescriptor(generation, asset2);
   }
   async resultChunk(ref, offset) {
-    const generation = await this.generation(ref);
+    const generation = await this.loadGeneration(ref);
     generation.requireReady();
     requireDownloadOffset(offset);
     const asset2 = await this.ports.results.head(ref);
@@ -1273,9 +776,68 @@ var CompositionService = class {
     };
   }
   async download(ref) {
-    const generation = await this.generation(ref);
+    const generation = await this.loadGeneration(ref);
     if (!generation.ready) return null;
     return this.ports.results.get(ref);
+  }
+};
+
+// worker/application/composition-service.js
+var CompositionService = class {
+  /** @param {import('./ports.js').Ports} ports */
+  constructor(ports) {
+    this.ports = ports;
+    this.drafts = new DraftService(ports);
+    this.generations = new GenerationService(ports, this.drafts);
+    this.results = new ResultService(ports, (ref) => this.generations.generation(ref));
+  }
+  status(draftId) {
+    return this.drafts.status(draftId);
+  }
+  create() {
+    return this.drafts.create();
+  }
+  read(id) {
+    return this.drafts.read(id);
+  }
+  attachImage(id, input) {
+    return this.drafts.attachImage(id, input);
+  }
+  update(id, changes) {
+    return this.drafts.update(id, changes);
+  }
+  edit(ref, instruction) {
+    return this.drafts.edit(ref, instruction);
+  }
+  history(id, cursor) {
+    return this.generations.history(id, cursor);
+  }
+  listGenerations(cursor) {
+    return this.generations.listGenerations(cursor);
+  }
+  deleteGeneration(ref) {
+    return this.generations.deleteGeneration(ref);
+  }
+  generate(ref) {
+    return this.generations.generate(ref);
+  }
+  poll(ref, timeout) {
+    return this.generations.poll(ref, timeout);
+  }
+  waitForGeneration(ref, seconds = 0) {
+    return this.generations.waitForGeneration(ref, seconds);
+  }
+  preview(ref) {
+    return this.results.preview(ref);
+  }
+  result(ref) {
+    return this.results.result(ref);
+  }
+  resultChunk(ref, offset) {
+    return this.results.resultChunk(ref, offset);
+  }
+  download(ref) {
+    return this.results.download(ref);
   }
   async connect(key) {
     const validatedKey = requireBflKey(key);
@@ -1411,6 +973,87 @@ function resultPage(template, ref, result) {
   return privatePage(
     template.replaceAll("__RESULT_PATH__", `${ref.draftId}/${ref.requestId}`).replaceAll("__FORMAT__", format).replaceAll("__SIZE__", size)
   );
+}
+
+// worker/adapters/inbound/mcp-responses.js
+function toolResponse(name, data) {
+  const chunk = name === "compose_result_chunk";
+  const summary = {
+    ...data,
+    images: data.images ? Object.fromEntries(
+      Object.entries(data.images).map(([role, image]) => [
+        role,
+        { ...image, data: void 0 }
+      ])
+    ) : void 0,
+    polling_url: void 0,
+    ...chunk ? { data: void 0 } : {}
+  };
+  const content = [{ type: "text", text: JSON.stringify(summary) }];
+  if (name === "compose_read") {
+    for (const image of Object.values(data.images || {}))
+      content.push({ type: "image", data: image.data, mimeType: image.mime });
+  }
+  if (name === "compose_result" && data.result)
+    content.push({
+      type: "resource_link",
+      uri: data.result.view_url,
+      name: "flux-composition",
+      mimeType: "text/html",
+      description: "Open the private Studio detail page to preview and download the completed image."
+    });
+  const result = {
+    content,
+    structuredContent: chunk ? { ...data, polling_url: void 0 } : summary
+  };
+  console.info(
+    JSON.stringify({
+      event: "compose_tool_completed",
+      tool: name,
+      status: data.status || "ok",
+      response_bytes: JSON.stringify(result).length,
+      result_bytes: data.result?.size_bytes || null
+    })
+  );
+  return result;
+}
+function attachmentStarted(file) {
+  console.info(
+    JSON.stringify({
+      event: "compose_attachment_started",
+      has_file_input: !!file && typeof file === "object",
+      has_file_id: typeof file?.file_id === "string" && !!file.file_id,
+      has_download_url: typeof file?.download_url === "string" && !!file.download_url
+    })
+  );
+}
+function toolFailure(name, error) {
+  if (name === "compose_attach_image") {
+    const code = /^ATTACHMENT_[A-Z_]+$/.test(error.code || "") ? error.code : "ATTACHMENT_DRAFT_OR_IMAGE_INVALID";
+    const urlDiagnostic = error.urlRejection ? { url_rejection: error.urlRejection, download_host: error.urlHost || null } : {};
+    console.warn(
+      JSON.stringify({
+        event: "compose_attachment_failed",
+        code,
+        stage: error.stage || "draft_or_image_validation",
+        http_status: error.httpStatus || null,
+        ...urlDiagnostic
+      })
+    );
+    return {
+      isError: true,
+      content: [{ type: "text", text: error.message }],
+      structuredContent: {
+        error: {
+          code,
+          message: error.message,
+          retryable: error.retryable === true,
+          ...urlDiagnostic
+        }
+      }
+    };
+  }
+  return { isError: true, content: [{ type: "text", text: error.message }] };
 }
 
 // worker/adapters/inbound/tool-contracts.js
@@ -1576,18 +1219,6 @@ function toolList() {
   }));
 }
 
-// worker/shared/encoding.js
-function encodeBase64(data) {
-  let value = "";
-  for (let offset = 0; offset < data.length; offset += 8192) {
-    value += String.fromCharCode(...data.subarray(offset, offset + 8192));
-  }
-  return btoa(value);
-}
-function decodeBase64(value) {
-  return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
-}
-
 // worker/adapters/inbound/tool-router.js
 async function invokeTool(service, name, args = {}) {
   const generationRef = () => new GenerationRef(args.draft_id, args.request_id);
@@ -1615,6 +1246,20 @@ async function invokeTool(service, name, args = {}) {
   };
   return requireTool(routes, name)();
 }
+
+// worker/shared/encoding.js
+function encodeBase64(data) {
+  let value = "";
+  for (let offset = 0; offset < data.length; offset += 8192) {
+    value += String.fromCharCode(...data.subarray(offset, offset + 8192));
+  }
+  return btoa(value);
+}
+function decodeBase64(value) {
+  return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
+}
+
+// worker/adapters/inbound/tool-presenter.js
 async function present(data, origin) {
   const output = { ...data };
   if ("connected" in output && output.drafts) {
@@ -1657,47 +1302,6 @@ async function present(data, origin) {
 }
 
 // worker/adapters/inbound/mcp.js
-function toolResponse(name, data) {
-  const chunk = name === "compose_result_chunk";
-  const summary = {
-    ...data,
-    images: data.images ? Object.fromEntries(
-      Object.entries(data.images).map(([role, image]) => [
-        role,
-        { ...image, data: void 0 }
-      ])
-    ) : void 0,
-    polling_url: void 0,
-    ...chunk ? { data: void 0 } : {}
-  };
-  const content = [{ type: "text", text: JSON.stringify(summary) }];
-  if (name === "compose_read") {
-    for (const image of Object.values(data.images || {}))
-      content.push({ type: "image", data: image.data, mimeType: image.mime });
-  }
-  if (name === "compose_result" && data.result)
-    content.push({
-      type: "resource_link",
-      uri: data.result.view_url,
-      name: "flux-composition",
-      mimeType: "text/html",
-      description: "Open the private Studio detail page to preview and download the completed image."
-    });
-  const result = {
-    content,
-    structuredContent: chunk ? { ...data, polling_url: void 0 } : summary
-  };
-  console.info(
-    JSON.stringify({
-      event: "compose_tool_completed",
-      tool: name,
-      status: data.status || "ok",
-      response_bytes: JSON.stringify(result).length,
-      result_bytes: data.result?.size_bytes || null
-    })
-  );
-  return result;
-}
 async function handleMcp(message, { service, origin }) {
   const { method, params = {} } = message;
   if (method === "server/discover")
@@ -1716,47 +1320,12 @@ async function handleMcp(message, { service, origin }) {
   if (method === "resources/list") return { resources: [] };
   requireSupportedResourceMethod(method);
   if (method !== "tools/call") return void 0;
-  if (params.name === "compose_attach_image") {
-    const file = params.arguments?.file;
-    console.info(
-      JSON.stringify({
-        event: "compose_attachment_started",
-        has_file_input: !!file && typeof file === "object",
-        has_file_id: typeof file?.file_id === "string" && !!file.file_id,
-        has_download_url: typeof file?.download_url === "string" && !!file.download_url
-      })
-    );
-  }
+  if (params.name === "compose_attach_image") attachmentStarted(params.arguments?.file);
   try {
     const data = await invokeTool(service(), params.name, params.arguments || {});
     return toolResponse(params.name, await present(data, origin));
   } catch (error) {
-    if (params.name === "compose_attach_image") {
-      const code = /^ATTACHMENT_[A-Z_]+$/.test(error.code || "") ? error.code : "ATTACHMENT_DRAFT_OR_IMAGE_INVALID";
-      const urlDiagnostic = error.urlRejection ? { url_rejection: error.urlRejection, download_host: error.urlHost || null } : {};
-      console.warn(
-        JSON.stringify({
-          event: "compose_attachment_failed",
-          code,
-          stage: error.stage || "draft_or_image_validation",
-          http_status: error.httpStatus || null,
-          ...urlDiagnostic
-        })
-      );
-      return {
-        isError: true,
-        content: [{ type: "text", text: error.message }],
-        structuredContent: {
-          error: {
-            code,
-            message: error.message,
-            retryable: error.retryable === true,
-            ...urlDiagnostic
-          }
-        }
-      };
-    }
-    return { isError: true, content: [{ type: "text", text: error.message }] };
+    return toolFailure(params.name, error);
   }
 }
 

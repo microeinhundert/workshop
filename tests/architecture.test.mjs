@@ -7,6 +7,7 @@ const layers = [
   ['worker/domain', ['worker/domain/', 'worker/shared/']],
   ['worker/application', ['worker/application/', 'worker/domain/']],
   ['worker/shared', ['worker/shared/']],
+  ['worker/ui', ['worker/ui/']],
 ];
 const modules = layers.flatMap(([directory, allowed]) =>
   readdirSync(directory)
@@ -42,11 +43,13 @@ describe('Architectural boundaries', () => {
       }
     });
 
-    it(`${file} avoids direct infrastructure access`, () => {
-      assert.doesNotMatch(
-        readFileSync(file, 'utf8'),
-        /\b(?:fetch|Request|Response)\s*\(|\bBUCKET\b|cloudflare:/,
-      );
-    });
+    if (!file.startsWith('worker/ui/')) {
+      it(`${file} avoids direct infrastructure access`, () => {
+        assert.doesNotMatch(
+          readFileSync(file, 'utf8'),
+          /\b(?:fetch|Request|Response)\s*\(|\bBUCKET\b|cloudflare:/,
+        );
+      });
+    }
   }
 });

@@ -7,18 +7,19 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the compl
 
 ## Source files
 
-| File                            | Purpose                                                                |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| `worker/core.js`                | MCP tools, BFL requests, boxes, generation history and result delivery |
-| `worker/studio.html`            | Private API-key setup page, including its CSS and browser code         |
-| `scripts/build.mjs`             | Builds one readable, self-contained Worker module                      |
-| `tests/*.test.mjs`              | Focused Node test-runner suites with isolated mocks and fixtures       |
-| `scripts/lib/memory-bucket.mjs` | Shared in-memory storage for tests and local preview                   |
-| `scripts/preview.mjs`           | Local-only HTTP adapter with isolated temporary storage                |
-| `.openai/hosting.json`          | Hosting identity and storage bindings; no secret values                |
+| File                            | Purpose                                                          |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `worker/core.js`                | Dependency injection and Worker entry point                      |
+| `worker/studio.html`            | Private API-key setup markup template                            |
+| `scripts/build.mjs`             | Builds one readable, self-contained Worker module                |
+| `worker/ui/`                    | Browser scripts, styles and shared JSON request client           |
+| `tests/*.test.mjs`              | Focused Node test-runner suites with isolated mocks and fixtures |
+| `scripts/lib/memory-bucket.mjs` | Shared in-memory storage for tests and local preview             |
+| `scripts/preview.mjs`           | Local-only HTTP adapter with isolated temporary storage          |
+| `.openai/hosting.json`          | Hosting identity and storage bindings; no secret values          |
 
 `worker/index.js` and `dist/` are generated build outputs. Edit the modules under
-`worker/domain`, `worker/application` and `worker/adapters`, or `studio.html`, then rebuild. The production Worker has no package dependencies.
+`worker/domain`, `worker/application`, `worker/adapters`, `worker/ui` or the page templates, then rebuild. The production Worker has no package dependencies.
 
 ## Development
 
@@ -104,3 +105,9 @@ work. Provider checks use the remaining wait budget for their timeout; downloadi
 and caching a finished image can require additional transfer time. Polling stops
 on failures or a deleted job. No proactive completion message is promised after
 the host stops the assistant turn or the user closes the conversation.
+
+Application services are split by workflow under `worker/application/`, with
+`CompositionService` keeping the existing API entry point. Browser logic and styles
+are maintained under `worker/ui/`; `scripts/lib/compile-pages.mjs` embeds their
+compiled output into the page templates during `npm run build`. Run a build before
+previewing browser-source changes. Pages remain self-contained on deployment.

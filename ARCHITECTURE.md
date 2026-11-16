@@ -1,97 +1,95 @@
-# Hexagonal architecture
+# Studio architecture
 
-The composition domain and application use cases run independently of HTTP,
-MCP, BFL and Cloudflare. The composition root wires concrete adapters into
-explicit outbound port contracts.
+The composition domain and application use cases are independent of HTTP, MCP,
+BFL and Cloudflare. The composition root wires adapters into explicit ports.
 
-## Dependency rules
+## Dependency boundaries
 
-- Domain modules import only domain modules or platform-neutral shared utilities.
-- Application modules import domain types and application contracts, never adapters.
-- Inbound adapters translate HTTP/MCP requests into application calls and serialize
-  results. Authorization, CSRF, base64 encoding and download URLs stay here.
-- Outbound adapters implement storage, credential encryption and BFL access.
-  R2 paths, legacy storage lookup, HTTP redirects and provider timeouts stay here.
-- `worker/core.js` composes the application. Tests can inject deterministic IDs,
-  a clock or an alternative generator without modifying use cases.
+- Domain imports domain modules and platform-neutral shared utilities.
+- Application imports domain types and application contracts, never adapters.
+- Inbound adapters own HTTP/MCP parsing, authorization, CSRF and serialization.
+- Outbound adapters own R2 paths, encryption, external requests and provider limits.
+- Browser modules import only other browser modules under `worker/ui/`.
 
-`tests/architecture.test.mjs` checks actual bundled module dependencies and
-rejects outward imports and direct infrastructure access in the inner layers.
+`tests/architecture.test.mjs` checks the actual bundled dependency graph, including
+browser entry points, and rejects direct infrastructure access in inner layers.
 
 ## Source map
 
-| Layer            | Files                                           | Responsibility                                                              |
-| ---------------- | ----------------------------------------------- | --------------------------------------------------------------------------- |
-| Composition root | `worker/core.js`                                | Dependency injection and Worker entrypoint                                  |
-| Domain           | `worker/domain/composition.js`                  | Composition state, reference roles, revisions and follow-up branching       |
-| Domain           | `worker/domain/generation.js`                   | Generation lifecycle, input snapshots and history summaries                 |
-| Domain           | `worker/domain/identity.js`                     | Valid identifiers and immutable `GenerationRef`                             |
-| Domain           | `worker/domain/layout.js`                       | Replacement layout validation and affirmative prompt construction           |
-| Domain           | `worker/domain/image.js`                        | Upload invariants, dimensions and image reference metadata                  |
-| Application      | `worker/application/composition-service.js`     | Orchestration of composition, generation, recovery and credential use cases |
-| Ports            | `worker/application/ports.js`                   | Repository, asset, credential, generator, clock and identifier contracts    |
-| Inbound          | `worker/adapters/inbound/http.js`               | HTTP routing, authenticated user scope, CSRF and streamed downloads         |
-| Inbound          | `worker/adapters/inbound/mcp.js`                | MCP protocol and bounded tool response presentation                         |
-| Inbound          | `worker/adapters/inbound/tool-router.js`        | Wire arguments, application dispatch and binary serialization               |
-| Inbound          | `worker/adapters/inbound/tool-contracts.js`     | Public tool schemas                                                         |
-| Outbound         | `worker/adapters/outbound/r2-storage.js`        | Scoped repositories and asset storage, including existing storage layouts   |
-| Outbound         | `worker/adapters/outbound/credential-vault.js`  | Per-user encrypted API keys, compatible with existing saved credentials     |
-| Outbound         | `worker/adapters/outbound/bfl-generator.js`     | BFL submission, polling, verification and image download                    |
-| Outbound         | `worker/adapters/outbound/chat-image-source.js` | Bounded download of native ChatGPT image attachments                        |
+| Area                 | Source                                                                      | Responsibility                                                                 |
+| -------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Composition root     | `worker/core.js`                                                            | Dependency injection and Worker entry point                                    |
+| Domain               | `worker/domain/`                                                            | Draft and generation state, reference ordering, image invariants, layout rules |
+| Application facade   | `application/composition-service.js`                                        | Stable entry point for the existing tool operations                            |
+| Draft use cases      | `application/draft-service.js`                                              | Draft revisions, reference uploads and follow-up branching                     |
+| Generation use cases | `application/generation-service.js`                                         | Submission, history, deletion and status checks                                |
+| Result use cases     | `application/result-service.js`                                             | Private previews, downloads, chunk recovery and URL recovery                   |
+| Polling              | `application/generation-polling.js`, `polling-policy.js`                    | Bounded wait coordination and shared timing limits                             |
+| Ports                | `application/ports.js`                                                      | Repository, asset, credential, generator and clock contracts                   |
+| HTTP                 | `adapters/inbound/http.js`, `responses.js`, `views.js`                      | Routing, response policy and page presentation                                 |
+| MCP                  | `adapters/inbound/mcp.js`, `mcp-responses.js`                               | Protocol dispatch, native result blocks and safe diagnostics                   |
+| Tools                | `adapters/inbound/tool-contracts.js`, `tool-router.js`, `tool-presenter.js` | Schemas, application dispatch and wire DTOs                                    |
+| Storage              | `adapters/outbound/r2-storage.js`                                           | User-scoped repositories and existing storage layouts                          |
+| Credentials          | `adapters/outbound/credential-vault.js`                                     | Compatible per-user encrypted API keys                                         |
+| Providers            | `adapters/outbound/bfl-generator.js`, `chat-image-source.js`                | BFL access and bounded native attachment downloads                             |
+| Browser              | `worker/ui/`, `worker/*.html`                                               | Scripts, styles and markup templates                                           |
+| Build                | `scripts/build.mjs`, `scripts/lib/compile-pages.mjs`                        | Self-contained pages and Worker deployment bundle                              |
 
-## Ownership and recurring data
+Application and adapter paths in the table are relative to `worker/`.
 
-`Composition` owns changes to a draft rather than letting transports edit its
-record. `Generation` owns lifecycle transitions, reference snapshots and history
-presentation. Their records are private; persistence gets defensive snapshots.
-`ReplacementLayout` and its regions own prompt instructions for the changed
-regions. No preservation boxes or preservation paragraphs are added.
+## State ownership and validation
 
-`GenerationRef` groups draft/request identifiers throughout application and storage
-operations. `ReferenceImages` groups the scene/person pair and fixes role ordering.
-`ImageUpload` groups bytes, MIME, dimensions and reference creation. The scoped
-storage adapter owns user-specific paths; user IDs and path prefixes are not
-passed repeatedly through the application.
+`Composition` owns role attachment, revisions and follow-up branching. `Generation`
+owns lifecycle transitions, input snapshots and history/gallery summaries. Their
+records are private and persistence receives defensive snapshots. Gallery summaries
+read only the required primitive fields instead of copying full input snapshots.
+`GenerationRef` groups validated draft/request IDs; `ReferenceImages` fixes scene
+and person ordering; `ImageUpload` owns upload bytes and dimensions. Replacement
+regions own the measured box instructions appended to a caption.
 
-Boundary adapters necessarily inspect external DTOs, schemas, provider responses
-and storage metadata. Business decisions and record mutations do not live there.
+Named guard helpers live with their layer. Custom application-owned errors extend
+`StudioError`; attachment errors retain their diagnostic codes, stage, HTTP status
+and retry guidance. Browser requests share `StudioRequestError` and a JSON client.
+They preserve server messages and provide safe network/unreadable-response errors.
 
-## Compatibility and verification
+## Generation, deletion and recovery
 
-Existing tool names and argument schemas, encrypted keys, user scoping, R2 paths,
-legacy result fallback, fixed 2k/auto output, idempotent submission and generation
-lineage are retained. Polling remains small; large files use private streamed
-links or bounded recovery chunks. A follow-up branches from the selected output.
+Submission claims a request ID before calling BFL. Repeated requests reuse that job,
+including after an uncertain outcome. Provider requests retain 2k/auto settings and
+`grounding:false`. Status polling never enters the paid submission path.
 
-Run `npm test` for the architectural dependency check, infrastructure-independent
-application tests and HTTP/MCP/BFL/storage regression suite. `npm run build` bundles
-the source using esbuild without minification. Production needs no Node packages;
-Prettier and esbuild are development dependencies only.
+The polling coordinator receives a status-check callback and clock/sleep port. It
+recomputes the remaining budget after each timer and uses integer provider timeouts.
+Waits are awaited and bounded; they are not detached background work. Pending
+responses stay compact, and completion returns the existing stored-result DTO.
 
-Validation checks live in named guard helpers within their owning layer. Domain guards enforce identifiers, image rules, layouts, and composition state; application guards enforce resource availability and connection prerequisites; adapter guards enforce authentication, request origin, and provider/file-download boundaries. Custom errors extend `StudioError`, with separate validation, reference, generation-state, lookup, connection, result, provider, credential, attachment, and transport failures. Error messages and HTTP/MCP response contracts remain stable; attachment errors retain their diagnostic codes, stages, and retry guidance. The setup page uses its own `ConnectionError` and response guard.
+Gallery listing reads user-scoped job pages directly, independent of the limited
+draft listing. Deletion writes a minimal tombstone before removing result bytes,
+purges prompt/provider metadata and reserves the paid request ID. Conditional ETag
+writes prevent an in-flight poll from replacing a tombstone; late downloads are
+purged. A failed purge can be retried. Legacy request-only files are retained only
+when another live generation still references them. Drafts, uploaded references and
+existing follow-up drafts remain independent of the deleted result.
 
-Generation listing reads user-scoped job records directly, rather than joining the
-limited draft listing. Deletion writes a minimal tombstone before removing stored
-result bytes. R2 job saves use ETag conditional writes and refuse to replace a
-Deleted record with a live job. If an in-flight poll loses this race, the application
-purges its late result download. Tombstones are omitted from history and gallery
-pages but still reserve paid request IDs. Drafts and their reference assets remain
-independent of generation-result deletion.
+Result access checks ownership before returning private streamed bytes or viewer
+HTML. Existing R2 paths, encrypted keys and legacy result fallback remain supported.
+Large files use private links or bounded chunk recovery. Follow-up drafts branch
+from the selected stored output and keep the original identity reference.
 
-Bounded completion polling is an application use case with an injected clock/sleep
-port. The hosted adapter provides awaited timers; tests provide a deterministic
-clock. Existing single-check calls remain compatible. The use case returns only
-compact state and continuation hints while pending, then the existing stored
-result descriptor at completion. It never reaches the paid submission path.
+## Browser build and response policy
 
-`application/generation-polling.js` coordinates bounded polling independently of
-composition, submission and storage. `application/polling-policy.js` supplies the
-shared timing limits used by both validation and the MCP schema. Polling recomputes
-its remaining budget after each awaited timer and rounds provider timeouts to valid
-integer milliseconds.
+HTML files contain markup. CSS and browser JavaScript are maintained under
+`worker/ui/`; the build compiles scripts into IIFEs and embeds scripts/styles before
+bundling the Worker. This preserves one deployment artifact with no extra runtime
+asset routes or packages. The gallery's per-response script nonce remains enforced.
+Response helpers centralize private caching, content disposition, CSP and error
+mapping. Tool serialization stays outside application use cases.
 
-The HTTP adapter delegates JSON/HTML/image response headers and error mapping to
-`adapters/inbound/responses.js`, and page template presentation to `views.js`.
-Generation records expose a lightweight gallery summary without copying their full
-input snapshots; the R2 repository shares one pagination/filtering path for gallery
-and per-draft history.
+## Verification
+
+`npm test` builds first, then runs domain/application, HTTP/MCP, provider, storage,
+browser-client, dependency-boundary and deployment-artifact checks. Tests use
+isolated mocked providers and real image fixtures without buying generations.
+`npm run format:check` checks source formatting. Browser checks exercise the compiled
+pages; editing a browser module requires rebuilding before preview. Never hand-edit
+`worker/index.js` or deployed build output.

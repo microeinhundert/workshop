@@ -14,7 +14,8 @@ import {
 import { galleryPage, resultPage } from './views.js';
 import { GenerationRef } from '../../domain/identity.js';
 import { handleMcp } from './mcp.js';
-import { invokeTool, present } from './tool-router.js';
+import { invokeTool } from './tool-router.js';
+import { present } from './tool-presenter.js';
 
 async function mcpRoute(request, context) {
   requireRequestMethod(
