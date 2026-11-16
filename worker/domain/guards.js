@@ -12,7 +12,7 @@ export function requireIdentifier(value) {
 }
 
 export function requireImageRole(role) {
-  if (!['scene', 'person'].includes(role))
+  if (!['scene', 'person', 'reference'].includes(role))
     throw new ValidationError('Invalid image role');
 }
 export function requireReferencePair({ scene, person }) {

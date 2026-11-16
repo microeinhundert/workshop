@@ -1,10 +1,12 @@
+import { requirePromptReferences } from './reference-guards.js';
 import { ValidationError } from './errors.js';
 
-export function validPrompt(value) {
+export function validPrompt(value, referenceCount = 2) {
   if (typeof value !== 'string' || value.trim().length < 30 || value.length > 30000)
     throw new ValidationError('Provide a complete composition prompt');
   if (/@[A-Za-z_][\w-]*/.test(value))
     throw new ValidationError('Use image 1 for the scene and image 2 for the person');
+  requirePromptReferences(value, referenceCount);
   return value;
 }
 function checkBox(box) {
@@ -19,7 +21,7 @@ function checkBox(box) {
       'Boxes must be [top,left,bottom,right] integers on a 0–1000 grid with positive area',
     );
 }
-export function validateRows(rows) {
+export function validateRows(rows, referenceCount = 2) {
   if (!Array.isArray(rows) || !rows.length || rows.length > 64)
     throw new ValidationError('Save 1–64 measured bounding-box rows before generating');
   const ids = new Set();
@@ -28,7 +30,8 @@ export function validateRows(rows) {
     requireRowIdentity(r, ids);
     ids.add(r.id);
     requireRowDescription(r);
-    requireRowReference(r);
+    requireRowReference(r, referenceCount);
+    requirePromptReferences(r.desc, referenceCount);
     requireRowBoxes(r);
     requireChangedRegion(r);
   }
@@ -63,10 +66,15 @@ function requireRowDescription(r) {
     throw new ValidationError('Each box needs a concrete description');
 }
 
-function requireRowReference(r) {
-  if (r.from !== null && !['ref_image_0', 'ref_image_1'].includes(r.from))
+function requireRowReference(r, referenceCount) {
+  if (
+    r.from !== null &&
+    (typeof r.from !== 'string' ||
+      !/^ref_image_[0-9]$/.test(r.from) ||
+      Number(r.from.slice(10)) >= referenceCount)
+  )
     throw new ValidationError(
-      'Box references must be ref_image_0 (base) or ref_image_1 (person)',
+      'Box references must match an attached image in the draft reference_map',
     );
 }
 

@@ -29,7 +29,7 @@ function requireIdentifier(value) {
   return value;
 }
 function requireImageRole(role) {
-  if (!["scene", "person"].includes(role))
+  if (!["scene", "person", "reference"].includes(role))
     throw new ValidationError("Invalid image role");
 }
 function requireReferencePair({ scene, person }) {
@@ -77,12 +77,64 @@ var GenerationRef = class {
   }
 };
 
+// worker/domain/reference-guards.js
+var MAX_ADDITIONAL_REFERENCES = 8;
+var MAX_REFERENCE_BYTES = 20 * 1024 * 1024;
+function requireReferenceKey(key) {
+  if (typeof key !== "string" || !/^[a-z][a-z0-9_-]{0,39}$/.test(key) || ["scene", "person"].includes(key) || key.startsWith("ref_image_"))
+    throw new ValidationError(
+      "Use a short lowercase reference key, such as outfit or shoes"
+    );
+  return key;
+}
+function requireReferencePurpose(purpose) {
+  if (typeof purpose !== "string" || !purpose.trim() || purpose.length > 500)
+    throw new ValidationError(
+      "Describe what to use from this reference in 1\u2013500 characters"
+    );
+  return purpose.trim();
+}
+function requireReferenceCapacity(references, key) {
+  if (references.length >= MAX_ADDITIONAL_REFERENCES && !references.some((item) => item.key === key))
+    throw new ValidationError(
+      "Use at most eight additional references (ten images including scene and person)"
+    );
+}
+function requireReferenceExists(references, key) {
+  if (!references.some((item) => item.key === key))
+    throw new MissingReferenceError(
+      "That optional reference is not attached to this draft"
+    );
+}
+function requireReferenceBudget(bytes) {
+  if (bytes > MAX_REFERENCE_BYTES)
+    throw new ValidationError(
+      "Combined reference images must be at most 20 MiB; use smaller images or remove an optional reference"
+    );
+}
+function requireStoredReference(asset2) {
+  if (!asset2)
+    throw new MissingReferenceError(
+      "A saved reference image is unavailable; attach it again before generating"
+    );
+  return asset2;
+}
+function requirePromptReferences(text, count) {
+  for (const match of text.matchAll(/ref_image_(\d+)/g)) {
+    if (Number(match[1]) >= count)
+      throw new ValidationError(
+        "The prompt or layout cites an image that is not attached; read the draft reference_map"
+      );
+  }
+}
+
 // worker/domain/layout-guards.js
-function validPrompt(value) {
+function validPrompt(value, referenceCount = 2) {
   if (typeof value !== "string" || value.trim().length < 30 || value.length > 3e4)
     throw new ValidationError("Provide a complete composition prompt");
   if (/@[A-Za-z_][\w-]*/.test(value))
     throw new ValidationError("Use image 1 for the scene and image 2 for the person");
+  requirePromptReferences(value, referenceCount);
   return value;
 }
 function checkBox(box) {
@@ -91,7 +143,7 @@ function checkBox(box) {
       "Boxes must be [top,left,bottom,right] integers on a 0\u20131000 grid with positive area"
     );
 }
-function validateRows(rows) {
+function validateRows(rows, referenceCount = 2) {
   if (!Array.isArray(rows) || !rows.length || rows.length > 64)
     throw new ValidationError("Save 1\u201364 measured bounding-box rows before generating");
   const ids = /* @__PURE__ */ new Set();
@@ -100,7 +152,8 @@ function validateRows(rows) {
     requireRowIdentity(r, ids);
     ids.add(r.id);
     requireRowDescription(r);
-    requireRowReference(r);
+    requireRowReference(r, referenceCount);
+    requirePromptReferences(r.desc, referenceCount);
     requireRowBoxes(r);
     requireChangedRegion(r);
   }
@@ -122,10 +175,10 @@ function requireRowDescription(r) {
   if (typeof r.desc !== "string" || !r.desc.trim() || r.desc.length > 4e3)
     throw new ValidationError("Each box needs a concrete description");
 }
-function requireRowReference(r) {
-  if (r.from !== null && !["ref_image_0", "ref_image_1"].includes(r.from))
+function requireRowReference(r, referenceCount) {
+  if (r.from !== null && (typeof r.from !== "string" || !/^ref_image_[0-9]$/.test(r.from) || Number(r.from.slice(10)) >= referenceCount))
     throw new ValidationError(
-      "Box references must be ref_image_0 (base) or ref_image_1 (person)"
+      "Box references must match an attached image in the draft reference_map"
     );
 }
 function requireRowBoxes(r) {
@@ -146,13 +199,20 @@ function requireChangedRegion(r) {
 
 // worker/domain/layout.js
 var ReplacementLayout = class {
-  constructor({ prompt, boxes }) {
-    this.caption = validPrompt(prompt);
-    this.rows = validateRows(boxes).map((row) => new ReplacementRegion(row));
+  constructor({ prompt, boxes, references = [] }) {
+    this.caption = validPrompt(prompt, 2 + references.length);
+    for (const reference of references)
+      requirePromptReferences(reference.purpose, 2 + references.length);
+    this.references = references;
+    this.rows = validateRows(boxes, 2 + references.length).map(
+      (row) => new ReplacementRegion(row)
+    );
   }
   toPrompt() {
     const actions = this.rows.map((region) => region.instruction()).join(" ");
-    return "Edit <ref_image_0> (image 1) directly. Use <ref_image_1> (image 2) as the identity reference for the edited person.\n\n" + this.caption + "\n\n" + actions + "\n" + JSON.stringify(this.rows);
+    return "Edit <ref_image_0> (image 1) directly. Use <ref_image_1> (image 2) as the identity reference for the edited person.\n\n" + (this.references.length ? this.references.map(
+      (reference, index) => `Use <ref_image_${index + 2}> (image ${index + 3}) for ${reference.key}: ${reference.purpose}.`
+    ).join("\n") + "\n\n" : "") + this.caption + "\n\n" + actions + "\n" + JSON.stringify(this.rows);
   }
 };
 var ReplacementRegion = class {
@@ -176,16 +236,36 @@ var ReplacementRegion = class {
 // worker/domain/composition.js
 var copy = (value) => JSON.parse(JSON.stringify(value));
 var ReferenceImages = class {
-  constructor({ scene, person }) {
+  constructor({ scene, person, references = [] }) {
     this.scene = scene;
     this.person = person;
+    this.additional = structuredClone(references);
   }
   requirePair() {
     requireReferencePair(this);
     return this;
   }
   entries() {
-    return ["scene", "person"].filter((role) => this[role]).map((role) => [role, structuredClone(this[role])]);
+    return [
+      ...["scene", "person"].filter((role) => this[role]).map((role) => [role, structuredClone(this[role])]),
+      ...this.additional.map((reference, index) => [
+        `ref_image_${index + 2}`,
+        structuredClone(reference)
+      ])
+    ];
+  }
+  mapping() {
+    return this.entries().map(([role, reference]) => {
+      const index = role === "scene" ? 0 : role === "person" ? 1 : Number(role.slice(10));
+      return {
+        role,
+        id: reference.id,
+        key: reference.key || role,
+        purpose: reference.purpose || role,
+        tag: `ref_image_${index}`,
+        image_number: index + 1
+      };
+    });
   }
 };
 var Composition = class _Composition {
@@ -216,10 +296,41 @@ var Composition = class _Composition {
     this.#record.boxes = [];
     this.#record.outfits = [];
   }
+  validateReferenceAttachment(key, purpose) {
+    requireReferenceKey(key);
+    requireReferencePurpose(purpose);
+    requireReferenceCapacity(this.#record.references || [], key);
+  }
+  attachReference(key, purpose, image) {
+    this.validateReferenceAttachment(key, purpose);
+    const references = this.#record.references || [];
+    const entry = { ...copy(image), key, purpose: requireReferencePurpose(purpose) };
+    const index = references.findIndex((item) => item.key === key);
+    if (index < 0) references.push(entry);
+    else references[index] = entry;
+    this.#record.references = references;
+    this.#record.revision_pending = true;
+  }
+  removeReference(key) {
+    requireReferenceKey(key);
+    requireReferenceExists(this.#record.references || [], key);
+    this.#record.references = this.#record.references.filter(
+      (item) => item.key !== key
+    );
+    this.#record.boxes = [];
+    this.#record.revision_pending = true;
+  }
   revise(changes) {
-    if (changes.boxes !== void 0) this.#record.boxes = validateRows(changes.boxes);
+    if (changes.boxes !== void 0)
+      this.#record.boxes = validateRows(
+        changes.boxes,
+        2 + (this.#record.references || []).length
+      );
     if (changes.prompt !== void 0) {
-      this.#record.prompt = validPrompt(changes.prompt);
+      this.#record.prompt = validPrompt(
+        changes.prompt,
+        2 + (this.#record.references || []).length
+      );
       delete this.#record.revision_pending;
     }
     if (changes.choices) {
@@ -243,6 +354,7 @@ var Composition = class _Composition {
       snapshot: copy({
         scene: this.#record.scene,
         person: this.#record.person,
+        references: this.#record.references || [],
         prompt: this.#record.prompt,
         boxes: this.#record.boxes,
         parent: this.#record.parent || null,
@@ -313,8 +425,9 @@ function imageDimensions(data, mime) {
   throw new ValidationError("Use a valid JPEG or PNG image");
 }
 function requireImageFormat(role, mime) {
-  if (!["scene", "person"].includes(role) || !["image/jpeg", "image/png"].includes(mime))
-    throw new ValidationError("Invalid image role or format");
+  requireImageRole(role);
+  if (!["image/jpeg", "image/png"].includes(mime))
+    throw new ValidationError("Invalid image format");
 }
 function requireImageDimensions(width, height) {
   if (width < 256 || height < 256 || width * height > 16e6)
@@ -332,7 +445,13 @@ var ImageUpload = class {
     Object.assign(this, { role, mime, data, width, height });
   }
   reference(id) {
-    return { id, mime: this.mime, width: this.width, height: this.height };
+    return {
+      id,
+      mime: this.mime,
+      width: this.width,
+      height: this.height,
+      size_bytes: this.data.length
+    };
   }
 };
 
@@ -403,9 +522,13 @@ var DraftService = class {
   }
   async loadReferences(references) {
     const images = {};
+    let total = 0;
     for (const [role, reference] of references.entries()) {
       const asset2 = await this.ports.images.get(reference.id);
-      if (asset2) images[role] = { ...reference, asset: asset2 };
+      requireStoredReference(asset2);
+      total += asset2.size;
+      requireReferenceBudget(total);
+      images[role] = { ...reference, asset: asset2 };
     }
     return images;
   }
@@ -417,7 +540,7 @@ var DraftService = class {
   async save(composition) {
     composition.touch(this.ports.now());
     await this.ports.compositions.save(composition);
-    return composition.toJSON();
+    return { ...composition.toJSON(), reference_map: composition.references.mapping() };
   }
   async status(draftId) {
     return {
@@ -435,19 +558,37 @@ var DraftService = class {
     const composition = await this.composition(id);
     return {
       ...composition.toJSON(),
+      reference_map: composition.references.mapping(),
       images: await this.loadReferences(composition.references)
     };
   }
-  async attachImage(id, { role, file }) {
+  async attachImage(id, { role, file, reference_key, purpose }) {
     const composition = await this.composition(id);
     requireImageRole(role);
+    if (role === "reference")
+      composition.validateReferenceAttachment(reference_key, purpose);
     const image = new ImageUpload({
       role,
       ...await this.ports.chatImages.download(file)
     });
+    let total = image.data.length;
+    for (const [slot, reference] of composition.references.entries()) {
+      if (slot === role || role === "reference" && reference.key === reference_key)
+        continue;
+      const asset2 = requireStoredReference(await this.ports.images.get(reference.id));
+      total += asset2.size;
+    }
+    requireReferenceBudget(total);
     const imageId = this.ports.ids();
     await this.ports.images.put(imageId, image);
-    composition.attach(role, image.reference(imageId));
+    if (role === "reference")
+      composition.attachReference(reference_key, purpose, image.reference(imageId));
+    else composition.attach(role, image.reference(imageId));
+    return this.save(composition);
+  }
+  async removeReference(id, key) {
+    const composition = await this.composition(id);
+    composition.removeReference(key);
     return this.save(composition);
   }
   async update(id, changes) {
@@ -456,12 +597,12 @@ var DraftService = class {
     return this.save(composition);
   }
   async originalReferences(generation) {
-    const person = generation.inputSnapshot.person;
+    const { person, references = [] } = generation.inputSnapshot;
     const visited = /* @__PURE__ */ new Set();
     while (true) {
       const input = generation.inputSnapshot;
       if (!input.parent || input.reference_mode === "original")
-        return { scene: input.scene, person };
+        return { scene: input.scene, person, references };
       const ref = new GenerationRef(input.parent.draft_id, input.parent.request_id);
       requireUnvisitedRevision(ref, visited);
       await this.composition(ref.draftId);
@@ -716,6 +857,7 @@ var GenerationService = class {
     const existing = await this.ports.generations.get(ref);
     if (existing) return existing.toJSON();
     const input = composition.generationInput();
+    const images = await this.drafts.loadReferences(composition.references);
     const key = await this.ports.credentials.get();
     requireBflConnection(key, "Connect BFL on the private setup page first");
     const generation = Generation.start(
@@ -727,7 +869,6 @@ var GenerationService = class {
     if (!await this.ports.generations.claim(generation))
       return (await this.ports.generations.get(ref) || generation).toJSON();
     try {
-      const images = await this.drafts.loadReferences(generation.references);
       generation.submitted(
         await this.ports.generator.submit({ prompt: input.prompt, images }, key)
       );
@@ -857,6 +998,9 @@ var CompositionService = class {
   }
   attachImage(id, input) {
     return this.drafts.attachImage(id, input);
+  }
+  removeReference(id, key) {
+    return this.drafts.removeReference(id, key);
   }
   update(id, changes) {
     return this.drafts.update(id, changes);
@@ -1176,15 +1320,23 @@ var specs = [
   ["compose_create", "Create an empty composition draft", {}],
   [
     "compose_read",
-    "Read a composition including scene and person images",
+    "Read a composition including all saved reference images and reference_map, mapping each key/purpose to its exact prompt tag and image number",
     { draft_id: { type: "string" } }
   ],
   [
     "compose_attach_image",
-    "Attach a user-uploaded chat photo to an existing draft as scene or person using the native file input. Downloads and stores JPEG/PNG bytes, returns saved image ID and dimensions. Never generates or charges.",
+    "Attach a user-uploaded chat photo to an existing draft as scene, person or an optional named reference (role reference, reference_key and purpose) using the native file input. Downloads and stores JPEG/PNG bytes, returns saved image ID and dimensions. Never generates or charges.",
     {
       draft_id: { type: "string" },
-      role: { type: "string", enum: ["scene", "person"] },
+      role: { type: "string", enum: ["scene", "person", "reference"] },
+      reference_key: {
+        type: "string",
+        description: "For role reference: stable lowercase key, such as outfit. Reusing a key replaces that optional image in place."
+      },
+      purpose: {
+        type: "string",
+        description: "For role reference: what to take from this image, such as the coat fabric and cut. Required with reference_key for optional references."
+      },
       file: {
         type: "object",
         properties: {
@@ -1197,6 +1349,11 @@ var specs = [
         additionalProperties: false
       }
     }
+  ],
+  [
+    "compose_remove_reference",
+    "Detach one optional named reference from the current draft. Preserves scene/person, old versions and shared image assets. Rebuild the complete prompt and boxes using the returned reference_map before generation. Does not generate or charge.",
+    { draft_id: { type: "string" }, reference_key: { type: "string" } }
   ],
   [
     "compose_update",
@@ -1268,7 +1425,7 @@ function toolList() {
       properties,
       additionalProperties: false,
       required: Object.keys(properties).filter(
-        (x) => !(name === "compose_open") && !(name === "compose_poll" && x === "wait_seconds") && !(["compose_history", "compose_generations"].includes(name) && x === "cursor") && !(name === "compose_update" && ["prompt", "choices", "outfits", "boxes"].includes(x))
+        (x) => !(name === "compose_open") && !(name === "compose_attach_image" && ["reference_key", "purpose"].includes(x)) && !(name === "compose_poll" && x === "wait_seconds") && !(["compose_history", "compose_generations"].includes(name) && x === "cursor") && !(name === "compose_update" && ["prompt", "choices", "outfits", "boxes"].includes(x))
       )
     },
     annotations: {
@@ -1301,8 +1458,11 @@ async function invokeTool(service, name, args = {}) {
     compose_read: () => service.read(args.draft_id),
     compose_attach_image: () => service.attachImage(args.draft_id, {
       role: args.role,
-      file: args.file
+      file: args.file,
+      reference_key: args.reference_key,
+      purpose: args.purpose
     }),
+    compose_remove_reference: () => service.removeReference(args.draft_id, args.reference_key),
     compose_update: () => service.update(args.draft_id, args),
     compose_history: () => service.history(args.draft_id, args.cursor),
     compose_edit: () => service.edit(
@@ -1806,15 +1966,15 @@ var BflImageGenerator = class {
     requireAcceptedBflKey(response);
   }
   async submit({ prompt, images }, key) {
+    const encodedImages = [];
+    for (const image of Object.values(images))
+      encodedImages.push(encodeBase64(await image.asset.readBytes()));
     const response = await this.request("https://api.bfl.ai/v1/flux-3-image", {
       method: "POST",
       headers: { "x-key": key, "content-type": "application/json" },
       body: JSON.stringify({
         prompt,
-        images: [
-          encodeBase64(await images.scene.asset.readBytes()),
-          encodeBase64(await images.person.asset.readBytes())
-        ],
+        images: encodedImages,
         resolution: "2k",
         aspect_ratio: "auto",
         grounding: false

@@ -15,7 +15,11 @@ export async function invokeTool(service, name, args = {}) {
       service.attachImage(args.draft_id, {
         role: args.role,
         file: args.file,
+        reference_key: args.reference_key,
+        purpose: args.purpose,
       }),
+    compose_remove_reference: () =>
+      service.removeReference(args.draft_id, args.reference_key),
     compose_update: () => service.update(args.draft_id, args),
     compose_history: () => service.history(args.draft_id, args.cursor),
     compose_edit: () =>

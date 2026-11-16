@@ -49,15 +49,25 @@ const specs = [
   ['compose_create', 'Create an empty composition draft', {}],
   [
     'compose_read',
-    'Read a composition including scene and person images',
+    'Read a composition including all saved reference images and reference_map, mapping each key/purpose to its exact prompt tag and image number',
     { draft_id: { type: 'string' } },
   ],
   [
     'compose_attach_image',
-    'Attach a user-uploaded chat photo to an existing draft as scene or person using the native file input. Downloads and stores JPEG/PNG bytes, returns saved image ID and dimensions. Never generates or charges.',
+    'Attach a user-uploaded chat photo to an existing draft as scene, person or an optional named reference (role reference, reference_key and purpose) using the native file input. Downloads and stores JPEG/PNG bytes, returns saved image ID and dimensions. Never generates or charges.',
     {
       draft_id: { type: 'string' },
-      role: { type: 'string', enum: ['scene', 'person'] },
+      role: { type: 'string', enum: ['scene', 'person', 'reference'] },
+      reference_key: {
+        type: 'string',
+        description:
+          'For role reference: stable lowercase key, such as outfit. Reusing a key replaces that optional image in place.',
+      },
+      purpose: {
+        type: 'string',
+        description:
+          'For role reference: what to take from this image, such as the coat fabric and cut. Required with reference_key for optional references.',
+      },
       file: {
         type: 'object',
         properties: {
@@ -70,6 +80,11 @@ const specs = [
         additionalProperties: false,
       },
     },
+  ],
+  [
+    'compose_remove_reference',
+    'Detach one optional named reference from the current draft. Preserves scene/person, old versions and shared image assets. Rebuild the complete prompt and boxes using the returned reference_map before generation. Does not generate or charge.',
+    { draft_id: { type: 'string' }, reference_key: { type: 'string' } },
   ],
   [
     'compose_update',
@@ -143,6 +158,9 @@ function toolList() {
       required: Object.keys(properties).filter(
         (x) =>
           !(name === 'compose_open') &&
+          !(
+            name === 'compose_attach_image' && ['reference_key', 'purpose'].includes(x)
+          ) &&
           !(name === 'compose_poll' && x === 'wait_seconds') &&
           !(
             ['compose_history', 'compose_generations'].includes(name) && x === 'cursor'

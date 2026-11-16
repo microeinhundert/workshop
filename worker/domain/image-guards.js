@@ -1,3 +1,4 @@
+import { requireImageRole } from './guards.js';
 import { ValidationError } from './errors.js';
 
 export function imageDimensions(data, mime) {
@@ -23,11 +24,9 @@ export function imageDimensions(data, mime) {
 }
 
 export function requireImageFormat(role, mime) {
-  if (
-    !['scene', 'person'].includes(role) ||
-    !['image/jpeg', 'image/png'].includes(mime)
-  )
-    throw new ValidationError('Invalid image role or format');
+  requireImageRole(role);
+  if (!['image/jpeg', 'image/png'].includes(mime))
+    throw new ValidationError('Invalid image format');
 }
 export function requireImageDimensions(width, height) {
   if (width < 256 || height < 256 || width * height > 16000000)

@@ -6,15 +6,22 @@ import {
   requireRevisedPrompt,
   requireOriginalRevisionReferences,
 } from './guards.js';
+import {
+  requireReferenceKey,
+  requireReferencePurpose,
+  requireReferenceCapacity,
+  requireReferenceExists,
+} from './reference-guards.js';
 import { ReplacementLayout, validPrompt, validateRows } from './layout.js';
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
-/** Owns role ordering and the reference pair used by a generation. */
+/** Owns deterministic ordering of primary and optional generation references. */
 export class ReferenceImages {
-  constructor({ scene, person }) {
+  constructor({ scene, person, references = [] }) {
     this.scene = scene;
     this.person = person;
+    this.additional = structuredClone(references);
   }
 
   requirePair() {
@@ -23,9 +30,29 @@ export class ReferenceImages {
   }
 
   entries() {
-    return ['scene', 'person']
-      .filter((role) => this[role])
-      .map((role) => [role, structuredClone(this[role])]);
+    return [
+      ...['scene', 'person']
+        .filter((role) => this[role])
+        .map((role) => [role, structuredClone(this[role])]),
+      ...this.additional.map((reference, index) => [
+        `ref_image_${index + 2}`,
+        structuredClone(reference),
+      ]),
+    ];
+  }
+  mapping() {
+    return this.entries().map(([role, reference]) => {
+      const index =
+        role === 'scene' ? 0 : role === 'person' ? 1 : Number(role.slice(10));
+      return {
+        role,
+        id: reference.id,
+        key: reference.key || role,
+        purpose: reference.purpose || role,
+        tag: `ref_image_${index}`,
+        image_number: index + 1,
+      };
+    });
   }
 }
 
@@ -61,10 +88,44 @@ export class Composition {
     this.#record.outfits = [];
   }
 
+  validateReferenceAttachment(key, purpose) {
+    requireReferenceKey(key);
+    requireReferencePurpose(purpose);
+    requireReferenceCapacity(this.#record.references || [], key);
+  }
+
+  attachReference(key, purpose, image) {
+    this.validateReferenceAttachment(key, purpose);
+    const references = this.#record.references || [];
+    const entry = { ...copy(image), key, purpose: requireReferencePurpose(purpose) };
+    const index = references.findIndex((item) => item.key === key);
+    if (index < 0) references.push(entry);
+    else references[index] = entry;
+    this.#record.references = references;
+    this.#record.revision_pending = true;
+  }
+
+  removeReference(key) {
+    requireReferenceKey(key);
+    requireReferenceExists(this.#record.references || [], key);
+    this.#record.references = this.#record.references.filter(
+      (item) => item.key !== key,
+    );
+    this.#record.boxes = [];
+    this.#record.revision_pending = true;
+  }
+
   revise(changes) {
-    if (changes.boxes !== undefined) this.#record.boxes = validateRows(changes.boxes);
+    if (changes.boxes !== undefined)
+      this.#record.boxes = validateRows(
+        changes.boxes,
+        2 + (this.#record.references || []).length,
+      );
     if (changes.prompt !== undefined) {
-      this.#record.prompt = validPrompt(changes.prompt);
+      this.#record.prompt = validPrompt(
+        changes.prompt,
+        2 + (this.#record.references || []).length,
+      );
       delete this.#record.revision_pending;
     }
     if (changes.choices) {
@@ -89,6 +150,7 @@ export class Composition {
       snapshot: copy({
         scene: this.#record.scene,
         person: this.#record.person,
+        references: this.#record.references || [],
         prompt: this.#record.prompt,
         boxes: this.#record.boxes,
         parent: this.#record.parent || null,

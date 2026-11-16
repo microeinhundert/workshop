@@ -1,14 +1,28 @@
+import { requirePromptReferences } from './reference-guards.js';
 import { validPrompt, validateRows } from './layout-guards.js';
 
 export class ReplacementLayout {
-  constructor({ prompt, boxes }) {
-    this.caption = validPrompt(prompt);
-    this.rows = validateRows(boxes).map((row) => new ReplacementRegion(row));
+  constructor({ prompt, boxes, references = [] }) {
+    this.caption = validPrompt(prompt, 2 + references.length);
+    for (const reference of references)
+      requirePromptReferences(reference.purpose, 2 + references.length);
+    this.references = references;
+    this.rows = validateRows(boxes, 2 + references.length).map(
+      (row) => new ReplacementRegion(row),
+    );
   }
   toPrompt() {
     const actions = this.rows.map((region) => region.instruction()).join(' ');
     return (
       'Edit <ref_image_0> (image 1) directly. Use <ref_image_1> (image 2) as the identity reference for the edited person.\n\n' +
+      (this.references.length
+        ? this.references
+            .map(
+              (reference, index) =>
+                `Use <ref_image_${index + 2}> (image ${index + 3}) for ${reference.key}: ${reference.purpose}.`,
+            )
+            .join('\n') + '\n\n'
+        : '') +
       this.caption +
       '\n\n' +
       actions +

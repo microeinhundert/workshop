@@ -74,7 +74,7 @@ existing follow-up drafts remain independent of the deleted result.
 Result access checks ownership before returning private streamed bytes or viewer
 HTML. Existing R2 paths, encrypted keys and legacy result fallback remain supported.
 Large files use private links or bounded chunk recovery. Follow-up drafts copy the selected version’s saved prompt, choices and layout,
-retaining the original uploaded scene and identity references. The generated output
+retaining the original uploaded scene, identity and optional reference snapshots. The generated output
 is never used as an input. Submission requires a saved complete revised prompt;
 historical generated-base ancestry is resolved back to its original references.
 
@@ -95,3 +95,13 @@ isolated mocked providers and real image fixtures without buying generations.
 `npm run format:check` checks source formatting. Browser checks exercise the compiled
 pages; editing a browser module requires rebuilding before preview. Never hand-edit
 `worker/index.js` or deployed build output.
+
+Optional named references live in the composition and generation input snapshots.
+The reference collection defines deterministic provider ordering and a public
+reference_map. Scene/identity remain first; additional images use saved insertion
+order. Domain guards validate keys, purposes, capacity, aggregate bytes and prompt
+reference tags; layout validation accepts only attached image sources. The draft
+use case authorizes before downloading and validates the reference budget before
+storage writes. Generation resolves all stored assets before its idempotency claim,
+so missing or excessive inputs cannot reserve or submit a paid job. Provider image
+encoding is sequential, using the same ordered collection as prompt assembly.

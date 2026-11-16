@@ -25,15 +25,15 @@ export class BflImageGenerator {
     requireAcceptedBflKey(response);
   }
   async submit({ prompt, images }, key) {
+    const encodedImages = [];
+    for (const image of Object.values(images))
+      encodedImages.push(encodeBase64(await image.asset.readBytes()));
     const response = await this.request('https://api.bfl.ai/v1/flux-3-image', {
       method: 'POST',
       headers: { 'x-key': key, 'content-type': 'application/json' },
       body: JSON.stringify({
         prompt,
-        images: [
-          encodeBase64(await images.scene.asset.readBytes()),
-          encodeBase64(await images.person.asset.readBytes()),
-        ],
+        images: encodedImages,
         resolution: '2k',
         aspect_ratio: 'auto',
         grounding: false,

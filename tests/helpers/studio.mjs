@@ -13,7 +13,12 @@ export function studio(t, options = {}) {
   const handler = options.pollingClock
     ? createApplication(environment, { pollingClock: options.pollingClock })
     : (request) => worker.fetch(request, environment);
-  const images = { scene: png(), person: png({ height: 512, color: 144 }) };
+  const images = {
+    scene: png(),
+    person: png({ height: 512, color: 144 }),
+    outfit: png({ color: 64 }),
+    accessory: png({ color: 192 }),
+  };
   const state = {
     ready: false,
     result: options.result || png({ width: 640, color: 32 }),
@@ -22,8 +27,10 @@ export function studio(t, options = {}) {
   t.mock.method(console, 'warn', () => {});
   const fetch = t.mock.method(globalThis, 'fetch', async (url, init) => {
     const value = String(url);
-    if (value === imageFile('scene').download_url) return new Response(images.scene);
-    if (value === imageFile('person').download_url) return new Response(images.person);
+    const role = Object.keys(images).find(
+      (role) => value === imageFile(role).download_url,
+    );
+    if (role) return new Response(images[role]);
     if (value === 'https://api.bfl.ai/v1/credits')
       return Response.json({ credits: 100 });
     if (value === 'https://api.bfl.ai/v1/flux-3-image')
@@ -91,6 +98,19 @@ export function studio(t, options = {}) {
   }
   const attach = (id, role) =>
     tool('compose_attach_image', { draft_id: id, role, file: imageFile(role) });
+  const attachReference = (
+    id,
+    key = 'outfit',
+    purpose = 'Use the clothing cut and fabric',
+    fileRole = 'outfit',
+  ) =>
+    tool('compose_attach_image', {
+      draft_id: id,
+      role: 'reference',
+      reference_key: key,
+      purpose,
+      file: imageFile(fileRole),
+    });
   async function draftWithImages() {
     const draft = await tool('compose_create');
     await attach(draft.id, 'scene');
@@ -131,6 +151,7 @@ export function studio(t, options = {}) {
     connect,
     attach,
     draftWithImages,
+    attachReference,
     prepared,
     submitted,
     completed,

@@ -24,6 +24,9 @@ export class CompositionService {
   attachImage(id, input) {
     return this.drafts.attachImage(id, input);
   }
+  removeReference(id, key) {
+    return this.drafts.removeReference(id, key);
+  }
   update(id, changes) {
     return this.drafts.update(id, changes);
   }

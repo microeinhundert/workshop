@@ -130,3 +130,23 @@ Historical image-edit lineage is traced back to its original scene; missing or
 deleted ancestry fails safely. Old unsubmitted drafts based on generated images
 must be replaced with a fresh `compose_edit` branch. Preparing a revision never
 reads/copies result pixels or submits a paid generation.
+
+Optional user-requested images use the existing native `compose_attach_image`
+operation with `role:"reference"`, a stable `reference_key` (such as `outfit`) and a
+required `purpose`. Scene and identity retain image positions 1 and 2; up to eight
+optional images follow in insertion order, matching BFL’s ten-reference limit
+(https://docs.bfl.ai/flux_3/flux3_image_overview). `reference_map` returned on draft
+reads/writes maps every image key/purpose to its prompt tag and one-based image
+number. `compose_read` includes the optional image contents for inspection.
+Reusing a key replaces that image in place. `compose_remove_reference` detaches
+only the named optional reference; it preserves assets used by saved versions.
+Removal clears layout rows because later reference indices may shift. Both
+attachment and removal require saving a complete reviewed prompt before submission.
+
+Generation snapshots retain optional references and their purposes for fresh
+follow-up versions. Captions and layout rows may cite attached ref_image_2 through
+ref_image_9; unattached tags are rejected. All reference images use the same safe
+attachment downloader and JPEG/PNG validation. Combined inputs are limited to
+20 MiB to bound Worker memory; missing stored images and oversized input sets fail
+before reserving a paid request. Native uploads and reference removal never submit
+to BFL. Reference metadata includes size_bytes; legacy assets use storage metadata.

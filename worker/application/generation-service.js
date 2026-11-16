@@ -66,6 +66,7 @@ export class GenerationService {
     const existing = await this.ports.generations.get(ref);
     if (existing) return existing.toJSON();
     const input = composition.generationInput();
+    const images = await this.drafts.loadReferences(composition.references);
     const key = await this.ports.credentials.get();
     requireBflConnection(key, 'Connect BFL on the private setup page first');
     const generation = Generation.start(
@@ -77,7 +78,6 @@ export class GenerationService {
     if (!(await this.ports.generations.claim(generation)))
       return ((await this.ports.generations.get(ref)) || generation).toJSON();
     try {
-      const images = await this.drafts.loadReferences(generation.references);
       generation.submitted(
         await this.ports.generator.submit({ prompt: input.prompt, images }, key),
       );

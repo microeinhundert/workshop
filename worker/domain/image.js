@@ -12,7 +12,13 @@ export class ImageUpload {
     Object.assign(this, { role, mime, data, width, height });
   }
   reference(id) {
-    return { id, mime: this.mime, width: this.width, height: this.height };
+    return {
+      id,
+      mime: this.mime,
+      width: this.width,
+      height: this.height,
+      size_bytes: this.data.length,
+    };
   }
 }
 export { imageDimensions };
