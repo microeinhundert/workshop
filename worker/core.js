@@ -1,4 +1,5 @@
 import html from './studio.html';
+import resultHtml from './result.html';
 import { CompositionService } from './application/composition-service.js';
 import { createHttpHandler } from './adapters/inbound/http.js';
 import { storageAdapters } from './adapters/outbound/r2-storage.js';
@@ -26,7 +27,7 @@ export function createApplication(environment, overrides = {}) {
       now: overrides.now || (() => new Date().toISOString()),
     });
   };
-  return createHttpHandler({ serviceFor, html });
+  return createHttpHandler({ serviceFor, html, resultHtml });
 }
 
 export default {

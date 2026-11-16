@@ -35,7 +35,7 @@ async function mcpRoute(request, context) {
   return json({ jsonrpc: '2.0', id: message.id, result });
 }
 
-async function downloadRoute(request, url, service) {
+async function downloadRoute(request, url, service, inline = false) {
   requireRequestMethod(request, 'GET');
   const parts = url.pathname.split('/');
   requireDownloadPath(parts);
@@ -46,11 +46,42 @@ async function downloadRoute(request, url, service) {
   return new Response(asset.body, {
     headers: {
       'content-type': asset.mime,
-      'content-disposition': `attachment; filename="flux-composition.${extension}"`,
+      'content-disposition': `${inline ? 'inline' : 'attachment'}; filename="flux-composition.${extension}"`,
       'cache-control': 'private, no-store',
       'x-content-type-options': 'nosniff',
     },
   });
+}
+
+async function resultRoute(request, url, service, template) {
+  requireRequestMethod(request, 'GET');
+  const parts = url.pathname.split('/');
+  requireDownloadPath(parts);
+  const ref = new GenerationRef(parts[2], parts[3]);
+  const { result } = await service().preview(ref);
+  const format =
+    { 'image/png': 'PNG', 'image/jpeg': 'JPEG', 'image/webp': 'WebP' }[result.mime] ||
+    'image';
+  const size =
+    result.size_bytes >= 1048576
+      ? `${(result.size_bytes / 1048576).toFixed(1)} MB`
+      : `${Math.max(1, Math.ceil(result.size_bytes / 1024))} KB`;
+  return new Response(
+    template
+      .replaceAll('__RESULT_PATH__', `${ref.draftId}/${ref.requestId}`)
+      .replaceAll('__FORMAT__', format)
+      .replaceAll('__SIZE__', size),
+    {
+      headers: {
+        'content-type': 'text/html;charset=utf-8',
+        'cache-control': 'private, no-store',
+        'x-content-type-options': 'nosniff',
+        'referrer-policy': 'no-referrer',
+        'content-security-policy':
+          "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'self'",
+      },
+    },
+  );
 }
 
 async function apiRoute(request, url, service) {
@@ -70,7 +101,7 @@ async function apiRoute(request, url, service) {
 }
 
 /** Driving adapter: HTTP parsing, authorization, CSRF and wire serialization. */
-export function createHttpHandler({ serviceFor, html }) {
+export function createHttpHandler({ serviceFor, html, resultHtml }) {
   return async function handle(request) {
     const url = new URL(request.url);
     let scopedService;
@@ -79,6 +110,10 @@ export function createHttpHandler({ serviceFor, html }) {
     try {
       if (url.pathname === '/mcp')
         return await mcpRoute(request, { service, origin: url.origin });
+      if (url.pathname.startsWith('/results/'))
+        return await resultRoute(request, url, service, resultHtml);
+      if (url.pathname.startsWith('/image/'))
+        return await downloadRoute(request, url, service, true);
       if (url.pathname.startsWith('/download/'))
         return await downloadRoute(request, url, service);
       if (url.pathname.startsWith('/api/'))

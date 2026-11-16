@@ -98,7 +98,7 @@ const specs = [
   ],
   [
     'compose_result',
-    'Get a completed image download link without returning image bytes; no new generation',
+    'Get the private Studio image preview page (result.view_url) and download link for a completed image; return the view_url to the user. No new generation',
     { draft_id: { type: 'string' }, request_id: { type: 'string' } },
   ],
   [

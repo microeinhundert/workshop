@@ -25,12 +25,11 @@ function toolResponse(name, data) {
   if (name === 'compose_result' && data.result)
     content.push({
       type: 'resource_link',
-      uri: data.result.fetch_url || data.result.download_url,
+      uri: data.result.view_url,
       name: 'flux-composition',
-      mimeType: data.result.mime,
-      size: data.result.size_bytes,
+      mimeType: 'text/html',
       description:
-        'Completed FLUX image. Download and display it separately from status polling.',
+        'Open the private Studio detail page to preview and download the completed image.',
     });
   const result = {
     content,

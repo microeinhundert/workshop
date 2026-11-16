@@ -11,14 +11,11 @@ describe('Chat image downloads', () => {
     ['embedded credentials', 'https://user:pass@files.oaiusercontent.com/image'],
     ['a nonstandard port', 'https://files.oaiusercontent.com:444/image'],
     ['a local file URL', 'file:///tmp/photo.png'],
-    ['an unrelated Azure account', 'https://unrelated.blob.core.windows.net/photo'],
+    ['the bare Azure Blob domain', 'https://blob.core.windows.net/photo'],
+    ['a deceptive Azure prefix', 'https://evilblob.core.windows.net/photo'],
     [
       'a deceptive Azure host suffix',
       'https://oaisdmntprdenmarkeast.blob.core.windows.net.evil.test/photo',
-    ],
-    [
-      'a subdomain of the regional file host',
-      'https://evil.oaisdmntprdenmarkeast.blob.core.windows.net/photo',
     ],
     [
       'plain HTTP on the regional file host',
@@ -190,7 +187,7 @@ describe('Chat image downloads', () => {
   });
 });
 
-describe('Native regional ChatGPT file host', () => {
+describe('Azure Blob attachment hosts', () => {
   it('downloads image bytes from the exact observed host', async (t) => {
     const bytes = png();
     const fetch = t.mock.fn(async () => new Response(bytes));
@@ -209,4 +206,25 @@ describe('Native regional ChatGPT file host', () => {
     await new ChatImageSource(fetch).download({ ...imageFile(), download_url });
     assert.equal(fetch.mock.calls[0].arguments[0], download_url);
   });
+});
+
+describe('Azure Blob regional compatibility', () => {
+  for (const host of [
+    'oaisdmntprcentralus.blob.core.windows.net',
+    'another-account.blob.core.windows.net',
+    'nested.account.blob.core.windows.net',
+  ]) {
+    it(`accepts ${host}`, async (t) => {
+      const source = new ChatImageSource(t.mock.fn(async () => new Response(png())));
+      assert.equal(
+        (
+          await source.download({
+            ...imageFile(),
+            download_url: `https://${host}/photo?sig=test`,
+          })
+        ).mime,
+        'image/png',
+      );
+    });
+  }
 });

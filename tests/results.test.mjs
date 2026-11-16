@@ -124,3 +124,136 @@ describe('Result delivery', () => {
     assert.equal(response.status, 400);
   });
 });
+
+describe('Private Studio result viewer', () => {
+  it('returns a stable Studio detail-page URL', async (t) => {
+    const f = studio(t);
+    const { ref } = await f.completed();
+    assert.equal(
+      (await f.tool('compose_result', ref)).result.view_url,
+      `https://test.example/results/${ref.draft_id}/${ref.request_id}`,
+    );
+  });
+
+  it('links the MCP result to the HTML viewer', async (t) => {
+    const f = studio(t);
+    const { ref } = await f.completed();
+    const link = (await f.call('compose_result', ref)).content.find(
+      (item) => item.type === 'resource_link',
+    );
+    assert.equal(
+      link.uri,
+      `https://test.example/results/${ref.draft_id}/${ref.request_id}`,
+    );
+  });
+
+  it('serves the result page as HTML', async (t) => {
+    const f = studio(t);
+    const { ref } = await f.completed();
+    const response = await f.request(`/results/${ref.draft_id}/${ref.request_id}`, {
+      method: 'GET',
+    });
+    assert.equal(response.headers.get('content-type'), 'text/html;charset=utf-8');
+  });
+
+  it('shows an inline preview for the selected generation', async (t) => {
+    const f = studio(t);
+    const { ref } = await f.completed();
+    const response = await f.request(`/results/${ref.draft_id}/${ref.request_id}`, {
+      method: 'GET',
+    });
+    assert.ok(
+      (await response.text()).includes(
+        `src="/image/${ref.draft_id}/${ref.request_id}"`,
+      ),
+    );
+  });
+
+  it('offers a separate file download on the detail page', async (t) => {
+    const f = studio(t);
+    const { ref } = await f.completed();
+    const response = await f.request(`/results/${ref.draft_id}/${ref.request_id}`, {
+      method: 'GET',
+    });
+    assert.ok(
+      (await response.text()).includes(
+        `href="/download/${ref.draft_id}/${ref.request_id}"`,
+      ),
+    );
+  });
+
+  it('keeps signed provider URLs out of the HTML', async (t) => {
+    const f = studio(t);
+    const { ref } = await f.completed();
+    const response = await f.request(`/results/${ref.draft_id}/${ref.request_id}`, {
+      method: 'GET',
+    });
+    assert.doesNotMatch(await response.text(), /delivery\.bfl|signature=|fetch_url/);
+  });
+
+  it('prevents caching private detail pages', async (t) => {
+    const f = studio(t);
+    const { ref } = await f.completed();
+    const response = await f.request(`/results/${ref.draft_id}/${ref.request_id}`, {
+      method: 'GET',
+    });
+    assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  });
+
+  it('streams preview images inline', async (t) => {
+    const f = studio(t);
+    const { ref } = await f.completed();
+    const response = await f.request(`/image/${ref.draft_id}/${ref.request_id}`, {
+      method: 'GET',
+    });
+    assert.match(response.headers.get('content-disposition'), /^inline;/);
+  });
+
+  it('keeps explicit file downloads as attachments', async (t) => {
+    const f = studio(t);
+    const { ref } = await f.completed();
+    const response = await f.request(`/download/${ref.draft_id}/${ref.request_id}`, {
+      method: 'GET',
+    });
+    assert.match(response.headers.get('content-disposition'), /^attachment;/);
+  });
+
+  for (const route of ['results', 'image']) {
+    it(`denies another user access to /${route}`, async (t) => {
+      const f = studio(t);
+      const { ref } = await f.completed();
+      const response = await f.request(`/${route}/${ref.draft_id}/${ref.request_id}`, {
+        method: 'GET',
+        user: 'bob',
+      });
+      assert.equal(response.status, 400);
+    });
+
+    it(`requires sign-in for /${route}`, async (t) => {
+      const f = studio(t);
+      const { ref } = await f.completed();
+      const response = await f.request(`/${route}/${ref.draft_id}/${ref.request_id}`, {
+        method: 'GET',
+        user: null,
+      });
+      assert.equal(response.status, 400);
+    });
+  }
+
+  it('rejects a detail page for an unfinished generation', async (t) => {
+    const f = studio(t);
+    const { ref } = await f.submitted();
+    const response = await f.request(`/results/${ref.draft_id}/${ref.request_id}`, {
+      method: 'GET',
+    });
+    assert.equal(response.status, 400);
+  });
+
+  it('does not contact BFL when opening a stored result', async (t) => {
+    const f = studio(t);
+    const { ref } = await f.completed();
+    f.fetch.mock.resetCalls();
+    await f.request(`/results/${ref.draft_id}/${ref.request_id}`, { method: 'GET' });
+    assert.equal(f.fetch.mock.callCount(), 0);
+  });
+});

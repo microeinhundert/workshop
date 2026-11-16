@@ -175,6 +175,13 @@ export class CompositionService {
       ? this.descriptor(generation, await this.ports.results.head(ref))
       : generation.toJSON();
   }
+  async preview(ref) {
+    const generation = await this.generation(ref);
+    generation.requireReady();
+    const asset = await this.ports.results.head(ref);
+    requireStoredResult(asset);
+    return this.descriptor(generation, asset);
+  }
   async result(ref) {
     const generation = await this.generation(ref);
     generation.requireReady();

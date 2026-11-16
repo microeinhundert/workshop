@@ -153,6 +153,9 @@ var studio_default = `<!doctype html>
 </html>
 `;
 
+// worker/result.html
+var result_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width, initial-scale=1, viewport-fit=cover"\n    />\n    <title>Your composition \xB7 FLUX Person Compose Studio</title>\n    <style>\n      * {\n        box-sizing: border-box;\n      }\n      body {\n        margin: 0;\n        background: #f5f5f1;\n        color: #243128;\n        font:\n          16px/1.5 system-ui,\n          sans-serif;\n      }\n      header {\n        border-bottom: 1px solid #dce2d8;\n        background: #fff;\n      }\n      nav {\n        max-width: 1120px;\n        margin: auto;\n        padding: 20px 28px;\n        display: flex;\n        align-items: center;\n        justify-content: space-between;\n        gap: 20px;\n      }\n      .brand {\n        font-size: 14px;\n        font-weight: 700;\n        letter-spacing: 0.025em;\n      }\n      .private {\n        color: #586956;\n        font-size: 13px;\n        white-space: nowrap;\n      }\n      main {\n        max-width: 1120px;\n        margin: auto;\n        padding: 40px 28px max(36px, env(safe-area-inset-bottom));\n      }\n      .heading {\n        display: flex;\n        align-items: flex-end;\n        justify-content: space-between;\n        gap: 24px;\n        margin-bottom: 24px;\n      }\n      h1 {\n        margin: 0 0 8px;\n        font:\n          38px/1.2 Georgia,\n          serif;\n      }\n      p {\n        margin: 0;\n        color: #586956;\n      }\n      .download {\n        display: inline-flex;\n        align-items: center;\n        justify-content: center;\n        min-height: 48px;\n        padding: 12px 24px;\n        border-radius: 10px;\n        background: #35583f;\n        color: white;\n        text-decoration: none;\n        font-weight: 600;\n        white-space: nowrap;\n      }\n      .download:hover {\n        background: #264630;\n      }\n      a:focus-visible {\n        outline: 3px solid #739b6c;\n        outline-offset: 4px;\n      }\n      figure {\n        margin: 0;\n        border: 1px solid #dce2d8;\n        border-radius: 16px;\n        overflow: hidden;\n        background: #e8ece5;\n      }\n      .preview {\n        padding: 20px;\n        display: grid;\n        place-items: center;\n        min-height: 240px;\n      }\n      img {\n        display: block;\n        max-width: 100%;\n        max-height: 72vh;\n        width: auto;\n        height: auto;\n        border-radius: 4px;\n      }\n      figcaption {\n        display: flex;\n        justify-content: space-between;\n        gap: 16px;\n        padding: 16px 20px;\n        background: white;\n        color: #586956;\n        font-size: 14px;\n      }\n      .help {\n        margin-top: 20px;\n        font-size: 14px;\n        max-width: 680px;\n      }\n      @media (max-width: 600px) {\n        nav {\n          padding: 16px;\n          gap: 12px;\n        }\n        .brand {\n          max-width: 210px;\n        }\n        main {\n          padding: 28px 16px max(28px, env(safe-area-inset-bottom));\n        }\n        .heading {\n          align-items: stretch;\n          flex-direction: column;\n          gap: 20px;\n        }\n        h1 {\n          font-size: 32px;\n        }\n        .preview {\n          padding: 8px;\n          min-height: 180px;\n        }\n        img {\n          max-height: 65vh;\n        }\n        figcaption {\n          padding: 14px;\n        }\n      }\n    </style>\n  </head>\n  <body>\n    <header>\n      <nav aria-label="Studio">\n        <span class="brand">FLUX Person Compose Studio</span\n        ><span class="private">Private result</span>\n      </nav>\n    </header>\n    <main>\n      <div class="heading">\n        <div>\n          <h1>Your composition</h1>\n          <p>Preview your finished image, then save a copy.</p>\n        </div>\n        <a class="download" href="/download/__RESULT_PATH__" download\n          >Download __FORMAT__</a\n        >\n      </div>\n      <figure>\n        <div class="preview">\n          <img\n            src="/image/__RESULT_PATH__"\n            alt="Your completed FLUX person composition"\n            fetchpriority="high"\n          />\n        </div>\n        <figcaption>\n          <span>Generated with BFL FLUX 3 Image</span><span>__FORMAT__ \xB7 __SIZE__</span>\n        </figcaption>\n      </figure>\n      <p class="help">\n        On iPhone or iPad, Download may open the system share sheet. Choose Save Image\n        or Save to Files when available. You can also touch and hold the preview to see\n        the image actions supported by your browser.\n      </p>\n    </main>\n  </body>\n</html>\n';
+
 // worker/domain/errors.js
 var StudioError = class extends Error {
   constructor(message, options) {
@@ -726,6 +729,13 @@ var CompositionService = class {
     await this.ports.generations.save(generation);
     return generation.ready ? this.descriptor(generation, await this.ports.results.head(ref)) : generation.toJSON();
   }
+  async preview(ref) {
+    const generation = await this.generation(ref);
+    generation.requireReady();
+    const asset2 = await this.ports.results.head(ref);
+    requireStoredResult(asset2);
+    return this.descriptor(generation, asset2);
+  }
   async result(ref) {
     const generation = await this.generation(ref);
     generation.requireReady();
@@ -949,7 +959,7 @@ var specs = [
   ],
   [
     "compose_result",
-    "Get a completed image download link without returning image bytes; no new generation",
+    "Get the private Studio image preview page (result.view_url) and download link for a completed image; return the view_url to the user. No new generation",
     { draft_id: { type: "string" }, request_id: { type: "string" } }
   ],
   [
@@ -1038,6 +1048,7 @@ async function present(data, origin) {
   if (output.result)
     output.result = {
       ...output.result,
+      view_url: origin + "/results/" + output.draft_id + "/" + output.id,
       download_url: origin + "/download/" + output.draft_id + "/" + output.id
     };
   if (output.images) {
@@ -1079,11 +1090,10 @@ function toolResponse(name, data) {
   if (name === "compose_result" && data.result)
     content.push({
       type: "resource_link",
-      uri: data.result.fetch_url || data.result.download_url,
+      uri: data.result.view_url,
       name: "flux-composition",
-      mimeType: data.result.mime,
-      size: data.result.size_bytes,
-      description: "Completed FLUX image. Download and display it separately from status polling."
+      mimeType: "text/html",
+      description: "Open the private Studio detail page to preview and download the completed image."
     });
   const result = {
     content,
@@ -1185,7 +1195,7 @@ async function mcpRoute(request, context) {
     });
   return json({ jsonrpc: "2.0", id: message.id, result });
 }
-async function downloadRoute(request, url, service) {
+async function downloadRoute(request, url, service, inline = false) {
   requireRequestMethod(request, "GET");
   const parts = url.pathname.split("/");
   requireDownloadPath(parts);
@@ -1195,11 +1205,32 @@ async function downloadRoute(request, url, service) {
   return new Response(asset2.body, {
     headers: {
       "content-type": asset2.mime,
-      "content-disposition": `attachment; filename="flux-composition.${extension}"`,
+      "content-disposition": `${inline ? "inline" : "attachment"}; filename="flux-composition.${extension}"`,
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff"
     }
   });
+}
+async function resultRoute(request, url, service, template) {
+  requireRequestMethod(request, "GET");
+  const parts = url.pathname.split("/");
+  requireDownloadPath(parts);
+  const ref = new GenerationRef(parts[2], parts[3]);
+  const { result } = await service().preview(ref);
+  const format = { "image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WebP" }[result.mime] || "image";
+  const size = result.size_bytes >= 1048576 ? `${(result.size_bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.ceil(result.size_bytes / 1024))} KB`;
+  return new Response(
+    template.replaceAll("__RESULT_PATH__", `${ref.draftId}/${ref.requestId}`).replaceAll("__FORMAT__", format).replaceAll("__SIZE__", size),
+    {
+      headers: {
+        "content-type": "text/html;charset=utf-8",
+        "cache-control": "private, no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "content-security-policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'self'"
+      }
+    }
+  );
 }
 async function apiRoute(request, url, service) {
   const application = service();
@@ -1216,7 +1247,7 @@ async function apiRoute(request, url, service) {
     );
   return json({ error: "Not found" }, 404);
 }
-function createHttpHandler({ serviceFor, html }) {
+function createHttpHandler({ serviceFor, html, resultHtml }) {
   return async function handle(request) {
     const url = new URL(request.url);
     let scopedService;
@@ -1224,6 +1255,10 @@ function createHttpHandler({ serviceFor, html }) {
     try {
       if (url.pathname === "/mcp")
         return await mcpRoute(request, { service, origin: url.origin });
+      if (url.pathname.startsWith("/results/"))
+        return await resultRoute(request, url, service, resultHtml);
+      if (url.pathname.startsWith("/image/"))
+        return await downloadRoute(request, url, service, true);
       if (url.pathname.startsWith("/download/"))
         return await downloadRoute(request, url, service);
       if (url.pathname.startsWith("/api/"))
@@ -1605,8 +1640,7 @@ function requireAttachmentUrl(file) {
       { stage: "file_binding" }
     );
   }
-  const trustedHost = url.hostname === "oaiusercontent.com" || url.hostname.endsWith(".oaiusercontent.com") || url.hostname === "files.openai.com" || // Exact regional file host observed in native ChatGPT attachment calls.
-  url.hostname === "oaisdmntprdenmarkeast.blob.core.windows.net";
+  const trustedHost = url.hostname === "oaiusercontent.com" || url.hostname.endsWith(".oaiusercontent.com") || url.hostname === "files.openai.com" || url.hostname.endsWith(".blob.core.windows.net");
   const rejection = url.protocol !== "https:" ? "non_https_url" : !trustedHost ? "untrusted_host" : url.username || url.password ? "embedded_credentials" : url.port ? "nonstandard_port" : url.hash ? "url_fragment" : null;
   requireSupportedAttachmentUrl(url, rejection);
   return url.href;
@@ -1730,7 +1764,7 @@ function createApplication(environment, overrides = {}) {
       now: overrides.now || (() => (/* @__PURE__ */ new Date()).toISOString())
     });
   };
-  return createHttpHandler({ serviceFor, html: studio_default });
+  return createHttpHandler({ serviceFor, html: studio_default, resultHtml: result_default });
 }
 var core_default = {
   fetch(request, environment) {

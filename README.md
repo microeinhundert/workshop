@@ -56,3 +56,15 @@ source commit before packaging the matching build output.
 Set `CREDENTIAL_ENCRYPTION_KEY` through the hosted secret settings. BFL API keys
 are entered privately through `/connect`, verified with BFL, and stored encrypted
 per user. Do not place credentials in source, hosting manifests, logs or prompts.
+
+Completed results include a private `result.view_url` pointing to
+`/results/:draft_id/:request_id`, a mobile-friendly Studio detail page with an image
+preview and explicit download link. `/image/:draft_id/:request_id` serves the stored
+image inline; `/download/:draft_id/:request_id` remains the binary download. All
+three routes enforce the signed-in user's draft ownership. Opening a result page
+uses stored metadata and never submits or polls a BFL generation.
+
+Chat attachment downloads accept HTTPS subdomains of `blob.core.windows.net` in
+addition to the existing OpenAI file hosts. The hostname suffix includes a leading
+dot to reject deceptive lookalikes; credentials, custom ports, fragments and
+redirects remain blocked.

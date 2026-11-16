@@ -37,6 +37,7 @@ export async function present(data, origin) {
   if (output.result)
     output.result = {
       ...output.result,
+      view_url: origin + '/results/' + output.draft_id + '/' + output.id,
       download_url: origin + '/download/' + output.draft_id + '/' + output.id,
     };
   if (output.images) {
