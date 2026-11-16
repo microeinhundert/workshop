@@ -82,3 +82,16 @@ describe('HTTP guard response compatibility', () => {
     assert.equal(response.status, 404);
   });
 });
+
+describe('Private page response security', () => {
+  it('authorizes exactly the script nonce rendered into the gallery', async (t) => {
+    const response = await studio(t).request('/generations', { method: 'GET' });
+    const html = await response.text();
+    const nonce = html.match(/<script nonce="([^"]+)"/)[1];
+    assert.ok(
+      response.headers
+        .get('content-security-policy')
+        .includes(`script-src 'nonce-${nonce}'`),
+    );
+  });
+});

@@ -579,6 +579,11 @@ function requireEditInstruction(instruction) {
     throw new ValidationError("Provide the follow-up edit instruction");
 }
 
+// worker/application/polling-policy.js
+var MAX_POLL_WAIT_SECONDS = 20;
+var POLL_CHECK_INTERVAL_MS = 2e3;
+var POLL_REQUEST_TIMEOUT_MS = 15e3;
+
 // worker/application/errors.js
 var NotFoundError = class extends StudioError {
 };
@@ -621,8 +626,10 @@ function requireGalleryCursor(cursor) {
     throw new ValidationError("Invalid generations cursor");
 }
 function requirePollWait(seconds) {
-  if (!Number.isInteger(seconds) || seconds < 0 || seconds > 20)
-    throw new ValidationError("Polling wait must be an integer from 0 to 20 seconds");
+  if (!Number.isInteger(seconds) || seconds < 0 || seconds > MAX_POLL_WAIT_SECONDS)
+    throw new ValidationError(
+      `Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds`
+    );
 }
 
 // worker/domain/layout-guards.js
@@ -910,6 +917,16 @@ var Generation = class _Generation {
   toJSON() {
     return structuredClone(this.#record);
   }
+  gallerySummary() {
+    const record = this.#record;
+    return {
+      draft_id: record.draft_id,
+      request_id: record.id,
+      status: record.status,
+      created: record.created || null,
+      prompt: record.input?.prompt || ""
+    };
+  }
   summary() {
     const j = this.#record;
     return {
@@ -925,6 +942,51 @@ var Generation = class _Generation {
 function isGenerationPending(status) {
   return ["Pending", "Reasoning", "Generating"].includes(status);
 }
+
+// worker/application/generation-polling.js
+var canContinue = (state) => isGenerationPending(state.status) && !!state.polling_url;
+function pollingResponse(state) {
+  const active = canContinue(state);
+  const summary = state.result ? state : {
+    id: state.id,
+    draft_id: state.draft_id,
+    status: state.status,
+    progress: state.progress ?? null,
+    error: state.error ?? null,
+    message: state.message ?? null
+  };
+  return {
+    ...summary,
+    polling: {
+      continue_polling: active,
+      retry_after_seconds: active ? POLL_CHECK_INTERVAL_MS / 1e3 : null
+    }
+  };
+}
+var GenerationPolling = class {
+  constructor({ clock, check }) {
+    this.clock = clock;
+    this.check = check;
+  }
+  async wait(ref, seconds = 0) {
+    requirePollWait(seconds);
+    if (!seconds)
+      return pollingResponse(await this.check(ref, POLL_REQUEST_TIMEOUT_MS));
+    const deadline = this.clock.now() + seconds * 1e3;
+    const remaining = () => Math.max(0, deadline - this.clock.now());
+    const timeout = (budget) => Math.max(1, Math.ceil(Math.min(POLL_REQUEST_TIMEOUT_MS, budget)));
+    let state = await this.check(ref, timeout(seconds * 1e3));
+    while (canContinue(state)) {
+      const delay = Math.min(POLL_CHECK_INTERVAL_MS, remaining());
+      if (!delay) break;
+      await this.clock.sleep(delay);
+      const budget = remaining();
+      if (!budget) break;
+      state = await this.check(ref, timeout(budget));
+    }
+    return pollingResponse(state);
+  }
+};
 
 // worker/domain/image-guards.js
 function imageDimensions(data, mime) {
@@ -977,6 +1039,10 @@ var CompositionService = class {
   /** @param {import('./ports.js').Ports} ports */
   constructor(ports) {
     this.ports = ports;
+    this.polling = new GenerationPolling({
+      clock: ports.pollingClock,
+      check: (ref, timeout) => this.poll(ref, timeout)
+    });
   }
   async loadReferences(references) {
     const images = {};
@@ -1053,16 +1119,7 @@ var CompositionService = class {
     requireGalleryCursor(cursor);
     const page = await this.ports.generations.listAll(cursor);
     return {
-      generations: page.items.map((generation) => {
-        const record = generation.toJSON();
-        return {
-          draft_id: generation.ref.draftId,
-          request_id: generation.ref.requestId,
-          status: record.status,
-          created: record.created || null,
-          prompt: record.input?.prompt || ""
-        };
-      }),
+      generations: page.items.map((generation) => generation.gallerySummary()),
       next_cursor: page.cursor
     };
   }
@@ -1140,7 +1197,7 @@ var CompositionService = class {
       }
     };
   }
-  async poll(ref, timeout = 15e3) {
+  async poll(ref, timeout = POLL_REQUEST_TIMEOUT_MS) {
     const generation = await this.generation(ref);
     if (generation.ready) {
       const asset2 = await this.ports.results.head(ref);
@@ -1163,31 +1220,7 @@ var CompositionService = class {
     return generation.ready ? this.descriptor(generation, await this.ports.results.head(ref)) : generation.toJSON();
   }
   async waitForGeneration(ref, seconds = 0) {
-    requirePollWait(seconds);
-    const clock = this.ports.pollingClock;
-    const deadline = seconds ? clock.now() + seconds * 1e3 : 0;
-    let state = await this.poll(ref, seconds ? Math.min(15e3, seconds * 1e3) : 15e3);
-    const canContinue = () => isGenerationPending(state.status) && !!state.polling_url;
-    while (seconds && canContinue() && clock.now() < deadline) {
-      await clock.sleep(Math.min(2e3, deadline - clock.now()));
-      if (clock.now() >= deadline) break;
-      state = await this.poll(ref, Math.min(15e3, deadline - clock.now()));
-    }
-    const summary = state.result ? state : {
-      id: state.id,
-      draft_id: state.draft_id,
-      status: state.status,
-      progress: state.progress ?? null,
-      error: state.error ?? null,
-      message: state.message ?? null
-    };
-    return {
-      ...summary,
-      polling: {
-        continue_polling: canContinue(),
-        retry_after_seconds: canContinue() ? 2 : null
-      }
-    };
+    return this.polling.wait(ref, seconds);
   }
   async preview(ref) {
     const generation = await this.generation(ref);
@@ -1316,6 +1349,68 @@ function requireDownloadPath(parts) {
 function requireDownloadAsset(asset2) {
   if (!asset2) throw new DownloadNotFoundError("Result not stored");
   return asset2;
+}
+
+// worker/adapters/inbound/responses.js
+function jsonResponse(value, status = 200) {
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store" }
+  });
+}
+function htmlResponse(html, { cache = "no-store", policy } = {}) {
+  return new Response(html, {
+    headers: {
+      "content-type": "text/html;charset=utf-8",
+      "cache-control": cache,
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      ...policy ? { "content-security-policy": policy } : {}
+    }
+  });
+}
+function privatePage(html, { nonce } = {}) {
+  const policy = [
+    "default-src 'none'",
+    "img-src 'self'",
+    "style-src 'unsafe-inline'",
+    ...nonce ? [`script-src 'nonce-${nonce}'`, "connect-src 'self'"] : [],
+    "base-uri 'none'",
+    "frame-ancestors 'self'"
+  ].join("; ");
+  return htmlResponse(html, { cache: "private, no-store", policy });
+}
+function imageResponse(asset2, { inline = false } = {}) {
+  const extension = asset2.mime === "image/png" ? "png" : asset2.mime === "image/webp" ? "webp" : "jpg";
+  return new Response(asset2.body, {
+    headers: {
+      "content-type": asset2.mime,
+      "content-disposition": `${inline ? "inline" : "attachment"}; filename="flux-composition.${extension}"`,
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff"
+    }
+  });
+}
+function errorResponse(error) {
+  if (error instanceof HttpResponseError)
+    return new Response(error.body, { status: error.httpStatus });
+  return jsonResponse(
+    { error: error?.message || "Request failed" },
+    error instanceof ForbiddenError ? 403 : 400
+  );
+}
+
+// worker/adapters/inbound/views.js
+function galleryPage(template) {
+  const nonce = crypto.randomUUID();
+  return privatePage(template.replaceAll("__NONCE__", nonce), { nonce });
+}
+function resultPage(template, ref, result) {
+  const format = { "image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WebP" }[result.mime] || "image";
+  const size = result.size_bytes >= 1048576 ? `${(result.size_bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.ceil(result.size_bytes / 1024))} KB`;
+  return privatePage(
+    template.replaceAll("__RESULT_PATH__", `${ref.draftId}/${ref.requestId}`).replaceAll("__FORMAT__", format).replaceAll("__SIZE__", size)
+  );
 }
 
 // worker/adapters/inbound/tool-contracts.js
@@ -1447,7 +1542,7 @@ var specs = [
     {
       draft_id: { type: "string" },
       request_id: { type: "string" },
-      wait_seconds: { type: "integer", minimum: 0, maximum: 20 }
+      wait_seconds: { type: "integer", minimum: 0, maximum: MAX_POLL_WAIT_SECONDS }
     }
   ]
 ];
@@ -1666,10 +1761,6 @@ async function handleMcp(message, { service, origin }) {
 }
 
 // worker/adapters/inbound/http.js
-var json = (value, status = 200) => new Response(JSON.stringify(value), {
-  status,
-  headers: { "content-type": "application/json", "cache-control": "no-store" }
-});
 async function mcpRoute(request, context) {
   requireRequestMethod(
     request,
@@ -1681,12 +1772,12 @@ async function mcpRoute(request, context) {
     return new Response(null, { status: 202 });
   const result = await handleMcp(message, context);
   if (result === void 0)
-    return json({
+    return jsonResponse({
       jsonrpc: "2.0",
       id: message.id,
       error: { code: -32601, message: "Method not found" }
     });
-  return json({ jsonrpc: "2.0", id: message.id, result });
+  return jsonResponse({ jsonrpc: "2.0", id: message.id, result });
 }
 async function downloadRoute(request, url, service, inline = false) {
   requireRequestMethod(request, "GET");
@@ -1694,15 +1785,7 @@ async function downloadRoute(request, url, service, inline = false) {
   requireDownloadPath(parts);
   const asset2 = await service().download(new GenerationRef(parts[2], parts[3]));
   requireDownloadAsset(asset2);
-  const extension = asset2.mime === "image/png" ? "png" : asset2.mime === "image/webp" ? "webp" : "jpg";
-  return new Response(asset2.body, {
-    headers: {
-      "content-type": asset2.mime,
-      "content-disposition": `${inline ? "inline" : "attachment"}; filename="flux-composition.${extension}"`,
-      "cache-control": "private, no-store",
-      "x-content-type-options": "nosniff"
-    }
-  });
+  return imageResponse(asset2, { inline });
 }
 async function resultRoute(request, url, service, template) {
   requireRequestMethod(request, "GET");
@@ -1710,35 +1793,24 @@ async function resultRoute(request, url, service, template) {
   requireDownloadPath(parts);
   const ref = new GenerationRef(parts[2], parts[3]);
   const { result } = await service().preview(ref);
-  const format = { "image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WebP" }[result.mime] || "image";
-  const size = result.size_bytes >= 1048576 ? `${(result.size_bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.ceil(result.size_bytes / 1024))} KB`;
-  return new Response(
-    template.replaceAll("__RESULT_PATH__", `${ref.draftId}/${ref.requestId}`).replaceAll("__FORMAT__", format).replaceAll("__SIZE__", size),
-    {
-      headers: {
-        "content-type": "text/html;charset=utf-8",
-        "cache-control": "private, no-store",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "no-referrer",
-        "content-security-policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'self'"
-      }
-    }
-  );
+  return resultPage(template, ref, result);
 }
 async function apiRoute(request, url, service) {
   const application = service();
   requireApiWrite(request, url);
   const body = await request.json();
-  if (url.pathname === "/api/connect") return json(await application.connect(body.key));
-  if (url.pathname === "/api/disconnect") return json(await application.disconnect());
+  if (url.pathname === "/api/connect")
+    return jsonResponse(await application.connect(body.key));
+  if (url.pathname === "/api/disconnect")
+    return jsonResponse(await application.disconnect());
   if (url.pathname === "/api/tool")
-    return json(
+    return jsonResponse(
       await present(
         await invokeTool(application, body.name, body.arguments || {}),
         url.origin
       )
     );
-  return json({ error: "Not found" }, 404);
+  return jsonResponse({ error: "Not found" }, 404);
 }
 function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml }) {
   return async function handle(request) {
@@ -1751,16 +1823,7 @@ function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml }) {
       if (url.pathname === "/generations") {
         requireRequestMethod(request, "GET");
         service();
-        const nonce = crypto.randomUUID();
-        return new Response(galleryHtml.replaceAll("__NONCE__", nonce), {
-          headers: {
-            "content-type": "text/html;charset=utf-8",
-            "cache-control": "private, no-store",
-            "x-content-type-options": "nosniff",
-            "referrer-policy": "no-referrer",
-            "content-security-policy": `default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; frame-ancestors 'self'`
-          }
-        });
+        return galleryPage(galleryHtml);
       }
       if (url.pathname.startsWith("/results/"))
         return await resultRoute(request, url, service, resultHtml);
@@ -1771,22 +1834,10 @@ function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml }) {
       if (url.pathname.startsWith("/api/"))
         return await apiRoute(request, url, service);
       if (url.pathname === "/" || url.pathname === "/connect")
-        return new Response(html.replaceAll("__ORIGIN__", url.origin), {
-          headers: {
-            "content-type": "text/html;charset=utf-8",
-            "cache-control": "no-store",
-            "x-content-type-options": "nosniff",
-            "referrer-policy": "no-referrer"
-          }
-        });
+        return htmlResponse(html.replaceAll("__ORIGIN__", url.origin));
       return new Response("Not found", { status: 404 });
     } catch (error) {
-      if (error instanceof HttpResponseError)
-        return new Response(error.body, { status: error.httpStatus });
-      return json(
-        { error: error.message || "Request failed" },
-        error instanceof ForbiddenError ? 403 : 400
-      );
+      return errorResponse(error);
     }
   };
 }
@@ -1915,8 +1966,8 @@ var R2Generations = class {
       onlyIf: { etagDoesNotMatch: "*" }
     });
   }
-  async list(draftId, cursor) {
-    const page = await this.storage.list(`jobs/${identifier(draftId)}/`, {
+  async page(prefix, cursor) {
+    const page = await this.storage.list(prefix, {
       limit: 50,
       ...cursor ? { cursor } : {}
     });
@@ -1925,15 +1976,11 @@ var R2Generations = class {
       cursor: page.cursor
     };
   }
+  async list(draftId, cursor) {
+    return this.page(`jobs/${identifier(draftId)}/`, cursor);
+  }
   async listAll(cursor) {
-    const page = await this.storage.list("jobs/", {
-      limit: 50,
-      ...cursor ? { cursor } : {}
-    });
-    return {
-      items: page.items.filter((record) => record.status !== "Deleted").map((record) => new Generation(record)),
-      cursor: page.cursor
-    };
+    return this.page("jobs/", cursor);
   }
 };
 var R2Images = class {

@@ -74,6 +74,16 @@ export class Generation {
   toJSON() {
     return structuredClone(this.#record);
   }
+  gallerySummary() {
+    const record = this.#record;
+    return {
+      draft_id: record.draft_id,
+      request_id: record.id,
+      status: record.status,
+      created: record.created || null,
+      prompt: record.input?.prompt || '',
+    };
+  }
   summary() {
     const j = this.#record;
     return {

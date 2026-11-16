@@ -111,8 +111,8 @@ export class R2Generations {
       onlyIf: { etagDoesNotMatch: '*' },
     }));
   }
-  async list(draftId, cursor) {
-    const page = await this.storage.list(`jobs/${identifier(draftId)}/`, {
+  async page(prefix, cursor) {
+    const page = await this.storage.list(prefix, {
       limit: 50,
       ...(cursor ? { cursor } : {}),
     });
@@ -123,17 +123,11 @@ export class R2Generations {
       cursor: page.cursor,
     };
   }
+  async list(draftId, cursor) {
+    return this.page(`jobs/${identifier(draftId)}/`, cursor);
+  }
   async listAll(cursor) {
-    const page = await this.storage.list('jobs/', {
-      limit: 50,
-      ...(cursor ? { cursor } : {}),
-    });
-    return {
-      items: page.items
-        .filter((record) => record.status !== 'Deleted')
-        .map((record) => new Generation(record)),
-      cursor: page.cursor,
-    };
+    return this.page('jobs/', cursor);
   }
 }
 

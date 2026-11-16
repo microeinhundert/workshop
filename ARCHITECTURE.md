@@ -83,3 +83,15 @@ port. The hosted adapter provides awaited timers; tests provide a deterministic
 clock. Existing single-check calls remain compatible. The use case returns only
 compact state and continuation hints while pending, then the existing stored
 result descriptor at completion. It never reaches the paid submission path.
+
+`application/generation-polling.js` coordinates bounded polling independently of
+composition, submission and storage. `application/polling-policy.js` supplies the
+shared timing limits used by both validation and the MCP schema. Polling recomputes
+its remaining budget after each awaited timer and rounds provider timeouts to valid
+integer milliseconds.
+
+The HTTP adapter delegates JSON/HTML/image response headers and error mapping to
+`adapters/inbound/responses.js`, and page template presentation to `views.js`.
+Generation records expose a lightweight gallery summary without copying their full
+input snapshots; the R2 repository shares one pagination/filtering path for gallery
+and per-draft history.

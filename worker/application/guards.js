@@ -1,3 +1,4 @@
+import { MAX_POLL_WAIT_SECONDS } from './polling-policy.js';
 import { ValidationError } from '../domain/errors.js';
 import {
   NotFoundError,
@@ -43,6 +44,8 @@ export function requireGalleryCursor(cursor) {
 }
 
 export function requirePollWait(seconds) {
-  if (!Number.isInteger(seconds) || seconds < 0 || seconds > 20)
-    throw new ValidationError('Polling wait must be an integer from 0 to 20 seconds');
+  if (!Number.isInteger(seconds) || seconds < 0 || seconds > MAX_POLL_WAIT_SECONDS)
+    throw new ValidationError(
+      `Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds`,
+    );
 }

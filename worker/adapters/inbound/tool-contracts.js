@@ -1,3 +1,5 @@
+import { MAX_POLL_WAIT_SECONDS } from '../../application/polling-policy.js';
+
 const bboxSchema = {
   type: 'array',
   items: { type: 'integer', minimum: 0, maximum: 1000 },
@@ -126,7 +128,7 @@ const specs = [
     {
       draft_id: { type: 'string' },
       request_id: { type: 'string' },
-      wait_seconds: { type: 'integer', minimum: 0, maximum: 20 },
+      wait_seconds: { type: 'integer', minimum: 0, maximum: MAX_POLL_WAIT_SECONDS },
     },
   ],
 ];
