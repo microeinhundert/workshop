@@ -70,6 +70,7 @@ var studio_default = `<!doctype html>
   </style>
   <main>
     <small>FLUX PERSON COMPOSE \xB7 PRIVATE SETUP</small>
+    <p><a href="/generations">View all generations</a></p>
     <h1>Connect BFL, then return to chat.</h1>
     <p>
       The composition workflow happens in your ChatGPT conversation. This page is only
@@ -154,7 +155,380 @@ var studio_default = `<!doctype html>
 `;
 
 // worker/result.html
-var result_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width, initial-scale=1, viewport-fit=cover"\n    />\n    <title>Your composition \xB7 FLUX Person Compose Studio</title>\n    <style>\n      * {\n        box-sizing: border-box;\n      }\n      body {\n        margin: 0;\n        background: #f5f5f1;\n        color: #243128;\n        font:\n          16px/1.5 system-ui,\n          sans-serif;\n      }\n      header {\n        border-bottom: 1px solid #dce2d8;\n        background: #fff;\n      }\n      nav {\n        max-width: 1120px;\n        margin: auto;\n        padding: 20px 28px;\n        display: flex;\n        align-items: center;\n        justify-content: space-between;\n        gap: 20px;\n      }\n      .brand {\n        font-size: 14px;\n        font-weight: 700;\n        letter-spacing: 0.025em;\n      }\n      .private {\n        color: #586956;\n        font-size: 13px;\n        white-space: nowrap;\n      }\n      main {\n        max-width: 1120px;\n        margin: auto;\n        padding: 40px 28px max(36px, env(safe-area-inset-bottom));\n      }\n      .heading {\n        display: flex;\n        align-items: flex-end;\n        justify-content: space-between;\n        gap: 24px;\n        margin-bottom: 24px;\n      }\n      h1 {\n        margin: 0 0 8px;\n        font:\n          38px/1.2 Georgia,\n          serif;\n      }\n      p {\n        margin: 0;\n        color: #586956;\n      }\n      .download {\n        display: inline-flex;\n        align-items: center;\n        justify-content: center;\n        min-height: 48px;\n        padding: 12px 24px;\n        border-radius: 10px;\n        background: #35583f;\n        color: white;\n        text-decoration: none;\n        font-weight: 600;\n        white-space: nowrap;\n      }\n      .download:hover {\n        background: #264630;\n      }\n      a:focus-visible {\n        outline: 3px solid #739b6c;\n        outline-offset: 4px;\n      }\n      figure {\n        margin: 0;\n        border: 1px solid #dce2d8;\n        border-radius: 16px;\n        overflow: hidden;\n        background: #e8ece5;\n      }\n      .preview {\n        padding: 20px;\n        display: grid;\n        place-items: center;\n        min-height: 240px;\n      }\n      img {\n        display: block;\n        max-width: 100%;\n        max-height: 72vh;\n        width: auto;\n        height: auto;\n        border-radius: 4px;\n      }\n      figcaption {\n        display: flex;\n        justify-content: space-between;\n        gap: 16px;\n        padding: 16px 20px;\n        background: white;\n        color: #586956;\n        font-size: 14px;\n      }\n      .help {\n        margin-top: 20px;\n        font-size: 14px;\n        max-width: 680px;\n      }\n      @media (max-width: 600px) {\n        nav {\n          padding: 16px;\n          gap: 12px;\n        }\n        .brand {\n          max-width: 210px;\n        }\n        main {\n          padding: 28px 16px max(28px, env(safe-area-inset-bottom));\n        }\n        .heading {\n          align-items: stretch;\n          flex-direction: column;\n          gap: 20px;\n        }\n        h1 {\n          font-size: 32px;\n        }\n        .preview {\n          padding: 8px;\n          min-height: 180px;\n        }\n        img {\n          max-height: 65vh;\n        }\n        figcaption {\n          padding: 14px;\n        }\n      }\n    </style>\n  </head>\n  <body>\n    <header>\n      <nav aria-label="Studio">\n        <span class="brand">FLUX Person Compose Studio</span\n        ><span class="private">Private result</span>\n      </nav>\n    </header>\n    <main>\n      <div class="heading">\n        <div>\n          <h1>Your composition</h1>\n          <p>Preview your finished image, then save a copy.</p>\n        </div>\n        <a class="download" href="/download/__RESULT_PATH__" download\n          >Download __FORMAT__</a\n        >\n      </div>\n      <figure>\n        <div class="preview">\n          <img\n            src="/image/__RESULT_PATH__"\n            alt="Your completed FLUX person composition"\n            fetchpriority="high"\n          />\n        </div>\n        <figcaption>\n          <span>Generated with BFL FLUX 3 Image</span><span>__FORMAT__ \xB7 __SIZE__</span>\n        </figcaption>\n      </figure>\n      <p class="help">\n        On iPhone or iPad, Download may open the system share sheet. Choose Save Image\n        or Save to Files when available. You can also touch and hold the preview to see\n        the image actions supported by your browser.\n      </p>\n    </main>\n  </body>\n</html>\n';
+var result_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width, initial-scale=1, viewport-fit=cover"\n    />\n    <title>Your composition \xB7 FLUX Person Compose Studio</title>\n    <style>\n      * {\n        box-sizing: border-box;\n      }\n      body {\n        margin: 0;\n        background: #f5f5f1;\n        color: #243128;\n        font:\n          16px/1.5 system-ui,\n          sans-serif;\n      }\n      header {\n        border-bottom: 1px solid #dce2d8;\n        background: #fff;\n      }\n      nav {\n        max-width: 1120px;\n        margin: auto;\n        padding: 20px 28px;\n        display: flex;\n        align-items: center;\n        justify-content: space-between;\n        gap: 20px;\n      }\n      .brand {\n        font-size: 14px;\n        font-weight: 700;\n        letter-spacing: 0.025em;\n      }\n      .private {\n        color: #586956;\n        font-size: 13px;\n        white-space: nowrap;\n      }\n      main {\n        max-width: 1120px;\n        margin: auto;\n        padding: 40px 28px max(36px, env(safe-area-inset-bottom));\n      }\n      .heading {\n        display: flex;\n        align-items: flex-end;\n        justify-content: space-between;\n        gap: 24px;\n        margin-bottom: 24px;\n      }\n      h1 {\n        margin: 0 0 8px;\n        font:\n          38px/1.2 Georgia,\n          serif;\n      }\n      p {\n        margin: 0;\n        color: #586956;\n      }\n      .download {\n        display: inline-flex;\n        align-items: center;\n        justify-content: center;\n        min-height: 48px;\n        padding: 12px 24px;\n        border-radius: 10px;\n        background: #35583f;\n        color: white;\n        text-decoration: none;\n        font-weight: 600;\n        white-space: nowrap;\n      }\n      .download:hover {\n        background: #264630;\n      }\n      a:focus-visible {\n        outline: 3px solid #739b6c;\n        outline-offset: 4px;\n      }\n      figure {\n        margin: 0;\n        border: 1px solid #dce2d8;\n        border-radius: 16px;\n        overflow: hidden;\n        background: #e8ece5;\n      }\n      .preview {\n        padding: 20px;\n        display: grid;\n        place-items: center;\n        min-height: 240px;\n      }\n      img {\n        display: block;\n        max-width: 100%;\n        max-height: 72vh;\n        width: auto;\n        height: auto;\n        border-radius: 4px;\n      }\n      figcaption {\n        display: flex;\n        justify-content: space-between;\n        gap: 16px;\n        padding: 16px 20px;\n        background: white;\n        color: #586956;\n        font-size: 14px;\n      }\n      .help {\n        margin-top: 20px;\n        font-size: 14px;\n        max-width: 680px;\n      }\n      @media (max-width: 600px) {\n        nav {\n          padding: 16px;\n          gap: 12px;\n        }\n        .brand {\n          max-width: 210px;\n        }\n        main {\n          padding: 28px 16px max(28px, env(safe-area-inset-bottom));\n        }\n        .heading {\n          align-items: stretch;\n          flex-direction: column;\n          gap: 20px;\n        }\n        h1 {\n          font-size: 32px;\n        }\n        .preview {\n          padding: 8px;\n          min-height: 180px;\n        }\n        img {\n          max-height: 65vh;\n        }\n        figcaption {\n          padding: 14px;\n        }\n      }\n    </style>\n  </head>\n  <body>\n    <header>\n      <nav aria-label="Studio">\n        <span class="brand">FLUX Person Compose Studio</span\n        ><a class="private" href="/generations">All generations</a>\n      </nav>\n    </header>\n    <main>\n      <div class="heading">\n        <div>\n          <h1>Your composition</h1>\n          <p>Preview your finished image, then save a copy.</p>\n        </div>\n        <a class="download" href="/download/__RESULT_PATH__" download\n          >Download __FORMAT__</a\n        >\n      </div>\n      <figure>\n        <div class="preview">\n          <img\n            src="/image/__RESULT_PATH__"\n            alt="Your completed FLUX person composition"\n            fetchpriority="high"\n          />\n        </div>\n        <figcaption>\n          <span>Generated with BFL FLUX 3 Image</span><span>__FORMAT__ \xB7 __SIZE__</span>\n        </figcaption>\n      </figure>\n      <p class="help">\n        On iPhone or iPad, Download may open the system share sheet. Choose Save Image\n        or Save to Files when available. You can also touch and hold the preview to see\n        the image actions supported by your browser.\n      </p>\n    </main>\n  </body>\n</html>\n';
+
+// worker/generations.html
+var generations_default = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Your generations \xB7 FLUX Person Compose Studio</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f5f1;
+        color: #243128;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid #dce2d8;
+      }
+      nav {
+        max-width: 1160px;
+        margin: auto;
+        padding: 20px 28px;
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      nav strong {
+        font-size: 14px;
+      }
+      a {
+        color: #35583f;
+      }
+      main {
+        max-width: 1160px;
+        margin: auto;
+        padding: 36px 28px;
+      }
+      h1 {
+        font:
+          38px/1.2 Georgia,
+          serif;
+        margin: 0 0 8px;
+      }
+      .intro,
+      time,
+      .status {
+        color: #586956;
+      }
+      #notice {
+        min-height: 28px;
+        margin: 20px 0 12px;
+      }
+      #grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+        gap: 20px;
+      }
+      article {
+        border: 1px solid #dce2d8;
+        border-radius: 14px;
+        overflow: hidden;
+        background: white;
+      }
+      .preview {
+        background: #e8ece5;
+        aspect-ratio: 4/3;
+        display: grid;
+        place-items: center;
+        text-decoration: none;
+        color: #586956;
+      }
+      .preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .body {
+        padding: 18px;
+      }
+      h2 {
+        margin: 0 0 6px;
+        font-size: 17px;
+      }
+      time,
+      .status {
+        font-size: 13px;
+      }
+      .prompt {
+        margin: 12px 0 20px;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      button,
+      .view {
+        font: inherit;
+        min-height: 44px;
+        padding: 9px 16px;
+        border-radius: 8px;
+        border: 1px solid #b5c3b1;
+        background: white;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .view,
+      .primary {
+        background: #35583f;
+        color: white;
+        border-color: #35583f;
+      }
+      .delete {
+        color: #9a382f;
+        border-color: #dfb9b4;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #739b6c;
+        outline-offset: 3px;
+      }
+      #more {
+        display: block;
+        margin: 28px auto;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      dialog {
+        width: min(440px, calc(100% - 32px));
+        padding: 28px;
+        border: 1px solid #dce2d8;
+        border-radius: 16px;
+        color: #243128;
+      }
+      dialog::backdrop {
+        background: #172b1c88;
+      }
+      dialog h2 {
+        font:
+          26px Georgia,
+          serif;
+      }
+      dialog p {
+        color: #586956;
+      }
+      dialog .actions {
+        justify-content: flex-end;
+        margin-top: 24px;
+      }
+      #confirm {
+        background: #a23e32;
+        border-color: #a23e32;
+        color: white;
+      }
+      #delete-error {
+        color: #9a382f;
+      }
+      @media (max-width: 600px) {
+        nav {
+          padding: 16px;
+          font-size: 14px;
+        }
+        main {
+          padding: 28px 16px;
+        }
+        h1 {
+          font-size: 32px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Studio">
+        <strong>FLUX Person Compose Studio</strong><a href="/connect">BFL connection</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Your generations</h1>
+      <p class="intro">
+        Browse your saved images and open a composition to preview or download it.
+      </p>
+      <p id="notice" role="status" aria-live="polite">Loading generations\u2026</p>
+      <div id="grid" aria-label="Saved generations"></div>
+      <button id="more" hidden>Load more</button>
+      <button id="retry" hidden>Try loading again</button>
+      <noscript
+        >Enable JavaScript to browse and manage your saved generations.</noscript
+      >
+    </main>
+    <dialog id="delete-dialog" aria-labelledby="delete-title">
+      <h2 id="delete-title">Delete this generation?</h2>
+      <p>
+        This permanently removes its saved image and history entry. Drafts and reference
+        photos stay. This does not cancel a BFL job or refund its charge.
+      </p>
+      <p id="delete-error" role="alert"></p>
+      <div class="actions">
+        <button id="cancel">Cancel</button
+        ><button id="confirm">Delete generation</button>
+      </div>
+    </dialog>
+    <script nonce="__NONCE__">
+      class StudioRequestError extends Error {
+        constructor(message) {
+          super(message);
+          this.name = 'StudioRequestError';
+        }
+      }
+      function requireToolResponse(response, body) {
+        if (!response.ok)
+          throw new StudioRequestError(
+            body.error || 'The request failed. Please try again.',
+          );
+        return body;
+      }
+      async function tool(name, args = {}) {
+        const response = await fetch('/api/tool', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name, arguments: args }),
+        });
+        return requireToolResponse(response, await response.json());
+      }
+      const grid = document.getElementById('grid'),
+        notice = document.getElementById('notice');
+      const more = document.getElementById('more'),
+        retry = document.getElementById('retry');
+      const dialog = document.getElementById('delete-dialog'),
+        confirmButton = document.getElementById('confirm');
+      const cancelButton = document.getElementById('cancel'),
+        deleteError = document.getElementById('delete-error');
+      const items = new Map();
+      let cursor,
+        selected,
+        busy = false;
+      function key(item) {
+        return \`\${item.draft_id}/\${item.request_id}\`;
+      }
+      function element(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text) node.textContent = text;
+        return node;
+      }
+      function render() {
+        grid.replaceChildren();
+        const sorted = [...items.values()].sort((a, b) =>
+          (b.created || '').localeCompare(a.created || ''),
+        );
+        for (const item of sorted) {
+          const card = element('article');
+          const preview = element(item.view_url ? 'a' : 'div', 'preview');
+          if (item.view_url) {
+            preview.href = item.view_url;
+            preview.setAttribute('aria-label', 'View composition');
+            const image = element('img');
+            image.src = item.image_url;
+            image.alt = 'Generated person composition';
+            image.loading = 'lazy';
+            image.decoding = 'async';
+            image.addEventListener('error', () =>
+              preview.replaceChildren(element('span', '', 'Preview unavailable')),
+            );
+            preview.append(image);
+          } else preview.textContent = item.status;
+          const body = element('div', 'body');
+          body.append(element('h2', '', 'Person composition'));
+          const time = element('time');
+          if (item.created) {
+            time.dateTime = item.created;
+            time.textContent = new Date(item.created).toLocaleString();
+          }
+          body.append(time, element('span', 'status', \` \xB7 \${item.status}\`));
+          body.append(
+            element(
+              'p',
+              'prompt',
+              item.prompt ? item.prompt.slice(0, 180) : 'No caption saved',
+            ),
+          );
+          const actions = element('div', 'actions');
+          if (item.view_url) {
+            const view = element('a', 'view', 'View image');
+            view.href = item.view_url;
+            actions.append(view);
+          }
+          const remove = element('button', 'delete', 'Delete');
+          remove.addEventListener('click', () => {
+            selected = item;
+            deleteError.textContent = '';
+            dialog.showModal();
+            cancelButton.focus();
+          });
+          actions.append(remove);
+          body.append(actions);
+          card.append(preview, body);
+          grid.append(card);
+        }
+        notice.textContent = items.size
+          ? \`\${items.size} generation\${items.size === 1 ? '' : 's'} shown\${cursor ? ' \xB7 more available' : ''}\`
+          : cursor
+            ? 'No generations on this page. Load more to continue.'
+            : 'No saved generations yet.';
+        more.hidden = !cursor;
+      }
+      async function load() {
+        if (busy) return;
+        busy = true;
+        more.disabled = true;
+        retry.hidden = true;
+        try {
+          const page = await tool('compose_generations', cursor ? { cursor } : {});
+          for (const item of page.generations) items.set(key(item), item);
+          cursor = page.next_cursor;
+          render();
+        } catch (error) {
+          notice.textContent = error.message;
+          retry.hidden = false;
+        } finally {
+          busy = false;
+          more.disabled = false;
+        }
+      }
+      more.addEventListener('click', load);
+      retry.addEventListener('click', load);
+      cancelButton.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('cancel', (event) => {
+        if (confirmButton.disabled) event.preventDefault();
+      });
+      confirmButton.addEventListener('click', async () => {
+        if (!selected || confirmButton.disabled) return;
+        confirmButton.disabled = true;
+        cancelButton.disabled = true;
+        deleteError.textContent = '';
+        try {
+          await tool('compose_delete_generation', {
+            draft_id: selected.draft_id,
+            request_id: selected.request_id,
+          });
+          items.delete(key(selected));
+          dialog.close();
+          render();
+          notice.textContent = 'Generation deleted.';
+        } catch (error) {
+          deleteError.textContent = error.message;
+        } finally {
+          confirmButton.disabled = false;
+          cancelButton.disabled = false;
+        }
+      });
+      load();
+    </script>
+  </body>
+</html>
+`;
 
 // worker/domain/errors.js
 var StudioError = class extends Error {
@@ -238,6 +612,13 @@ function requireBflKey(key) {
   if (typeof key !== "string" || key.trim().length < 8 || key.length > 4096)
     throw new ValidationError("Enter a valid BFL key");
   return key.trim();
+}
+function requireVisibleGeneration(generation) {
+  if (generation.deleted) throw new NotFoundError("Generation deleted");
+}
+function requireGalleryCursor(cursor) {
+  if (cursor !== void 0 && (typeof cursor !== "string" || cursor.length > 4096))
+    throw new ValidationError("Invalid generations cursor");
 }
 
 // worker/domain/layout-guards.js
@@ -473,6 +854,18 @@ var Generation = class _Generation {
   get ref() {
     return new GenerationRef(this.#record.draft_id, this.#record.id);
   }
+  get deleted() {
+    return this.#record.status === "Deleted";
+  }
+  delete(now) {
+    if (this.deleted) return;
+    this.#record = {
+      id: this.#record.id,
+      draft_id: this.#record.draft_id,
+      status: "Deleted",
+      deleted_at: now
+    };
+  }
   get ready() {
     return this.#record.status === "Ready";
   }
@@ -593,6 +986,7 @@ var CompositionService = class {
     await this.composition(ref.draftId);
     const generation = await this.ports.generations.get(ref);
     requireGeneration(generation);
+    requireVisibleGeneration(generation);
     return generation;
   }
   async save(composition) {
@@ -646,10 +1040,36 @@ var CompositionService = class {
       next_cursor: page.cursor
     };
   }
+  async listGenerations(cursor) {
+    requireGalleryCursor(cursor);
+    const page = await this.ports.generations.listAll(cursor);
+    return {
+      generations: page.items.map((generation) => {
+        const record = generation.toJSON();
+        return {
+          draft_id: generation.ref.draftId,
+          request_id: generation.ref.requestId,
+          status: record.status,
+          created: record.created || null,
+          prompt: record.input?.prompt || ""
+        };
+      }),
+      next_cursor: page.cursor
+    };
+  }
+  async deleteGeneration(ref) {
+    await this.composition(ref.draftId);
+    const generation = requireGeneration(await this.ports.generations.get(ref));
+    generation.delete(this.ports.now());
+    await this.ports.generations.save(generation);
+    await this.ports.results.remove(ref);
+    return { ...ref.toJSON(), status: "Deleted", deleted: true };
+  }
   async edit(ref, instruction) {
     const composition = await this.composition(ref.draftId);
     const generation = await this.ports.generations.get(ref);
     requireGeneration(generation, "Select a completed generation from this draft");
+    requireVisibleGeneration(generation);
     generation.requireReady("Select a completed generation from this draft");
     const result = await this.ports.results.get(ref);
     requireStoredResult(
@@ -692,7 +1112,8 @@ var CompositionService = class {
     } catch {
       generation.uncertain();
     }
-    await this.ports.generations.save(generation);
+    if (await this.ports.generations.save(generation) === false)
+      return (await this.ports.generations.get(ref)).toJSON();
     composition.markSubmitted(ref.requestId);
     await this.save(composition);
     return generation.toJSON();
@@ -726,7 +1147,10 @@ var CompositionService = class {
       await this.ports.results.put(ref, image);
       generation.downloaded(result.result.sample);
     }
-    await this.ports.generations.save(generation);
+    if (await this.ports.generations.save(generation) === false) {
+      await this.ports.results.remove(ref);
+      requireVisibleGeneration(await this.ports.generations.get(ref));
+    }
     return generation.ready ? this.descriptor(generation, await this.ports.results.head(ref)) : generation.toJSON();
   }
   async preview(ref) {
@@ -895,6 +1319,16 @@ var specs = [
     { draft_id: { type: "string" } }
   ],
   ["compose_status", "Read BFL connection status and saved compositions", {}],
+  [
+    "compose_generations",
+    "List saved generations across all of the signed-in user\u2019s drafts, with pagination and private preview links. Does not generate or charge.",
+    { cursor: { type: "string" } }
+  ],
+  [
+    "compose_delete_generation",
+    "Delete one generation\u2019s saved image and history entry. Preserves drafts and reference images. Keeps a minimal deletion marker to prevent request-ID reuse. Does not cancel BFL jobs or refund charges. Use only when the user requests deletion of the selected generation.",
+    { draft_id: { type: "string" }, request_id: { type: "string" } }
+  ],
   ["compose_create", "Create an empty composition draft", {}],
   [
     "compose_read",
@@ -986,11 +1420,12 @@ function toolList() {
       properties,
       additionalProperties: false,
       required: Object.keys(properties).filter(
-        (x) => !(name === "compose_open") && !(name === "compose_history" && x === "cursor") && !(name === "compose_update" && ["prompt", "choices", "outfits", "boxes"].includes(x))
+        (x) => !(name === "compose_open") && !(["compose_history", "compose_generations"].includes(name) && x === "cursor") && !(name === "compose_update" && ["prompt", "choices", "outfits", "boxes"].includes(x))
       )
     },
     annotations: {
       readOnlyHint: [
+        "compose_generations",
         "compose_open",
         "compose_status",
         "compose_read",
@@ -998,7 +1433,8 @@ function toolList() {
         "compose_result",
         "compose_result_chunk"
       ].includes(name),
-      destructiveHint: false,
+      destructiveHint: name === "compose_delete_generation",
+      ...name === "compose_delete_generation" ? { idempotentHint: true } : {},
       openWorldHint: name === "compose_generate"
     },
     ...name === "compose_attach_image" ? { _meta: { "openai/fileParams": ["file"] } } : {}
@@ -1024,6 +1460,8 @@ async function invokeTool(service, name, args = {}) {
     compose_open: () => service.status(args.draft_id),
     compose_status: () => service.status(),
     compose_create: () => service.create(),
+    compose_generations: () => service.listGenerations(args.cursor),
+    compose_delete_generation: () => service.deleteGeneration(generationRef()),
     compose_read: () => service.read(args.draft_id),
     compose_attach_image: () => service.attachImage(args.draft_id, {
       role: args.role,
@@ -1044,7 +1482,22 @@ async function invokeTool(service, name, args = {}) {
 }
 async function present(data, origin) {
   const output = { ...data };
-  if ("connected" in output && output.drafts) output.setup_url = origin + "/connect";
+  if ("connected" in output && output.drafts) {
+    output.setup_url = origin + "/connect";
+    output.gallery_url = origin + "/generations";
+  }
+  if (output.generations)
+    output.generations = output.generations.map((item) => {
+      const draftId = item.draft_id || output.draft_id;
+      return {
+        ...item,
+        draft_id: draftId,
+        ...item.status === "Ready" ? {
+          view_url: `${origin}/results/${draftId}/${item.request_id}`,
+          image_url: `${origin}/image/${draftId}/${item.request_id}`
+        } : {}
+      };
+    });
   if (output.result)
     output.result = {
       ...output.result,
@@ -1247,7 +1700,7 @@ async function apiRoute(request, url, service) {
     );
   return json({ error: "Not found" }, 404);
 }
-function createHttpHandler({ serviceFor, html, resultHtml }) {
+function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml }) {
   return async function handle(request) {
     const url = new URL(request.url);
     let scopedService;
@@ -1255,6 +1708,20 @@ function createHttpHandler({ serviceFor, html, resultHtml }) {
     try {
       if (url.pathname === "/mcp")
         return await mcpRoute(request, { service, origin: url.origin });
+      if (url.pathname === "/generations") {
+        requireRequestMethod(request, "GET");
+        service();
+        const nonce = crypto.randomUUID();
+        return new Response(galleryHtml.replaceAll("__NONCE__", nonce), {
+          headers: {
+            "content-type": "text/html;charset=utf-8",
+            "cache-control": "private, no-store",
+            "x-content-type-options": "nosniff",
+            "referrer-policy": "no-referrer",
+            "content-security-policy": `default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; frame-ancestors 'self'`
+          }
+        });
+      }
       if (url.pathname.startsWith("/results/"))
         return await resultRoute(request, url, service, resultHtml);
       if (url.pathname.startsWith("/image/"))
@@ -1282,6 +1749,28 @@ function createHttpHandler({ serviceFor, html, resultHtml }) {
       );
     }
   };
+}
+
+// worker/adapters/outbound/errors.js
+var StorageConflictError = class extends StudioError {
+};
+var BflError = class extends StudioError {
+};
+var CredentialConfigurationError = class extends StudioError {
+};
+var AttachmentError = class extends StudioError {
+  constructor(code, message, { retryable = false, httpStatus, stage = "download", urlHost, urlRejection } = {}) {
+    super(message);
+    Object.assign(this, { code, retryable, httpStatus, stage, urlHost, urlRejection });
+  }
+};
+
+// worker/adapters/outbound/storage-guards.js
+function requireGenerationWrite(written) {
+  if (!written)
+    throw new StorageConflictError(
+      "Generation changed concurrently; retry the same operation"
+    );
 }
 
 // worker/adapters/outbound/r2-storage.js
@@ -1322,7 +1811,7 @@ var UserStorage = class {
     return {
       items: (await Promise.all(
         page.objects.map(
-          async (object) => (await this.bucket.get(object.key)).json()
+          async (object) => (await this.bucket.get(object.key))?.json()
         )
       )).filter(Boolean),
       cursor: page.truncated ? page.cursor : null
@@ -1366,7 +1855,20 @@ var R2Generations = class {
     return record ? new Generation(record) : null;
   }
   async save(generation) {
-    await this.storage.write(this.path(generation.ref), generation.toJSON());
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const object = await this.storage.blob(this.path(generation.ref));
+      const current = object ? await object.json() : null;
+      if (current?.status === "Deleted" && !generation.deleted) return false;
+      const written = await this.storage.write(
+        this.path(generation.ref),
+        generation.toJSON(),
+        {
+          onlyIf: object ? { etagMatches: object.etag } : { etagDoesNotMatch: "*" }
+        }
+      );
+      if (written) return true;
+    }
+    requireGenerationWrite(false);
   }
   async claim(generation) {
     return !!await this.storage.write(this.path(generation.ref), generation.toJSON(), {
@@ -1379,7 +1881,17 @@ var R2Generations = class {
       ...cursor ? { cursor } : {}
     });
     return {
-      items: page.items.map((record) => new Generation(record)),
+      items: page.items.filter((record) => record.status !== "Deleted").map((record) => new Generation(record)),
+      cursor: page.cursor
+    };
+  }
+  async listAll(cursor) {
+    const page = await this.storage.list("jobs/", {
+      limit: 50,
+      ...cursor ? { cursor } : {}
+    });
+    return {
+      items: page.items.filter((record) => record.status !== "Deleted").map((record) => new Generation(record)),
       cursor: page.cursor
     };
   }
@@ -1415,6 +1927,23 @@ var R2Results = class {
   async put(ref, image) {
     await this.storage.putBlob(this.path(ref), image);
   }
+  async remove(ref) {
+    await this.storage.remove(this.path(ref));
+    if (!await this.storage.metadata(`results/${ref.requestId}`)) return;
+    let cursor;
+    do {
+      const page = await this.storage.list("jobs/", {
+        limit: 100,
+        ...cursor ? { cursor } : {}
+      });
+      if (page.items.some(
+        (job) => job.status !== "Deleted" && job.id === ref.requestId && job.draft_id !== ref.draftId
+      ))
+        return;
+      cursor = page.cursor;
+    } while (cursor);
+    await this.storage.remove(`results/${ref.requestId}`);
+  }
 };
 function storageAdapters(bucket, userId) {
   const storage = new UserStorage(bucket, userId);
@@ -1426,18 +1955,6 @@ function storageAdapters(bucket, userId) {
     results: new R2Results(storage)
   };
 }
-
-// worker/adapters/outbound/errors.js
-var BflError = class extends StudioError {
-};
-var CredentialConfigurationError = class extends StudioError {
-};
-var AttachmentError = class extends StudioError {
-  constructor(code, message, { retryable = false, httpStatus, stage = "download", urlHost, urlRejection } = {}) {
-    super(message);
-    Object.assign(this, { code, retryable, httpStatus, stage, urlHost, urlRejection });
-  }
-};
 
 // worker/adapters/outbound/credential-guards.js
 function requireEncryptionKey(key) {
@@ -1764,7 +2281,7 @@ function createApplication(environment, overrides = {}) {
       now: overrides.now || (() => (/* @__PURE__ */ new Date()).toISOString())
     });
   };
-  return createHttpHandler({ serviceFor, html: studio_default, resultHtml: result_default });
+  return createHttpHandler({ serviceFor, html: studio_default, resultHtml: result_default, galleryHtml: generations_default });
 }
 var core_default = {
   fetch(request, environment) {

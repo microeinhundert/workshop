@@ -101,7 +101,7 @@ async function apiRoute(request, url, service) {
 }
 
 /** Driving adapter: HTTP parsing, authorization, CSRF and wire serialization. */
-export function createHttpHandler({ serviceFor, html, resultHtml }) {
+export function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml }) {
   return async function handle(request) {
     const url = new URL(request.url);
     let scopedService;
@@ -110,6 +110,20 @@ export function createHttpHandler({ serviceFor, html, resultHtml }) {
     try {
       if (url.pathname === '/mcp')
         return await mcpRoute(request, { service, origin: url.origin });
+      if (url.pathname === '/generations') {
+        requireRequestMethod(request, 'GET');
+        service();
+        const nonce = crypto.randomUUID();
+        return new Response(galleryHtml.replaceAll('__NONCE__', nonce), {
+          headers: {
+            'content-type': 'text/html;charset=utf-8',
+            'cache-control': 'private, no-store',
+            'x-content-type-options': 'nosniff',
+            'referrer-policy': 'no-referrer',
+            'content-security-policy': `default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; frame-ancestors 'self'`,
+          },
+        });
+      }
       if (url.pathname.startsWith('/results/'))
         return await resultRoute(request, url, service, resultHtml);
       if (url.pathname.startsWith('/image/'))

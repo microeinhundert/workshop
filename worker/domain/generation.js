@@ -21,6 +21,18 @@ export class Generation {
   get ref() {
     return new GenerationRef(this.#record.draft_id, this.#record.id);
   }
+  get deleted() {
+    return this.#record.status === 'Deleted';
+  }
+  delete(now) {
+    if (this.deleted) return;
+    this.#record = {
+      id: this.#record.id,
+      draft_id: this.#record.draft_id,
+      status: 'Deleted',
+      deleted_at: now,
+    };
+  }
   get ready() {
     return this.#record.status === 'Ready';
   }

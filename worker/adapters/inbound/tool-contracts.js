@@ -34,6 +34,16 @@ const specs = [
     { draft_id: { type: 'string' } },
   ],
   ['compose_status', 'Read BFL connection status and saved compositions', {}],
+  [
+    'compose_generations',
+    'List saved generations across all of the signed-in user’s drafts, with pagination and private preview links. Does not generate or charge.',
+    { cursor: { type: 'string' } },
+  ],
+  [
+    'compose_delete_generation',
+    'Delete one generation’s saved image and history entry. Preserves drafts and reference images. Keeps a minimal deletion marker to prevent request-ID reuse. Does not cancel BFL jobs or refund charges. Use only when the user requests deletion of the selected generation.',
+    { draft_id: { type: 'string' }, request_id: { type: 'string' } },
+  ],
   ['compose_create', 'Create an empty composition draft', {}],
   [
     'compose_read',
@@ -127,7 +137,9 @@ function toolList() {
       required: Object.keys(properties).filter(
         (x) =>
           !(name === 'compose_open') &&
-          !(name === 'compose_history' && x === 'cursor') &&
+          !(
+            ['compose_history', 'compose_generations'].includes(name) && x === 'cursor'
+          ) &&
           !(
             name === 'compose_update' &&
             ['prompt', 'choices', 'outfits', 'boxes'].includes(x)
@@ -136,6 +148,7 @@ function toolList() {
     },
     annotations: {
       readOnlyHint: [
+        'compose_generations',
         'compose_open',
         'compose_status',
         'compose_read',
@@ -143,7 +156,8 @@ function toolList() {
         'compose_result',
         'compose_result_chunk',
       ].includes(name),
-      destructiveHint: false,
+      destructiveHint: name === 'compose_delete_generation',
+      ...(name === 'compose_delete_generation' ? { idempotentHint: true } : {}),
       openWorldHint: name === 'compose_generate',
     },
     ...(name === 'compose_attach_image'

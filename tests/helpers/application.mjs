@@ -37,15 +37,23 @@ export function application(t) {
     generations: {
       get: async (ref) => jobs.get(key(ref)) || null,
       save: async (job) => {
+        if (jobs.get(key(job.ref))?.deleted && !job.deleted) return false;
         jobs.set(key(job.ref), job);
+        return true;
       },
+      listAll: async () => ({
+        items: [...jobs.values()].filter((job) => !job.deleted),
+        cursor: null,
+      }),
       claim: async (job) => {
         if (jobs.has(key(job.ref))) return false;
         jobs.set(key(job.ref), job);
         return true;
       },
       list: async (id) => ({
-        items: [...jobs.values()].filter((job) => job.ref.draftId === id),
+        items: [...jobs.values()].filter(
+          (job) => job.ref.draftId === id && !job.deleted,
+        ),
         cursor: null,
       }),
     },
@@ -56,6 +64,9 @@ export function application(t) {
       },
     },
     results: {
+      remove: async (ref) => {
+        results.delete(key(ref));
+      },
       head: async (ref) =>
         results.has(key(ref)) ? { mime: 'image/png', size: bytes.length } : null,
       get: async (ref) => (results.has(key(ref)) ? asset(results.get(key(ref))) : null),

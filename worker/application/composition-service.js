@@ -6,6 +6,8 @@ import {
   requireBflConnection,
   requireDownloadOffset,
   requireBflKey,
+  requireVisibleGeneration,
+  requireGalleryCursor,
 } from './guards.js';
 import { Composition } from '../domain/composition.js';
 import { Generation } from '../domain/generation.js';
@@ -35,6 +37,7 @@ export class CompositionService {
     await this.composition(ref.draftId);
     const generation = await this.ports.generations.get(ref);
     requireGeneration(generation);
+    requireVisibleGeneration(generation);
     return generation;
   }
   async save(composition) {
@@ -89,10 +92,36 @@ export class CompositionService {
       next_cursor: page.cursor,
     };
   }
+  async listGenerations(cursor) {
+    requireGalleryCursor(cursor);
+    const page = await this.ports.generations.listAll(cursor);
+    return {
+      generations: page.items.map((generation) => {
+        const record = generation.toJSON();
+        return {
+          draft_id: generation.ref.draftId,
+          request_id: generation.ref.requestId,
+          status: record.status,
+          created: record.created || null,
+          prompt: record.input?.prompt || '',
+        };
+      }),
+      next_cursor: page.cursor,
+    };
+  }
+  async deleteGeneration(ref) {
+    await this.composition(ref.draftId);
+    const generation = requireGeneration(await this.ports.generations.get(ref));
+    generation.delete(this.ports.now());
+    await this.ports.generations.save(generation);
+    await this.ports.results.remove(ref);
+    return { ...ref.toJSON(), status: 'Deleted', deleted: true };
+  }
   async edit(ref, instruction) {
     const composition = await this.composition(ref.draftId);
     const generation = await this.ports.generations.get(ref);
     requireGeneration(generation, 'Select a completed generation from this draft');
+    requireVisibleGeneration(generation);
     generation.requireReady('Select a completed generation from this draft');
     const result = await this.ports.results.get(ref);
     requireStoredResult(
@@ -136,7 +165,8 @@ export class CompositionService {
     } catch {
       generation.uncertain();
     }
-    await this.ports.generations.save(generation);
+    if ((await this.ports.generations.save(generation)) === false)
+      return (await this.ports.generations.get(ref)).toJSON();
     composition.markSubmitted(ref.requestId);
     await this.save(composition);
     return generation.toJSON();
@@ -170,7 +200,10 @@ export class CompositionService {
       await this.ports.results.put(ref, image);
       generation.downloaded(result.result.sample);
     }
-    await this.ports.generations.save(generation);
+    if ((await this.ports.generations.save(generation)) === false) {
+      await this.ports.results.remove(ref);
+      requireVisibleGeneration(await this.ports.generations.get(ref));
+    }
     return generation.ready
       ? this.descriptor(generation, await this.ports.results.head(ref))
       : generation.toJSON();

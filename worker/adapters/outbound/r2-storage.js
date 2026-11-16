@@ -1,3 +1,4 @@
+import { requireGenerationWrite } from './storage-guards.js';
 import { Composition } from '../../domain/composition.js';
 import { Generation } from '../../domain/generation.js';
 import { identifier } from '../../domain/identity.js';
@@ -40,7 +41,7 @@ class UserStorage {
       items: (
         await Promise.all(
           page.objects.map(async (object) =>
-            (await this.bucket.get(object.key)).json(),
+            (await this.bucket.get(object.key))?.json(),
           ),
         )
       ).filter(Boolean),
@@ -90,7 +91,20 @@ export class R2Generations {
     return record ? new Generation(record) : null;
   }
   async save(generation) {
-    await this.storage.write(this.path(generation.ref), generation.toJSON());
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const object = await this.storage.blob(this.path(generation.ref));
+      const current = object ? await object.json() : null;
+      if (current?.status === 'Deleted' && !generation.deleted) return false;
+      const written = await this.storage.write(
+        this.path(generation.ref),
+        generation.toJSON(),
+        {
+          onlyIf: object ? { etagMatches: object.etag } : { etagDoesNotMatch: '*' },
+        },
+      );
+      if (written) return true;
+    }
+    requireGenerationWrite(false);
   }
   async claim(generation) {
     return !!(await this.storage.write(this.path(generation.ref), generation.toJSON(), {
@@ -103,7 +117,21 @@ export class R2Generations {
       ...(cursor ? { cursor } : {}),
     });
     return {
-      items: page.items.map((record) => new Generation(record)),
+      items: page.items
+        .filter((record) => record.status !== 'Deleted')
+        .map((record) => new Generation(record)),
+      cursor: page.cursor,
+    };
+  }
+  async listAll(cursor) {
+    const page = await this.storage.list('jobs/', {
+      limit: 50,
+      ...(cursor ? { cursor } : {}),
+    });
+    return {
+      items: page.items
+        .filter((record) => record.status !== 'Deleted')
+        .map((record) => new Generation(record)),
       cursor: page.cursor,
     };
   }
@@ -143,6 +171,29 @@ export class R2Results {
   }
   async put(ref, image) {
     await this.storage.putBlob(this.path(ref), image);
+  }
+  async remove(ref) {
+    await this.storage.remove(this.path(ref));
+    if (!(await this.storage.metadata(`results/${ref.requestId}`))) return;
+    // Legacy results shared a request-only key. Preserve it if another live job references it.
+    let cursor;
+    do {
+      const page = await this.storage.list('jobs/', {
+        limit: 100,
+        ...(cursor ? { cursor } : {}),
+      });
+      if (
+        page.items.some(
+          (job) =>
+            job.status !== 'Deleted' &&
+            job.id === ref.requestId &&
+            job.draft_id !== ref.draftId,
+        )
+      )
+        return;
+      cursor = page.cursor;
+    } while (cursor);
+    await this.storage.remove(`results/${ref.requestId}`);
   }
 }
 

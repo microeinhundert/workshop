@@ -68,3 +68,24 @@ Chat attachment downloads accept HTTPS subdomains of `blob.core.windows.net` in
 addition to the existing OpenAI file hosts. The hostname suffix includes a leading
 dot to reject deceptive lookalikes; credentials, custom ports, fragments and
 redirects remain blocked.
+
+`/generations` is the private generations gallery, linked from setup and result
+pages. It loads all of the signed-in user's job records in pages of 50, independent
+of the draft-list limit. Ready images link to their detail pages; pending and failed
+jobs remain visible with their statuses. Delete opens a confirmation dialog.
+
+MCP operations:
+
+- `compose_generations({cursor?})`: paginated generation summaries and private
+  preview links, with `next_cursor` for subsequent pages.
+- `compose_delete_generation({draft_id,request_id})`: deletes that generation's
+  saved result and removes it from gallery/history. It preserves drafts, reference
+  photos and existing follow-up drafts. It does not cancel a provider job or refund
+  a charge. The operation is idempotent and scoped to the authenticated owner.
+
+Deletion purges prompt/provider metadata and retains only a minimal Deleted marker
+with draft/request IDs and deletion time. This prevents a reused request ID from
+creating another paid submission. Conditional job writes stop concurrent polls
+from overwriting the marker; a late result download is purged. A failed image purge
+can be retried with the same deletion arguments. Legacy request-only result files
+are removed unless another live generation still references the same legacy key.

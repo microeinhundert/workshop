@@ -1,5 +1,6 @@
 import { StudioError } from '../../domain/errors.js';
 
+export class StorageConflictError extends StudioError {}
 export class BflError extends StudioError {}
 export class CredentialConfigurationError extends StudioError {}
 export class AttachmentError extends StudioError {

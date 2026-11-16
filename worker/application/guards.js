@@ -33,3 +33,11 @@ export function requireBflKey(key) {
     throw new ValidationError('Enter a valid BFL key');
   return key.trim();
 }
+
+export function requireVisibleGeneration(generation) {
+  if (generation.deleted) throw new NotFoundError('Generation deleted');
+}
+export function requireGalleryCursor(cursor) {
+  if (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 4096))
+    throw new ValidationError('Invalid generations cursor');
+}

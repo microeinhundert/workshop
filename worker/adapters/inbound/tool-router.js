@@ -9,6 +9,8 @@ export async function invokeTool(service, name, args = {}) {
     compose_open: () => service.status(args.draft_id),
     compose_status: () => service.status(),
     compose_create: () => service.create(),
+    compose_generations: () => service.listGenerations(args.cursor),
+    compose_delete_generation: () => service.deleteGeneration(generationRef()),
     compose_read: () => service.read(args.draft_id),
     compose_attach_image: () =>
       service.attachImage(args.draft_id, {
@@ -33,7 +35,24 @@ export async function invokeTool(service, name, args = {}) {
 /** Binary and URL serialization belongs to the transport, not the use cases. */
 export async function present(data, origin) {
   const output = { ...data };
-  if ('connected' in output && output.drafts) output.setup_url = origin + '/connect';
+  if ('connected' in output && output.drafts) {
+    output.setup_url = origin + '/connect';
+    output.gallery_url = origin + '/generations';
+  }
+  if (output.generations)
+    output.generations = output.generations.map((item) => {
+      const draftId = item.draft_id || output.draft_id;
+      return {
+        ...item,
+        draft_id: draftId,
+        ...(item.status === 'Ready'
+          ? {
+              view_url: `${origin}/results/${draftId}/${item.request_id}`,
+              image_url: `${origin}/image/${draftId}/${item.request_id}`,
+            }
+          : {}),
+      };
+    });
   if (output.result)
     output.result = {
       ...output.result,

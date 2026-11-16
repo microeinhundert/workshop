@@ -69,3 +69,11 @@ the source using esbuild without minification. Production needs no Node packages
 Prettier and esbuild are development dependencies only.
 
 Validation checks live in named guard helpers within their owning layer. Domain guards enforce identifiers, image rules, layouts, and composition state; application guards enforce resource availability and connection prerequisites; adapter guards enforce authentication, request origin, and provider/file-download boundaries. Custom errors extend `StudioError`, with separate validation, reference, generation-state, lookup, connection, result, provider, credential, attachment, and transport failures. Error messages and HTTP/MCP response contracts remain stable; attachment errors retain their diagnostic codes, stages, and retry guidance. The setup page uses its own `ConnectionError` and response guard.
+
+Generation listing reads user-scoped job records directly, rather than joining the
+limited draft listing. Deletion writes a minimal tombstone before removing stored
+result bytes. R2 job saves use ETag conditional writes and refuse to replace a
+Deleted record with a live job. If an in-flight poll loses this race, the application
+purges its late result download. Tombstones are omitted from history and gallery
+pages but still reserve paid request IDs. Drafts and their reference assets remain
+independent of generation-result deletion.
