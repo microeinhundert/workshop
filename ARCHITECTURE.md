@@ -105,3 +105,14 @@ use case authorizes before downloading and validates the reference budget before
 storage writes. Generation resolves all stored assets before its idempotency claim,
 so missing or excessive inputs cannot reserve or submit a paid job. Provider image
 encoding is sequential, using the same ordered collection as prompt assembly.
+
+`ResultService` owns private preview selection and variant caching, separately
+from original download delivery. The outbound image-preview renderer adapts a
+bounded range-readable source to the pure-JavaScript codec library. It inspects
+orientation-aware dimensions, crops/resizes without enlargement and emits small
+JPEG or alpha-preserving PNG variants. Policy/URL helpers are shared by HTTP
+views and the browser gallery so the same allowlisted widths drive srcset.
+Private R2 variants are scoped by user, draft and generation; all versions are
+purged on deletion, including cache writes that finish after a deletion marker.
+The HTTP adapter revalidates authorization before conditional preview responses.
+Original files are never overwritten or re-encoded for downloads.

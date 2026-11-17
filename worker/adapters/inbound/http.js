@@ -9,6 +9,7 @@ import {
   jsonResponse,
   htmlResponse,
   imageResponse,
+  previewImageResponse,
   errorResponse,
 } from './responses.js';
 import { galleryPage, resultPage } from './views.js';
@@ -45,13 +46,25 @@ async function downloadRoute(request, url, service, inline = false) {
   return imageResponse(asset, { inline });
 }
 
+async function imageRoute(request, url, service) {
+  requireRequestMethod(request, 'GET');
+  const parts = url.pathname.split('/');
+  requireDownloadPath(parts);
+  const asset = await service().image(
+    new GenerationRef(parts[2], parts[3]),
+    url.searchParams.get('width') ?? undefined,
+    url.searchParams.get('view') ?? undefined,
+  );
+  return previewImageResponse(asset, request.headers.get('if-none-match'));
+}
+
 async function resultRoute(request, url, service, template) {
   requireRequestMethod(request, 'GET');
   const parts = url.pathname.split('/');
   requireDownloadPath(parts);
   const ref = new GenerationRef(parts[2], parts[3]);
-  const { result, prompt_details } = await service().preview(ref);
-  return resultPage(template, ref, result, prompt_details);
+  const { result, prompt_details, image_dimensions } = await service().preview(ref);
+  return resultPage(template, ref, result, prompt_details, image_dimensions);
 }
 
 async function apiRoute(request, url, service) {
@@ -90,7 +103,7 @@ export function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml })
       if (url.pathname.startsWith('/results/'))
         return await resultRoute(request, url, service, resultHtml);
       if (url.pathname.startsWith('/image/'))
-        return await downloadRoute(request, url, service, true);
+        return await imageRoute(request, url, service);
       if (url.pathname.startsWith('/download/'))
         return await downloadRoute(request, url, service);
       if (url.pathname.startsWith('/api/'))

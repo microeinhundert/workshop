@@ -164,7 +164,7 @@ describe('Private Studio result viewer', () => {
     });
     assert.ok(
       (await response.text()).includes(
-        `src="/image/${ref.draft_id}/${ref.request_id}"`,
+        `src="/image/${ref.draft_id}/${ref.request_id}?view=detail&amp;width=960"`,
       ),
     );
   });

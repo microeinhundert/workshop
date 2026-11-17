@@ -1,3 +1,4 @@
+import { previewImageUrl, previewSourceSet } from '../../shared/preview-images.js';
 import { privatePage } from './responses.js';
 
 export function galleryPage(template) {
@@ -20,6 +21,7 @@ export function resultPage(
   ref,
   result,
   prompt = { text: '', source: 'unavailable' },
+  image = { width: 1024, height: 1024 },
 ) {
   const format =
     { 'image/png': 'PNG', 'image/jpeg': 'JPEG', 'image/webp': 'WebP' }[result.mime] ||
@@ -37,9 +39,22 @@ export function resultPage(
       'Saved prompt for this version. The final submitted text is unavailable for this older version.',
     unavailable: 'This older version does not include a saved generation prompt.',
   }[prompt.source];
+  const base = `/image/${ref.draftId}/${ref.requestId}`;
+  const ratio = image.width / image.height;
+  const cap = `${image.width}px`;
+  const mobile = `min(calc(100vw - 70px), ${(65 * ratio).toFixed(3)}vh, ${cap})`;
+  const desktop = (rail) =>
+    `min(calc(min(calc(100vw - ${rail}px), 1320px) - clamp(28px, 4.2vw, 68px) - clamp(28px, 4.2vw, 68px) - 62px), ${(75 * ratio).toFixed(3)}vh, ${cap})`;
+  const sizes = `(max-width: 760px) ${mobile}, (max-width: 1100px) ${desktop(195)}, ${desktop(224)}`;
   return privatePage(
     template
       .replaceAll('__RESULT_PATH__', `${ref.draftId}/${ref.requestId}`)
+      .replaceAll('__PREVIEW_SRC__', () => escapeText(previewImageUrl(base, 960)))
+      .replaceAll('__PREVIEW_SRCSET__', () => escapeText(previewSourceSet(base)))
+      .replaceAll('__PREVIEW_SIZES__', sizes)
+      .replaceAll('__IMAGE_WIDTH__', String(image.width))
+      .replaceAll('__IMAGE_HEIGHT__', String(image.height))
+      .replaceAll('__IMAGE_RATIO__', ratio.toFixed(6))
       .replaceAll('__FORMAT__', format)
       .replaceAll('__SIZE__', size)
       .replaceAll('__PROMPT_NOTE__', promptNote)

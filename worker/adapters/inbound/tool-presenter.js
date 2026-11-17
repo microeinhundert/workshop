@@ -1,3 +1,4 @@
+import { previewImageUrl } from '../../shared/preview-images.js';
 import { encodeBase64 } from '../../shared/encoding.js';
 
 /** Binary and URL serialization belongs to the transport, not the use cases. */
@@ -18,7 +19,11 @@ export async function present(data, origin) {
         ...(item.status === 'Ready'
           ? {
               view_url: `${origin}/results/${draftId}/${item.request_id}`,
-              image_url: `${origin}/image/${draftId}/${item.request_id}`,
+              image_url: previewImageUrl(
+                `${origin}/image/${draftId}/${item.request_id}`,
+                480,
+                'gallery',
+              ),
             }
           : {}),
       };

@@ -3,7 +3,7 @@
  * Domain and use cases never import Cloudflare bindings, fetch or HTTP adapters.
  *
  * @typedef {{mime: string, size: number, body: ReadableStream|Uint8Array,
- *   readBytes: () => Promise<Uint8Array>}} StoredAsset
+ *   etag?: string, readBytes: () => Promise<Uint8Array>}} StoredAsset
  * @typedef {{get: (id:string)=>Promise<import('../domain/composition.js').Composition|null>,
  *   save: (composition:import('../domain/composition.js').Composition)=>Promise<void>,
  *   list: ()=>Promise<Array<import('../domain/composition.js').Composition>>}} CompositionRepository
@@ -17,6 +17,11 @@
  * @typedef {{get:(ref:import('../domain/identity.js').GenerationRef,range?:object)=>Promise<StoredAsset|null>,
  *   remove:(ref:import('../domain/identity.js').GenerationRef)=>Promise<void>,
  *   head:(ref:import('../domain/identity.js').GenerationRef)=>Promise<{mime:string,size:number}|null>,
+ *   getPreview:(ref:import('../domain/identity.js').GenerationRef,key:string)=>Promise<StoredAsset|null>,
+ *   putPreview:(ref:import('../domain/identity.js').GenerationRef,key:string,asset:{mime:string,data:Uint8Array})=>Promise<void>,
+ *   previewInfo:(ref:import('../domain/identity.js').GenerationRef,version:string)=>Promise<{width:number,height:number}|null>,
+ *   savePreviewInfo:(ref:import('../domain/identity.js').GenerationRef,version:string,info:{width:number,height:number})=>Promise<void>,
+ *   removePreviews:(ref:import('../domain/identity.js').GenerationRef)=>Promise<void>,
  *   put:(ref:import('../domain/identity.js').GenerationRef,asset:{mime:string,data:Uint8Array})=>Promise<void>}} ResultStore
  * @typedef {{configured:()=>Promise<boolean>, get:()=>Promise<string|null>,
  *   save:(key:string)=>Promise<void>, remove:()=>Promise<void>}} CredentialVault
@@ -28,6 +33,8 @@
  * @typedef {{compositions:CompositionRepository, generations:GenerationRepository,
  *   images:ImageStore, results:ResultStore, credentials:CredentialVault,
  *   generator:ImageGenerator,
+ *   previewRenderer:{inspect:(source:{size:number,read:(offset:number,length:number)=>Promise<Uint8Array>})=>Promise<{width:number,height:number}>,
+ *     render:(source:object,spec:object)=>Promise<{mime:string,data:Uint8Array}>},
  *   pollingClock:{now:()=>number,sleep:(milliseconds:number)=>Promise<void>},
  *   chatImages:{download:(file:object)=>Promise<{mime:string,data:Uint8Array}>},
  *   ids:()=>string, now:()=>string}} Ports

@@ -10,8 +10,12 @@ export const testKey = 'bfl-test-private-key';
 export function studio(t, options = {}) {
   const bucket = new MemoryBucket();
   const environment = { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: 'ab'.repeat(32) };
-  const handler = options.pollingClock
-    ? createApplication(environment, { pollingClock: options.pollingClock })
+  const overrides = {
+    ...(options.pollingClock ? { pollingClock: options.pollingClock } : {}),
+    ...(options.previewRenderer ? { previewRenderer: options.previewRenderer } : {}),
+  };
+  const handler = Object.keys(overrides).length
+    ? createApplication(environment, overrides)
     : (request) => worker.fetch(request, environment);
   const images = {
     scene: png(),
@@ -55,9 +59,19 @@ export function studio(t, options = {}) {
 
   function request(
     path,
-    { method = 'POST', body, user = 'alice', requestOrigin = origin } = {},
+    {
+      method = 'POST',
+      body,
+      user = 'alice',
+      requestOrigin = origin,
+      headers: extraHeaders = {},
+    } = {},
   ) {
-    const headers = { 'content-type': 'application/json', origin: requestOrigin };
+    const headers = {
+      'content-type': 'application/json',
+      origin: requestOrigin,
+      ...extraHeaders,
+    };
     if (user) headers['oai-authenticated-user-id'] = user;
     return handler(
       new Request(origin + path, {

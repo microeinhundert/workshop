@@ -54,6 +54,9 @@ export class CompositionService {
   preview(ref) {
     return this.results.preview(ref);
   }
+  image(ref, width, view) {
+    return this.results.image(ref, width, view);
+  }
   result(ref) {
     return this.results.result(ref);
   }

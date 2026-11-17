@@ -19,14 +19,26 @@ function chunk(type, data) {
 }
 
 /** Real PNG bytes with controlled dimensions, color and compressed size. */
-export function png({ width = 512, height = 384, color = 96, compression = 6 } = {}) {
+export function png({
+  width = 512,
+  height = 384,
+  color = 96,
+  compression = 6,
+  alpha,
+} = {}) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
   header[8] = 8;
-  header[9] = 2;
-  const rows = Buffer.alloc((width * 3 + 1) * height, color);
-  for (let y = 0; y < height; y++) rows[y * (width * 3 + 1)] = 0;
+  header[9] = alpha === undefined ? 2 : 6;
+  const channels = alpha === undefined ? 3 : 4;
+  const rows = Buffer.alloc((width * channels + 1) * height, color);
+  for (let y = 0; y < height; y++) {
+    rows[y * (width * channels + 1)] = 0;
+    if (alpha !== undefined)
+      for (let x = 0; x < width; x++)
+        rows[y * (width * channels + 1) + 1 + x * channels + 3] = alpha;
+  }
   return new Uint8Array(
     Buffer.concat([
       Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),

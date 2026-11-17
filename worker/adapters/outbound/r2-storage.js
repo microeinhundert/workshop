@@ -54,6 +54,7 @@ function asset(object) {
   return object
     ? {
         mime: object.httpMetadata.contentType,
+        etag: object.etag,
         size: object.size,
         body: object.body,
         readBytes: async () => new Uint8Array(await object.arrayBuffer()),
@@ -166,7 +167,37 @@ export class R2Results {
   async put(ref, image) {
     await this.storage.putBlob(this.path(ref), image);
   }
+  previewPrefix(ref) {
+    return `previews/${ref.draftId}/${ref.requestId}/`;
+  }
+  async getPreview(ref, key) {
+    return asset(await this.storage.blob(this.previewPrefix(ref) + key));
+  }
+  async putPreview(ref, key, image) {
+    await this.storage.putBlob(this.previewPrefix(ref) + key, image);
+  }
+  async previewInfo(ref, version) {
+    return this.storage.read(this.previewPrefix(ref) + version + '/info');
+  }
+  async savePreviewInfo(ref, version, value) {
+    await this.storage.write(this.previewPrefix(ref) + version + '/info', value);
+  }
+  async removePreviews(ref) {
+    let cursor;
+    do {
+      const page = await this.storage.bucket.list({
+        prefix: this.storage.key(this.previewPrefix(ref)),
+        limit: 100,
+        ...(cursor ? { cursor } : {}),
+      });
+      await Promise.all(
+        page.objects.map((object) => this.storage.bucket.delete(object.key)),
+      );
+      cursor = page.truncated ? page.cursor : null;
+    } while (cursor);
+  }
   async remove(ref) {
+    await this.removePreviews(ref);
     await this.storage.remove(this.path(ref));
     if (!(await this.storage.metadata(`results/${ref.requestId}`))) return;
     // Legacy results shared a request-only key. Preserve it if another live job references it.

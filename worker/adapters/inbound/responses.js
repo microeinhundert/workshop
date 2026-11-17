@@ -1,3 +1,4 @@
+import { PreviewUnavailableError } from '../../application/errors.js';
 import { ForbiddenError, HttpResponseError } from './errors.js';
 
 export function jsonResponse(value, status = 200) {
@@ -44,7 +45,32 @@ export function imageResponse(asset, { inline = false } = {}) {
   });
 }
 
+export async function previewImageResponse(asset, conditional) {
+  const etag = asset.etag ? `"${asset.etag}"` : undefined;
+  const headers = {
+    'content-type': asset.mime,
+    'cache-control': 'private, no-cache',
+    'content-disposition': `inline; filename="flux-preview.${asset.mime === 'image/png' ? 'png' : asset.mime === 'image/webp' ? 'webp' : 'jpg'}"`,
+    'x-content-type-options': 'nosniff',
+    ...(etag ? { etag } : {}),
+  };
+  if (
+    etag &&
+    conditional
+      ?.split(',')
+      .some((value) => ['*', etag].includes(value.trim().replace(/^W\//, '')))
+  ) {
+    if (asset.body?.cancel) await asset.body.cancel().catch(() => {});
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(asset.body, {
+    headers: { ...headers, 'content-length': String(asset.size) },
+  });
+}
+
 export function errorResponse(error) {
+  if (error instanceof PreviewUnavailableError || error?.code === 'PREVIEW_UNAVAILABLE')
+    return jsonResponse({ error: error.message }, 503);
   if (error instanceof HttpResponseError)
     return new Response(error.body, { status: error.httpStatus });
   return jsonResponse(

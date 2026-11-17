@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -31,6 +31,9 @@ await build({
     },
   ],
   minify: false,
+  banner: {
+    js: `/*!\n${readFileSync(resolve(projectRoot, 'node_modules/purejsimage/LICENSE'), 'utf8')}\n*/`,
+  },
 });
 mkdirSync(resolve(outputDirectory, 'server'), { recursive: true });
 mkdirSync(resolve(outputDirectory, '.openai'), { recursive: true });

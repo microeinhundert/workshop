@@ -24,7 +24,7 @@
     display: block;
     max-width: 100%;
     max-height: 75vh;
-    width: auto;
+    width: min(100%, calc(75vh * var(--image-aspect)), var(--image-width));
     height: auto;
     box-shadow: 0 3px 18px #1b231a0d;
   }
@@ -146,6 +146,7 @@
       min-height: 220px;
     }
     .preview img {
+      width: min(100%, calc(65vh * var(--image-aspect)), var(--image-width));
       max-height: 65vh;
     }
     figcaption {

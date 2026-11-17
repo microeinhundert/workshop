@@ -1,3 +1,4 @@
+import { previewSourceSet, GALLERY_PREVIEW_SIZES } from '../shared/preview-images.js';
 import { callTool as tool } from './api.js';
 
 const grid = document.getElementById('grid'),
@@ -34,10 +35,12 @@ function render() {
       preview.href = item.view_url;
       preview.setAttribute('aria-label', 'View composition');
       const image = element('img');
-      image.src = item.image_url;
       image.alt = 'Generated person composition';
       image.loading = 'lazy';
       image.decoding = 'async';
+      image.sizes = GALLERY_PREVIEW_SIZES;
+      image.srcset = previewSourceSet(item.image_url, 'gallery');
+      image.src = item.image_url;
       image.addEventListener('error', () =>
         preview.replaceChildren(
           element('span', 'preview-fallback', 'Preview unavailable'),

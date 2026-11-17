@@ -5,9 +5,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 const layers = [
   ['worker/domain', ['worker/domain/', 'worker/shared/']],
-  ['worker/application', ['worker/application/', 'worker/domain/']],
+  ['worker/application', ['worker/application/', 'worker/domain/', 'worker/shared/']],
   ['worker/shared', ['worker/shared/']],
-  ['worker/ui', ['worker/ui/']],
+  ['worker/ui', ['worker/ui/', 'worker/shared/']],
 ];
 const modules = layers.flatMap(([directory, allowed]) =>
   readdirSync(directory)

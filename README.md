@@ -60,8 +60,8 @@ per user. Do not place credentials in source, hosting manifests, logs or prompts
 
 Completed results include a private `result.view_url` pointing to
 `/results/:draft_id/:request_id`, a mobile-friendly Studio detail page with an image
-preview and explicit download link. `/image/:draft_id/:request_id` serves the stored
-image inline; `/download/:draft_id/:request_id` remains the binary download. All
+preview and explicit download link. `/image/:draft_id/:request_id` serves a private, optimized
+preview inline; `/download/:draft_id/:request_id` remains the binary download. All
 three routes enforce the signed-in user's draft ownership. Opening a result page
 uses stored metadata and never submits or polls a BFL generation.
 
@@ -175,3 +175,22 @@ automatic.
 Provider result downloads accept up to 48 MiB for larger-resolution images. The
 adapter checks declared size and counts streamed bytes, cancelling as soon as the
 limit is exceeded before assembling the result. Upload limits remain unchanged.
+
+Preview delivery is separate from original downloads. Gallery images use centered
+4:5 crops and responsive widths of 320–1280 px. Detail pages use uncropped,
+aspect-correct previews with responsive widths up to 2048 px, selected for the
+rendered size and screen density. Images are never upscaled; opaque previews use
+JPEG, while alpha-bearing previews preserve transparency as PNG. An already-small
+original is reused only when it fits the preview bounds and would be smaller than
+re-encoding it. `/download/:draft_id/:request_id` still streams the untouched
+original file, preserving its MIME type, resolution and byte content.
+
+The pinned purejsimage codec runs inside the existing Worker with bounded input,
+pixel and memory limits. R2 range reads are buffered in small blocks; expensive
+codec pipelines run serially per isolate. No external image service or public
+source URL is used. Variants and dimensions are cached privately under the owning
+user and generation. Preview widths/view types are allowlisted. Browser caching
+uses private revalidation and ETags, with ownership/deletion checks before a 304.
+Deleting a generation purges all preview variants and metadata; late writes are
+removed if deletion races a transform. Preview failures do not fall back to sending
+the full original, and never block the separate original download route.

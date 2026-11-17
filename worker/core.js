@@ -7,6 +7,7 @@ import { storageAdapters } from './adapters/outbound/r2-storage.js';
 import { EncryptedCredentialVault } from './adapters/outbound/credential-vault.js';
 import { BflImageGenerator } from './adapters/outbound/bfl-generator.js';
 import { ChatImageSource } from './adapters/outbound/chat-image-source.js';
+import { ImagePreviewRenderer } from './adapters/outbound/image-preview-renderer.js';
 import { PollingClock } from './adapters/outbound/polling-clock.js';
 
 /** Composition root: the only place that knows both the ports and adapters. */
@@ -24,6 +25,7 @@ export function createApplication(environment, overrides = {}) {
         encryptionKey: environment.CREDENTIAL_ENCRYPTION_KEY,
       }),
       generator,
+      previewRenderer: overrides.previewRenderer || new ImagePreviewRenderer(),
       pollingClock: overrides.pollingClock || new PollingClock(),
       chatImages: overrides.chatImages || new ChatImageSource(),
       ids: overrides.ids || (() => crypto.randomUUID()),
