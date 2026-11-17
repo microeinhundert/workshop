@@ -1,18 +1,45 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import { build } from 'esbuild';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 
 const layers = [
   ['worker/domain', ['worker/domain/', 'worker/shared/']],
   ['worker/application', ['worker/application/', 'worker/domain/', 'worker/shared/']],
   ['worker/shared', ['worker/shared/']],
   ['worker/ui', ['worker/ui/', 'worker/shared/']],
+  [
+    'worker/adapters/inbound',
+    [
+      'worker/adapters/inbound/',
+      'worker/application/',
+      'worker/domain/',
+      'worker/shared/',
+    ],
+  ],
+  [
+    'worker/adapters/outbound',
+    [
+      'worker/adapters/outbound/',
+      'worker/application/',
+      'worker/domain/',
+      'worker/shared/',
+      'node_modules/purejsimage/',
+    ],
+  ],
 ];
+function sourceModules(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = `${directory}/${entry.name}`;
+    return entry.isDirectory()
+      ? sourceModules(path)
+      : entry.name.endsWith('.js')
+        ? [path]
+        : [];
+  });
+}
 const modules = layers.flatMap(([directory, allowed]) =>
-  readdirSync(directory)
-    .filter((name) => name.endsWith('.js'))
-    .map((name) => ({ file: `${directory}/${name}`, allowed })),
+  sourceModules(directory).map((file) => ({ file, allowed })),
 );
 
 describe('Architectural boundaries', () => {
@@ -37,13 +64,19 @@ describe('Architectural boundaries', () => {
       assert.ok(graph[file], 'The module must be included in the application graph');
       for (const dependency of graph[file].imports) {
         assert.ok(
-          allowed.some((prefix) => dependency.path.startsWith(prefix)),
+          allowed.some((prefix) =>
+            realpathSync(dependency.path).startsWith(realpathSync(prefix) + '/'),
+          ),
           `${file} must not depend on ${dependency.path}`,
         );
       }
     });
 
-    if (!file.startsWith('worker/ui/')) {
+    if (
+      file.startsWith('worker/domain/') ||
+      file.startsWith('worker/application/') ||
+      file.startsWith('worker/shared/')
+    ) {
       it(`${file} avoids direct infrastructure access`, () => {
         assert.doesNotMatch(
           readFileSync(file, 'utf8'),
@@ -52,4 +85,21 @@ describe('Architectural boundaries', () => {
       });
     }
   }
+  it('has no circular dependencies between production modules', () => {
+    const visited = new Set();
+    function visit(file, ancestors = []) {
+      assert.ok(
+        !ancestors.includes(file),
+        `Dependency cycle: ${[...ancestors, file].join(' -> ')}`,
+      );
+      if (visited.has(file)) return;
+      for (const dependency of graph[file]?.imports || []) {
+        if (dependency.path.startsWith('worker/'))
+          visit(dependency.path, [...ancestors, file]);
+      }
+      visited.add(file);
+    }
+    for (const file of Object.keys(graph).filter((path) => path.startsWith('worker/')))
+      visit(file);
+  });
 });

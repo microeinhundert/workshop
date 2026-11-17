@@ -1,14 +1,15 @@
 import { DEFAULT_RESOLUTION, requireResolution } from './generation-settings.js';
 import { requireGenerationReady } from './guards.js';
 import { GenerationRef } from './identity.js';
-import { ReferenceImages } from './composition.js';
+import { ReferenceImages } from './reference-images.js';
+import { immutableSnapshot } from '../shared/snapshot.js';
 import { ReplacementLayout } from './layout.js';
 import { ValidationError } from './errors.js';
 
 export class Generation {
   #record;
   constructor(record) {
-    this.#record = structuredClone(record);
+    this.#record = immutableSnapshot(record);
   }
   static start(ref, input, now, submittedPrompt) {
     return new Generation({
@@ -35,12 +36,12 @@ export class Generation {
   }
   delete(now) {
     if (this.deleted) return;
-    this.#record = {
+    this.#record = immutableSnapshot({
       id: this.#record.id,
       draft_id: this.#record.draft_id,
       status: 'Deleted',
       deleted_at: now,
-    };
+    });
   }
   get ready() {
     return this.#record.status === 'Ready';
@@ -64,23 +65,27 @@ export class Generation {
     };
   }
   submitted(result) {
-    Object.assign(this.#record, result);
+    this.#record = immutableSnapshot({ ...this.#record, ...result });
   }
   uncertain() {
-    Object.assign(this.#record, {
+    this.#record = immutableSnapshot({
+      ...this.#record,
       status: 'Unknown',
       message:
         'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.',
     });
   }
   observe(result) {
-    this.#record.status = result.status;
-    this.#record.progress = result.progress ?? null;
     const error = result.error || result.details?.error;
-    this.#record.error = typeof error === 'string' ? error.slice(0, 2000) : null;
+    this.#record = immutableSnapshot({
+      ...this.#record,
+      status: result.status,
+      progress: result.progress ?? null,
+      error: typeof error === 'string' ? error.slice(0, 2000) : null,
+    });
   }
   downloaded(sourceUrl) {
-    this.#record.result_source_url = sourceUrl;
+    this.#record = immutableSnapshot({ ...this.#record, result_source_url: sourceUrl });
   }
   toJSON() {
     return structuredClone(this.#record);
@@ -119,9 +124,9 @@ export class Generation {
       request_id: j.id,
       status: j.status,
       created: j.created,
-      parent: j.input?.parent || null,
+      parent: structuredClone(j.input?.parent || null),
       prompt: j.input?.prompt || null,
-      boxes: j.input?.boxes || null,
+      boxes: structuredClone(j.input?.boxes || null),
       resolution: this.resolution,
     };
   }

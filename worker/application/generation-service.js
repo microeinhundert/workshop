@@ -14,26 +14,20 @@ export class GenerationService {
   /**
    * @param {import('./ports.js').Ports} ports
    * @param {import('./draft-service.js').DraftService} drafts
+   * @param {import('./record-access.js').RecordAccess} access
    */
-  constructor(ports, drafts) {
+  constructor(ports, drafts, access) {
     this.ports = ports;
     this.drafts = drafts;
+    this.access = access;
     this.polling = new GenerationPolling({
       clock: ports.pollingClock,
       check: (ref, timeout) => this.poll(ref, timeout),
     });
   }
 
-  async generation(ref) {
-    await this.drafts.composition(ref.draftId);
-    const generation = await this.ports.generations.get(ref);
-    requireGeneration(generation);
-    requireVisibleGeneration(generation);
-    return generation;
-  }
-
   async history(id, cursor) {
-    const composition = await this.drafts.composition(id);
+    const composition = await this.access.composition(id);
     const page = await this.ports.generations.list(id, cursor);
     return {
       draft_id: id,
@@ -53,7 +47,7 @@ export class GenerationService {
   }
 
   async deleteGeneration(ref) {
-    await this.drafts.composition(ref.draftId);
+    await this.access.composition(ref.draftId);
     const generation = requireGeneration(await this.ports.generations.get(ref));
     generation.delete(this.ports.now());
     await this.ports.generations.save(generation);
@@ -62,7 +56,7 @@ export class GenerationService {
   }
 
   async generate(ref) {
-    const composition = await this.drafts.composition(ref.draftId);
+    const composition = await this.access.composition(ref.draftId);
     const existing = await this.ports.generations.get(ref);
     if (existing) return existing.toJSON();
     const input = composition.generationInput();
@@ -95,7 +89,7 @@ export class GenerationService {
   }
 
   async poll(ref, timeout = POLL_REQUEST_TIMEOUT_MS) {
-    const generation = await this.generation(ref);
+    const generation = await this.access.generation(ref);
     if (generation.ready) {
       const asset = await this.ports.results.head(ref);
       if (asset) return resultDescriptor(generation, asset);

@@ -25,7 +25,7 @@ export function application(t) {
     })),
     download: t.mock.fn(async () => ({ mime: 'image/png', data: bytes })),
   };
-  const app = new CompositionService({
+  const ports = {
     ids: () => 'id-' + ++sequence,
     now: () => '2026-11-15T00:00:00.000Z',
     compositions: {
@@ -84,7 +84,8 @@ export function application(t) {
         tick += milliseconds;
       },
     },
-  });
+  };
+  const app = new CompositionService(ports);
   async function prepared() {
     const draft = await app.create();
     for (const role of ['scene', 'person'])
@@ -98,5 +99,5 @@ export function application(t) {
     await app.poll(setup.ref);
     return setup;
   }
-  return { app, generator, bytes, prepared, completed };
+  return { app, ports, generator, bytes, prepared, completed };
 }

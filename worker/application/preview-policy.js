@@ -1,3 +1,4 @@
+/** @typedef {{view:string,width:number,quality:number,key:string}} PreviewSpec */
 import {
   PREVIEW_WIDTHS,
   GALLERY_PREVIEW_WIDTHS,

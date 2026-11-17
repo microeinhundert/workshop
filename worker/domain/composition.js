@@ -15,52 +15,13 @@ import {
 import { DEFAULT_RESOLUTION, requireResolution } from './generation-settings.js';
 import { ReplacementLayout, validPrompt, validateRows } from './layout.js';
 
-const copy = (value) => JSON.parse(JSON.stringify(value));
-
-/** Owns deterministic ordering of primary and optional generation references. */
-export class ReferenceImages {
-  constructor({ scene, person, references = [] }) {
-    this.scene = scene;
-    this.person = person;
-    this.additional = structuredClone(references);
-  }
-
-  requirePair() {
-    requireReferencePair(this);
-    return this;
-  }
-
-  entries() {
-    return [
-      ...['scene', 'person']
-        .filter((role) => this[role])
-        .map((role) => [role, structuredClone(this[role])]),
-      ...this.additional.map((reference, index) => [
-        `ref_image_${index + 2}`,
-        structuredClone(reference),
-      ]),
-    ];
-  }
-  mapping() {
-    return this.entries().map(([role, reference]) => {
-      const index =
-        role === 'scene' ? 0 : role === 'person' ? 1 : Number(role.slice(10));
-      return {
-        role,
-        id: reference.id,
-        key: reference.key || role,
-        purpose: reference.purpose || role,
-        tag: `ref_image_${index}`,
-        image_number: index + 1,
-      };
-    });
-  }
-}
+import { ReferenceImages } from './reference-images.js';
+import { immutableSnapshot } from '../shared/snapshot.js';
 
 export class Composition {
   #record;
   constructor(record) {
-    this.#record = copy({
+    this.#record = immutableSnapshot({
       ...record,
       resolution: record.resolution ?? DEFAULT_RESOLUTION,
     });
@@ -86,10 +47,13 @@ export class Composition {
   }
 
   attach(role, image) {
-    this.#record[role] = image;
-    this.#record.prompt = '';
-    this.#record.boxes = [];
-    this.#record.outfits = [];
+    this.#record = immutableSnapshot({
+      ...this.#record,
+      [role]: image,
+      prompt: '',
+      boxes: [],
+      outfits: [],
+    });
   }
 
   validateReferenceAttachment(key, purpose) {
@@ -101,50 +65,50 @@ export class Composition {
   attachReference(key, purpose, image) {
     this.validateReferenceAttachment(key, purpose);
     const references = this.#record.references || [];
-    const entry = { ...copy(image), key, purpose: requireReferencePurpose(purpose) };
-    const index = references.findIndex((item) => item.key === key);
-    if (index < 0) references.push(entry);
-    else references[index] = entry;
-    this.#record.references = references;
-    this.#record.revision_pending = true;
+    const entry = { ...image, key, purpose: requireReferencePurpose(purpose) };
+    const exists = references.some((item) => item.key === key);
+    this.#record = immutableSnapshot({
+      ...this.#record,
+      references: exists
+        ? references.map((item) => (item.key === key ? entry : item))
+        : [...references, entry],
+      revision_pending: true,
+    });
   }
 
   removeReference(key) {
     requireReferenceKey(key);
     requireReferenceExists(this.#record.references || [], key);
-    this.#record.references = this.#record.references.filter(
-      (item) => item.key !== key,
-    );
-    this.#record.boxes = [];
-    this.#record.revision_pending = true;
+    this.#record = immutableSnapshot({
+      ...this.#record,
+      references: this.#record.references.filter((item) => item.key !== key),
+      boxes: [],
+      revision_pending: true,
+    });
   }
 
   revise(changes) {
+    const next = structuredClone(this.#record);
     if (changes.resolution !== undefined)
-      this.#record.resolution = requireResolution(changes.resolution);
+      next.resolution = requireResolution(changes.resolution);
     if (changes.boxes !== undefined)
-      this.#record.boxes = validateRows(
-        changes.boxes,
-        2 + (this.#record.references || []).length,
-      );
+      next.boxes = validateRows(changes.boxes, 2 + (next.references || []).length);
     if (changes.prompt !== undefined) {
-      this.#record.prompt = validPrompt(
-        changes.prompt,
-        2 + (this.#record.references || []).length,
-      );
-      delete this.#record.revision_pending;
+      next.prompt = validPrompt(changes.prompt, 2 + (next.references || []).length);
+      delete next.revision_pending;
     }
     if (changes.choices) {
       requireChoices(changes.choices);
-      this.#record.choices = copy(changes.choices);
+      next.choices = structuredClone(changes.choices);
     }
     if (changes.outfits) {
       requireOutfits(changes.outfits);
-      this.#record.outfits = changes.outfits.map((outfit) => ({
+      next.outfits = changes.outfits.map((outfit) => ({
         title: String(outfit.title).slice(0, 100),
         description: String(outfit.description).slice(0, 1000),
       }));
     }
+    this.#record = immutableSnapshot(next);
   }
 
   generationInput() {
@@ -153,7 +117,7 @@ export class Composition {
     this.references.requirePair();
     return {
       prompt: new ReplacementLayout(this.#record).toPrompt(),
-      snapshot: copy({
+      snapshot: structuredClone({
         resolution: requireResolution(this.#record.resolution),
         scene: this.#record.scene,
         person: this.#record.person,
@@ -173,14 +137,14 @@ export class Composition {
     requireReferencePair(references);
     return new Composition({
       id,
-      ...copy(references),
+      ...structuredClone(references),
       resolution: requireResolution(source.resolution),
       reference_mode: 'original',
       parent: generation.ref.toJSON(),
-      choices: copy(source.choices || {}),
-      outfits: copy(source.outfits || []),
+      choices: structuredClone(source.choices || {}),
+      outfits: structuredClone(source.outfits || []),
       prompt: source.prompt || '',
-      boxes: copy(
+      boxes: structuredClone(
         !source.parent || source.reference_mode === 'original'
           ? source.boxes || []
           : [],
@@ -192,13 +156,13 @@ export class Composition {
   }
 
   markSubmitted(requestId) {
-    this.#record.lastJob = requestId;
+    this.#record = immutableSnapshot({ ...this.#record, lastJob: requestId });
   }
   touch(now) {
-    this.#record.updated = now;
+    this.#record = immutableSnapshot({ ...this.#record, updated: now });
   }
   toJSON() {
-    return copy(this.#record);
+    return structuredClone(this.#record);
   }
   summary() {
     return {

@@ -66,14 +66,14 @@ describe('Typed Studio failures', () => {
   it('identifies a missing BFL connection before submission', async (t) => {
     const f = application(t);
     const { ref } = await f.prepared();
-    t.mock.method(f.app.ports.credentials, 'get', async () => null);
+    t.mock.method(f.ports.credentials, 'get', async () => null);
     await assert.rejects(f.app.generate(ref), ConnectionRequiredError);
   });
 
   it('identifies a missing stored result separately from generation state', async (t) => {
     const f = application(t);
     const { ref } = await f.completed();
-    t.mock.method(f.app.ports.results, 'head', async () => null);
+    t.mock.method(f.ports.results, 'head', async () => null);
     await assert.rejects(f.app.result(ref), ResultUnavailableError);
   });
 

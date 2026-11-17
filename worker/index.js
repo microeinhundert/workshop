@@ -1676,7 +1676,7 @@ var result_default = `<!doctype html>
 `;
 
 // worker/generations.html
-var generations_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width,initial-scale=1,viewport-fit=cover"\n    />\n    <title>Your generations \xB7 FLUX Person Compose Studio</title>\n    <style>\n      @layer base, components, page;\n@layer base {\n  :root {\n    color-scheme: light;\n    --canvas: #f8f9f6;\n    --surface: #fff;\n    --ink: #202723;\n    --muted: #69716b;\n    --line: #e1e5de;\n    --soft: #eef1eb;\n    --sage: #6f8069;\n    --danger: #a54136;\n    --rail: 224px;\n  }\n  * {\n    box-sizing: border-box;\n  }\n  body {\n    margin: 0;\n    background: var(--canvas);\n    color: var(--ink);\n    font:\n      14px/1.6 -apple-system,\n      BlinkMacSystemFont,\n      \'Segoe UI\',\n      sans-serif;\n    -webkit-font-smoothing: antialiased;\n  }\n  a {\n    color: inherit;\n    text-underline-offset: 4px;\n  }\n  button,\n  input {\n    font: inherit;\n  }\n  button,\n  a,\n  input,\n  summary {\n    -webkit-tap-highlight-color: transparent;\n  }\n  button {\n    cursor: pointer;\n  }\n  button:disabled {\n    opacity: 0.55;\n    cursor: wait;\n  }\n  a:focus-visible,\n  button:focus-visible,\n  input:focus-visible,\n  summary:focus-visible {\n    outline: 2px solid var(--sage);\n    outline-offset: 4px;\n  }\n  p,\n  h1,\n  h2,\n  h3,\n  figure {\n    margin: 0;\n  }\n  h1 {\n    font-size: clamp(32px, 3.3vw, 48px);\n    line-height: 1.12;\n    letter-spacing: -0.055em;\n    font-weight: 500;\n  }\n  h2 {\n    font-size: 24px;\n    line-height: 1.25;\n    letter-spacing: -0.035em;\n    font-weight: 500;\n  }\n  h3 {\n    font-size: 14px;\n    font-weight: 600;\n  }\n  svg {\n    width: 18px;\n    height: 18px;\n    flex-shrink: 0;\n  }\n  [hidden] {\n    display: none !important;\n  }\n  ::selection {\n    background: #dce7d5;\n  }\n  @media (prefers-reduced-motion: reduce) {\n    *,\n    *::before,\n    *::after {\n      animation: none !important;\n      transition: none !important;\n      scroll-behavior: auto !important;\n    }\n  }\n}\n@layer components {\n  .sidebar {\n    width: var(--rail);\n    position: fixed;\n    inset: 0 auto 0 0;\n    display: flex;\n    flex-direction: column;\n    padding: 39px 22px 24px;\n    border-right: 1px solid var(--line);\n    background: var(--canvas);\n    z-index: 5;\n  }\n  .brand {\n    display: flex;\n    flex-direction: column;\n    text-decoration: none;\n    margin: 0 16px;\n    align-self: flex-start;\n  }\n  .brand-word {\n    font-size: 32px;\n    letter-spacing: -0.075em;\n    font-weight: 800;\n    line-height: 1.15;\n  }\n  .brand-dot {\n    font-size: 19px;\n    display: inline-block;\n    margin-left: 7px;\n    font-weight: 400;\n    vertical-align: top;\n    padding-top: 3px;\n  }\n  .brand-caption {\n    font-size: 10px;\n    letter-spacing: 0.035em;\n    margin-top: 6px;\n    color: var(--muted);\n  }\n  .sidebar nav {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin-top: 54px;\n  }\n  .nav-link {\n    padding: 11px 14px;\n    min-height: 44px;\n    border-radius: 7px;\n    display: flex;\n    gap: 12px;\n    align-items: center;\n    color: var(--muted);\n    text-decoration: none;\n    font-size: 14px;\n    transition:\n      background 0.15s,\n      color 0.15s;\n  }\n  .nav-link:hover {\n    background: var(--soft);\n    color: var(--ink);\n  }\n  .nav-link[aria-current] {\n    background: var(--ink);\n    color: #fff;\n  }\n  .sidebar-footer {\n    margin-top: auto;\n    padding: 20px 14px 0;\n    border-top: 1px solid var(--line);\n    display: flex;\n    align-items: center;\n    gap: 9px;\n    color: var(--muted);\n    font-size: 11px;\n  }\n  .privacy-dot {\n    display: inline-block;\n    width: 5px;\n    height: 5px;\n    border-radius: 50%;\n    background: var(--sage);\n    flex-shrink: 0;\n  }\n  .skip-link {\n    position: fixed;\n    z-index: 10;\n    left: 16px;\n    top: -70px;\n    padding: 10px 16px;\n    background: var(--ink);\n    color: white;\n    border-radius: 6px;\n  }\n  .skip-link:focus {\n    top: 12px;\n  }\n  .workspace {\n    margin-left: var(--rail);\n    min-height: 100svh;\n  }\n  .page {\n    max-width: 1456px;\n    padding: 34px clamp(28px, 4.2vw, 68px) max(30px, env(safe-area-inset-bottom));\n    margin: 0 auto;\n  }\n  .page-topline {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 20px;\n    color: var(--muted);\n    font-size: 11px;\n    margin-bottom: 53px;\n  }\n  .page-topline a {\n    text-decoration: none;\n    min-height: 32px;\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n  }\n  .private-label {\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n  }\n  .page-heading {\n    display: flex;\n    align-items: flex-end;\n    justify-content: space-between;\n    gap: 28px;\n    margin-bottom: 45px;\n  }\n  .eyebrow,\n  .section-label {\n    font-size: 10px;\n    letter-spacing: 0.14em;\n    font-weight: 600;\n    color: var(--muted);\n  }\n  .eyebrow {\n    margin-bottom: 17px;\n  }\n  .heading-dot {\n    color: var(--sage);\n  }\n  .intro {\n    margin-top: 15px;\n    color: var(--muted);\n    font-size: 14px;\n  }\n  .button {\n    min-height: 44px;\n    padding: 12px 19px;\n    border-radius: 7px;\n    border: 1px solid transparent;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    gap: 13px;\n    font-size: 12px;\n    line-height: 1.5;\n    font-weight: 500;\n    text-decoration: none;\n    white-space: nowrap;\n    transition:\n      background 0.15s,\n      border-color 0.15s;\n  }\n  .button-primary {\n    background: var(--ink);\n    color: #fff;\n  }\n  .button-primary:hover {\n    background: #38443b;\n  }\n  .button-secondary {\n    background: var(--surface);\n    color: var(--ink);\n    border-color: var(--line);\n  }\n  .button-secondary:hover {\n    background: var(--soft);\n    border-color: #cbd2c6;\n  }\n  .button-danger {\n    background: var(--danger);\n    color: #fff;\n  }\n  .button-danger:hover {\n    background: #87362c;\n  }\n  .text-button {\n    border: 0;\n    background: transparent;\n    font-size: 12px;\n    padding: 10px 0;\n    min-height: 44px;\n    text-decoration: underline;\n    text-underline-offset: 4px;\n    color: var(--muted);\n  }\n  .page-footer {\n    margin-top: 58px;\n    padding-top: 20px;\n    border-top: 1px solid var(--line);\n    display: flex;\n    justify-content: space-between;\n    gap: 16px;\n    color: var(--muted);\n    font-size: 10px;\n  }\n  .page-footer a {\n    text-decoration: none;\n  }\n  .state-pill {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    border: 1px solid var(--line);\n    border-radius: 20px;\n    padding: 4px 9px;\n    font-size: 10px;\n    color: var(--muted);\n    white-space: nowrap;\n  }\n  .state-pill[data-state=\'ready\'] {\n    color: #4a6543;\n    background: #f0f5ec;\n    border-color: #dce6d5;\n  }\n  .state-pill[data-state=\'ready\']::before {\n    content: \'\';\n    width: 4px;\n    height: 4px;\n    border-radius: 50%;\n    background: #648258;\n  }\n  .state-pill[data-state=\'error\'] {\n    color: var(--danger);\n    background: #fff5f2;\n    border-color: #ecd6d1;\n  }\n  @media (min-width: 1700px) {\n    .page {\n      padding-top: 42px;\n    }\n  }\n  @media (max-width: 1100px) {\n    :root {\n      --rail: 195px;\n    }\n    .sidebar {\n      padding-inline: 14px;\n    }\n    .page-heading {\n      gap: 20px;\n    }\n  }\n  @media (max-width: 760px) {\n    .sidebar {\n      position: static;\n      width: 100%;\n      border-right: 0;\n      border-bottom: 1px solid var(--line);\n      padding: 19px 22px 15px;\n      gap: 19px;\n    }\n    .brand {\n      margin: 0;\n    }\n    .brand-word {\n      font-size: 26px;\n    }\n    .brand-caption {\n      margin-top: 3px;\n      font-size: 9px;\n    }\n    .sidebar nav {\n      margin: 0;\n      flex-direction: row;\n      gap: 6px;\n    }\n    .nav-link {\n      font-size: 12px;\n      gap: 8px;\n      padding: 9px 13px;\n    }\n    .nav-link svg {\n      width: 15px;\n      height: 15px;\n    }\n    .sidebar-footer {\n      display: none;\n    }\n    .workspace {\n      margin-left: 0;\n      min-height: calc(100svh - 147px);\n    }\n    .page {\n      padding: 24px 22px max(24px, env(safe-area-inset-bottom));\n    }\n    .page-topline {\n      margin-bottom: 35px;\n      font-size: 10px;\n      gap: 12px;\n    }\n    .private-label {\n      font-size: 9px;\n      gap: 6px;\n    }\n    .page-heading {\n      align-items: flex-start;\n      flex-direction: column;\n      gap: 23px;\n      margin-bottom: 32px;\n    }\n    .eyebrow {\n      font-size: 9px;\n      margin-bottom: 13px;\n    }\n    .intro {\n      font-size: 13px;\n      line-height: 1.6;\n      margin-top: 12px;\n    }\n    .page-footer {\n      margin-top: 38px;\n      font-size: 9px;\n    }\n  }\n}\n\n@layer page {\n  .collection-toolbar {\n    border-top: 1px solid var(--line);\n    padding: 21px 0;\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 15px;\n  }\n  #notice {\n    font-size: 11px;\n    color: var(--muted);\n  }\n  #grid {\n    display: grid;\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n    gap: 26px 22px;\n  }\n  #grid:empty[aria-busy=\'true\']::before {\n    content: \'\';\n    border-radius: 10px;\n    height: 300px;\n    grid-column: 1/-1;\n    background: linear-gradient(110deg, #edf0e9 25%, #f4f6f0 40%, #edf0e9 55%);\n    background-size: 200% 100%;\n    animation: loading-shimmer 2s ease-in-out infinite;\n  }\n  @keyframes loading-shimmer {\n    to {\n      background-position: -200% 0;\n    }\n  }\n  article {\n    min-width: 0;\n    overflow: hidden;\n    background: var(--surface);\n    border: 1px solid var(--line);\n    border-radius: 10px;\n    transition:\n      box-shadow 0.2s,\n      border-color 0.2s;\n  }\n  article:hover {\n    border-color: #ccd3c6;\n    box-shadow: 0 5px 22px #20272307;\n  }\n  article .preview {\n    position: relative;\n    display: grid;\n    place-items: center;\n    aspect-ratio: 4/5;\n    overflow: hidden;\n    background: #e9ede5;\n    text-decoration: none;\n    color: var(--muted);\n  }\n  article .preview img {\n    width: 100%;\n    height: 100%;\n    object-fit: cover;\n    transition: transform 0.35s;\n  }\n  article:hover .preview img {\n    transform: scale(1.025);\n  }\n  .preview-fallback {\n    text-align: center;\n    padding: 20px;\n    font-size: 12px;\n  }\n  .preview-fallback::before {\n    content: \'\u2733\';\n    display: block;\n    font-size: 30px;\n    margin-bottom: 10px;\n    color: #8e9c84;\n  }\n  .body {\n    padding: 17px 18px 12px;\n  }\n  .card-heading {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 10px;\n    margin-bottom: 5px;\n  }\n  article h2 {\n    font-size: 14px;\n    font-weight: 500;\n    letter-spacing: -0.02em;\n  }\n  time {\n    color: var(--muted);\n    font-size: 10px;\n  }\n  .prompt {\n    color: var(--muted);\n    font-size: 12px;\n    margin: 13px 0 16px;\n    line-height: 1.65;\n    display: -webkit-box;\n    -webkit-line-clamp: 2;\n    -webkit-box-orient: vertical;\n    overflow: hidden;\n    overflow-wrap: anywhere;\n    min-height: 40px;\n  }\n  .actions {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 12px;\n    border-top: 1px solid var(--line);\n    padding-top: 6px;\n  }\n  .view {\n    display: inline-flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 16px;\n    min-height: 44px;\n    color: var(--ink);\n    font-size: 11px;\n    text-decoration: none;\n    font-weight: 500;\n  }\n  .view::after {\n    content: \'\u2197\';\n    color: var(--muted);\n  }\n  .delete {\n    padding: 8px;\n    margin-right: -8px;\n    border: 0;\n    background: transparent;\n    color: #7e857d;\n    min-width: 44px;\n    min-height: 44px;\n    border-radius: 5px;\n    display: grid;\n    place-items: center;\n  }\n  .delete svg {\n    width: 15px;\n    height: 15px;\n  }\n  .delete:hover {\n    color: var(--danger);\n    background: #fcf0ed;\n  }\n  .empty-state {\n    text-align: center;\n    padding: 75px 24px 90px;\n    border: 1px dashed #d5ddce;\n    border-radius: 12px;\n    background: #fbfcf9;\n  }\n  .empty-symbol {\n    display: block;\n    font-size: 52px;\n    line-height: 1;\n    color: #8b9a80;\n    margin-bottom: 25px;\n  }\n  .empty-state h2 {\n    font-size: 25px;\n    margin-bottom: 14px;\n  }\n  .empty-state p {\n    max-width: 350px;\n    margin: 0 auto;\n    color: var(--muted);\n    font-size: 13px;\n  }\n  .empty-note {\n    display: block;\n    margin-top: 29px;\n    font-size: 10px;\n    color: var(--muted);\n    letter-spacing: 0.03em;\n  }\n  .pagination {\n    display: flex;\n    justify-content: center;\n    gap: 12px;\n    margin-top: 28px;\n  }\n  .pagination:has(button:not([hidden])) {\n    margin-top: 35px;\n  }\n  dialog {\n    width: min(460px, calc(100% - 32px));\n    padding: 32px;\n    border: 1px solid var(--line);\n    border-radius: 13px;\n    background: var(--surface);\n    color: var(--ink);\n    box-shadow: 0 24px 80px #14201826;\n  }\n  dialog::backdrop {\n    background: #16231d55;\n    backdrop-filter: blur(4px);\n  }\n  .dialog-icon {\n    display: grid;\n    place-items: center;\n    width: 37px;\n    height: 37px;\n    border: 1px solid #eed7d1;\n    border-radius: 50%;\n    background: #fff6f3;\n    color: var(--danger);\n    margin-bottom: 26px;\n    font-size: 22px;\n  }\n  dialog .eyebrow {\n    font-size: 9px;\n    margin-bottom: 10px;\n  }\n  dialog h2 {\n    font-size: 25px;\n    margin-bottom: 15px;\n  }\n  dialog p:not(.eyebrow) {\n    color: var(--muted);\n    font-size: 12px;\n    line-height: 1.8;\n  }\n  dialog .actions {\n    border: 0;\n    padding: 0;\n    margin-top: 27px;\n    justify-content: flex-end;\n    gap: 9px;\n  }\n  #delete-error:not(:empty) {\n    margin-top: 12px;\n    color: var(--danger);\n  }\n  @media (min-width: 1600px) {\n    #grid {\n      grid-template-columns: repeat(4, minmax(0, 1fr));\n    }\n  }\n  @media (max-width: 1200px) {\n    #grid {\n      grid-template-columns: repeat(2, minmax(0, 1fr));\n    }\n  }\n  @media (max-width: 760px) {\n    #grid {\n      gap: 18px 14px;\n    }\n    article .preview {\n      aspect-ratio: 4/5;\n    }\n    .body {\n      padding: 13px 13px 7px;\n    }\n    .collection-toolbar {\n      padding: 18px 0;\n    }\n  }\n  @media (max-width: 480px) {\n    #grid {\n      grid-template-columns: minmax(0, 1fr);\n      gap: 24px;\n    }\n    article .preview {\n      aspect-ratio: 1;\n    }\n    .card-heading {\n      margin-bottom: 4px;\n    }\n    .body {\n      padding: 17px 18px 9px;\n    }\n    .collection-toolbar .section-label {\n      font-size: 9px;\n    }\n    #notice {\n      font-size: 10px;\n    }\n    dialog {\n      padding: 24px;\n    }\n    dialog .actions {\n      flex-direction: column-reverse;\n      align-items: stretch;\n    }\n  }\n}\n\n    </style>\n  </head>\n  <body>\n    <a class="skip-link" href="#main">Skip to content</a>\n<aside class="sidebar" aria-label="Studio navigation">\n  <a class="brand" href="/generations" aria-label="FLUX Person Compose Studio home">\n    <span class="brand-word"\n      >FLUX<span class="brand-dot" aria-hidden="true">\u2197</span></span\n    >\n    <span class="brand-caption">Person Compose Studio</span>\n  </a>\n  <nav aria-label="Studio">\n    <a class="nav-link" href="/generations" aria-current="page">\n      <svg\n        viewBox="0 0 24 24"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.5"\n        aria-hidden="true"\n      >\n        <rect x="3.5" y="3.5" width="6" height="6" rx="1.5" />\n        <rect x="14.5" y="3.5" width="6" height="6" rx="1.5" />\n        <rect x="3.5" y="14.5" width="6" height="6" rx="1.5" />\n        <rect x="14.5" y="14.5" width="6" height="6" rx="1.5" />\n      </svg>\n      Generations\n    </a>\n    <a class="nav-link" href="/connect" >\n      <svg\n        viewBox="0 0 24 24"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.5"\n        aria-hidden="true"\n      >\n        <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />\n        <circle cx="12" cy="7" r="2.5" />\n        <circle cx="16" cy="17" r="2.5" />\n      </svg>\n      Connection\n    </a>\n  </nav>\n  <div class="sidebar-footer">\n    <span class="privacy-dot" aria-hidden="true"></span> Private workspace\n  </div>\n</aside>\n\n    <main id="main" class="workspace">\n      <div class="page">\n        <div class="page-topline">\n          <span>Studio / Library</span\n          ><span class="private-label"\n            ><span class="privacy-dot" aria-hidden="true"></span> Only visible to\n            you</span\n          >\n        </div>\n        <header class="page-heading">\n          <div>\n            <p class="eyebrow">THE COLLECTION</p>\n            <h1>Your generations<span class="heading-dot">.</span></h1>\n            <p class="intro">Compositions, versions, and the ideas behind them.</p>\n          </div>\n          <a\n            class="button button-primary"\n            href="https://chatgpt.com/plugins/plugin_asdk_app_sites_b692168177b881918f6176d47a06e9e5"\n            target="_blank"\n            rel="noopener"\n            >Open in ChatGPT <span aria-hidden="true">\u2197</span></a\n          >\n        </header>\n        <div class="collection-toolbar">\n          <span class="section-label">ALL GENERATIONS</span>\n          <p id="notice" role="status" aria-live="polite">Loading your collection\u2026</p>\n        </div>\n        <div id="grid" aria-label="Saved generations" aria-busy="true"></div>\n        <section id="empty-state" class="empty-state" hidden>\n          <span class="empty-symbol" aria-hidden="true">\u2733</span>\n          <h2>Your collection starts here.</h2>\n          <p>\n            Your saved compositions will appear here. Start with a scene and a person in\n            your ChatGPT conversation.\n          </p>\n          <span class="empty-note">Create in chat. Collect here.</span>\n        </section>\n        <div class="pagination">\n          <button id="more" class="button button-secondary" hidden>\n            Load more generations <span aria-hidden="true">\u2193</span></button\n          ><button id="retry" class="button button-secondary" hidden>\n            Try loading again\n          </button>\n        </div>\n        <noscript\n          >Enable JavaScript to browse and manage your saved generations.</noscript\n        >\n        <footer class="page-footer">\n          <span>FLUX Person Compose Studio</span><span>Made with BFL FLUX 3 Image</span>\n        </footer>\n      </div>\n    </main>\n    <dialog\n      id="delete-dialog"\n      aria-labelledby="delete-title"\n      aria-describedby="delete-description"\n    >\n      <span class="dialog-icon" aria-hidden="true">\u2212</span>\n      <p class="eyebrow">MANAGE GENERATION</p>\n      <h2 id="delete-title">Delete this generation?</h2>\n      <p id="delete-description">\n        This permanently removes its saved image and history entry. Drafts and reference\n        photos stay. This does not cancel a BFL job or refund its charge.\n      </p>\n      <p id="delete-error" role="alert"></p>\n      <div class="actions">\n        <button id="cancel" class="button button-secondary">Keep generation</button\n        ><button id="confirm" class="button button-danger">Delete generation</button>\n      </div>\n    </dialog>\n    <script nonce="__NONCE__">\n      (() => {\n  // worker/shared/preview-images.js\n  var PREVIEW_WIDTHS = Object.freeze([\n    320,\n    384,\n    480,\n    640,\n    768,\n    800,\n    960,\n    1120,\n    1280,\n    1536,\n    1600,\n    1792,\n    1920,\n    2048\n  ]);\n  var GALLERY_PREVIEW_WIDTHS = Object.freeze(\n    PREVIEW_WIDTHS.filter((width) => width <= 1280)\n  );\n  function previewImageUrl(base, width, view = "detail") {\n    return `${base.split("?")[0]}?view=${view}&width=${width}`;\n  }\n  function previewSourceSet(base, view = "detail") {\n    const widths = view === "gallery" ? GALLERY_PREVIEW_WIDTHS : PREVIEW_WIDTHS;\n    return widths.map((width) => `${previewImageUrl(base, width, view)} ${width}w`).join(", ");\n  }\n  var GALLERY_PREVIEW_SIZES = "auto, (max-width: 480px) calc(100vw - 46px), (max-width: 760px) calc(50vw - 29px), (max-width: 1200px) calc(50vw - 160px), (min-width: 1600px) 310px, calc(33vw - 120px)";\n\n  // worker/ui/api.js\n  var StudioRequestError = class extends Error {\n    constructor(message, options) {\n      super(message, options);\n      this.name = "StudioRequestError";\n    }\n  };\n  function requireSuccessfulResponse(response, body, fallback) {\n    if (!response.ok)\n      throw new StudioRequestError(\n        typeof body?.error === "string" ? body.error : fallback\n      );\n    return body;\n  }\n  async function postJSON(path, body, fallback = "The request failed. Please try again.") {\n    let response;\n    try {\n      response = await fetch(path, {\n        method: "POST",\n        headers: { "content-type": "application/json" },\n        body: JSON.stringify(body)\n      });\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Could not reach Studio. Check your connection and try again.",\n        { cause }\n      );\n    }\n    let data;\n    try {\n      data = await response.json();\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Studio returned an unreadable response. Please try again.",\n        { cause }\n      );\n    }\n    return requireSuccessfulResponse(response, data, fallback);\n  }\n  function callTool(name, args = {}) {\n    return postJSON("/api/tool", { name, arguments: args });\n  }\n\n  // worker/ui/generations.js\n  var grid = document.getElementById("grid");\n  var notice = document.getElementById("notice");\n  var more = document.getElementById("more");\n  var retry = document.getElementById("retry");\n  var dialog = document.getElementById("delete-dialog");\n  var confirmButton = document.getElementById("confirm");\n  var cancelButton = document.getElementById("cancel");\n  var deleteError = document.getElementById("delete-error");\n  var emptyState = document.getElementById("empty-state");\n  var items = /* @__PURE__ */ new Map();\n  var cursor;\n  var selected;\n  var busy = false;\n  function key(item) {\n    return `${item.draft_id}/${item.request_id}`;\n  }\n  function element(tag, className, text) {\n    const node = document.createElement(tag);\n    if (className) node.className = className;\n    if (text) node.textContent = text;\n    return node;\n  }\n  function render() {\n    grid.replaceChildren();\n    const sorted = [...items.values()].sort(\n      (a, b) => (b.created || "").localeCompare(a.created || "")\n    );\n    for (const item of sorted) {\n      const card = element("article");\n      const preview = element(item.view_url ? "a" : "div", "preview");\n      if (item.view_url) {\n        preview.href = item.view_url;\n        preview.setAttribute("aria-label", "View composition");\n        const image = element("img");\n        image.alt = "Generated person composition";\n        image.loading = "lazy";\n        image.decoding = "async";\n        image.sizes = GALLERY_PREVIEW_SIZES;\n        image.srcset = previewSourceSet(item.image_url, "gallery");\n        image.src = item.image_url;\n        image.addEventListener(\n          "error",\n          () => preview.replaceChildren(\n            element("span", "preview-fallback", "Preview unavailable")\n          )\n        );\n        preview.append(image);\n      } else preview.append(element("span", "preview-fallback", item.status));\n      const body = element("div", "body");\n      const heading = element("div", "card-heading");\n      const state = element("span", "state-pill", item.status);\n      state.dataset.state = item.status === "Ready" ? "ready" : ["Pending", "Reasoning", "Generating", "Submitting"].includes(item.status) ? "pending" : "error";\n      heading.append(element("h2", "", "Person composition"), state);\n      body.append(heading);\n      const time = element("time");\n      if (item.created) {\n        time.dateTime = item.created;\n        time.textContent = new Date(item.created).toLocaleDateString(void 0, {\n          day: "numeric",\n          month: "short",\n          year: "numeric"\n        });\n      }\n      body.append(time);\n      body.append(\n        element(\n          "p",\n          "prompt",\n          item.prompt ? item.prompt.slice(0, 180) : "No caption saved"\n        )\n      );\n      const actions = element("div", "actions");\n      if (item.view_url) {\n        const view = element("a", "view", "View composition");\n        view.href = item.view_url;\n        actions.append(view);\n      }\n      const remove = element("button", "delete");\n      remove.setAttribute(\n        "aria-label",\n        `Delete generation${time.textContent ? " from " + time.textContent : ""}`\n      );\n      remove.title = "Delete generation";\n      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");\n      icon.setAttribute("viewBox", "0 0 24 24");\n      icon.setAttribute("fill", "none");\n      icon.setAttribute("stroke", "currentColor");\n      icon.setAttribute("stroke-width", "1.5");\n      icon.setAttribute("aria-hidden", "true");\n      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");\n      path.setAttribute("d", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7");\n      icon.append(path);\n      remove.append(icon);\n      remove.addEventListener("click", () => {\n        selected = item;\n        deleteError.textContent = "";\n        dialog.showModal();\n        cancelButton.focus();\n      });\n      actions.append(remove);\n      body.append(actions);\n      card.append(preview, body);\n      grid.append(card);\n    }\n    notice.textContent = items.size ? `${items.size} generation${items.size === 1 ? "" : "s"} shown${cursor ? " \\xB7 more available" : ""}` : cursor ? "No generations on this page. Load more to continue." : "No saved generations yet.";\n    emptyState.hidden = items.size > 0 || !!cursor;\n    more.hidden = !cursor;\n  }\n  async function load() {\n    if (busy) return;\n    busy = true;\n    grid.setAttribute("aria-busy", "true");\n    more.disabled = true;\n    retry.hidden = true;\n    try {\n      const page = await callTool("compose_generations", cursor ? { cursor } : {});\n      for (const item of page.generations) items.set(key(item), item);\n      cursor = page.next_cursor;\n      render();\n    } catch (error) {\n      notice.textContent = error.message;\n      retry.hidden = false;\n    } finally {\n      busy = false;\n      grid.setAttribute("aria-busy", "false");\n      more.disabled = false;\n    }\n  }\n  more.addEventListener("click", load);\n  retry.addEventListener("click", load);\n  cancelButton.addEventListener("click", () => dialog.close());\n  dialog.addEventListener("cancel", (event) => {\n    if (confirmButton.disabled) event.preventDefault();\n  });\n  confirmButton.addEventListener("click", async () => {\n    if (!selected || confirmButton.disabled) return;\n    confirmButton.disabled = true;\n    cancelButton.disabled = true;\n    deleteError.textContent = "";\n    try {\n      await callTool("compose_delete_generation", {\n        draft_id: selected.draft_id,\n        request_id: selected.request_id\n      });\n      items.delete(key(selected));\n      dialog.close();\n      render();\n      notice.textContent = "Generation deleted.";\n      notice.tabIndex = -1;\n      notice.focus();\n    } catch (error) {\n      deleteError.textContent = error.message;\n    } finally {\n      confirmButton.disabled = false;\n      cancelButton.disabled = false;\n    }\n  });\n  load();\n})();\n;\n    </script>\n  </body>\n</html>\n';
+var generations_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width,initial-scale=1,viewport-fit=cover"\n    />\n    <title>Your generations \xB7 FLUX Person Compose Studio</title>\n    <style>\n      @layer base, components, page;\n@layer base {\n  :root {\n    color-scheme: light;\n    --canvas: #f8f9f6;\n    --surface: #fff;\n    --ink: #202723;\n    --muted: #69716b;\n    --line: #e1e5de;\n    --soft: #eef1eb;\n    --sage: #6f8069;\n    --danger: #a54136;\n    --rail: 224px;\n  }\n  * {\n    box-sizing: border-box;\n  }\n  body {\n    margin: 0;\n    background: var(--canvas);\n    color: var(--ink);\n    font:\n      14px/1.6 -apple-system,\n      BlinkMacSystemFont,\n      \'Segoe UI\',\n      sans-serif;\n    -webkit-font-smoothing: antialiased;\n  }\n  a {\n    color: inherit;\n    text-underline-offset: 4px;\n  }\n  button,\n  input {\n    font: inherit;\n  }\n  button,\n  a,\n  input,\n  summary {\n    -webkit-tap-highlight-color: transparent;\n  }\n  button {\n    cursor: pointer;\n  }\n  button:disabled {\n    opacity: 0.55;\n    cursor: wait;\n  }\n  a:focus-visible,\n  button:focus-visible,\n  input:focus-visible,\n  summary:focus-visible {\n    outline: 2px solid var(--sage);\n    outline-offset: 4px;\n  }\n  p,\n  h1,\n  h2,\n  h3,\n  figure {\n    margin: 0;\n  }\n  h1 {\n    font-size: clamp(32px, 3.3vw, 48px);\n    line-height: 1.12;\n    letter-spacing: -0.055em;\n    font-weight: 500;\n  }\n  h2 {\n    font-size: 24px;\n    line-height: 1.25;\n    letter-spacing: -0.035em;\n    font-weight: 500;\n  }\n  h3 {\n    font-size: 14px;\n    font-weight: 600;\n  }\n  svg {\n    width: 18px;\n    height: 18px;\n    flex-shrink: 0;\n  }\n  [hidden] {\n    display: none !important;\n  }\n  ::selection {\n    background: #dce7d5;\n  }\n  @media (prefers-reduced-motion: reduce) {\n    *,\n    *::before,\n    *::after {\n      animation: none !important;\n      transition: none !important;\n      scroll-behavior: auto !important;\n    }\n  }\n}\n@layer components {\n  .sidebar {\n    width: var(--rail);\n    position: fixed;\n    inset: 0 auto 0 0;\n    display: flex;\n    flex-direction: column;\n    padding: 39px 22px 24px;\n    border-right: 1px solid var(--line);\n    background: var(--canvas);\n    z-index: 5;\n  }\n  .brand {\n    display: flex;\n    flex-direction: column;\n    text-decoration: none;\n    margin: 0 16px;\n    align-self: flex-start;\n  }\n  .brand-word {\n    font-size: 32px;\n    letter-spacing: -0.075em;\n    font-weight: 800;\n    line-height: 1.15;\n  }\n  .brand-dot {\n    font-size: 19px;\n    display: inline-block;\n    margin-left: 7px;\n    font-weight: 400;\n    vertical-align: top;\n    padding-top: 3px;\n  }\n  .brand-caption {\n    font-size: 10px;\n    letter-spacing: 0.035em;\n    margin-top: 6px;\n    color: var(--muted);\n  }\n  .sidebar nav {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin-top: 54px;\n  }\n  .nav-link {\n    padding: 11px 14px;\n    min-height: 44px;\n    border-radius: 7px;\n    display: flex;\n    gap: 12px;\n    align-items: center;\n    color: var(--muted);\n    text-decoration: none;\n    font-size: 14px;\n    transition:\n      background 0.15s,\n      color 0.15s;\n  }\n  .nav-link:hover {\n    background: var(--soft);\n    color: var(--ink);\n  }\n  .nav-link[aria-current] {\n    background: var(--ink);\n    color: #fff;\n  }\n  .sidebar-footer {\n    margin-top: auto;\n    padding: 20px 14px 0;\n    border-top: 1px solid var(--line);\n    display: flex;\n    align-items: center;\n    gap: 9px;\n    color: var(--muted);\n    font-size: 11px;\n  }\n  .privacy-dot {\n    display: inline-block;\n    width: 5px;\n    height: 5px;\n    border-radius: 50%;\n    background: var(--sage);\n    flex-shrink: 0;\n  }\n  .skip-link {\n    position: fixed;\n    z-index: 10;\n    left: 16px;\n    top: -70px;\n    padding: 10px 16px;\n    background: var(--ink);\n    color: white;\n    border-radius: 6px;\n  }\n  .skip-link:focus {\n    top: 12px;\n  }\n  .workspace {\n    margin-left: var(--rail);\n    min-height: 100svh;\n  }\n  .page {\n    max-width: 1456px;\n    padding: 34px clamp(28px, 4.2vw, 68px) max(30px, env(safe-area-inset-bottom));\n    margin: 0 auto;\n  }\n  .page-topline {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 20px;\n    color: var(--muted);\n    font-size: 11px;\n    margin-bottom: 53px;\n  }\n  .page-topline a {\n    text-decoration: none;\n    min-height: 32px;\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n  }\n  .private-label {\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n  }\n  .page-heading {\n    display: flex;\n    align-items: flex-end;\n    justify-content: space-between;\n    gap: 28px;\n    margin-bottom: 45px;\n  }\n  .eyebrow,\n  .section-label {\n    font-size: 10px;\n    letter-spacing: 0.14em;\n    font-weight: 600;\n    color: var(--muted);\n  }\n  .eyebrow {\n    margin-bottom: 17px;\n  }\n  .heading-dot {\n    color: var(--sage);\n  }\n  .intro {\n    margin-top: 15px;\n    color: var(--muted);\n    font-size: 14px;\n  }\n  .button {\n    min-height: 44px;\n    padding: 12px 19px;\n    border-radius: 7px;\n    border: 1px solid transparent;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    gap: 13px;\n    font-size: 12px;\n    line-height: 1.5;\n    font-weight: 500;\n    text-decoration: none;\n    white-space: nowrap;\n    transition:\n      background 0.15s,\n      border-color 0.15s;\n  }\n  .button-primary {\n    background: var(--ink);\n    color: #fff;\n  }\n  .button-primary:hover {\n    background: #38443b;\n  }\n  .button-secondary {\n    background: var(--surface);\n    color: var(--ink);\n    border-color: var(--line);\n  }\n  .button-secondary:hover {\n    background: var(--soft);\n    border-color: #cbd2c6;\n  }\n  .button-danger {\n    background: var(--danger);\n    color: #fff;\n  }\n  .button-danger:hover {\n    background: #87362c;\n  }\n  .text-button {\n    border: 0;\n    background: transparent;\n    font-size: 12px;\n    padding: 10px 0;\n    min-height: 44px;\n    text-decoration: underline;\n    text-underline-offset: 4px;\n    color: var(--muted);\n  }\n  .page-footer {\n    margin-top: 58px;\n    padding-top: 20px;\n    border-top: 1px solid var(--line);\n    display: flex;\n    justify-content: space-between;\n    gap: 16px;\n    color: var(--muted);\n    font-size: 10px;\n  }\n  .page-footer a {\n    text-decoration: none;\n  }\n  .state-pill {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    border: 1px solid var(--line);\n    border-radius: 20px;\n    padding: 4px 9px;\n    font-size: 10px;\n    color: var(--muted);\n    white-space: nowrap;\n  }\n  .state-pill[data-state=\'ready\'] {\n    color: #4a6543;\n    background: #f0f5ec;\n    border-color: #dce6d5;\n  }\n  .state-pill[data-state=\'ready\']::before {\n    content: \'\';\n    width: 4px;\n    height: 4px;\n    border-radius: 50%;\n    background: #648258;\n  }\n  .state-pill[data-state=\'error\'] {\n    color: var(--danger);\n    background: #fff5f2;\n    border-color: #ecd6d1;\n  }\n  @media (min-width: 1700px) {\n    .page {\n      padding-top: 42px;\n    }\n  }\n  @media (max-width: 1100px) {\n    :root {\n      --rail: 195px;\n    }\n    .sidebar {\n      padding-inline: 14px;\n    }\n    .page-heading {\n      gap: 20px;\n    }\n  }\n  @media (max-width: 760px) {\n    .sidebar {\n      position: static;\n      width: 100%;\n      border-right: 0;\n      border-bottom: 1px solid var(--line);\n      padding: 19px 22px 15px;\n      gap: 19px;\n    }\n    .brand {\n      margin: 0;\n    }\n    .brand-word {\n      font-size: 26px;\n    }\n    .brand-caption {\n      margin-top: 3px;\n      font-size: 9px;\n    }\n    .sidebar nav {\n      margin: 0;\n      flex-direction: row;\n      gap: 6px;\n    }\n    .nav-link {\n      font-size: 12px;\n      gap: 8px;\n      padding: 9px 13px;\n    }\n    .nav-link svg {\n      width: 15px;\n      height: 15px;\n    }\n    .sidebar-footer {\n      display: none;\n    }\n    .workspace {\n      margin-left: 0;\n      min-height: calc(100svh - 147px);\n    }\n    .page {\n      padding: 24px 22px max(24px, env(safe-area-inset-bottom));\n    }\n    .page-topline {\n      margin-bottom: 35px;\n      font-size: 10px;\n      gap: 12px;\n    }\n    .private-label {\n      font-size: 9px;\n      gap: 6px;\n    }\n    .page-heading {\n      align-items: flex-start;\n      flex-direction: column;\n      gap: 23px;\n      margin-bottom: 32px;\n    }\n    .eyebrow {\n      font-size: 9px;\n      margin-bottom: 13px;\n    }\n    .intro {\n      font-size: 13px;\n      line-height: 1.6;\n      margin-top: 12px;\n    }\n    .page-footer {\n      margin-top: 38px;\n      font-size: 9px;\n    }\n  }\n}\n\n@layer page {\n  .collection-toolbar {\n    border-top: 1px solid var(--line);\n    padding: 21px 0;\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 15px;\n  }\n  #notice {\n    font-size: 11px;\n    color: var(--muted);\n  }\n  #grid {\n    display: grid;\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n    gap: 26px 22px;\n  }\n  #grid:empty[aria-busy=\'true\']::before {\n    content: \'\';\n    border-radius: 10px;\n    height: 300px;\n    grid-column: 1/-1;\n    background: linear-gradient(110deg, #edf0e9 25%, #f4f6f0 40%, #edf0e9 55%);\n    background-size: 200% 100%;\n    animation: loading-shimmer 2s ease-in-out infinite;\n  }\n  @keyframes loading-shimmer {\n    to {\n      background-position: -200% 0;\n    }\n  }\n  article {\n    min-width: 0;\n    overflow: hidden;\n    background: var(--surface);\n    border: 1px solid var(--line);\n    border-radius: 10px;\n    transition:\n      box-shadow 0.2s,\n      border-color 0.2s;\n  }\n  article:hover {\n    border-color: #ccd3c6;\n    box-shadow: 0 5px 22px #20272307;\n  }\n  article .preview {\n    position: relative;\n    display: grid;\n    place-items: center;\n    aspect-ratio: 4/5;\n    overflow: hidden;\n    background: #e9ede5;\n    text-decoration: none;\n    color: var(--muted);\n  }\n  article .preview img {\n    width: 100%;\n    height: 100%;\n    object-fit: cover;\n    transition: transform 0.35s;\n  }\n  article:hover .preview img {\n    transform: scale(1.025);\n  }\n  .preview-fallback {\n    text-align: center;\n    padding: 20px;\n    font-size: 12px;\n  }\n  .preview-fallback::before {\n    content: \'\u2733\';\n    display: block;\n    font-size: 30px;\n    margin-bottom: 10px;\n    color: #8e9c84;\n  }\n  .body {\n    padding: 17px 18px 12px;\n  }\n  .card-heading {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 10px;\n    margin-bottom: 5px;\n  }\n  article h2 {\n    font-size: 14px;\n    font-weight: 500;\n    letter-spacing: -0.02em;\n  }\n  time {\n    color: var(--muted);\n    font-size: 10px;\n  }\n  .prompt {\n    color: var(--muted);\n    font-size: 12px;\n    margin: 13px 0 16px;\n    line-height: 1.65;\n    display: -webkit-box;\n    -webkit-line-clamp: 2;\n    -webkit-box-orient: vertical;\n    overflow: hidden;\n    overflow-wrap: anywhere;\n    min-height: 40px;\n  }\n  .actions {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 12px;\n    border-top: 1px solid var(--line);\n    padding-top: 6px;\n  }\n  .view {\n    display: inline-flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 16px;\n    min-height: 44px;\n    color: var(--ink);\n    font-size: 11px;\n    text-decoration: none;\n    font-weight: 500;\n  }\n  .view::after {\n    content: \'\u2197\';\n    color: var(--muted);\n  }\n  .delete {\n    padding: 8px;\n    margin-right: -8px;\n    border: 0;\n    background: transparent;\n    color: #7e857d;\n    min-width: 44px;\n    min-height: 44px;\n    border-radius: 5px;\n    display: grid;\n    place-items: center;\n  }\n  .delete svg {\n    width: 15px;\n    height: 15px;\n  }\n  .delete:hover {\n    color: var(--danger);\n    background: #fcf0ed;\n  }\n  .empty-state {\n    text-align: center;\n    padding: 75px 24px 90px;\n    border: 1px dashed #d5ddce;\n    border-radius: 12px;\n    background: #fbfcf9;\n  }\n  .empty-symbol {\n    display: block;\n    font-size: 52px;\n    line-height: 1;\n    color: #8b9a80;\n    margin-bottom: 25px;\n  }\n  .empty-state h2 {\n    font-size: 25px;\n    margin-bottom: 14px;\n  }\n  .empty-state p {\n    max-width: 350px;\n    margin: 0 auto;\n    color: var(--muted);\n    font-size: 13px;\n  }\n  .empty-note {\n    display: block;\n    margin-top: 29px;\n    font-size: 10px;\n    color: var(--muted);\n    letter-spacing: 0.03em;\n  }\n  .pagination {\n    display: flex;\n    justify-content: center;\n    gap: 12px;\n    margin-top: 28px;\n  }\n  .pagination:has(button:not([hidden])) {\n    margin-top: 35px;\n  }\n  dialog {\n    width: min(460px, calc(100% - 32px));\n    padding: 32px;\n    border: 1px solid var(--line);\n    border-radius: 13px;\n    background: var(--surface);\n    color: var(--ink);\n    box-shadow: 0 24px 80px #14201826;\n  }\n  dialog::backdrop {\n    background: #16231d55;\n    backdrop-filter: blur(4px);\n  }\n  .dialog-icon {\n    display: grid;\n    place-items: center;\n    width: 37px;\n    height: 37px;\n    border: 1px solid #eed7d1;\n    border-radius: 50%;\n    background: #fff6f3;\n    color: var(--danger);\n    margin-bottom: 26px;\n    font-size: 22px;\n  }\n  dialog .eyebrow {\n    font-size: 9px;\n    margin-bottom: 10px;\n  }\n  dialog h2 {\n    font-size: 25px;\n    margin-bottom: 15px;\n  }\n  dialog p:not(.eyebrow) {\n    color: var(--muted);\n    font-size: 12px;\n    line-height: 1.8;\n  }\n  dialog .actions {\n    border: 0;\n    padding: 0;\n    margin-top: 27px;\n    justify-content: flex-end;\n    gap: 9px;\n  }\n  #delete-error:not(:empty) {\n    margin-top: 12px;\n    color: var(--danger);\n  }\n  @media (min-width: 1600px) {\n    #grid {\n      grid-template-columns: repeat(4, minmax(0, 1fr));\n    }\n  }\n  @media (max-width: 1200px) {\n    #grid {\n      grid-template-columns: repeat(2, minmax(0, 1fr));\n    }\n  }\n  @media (max-width: 760px) {\n    #grid {\n      gap: 18px 14px;\n    }\n    article .preview {\n      aspect-ratio: 4/5;\n    }\n    .body {\n      padding: 13px 13px 7px;\n    }\n    .collection-toolbar {\n      padding: 18px 0;\n    }\n  }\n  @media (max-width: 480px) {\n    #grid {\n      grid-template-columns: minmax(0, 1fr);\n      gap: 24px;\n    }\n    article .preview {\n      aspect-ratio: 1;\n    }\n    .card-heading {\n      margin-bottom: 4px;\n    }\n    .body {\n      padding: 17px 18px 9px;\n    }\n    .collection-toolbar .section-label {\n      font-size: 9px;\n    }\n    #notice {\n      font-size: 10px;\n    }\n    dialog {\n      padding: 24px;\n    }\n    dialog .actions {\n      flex-direction: column-reverse;\n      align-items: stretch;\n    }\n  }\n}\n\n    </style>\n  </head>\n  <body>\n    <a class="skip-link" href="#main">Skip to content</a>\n<aside class="sidebar" aria-label="Studio navigation">\n  <a class="brand" href="/generations" aria-label="FLUX Person Compose Studio home">\n    <span class="brand-word"\n      >FLUX<span class="brand-dot" aria-hidden="true">\u2197</span></span\n    >\n    <span class="brand-caption">Person Compose Studio</span>\n  </a>\n  <nav aria-label="Studio">\n    <a class="nav-link" href="/generations" aria-current="page">\n      <svg\n        viewBox="0 0 24 24"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.5"\n        aria-hidden="true"\n      >\n        <rect x="3.5" y="3.5" width="6" height="6" rx="1.5" />\n        <rect x="14.5" y="3.5" width="6" height="6" rx="1.5" />\n        <rect x="3.5" y="14.5" width="6" height="6" rx="1.5" />\n        <rect x="14.5" y="14.5" width="6" height="6" rx="1.5" />\n      </svg>\n      Generations\n    </a>\n    <a class="nav-link" href="/connect" >\n      <svg\n        viewBox="0 0 24 24"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.5"\n        aria-hidden="true"\n      >\n        <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />\n        <circle cx="12" cy="7" r="2.5" />\n        <circle cx="16" cy="17" r="2.5" />\n      </svg>\n      Connection\n    </a>\n  </nav>\n  <div class="sidebar-footer">\n    <span class="privacy-dot" aria-hidden="true"></span> Private workspace\n  </div>\n</aside>\n\n    <main id="main" class="workspace">\n      <div class="page">\n        <div class="page-topline">\n          <span>Studio / Library</span\n          ><span class="private-label"\n            ><span class="privacy-dot" aria-hidden="true"></span> Only visible to\n            you</span\n          >\n        </div>\n        <header class="page-heading">\n          <div>\n            <p class="eyebrow">THE COLLECTION</p>\n            <h1>Your generations<span class="heading-dot">.</span></h1>\n            <p class="intro">Compositions, versions, and the ideas behind them.</p>\n          </div>\n          <a\n            class="button button-primary"\n            href="https://chatgpt.com/plugins/plugin_asdk_app_sites_b692168177b881918f6176d47a06e9e5"\n            target="_blank"\n            rel="noopener"\n            >Open in ChatGPT <span aria-hidden="true">\u2197</span></a\n          >\n        </header>\n        <div class="collection-toolbar">\n          <span class="section-label">ALL GENERATIONS</span>\n          <p id="notice" role="status" aria-live="polite">Loading your collection\u2026</p>\n        </div>\n        <div id="grid" aria-label="Saved generations" aria-busy="true"></div>\n        <section id="empty-state" class="empty-state" hidden>\n          <span class="empty-symbol" aria-hidden="true">\u2733</span>\n          <h2>Your collection starts here.</h2>\n          <p>\n            Your saved compositions will appear here. Start with a scene and a person in\n            your ChatGPT conversation.\n          </p>\n          <span class="empty-note">Create in chat. Collect here.</span>\n        </section>\n        <div class="pagination">\n          <button id="more" class="button button-secondary" hidden>\n            Load more generations <span aria-hidden="true">\u2193</span></button\n          ><button id="retry" class="button button-secondary" hidden>\n            Try loading again\n          </button>\n        </div>\n        <noscript\n          >Enable JavaScript to browse and manage your saved generations.</noscript\n        >\n        <footer class="page-footer">\n          <span>FLUX Person Compose Studio</span><span>Made with BFL FLUX 3 Image</span>\n        </footer>\n      </div>\n    </main>\n    <dialog\n      id="delete-dialog"\n      aria-labelledby="delete-title"\n      aria-describedby="delete-description"\n    >\n      <span class="dialog-icon" aria-hidden="true">\u2212</span>\n      <p class="eyebrow">MANAGE GENERATION</p>\n      <h2 id="delete-title">Delete this generation?</h2>\n      <p id="delete-description">\n        This permanently removes its saved image and history entry. Drafts and reference\n        photos stay. This does not cancel a BFL job or refund its charge.\n      </p>\n      <p id="delete-error" role="alert"></p>\n      <div class="actions">\n        <button id="cancel" class="button button-secondary">Keep generation</button\n        ><button id="confirm" class="button button-danger">Delete generation</button>\n      </div>\n    </dialog>\n    <script nonce="__NONCE__">\n      (() => {\n  // worker/shared/snapshot.js\n  function immutableSnapshot(value) {\n    return freeze(structuredClone(value));\n  }\n  function freeze(value) {\n    if (value && typeof value === "object") {\n      for (const child of Object.values(value)) freeze(child);\n      Object.freeze(value);\n    }\n    return value;\n  }\n\n  // worker/ui/gallery-state.js\n  function generationKey(item) {\n    return `${item.draft_id}/${item.request_id}`;\n  }\n  var GalleryState = class _GalleryState {\n    #items;\n    constructor(items = [], cursor = null) {\n      this.#items = immutableSnapshot(items);\n      this.cursor = cursor;\n      Object.freeze(this);\n    }\n    get size() {\n      return this.#items.length;\n    }\n    get entries() {\n      return [...this.#items].sort(\n        (a, b) => (b.created || "").localeCompare(a.created || "")\n      );\n    }\n    append(page) {\n      const items = new Map(this.#items.map((item) => [generationKey(item), item]));\n      for (const item of page.generations) items.set(generationKey(item), item);\n      return new _GalleryState([...items.values()], page.next_cursor);\n    }\n    remove(item) {\n      const key = generationKey(item);\n      return new _GalleryState(\n        this.#items.filter((item2) => generationKey(item2) !== key),\n        this.cursor\n      );\n    }\n    get notice() {\n      return this.size ? `${this.size} generation${this.size === 1 ? "" : "s"} shown${this.cursor ? " \\xB7 more available" : ""}` : this.cursor ? "No generations on this page. Load more to continue." : "No saved generations yet.";\n    }\n  };\n\n  // worker/shared/preview-images.js\n  var PREVIEW_WIDTHS = Object.freeze([\n    320,\n    384,\n    480,\n    640,\n    768,\n    800,\n    960,\n    1120,\n    1280,\n    1536,\n    1600,\n    1792,\n    1920,\n    2048\n  ]);\n  var GALLERY_PREVIEW_WIDTHS = Object.freeze(\n    PREVIEW_WIDTHS.filter((width) => width <= 1280)\n  );\n  function previewImageUrl(base, width, view = "detail") {\n    return `${base.split("?")[0]}?view=${view}&width=${width}`;\n  }\n  function previewSourceSet(base, view = "detail") {\n    const widths = view === "gallery" ? GALLERY_PREVIEW_WIDTHS : PREVIEW_WIDTHS;\n    return widths.map((width) => `${previewImageUrl(base, width, view)} ${width}w`).join(", ");\n  }\n  var GALLERY_PREVIEW_SIZES = "auto, (max-width: 480px) calc(100vw - 46px), (max-width: 760px) calc(50vw - 29px), (max-width: 1200px) calc(50vw - 160px), (min-width: 1600px) 310px, calc(33vw - 120px)";\n\n  // worker/ui/gallery-view.js\n  function element(tag, className, text) {\n    const node = document.createElement(tag);\n    if (className) node.className = className;\n    if (text) node.textContent = text;\n    return node;\n  }\n  function renderGalleryCards(grid2, items, onDelete) {\n    grid2.replaceChildren();\n    for (const item of items) {\n      const card = element("article");\n      const preview = element(item.view_url ? "a" : "div", "preview");\n      if (item.view_url) {\n        preview.href = item.view_url;\n        preview.setAttribute("aria-label", "View composition");\n        const image = element("img");\n        image.alt = "Generated person composition";\n        image.loading = "lazy";\n        image.decoding = "async";\n        image.sizes = GALLERY_PREVIEW_SIZES;\n        image.srcset = previewSourceSet(item.image_url, "gallery");\n        image.src = item.image_url;\n        image.addEventListener(\n          "error",\n          () => preview.replaceChildren(\n            element("span", "preview-fallback", "Preview unavailable")\n          )\n        );\n        preview.append(image);\n      } else preview.append(element("span", "preview-fallback", item.status));\n      const body = element("div", "body");\n      const heading = element("div", "card-heading");\n      const state = element("span", "state-pill", item.status);\n      state.dataset.state = item.status === "Ready" ? "ready" : ["Pending", "Reasoning", "Generating", "Submitting"].includes(item.status) ? "pending" : "error";\n      heading.append(element("h2", "", "Person composition"), state);\n      body.append(heading);\n      const time = element("time");\n      if (item.created) {\n        time.dateTime = item.created;\n        time.textContent = new Date(item.created).toLocaleDateString(void 0, {\n          day: "numeric",\n          month: "short",\n          year: "numeric"\n        });\n      }\n      body.append(time);\n      body.append(\n        element(\n          "p",\n          "prompt",\n          item.prompt ? item.prompt.slice(0, 180) : "No caption saved"\n        )\n      );\n      const actions = element("div", "actions");\n      if (item.view_url) {\n        const view = element("a", "view", "View composition");\n        view.href = item.view_url;\n        actions.append(view);\n      }\n      const remove = element("button", "delete");\n      remove.setAttribute(\n        "aria-label",\n        `Delete generation${time.textContent ? " from " + time.textContent : ""}`\n      );\n      remove.title = "Delete generation";\n      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");\n      icon.setAttribute("viewBox", "0 0 24 24");\n      icon.setAttribute("fill", "none");\n      icon.setAttribute("stroke", "currentColor");\n      icon.setAttribute("stroke-width", "1.5");\n      icon.setAttribute("aria-hidden", "true");\n      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");\n      path.setAttribute("d", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7");\n      icon.append(path);\n      remove.append(icon);\n      remove.addEventListener("click", () => onDelete(item));\n      actions.append(remove);\n      body.append(actions);\n      card.append(preview, body);\n      grid2.append(card);\n    }\n  }\n\n  // worker/ui/api.js\n  var StudioRequestError = class extends Error {\n    constructor(message, options) {\n      super(message, options);\n      this.name = "StudioRequestError";\n    }\n  };\n  function requireSuccessfulResponse(response, body, fallback) {\n    if (!response.ok)\n      throw new StudioRequestError(\n        typeof body?.error === "string" ? body.error : fallback\n      );\n    return body;\n  }\n  async function postJSON(path, body, fallback = "The request failed. Please try again.") {\n    let response;\n    try {\n      response = await fetch(path, {\n        method: "POST",\n        headers: { "content-type": "application/json" },\n        body: JSON.stringify(body)\n      });\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Could not reach Studio. Check your connection and try again.",\n        { cause }\n      );\n    }\n    let data;\n    try {\n      data = await response.json();\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Studio returned an unreadable response. Please try again.",\n        { cause }\n      );\n    }\n    return requireSuccessfulResponse(response, data, fallback);\n  }\n  function callTool(name, args = {}) {\n    return postJSON("/api/tool", { name, arguments: args });\n  }\n\n  // worker/ui/generations.js\n  var grid = document.getElementById("grid");\n  var notice = document.getElementById("notice");\n  var more = document.getElementById("more");\n  var retry = document.getElementById("retry");\n  var dialog = document.getElementById("delete-dialog");\n  var confirmButton = document.getElementById("confirm");\n  var cancelButton = document.getElementById("cancel");\n  var deleteError = document.getElementById("delete-error");\n  var emptyState = document.getElementById("empty-state");\n  var gallery = new GalleryState();\n  var selected;\n  var busy = false;\n  function selectForDeletion(item) {\n    selected = item;\n    deleteError.textContent = "";\n    dialog.showModal();\n    cancelButton.focus();\n  }\n  function render() {\n    renderGalleryCards(grid, gallery.entries, selectForDeletion);\n    notice.textContent = gallery.notice;\n    emptyState.hidden = gallery.size > 0 || !!gallery.cursor;\n    more.hidden = !gallery.cursor;\n  }\n  async function load() {\n    if (busy) return;\n    busy = true;\n    grid.setAttribute("aria-busy", "true");\n    more.disabled = true;\n    retry.hidden = true;\n    try {\n      const page = await callTool(\n        "compose_generations",\n        gallery.cursor ? { cursor: gallery.cursor } : {}\n      );\n      gallery = gallery.append(page);\n      render();\n    } catch (error) {\n      notice.textContent = error.message;\n      retry.hidden = false;\n    } finally {\n      busy = false;\n      grid.setAttribute("aria-busy", "false");\n      more.disabled = false;\n    }\n  }\n  more.addEventListener("click", load);\n  retry.addEventListener("click", load);\n  cancelButton.addEventListener("click", () => dialog.close());\n  dialog.addEventListener("cancel", (event) => {\n    if (confirmButton.disabled) event.preventDefault();\n  });\n  confirmButton.addEventListener("click", async () => {\n    if (!selected || confirmButton.disabled) return;\n    confirmButton.disabled = true;\n    cancelButton.disabled = true;\n    deleteError.textContent = "";\n    try {\n      await callTool("compose_delete_generation", {\n        draft_id: selected.draft_id,\n        request_id: selected.request_id\n      });\n      gallery = gallery.remove(selected);\n      selected = null;\n      dialog.close();\n      render();\n      notice.textContent = "Generation deleted.";\n      notice.tabIndex = -1;\n      notice.focus();\n    } catch (error) {\n      deleteError.textContent = error.message;\n    } finally {\n      confirmButton.disabled = false;\n      cancelButton.disabled = false;\n    }\n  });\n  load();\n})();\n;\n    </script>\n  </body>\n</html>\n';
 
 // worker/domain/errors.js
 var StudioError = class extends Error {
@@ -1817,6 +1817,18 @@ function requireResolution(value = DEFAULT_RESOLUTION) {
   return value;
 }
 
+// worker/shared/snapshot.js
+function immutableSnapshot(value) {
+  return freeze(structuredClone(value));
+}
+function freeze(value) {
+  if (value && typeof value === "object") {
+    for (const child of Object.values(value)) freeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 // worker/domain/layout-guards.js
 function validPrompt(value, referenceCount = 2) {
   if (typeof value !== "string" || value.trim().length < 30 || value.length > 3e4)
@@ -1846,7 +1858,7 @@ function validateRows(rows2, referenceCount = 2) {
     requireRowBoxes(r);
     requireChangedRegion(r);
   }
-  return JSON.parse(JSON.stringify(rows2));
+  return structuredClone(rows2);
 }
 function requireRowShape(r) {
   if (!r || typeof r !== "object" || Object.keys(r).sort().join(",") !== "desc,from,id,src_bbox,tgt_bbox")
@@ -1892,10 +1904,13 @@ var ReplacementLayout = class {
     this.caption = validPrompt(prompt, 2 + references.length);
     for (const reference of references)
       requirePromptReferences(reference.purpose, 2 + references.length);
-    this.references = references;
-    this.rows = validateRows(boxes, 2 + references.length).map(
-      (row) => new ReplacementRegion(row)
+    this.references = immutableSnapshot(references);
+    this.rows = Object.freeze(
+      validateRows(boxes, 2 + references.length).map(
+        (row) => new ReplacementRegion(row)
+      )
     );
+    Object.freeze(this);
   }
   toPrompt() {
     const actions = this.rows.map((region2) => region2.instruction()).join(" ");
@@ -1907,7 +1922,8 @@ var ReplacementLayout = class {
 var ReplacementRegion = class {
   #row;
   constructor(row) {
-    this.#row = structuredClone(row);
+    this.#row = immutableSnapshot(row);
+    Object.freeze(this);
   }
   instruction() {
     const { id, from, tgt_bbox, desc } = this.#row;
@@ -1922,13 +1938,13 @@ var ReplacementRegion = class {
   }
 };
 
-// worker/domain/composition.js
-var copy = (value) => JSON.parse(JSON.stringify(value));
+// worker/domain/reference-images.js
 var ReferenceImages = class {
   constructor({ scene, person, references = [] }) {
-    this.scene = scene;
-    this.person = person;
-    this.additional = structuredClone(references);
+    this.scene = immutableSnapshot(scene);
+    this.person = immutableSnapshot(person);
+    this.additional = immutableSnapshot(references);
+    Object.freeze(this);
   }
   requirePair() {
     requireReferencePair(this);
@@ -1957,10 +1973,12 @@ var ReferenceImages = class {
     });
   }
 };
+
+// worker/domain/composition.js
 var Composition = class _Composition {
   #record;
   constructor(record) {
-    this.#record = copy({
+    this.#record = immutableSnapshot({
       ...record,
       resolution: record.resolution ?? DEFAULT_RESOLUTION
     });
@@ -1983,10 +2001,13 @@ var Composition = class _Composition {
     return new ReferenceImages(this.#record);
   }
   attach(role, image) {
-    this.#record[role] = image;
-    this.#record.prompt = "";
-    this.#record.boxes = [];
-    this.#record.outfits = [];
+    this.#record = immutableSnapshot({
+      ...this.#record,
+      [role]: image,
+      prompt: "",
+      boxes: [],
+      outfits: []
+    });
   }
   validateReferenceAttachment(key, purpose) {
     requireReferenceKey(key);
@@ -1996,48 +2017,46 @@ var Composition = class _Composition {
   attachReference(key, purpose, image) {
     this.validateReferenceAttachment(key, purpose);
     const references = this.#record.references || [];
-    const entry = { ...copy(image), key, purpose: requireReferencePurpose(purpose) };
-    const index = references.findIndex((item) => item.key === key);
-    if (index < 0) references.push(entry);
-    else references[index] = entry;
-    this.#record.references = references;
-    this.#record.revision_pending = true;
+    const entry = { ...image, key, purpose: requireReferencePurpose(purpose) };
+    const exists = references.some((item) => item.key === key);
+    this.#record = immutableSnapshot({
+      ...this.#record,
+      references: exists ? references.map((item) => item.key === key ? entry : item) : [...references, entry],
+      revision_pending: true
+    });
   }
   removeReference(key) {
     requireReferenceKey(key);
     requireReferenceExists(this.#record.references || [], key);
-    this.#record.references = this.#record.references.filter(
-      (item) => item.key !== key
-    );
-    this.#record.boxes = [];
-    this.#record.revision_pending = true;
+    this.#record = immutableSnapshot({
+      ...this.#record,
+      references: this.#record.references.filter((item) => item.key !== key),
+      boxes: [],
+      revision_pending: true
+    });
   }
   revise(changes) {
+    const next = structuredClone(this.#record);
     if (changes.resolution !== void 0)
-      this.#record.resolution = requireResolution(changes.resolution);
+      next.resolution = requireResolution(changes.resolution);
     if (changes.boxes !== void 0)
-      this.#record.boxes = validateRows(
-        changes.boxes,
-        2 + (this.#record.references || []).length
-      );
+      next.boxes = validateRows(changes.boxes, 2 + (next.references || []).length);
     if (changes.prompt !== void 0) {
-      this.#record.prompt = validPrompt(
-        changes.prompt,
-        2 + (this.#record.references || []).length
-      );
-      delete this.#record.revision_pending;
+      next.prompt = validPrompt(changes.prompt, 2 + (next.references || []).length);
+      delete next.revision_pending;
     }
     if (changes.choices) {
       requireChoices(changes.choices);
-      this.#record.choices = copy(changes.choices);
+      next.choices = structuredClone(changes.choices);
     }
     if (changes.outfits) {
       requireOutfits(changes.outfits);
-      this.#record.outfits = changes.outfits.map((outfit) => ({
+      next.outfits = changes.outfits.map((outfit) => ({
         title: String(outfit.title).slice(0, 100),
         description: String(outfit.description).slice(0, 1e3)
       }));
     }
+    this.#record = immutableSnapshot(next);
   }
   generationInput() {
     requireOriginalRevisionReferences(this.#record.parent, this.#record.reference_mode);
@@ -2045,7 +2064,7 @@ var Composition = class _Composition {
     this.references.requirePair();
     return {
       prompt: new ReplacementLayout(this.#record).toPrompt(),
-      snapshot: copy({
+      snapshot: structuredClone({
         resolution: requireResolution(this.#record.resolution),
         scene: this.#record.scene,
         person: this.#record.person,
@@ -2064,14 +2083,14 @@ var Composition = class _Composition {
     requireReferencePair(references);
     return new _Composition({
       id,
-      ...copy(references),
+      ...structuredClone(references),
       resolution: requireResolution(source.resolution),
       reference_mode: "original",
       parent: generation.ref.toJSON(),
-      choices: copy(source.choices || {}),
-      outfits: copy(source.outfits || []),
+      choices: structuredClone(source.choices || {}),
+      outfits: structuredClone(source.outfits || []),
       prompt: source.prompt || "",
-      boxes: copy(
+      boxes: structuredClone(
         !source.parent || source.reference_mode === "original" ? source.boxes || [] : []
       ),
       revision_instruction: instruction.trim(),
@@ -2080,13 +2099,13 @@ var Composition = class _Composition {
     });
   }
   markSubmitted(requestId) {
-    this.#record.lastJob = requestId;
+    this.#record = immutableSnapshot({ ...this.#record, lastJob: requestId });
   }
   touch(now) {
-    this.#record.updated = now;
+    this.#record = immutableSnapshot({ ...this.#record, updated: now });
   }
   toJSON() {
-    return copy(this.#record);
+    return structuredClone(this.#record);
   }
   summary() {
     return {
@@ -2219,8 +2238,9 @@ function requireUnvisitedRevision(ref, visited) {
 // worker/application/draft-service.js
 var DraftService = class {
   /** @param {import('./ports.js').Ports} ports */
-  constructor(ports) {
+  constructor(ports, access) {
     this.ports = ports;
+    this.access = access;
   }
   async loadReferences(references) {
     const images2 = {};
@@ -2233,11 +2253,6 @@ var DraftService = class {
       images2[role] = { ...reference, asset: asset2 };
     }
     return images2;
-  }
-  async composition(id) {
-    const composition = await this.ports.compositions.get(id);
-    requireComposition(composition);
-    return composition;
   }
   async save(composition) {
     composition.touch(this.ports.now());
@@ -2257,7 +2272,7 @@ var DraftService = class {
     return this.save(Composition.create(this.ports.ids(), this.ports.now()));
   }
   async read(id) {
-    const composition = await this.composition(id);
+    const composition = await this.access.composition(id);
     return {
       ...composition.toJSON(),
       reference_map: composition.references.mapping(),
@@ -2265,7 +2280,7 @@ var DraftService = class {
     };
   }
   async attachImage(id, { role, file, reference_key, purpose }) {
-    const composition = await this.composition(id);
+    const composition = await this.access.composition(id);
     requireImageRole(role);
     if (role === "reference")
       composition.validateReferenceAttachment(reference_key, purpose);
@@ -2289,12 +2304,12 @@ var DraftService = class {
     return this.save(composition);
   }
   async removeReference(id, key) {
-    const composition = await this.composition(id);
+    const composition = await this.access.composition(id);
     composition.removeReference(key);
     return this.save(composition);
   }
   async update(id, changes) {
-    const composition = await this.composition(id);
+    const composition = await this.access.composition(id);
     composition.revise(changes);
     return this.save(composition);
   }
@@ -2307,19 +2322,18 @@ var DraftService = class {
         return { scene: input2.scene, person, references };
       const ref = new GenerationRef(input2.parent.draft_id, input2.parent.request_id);
       requireUnvisitedRevision(ref, visited);
-      await this.composition(ref.draftId);
-      generation = requireGeneration(
-        await this.ports.generations.get(ref),
+      generation = await this.access.generation(
+        ref,
         "Original reference history is unavailable; start from the original uploaded photos"
       );
-      requireVisibleGeneration(generation);
     }
   }
   async edit(ref, instruction) {
-    const composition = await this.composition(ref.draftId);
-    const generation = await this.ports.generations.get(ref);
-    requireGeneration(generation, "Select a completed generation from this draft");
-    requireVisibleGeneration(generation);
+    const composition = await this.access.composition(ref.draftId);
+    const generation = await this.access.generation(
+      ref,
+      "Select a completed generation from this draft"
+    );
     generation.requireReady("Select a completed generation from this draft");
     const source = generation.inputSnapshot;
     const references = await this.originalReferences(generation);
@@ -2339,7 +2353,7 @@ var DraftService = class {
 var Generation = class _Generation {
   #record;
   constructor(record) {
-    this.#record = structuredClone(record);
+    this.#record = immutableSnapshot(record);
   }
   static start(ref, input2, now, submittedPrompt) {
     return new _Generation({
@@ -2364,12 +2378,12 @@ var Generation = class _Generation {
   }
   delete(now) {
     if (this.deleted) return;
-    this.#record = {
+    this.#record = immutableSnapshot({
       id: this.#record.id,
       draft_id: this.#record.draft_id,
       status: "Deleted",
       deleted_at: now
-    };
+    });
   }
   get ready() {
     return this.#record.status === "Ready";
@@ -2393,22 +2407,26 @@ var Generation = class _Generation {
     };
   }
   submitted(result) {
-    Object.assign(this.#record, result);
+    this.#record = immutableSnapshot({ ...this.#record, ...result });
   }
   uncertain() {
-    Object.assign(this.#record, {
+    this.#record = immutableSnapshot({
+      ...this.#record,
       status: "Unknown",
       message: "Submission outcome is uncertain. Do not submit again; check your BFL dashboard."
     });
   }
   observe(result) {
-    this.#record.status = result.status;
-    this.#record.progress = result.progress ?? null;
     const error = result.error || result.details?.error;
-    this.#record.error = typeof error === "string" ? error.slice(0, 2e3) : null;
+    this.#record = immutableSnapshot({
+      ...this.#record,
+      status: result.status,
+      progress: result.progress ?? null,
+      error: typeof error === "string" ? error.slice(0, 2e3) : null
+    });
   }
   downloaded(sourceUrl) {
-    this.#record.result_source_url = sourceUrl;
+    this.#record = immutableSnapshot({ ...this.#record, result_source_url: sourceUrl });
   }
   toJSON() {
     return structuredClone(this.#record);
@@ -2444,9 +2462,9 @@ var Generation = class _Generation {
       request_id: j.id,
       status: j.status,
       created: j.created,
-      parent: j.input?.parent || null,
+      parent: structuredClone(j.input?.parent || null),
       prompt: j.input?.prompt || null,
-      boxes: j.input?.boxes || null,
+      boxes: structuredClone(j.input?.boxes || null),
       resolution: this.resolution
     };
   }
@@ -2521,24 +2539,19 @@ var GenerationService = class {
   /**
    * @param {import('./ports.js').Ports} ports
    * @param {import('./draft-service.js').DraftService} drafts
+   * @param {import('./record-access.js').RecordAccess} access
    */
-  constructor(ports, drafts) {
+  constructor(ports, drafts, access) {
     this.ports = ports;
     this.drafts = drafts;
+    this.access = access;
     this.polling = new GenerationPolling({
       clock: ports.pollingClock,
       check: (ref, timeout) => this.poll(ref, timeout)
     });
   }
-  async generation(ref) {
-    await this.drafts.composition(ref.draftId);
-    const generation = await this.ports.generations.get(ref);
-    requireGeneration(generation);
-    requireVisibleGeneration(generation);
-    return generation;
-  }
   async history(id, cursor) {
-    const composition = await this.drafts.composition(id);
+    const composition = await this.access.composition(id);
     const page = await this.ports.generations.list(id, cursor);
     return {
       draft_id: id,
@@ -2556,7 +2569,7 @@ var GenerationService = class {
     };
   }
   async deleteGeneration(ref) {
-    await this.drafts.composition(ref.draftId);
+    await this.access.composition(ref.draftId);
     const generation = requireGeneration(await this.ports.generations.get(ref));
     generation.delete(this.ports.now());
     await this.ports.generations.save(generation);
@@ -2564,7 +2577,7 @@ var GenerationService = class {
     return { ...ref.toJSON(), status: "Deleted", deleted: true };
   }
   async generate(ref) {
-    const composition = await this.drafts.composition(ref.draftId);
+    const composition = await this.access.composition(ref.draftId);
     const existing = await this.ports.generations.get(ref);
     if (existing) return existing.toJSON();
     const input2 = composition.generationInput();
@@ -2596,7 +2609,7 @@ var GenerationService = class {
     return generation.toJSON();
   }
   async poll(ref, timeout = POLL_REQUEST_TIMEOUT_MS) {
-    const generation = await this.generation(ref);
+    const generation = await this.access.generation(ref);
     if (generation.ready) {
       const asset2 = await this.ports.results.head(ref);
       if (asset2) return resultDescriptor(generation, asset2);
@@ -2619,6 +2632,85 @@ var GenerationService = class {
   }
   async waitForGeneration(ref, seconds = 0) {
     return this.polling.wait(ref, seconds);
+  }
+};
+
+// worker/application/result-service.js
+var ResultService = class {
+  /**
+   * @param {import('./ports.js').Ports} ports
+   * @param {import('./record-access.js').RecordAccess} access
+   */
+  constructor(ports, access) {
+    this.ports = ports;
+    this.access = access;
+  }
+  async result(ref) {
+    const generation = await this.access.generation(ref);
+    generation.requireReady();
+    const asset2 = await this.ports.results.head(ref);
+    requireStoredResult(asset2);
+    if (!generation.sourceUrl && generation.pollingUrl) {
+      try {
+        const key = await this.ports.credentials.get();
+        const source = key ? await this.ports.generator.recoverUrl(generation.pollingUrl, key) : null;
+        if (source) {
+          generation.downloaded(source);
+          await this.ports.generations.save(generation);
+        }
+      } catch {
+      }
+    }
+    return resultDescriptor(generation, asset2);
+  }
+  async resultChunk(ref, offset) {
+    const generation = await this.access.generation(ref);
+    generation.requireReady();
+    requireDownloadOffset(offset);
+    const asset2 = await this.ports.results.head(ref);
+    requireStoredResult(asset2);
+    if (offset >= asset2.size)
+      return {
+        offset,
+        next_offset: offset,
+        total_bytes: asset2.size,
+        eof: true,
+        bytes: new Uint8Array()
+      };
+    const part = requireStoredResult(
+      await this.ports.results.get(ref, { offset, length: 49152 })
+    );
+    const bytes = await part.readBytes();
+    return {
+      mime: part.mime,
+      offset,
+      next_offset: offset + bytes.length,
+      total_bytes: asset2.size,
+      eof: offset + bytes.length >= asset2.size,
+      bytes
+    };
+  }
+  async download(ref) {
+    const generation = await this.access.generation(ref);
+    if (!generation.ready) return null;
+    return this.ports.results.get(ref);
+  }
+};
+
+// worker/application/record-access.js
+var RecordAccess = class {
+  constructor({ compositions, generations }) {
+    this.compositions = compositions;
+    this.generations = generations;
+  }
+  async composition(id) {
+    return requireComposition(await this.compositions.get(id));
+  }
+  async generation(ref, message) {
+    await this.composition(ref.draftId);
+    const generation = requireGeneration(await this.generations.get(ref), message);
+    requireVisibleGeneration(generation);
+    return generation;
   }
 };
 
@@ -2666,20 +2758,17 @@ function previewSpec(width, view = "detail") {
   };
 }
 
-// worker/application/result-service.js
-var ResultService = class {
-  /**
-   * @param {import('./ports.js').Ports} ports
-   * @param {(ref: import('../domain/identity.js').GenerationRef) => Promise<import('../domain/generation.js').Generation>} loadGeneration
-   */
-  constructor(ports, loadGeneration) {
-    this.ports = ports;
-    this.loadGeneration = loadGeneration;
+// worker/application/preview-service.js
+var PreviewService = class {
+  constructor({ results, previewRenderer }, access) {
+    this.results = results;
+    this.renderer = previewRenderer;
+    this.access = access;
   }
   async preview(ref) {
-    const generation = await this.loadGeneration(ref);
+    const generation = await this.access.generation(ref);
     generation.requireReady();
-    const asset2 = await this.ports.results.head(ref);
+    const asset2 = await this.results.head(ref);
     requireStoredResult(asset2);
     return {
       ...resultDescriptor(generation, asset2),
@@ -2693,7 +2782,7 @@ var ResultService = class {
       read: async (offset, length) => {
         if (offset >= asset2.size || length === 0) return new Uint8Array();
         const part = requireStoredResult(
-          await this.ports.results.get(ref, {
+          await this.results.get(ref, {
             offset,
             length: Math.min(length, asset2.size - offset)
           })
@@ -2703,87 +2792,52 @@ var ResultService = class {
     };
   }
   async imageInfo(ref, asset2) {
-    const saved = await this.ports.results.previewInfo(ref, PREVIEW_VERSION);
+    const saved = await this.results.previewInfo(ref, PREVIEW_VERSION);
     if (saved) return saved;
-    const dimensions = await this.ports.previewRenderer.inspect(
-      this.imageSource(ref, asset2)
-    );
-    await this.loadGeneration(ref);
-    await this.ports.results.savePreviewInfo(ref, PREVIEW_VERSION, dimensions);
+    const dimensions = await this.renderer.inspect(this.imageSource(ref, asset2));
+    await this.access.generation(ref);
+    await this.results.savePreviewInfo(ref, PREVIEW_VERSION, dimensions);
     await this.checkPreviewWrite(ref);
     return dimensions;
   }
   async checkPreviewWrite(ref) {
     try {
-      await this.loadGeneration(ref);
+      await this.access.generation(ref);
     } catch (error) {
-      await this.ports.results.removePreviews(ref);
+      await this.results.removePreviews(ref);
       throw error;
     }
   }
   async image(ref, width, view) {
     const spec = previewSpec(width, view);
-    const generation = await this.loadGeneration(ref);
+    const generation = await this.access.generation(ref);
     generation.requireReady();
-    const saved = await this.ports.results.getPreview(ref, spec.key);
+    const saved = await this.results.getPreview(ref, spec.key);
     if (saved) return saved;
-    const asset2 = requireStoredResult(await this.ports.results.head(ref));
-    const rendered = await this.ports.previewRenderer.render(
-      this.imageSource(ref, asset2),
-      spec
-    );
-    await this.loadGeneration(ref);
-    await this.ports.results.putPreview(ref, spec.key, rendered);
+    const asset2 = requireStoredResult(await this.results.head(ref));
+    const rendered = await this.renderer.render(this.imageSource(ref, asset2), spec);
+    await this.access.generation(ref);
+    await this.results.putPreview(ref, spec.key, rendered);
     await this.checkPreviewWrite(ref);
-    return requireStoredResult(await this.ports.results.getPreview(ref, spec.key));
+    return requireStoredResult(await this.results.getPreview(ref, spec.key));
   }
-  async result(ref) {
-    const generation = await this.loadGeneration(ref);
-    generation.requireReady();
-    const asset2 = await this.ports.results.head(ref);
-    requireStoredResult(asset2);
-    if (!generation.sourceUrl && generation.pollingUrl) {
-      try {
-        const key = await this.ports.credentials.get();
-        const source = key ? await this.ports.generator.recoverUrl(generation.pollingUrl, key) : null;
-        if (source) {
-          generation.downloaded(source);
-          await this.ports.generations.save(generation);
-        }
-      } catch {
-      }
-    }
-    return resultDescriptor(generation, asset2);
+};
+
+// worker/application/connection-service.js
+var ConnectionService = class {
+  constructor({ generator, credentials }) {
+    this.generator = generator;
+    this.credentials = credentials;
   }
-  async resultChunk(ref, offset) {
-    const generation = await this.loadGeneration(ref);
-    generation.requireReady();
-    requireDownloadOffset(offset);
-    const asset2 = await this.ports.results.head(ref);
-    requireStoredResult(asset2);
-    if (offset >= asset2.size)
-      return {
-        offset,
-        next_offset: offset,
-        total_bytes: asset2.size,
-        eof: true,
-        bytes: new Uint8Array()
-      };
-    const part = await this.ports.results.get(ref, { offset, length: 49152 });
-    const bytes = await part.readBytes();
-    return {
-      mime: part.mime,
-      offset,
-      next_offset: offset + bytes.length,
-      total_bytes: asset2.size,
-      eof: offset + bytes.length >= asset2.size,
-      bytes
-    };
+  async connect(key) {
+    const validatedKey = requireBflKey(key);
+    await this.generator.verify(validatedKey);
+    await this.credentials.save(validatedKey);
+    return { connected: true };
   }
-  async download(ref) {
-    const generation = await this.loadGeneration(ref);
-    if (!generation.ready) return null;
-    return this.ports.results.get(ref);
+  async disconnect() {
+    await this.credentials.remove();
+    return { connected: false };
   }
 };
 
@@ -2791,10 +2845,12 @@ var ResultService = class {
 var CompositionService = class {
   /** @param {import('./ports.js').Ports} ports */
   constructor(ports) {
-    this.ports = ports;
-    this.drafts = new DraftService(ports);
-    this.generations = new GenerationService(ports, this.drafts);
-    this.results = new ResultService(ports, (ref) => this.generations.generation(ref));
+    const access = new RecordAccess(ports);
+    this.drafts = new DraftService(ports, access);
+    this.generations = new GenerationService(ports, this.drafts, access);
+    this.results = new ResultService(ports, access);
+    this.previews = new PreviewService(ports, access);
+    this.connection = new ConnectionService(ports);
   }
   status(draftId) {
     return this.drafts.status(draftId);
@@ -2836,10 +2892,10 @@ var CompositionService = class {
     return this.generations.waitForGeneration(ref, seconds);
   }
   preview(ref) {
-    return this.results.preview(ref);
+    return this.previews.preview(ref);
   }
   image(ref, width, view) {
-    return this.results.image(ref, width, view);
+    return this.previews.image(ref, width, view);
   }
   result(ref) {
     return this.results.result(ref);
@@ -2850,15 +2906,11 @@ var CompositionService = class {
   download(ref) {
     return this.results.download(ref);
   }
-  async connect(key) {
-    const validatedKey = requireBflKey(key);
-    await this.ports.generator.verify(validatedKey);
-    await this.ports.credentials.save(validatedKey);
-    return { connected: true };
+  connect(key) {
+    return this.connection.connect(key);
   }
-  async disconnect() {
-    await this.ports.credentials.remove();
-    return { connected: false };
+  disconnect() {
+    return this.connection.disconnect();
   }
 };
 
@@ -2953,12 +3005,14 @@ function privatePage(html, { nonce } = {}) {
   ].join("; ");
   return htmlResponse(html, { cache: "private, no-store", policy });
 }
-function imageResponse(asset2, { inline = false } = {}) {
-  const extension = asset2.mime === "image/png" ? "png" : asset2.mime === "image/webp" ? "webp" : "jpg";
+function imageExtension(mime) {
+  return mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+}
+function imageResponse(asset2) {
   return new Response(asset2.body, {
     headers: {
       "content-type": asset2.mime,
-      "content-disposition": `${inline ? "inline" : "attachment"}; filename="flux-composition.${extension}"`,
+      "content-disposition": `attachment; filename="flux-composition.${imageExtension(asset2.mime)}"`,
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff"
     }
@@ -2969,7 +3023,7 @@ async function previewImageResponse(asset2, conditional) {
   const headers = {
     "content-type": asset2.mime,
     "cache-control": "private, no-cache",
-    "content-disposition": `inline; filename="flux-preview.${asset2.mime === "image/png" ? "png" : asset2.mime === "image/webp" ? "webp" : "jpg"}"`,
+    "content-disposition": `inline; filename="flux-preview.${imageExtension(asset2.mime)}"`,
     "x-content-type-options": "nosniff",
     ...etag ? { etag } : {}
   };
@@ -3291,13 +3345,13 @@ function toolList() {
 
 // worker/adapters/inbound/tool-router.js
 async function invokeTool(service, name, args = {}) {
-  const generationRef = () => new GenerationRef(args.draft_id, args.request_id);
+  const generationRef2 = () => new GenerationRef(args.draft_id, args.request_id);
   const routes = {
     compose_open: () => service.status(args.draft_id),
     compose_status: () => service.status(),
     compose_create: () => service.create(),
     compose_generations: () => service.listGenerations(args.cursor),
-    compose_delete_generation: () => service.deleteGeneration(generationRef()),
+    compose_delete_generation: () => service.deleteGeneration(generationRef2()),
     compose_read: () => service.read(args.draft_id),
     compose_attach_image: () => service.attachImage(args.draft_id, {
       role: args.role,
@@ -3312,10 +3366,10 @@ async function invokeTool(service, name, args = {}) {
       new GenerationRef(args.draft_id, args.source_request_id),
       args.instruction
     ),
-    compose_generate: () => service.generate(generationRef()),
-    compose_poll: () => service.waitForGeneration(generationRef(), args.wait_seconds),
-    compose_result: () => service.result(generationRef()),
-    compose_result_chunk: () => service.resultChunk(generationRef(), args.offset)
+    compose_generate: () => service.generate(generationRef2()),
+    compose_poll: () => service.waitForGeneration(generationRef2(), args.wait_seconds),
+    compose_result: () => service.result(generationRef2()),
+    compose_result_chunk: () => service.resultChunk(generationRef2(), args.offset)
   };
   return requireTool(routes, name)();
 }
@@ -3426,20 +3480,21 @@ async function mcpRoute(request, context) {
     });
   return jsonResponse({ jsonrpc: "2.0", id: message.id, result });
 }
-async function downloadRoute(request, url, service, inline = false) {
-  requireRequestMethod(request, "GET");
+function generationRef(url) {
   const parts = url.pathname.split("/");
   requireDownloadPath(parts);
-  const asset2 = await service().download(new GenerationRef(parts[2], parts[3]));
+  return new GenerationRef(parts[2], parts[3]);
+}
+async function downloadRoute(request, url, service) {
+  requireRequestMethod(request, "GET");
+  const asset2 = await service().download(generationRef(url));
   requireDownloadAsset(asset2);
-  return imageResponse(asset2, { inline });
+  return imageResponse(asset2);
 }
 async function imageRoute(request, url, service) {
   requireRequestMethod(request, "GET");
-  const parts = url.pathname.split("/");
-  requireDownloadPath(parts);
   const asset2 = await service().image(
-    new GenerationRef(parts[2], parts[3]),
+    generationRef(url),
     url.searchParams.get("width") ?? void 0,
     url.searchParams.get("view") ?? void 0
   );
@@ -3447,9 +3502,7 @@ async function imageRoute(request, url, service) {
 }
 async function resultRoute(request, url, service, template) {
   requireRequestMethod(request, "GET");
-  const parts = url.pathname.split("/");
-  requireDownloadPath(parts);
-  const ref = new GenerationRef(parts[2], parts[3]);
+  const ref = generationRef(url);
   const { result, prompt_details, image_dimensions } = await service().preview(ref);
   return resultPage(template, ref, result, prompt_details, image_dimensions);
 }
@@ -3500,6 +3553,85 @@ function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml }) {
   };
 }
 
+// worker/adapters/outbound/r2/user-storage.js
+var UserStorage = class {
+  #bucket;
+  #root;
+  constructor(bucket, userId) {
+    this.#bucket = bucket;
+    this.#root = `users/${identifier(userId)}/`;
+  }
+  key(path) {
+    return this.#root + path;
+  }
+  async blob(path, options2) {
+    return this.#bucket.get(this.key(path), options2);
+  }
+  async metadata(path) {
+    return this.#bucket.head(this.key(path));
+  }
+  async putBlob(path, image) {
+    await this.#bucket.put(this.key(path), image.data, {
+      httpMetadata: { contentType: image.mime }
+    });
+  }
+  async remove(path) {
+    await this.#bucket.delete(this.key(path));
+  }
+  async read(path) {
+    const object = await this.#bucket.get(this.key(path));
+    return object ? object.json() : null;
+  }
+  async write(path, value, options2) {
+    return this.#bucket.put(this.key(path), JSON.stringify(value), {
+      httpMetadata: { contentType: "application/json" },
+      ...options2
+    });
+  }
+  async removePrefix(path) {
+    let cursor;
+    do {
+      const page = await this.#bucket.list({
+        prefix: this.key(path),
+        limit: 100,
+        ...cursor ? { cursor } : {}
+      });
+      await Promise.all(page.objects.map((object) => this.#bucket.delete(object.key)));
+      cursor = page.truncated ? page.cursor : null;
+    } while (cursor);
+  }
+  async list(path, options2) {
+    const page = await this.#bucket.list({ prefix: this.key(path), ...options2 });
+    return {
+      items: (await Promise.all(
+        page.objects.map(
+          async (object) => (await this.#bucket.get(object.key))?.json()
+        )
+      )).filter(Boolean),
+      cursor: page.truncated ? page.cursor : null
+    };
+  }
+};
+
+// worker/adapters/outbound/r2/compositions.js
+var R2Compositions = class {
+  constructor(storage) {
+    this.storage = storage;
+  }
+  async get(id) {
+    const record = await this.storage.read(`drafts/${identifier(id)}`);
+    return record ? new Composition(record) : null;
+  }
+  async save(composition) {
+    await this.storage.write(`drafts/${composition.id}`, composition.toJSON());
+  }
+  async list() {
+    return (await this.storage.list("drafts/", { limit: 30 })).items.map(
+      (record) => new Composition(record)
+    );
+  }
+};
+
 // worker/adapters/outbound/errors.js
 var StorageConflictError = class extends StudioError {
 };
@@ -3522,77 +3654,7 @@ function requireGenerationWrite(written) {
     );
 }
 
-// worker/adapters/outbound/r2-storage.js
-var UserStorage = class {
-  constructor(bucket, userId) {
-    this.bucket = bucket;
-    this.root = `users/${identifier(userId)}/`;
-  }
-  key(path) {
-    return this.root + path;
-  }
-  async blob(path, options2) {
-    return this.bucket.get(this.key(path), options2);
-  }
-  async metadata(path) {
-    return this.bucket.head(this.key(path));
-  }
-  async putBlob(path, image) {
-    await this.bucket.put(this.key(path), image.data, {
-      httpMetadata: { contentType: image.mime }
-    });
-  }
-  async remove(path) {
-    await this.bucket.delete(this.key(path));
-  }
-  async read(path) {
-    const object = await this.bucket.get(this.key(path));
-    return object ? object.json() : null;
-  }
-  async write(path, value, options2) {
-    return this.bucket.put(this.key(path), JSON.stringify(value), {
-      httpMetadata: { contentType: "application/json" },
-      ...options2
-    });
-  }
-  async list(path, options2) {
-    const page = await this.bucket.list({ prefix: this.key(path), ...options2 });
-    return {
-      items: (await Promise.all(
-        page.objects.map(
-          async (object) => (await this.bucket.get(object.key))?.json()
-        )
-      )).filter(Boolean),
-      cursor: page.truncated ? page.cursor : null
-    };
-  }
-};
-function asset(object) {
-  return object ? {
-    mime: object.httpMetadata.contentType,
-    etag: object.etag,
-    size: object.size,
-    body: object.body,
-    readBytes: async () => new Uint8Array(await object.arrayBuffer())
-  } : null;
-}
-var R2Compositions = class {
-  constructor(storage) {
-    this.storage = storage;
-  }
-  async get(id) {
-    const record = await this.storage.read(`drafts/${identifier(id)}`);
-    return record ? new Composition(record) : null;
-  }
-  async save(composition) {
-    await this.storage.write(`drafts/${composition.id}`, composition.toJSON());
-  }
-  async list() {
-    return (await this.storage.list("drafts/", { limit: 30 })).items.map(
-      (record) => new Composition(record)
-    );
-  }
-};
+// worker/adapters/outbound/r2/generations.js
 var R2Generations = class {
   constructor(storage) {
     this.storage = storage;
@@ -3642,6 +3704,19 @@ var R2Generations = class {
     return this.page("jobs/", cursor);
   }
 };
+
+// worker/adapters/outbound/r2/asset.js
+function asset(object) {
+  return object ? {
+    mime: object.httpMetadata.contentType,
+    etag: object.etag,
+    size: object.size,
+    body: object.body,
+    readBytes: async () => new Uint8Array(await object.arrayBuffer())
+  } : null;
+}
+
+// worker/adapters/outbound/r2/images.js
 var R2Images = class {
   constructor(storage) {
     this.storage = storage;
@@ -3653,6 +3728,8 @@ var R2Images = class {
     await this.storage.putBlob(`images/${identifier(id)}`, image);
   }
 };
+
+// worker/adapters/outbound/r2/results.js
 var R2Results = class {
   constructor(storage) {
     this.storage = storage;
@@ -3689,18 +3766,7 @@ var R2Results = class {
     await this.storage.write(this.previewPrefix(ref) + version + "/info", value);
   }
   async removePreviews(ref) {
-    let cursor;
-    do {
-      const page = await this.storage.bucket.list({
-        prefix: this.storage.key(this.previewPrefix(ref)),
-        limit: 100,
-        ...cursor ? { cursor } : {}
-      });
-      await Promise.all(
-        page.objects.map((object) => this.storage.bucket.delete(object.key))
-      );
-      cursor = page.truncated ? page.cursor : null;
-    } while (cursor);
+    await this.storage.removePrefix(this.previewPrefix(ref));
   }
   async remove(ref) {
     await this.removePreviews(ref);
@@ -3721,6 +3787,8 @@ var R2Results = class {
     await this.storage.remove(`results/${ref.requestId}`);
   }
 };
+
+// worker/adapters/outbound/r2-storage.js
 function storageAdapters(bucket, userId) {
   const storage = new UserStorage(bucket, userId);
   return {

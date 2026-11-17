@@ -1,16 +1,20 @@
 import { DraftService } from './draft-service.js';
 import { GenerationService } from './generation-service.js';
 import { ResultService } from './result-service.js';
-import { requireBflKey } from './guards.js';
+import { RecordAccess } from './record-access.js';
+import { PreviewService } from './preview-service.js';
+import { ConnectionService } from './connection-service.js';
 
 /** Stable application entry point; specialized services own each workflow. */
 export class CompositionService {
   /** @param {import('./ports.js').Ports} ports */
   constructor(ports) {
-    this.ports = ports;
-    this.drafts = new DraftService(ports);
-    this.generations = new GenerationService(ports, this.drafts);
-    this.results = new ResultService(ports, (ref) => this.generations.generation(ref));
+    const access = new RecordAccess(ports);
+    this.drafts = new DraftService(ports, access);
+    this.generations = new GenerationService(ports, this.drafts, access);
+    this.results = new ResultService(ports, access);
+    this.previews = new PreviewService(ports, access);
+    this.connection = new ConnectionService(ports);
   }
   status(draftId) {
     return this.drafts.status(draftId);
@@ -52,10 +56,10 @@ export class CompositionService {
     return this.generations.waitForGeneration(ref, seconds);
   }
   preview(ref) {
-    return this.results.preview(ref);
+    return this.previews.preview(ref);
   }
   image(ref, width, view) {
-    return this.results.image(ref, width, view);
+    return this.previews.image(ref, width, view);
   }
   result(ref) {
     return this.results.result(ref);
@@ -67,15 +71,11 @@ export class CompositionService {
     return this.results.download(ref);
   }
 
-  async connect(key) {
-    const validatedKey = requireBflKey(key);
-    await this.ports.generator.verify(validatedKey);
-    await this.ports.credentials.save(validatedKey);
-    return { connected: true };
+  connect(key) {
+    return this.connection.connect(key);
   }
 
-  async disconnect() {
-    await this.ports.credentials.remove();
-    return { connected: false };
+  disconnect() {
+    return this.connection.disconnect();
   }
 }

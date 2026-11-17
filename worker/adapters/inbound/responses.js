@@ -32,13 +32,15 @@ export function privatePage(html, { nonce } = {}) {
   return htmlResponse(html, { cache: 'private, no-store', policy });
 }
 
-export function imageResponse(asset, { inline = false } = {}) {
-  const extension =
-    asset.mime === 'image/png' ? 'png' : asset.mime === 'image/webp' ? 'webp' : 'jpg';
+function imageExtension(mime) {
+  return mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+}
+
+export function imageResponse(asset) {
   return new Response(asset.body, {
     headers: {
       'content-type': asset.mime,
-      'content-disposition': `${inline ? 'inline' : 'attachment'}; filename="flux-composition.${extension}"`,
+      'content-disposition': `attachment; filename="flux-composition.${imageExtension(asset.mime)}"`,
       'cache-control': 'private, no-store',
       'x-content-type-options': 'nosniff',
     },
@@ -50,7 +52,7 @@ export async function previewImageResponse(asset, conditional) {
   const headers = {
     'content-type': asset.mime,
     'cache-control': 'private, no-cache',
-    'content-disposition': `inline; filename="flux-preview.${asset.mime === 'image/png' ? 'png' : asset.mime === 'image/webp' ? 'webp' : 'jpg'}"`,
+    'content-disposition': `inline; filename="flux-preview.${imageExtension(asset.mime)}"`,
     'x-content-type-options': 'nosniff',
     ...(etag ? { etag } : {}),
   };

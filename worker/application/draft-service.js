@@ -6,18 +6,14 @@ import {
   requireStoredReference,
 } from '../domain/reference-guards.js';
 import { requireImageRole } from '../domain/guards.js';
-import {
-  requireUnvisitedRevision,
-  requireComposition,
-  requireGeneration,
-  requireVisibleGeneration,
-} from './guards.js';
+import { requireUnvisitedRevision } from './guards.js';
 
 /** Draft state, reference attachment, and prompt-based version branching. */
 export class DraftService {
   /** @param {import('./ports.js').Ports} ports */
-  constructor(ports) {
+  constructor(ports, access) {
     this.ports = ports;
+    this.access = access;
   }
 
   async loadReferences(references) {
@@ -31,12 +27,6 @@ export class DraftService {
       images[role] = { ...reference, asset };
     }
     return images;
-  }
-
-  async composition(id) {
-    const composition = await this.ports.compositions.get(id);
-    requireComposition(composition);
-    return composition;
   }
 
   async save(composition) {
@@ -60,7 +50,7 @@ export class DraftService {
   }
 
   async read(id) {
-    const composition = await this.composition(id);
+    const composition = await this.access.composition(id);
     return {
       ...composition.toJSON(),
       reference_map: composition.references.mapping(),
@@ -70,7 +60,7 @@ export class DraftService {
 
   async attachImage(id, { role, file, reference_key, purpose }) {
     // Authorize the existing user-scoped draft before making any external request.
-    const composition = await this.composition(id);
+    const composition = await this.access.composition(id);
     requireImageRole(role);
     if (role === 'reference')
       composition.validateReferenceAttachment(reference_key, purpose);
@@ -95,13 +85,13 @@ export class DraftService {
   }
 
   async removeReference(id, key) {
-    const composition = await this.composition(id);
+    const composition = await this.access.composition(id);
     composition.removeReference(key);
     return this.save(composition);
   }
 
   async update(id, changes) {
-    const composition = await this.composition(id);
+    const composition = await this.access.composition(id);
     composition.revise(changes);
     return this.save(composition);
   }
@@ -115,20 +105,19 @@ export class DraftService {
         return { scene: input.scene, person, references };
       const ref = new GenerationRef(input.parent.draft_id, input.parent.request_id);
       requireUnvisitedRevision(ref, visited);
-      await this.composition(ref.draftId);
-      generation = requireGeneration(
-        await this.ports.generations.get(ref),
+      generation = await this.access.generation(
+        ref,
         'Original reference history is unavailable; start from the original uploaded photos',
       );
-      requireVisibleGeneration(generation);
     }
   }
 
   async edit(ref, instruction) {
-    const composition = await this.composition(ref.draftId);
-    const generation = await this.ports.generations.get(ref);
-    requireGeneration(generation, 'Select a completed generation from this draft');
-    requireVisibleGeneration(generation);
+    const composition = await this.access.composition(ref.draftId);
+    const generation = await this.access.generation(
+      ref,
+      'Select a completed generation from this draft',
+    );
     generation.requireReady('Select a completed generation from this draft');
     const source = generation.inputSnapshot;
     const references = await this.originalReferences(generation);

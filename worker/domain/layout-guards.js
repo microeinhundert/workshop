@@ -35,7 +35,7 @@ export function validateRows(rows, referenceCount = 2) {
     requireRowBoxes(r);
     requireChangedRegion(r);
   }
-  return JSON.parse(JSON.stringify(rows));
+  return structuredClone(rows);
 }
 
 function requireRowShape(r) {

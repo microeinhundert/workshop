@@ -37,21 +37,23 @@ async function mcpRoute(request, context) {
   return jsonResponse({ jsonrpc: '2.0', id: message.id, result });
 }
 
-async function downloadRoute(request, url, service, inline = false) {
-  requireRequestMethod(request, 'GET');
+function generationRef(url) {
   const parts = url.pathname.split('/');
   requireDownloadPath(parts);
-  const asset = await service().download(new GenerationRef(parts[2], parts[3]));
+  return new GenerationRef(parts[2], parts[3]);
+}
+
+async function downloadRoute(request, url, service) {
+  requireRequestMethod(request, 'GET');
+  const asset = await service().download(generationRef(url));
   requireDownloadAsset(asset);
-  return imageResponse(asset, { inline });
+  return imageResponse(asset);
 }
 
 async function imageRoute(request, url, service) {
   requireRequestMethod(request, 'GET');
-  const parts = url.pathname.split('/');
-  requireDownloadPath(parts);
   const asset = await service().image(
-    new GenerationRef(parts[2], parts[3]),
+    generationRef(url),
     url.searchParams.get('width') ?? undefined,
     url.searchParams.get('view') ?? undefined,
   );
@@ -60,9 +62,7 @@ async function imageRoute(request, url, service) {
 
 async function resultRoute(request, url, service, template) {
   requireRequestMethod(request, 'GET');
-  const parts = url.pathname.split('/');
-  requireDownloadPath(parts);
-  const ref = new GenerationRef(parts[2], parts[3]);
+  const ref = generationRef(url);
   const { result, prompt_details, image_dimensions } = await service().preview(ref);
   return resultPage(template, ref, result, prompt_details, image_dimensions);
 }

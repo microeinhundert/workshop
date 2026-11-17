@@ -9,10 +9,10 @@ BFL and Cloudflare. The composition root wires adapters into explicit ports.
 - Application imports domain types and application contracts, never adapters.
 - Inbound adapters own HTTP/MCP parsing, authorization, CSRF and serialization.
 - Outbound adapters own R2 paths, encryption, external requests and provider limits.
-- Browser modules import only other browser modules under `worker/ui/`.
+- Browser modules import browser modules under `worker/ui/` and platform-neutral shared utilities.
 
 `tests/architecture.test.mjs` checks the actual bundled dependency graph, including
-browser entry points, and rejects direct infrastructure access in inner layers.
+browser entry points and nested adapter modules. It rejects direct infrastructure access in inner layers, dependencies between inbound and outbound adapters, and circular production imports.
 
 ## Source map
 
@@ -23,13 +23,16 @@ browser entry points, and rejects direct infrastructure access in inner layers.
 | Application facade   | `application/composition-service.js`                                        | Stable entry point for the existing tool operations                            |
 | Draft use cases      | `application/draft-service.js`                                              | Draft revisions, reference uploads and follow-up branching                     |
 | Generation use cases | `application/generation-service.js`                                         | Submission, history, deletion and status checks                                |
-| Result use cases     | `application/result-service.js`                                             | Private previews, downloads, chunk recovery and URL recovery                   |
+| Result use cases     | `application/result-service.js`                                             | Original downloads, chunk recovery and URL recovery                            |
+| Preview use cases    | `application/preview-service.js`                                            | Derived-image policy, caching and deletion-race cleanup                        |
+| Record access        | `application/record-access.js`                                              | Shared draft ownership and visible-generation read guards                      |
+| Connection use cases | `application/connection-service.js`                                         | Credential validation, verification, saving and removal                        |
 | Polling              | `application/generation-polling.js`, `polling-policy.js`                    | Bounded wait coordination and shared timing limits                             |
 | Ports                | `application/ports.js`                                                      | Repository, asset, credential, generator and clock contracts                   |
 | HTTP                 | `adapters/inbound/http.js`, `responses.js`, `views.js`                      | Routing, response policy and page presentation                                 |
 | MCP                  | `adapters/inbound/mcp.js`, `mcp-responses.js`                               | Protocol dispatch, native result blocks and safe diagnostics                   |
 | Tools                | `adapters/inbound/tool-contracts.js`, `tool-router.js`, `tool-presenter.js` | Schemas, application dispatch and wire DTOs                                    |
-| Storage              | `adapters/outbound/r2-storage.js`                                           | User-scoped repositories and existing storage layouts                          |
+| Storage              | `adapters/outbound/r2-storage.js`, `adapters/outbound/r2/`                  | User-scoped repositories and existing storage layouts                          |
 | Credentials          | `adapters/outbound/credential-vault.js`                                     | Compatible per-user encrypted API keys                                         |
 | Providers            | `adapters/outbound/bfl-generator.js`, `chat-image-source.js`                | BFL access and bounded native attachment downloads                             |
 | Browser              | `worker/ui/`, `worker/*.html`                                               | Scripts, styles and markup templates                                           |
@@ -41,9 +44,10 @@ Application and adapter paths in the table are relative to `worker/`.
 
 `Composition` owns role attachment, revisions and follow-up branching. `Generation`
 owns lifecycle transitions, input snapshots and history/gallery summaries. Their
-records are private and persistence receives defensive snapshots. Gallery summaries
+records are private, deeply frozen snapshots. Commands replace the owned snapshot; all revision fields must validate before committing any change. Persistence and public summaries receive defensive copies, including nested history boxes and ancestry. Gallery summaries
 read only the required primitive fields instead of copying full input snapshots.
-`GenerationRef` groups validated draft/request IDs; `ReferenceImages` fixes scene
+`shared/snapshot.js` centralizes defensive cloning/freezing for JSON-like records; binary streams and uploaded bytes stay at their resource/transport boundaries rather than passing through this helper.
+`GenerationRef` groups validated draft/request IDs; `ReferenceImages` is an immutable collection that fixes scene
 and person ordering; `ImageUpload` owns upload bytes and dimensions. Replacement
 regions own the measured box instructions appended to a caption.
 
@@ -55,7 +59,7 @@ They preserve server messages and provide safe network/unreadable-response error
 ## Generation, deletion and recovery
 
 Submission claims a request ID before calling BFL. Repeated requests reuse that job,
-including after an uncertain outcome. Provider requests retain 2k/auto settings and
+including after an uncertain outcome. Provider requests retain the saved resolution (2k by default) and automatic aspect ratio and
 `grounding:false`. Status polling never enters the paid submission path.
 
 The polling coordinator receives a status-check callback and clock/sleep port. It
@@ -85,7 +89,7 @@ HTML files contain markup. CSS and browser JavaScript are maintained under
 bundling the Worker. This preserves one deployment artifact with no extra runtime
 asset routes or packages. The gallery's per-response script nonce remains enforced.
 Response helpers centralize private caching, content disposition, CSP and error
-mapping. Tool serialization stays outside application use cases.
+mapping. Tool serialization stays outside application use cases. The gallery controller coordinates transport and dialog state; `gallery-state.js` owns immutable page merging, ordering and deletion, and `gallery-view.js` owns card markup and DOM events.
 
 ## Verification
 
@@ -106,7 +110,7 @@ storage writes. Generation resolves all stored assets before its idempotency cla
 so missing or excessive inputs cannot reserve or submit a paid job. Provider image
 encoding is sequential, using the same ordered collection as prompt assembly.
 
-`ResultService` owns private preview selection and variant caching, separately
+`PreviewService` owns private preview selection and variant caching, separately
 from original download delivery. The outbound image-preview renderer adapts a
 bounded range-readable source to the pure-JavaScript codec library. It inspects
 orientation-aware dimensions, crops/resizes without enlargement and emits small
@@ -116,3 +120,5 @@ Private R2 variants are scoped by user, draft and generation; all versions are
 purged on deletion, including cache writes that finish after a deletion marker.
 The HTTP adapter revalidates authorization before conditional preview responses.
 Original files are never overwritten or re-encoded for downloads.
+
+R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Existing object keys, legacy fallback, conditional claims and deletion tombstones stay compatible. No new persistence schema or migration is introduced.

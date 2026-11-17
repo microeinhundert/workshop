@@ -1,3 +1,4 @@
+import { immutableSnapshot } from '../shared/snapshot.js';
 import { requirePromptReferences } from './reference-guards.js';
 import { validPrompt, validateRows } from './layout-guards.js';
 
@@ -6,10 +7,13 @@ export class ReplacementLayout {
     this.caption = validPrompt(prompt, 2 + references.length);
     for (const reference of references)
       requirePromptReferences(reference.purpose, 2 + references.length);
-    this.references = references;
-    this.rows = validateRows(boxes, 2 + references.length).map(
-      (row) => new ReplacementRegion(row),
+    this.references = immutableSnapshot(references);
+    this.rows = Object.freeze(
+      validateRows(boxes, 2 + references.length).map(
+        (row) => new ReplacementRegion(row),
+      ),
     );
+    Object.freeze(this);
   }
   toPrompt() {
     const actions = this.rows.map((region) => region.instruction()).join(' ');
@@ -35,7 +39,8 @@ export class ReplacementLayout {
 class ReplacementRegion {
   #row;
   constructor(row) {
-    this.#row = structuredClone(row);
+    this.#row = immutableSnapshot(row);
+    Object.freeze(this);
   }
   instruction() {
     const { id, from, tgt_bbox, desc } = this.#row;

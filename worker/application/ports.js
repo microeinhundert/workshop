@@ -30,11 +30,13 @@
  *   poll:(url:string,key:string,timeout?:number)=>Promise<object>,
  *   download:(url:string)=>Promise<{mime:string,data:Uint8Array}>,
  *   recoverUrl:(url:string,key:string)=>Promise<string|null>}} ImageGenerator
+ * @typedef {{size:number, read:(offset:number,length:number)=>Promise<Uint8Array>}} RangeImageSource
+ * @typedef {{inspect:(source:RangeImageSource)=>Promise<{width:number,height:number}>,
+ *   render:(source:RangeImageSource,spec:import('./preview-policy.js').PreviewSpec)=>Promise<{mime:string,data:Uint8Array}>}} PreviewRenderer
  * @typedef {{compositions:CompositionRepository, generations:GenerationRepository,
  *   images:ImageStore, results:ResultStore, credentials:CredentialVault,
  *   generator:ImageGenerator,
- *   previewRenderer:{inspect:(source:{size:number,read:(offset:number,length:number)=>Promise<Uint8Array>})=>Promise<{width:number,height:number}>,
- *     render:(source:object,spec:object)=>Promise<{mime:string,data:Uint8Array}>},
+ *   previewRenderer:PreviewRenderer,
  *   pollingClock:{now:()=>number,sleep:(milliseconds:number)=>Promise<void>},
  *   chatImages:{download:(file:object)=>Promise<{mime:string,data:Uint8Array}>},
  *   ids:()=>string, now:()=>string}} Ports
