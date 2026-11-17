@@ -63,3 +63,14 @@ export function resultPage(
       ),
   );
 }
+
+export function batchPage(template, ref) {
+  const nonce = crypto.randomUUID();
+  return privatePage(
+    template
+      .replaceAll('__BATCH_DRAFT__', ref.draftId)
+      .replaceAll('__BATCH_REQUEST__', ref.requestId)
+      .replaceAll('__NONCE__', nonce),
+    { nonce },
+  );
+}

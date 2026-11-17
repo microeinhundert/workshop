@@ -469,6 +469,68 @@ var studio_default = `<!doctype html>
   }
 }
 
+@layer components {
+  dialog {
+    width: min(460px, calc(100% - 32px));
+    padding: 32px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 24px 80px #14201826;
+  }
+  dialog::backdrop {
+    background: #16231d55;
+    backdrop-filter: blur(4px);
+  }
+  .dialog-icon {
+    display: grid;
+    place-items: center;
+    width: 37px;
+    height: 37px;
+    border: 1px solid #eed7d1;
+    border-radius: 50%;
+    background: #fff6f3;
+    color: var(--danger);
+    margin-bottom: 26px;
+    font-size: 22px;
+  }
+  dialog .eyebrow {
+    font-size: 9px;
+    margin-bottom: 10px;
+  }
+  dialog h2 {
+    font-size: 25px;
+    margin-bottom: 15px;
+  }
+  dialog p:not(.eyebrow) {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  dialog .actions {
+    border: 0;
+    padding: 0;
+    margin-top: 27px;
+    justify-content: flex-end;
+    gap: 9px;
+  }
+  #delete-error:not(:empty) {
+    margin-top: 12px;
+    color: var(--danger);
+  }
+
+  @media (max-width: 480px) {
+    dialog {
+      padding: 24px;
+    }
+    dialog .actions {
+      flex-direction: column-reverse;
+      align-items: stretch;
+    }
+  }
+}
+
 @layer page {
   .connection-page {
     max-width: 1310px;
@@ -1369,6 +1431,68 @@ var result_default = `<!doctype html>
   }
 }
 
+@layer components {
+  dialog {
+    width: min(460px, calc(100% - 32px));
+    padding: 32px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 24px 80px #14201826;
+  }
+  dialog::backdrop {
+    background: #16231d55;
+    backdrop-filter: blur(4px);
+  }
+  .dialog-icon {
+    display: grid;
+    place-items: center;
+    width: 37px;
+    height: 37px;
+    border: 1px solid #eed7d1;
+    border-radius: 50%;
+    background: #fff6f3;
+    color: var(--danger);
+    margin-bottom: 26px;
+    font-size: 22px;
+  }
+  dialog .eyebrow {
+    font-size: 9px;
+    margin-bottom: 10px;
+  }
+  dialog h2 {
+    font-size: 25px;
+    margin-bottom: 15px;
+  }
+  dialog p:not(.eyebrow) {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  dialog .actions {
+    border: 0;
+    padding: 0;
+    margin-top: 27px;
+    justify-content: flex-end;
+    gap: 9px;
+  }
+  #delete-error:not(:empty) {
+    margin-top: 12px;
+    color: var(--danger);
+  }
+
+  @media (max-width: 480px) {
+    dialog {
+      padding: 24px;
+    }
+    dialog .actions {
+      flex-direction: column-reverse;
+      align-items: stretch;
+    }
+  }
+}
+
 @layer page {
   .detail-page {
     max-width: 1320px;
@@ -1676,7 +1800,10 @@ var result_default = `<!doctype html>
 `;
 
 // worker/generations.html
-var generations_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width,initial-scale=1,viewport-fit=cover"\n    />\n    <title>Your generations \xB7 FLUX Person Compose Studio</title>\n    <style>\n      @layer base, components, page;\n@layer base {\n  :root {\n    color-scheme: light;\n    --canvas: #f8f9f6;\n    --surface: #fff;\n    --ink: #202723;\n    --muted: #69716b;\n    --line: #e1e5de;\n    --soft: #eef1eb;\n    --sage: #6f8069;\n    --danger: #a54136;\n    --rail: 224px;\n  }\n  * {\n    box-sizing: border-box;\n  }\n  body {\n    margin: 0;\n    background: var(--canvas);\n    color: var(--ink);\n    font:\n      14px/1.6 -apple-system,\n      BlinkMacSystemFont,\n      \'Segoe UI\',\n      sans-serif;\n    -webkit-font-smoothing: antialiased;\n  }\n  a {\n    color: inherit;\n    text-underline-offset: 4px;\n  }\n  button,\n  input {\n    font: inherit;\n  }\n  button,\n  a,\n  input,\n  summary {\n    -webkit-tap-highlight-color: transparent;\n  }\n  button {\n    cursor: pointer;\n  }\n  button:disabled {\n    opacity: 0.55;\n    cursor: wait;\n  }\n  a:focus-visible,\n  button:focus-visible,\n  input:focus-visible,\n  summary:focus-visible {\n    outline: 2px solid var(--sage);\n    outline-offset: 4px;\n  }\n  p,\n  h1,\n  h2,\n  h3,\n  figure {\n    margin: 0;\n  }\n  h1 {\n    font-size: clamp(32px, 3.3vw, 48px);\n    line-height: 1.12;\n    letter-spacing: -0.055em;\n    font-weight: 500;\n  }\n  h2 {\n    font-size: 24px;\n    line-height: 1.25;\n    letter-spacing: -0.035em;\n    font-weight: 500;\n  }\n  h3 {\n    font-size: 14px;\n    font-weight: 600;\n  }\n  svg {\n    width: 18px;\n    height: 18px;\n    flex-shrink: 0;\n  }\n  [hidden] {\n    display: none !important;\n  }\n  ::selection {\n    background: #dce7d5;\n  }\n  @media (prefers-reduced-motion: reduce) {\n    *,\n    *::before,\n    *::after {\n      animation: none !important;\n      transition: none !important;\n      scroll-behavior: auto !important;\n    }\n  }\n}\n@layer components {\n  .sidebar {\n    width: var(--rail);\n    position: fixed;\n    inset: 0 auto 0 0;\n    display: flex;\n    flex-direction: column;\n    padding: 39px 22px 24px;\n    border-right: 1px solid var(--line);\n    background: var(--canvas);\n    z-index: 5;\n  }\n  .brand {\n    display: flex;\n    flex-direction: column;\n    text-decoration: none;\n    margin: 0 16px;\n    align-self: flex-start;\n  }\n  .brand-word {\n    font-size: 32px;\n    letter-spacing: -0.075em;\n    font-weight: 800;\n    line-height: 1.15;\n  }\n  .brand-dot {\n    font-size: 19px;\n    display: inline-block;\n    margin-left: 7px;\n    font-weight: 400;\n    vertical-align: top;\n    padding-top: 3px;\n  }\n  .brand-caption {\n    font-size: 10px;\n    letter-spacing: 0.035em;\n    margin-top: 6px;\n    color: var(--muted);\n  }\n  .sidebar nav {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin-top: 54px;\n  }\n  .nav-link {\n    padding: 11px 14px;\n    min-height: 44px;\n    border-radius: 7px;\n    display: flex;\n    gap: 12px;\n    align-items: center;\n    color: var(--muted);\n    text-decoration: none;\n    font-size: 14px;\n    transition:\n      background 0.15s,\n      color 0.15s;\n  }\n  .nav-link:hover {\n    background: var(--soft);\n    color: var(--ink);\n  }\n  .nav-link[aria-current] {\n    background: var(--ink);\n    color: #fff;\n  }\n  .sidebar-footer {\n    margin-top: auto;\n    padding: 20px 14px 0;\n    border-top: 1px solid var(--line);\n    display: flex;\n    align-items: center;\n    gap: 9px;\n    color: var(--muted);\n    font-size: 11px;\n  }\n  .privacy-dot {\n    display: inline-block;\n    width: 5px;\n    height: 5px;\n    border-radius: 50%;\n    background: var(--sage);\n    flex-shrink: 0;\n  }\n  .skip-link {\n    position: fixed;\n    z-index: 10;\n    left: 16px;\n    top: -70px;\n    padding: 10px 16px;\n    background: var(--ink);\n    color: white;\n    border-radius: 6px;\n  }\n  .skip-link:focus {\n    top: 12px;\n  }\n  .workspace {\n    margin-left: var(--rail);\n    min-height: 100svh;\n  }\n  .page {\n    max-width: 1456px;\n    padding: 34px clamp(28px, 4.2vw, 68px) max(30px, env(safe-area-inset-bottom));\n    margin: 0 auto;\n  }\n  .page-topline {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 20px;\n    color: var(--muted);\n    font-size: 11px;\n    margin-bottom: 53px;\n  }\n  .page-topline a {\n    text-decoration: none;\n    min-height: 32px;\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n  }\n  .private-label {\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n  }\n  .page-heading {\n    display: flex;\n    align-items: flex-end;\n    justify-content: space-between;\n    gap: 28px;\n    margin-bottom: 45px;\n  }\n  .eyebrow,\n  .section-label {\n    font-size: 10px;\n    letter-spacing: 0.14em;\n    font-weight: 600;\n    color: var(--muted);\n  }\n  .eyebrow {\n    margin-bottom: 17px;\n  }\n  .heading-dot {\n    color: var(--sage);\n  }\n  .intro {\n    margin-top: 15px;\n    color: var(--muted);\n    font-size: 14px;\n  }\n  .button {\n    min-height: 44px;\n    padding: 12px 19px;\n    border-radius: 7px;\n    border: 1px solid transparent;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    gap: 13px;\n    font-size: 12px;\n    line-height: 1.5;\n    font-weight: 500;\n    text-decoration: none;\n    white-space: nowrap;\n    transition:\n      background 0.15s,\n      border-color 0.15s;\n  }\n  .button-primary {\n    background: var(--ink);\n    color: #fff;\n  }\n  .button-primary:hover {\n    background: #38443b;\n  }\n  .button-secondary {\n    background: var(--surface);\n    color: var(--ink);\n    border-color: var(--line);\n  }\n  .button-secondary:hover {\n    background: var(--soft);\n    border-color: #cbd2c6;\n  }\n  .button-danger {\n    background: var(--danger);\n    color: #fff;\n  }\n  .button-danger:hover {\n    background: #87362c;\n  }\n  .text-button {\n    border: 0;\n    background: transparent;\n    font-size: 12px;\n    padding: 10px 0;\n    min-height: 44px;\n    text-decoration: underline;\n    text-underline-offset: 4px;\n    color: var(--muted);\n  }\n  .page-footer {\n    margin-top: 58px;\n    padding-top: 20px;\n    border-top: 1px solid var(--line);\n    display: flex;\n    justify-content: space-between;\n    gap: 16px;\n    color: var(--muted);\n    font-size: 10px;\n  }\n  .page-footer a {\n    text-decoration: none;\n  }\n  .state-pill {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    border: 1px solid var(--line);\n    border-radius: 20px;\n    padding: 4px 9px;\n    font-size: 10px;\n    color: var(--muted);\n    white-space: nowrap;\n  }\n  .state-pill[data-state=\'ready\'] {\n    color: #4a6543;\n    background: #f0f5ec;\n    border-color: #dce6d5;\n  }\n  .state-pill[data-state=\'ready\']::before {\n    content: \'\';\n    width: 4px;\n    height: 4px;\n    border-radius: 50%;\n    background: #648258;\n  }\n  .state-pill[data-state=\'error\'] {\n    color: var(--danger);\n    background: #fff5f2;\n    border-color: #ecd6d1;\n  }\n  @media (min-width: 1700px) {\n    .page {\n      padding-top: 42px;\n    }\n  }\n  @media (max-width: 1100px) {\n    :root {\n      --rail: 195px;\n    }\n    .sidebar {\n      padding-inline: 14px;\n    }\n    .page-heading {\n      gap: 20px;\n    }\n  }\n  @media (max-width: 760px) {\n    .sidebar {\n      position: static;\n      width: 100%;\n      border-right: 0;\n      border-bottom: 1px solid var(--line);\n      padding: 19px 22px 15px;\n      gap: 19px;\n    }\n    .brand {\n      margin: 0;\n    }\n    .brand-word {\n      font-size: 26px;\n    }\n    .brand-caption {\n      margin-top: 3px;\n      font-size: 9px;\n    }\n    .sidebar nav {\n      margin: 0;\n      flex-direction: row;\n      gap: 6px;\n    }\n    .nav-link {\n      font-size: 12px;\n      gap: 8px;\n      padding: 9px 13px;\n    }\n    .nav-link svg {\n      width: 15px;\n      height: 15px;\n    }\n    .sidebar-footer {\n      display: none;\n    }\n    .workspace {\n      margin-left: 0;\n      min-height: calc(100svh - 147px);\n    }\n    .page {\n      padding: 24px 22px max(24px, env(safe-area-inset-bottom));\n    }\n    .page-topline {\n      margin-bottom: 35px;\n      font-size: 10px;\n      gap: 12px;\n    }\n    .private-label {\n      font-size: 9px;\n      gap: 6px;\n    }\n    .page-heading {\n      align-items: flex-start;\n      flex-direction: column;\n      gap: 23px;\n      margin-bottom: 32px;\n    }\n    .eyebrow {\n      font-size: 9px;\n      margin-bottom: 13px;\n    }\n    .intro {\n      font-size: 13px;\n      line-height: 1.6;\n      margin-top: 12px;\n    }\n    .page-footer {\n      margin-top: 38px;\n      font-size: 9px;\n    }\n  }\n}\n\n@layer page {\n  .collection-toolbar {\n    border-top: 1px solid var(--line);\n    padding: 21px 0;\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 15px;\n  }\n  #notice {\n    font-size: 11px;\n    color: var(--muted);\n  }\n  #grid {\n    display: grid;\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n    gap: 26px 22px;\n  }\n  #grid:empty[aria-busy=\'true\']::before {\n    content: \'\';\n    border-radius: 10px;\n    height: 300px;\n    grid-column: 1/-1;\n    background: linear-gradient(110deg, #edf0e9 25%, #f4f6f0 40%, #edf0e9 55%);\n    background-size: 200% 100%;\n    animation: loading-shimmer 2s ease-in-out infinite;\n  }\n  @keyframes loading-shimmer {\n    to {\n      background-position: -200% 0;\n    }\n  }\n  article {\n    min-width: 0;\n    overflow: hidden;\n    background: var(--surface);\n    border: 1px solid var(--line);\n    border-radius: 10px;\n    transition:\n      box-shadow 0.2s,\n      border-color 0.2s;\n  }\n  article:hover {\n    border-color: #ccd3c6;\n    box-shadow: 0 5px 22px #20272307;\n  }\n  article .preview {\n    position: relative;\n    display: grid;\n    place-items: center;\n    aspect-ratio: 4/5;\n    overflow: hidden;\n    background: #e9ede5;\n    text-decoration: none;\n    color: var(--muted);\n  }\n  article .preview img {\n    width: 100%;\n    height: 100%;\n    object-fit: cover;\n    transition: transform 0.35s;\n  }\n  article:hover .preview img {\n    transform: scale(1.025);\n  }\n  .preview-fallback {\n    text-align: center;\n    padding: 20px;\n    font-size: 12px;\n  }\n  .preview-fallback::before {\n    content: \'\u2733\';\n    display: block;\n    font-size: 30px;\n    margin-bottom: 10px;\n    color: #8e9c84;\n  }\n  .body {\n    padding: 17px 18px 12px;\n  }\n  .card-heading {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 10px;\n    margin-bottom: 5px;\n  }\n  article h2 {\n    font-size: 14px;\n    font-weight: 500;\n    letter-spacing: -0.02em;\n  }\n  time {\n    color: var(--muted);\n    font-size: 10px;\n  }\n  .prompt {\n    color: var(--muted);\n    font-size: 12px;\n    margin: 13px 0 16px;\n    line-height: 1.65;\n    display: -webkit-box;\n    -webkit-line-clamp: 2;\n    -webkit-box-orient: vertical;\n    overflow: hidden;\n    overflow-wrap: anywhere;\n    min-height: 40px;\n  }\n  .actions {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 12px;\n    border-top: 1px solid var(--line);\n    padding-top: 6px;\n  }\n  .view {\n    display: inline-flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 16px;\n    min-height: 44px;\n    color: var(--ink);\n    font-size: 11px;\n    text-decoration: none;\n    font-weight: 500;\n  }\n  .view::after {\n    content: \'\u2197\';\n    color: var(--muted);\n  }\n  .delete {\n    padding: 8px;\n    margin-right: -8px;\n    border: 0;\n    background: transparent;\n    color: #7e857d;\n    min-width: 44px;\n    min-height: 44px;\n    border-radius: 5px;\n    display: grid;\n    place-items: center;\n  }\n  .delete svg {\n    width: 15px;\n    height: 15px;\n  }\n  .delete:hover {\n    color: var(--danger);\n    background: #fcf0ed;\n  }\n  .empty-state {\n    text-align: center;\n    padding: 75px 24px 90px;\n    border: 1px dashed #d5ddce;\n    border-radius: 12px;\n    background: #fbfcf9;\n  }\n  .empty-symbol {\n    display: block;\n    font-size: 52px;\n    line-height: 1;\n    color: #8b9a80;\n    margin-bottom: 25px;\n  }\n  .empty-state h2 {\n    font-size: 25px;\n    margin-bottom: 14px;\n  }\n  .empty-state p {\n    max-width: 350px;\n    margin: 0 auto;\n    color: var(--muted);\n    font-size: 13px;\n  }\n  .empty-note {\n    display: block;\n    margin-top: 29px;\n    font-size: 10px;\n    color: var(--muted);\n    letter-spacing: 0.03em;\n  }\n  .pagination {\n    display: flex;\n    justify-content: center;\n    gap: 12px;\n    margin-top: 28px;\n  }\n  .pagination:has(button:not([hidden])) {\n    margin-top: 35px;\n  }\n  dialog {\n    width: min(460px, calc(100% - 32px));\n    padding: 32px;\n    border: 1px solid var(--line);\n    border-radius: 13px;\n    background: var(--surface);\n    color: var(--ink);\n    box-shadow: 0 24px 80px #14201826;\n  }\n  dialog::backdrop {\n    background: #16231d55;\n    backdrop-filter: blur(4px);\n  }\n  .dialog-icon {\n    display: grid;\n    place-items: center;\n    width: 37px;\n    height: 37px;\n    border: 1px solid #eed7d1;\n    border-radius: 50%;\n    background: #fff6f3;\n    color: var(--danger);\n    margin-bottom: 26px;\n    font-size: 22px;\n  }\n  dialog .eyebrow {\n    font-size: 9px;\n    margin-bottom: 10px;\n  }\n  dialog h2 {\n    font-size: 25px;\n    margin-bottom: 15px;\n  }\n  dialog p:not(.eyebrow) {\n    color: var(--muted);\n    font-size: 12px;\n    line-height: 1.8;\n  }\n  dialog .actions {\n    border: 0;\n    padding: 0;\n    margin-top: 27px;\n    justify-content: flex-end;\n    gap: 9px;\n  }\n  #delete-error:not(:empty) {\n    margin-top: 12px;\n    color: var(--danger);\n  }\n  @media (min-width: 1600px) {\n    #grid {\n      grid-template-columns: repeat(4, minmax(0, 1fr));\n    }\n  }\n  @media (max-width: 1200px) {\n    #grid {\n      grid-template-columns: repeat(2, minmax(0, 1fr));\n    }\n  }\n  @media (max-width: 760px) {\n    #grid {\n      gap: 18px 14px;\n    }\n    article .preview {\n      aspect-ratio: 4/5;\n    }\n    .body {\n      padding: 13px 13px 7px;\n    }\n    .collection-toolbar {\n      padding: 18px 0;\n    }\n  }\n  @media (max-width: 480px) {\n    #grid {\n      grid-template-columns: minmax(0, 1fr);\n      gap: 24px;\n    }\n    article .preview {\n      aspect-ratio: 1;\n    }\n    .card-heading {\n      margin-bottom: 4px;\n    }\n    .body {\n      padding: 17px 18px 9px;\n    }\n    .collection-toolbar .section-label {\n      font-size: 9px;\n    }\n    #notice {\n      font-size: 10px;\n    }\n    dialog {\n      padding: 24px;\n    }\n    dialog .actions {\n      flex-direction: column-reverse;\n      align-items: stretch;\n    }\n  }\n}\n\n    </style>\n  </head>\n  <body>\n    <a class="skip-link" href="#main">Skip to content</a>\n<aside class="sidebar" aria-label="Studio navigation">\n  <a class="brand" href="/generations" aria-label="FLUX Person Compose Studio home">\n    <span class="brand-word"\n      >FLUX<span class="brand-dot" aria-hidden="true">\u2197</span></span\n    >\n    <span class="brand-caption">Person Compose Studio</span>\n  </a>\n  <nav aria-label="Studio">\n    <a class="nav-link" href="/generations" aria-current="page">\n      <svg\n        viewBox="0 0 24 24"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.5"\n        aria-hidden="true"\n      >\n        <rect x="3.5" y="3.5" width="6" height="6" rx="1.5" />\n        <rect x="14.5" y="3.5" width="6" height="6" rx="1.5" />\n        <rect x="3.5" y="14.5" width="6" height="6" rx="1.5" />\n        <rect x="14.5" y="14.5" width="6" height="6" rx="1.5" />\n      </svg>\n      Generations\n    </a>\n    <a class="nav-link" href="/connect" >\n      <svg\n        viewBox="0 0 24 24"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.5"\n        aria-hidden="true"\n      >\n        <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />\n        <circle cx="12" cy="7" r="2.5" />\n        <circle cx="16" cy="17" r="2.5" />\n      </svg>\n      Connection\n    </a>\n  </nav>\n  <div class="sidebar-footer">\n    <span class="privacy-dot" aria-hidden="true"></span> Private workspace\n  </div>\n</aside>\n\n    <main id="main" class="workspace">\n      <div class="page">\n        <div class="page-topline">\n          <span>Studio / Library</span\n          ><span class="private-label"\n            ><span class="privacy-dot" aria-hidden="true"></span> Only visible to\n            you</span\n          >\n        </div>\n        <header class="page-heading">\n          <div>\n            <p class="eyebrow">THE COLLECTION</p>\n            <h1>Your generations<span class="heading-dot">.</span></h1>\n            <p class="intro">Compositions, versions, and the ideas behind them.</p>\n          </div>\n          <a\n            class="button button-primary"\n            href="https://chatgpt.com/plugins/plugin_asdk_app_sites_b692168177b881918f6176d47a06e9e5"\n            target="_blank"\n            rel="noopener"\n            >Open in ChatGPT <span aria-hidden="true">\u2197</span></a\n          >\n        </header>\n        <div class="collection-toolbar">\n          <span class="section-label">ALL GENERATIONS</span>\n          <p id="notice" role="status" aria-live="polite">Loading your collection\u2026</p>\n        </div>\n        <div id="grid" aria-label="Saved generations" aria-busy="true"></div>\n        <section id="empty-state" class="empty-state" hidden>\n          <span class="empty-symbol" aria-hidden="true">\u2733</span>\n          <h2>Your collection starts here.</h2>\n          <p>\n            Your saved compositions will appear here. Start with a scene and a person in\n            your ChatGPT conversation.\n          </p>\n          <span class="empty-note">Create in chat. Collect here.</span>\n        </section>\n        <div class="pagination">\n          <button id="more" class="button button-secondary" hidden>\n            Load more generations <span aria-hidden="true">\u2193</span></button\n          ><button id="retry" class="button button-secondary" hidden>\n            Try loading again\n          </button>\n        </div>\n        <noscript\n          >Enable JavaScript to browse and manage your saved generations.</noscript\n        >\n        <footer class="page-footer">\n          <span>FLUX Person Compose Studio</span><span>Made with BFL FLUX 3 Image</span>\n        </footer>\n      </div>\n    </main>\n    <dialog\n      id="delete-dialog"\n      aria-labelledby="delete-title"\n      aria-describedby="delete-description"\n    >\n      <span class="dialog-icon" aria-hidden="true">\u2212</span>\n      <p class="eyebrow">MANAGE GENERATION</p>\n      <h2 id="delete-title">Delete this generation?</h2>\n      <p id="delete-description">\n        This permanently removes its saved image and history entry. Drafts and reference\n        photos stay. This does not cancel a BFL job or refund its charge.\n      </p>\n      <p id="delete-error" role="alert"></p>\n      <div class="actions">\n        <button id="cancel" class="button button-secondary">Keep generation</button\n        ><button id="confirm" class="button button-danger">Delete generation</button>\n      </div>\n    </dialog>\n    <script nonce="__NONCE__">\n      (() => {\n  // worker/shared/snapshot.js\n  function immutableSnapshot(value) {\n    return freeze(structuredClone(value));\n  }\n  function freeze(value) {\n    if (value && typeof value === "object") {\n      for (const child of Object.values(value)) freeze(child);\n      Object.freeze(value);\n    }\n    return value;\n  }\n\n  // worker/ui/gallery-state.js\n  function generationKey(item) {\n    return `${item.draft_id}/${item.request_id}`;\n  }\n  var GalleryState = class _GalleryState {\n    #items;\n    constructor(items = [], cursor = null) {\n      this.#items = immutableSnapshot(items);\n      this.cursor = cursor;\n      Object.freeze(this);\n    }\n    get size() {\n      return this.#items.length;\n    }\n    get entries() {\n      return [...this.#items].sort(\n        (a, b) => (b.created || "").localeCompare(a.created || "")\n      );\n    }\n    append(page) {\n      const items = new Map(this.#items.map((item) => [generationKey(item), item]));\n      for (const item of page.generations) items.set(generationKey(item), item);\n      return new _GalleryState([...items.values()], page.next_cursor);\n    }\n    remove(item) {\n      const key = generationKey(item);\n      return new _GalleryState(\n        this.#items.filter((item2) => generationKey(item2) !== key),\n        this.cursor\n      );\n    }\n    get notice() {\n      return this.size ? `${this.size} generation${this.size === 1 ? "" : "s"} shown${this.cursor ? " \\xB7 more available" : ""}` : this.cursor ? "No generations on this page. Load more to continue." : "No saved generations yet.";\n    }\n  };\n\n  // worker/shared/preview-images.js\n  var PREVIEW_WIDTHS = Object.freeze([\n    320,\n    384,\n    480,\n    640,\n    768,\n    800,\n    960,\n    1120,\n    1280,\n    1536,\n    1600,\n    1792,\n    1920,\n    2048\n  ]);\n  var GALLERY_PREVIEW_WIDTHS = Object.freeze(\n    PREVIEW_WIDTHS.filter((width) => width <= 1280)\n  );\n  function previewImageUrl(base, width, view = "detail") {\n    return `${base.split("?")[0]}?view=${view}&width=${width}`;\n  }\n  function previewSourceSet(base, view = "detail") {\n    const widths = view === "gallery" ? GALLERY_PREVIEW_WIDTHS : PREVIEW_WIDTHS;\n    return widths.map((width) => `${previewImageUrl(base, width, view)} ${width}w`).join(", ");\n  }\n  var GALLERY_PREVIEW_SIZES = "auto, (max-width: 480px) calc(100vw - 46px), (max-width: 760px) calc(50vw - 29px), (max-width: 1200px) calc(50vw - 160px), (min-width: 1600px) 310px, calc(33vw - 120px)";\n\n  // worker/ui/gallery-view.js\n  function element(tag, className, text) {\n    const node = document.createElement(tag);\n    if (className) node.className = className;\n    if (text) node.textContent = text;\n    return node;\n  }\n  function renderGalleryCards(grid2, items, onDelete) {\n    grid2.replaceChildren();\n    for (const item of items) {\n      const card = element("article");\n      const preview = element(item.view_url ? "a" : "div", "preview");\n      if (item.view_url) {\n        preview.href = item.view_url;\n        preview.setAttribute("aria-label", "View composition");\n        const image = element("img");\n        image.alt = "Generated person composition";\n        image.loading = "lazy";\n        image.decoding = "async";\n        image.sizes = GALLERY_PREVIEW_SIZES;\n        image.srcset = previewSourceSet(item.image_url, "gallery");\n        image.src = item.image_url;\n        image.addEventListener(\n          "error",\n          () => preview.replaceChildren(\n            element("span", "preview-fallback", "Preview unavailable")\n          )\n        );\n        preview.append(image);\n      } else preview.append(element("span", "preview-fallback", item.status));\n      const body = element("div", "body");\n      const heading = element("div", "card-heading");\n      const state = element("span", "state-pill", item.status);\n      state.dataset.state = item.status === "Ready" ? "ready" : ["Pending", "Reasoning", "Generating", "Submitting"].includes(item.status) ? "pending" : "error";\n      heading.append(element("h2", "", "Person composition"), state);\n      body.append(heading);\n      const time = element("time");\n      if (item.created) {\n        time.dateTime = item.created;\n        time.textContent = new Date(item.created).toLocaleDateString(void 0, {\n          day: "numeric",\n          month: "short",\n          year: "numeric"\n        });\n      }\n      body.append(time);\n      body.append(\n        element(\n          "p",\n          "prompt",\n          item.prompt ? item.prompt.slice(0, 180) : "No caption saved"\n        )\n      );\n      const actions = element("div", "actions");\n      if (item.view_url) {\n        const view = element("a", "view", "View composition");\n        view.href = item.view_url;\n        actions.append(view);\n      }\n      const remove = element("button", "delete");\n      remove.setAttribute(\n        "aria-label",\n        `Delete generation${time.textContent ? " from " + time.textContent : ""}`\n      );\n      remove.title = "Delete generation";\n      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");\n      icon.setAttribute("viewBox", "0 0 24 24");\n      icon.setAttribute("fill", "none");\n      icon.setAttribute("stroke", "currentColor");\n      icon.setAttribute("stroke-width", "1.5");\n      icon.setAttribute("aria-hidden", "true");\n      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");\n      path.setAttribute("d", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7");\n      icon.append(path);\n      remove.append(icon);\n      remove.addEventListener("click", () => onDelete(item));\n      actions.append(remove);\n      body.append(actions);\n      card.append(preview, body);\n      grid2.append(card);\n    }\n  }\n\n  // worker/ui/api.js\n  var StudioRequestError = class extends Error {\n    constructor(message, options) {\n      super(message, options);\n      this.name = "StudioRequestError";\n    }\n  };\n  function requireSuccessfulResponse(response, body, fallback) {\n    if (!response.ok)\n      throw new StudioRequestError(\n        typeof body?.error === "string" ? body.error : fallback\n      );\n    return body;\n  }\n  async function postJSON(path, body, fallback = "The request failed. Please try again.") {\n    let response;\n    try {\n      response = await fetch(path, {\n        method: "POST",\n        headers: { "content-type": "application/json" },\n        body: JSON.stringify(body)\n      });\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Could not reach Studio. Check your connection and try again.",\n        { cause }\n      );\n    }\n    let data;\n    try {\n      data = await response.json();\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Studio returned an unreadable response. Please try again.",\n        { cause }\n      );\n    }\n    return requireSuccessfulResponse(response, data, fallback);\n  }\n  function callTool(name, args = {}) {\n    return postJSON("/api/tool", { name, arguments: args });\n  }\n\n  // worker/ui/generations.js\n  var grid = document.getElementById("grid");\n  var notice = document.getElementById("notice");\n  var more = document.getElementById("more");\n  var retry = document.getElementById("retry");\n  var dialog = document.getElementById("delete-dialog");\n  var confirmButton = document.getElementById("confirm");\n  var cancelButton = document.getElementById("cancel");\n  var deleteError = document.getElementById("delete-error");\n  var emptyState = document.getElementById("empty-state");\n  var gallery = new GalleryState();\n  var selected;\n  var busy = false;\n  function selectForDeletion(item) {\n    selected = item;\n    deleteError.textContent = "";\n    dialog.showModal();\n    cancelButton.focus();\n  }\n  function render() {\n    renderGalleryCards(grid, gallery.entries, selectForDeletion);\n    notice.textContent = gallery.notice;\n    emptyState.hidden = gallery.size > 0 || !!gallery.cursor;\n    more.hidden = !gallery.cursor;\n  }\n  async function load() {\n    if (busy) return;\n    busy = true;\n    grid.setAttribute("aria-busy", "true");\n    more.disabled = true;\n    retry.hidden = true;\n    try {\n      const page = await callTool(\n        "compose_generations",\n        gallery.cursor ? { cursor: gallery.cursor } : {}\n      );\n      gallery = gallery.append(page);\n      render();\n    } catch (error) {\n      notice.textContent = error.message;\n      retry.hidden = false;\n    } finally {\n      busy = false;\n      grid.setAttribute("aria-busy", "false");\n      more.disabled = false;\n    }\n  }\n  more.addEventListener("click", load);\n  retry.addEventListener("click", load);\n  cancelButton.addEventListener("click", () => dialog.close());\n  dialog.addEventListener("cancel", (event) => {\n    if (confirmButton.disabled) event.preventDefault();\n  });\n  confirmButton.addEventListener("click", async () => {\n    if (!selected || confirmButton.disabled) return;\n    confirmButton.disabled = true;\n    cancelButton.disabled = true;\n    deleteError.textContent = "";\n    try {\n      await callTool("compose_delete_generation", {\n        draft_id: selected.draft_id,\n        request_id: selected.request_id\n      });\n      gallery = gallery.remove(selected);\n      selected = null;\n      dialog.close();\n      render();\n      notice.textContent = "Generation deleted.";\n      notice.tabIndex = -1;\n      notice.focus();\n    } catch (error) {\n      deleteError.textContent = error.message;\n    } finally {\n      confirmButton.disabled = false;\n      cancelButton.disabled = false;\n    }\n  });\n  load();\n})();\n;\n    </script>\n  </body>\n</html>\n';
+var generations_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width,initial-scale=1,viewport-fit=cover"\n    />\n    <title>Your generations \xB7 FLUX Person Compose Studio</title>\n    <style>\n      @layer base, components, page;\n@layer base {\n  :root {\n    color-scheme: light;\n    --canvas: #f8f9f6;\n    --surface: #fff;\n    --ink: #202723;\n    --muted: #69716b;\n    --line: #e1e5de;\n    --soft: #eef1eb;\n    --sage: #6f8069;\n    --danger: #a54136;\n    --rail: 224px;\n  }\n  * {\n    box-sizing: border-box;\n  }\n  body {\n    margin: 0;\n    background: var(--canvas);\n    color: var(--ink);\n    font:\n      14px/1.6 -apple-system,\n      BlinkMacSystemFont,\n      \'Segoe UI\',\n      sans-serif;\n    -webkit-font-smoothing: antialiased;\n  }\n  a {\n    color: inherit;\n    text-underline-offset: 4px;\n  }\n  button,\n  input {\n    font: inherit;\n  }\n  button,\n  a,\n  input,\n  summary {\n    -webkit-tap-highlight-color: transparent;\n  }\n  button {\n    cursor: pointer;\n  }\n  button:disabled {\n    opacity: 0.55;\n    cursor: wait;\n  }\n  a:focus-visible,\n  button:focus-visible,\n  input:focus-visible,\n  summary:focus-visible {\n    outline: 2px solid var(--sage);\n    outline-offset: 4px;\n  }\n  p,\n  h1,\n  h2,\n  h3,\n  figure {\n    margin: 0;\n  }\n  h1 {\n    font-size: clamp(32px, 3.3vw, 48px);\n    line-height: 1.12;\n    letter-spacing: -0.055em;\n    font-weight: 500;\n  }\n  h2 {\n    font-size: 24px;\n    line-height: 1.25;\n    letter-spacing: -0.035em;\n    font-weight: 500;\n  }\n  h3 {\n    font-size: 14px;\n    font-weight: 600;\n  }\n  svg {\n    width: 18px;\n    height: 18px;\n    flex-shrink: 0;\n  }\n  [hidden] {\n    display: none !important;\n  }\n  ::selection {\n    background: #dce7d5;\n  }\n  @media (prefers-reduced-motion: reduce) {\n    *,\n    *::before,\n    *::after {\n      animation: none !important;\n      transition: none !important;\n      scroll-behavior: auto !important;\n    }\n  }\n}\n@layer components {\n  .sidebar {\n    width: var(--rail);\n    position: fixed;\n    inset: 0 auto 0 0;\n    display: flex;\n    flex-direction: column;\n    padding: 39px 22px 24px;\n    border-right: 1px solid var(--line);\n    background: var(--canvas);\n    z-index: 5;\n  }\n  .brand {\n    display: flex;\n    flex-direction: column;\n    text-decoration: none;\n    margin: 0 16px;\n    align-self: flex-start;\n  }\n  .brand-word {\n    font-size: 32px;\n    letter-spacing: -0.075em;\n    font-weight: 800;\n    line-height: 1.15;\n  }\n  .brand-dot {\n    font-size: 19px;\n    display: inline-block;\n    margin-left: 7px;\n    font-weight: 400;\n    vertical-align: top;\n    padding-top: 3px;\n  }\n  .brand-caption {\n    font-size: 10px;\n    letter-spacing: 0.035em;\n    margin-top: 6px;\n    color: var(--muted);\n  }\n  .sidebar nav {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin-top: 54px;\n  }\n  .nav-link {\n    padding: 11px 14px;\n    min-height: 44px;\n    border-radius: 7px;\n    display: flex;\n    gap: 12px;\n    align-items: center;\n    color: var(--muted);\n    text-decoration: none;\n    font-size: 14px;\n    transition:\n      background 0.15s,\n      color 0.15s;\n  }\n  .nav-link:hover {\n    background: var(--soft);\n    color: var(--ink);\n  }\n  .nav-link[aria-current] {\n    background: var(--ink);\n    color: #fff;\n  }\n  .sidebar-footer {\n    margin-top: auto;\n    padding: 20px 14px 0;\n    border-top: 1px solid var(--line);\n    display: flex;\n    align-items: center;\n    gap: 9px;\n    color: var(--muted);\n    font-size: 11px;\n  }\n  .privacy-dot {\n    display: inline-block;\n    width: 5px;\n    height: 5px;\n    border-radius: 50%;\n    background: var(--sage);\n    flex-shrink: 0;\n  }\n  .skip-link {\n    position: fixed;\n    z-index: 10;\n    left: 16px;\n    top: -70px;\n    padding: 10px 16px;\n    background: var(--ink);\n    color: white;\n    border-radius: 6px;\n  }\n  .skip-link:focus {\n    top: 12px;\n  }\n  .workspace {\n    margin-left: var(--rail);\n    min-height: 100svh;\n  }\n  .page {\n    max-width: 1456px;\n    padding: 34px clamp(28px, 4.2vw, 68px) max(30px, env(safe-area-inset-bottom));\n    margin: 0 auto;\n  }\n  .page-topline {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 20px;\n    color: var(--muted);\n    font-size: 11px;\n    margin-bottom: 53px;\n  }\n  .page-topline a {\n    text-decoration: none;\n    min-height: 32px;\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n  }\n  .private-label {\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n  }\n  .page-heading {\n    display: flex;\n    align-items: flex-end;\n    justify-content: space-between;\n    gap: 28px;\n    margin-bottom: 45px;\n  }\n  .eyebrow,\n  .section-label {\n    font-size: 10px;\n    letter-spacing: 0.14em;\n    font-weight: 600;\n    color: var(--muted);\n  }\n  .eyebrow {\n    margin-bottom: 17px;\n  }\n  .heading-dot {\n    color: var(--sage);\n  }\n  .intro {\n    margin-top: 15px;\n    color: var(--muted);\n    font-size: 14px;\n  }\n  .button {\n    min-height: 44px;\n    padding: 12px 19px;\n    border-radius: 7px;\n    border: 1px solid transparent;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    gap: 13px;\n    font-size: 12px;\n    line-height: 1.5;\n    font-weight: 500;\n    text-decoration: none;\n    white-space: nowrap;\n    transition:\n      background 0.15s,\n      border-color 0.15s;\n  }\n  .button-primary {\n    background: var(--ink);\n    color: #fff;\n  }\n  .button-primary:hover {\n    background: #38443b;\n  }\n  .button-secondary {\n    background: var(--surface);\n    color: var(--ink);\n    border-color: var(--line);\n  }\n  .button-secondary:hover {\n    background: var(--soft);\n    border-color: #cbd2c6;\n  }\n  .button-danger {\n    background: var(--danger);\n    color: #fff;\n  }\n  .button-danger:hover {\n    background: #87362c;\n  }\n  .text-button {\n    border: 0;\n    background: transparent;\n    font-size: 12px;\n    padding: 10px 0;\n    min-height: 44px;\n    text-decoration: underline;\n    text-underline-offset: 4px;\n    color: var(--muted);\n  }\n  .page-footer {\n    margin-top: 58px;\n    padding-top: 20px;\n    border-top: 1px solid var(--line);\n    display: flex;\n    justify-content: space-between;\n    gap: 16px;\n    color: var(--muted);\n    font-size: 10px;\n  }\n  .page-footer a {\n    text-decoration: none;\n  }\n  .state-pill {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    border: 1px solid var(--line);\n    border-radius: 20px;\n    padding: 4px 9px;\n    font-size: 10px;\n    color: var(--muted);\n    white-space: nowrap;\n  }\n  .state-pill[data-state=\'ready\'] {\n    color: #4a6543;\n    background: #f0f5ec;\n    border-color: #dce6d5;\n  }\n  .state-pill[data-state=\'ready\']::before {\n    content: \'\';\n    width: 4px;\n    height: 4px;\n    border-radius: 50%;\n    background: #648258;\n  }\n  .state-pill[data-state=\'error\'] {\n    color: var(--danger);\n    background: #fff5f2;\n    border-color: #ecd6d1;\n  }\n  @media (min-width: 1700px) {\n    .page {\n      padding-top: 42px;\n    }\n  }\n  @media (max-width: 1100px) {\n    :root {\n      --rail: 195px;\n    }\n    .sidebar {\n      padding-inline: 14px;\n    }\n    .page-heading {\n      gap: 20px;\n    }\n  }\n  @media (max-width: 760px) {\n    .sidebar {\n      position: static;\n      width: 100%;\n      border-right: 0;\n      border-bottom: 1px solid var(--line);\n      padding: 19px 22px 15px;\n      gap: 19px;\n    }\n    .brand {\n      margin: 0;\n    }\n    .brand-word {\n      font-size: 26px;\n    }\n    .brand-caption {\n      margin-top: 3px;\n      font-size: 9px;\n    }\n    .sidebar nav {\n      margin: 0;\n      flex-direction: row;\n      gap: 6px;\n    }\n    .nav-link {\n      font-size: 12px;\n      gap: 8px;\n      padding: 9px 13px;\n    }\n    .nav-link svg {\n      width: 15px;\n      height: 15px;\n    }\n    .sidebar-footer {\n      display: none;\n    }\n    .workspace {\n      margin-left: 0;\n      min-height: calc(100svh - 147px);\n    }\n    .page {\n      padding: 24px 22px max(24px, env(safe-area-inset-bottom));\n    }\n    .page-topline {\n      margin-bottom: 35px;\n      font-size: 10px;\n      gap: 12px;\n    }\n    .private-label {\n      font-size: 9px;\n      gap: 6px;\n    }\n    .page-heading {\n      align-items: flex-start;\n      flex-direction: column;\n      gap: 23px;\n      margin-bottom: 32px;\n    }\n    .eyebrow {\n      font-size: 9px;\n      margin-bottom: 13px;\n    }\n    .intro {\n      font-size: 13px;\n      line-height: 1.6;\n      margin-top: 12px;\n    }\n    .page-footer {\n      margin-top: 38px;\n      font-size: 9px;\n    }\n  }\n}\n\n@layer components {\n  dialog {\n    width: min(460px, calc(100% - 32px));\n    padding: 32px;\n    border: 1px solid var(--line);\n    border-radius: 13px;\n    background: var(--surface);\n    color: var(--ink);\n    box-shadow: 0 24px 80px #14201826;\n  }\n  dialog::backdrop {\n    background: #16231d55;\n    backdrop-filter: blur(4px);\n  }\n  .dialog-icon {\n    display: grid;\n    place-items: center;\n    width: 37px;\n    height: 37px;\n    border: 1px solid #eed7d1;\n    border-radius: 50%;\n    background: #fff6f3;\n    color: var(--danger);\n    margin-bottom: 26px;\n    font-size: 22px;\n  }\n  dialog .eyebrow {\n    font-size: 9px;\n    margin-bottom: 10px;\n  }\n  dialog h2 {\n    font-size: 25px;\n    margin-bottom: 15px;\n  }\n  dialog p:not(.eyebrow) {\n    color: var(--muted);\n    font-size: 12px;\n    line-height: 1.8;\n  }\n  dialog .actions {\n    border: 0;\n    padding: 0;\n    margin-top: 27px;\n    justify-content: flex-end;\n    gap: 9px;\n  }\n  #delete-error:not(:empty) {\n    margin-top: 12px;\n    color: var(--danger);\n  }\n\n  @media (max-width: 480px) {\n    dialog {\n      padding: 24px;\n    }\n    dialog .actions {\n      flex-direction: column-reverse;\n      align-items: stretch;\n    }\n  }\n}\n\n@layer page {\n  .group-count {\n    position: absolute;\n    bottom: 14px;\n    left: 14px;\n    padding: 5px 10px;\n    background: #202723df;\n    color: white;\n    border-radius: 20px;\n    font-size: 11px;\n  }\n  .group-progress {\n    color: var(--muted);\n    font-size: 11px;\n    margin-top: 8px;\n  }\n\n  .collection-toolbar {\n    border-top: 1px solid var(--line);\n    padding: 21px 0;\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 15px;\n  }\n  #notice {\n    font-size: 11px;\n    color: var(--muted);\n  }\n  #grid {\n    display: grid;\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n    gap: 26px 22px;\n  }\n  #grid:empty[aria-busy=\'true\']::before {\n    content: \'\';\n    border-radius: 10px;\n    height: 300px;\n    grid-column: 1/-1;\n    background: linear-gradient(110deg, #edf0e9 25%, #f4f6f0 40%, #edf0e9 55%);\n    background-size: 200% 100%;\n    animation: loading-shimmer 2s ease-in-out infinite;\n  }\n  @keyframes loading-shimmer {\n    to {\n      background-position: -200% 0;\n    }\n  }\n  article {\n    min-width: 0;\n    overflow: hidden;\n    background: var(--surface);\n    border: 1px solid var(--line);\n    border-radius: 10px;\n    transition:\n      box-shadow 0.2s,\n      border-color 0.2s;\n  }\n  article:hover {\n    border-color: #ccd3c6;\n    box-shadow: 0 5px 22px #20272307;\n  }\n  article .preview {\n    position: relative;\n    display: grid;\n    place-items: center;\n    aspect-ratio: 4/5;\n    overflow: hidden;\n    background: #e9ede5;\n    text-decoration: none;\n    color: var(--muted);\n  }\n  article .preview img {\n    width: 100%;\n    height: 100%;\n    object-fit: cover;\n    transition: transform 0.35s;\n  }\n  article:hover .preview img {\n    transform: scale(1.025);\n  }\n  .preview-fallback {\n    text-align: center;\n    padding: 20px;\n    font-size: 12px;\n  }\n  .preview-fallback::before {\n    content: \'\u2733\';\n    display: block;\n    font-size: 30px;\n    margin-bottom: 10px;\n    color: #8e9c84;\n  }\n  .body {\n    padding: 17px 18px 12px;\n  }\n  .card-heading {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 10px;\n    margin-bottom: 5px;\n  }\n  article h2 {\n    font-size: 14px;\n    font-weight: 500;\n    letter-spacing: -0.02em;\n  }\n  time {\n    color: var(--muted);\n    font-size: 10px;\n  }\n  .prompt {\n    color: var(--muted);\n    font-size: 12px;\n    margin: 13px 0 16px;\n    line-height: 1.65;\n    display: -webkit-box;\n    -webkit-line-clamp: 2;\n    -webkit-box-orient: vertical;\n    overflow: hidden;\n    overflow-wrap: anywhere;\n    min-height: 40px;\n  }\n  .actions {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 12px;\n    border-top: 1px solid var(--line);\n    padding-top: 6px;\n  }\n  .view {\n    display: inline-flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 16px;\n    min-height: 44px;\n    color: var(--ink);\n    font-size: 11px;\n    text-decoration: none;\n    font-weight: 500;\n  }\n  .view::after {\n    content: \'\u2197\';\n    color: var(--muted);\n  }\n  .delete {\n    padding: 8px;\n    margin-right: -8px;\n    border: 0;\n    background: transparent;\n    color: #7e857d;\n    min-width: 44px;\n    min-height: 44px;\n    border-radius: 5px;\n    display: grid;\n    place-items: center;\n  }\n  .delete svg {\n    width: 15px;\n    height: 15px;\n  }\n  .delete:hover {\n    color: var(--danger);\n    background: #fcf0ed;\n  }\n  .empty-state {\n    text-align: center;\n    padding: 75px 24px 90px;\n    border: 1px dashed #d5ddce;\n    border-radius: 12px;\n    background: #fbfcf9;\n  }\n  .empty-symbol {\n    display: block;\n    font-size: 52px;\n    line-height: 1;\n    color: #8b9a80;\n    margin-bottom: 25px;\n  }\n  .empty-state h2 {\n    font-size: 25px;\n    margin-bottom: 14px;\n  }\n  .empty-state p {\n    max-width: 350px;\n    margin: 0 auto;\n    color: var(--muted);\n    font-size: 13px;\n  }\n  .empty-note {\n    display: block;\n    margin-top: 29px;\n    font-size: 10px;\n    color: var(--muted);\n    letter-spacing: 0.03em;\n  }\n  .pagination {\n    display: flex;\n    justify-content: center;\n    gap: 12px;\n    margin-top: 28px;\n  }\n  .pagination:has(button:not([hidden])) {\n    margin-top: 35px;\n  }\n  @media (min-width: 1600px) {\n    #grid {\n      grid-template-columns: repeat(4, minmax(0, 1fr));\n    }\n  }\n  @media (max-width: 1200px) {\n    #grid {\n      grid-template-columns: repeat(2, minmax(0, 1fr));\n    }\n  }\n  @media (max-width: 760px) {\n    #grid {\n      gap: 18px 14px;\n    }\n    article .preview {\n      aspect-ratio: 4/5;\n    }\n    .body {\n      padding: 13px 13px 7px;\n    }\n    .collection-toolbar {\n      padding: 18px 0;\n    }\n  }\n  @media (max-width: 480px) {\n    #grid {\n      grid-template-columns: minmax(0, 1fr);\n      gap: 24px;\n    }\n    article .preview {\n      aspect-ratio: 1;\n    }\n    .card-heading {\n      margin-bottom: 4px;\n    }\n    .body {\n      padding: 17px 18px 9px;\n    }\n    .collection-toolbar .section-label {\n      font-size: 9px;\n    }\n    #notice {\n      font-size: 10px;\n    }\n  }\n}\n\n    </style>\n  </head>\n  <body>\n    <a class="skip-link" href="#main">Skip to content</a>\n<aside class="sidebar" aria-label="Studio navigation">\n  <a class="brand" href="/generations" aria-label="FLUX Person Compose Studio home">\n    <span class="brand-word"\n      >FLUX<span class="brand-dot" aria-hidden="true">\u2197</span></span\n    >\n    <span class="brand-caption">Person Compose Studio</span>\n  </a>\n  <nav aria-label="Studio">\n    <a class="nav-link" href="/generations" aria-current="page">\n      <svg\n        viewBox="0 0 24 24"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.5"\n        aria-hidden="true"\n      >\n        <rect x="3.5" y="3.5" width="6" height="6" rx="1.5" />\n        <rect x="14.5" y="3.5" width="6" height="6" rx="1.5" />\n        <rect x="3.5" y="14.5" width="6" height="6" rx="1.5" />\n        <rect x="14.5" y="14.5" width="6" height="6" rx="1.5" />\n      </svg>\n      Generations\n    </a>\n    <a class="nav-link" href="/connect" >\n      <svg\n        viewBox="0 0 24 24"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.5"\n        aria-hidden="true"\n      >\n        <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />\n        <circle cx="12" cy="7" r="2.5" />\n        <circle cx="16" cy="17" r="2.5" />\n      </svg>\n      Connection\n    </a>\n  </nav>\n  <div class="sidebar-footer">\n    <span class="privacy-dot" aria-hidden="true"></span> Private workspace\n  </div>\n</aside>\n\n    <main id="main" class="workspace">\n      <div class="page">\n        <div class="page-topline">\n          <span>Studio / Library</span\n          ><span class="private-label"\n            ><span class="privacy-dot" aria-hidden="true"></span> Only visible to\n            you</span\n          >\n        </div>\n        <header class="page-heading">\n          <div>\n            <p class="eyebrow">THE COLLECTION</p>\n            <h1>Your generations<span class="heading-dot">.</span></h1>\n            <p class="intro">Compositions, versions, and the ideas behind them.</p>\n          </div>\n          <a\n            class="button button-primary"\n            href="https://chatgpt.com/plugins/plugin_asdk_app_sites_b692168177b881918f6176d47a06e9e5"\n            target="_blank"\n            rel="noopener"\n            >Open in ChatGPT <span aria-hidden="true">\u2197</span></a\n          >\n        </header>\n        <div class="collection-toolbar">\n          <span class="section-label">ALL GENERATIONS</span>\n          <p id="notice" role="status" aria-live="polite">Loading your collection\u2026</p>\n        </div>\n        <div id="grid" aria-label="Saved generations" aria-busy="true"></div>\n        <section id="empty-state" class="empty-state" hidden>\n          <span class="empty-symbol" aria-hidden="true">\u2733</span>\n          <h2>Your collection starts here.</h2>\n          <p>\n            Your saved compositions will appear here. Start with a scene and a person in\n            your ChatGPT conversation.\n          </p>\n          <span class="empty-note">Create in chat. Collect here.</span>\n        </section>\n        <div class="pagination">\n          <button id="more" class="button button-secondary" hidden>\n            Load more generations <span aria-hidden="true">\u2193</span></button\n          ><button id="retry" class="button button-secondary" hidden>\n            Try loading again\n          </button>\n        </div>\n        <noscript\n          >Enable JavaScript to browse and manage your saved generations.</noscript\n        >\n        <footer class="page-footer">\n          <span>FLUX Person Compose Studio</span><span>Made with BFL FLUX 3 Image</span>\n        </footer>\n      </div>\n    </main>\n    <dialog\n  id="delete-dialog"\n  aria-labelledby="delete-title"\n  aria-describedby="delete-description"\n>\n  <span class="dialog-icon" aria-hidden="true">\u2212</span>\n  <p class="eyebrow">MANAGE GENERATION</p>\n  <h2 id="delete-title">Delete this generation?</h2>\n  <p id="delete-description">\n    This permanently removes its saved image and history entry. Drafts and reference\n    photos stay. This does not cancel a BFL job or refund its charge.\n  </p>\n  <p id="delete-error" role="alert"></p>\n  <div class="actions">\n    <button id="cancel" class="button button-secondary">Keep generation</button\n    ><button id="confirm" class="button button-danger">Delete generation</button>\n  </div>\n</dialog>\n\n    <script nonce="__NONCE__">\n      (() => {\n  // worker/ui/api.js\n  var StudioRequestError = class extends Error {\n    constructor(message, options) {\n      super(message, options);\n      this.name = "StudioRequestError";\n    }\n  };\n  function requireSuccessfulResponse(response, body, fallback) {\n    if (!response.ok)\n      throw new StudioRequestError(\n        typeof body?.error === "string" ? body.error : fallback\n      );\n    return body;\n  }\n  async function postJSON(path, body, fallback = "The request failed. Please try again.") {\n    let response;\n    try {\n      response = await fetch(path, {\n        method: "POST",\n        headers: { "content-type": "application/json" },\n        body: JSON.stringify(body)\n      });\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Could not reach Studio. Check your connection and try again.",\n        { cause }\n      );\n    }\n    let data;\n    try {\n      data = await response.json();\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Studio returned an unreadable response. Please try again.",\n        { cause }\n      );\n    }\n    return requireSuccessfulResponse(response, data, fallback);\n  }\n  function callTool(name, args = {}) {\n    return postJSON("/api/tool", { name, arguments: args });\n  }\n\n  // worker/ui/delete-dialog.js\n  function createDeleteDialog(onDeleted) {\n    const dialog = document.getElementById("delete-dialog");\n    const confirm = document.getElementById("confirm");\n    const cancel = document.getElementById("cancel");\n    const error = document.getElementById("delete-error");\n    let selected;\n    cancel.addEventListener("click", () => dialog.close());\n    dialog.addEventListener("cancel", (event) => {\n      if (confirm.disabled) event.preventDefault();\n    });\n    confirm.addEventListener("click", async () => {\n      if (!selected || confirm.disabled) return;\n      confirm.disabled = cancel.disabled = true;\n      error.textContent = "";\n      try {\n        await callTool(\n          selected.kind === "bulk" ? "compose_delete_bulk" : "compose_delete_generation",\n          {\n            draft_id: selected.draft_id,\n            request_id: selected.request_id\n          }\n        );\n        dialog.close();\n        await onDeleted(selected);\n        selected = null;\n      } catch (failure) {\n        error.textContent = failure.message;\n      } finally {\n        confirm.disabled = cancel.disabled = false;\n      }\n    });\n    return (item) => {\n      selected = item;\n      const group = item.kind === "bulk";\n      document.getElementById("delete-title").textContent = group ? `Delete this ${item.count}-image group?` : "Delete this generation?";\n      document.getElementById("delete-description").textContent = group ? "This permanently removes every saved image in this group and prevents queued items from being submitted. Drafts and references stay. Running BFL jobs are not cancelled or refunded." : "This permanently removes its saved image and history entry. Drafts and reference photos stay. This does not cancel a BFL job or refund its charge.";\n      confirm.textContent = group ? "Delete group" : "Delete generation";\n      cancel.textContent = group ? "Keep group" : "Keep generation";\n      error.textContent = "";\n      dialog.showModal();\n      cancel.focus();\n    };\n  }\n\n  // worker/shared/snapshot.js\n  function immutableSnapshot(value) {\n    return freeze(structuredClone(value));\n  }\n  function freeze(value) {\n    if (value && typeof value === "object") {\n      for (const child of Object.values(value)) freeze(child);\n      Object.freeze(value);\n    }\n    return value;\n  }\n\n  // worker/ui/gallery-state.js\n  function generationKey(item) {\n    return `${item.draft_id}/${item.request_id}`;\n  }\n  var GalleryState = class _GalleryState {\n    #items;\n    constructor(items = [], cursor = null) {\n      this.#items = immutableSnapshot(items);\n      this.cursor = cursor;\n      Object.freeze(this);\n    }\n    get size() {\n      return this.#items.length;\n    }\n    get entries() {\n      return [...this.#items].sort(\n        (a, b) => (b.created || "").localeCompare(a.created || "")\n      );\n    }\n    append(page) {\n      const items = new Map(this.#items.map((item) => [generationKey(item), item]));\n      for (const item of page.generations) items.set(generationKey(item), item);\n      return new _GalleryState([...items.values()], page.next_cursor);\n    }\n    remove(item) {\n      const key = generationKey(item);\n      return new _GalleryState(\n        this.#items.filter((item2) => generationKey(item2) !== key),\n        this.cursor\n      );\n    }\n    get notice() {\n      return this.size ? `${this.size} generation${this.size === 1 ? "" : "s"} shown${this.cursor ? " \\xB7 more available" : ""}` : this.cursor ? "No generations on this page. Load more to continue." : "No saved generations yet.";\n    }\n  };\n\n  // worker/shared/preview-images.js\n  var PREVIEW_WIDTHS = Object.freeze([\n    320,\n    384,\n    480,\n    640,\n    768,\n    800,\n    960,\n    1120,\n    1280,\n    1536,\n    1600,\n    1792,\n    1920,\n    2048\n  ]);\n  var GALLERY_PREVIEW_WIDTHS = Object.freeze(\n    PREVIEW_WIDTHS.filter((width) => width <= 1280)\n  );\n  function previewImageUrl(base, width, view = "detail") {\n    return `${base.split("?")[0]}?view=${view}&width=${width}`;\n  }\n  function previewSourceSet(base, view = "detail") {\n    const widths = view === "gallery" ? GALLERY_PREVIEW_WIDTHS : PREVIEW_WIDTHS;\n    return widths.map((width) => `${previewImageUrl(base, width, view)} ${width}w`).join(", ");\n  }\n  var GALLERY_PREVIEW_SIZES = "auto, (max-width: 480px) calc(100vw - 46px), (max-width: 760px) calc(50vw - 29px), (max-width: 1200px) calc(50vw - 160px), (min-width: 1600px) 310px, calc(33vw - 120px)";\n\n  // worker/ui/gallery-view.js\n  function element(tag, className, text) {\n    const node = document.createElement(tag);\n    if (className) node.className = className;\n    if (text) node.textContent = text;\n    return node;\n  }\n  function renderGalleryCards(grid2, items, onDelete) {\n    grid2.replaceChildren();\n    for (const item of items) {\n      const card = element("article");\n      const preview = element(item.view_url ? "a" : "div", "preview");\n      if (item.view_url) {\n        preview.href = item.view_url;\n        preview.setAttribute("aria-label", "View composition");\n        if (item.image_url) {\n          const image = element("img");\n          image.alt = "Generated person composition";\n          image.loading = "lazy";\n          image.decoding = "async";\n          image.sizes = GALLERY_PREVIEW_SIZES;\n          image.srcset = previewSourceSet(item.image_url, "gallery");\n          image.src = item.image_url;\n          image.addEventListener(\n            "error",\n            () => preview.replaceChildren(\n              element("span", "preview-fallback", "Preview unavailable")\n            )\n          );\n          preview.append(image);\n        } else preview.append(element("span", "preview-fallback", item.status));\n        if (item.kind === "bulk")\n          preview.append(element("span", "group-count", `${item.count} images`));\n      } else preview.append(element("span", "preview-fallback", item.status));\n      const body = element("div", "body");\n      const heading = element("div", "card-heading");\n      const state = element("span", "state-pill", item.status);\n      state.dataset.state = item.status === "Ready" ? "ready" : ["Pending", "Reasoning", "Generating", "Submitting"].includes(item.status) ? "pending" : "error";\n      heading.append(\n        element(\n          "h2",\n          "",\n          item.kind === "bulk" ? "Generation group" : "Person composition"\n        ),\n        state\n      );\n      body.append(heading);\n      const time = element("time");\n      if (item.created) {\n        time.dateTime = item.created;\n        time.textContent = new Date(item.created).toLocaleDateString(void 0, {\n          day: "numeric",\n          month: "short",\n          year: "numeric"\n        });\n      }\n      body.append(time);\n      if (item.kind === "bulk")\n        body.append(\n          element("p", "group-progress", `${item.counts.ready} of ${item.count} ready`)\n        );\n      body.append(\n        element(\n          "p",\n          "prompt",\n          item.prompt ? item.prompt.slice(0, 180) : "No caption saved"\n        )\n      );\n      const actions = element("div", "actions");\n      if (item.view_url) {\n        const view = element(\n          "a",\n          "view",\n          item.kind === "bulk" ? "View group" : "View composition"\n        );\n        view.href = item.view_url;\n        actions.append(view);\n      }\n      const remove = element("button", "delete");\n      remove.setAttribute(\n        "aria-label",\n        `Delete ${item.kind === "bulk" ? "group" : "generation"}${time.textContent ? " from " + time.textContent : ""}`\n      );\n      remove.title = "Delete generation";\n      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");\n      icon.setAttribute("viewBox", "0 0 24 24");\n      icon.setAttribute("fill", "none");\n      icon.setAttribute("stroke", "currentColor");\n      icon.setAttribute("stroke-width", "1.5");\n      icon.setAttribute("aria-hidden", "true");\n      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");\n      path.setAttribute("d", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7");\n      icon.append(path);\n      remove.append(icon);\n      remove.addEventListener("click", () => onDelete(item));\n      actions.append(remove);\n      body.append(actions);\n      card.append(preview, body);\n      grid2.append(card);\n    }\n  }\n\n  // worker/ui/generations.js\n  var grid = document.getElementById("grid");\n  var notice = document.getElementById("notice");\n  var more = document.getElementById("more");\n  var retry = document.getElementById("retry");\n  var emptyState = document.getElementById("empty-state");\n  var gallery = new GalleryState();\n  var busy = false;\n  var selectForDeletion = createDeleteDialog((item) => {\n    gallery = gallery.remove(item);\n    render();\n    notice.textContent = item.kind === "bulk" ? "Generation group deleted." : "Generation deleted.";\n    notice.tabIndex = -1;\n    notice.focus();\n  });\n  function render() {\n    renderGalleryCards(grid, gallery.entries, selectForDeletion);\n    notice.textContent = gallery.notice;\n    emptyState.hidden = gallery.size > 0 || !!gallery.cursor;\n    more.hidden = !gallery.cursor;\n  }\n  async function load() {\n    if (busy) return;\n    busy = true;\n    grid.setAttribute("aria-busy", "true");\n    more.disabled = true;\n    retry.hidden = true;\n    try {\n      const page = await callTool(\n        "compose_generations",\n        gallery.cursor ? { cursor: gallery.cursor } : {}\n      );\n      gallery = gallery.append(page);\n      render();\n    } catch (error) {\n      notice.textContent = error.message;\n      retry.hidden = false;\n    } finally {\n      busy = false;\n      grid.setAttribute("aria-busy", "false");\n      more.disabled = false;\n    }\n  }\n  more.addEventListener("click", load);\n  retry.addEventListener("click", load);\n  load();\n})();\n;\n    </script>\n  </body>\n</html>\n';
+
+// worker/batch.html
+var batch_default = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta\n      name="viewport"\n      content="width=device-width,initial-scale=1,viewport-fit=cover"\n    />\n    <title>Generation group \xB7 FLUX Person Compose Studio</title>\n    <style>\n      @layer base, components, page;\n@layer base {\n  :root {\n    color-scheme: light;\n    --canvas: #f8f9f6;\n    --surface: #fff;\n    --ink: #202723;\n    --muted: #69716b;\n    --line: #e1e5de;\n    --soft: #eef1eb;\n    --sage: #6f8069;\n    --danger: #a54136;\n    --rail: 224px;\n  }\n  * {\n    box-sizing: border-box;\n  }\n  body {\n    margin: 0;\n    background: var(--canvas);\n    color: var(--ink);\n    font:\n      14px/1.6 -apple-system,\n      BlinkMacSystemFont,\n      \'Segoe UI\',\n      sans-serif;\n    -webkit-font-smoothing: antialiased;\n  }\n  a {\n    color: inherit;\n    text-underline-offset: 4px;\n  }\n  button,\n  input {\n    font: inherit;\n  }\n  button,\n  a,\n  input,\n  summary {\n    -webkit-tap-highlight-color: transparent;\n  }\n  button {\n    cursor: pointer;\n  }\n  button:disabled {\n    opacity: 0.55;\n    cursor: wait;\n  }\n  a:focus-visible,\n  button:focus-visible,\n  input:focus-visible,\n  summary:focus-visible {\n    outline: 2px solid var(--sage);\n    outline-offset: 4px;\n  }\n  p,\n  h1,\n  h2,\n  h3,\n  figure {\n    margin: 0;\n  }\n  h1 {\n    font-size: clamp(32px, 3.3vw, 48px);\n    line-height: 1.12;\n    letter-spacing: -0.055em;\n    font-weight: 500;\n  }\n  h2 {\n    font-size: 24px;\n    line-height: 1.25;\n    letter-spacing: -0.035em;\n    font-weight: 500;\n  }\n  h3 {\n    font-size: 14px;\n    font-weight: 600;\n  }\n  svg {\n    width: 18px;\n    height: 18px;\n    flex-shrink: 0;\n  }\n  [hidden] {\n    display: none !important;\n  }\n  ::selection {\n    background: #dce7d5;\n  }\n  @media (prefers-reduced-motion: reduce) {\n    *,\n    *::before,\n    *::after {\n      animation: none !important;\n      transition: none !important;\n      scroll-behavior: auto !important;\n    }\n  }\n}\n@layer components {\n  .sidebar {\n    width: var(--rail);\n    position: fixed;\n    inset: 0 auto 0 0;\n    display: flex;\n    flex-direction: column;\n    padding: 39px 22px 24px;\n    border-right: 1px solid var(--line);\n    background: var(--canvas);\n    z-index: 5;\n  }\n  .brand {\n    display: flex;\n    flex-direction: column;\n    text-decoration: none;\n    margin: 0 16px;\n    align-self: flex-start;\n  }\n  .brand-word {\n    font-size: 32px;\n    letter-spacing: -0.075em;\n    font-weight: 800;\n    line-height: 1.15;\n  }\n  .brand-dot {\n    font-size: 19px;\n    display: inline-block;\n    margin-left: 7px;\n    font-weight: 400;\n    vertical-align: top;\n    padding-top: 3px;\n  }\n  .brand-caption {\n    font-size: 10px;\n    letter-spacing: 0.035em;\n    margin-top: 6px;\n    color: var(--muted);\n  }\n  .sidebar nav {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin-top: 54px;\n  }\n  .nav-link {\n    padding: 11px 14px;\n    min-height: 44px;\n    border-radius: 7px;\n    display: flex;\n    gap: 12px;\n    align-items: center;\n    color: var(--muted);\n    text-decoration: none;\n    font-size: 14px;\n    transition:\n      background 0.15s,\n      color 0.15s;\n  }\n  .nav-link:hover {\n    background: var(--soft);\n    color: var(--ink);\n  }\n  .nav-link[aria-current] {\n    background: var(--ink);\n    color: #fff;\n  }\n  .sidebar-footer {\n    margin-top: auto;\n    padding: 20px 14px 0;\n    border-top: 1px solid var(--line);\n    display: flex;\n    align-items: center;\n    gap: 9px;\n    color: var(--muted);\n    font-size: 11px;\n  }\n  .privacy-dot {\n    display: inline-block;\n    width: 5px;\n    height: 5px;\n    border-radius: 50%;\n    background: var(--sage);\n    flex-shrink: 0;\n  }\n  .skip-link {\n    position: fixed;\n    z-index: 10;\n    left: 16px;\n    top: -70px;\n    padding: 10px 16px;\n    background: var(--ink);\n    color: white;\n    border-radius: 6px;\n  }\n  .skip-link:focus {\n    top: 12px;\n  }\n  .workspace {\n    margin-left: var(--rail);\n    min-height: 100svh;\n  }\n  .page {\n    max-width: 1456px;\n    padding: 34px clamp(28px, 4.2vw, 68px) max(30px, env(safe-area-inset-bottom));\n    margin: 0 auto;\n  }\n  .page-topline {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 20px;\n    color: var(--muted);\n    font-size: 11px;\n    margin-bottom: 53px;\n  }\n  .page-topline a {\n    text-decoration: none;\n    min-height: 32px;\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n  }\n  .private-label {\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n  }\n  .page-heading {\n    display: flex;\n    align-items: flex-end;\n    justify-content: space-between;\n    gap: 28px;\n    margin-bottom: 45px;\n  }\n  .eyebrow,\n  .section-label {\n    font-size: 10px;\n    letter-spacing: 0.14em;\n    font-weight: 600;\n    color: var(--muted);\n  }\n  .eyebrow {\n    margin-bottom: 17px;\n  }\n  .heading-dot {\n    color: var(--sage);\n  }\n  .intro {\n    margin-top: 15px;\n    color: var(--muted);\n    font-size: 14px;\n  }\n  .button {\n    min-height: 44px;\n    padding: 12px 19px;\n    border-radius: 7px;\n    border: 1px solid transparent;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    gap: 13px;\n    font-size: 12px;\n    line-height: 1.5;\n    font-weight: 500;\n    text-decoration: none;\n    white-space: nowrap;\n    transition:\n      background 0.15s,\n      border-color 0.15s;\n  }\n  .button-primary {\n    background: var(--ink);\n    color: #fff;\n  }\n  .button-primary:hover {\n    background: #38443b;\n  }\n  .button-secondary {\n    background: var(--surface);\n    color: var(--ink);\n    border-color: var(--line);\n  }\n  .button-secondary:hover {\n    background: var(--soft);\n    border-color: #cbd2c6;\n  }\n  .button-danger {\n    background: var(--danger);\n    color: #fff;\n  }\n  .button-danger:hover {\n    background: #87362c;\n  }\n  .text-button {\n    border: 0;\n    background: transparent;\n    font-size: 12px;\n    padding: 10px 0;\n    min-height: 44px;\n    text-decoration: underline;\n    text-underline-offset: 4px;\n    color: var(--muted);\n  }\n  .page-footer {\n    margin-top: 58px;\n    padding-top: 20px;\n    border-top: 1px solid var(--line);\n    display: flex;\n    justify-content: space-between;\n    gap: 16px;\n    color: var(--muted);\n    font-size: 10px;\n  }\n  .page-footer a {\n    text-decoration: none;\n  }\n  .state-pill {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    border: 1px solid var(--line);\n    border-radius: 20px;\n    padding: 4px 9px;\n    font-size: 10px;\n    color: var(--muted);\n    white-space: nowrap;\n  }\n  .state-pill[data-state=\'ready\'] {\n    color: #4a6543;\n    background: #f0f5ec;\n    border-color: #dce6d5;\n  }\n  .state-pill[data-state=\'ready\']::before {\n    content: \'\';\n    width: 4px;\n    height: 4px;\n    border-radius: 50%;\n    background: #648258;\n  }\n  .state-pill[data-state=\'error\'] {\n    color: var(--danger);\n    background: #fff5f2;\n    border-color: #ecd6d1;\n  }\n  @media (min-width: 1700px) {\n    .page {\n      padding-top: 42px;\n    }\n  }\n  @media (max-width: 1100px) {\n    :root {\n      --rail: 195px;\n    }\n    .sidebar {\n      padding-inline: 14px;\n    }\n    .page-heading {\n      gap: 20px;\n    }\n  }\n  @media (max-width: 760px) {\n    .sidebar {\n      position: static;\n      width: 100%;\n      border-right: 0;\n      border-bottom: 1px solid var(--line);\n      padding: 19px 22px 15px;\n      gap: 19px;\n    }\n    .brand {\n      margin: 0;\n    }\n    .brand-word {\n      font-size: 26px;\n    }\n    .brand-caption {\n      margin-top: 3px;\n      font-size: 9px;\n    }\n    .sidebar nav {\n      margin: 0;\n      flex-direction: row;\n      gap: 6px;\n    }\n    .nav-link {\n      font-size: 12px;\n      gap: 8px;\n      padding: 9px 13px;\n    }\n    .nav-link svg {\n      width: 15px;\n      height: 15px;\n    }\n    .sidebar-footer {\n      display: none;\n    }\n    .workspace {\n      margin-left: 0;\n      min-height: calc(100svh - 147px);\n    }\n    .page {\n      padding: 24px 22px max(24px, env(safe-area-inset-bottom));\n    }\n    .page-topline {\n      margin-bottom: 35px;\n      font-size: 10px;\n      gap: 12px;\n    }\n    .private-label {\n      font-size: 9px;\n      gap: 6px;\n    }\n    .page-heading {\n      align-items: flex-start;\n      flex-direction: column;\n      gap: 23px;\n      margin-bottom: 32px;\n    }\n    .eyebrow {\n      font-size: 9px;\n      margin-bottom: 13px;\n    }\n    .intro {\n      font-size: 13px;\n      line-height: 1.6;\n      margin-top: 12px;\n    }\n    .page-footer {\n      margin-top: 38px;\n      font-size: 9px;\n    }\n  }\n}\n\n@layer components {\n  dialog {\n    width: min(460px, calc(100% - 32px));\n    padding: 32px;\n    border: 1px solid var(--line);\n    border-radius: 13px;\n    background: var(--surface);\n    color: var(--ink);\n    box-shadow: 0 24px 80px #14201826;\n  }\n  dialog::backdrop {\n    background: #16231d55;\n    backdrop-filter: blur(4px);\n  }\n  .dialog-icon {\n    display: grid;\n    place-items: center;\n    width: 37px;\n    height: 37px;\n    border: 1px solid #eed7d1;\n    border-radius: 50%;\n    background: #fff6f3;\n    color: var(--danger);\n    margin-bottom: 26px;\n    font-size: 22px;\n  }\n  dialog .eyebrow {\n    font-size: 9px;\n    margin-bottom: 10px;\n  }\n  dialog h2 {\n    font-size: 25px;\n    margin-bottom: 15px;\n  }\n  dialog p:not(.eyebrow) {\n    color: var(--muted);\n    font-size: 12px;\n    line-height: 1.8;\n  }\n  dialog .actions {\n    border: 0;\n    padding: 0;\n    margin-top: 27px;\n    justify-content: flex-end;\n    gap: 9px;\n  }\n  #delete-error:not(:empty) {\n    margin-top: 12px;\n    color: var(--danger);\n  }\n\n  @media (max-width: 480px) {\n    dialog {\n      padding: 24px;\n    }\n    dialog .actions {\n      flex-direction: column-reverse;\n      align-items: stretch;\n    }\n  }\n}\n\n@layer page {\n  .group-toolbar {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n    gap: 20px;\n    border-top: 1px solid var(--line);\n    padding: 20px 0;\n    margin-bottom: 12px;\n  }\n  #notice {\n    font-size: 12px;\n    color: var(--muted);\n    max-width: 650px;\n  }\n  #group-items {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 24px;\n  }\n  .group-item {\n    min-width: 0;\n    border: 1px solid var(--line);\n    border-radius: 10px;\n    background: var(--surface);\n    overflow: hidden;\n  }\n  .item-heading {\n    padding: 18px 20px;\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n    gap: 12px;\n  }\n  .item-heading h2 {\n    font-size: 16px;\n  }\n  .item-preview {\n    min-height: 230px;\n    display: grid;\n    place-items: center;\n    background: var(--soft);\n    color: var(--muted);\n    text-align: center;\n    padding: 16px;\n    font-size: 12px;\n  }\n  .item-preview:has(img) {\n    padding: 0;\n  }\n  .item-preview img {\n    display: block;\n    width: 100%;\n    height: auto;\n  }\n  .item-actions {\n    display: flex;\n    justify-content: space-between;\n    gap: 15px;\n    align-items: center;\n    padding: 16px 20px;\n  }\n  .item-actions:empty {\n    display: none;\n  }\n  .group-prompt {\n    margin-top: 38px;\n    border-block: 1px solid var(--line);\n    padding: 22px 0;\n  }\n  .group-prompt summary {\n    cursor: pointer;\n    font-weight: 500;\n  }\n  .group-prompt p,\n  .save-note {\n    color: var(--muted);\n    font-size: 12px;\n    margin-top: 20px;\n  }\n  .group-prompt pre {\n    white-space: pre-wrap;\n    overflow-wrap: anywhere;\n    font-family: inherit;\n    font-size: 12px;\n    line-height: 1.8;\n    margin-top: 20px;\n  }\n  @media (max-width: 760px) {\n    #group-items {\n      grid-template-columns: 1fr;\n    }\n    .group-toolbar {\n      flex-direction: column;\n      align-items: flex-start;\n    }\n  }\n}\n\n    </style>\n  </head>\n  <body>\n    <a class="skip-link" href="#main">Skip to content</a>\n<aside class="sidebar" aria-label="Studio navigation">\n  <a class="brand" href="/generations" aria-label="FLUX Person Compose Studio home">\n    <span class="brand-word"\n      >FLUX<span class="brand-dot" aria-hidden="true">\u2197</span></span\n    >\n    <span class="brand-caption">Person Compose Studio</span>\n  </a>\n  <nav aria-label="Studio">\n    <a class="nav-link" href="/generations" aria-current="true">\n      <svg\n        viewBox="0 0 24 24"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.5"\n        aria-hidden="true"\n      >\n        <rect x="3.5" y="3.5" width="6" height="6" rx="1.5" />\n        <rect x="14.5" y="3.5" width="6" height="6" rx="1.5" />\n        <rect x="3.5" y="14.5" width="6" height="6" rx="1.5" />\n        <rect x="14.5" y="14.5" width="6" height="6" rx="1.5" />\n      </svg>\n      Generations\n    </a>\n    <a class="nav-link" href="/connect" >\n      <svg\n        viewBox="0 0 24 24"\n        fill="none"\n        stroke="currentColor"\n        stroke-width="1.5"\n        aria-hidden="true"\n      >\n        <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />\n        <circle cx="12" cy="7" r="2.5" />\n        <circle cx="16" cy="17" r="2.5" />\n      </svg>\n      Connection\n    </a>\n  </nav>\n  <div class="sidebar-footer">\n    <span class="privacy-dot" aria-hidden="true"></span> Private workspace\n  </div>\n</aside>\n\n    <main\n      id="main"\n      class="workspace"\n      data-draft="__BATCH_DRAFT__"\n      data-request="__BATCH_REQUEST__"\n    >\n      <div class="page">\n        <div class="page-topline">\n          <a href="/generations">\u2190 Back to generations</a\n          ><span class="private-label">Private generation group</span>\n        </div>\n        <header class="page-heading">\n          <div>\n            <p class="eyebrow">ONE IDEA. MORE POSSIBILITIES.</p>\n            <h1>Your generation group<span class="heading-dot">.</span></h1>\n            <p class="intro" id="group-summary">Loading your images\u2026</p>\n          </div>\n          <button id="delete-group" class="button button-secondary" disabled>\n            Delete group\n          </button>\n        </header>\n        <div class="group-toolbar">\n          <p id="notice" role="status" aria-live="polite">Checking saved progress\u2026</p>\n          <button id="refresh" class="button button-secondary">Refresh status</button>\n        </div>\n        <div\n          id="group-items"\n          aria-label="Images in this generation group"\n          aria-busy="true"\n        ></div>\n        <details class="group-prompt">\n          <summary>Generation prompt</summary>\n          <p>All images use this group\'s saved prompt, references and resolution.</p>\n          <pre id="group-prompt"></pre>\n        </details>\n        <p class="save-note">\n          Download saves the untouched full-resolution original. On iPhone or iPad,\n          choose Save Image or Save to Files in the share sheet when available.\n        </p>\n        <footer class="page-footer">\n          <span>FLUX Person Compose Studio</span\n          ><a href="/generations">Back to your collection \u2191</a>\n        </footer>\n      </div>\n    </main>\n    <dialog\n  id="delete-dialog"\n  aria-labelledby="delete-title"\n  aria-describedby="delete-description"\n>\n  <span class="dialog-icon" aria-hidden="true">\u2212</span>\n  <p class="eyebrow">MANAGE GENERATION</p>\n  <h2 id="delete-title">Delete this generation?</h2>\n  <p id="delete-description">\n    This permanently removes its saved image and history entry. Drafts and reference\n    photos stay. This does not cancel a BFL job or refund its charge.\n  </p>\n  <p id="delete-error" role="alert"></p>\n  <div class="actions">\n    <button id="cancel" class="button button-secondary">Keep generation</button\n    ><button id="confirm" class="button button-danger">Delete generation</button>\n  </div>\n</dialog>\n\n    <script nonce="__NONCE__">\n      (() => {\n  // worker/ui/api.js\n  var StudioRequestError = class extends Error {\n    constructor(message, options) {\n      super(message, options);\n      this.name = "StudioRequestError";\n    }\n  };\n  function requireSuccessfulResponse(response, body, fallback) {\n    if (!response.ok)\n      throw new StudioRequestError(\n        typeof body?.error === "string" ? body.error : fallback\n      );\n    return body;\n  }\n  async function postJSON(path, body, fallback = "The request failed. Please try again.") {\n    let response;\n    try {\n      response = await fetch(path, {\n        method: "POST",\n        headers: { "content-type": "application/json" },\n        body: JSON.stringify(body)\n      });\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Could not reach Studio. Check your connection and try again.",\n        { cause }\n      );\n    }\n    let data;\n    try {\n      data = await response.json();\n    } catch (cause) {\n      throw new StudioRequestError(\n        "Studio returned an unreadable response. Please try again.",\n        { cause }\n      );\n    }\n    return requireSuccessfulResponse(response, data, fallback);\n  }\n  function callTool(name, args = {}) {\n    return postJSON("/api/tool", { name, arguments: args });\n  }\n\n  // worker/shared/preview-images.js\n  var PREVIEW_WIDTHS = Object.freeze([\n    320,\n    384,\n    480,\n    640,\n    768,\n    800,\n    960,\n    1120,\n    1280,\n    1536,\n    1600,\n    1792,\n    1920,\n    2048\n  ]);\n  var GALLERY_PREVIEW_WIDTHS = Object.freeze(\n    PREVIEW_WIDTHS.filter((width) => width <= 1280)\n  );\n  function previewImageUrl(base, width, view = "detail") {\n    return `${base.split("?")[0]}?view=${view}&width=${width}`;\n  }\n  function previewSourceSet(base, view = "detail") {\n    const widths = view === "gallery" ? GALLERY_PREVIEW_WIDTHS : PREVIEW_WIDTHS;\n    return widths.map((width) => `${previewImageUrl(base, width, view)} ${width}w`).join(", ");\n  }\n\n  // worker/ui/batch-view.js\n  function element(tag, className, text) {\n    const node = document.createElement(tag);\n    node.className = className;\n    if (text) node.textContent = text;\n    return node;\n  }\n  function createBatchView(root2, onDelete) {\n    const cards = /* @__PURE__ */ new Map();\n    return (items) => {\n      for (const item of items) {\n        const signature = JSON.stringify([item.status, item.error, item.image_url]);\n        const previous = cards.get(item.request_id);\n        if (previous?.signature === signature) continue;\n        const card = element("article", "group-item");\n        const heading = element("div", "item-heading");\n        heading.append(\n          element("h2", "", `Image ${item.index}`),\n          element("span", "state-pill", item.status)\n        );\n        card.append(heading);\n        const preview = element("div", "item-preview");\n        if (item.status === "Ready" && item.image_url) {\n          const image = element("img", "");\n          image.alt = `Generated composition ${item.index}`;\n          image.loading = "lazy";\n          image.decoding = "async";\n          image.sizes = "auto, (max-width: 760px) calc(100vw - 44px), (max-width: 1100px) calc((100vw - 300px) / 2), 500px";\n          image.srcset = previewSourceSet(item.image_url, "detail");\n          image.src = item.image_url;\n          image.addEventListener("error", () => {\n            preview.textContent = "Preview unavailable. You can still download the original.";\n          });\n          preview.append(image);\n        } else\n          preview.textContent = item.error || {\n            Queued: "Waiting to be submitted from your conversation.",\n            Deleted: "This image was deleted.",\n            Unknown: "Submission outcome is uncertain. Do not resubmit this item."\n          }[item.status] || "Your image is being generated.";\n        card.append(preview);\n        const actions = element("div", "item-actions");\n        if (item.download_url) {\n          const download = element("a", "button button-primary", "Download original");\n          download.href = item.download_url;\n          download.download = "";\n          actions.append(download);\n        }\n        if (item.status !== "Deleted" && item.status !== "Queued") {\n          const remove = element("button", "text-button", "Delete image");\n          remove.setAttribute("aria-label", `Delete image ${item.index}`);\n          remove.addEventListener("click", () => onDelete(item));\n          actions.append(remove);\n        }\n        card.append(actions);\n        if (previous) previous.node.replaceWith(card);\n        else root2.append(card);\n        cards.set(item.request_id, { node: card, signature });\n      }\n    };\n  }\n\n  // worker/ui/delete-dialog.js\n  function createDeleteDialog(onDeleted) {\n    const dialog = document.getElementById("delete-dialog");\n    const confirm = document.getElementById("confirm");\n    const cancel = document.getElementById("cancel");\n    const error = document.getElementById("delete-error");\n    let selected;\n    cancel.addEventListener("click", () => dialog.close());\n    dialog.addEventListener("cancel", (event) => {\n      if (confirm.disabled) event.preventDefault();\n    });\n    confirm.addEventListener("click", async () => {\n      if (!selected || confirm.disabled) return;\n      confirm.disabled = cancel.disabled = true;\n      error.textContent = "";\n      try {\n        await callTool(\n          selected.kind === "bulk" ? "compose_delete_bulk" : "compose_delete_generation",\n          {\n            draft_id: selected.draft_id,\n            request_id: selected.request_id\n          }\n        );\n        dialog.close();\n        await onDeleted(selected);\n        selected = null;\n      } catch (failure) {\n        error.textContent = failure.message;\n      } finally {\n        confirm.disabled = cancel.disabled = false;\n      }\n    });\n    return (item) => {\n      selected = item;\n      const group = item.kind === "bulk";\n      document.getElementById("delete-title").textContent = group ? `Delete this ${item.count}-image group?` : "Delete this generation?";\n      document.getElementById("delete-description").textContent = group ? "This permanently removes every saved image in this group and prevents queued items from being submitted. Drafts and references stay. Running BFL jobs are not cancelled or refunded." : "This permanently removes its saved image and history entry. Drafts and reference photos stay. This does not cancel a BFL job or refund its charge.";\n      confirm.textContent = group ? "Delete group" : "Delete generation";\n      cancel.textContent = group ? "Keep group" : "Keep generation";\n      error.textContent = "";\n      dialog.showModal();\n      cancel.focus();\n    };\n  }\n\n  // worker/ui/batch.js\n  var root = document.getElementById("main");\n  var ref = { draft_id: root.dataset.draft, request_id: root.dataset.request };\n  var notice = document.getElementById("notice");\n  var refresh = document.getElementById("refresh");\n  var removeGroup = document.getElementById("delete-group");\n  var grid = document.getElementById("group-items");\n  var current;\n  var timer;\n  var busy = false;\n  var cursor = 0;\n  var reloadRequested = false;\n  var disposed = false;\n  var selectForDeletion = createDeleteDialog(async (item) => {\n    if (item.kind === "bulk") {\n      location.href = "/generations";\n      return;\n    }\n    await load(false);\n  });\n  var renderItems = createBatchView(grid, selectForDeletion);\n  async function load(poll = true) {\n    if (disposed) return;\n    if (busy) {\n      if (!poll) reloadRequested = true;\n      return;\n    }\n    clearTimeout(timer);\n    busy = true;\n    refresh.disabled = true;\n    try {\n      current = await callTool(poll ? "compose_poll_bulk" : "compose_bulk_status", {\n        ...ref,\n        ...poll ? { poll_cursor: cursor } : {}\n      });\n      cursor = current.next_poll_cursor ?? cursor;\n      renderItems(current.items);\n      document.getElementById("group-summary").textContent = `${current.count} images \\xB7 ${current.counts.ready} ready \\xB7 ${current.resolution} resolution`;\n      document.getElementById("group-prompt").textContent = current.prompt_details?.text || "No prompt available.";\n      notice.textContent = current.submission_remaining ? `${current.counts.queued} images are queued. Continue your ChatGPT conversation to submit the remaining items.` : current.polling.continue_polling ? `${current.counts.ready} of ${current.count} ready. Updating automatically\\u2026` : current.counts.unknown ? "Some submissions need attention. Their outcome is uncertain; do not submit them again." : current.counts.failed ? `${current.counts.ready} ready \\xB7 ${current.counts.failed} unsuccessful. No failed items are retried automatically.` : current.counts.deleted === current.count ? "All images in this group have been deleted." : "Your group is ready.";\n      if (current.poll_errors?.length)\n        notice.textContent = "Some status checks could not complete. Saved images remain available; checking again\\u2026";\n      removeGroup.disabled = false;\n      if (!disposed && current.polling.continue_polling)\n        timer = setTimeout(() => load(true), 2500);\n    } catch (error) {\n      notice.textContent = error.message;\n    } finally {\n      busy = false;\n      refresh.disabled = false;\n      grid.setAttribute("aria-busy", "false");\n      if (reloadRequested && !disposed) {\n        reloadRequested = false;\n        clearTimeout(timer);\n        timer = setTimeout(() => load(false), 0);\n      }\n    }\n  }\n  refresh.addEventListener("click", () => load(true));\n  removeGroup.addEventListener("click", () => {\n    if (current) selectForDeletion(current);\n  });\n  window.addEventListener("pagehide", () => {\n    disposed = true;\n    clearTimeout(timer);\n  });\n  window.addEventListener("pageshow", (event) => {\n    if (event.persisted) {\n      disposed = false;\n      load(false);\n    }\n  });\n  load(false).then(() => {\n    if (!disposed && current?.polling.continue_polling) {\n      clearTimeout(timer);\n      timer = setTimeout(() => load(true), 1e3);\n    }\n  });\n})();\n;\n    </script>\n  </body>\n</html>\n';
 
 // worker/domain/errors.js
 var StudioError = class extends Error {
@@ -1734,19 +1861,6 @@ function requireOriginalRevisionReferences(parent, referenceMode) {
       "This older draft uses a generated base. Create a fresh prompt revision with compose_edit from its completed source version."
     );
 }
-
-// worker/domain/identity.js
-var identifier = requireIdentifier;
-var GenerationRef = class {
-  constructor(draftId, requestId) {
-    this.draftId = identifier(draftId);
-    this.requestId = identifier(requestId);
-    Object.freeze(this);
-  }
-  toJSON() {
-    return { draft_id: this.draftId, request_id: this.requestId };
-  }
-};
 
 // worker/domain/reference-guards.js
 var MAX_ADDITIONAL_REFERENCES = 8;
@@ -2117,55 +2231,297 @@ var Composition = class _Composition {
   }
 };
 
-// worker/domain/image-guards.js
-function imageDimensions(data, mime) {
-  if (mime === "image/png" && data.length > 24 && data[0] === 137 && data[1] === 80) {
-    const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
-    return [v.getUint32(16), v.getUint32(20)];
+// worker/domain/identity.js
+var identifier = requireIdentifier;
+var GenerationRef = class {
+  constructor(draftId, requestId) {
+    this.draftId = identifier(draftId);
+    this.requestId = identifier(requestId);
+    Object.freeze(this);
   }
-  if (mime === "image/jpeg" && data[0] === 255 && data[1] === 216) {
-    let i = 2;
-    while (i + 9 < data.length) {
-      if (data[i++] !== 255) continue;
-      const marker = data[i++];
-      if (marker === 217 || marker === 218) break;
-      if (marker === 216 || marker === 0) continue;
-      const len = data[i] * 256 + data[i + 1];
-      if ([192, 193, 194].includes(marker))
-        return [data[i + 5] * 256 + data[i + 6], data[i + 3] * 256 + data[i + 4]];
-      if (len < 2) break;
-      i += len;
+  toJSON() {
+    return { draft_id: this.draftId, request_id: this.requestId };
+  }
+};
+
+// worker/domain/generation.js
+var Generation = class _Generation {
+  #record;
+  constructor(record) {
+    this.#record = immutableSnapshot(record);
+  }
+  static start(ref, input2, now, submittedPrompt, bulk) {
+    return new _Generation({
+      id: ref.requestId,
+      draft_id: ref.draftId,
+      status: "Submitting",
+      ...bulk ? { batch_id: bulk.id, batch_index: bulk.index } : {},
+      created: now,
+      input: input2,
+      ...submittedPrompt !== void 0 ? { submitted_prompt: submittedPrompt } : {},
+      resolution: requireResolution(input2.resolution),
+      aspect_ratio: "auto"
+    });
+  }
+  get isBulk() {
+    return false;
+  }
+  get resolution() {
+    return this.#record.resolution ?? this.#record.input?.resolution ?? DEFAULT_RESOLUTION;
+  }
+  get ref() {
+    return new GenerationRef(this.#record.draft_id, this.#record.id);
+  }
+  get deleted() {
+    return this.#record.status === "Deleted";
+  }
+  delete(now) {
+    if (this.deleted) return;
+    this.#record = immutableSnapshot({
+      id: this.#record.id,
+      draft_id: this.#record.draft_id,
+      status: "Deleted",
+      deleted_at: now,
+      ...this.#record.batch_id ? { batch_id: this.#record.batch_id, batch_index: this.#record.batch_index } : {}
+    });
+  }
+  get ready() {
+    return this.#record.status === "Ready";
+  }
+  get pollingUrl() {
+    return this.#record.polling_url;
+  }
+  get sourceUrl() {
+    return this.#record.result_source_url;
+  }
+  get references() {
+    return new ReferenceImages(this.#record.input);
+  }
+  requireReady(message = "The result is not ready; poll the existing job first") {
+    requireGenerationReady(this.ready, message);
+  }
+  get inputSnapshot() {
+    return {
+      ...structuredClone(this.#record.input || {}),
+      resolution: this.resolution
+    };
+  }
+  submitted(result) {
+    this.#record = immutableSnapshot({ ...this.#record, ...result });
+  }
+  uncertain() {
+    this.#record = immutableSnapshot({
+      ...this.#record,
+      status: "Unknown",
+      message: "Submission outcome is uncertain. Do not submit again; check your BFL dashboard."
+    });
+  }
+  observe(result) {
+    const error = result.error || result.details?.error;
+    this.#record = immutableSnapshot({
+      ...this.#record,
+      status: result.status,
+      progress: result.progress ?? null,
+      error: typeof error === "string" ? error.slice(0, 2e3) : null
+    });
+  }
+  downloaded(sourceUrl) {
+    this.#record = immutableSnapshot({ ...this.#record, result_source_url: sourceUrl });
+  }
+  toJSON() {
+    return structuredClone(this.#record);
+  }
+  promptDetails() {
+    if (typeof this.#record.submitted_prompt === "string" && this.#record.submitted_prompt.length)
+      return { text: this.#record.submitted_prompt, source: "submitted" };
+    const input2 = this.#record.input;
+    const caption = input2?.prompt;
+    if (typeof caption !== "string" || !caption.length)
+      return { text: "", source: "unavailable" };
+    try {
+      return { text: new ReplacementLayout(input2).toPrompt(), source: "reconstructed" };
+    } catch (error) {
+      if (!(error instanceof ValidationError)) throw error;
+      return { text: caption, source: "saved" };
     }
   }
-  throw new ValidationError("Use a valid JPEG or PNG image");
-}
-function requireImageFormat(role, mime) {
-  requireImageRole(role);
-  if (!["image/jpeg", "image/png"].includes(mime))
-    throw new ValidationError("Invalid image format");
-}
-function requireImageDimensions(width, height) {
-  if (width < 256 || height < 256 || width * height > 16e6)
-    throw new ValidationError(
-      "Images must be at least 256\xD7256 and at most 16 megapixels"
-    );
+  gallerySummary() {
+    const record = this.#record;
+    return {
+      draft_id: record.draft_id,
+      request_id: record.id,
+      status: record.status,
+      created: record.created || null,
+      prompt: record.input?.prompt || "",
+      resolution: this.resolution
+    };
+  }
+  summary() {
+    const j = this.#record;
+    return {
+      request_id: j.id,
+      status: j.status,
+      created: j.created,
+      parent: structuredClone(j.input?.parent || null),
+      prompt: j.input?.prompt || null,
+      boxes: structuredClone(j.input?.boxes || null),
+      resolution: this.resolution
+    };
+  }
+};
+function isGenerationPending(status) {
+  return ["Pending", "Reasoning", "Generating"].includes(status);
 }
 
-// worker/domain/image.js
-var ImageUpload = class {
-  constructor({ role, mime, data }) {
-    requireImageFormat(role, mime);
-    const [width, height] = imageDimensions(data, mime);
-    requireImageDimensions(width, height);
-    Object.assign(this, { role, mime, data, width, height });
+// worker/domain/bulk-generation.js
+var MAX_BULK_COUNT = 50;
+function requireBulkCount(count) {
+  if (!Number.isInteger(count) || count < 1 || count > MAX_BULK_COUNT)
+    throw new ValidationError(
+      `Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}`
+    );
+  return count;
+}
+function requireGenerationKind(generation, bulk) {
+  if (!!generation.isBulk !== bulk)
+    throw new ValidationError(
+      bulk ? "This request ID belongs to an individual generation" : "Use the bulk tools for this generation group"
+    );
+}
+function requireMatchingBulkCount(batch, count) {
+  if (batch.count !== count)
+    throw new ValidationError(
+      "This bulk request ID already has a different count. Resume it with its original count; use a new request ID only for a new requested group."
+    );
+}
+function requireSubmissionScope(ref, bulk = false) {
+  if (ref.requestId.startsWith("bgi_") && !bulk)
+    throw new ValidationError(
+      "Bulk member IDs are reserved; resume submission through the original group"
+    );
+}
+var BulkGeneration = class _BulkGeneration {
+  #record;
+  constructor(record) {
+    this.#record = immutableSnapshot(record);
   }
-  reference(id) {
+  static create(ref, composition, count, ids, now) {
+    requireBulkCount(count);
+    const input2 = composition.generationInput();
+    return new _BulkGeneration({
+      ...ref.toJSON(),
+      id: ref.requestId,
+      kind: "bulk",
+      status: "Queued",
+      created: now,
+      members: Array.from(
+        { length: count },
+        () => new GenerationRef(ref.draftId, "bgi_" + ids()).requestId
+      ),
+      snapshot: composition.toJSON(),
+      submitted_prompt: input2.prompt
+    });
+  }
+  get isBulk() {
+    return true;
+  }
+  get deleted() {
+    return this.#record.status === "Deleted";
+  }
+  get ref() {
+    return new GenerationRef(this.#record.draft_id, this.#record.id);
+  }
+  get count() {
+    return this.#record.members.length;
+  }
+  get members() {
+    return this.#record.members.map((id) => new GenerationRef(this.ref.draftId, id));
+  }
+  get composition() {
+    return new Composition(this.#record.snapshot);
+  }
+  delete(now) {
+    this.#record = immutableSnapshot({
+      ...this.ref.toJSON(),
+      id: this.ref.requestId,
+      kind: "bulk",
+      members: this.#record.members,
+      status: "Deleted",
+      deleted_at: now
+    });
+  }
+  toJSON() {
+    return structuredClone(this.#record);
+  }
+  items(jobs) {
+    return this.members.map((ref, index) => {
+      const job = jobs[index]?.toJSON();
+      return {
+        ...ref.toJSON(),
+        index: index + 1,
+        status: job?.status || "Queued",
+        error: job?.error || job?.message || null
+      };
+    });
+  }
+  observe(jobs) {
+    if (this.deleted) return;
+    const { counts, status, cover_request_id } = this.summary(jobs);
+    this.#record = immutableSnapshot({
+      ...this.#record,
+      projection: { counts, status, cover_request_id }
+    });
+  }
+  summary(jobs) {
+    if (jobs === void 0) return { ...this.summary([]), ...this.#record.projection };
+    const items = this.items(jobs);
+    const counts = {
+      ready: 0,
+      queued: 0,
+      active: 0,
+      failed: 0,
+      unknown: 0,
+      deleted: 0
+    };
+    for (const item of items) {
+      if (item.status === "Ready") counts.ready++;
+      else if (item.status === "Queued") counts.queued++;
+      else if (item.status === "Deleted") counts.deleted++;
+      else if (item.status === "Unknown" || item.status === "Submitting")
+        counts.unknown++;
+      else if (isGenerationPending(item.status)) counts.active++;
+      else counts.failed++;
+    }
+    const status = counts.active ? "Generating" : counts.queued ? "Queued" : counts.unknown ? "Needs attention" : counts.failed ? counts.ready ? "Partial" : "Failed" : counts.ready ? "Ready" : "Empty";
     return {
-      id,
-      mime: this.mime,
-      width: this.width,
-      height: this.height,
-      size_bytes: this.data.length
+      ...this.ref.toJSON(),
+      kind: "bulk",
+      count: this.count,
+      counts,
+      status: this.deleted ? "Deleted" : status,
+      created: this.#record.created || null,
+      prompt: this.#record.snapshot?.prompt || "",
+      resolution: this.#record.snapshot?.resolution || "2k",
+      cover_request_id: items.find((item) => item.status === "Ready")?.request_id || null
+    };
+  }
+  gallerySummary() {
+    return this.summary();
+  }
+  detail(jobs) {
+    const summary = this.summary(jobs);
+    return {
+      ...summary,
+      items: this.items(jobs),
+      prompt_details: {
+        text: this.#record.submitted_prompt || "",
+        source: "submitted"
+      },
+      submission_remaining: this.deleted ? false : summary.counts.queued > 0,
+      polling: {
+        continue_polling: !this.deleted && summary.counts.active > 0,
+        retry_after_seconds: 2
+      }
     };
   }
 };
@@ -2234,6 +2590,201 @@ function requireUnvisitedRevision(ref, visited) {
     throw new ValidationError("Original reference history is invalid or too deep");
   visited.add(key);
 }
+
+// worker/application/bulk-service.js
+var BULK_WORK_PER_CALL = 3;
+function requirePollCursor(cursor) {
+  if (!Number.isInteger(cursor) || cursor < 0 || cursor >= MAX_BULK_COUNT)
+    throw new ValidationError(
+      `Bulk poll cursor must be an integer from 0 to ${MAX_BULK_COUNT - 1}`
+    );
+}
+var BulkService = class {
+  constructor(ports, access, drafts, generations) {
+    this.ports = ports;
+    this.access = access;
+    this.drafts = drafts;
+    this.generations = generations;
+  }
+  async load(ref, includeDeleted = false) {
+    await this.access.composition(ref.draftId);
+    const batch = requireGeneration(
+      await this.ports.generations.get(ref),
+      "Generation group not found"
+    );
+    requireGenerationKind(batch, true);
+    if (!includeDeleted) requireVisibleGeneration(batch);
+    return batch;
+  }
+  async jobs(batch) {
+    return Promise.all(batch.members.map((ref) => this.ports.generations.get(ref)));
+  }
+  async project(batch) {
+    const jobs = await this.jobs(batch);
+    batch.observe(jobs);
+    if (await this.ports.generations.save(batch) === false)
+      requireVisibleGeneration(await this.load(batch.ref, true));
+    return batch.detail(jobs);
+  }
+  async status(ref) {
+    const batch = await this.load(ref);
+    return batch.detail(await this.jobs(batch));
+  }
+  async generate(ref, count) {
+    requireBulkCount(count);
+    requireSubmissionScope(ref);
+    const composition = await this.access.composition(ref.draftId);
+    let batch = await this.ports.generations.get(ref);
+    if (!batch) {
+      composition.generationInput();
+      await this.drafts.loadReferences(composition.references);
+      requireBflConnection(
+        await this.ports.credentials.get(),
+        "Connect BFL on the private setup page first"
+      );
+      const candidate = BulkGeneration.create(
+        ref,
+        composition,
+        count,
+        this.ports.ids,
+        this.ports.now()
+      );
+      await this.ports.generations.claim(candidate);
+      batch = requireGeneration(await this.ports.generations.get(ref));
+    }
+    requireGenerationKind(batch, true);
+    requireMatchingBulkCount(batch, count);
+    requireVisibleGeneration(batch);
+    const jobs = await this.jobs(batch);
+    const queued = batch.members.map((member, index) => ({ member, index })).filter(({ index }) => !jobs[index]).slice(0, BULK_WORK_PER_CALL);
+    for (const { member, index } of queued) {
+      await this.load(ref);
+      await this.generations.generate(member, {
+        composition: batch.composition,
+        id: ref.requestId,
+        index: index + 1
+      });
+    }
+    return this.project(batch);
+  }
+  async poll(ref, cursor = 0) {
+    requirePollCursor(cursor);
+    const batch = await this.load(ref);
+    const jobs = await this.jobs(batch);
+    const indices = Array.from(
+      { length: batch.count },
+      (_, offset) => (cursor + offset) % batch.count
+    );
+    const selected = indices.filter((index) => isGenerationPending(jobs[index]?.toJSON().status)).slice(0, BULK_WORK_PER_CALL);
+    const errors = [];
+    for (const index of selected) {
+      try {
+        await this.generations.poll(batch.members[index], 5e3);
+      } catch (error) {
+        errors.push({ index: index + 1, message: error.message });
+      }
+    }
+    return {
+      ...await this.project(batch),
+      poll_errors: errors,
+      next_poll_cursor: selected.length ? (selected.at(-1) + 1) % batch.count : 0
+    };
+  }
+  async refreshMember(ref) {
+    const job = await this.ports.generations.get(ref);
+    const id = job?.toJSON().batch_id;
+    if (!id) return;
+    const batch = await this.load(new GenerationRef(ref.draftId, id), true);
+    if (!batch.deleted) await this.project(batch);
+  }
+  async deleteItem(ref) {
+    const result = await this.generations.deleteGeneration(ref);
+    await this.refreshMember(ref);
+    return result;
+  }
+  async delete(ref) {
+    const batch = await this.load(ref, true);
+    batch.delete(this.ports.now());
+    await this.ports.generations.save(batch);
+    for (const [index, member] of batch.members.entries()) {
+      const job = await this.ports.generations.get(member);
+      if (job) await this.generations.deleteGeneration(member);
+      else {
+        await this.ports.generations.save(
+          new Generation({
+            id: member.requestId,
+            draft_id: member.draftId,
+            status: "Deleted",
+            batch_id: ref.requestId,
+            batch_index: index + 1,
+            deleted_at: this.ports.now()
+          })
+        );
+        await this.ports.results.remove(member);
+      }
+    }
+    return {
+      ...ref.toJSON(),
+      kind: "bulk",
+      status: "Deleted",
+      deleted: true,
+      count: batch.count
+    };
+  }
+};
+
+// worker/domain/image-guards.js
+function imageDimensions(data, mime) {
+  if (mime === "image/png" && data.length > 24 && data[0] === 137 && data[1] === 80) {
+    const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    return [v.getUint32(16), v.getUint32(20)];
+  }
+  if (mime === "image/jpeg" && data[0] === 255 && data[1] === 216) {
+    let i = 2;
+    while (i + 9 < data.length) {
+      if (data[i++] !== 255) continue;
+      const marker = data[i++];
+      if (marker === 217 || marker === 218) break;
+      if (marker === 216 || marker === 0) continue;
+      const len = data[i] * 256 + data[i + 1];
+      if ([192, 193, 194].includes(marker))
+        return [data[i + 5] * 256 + data[i + 6], data[i + 3] * 256 + data[i + 4]];
+      if (len < 2) break;
+      i += len;
+    }
+  }
+  throw new ValidationError("Use a valid JPEG or PNG image");
+}
+function requireImageFormat(role, mime) {
+  requireImageRole(role);
+  if (!["image/jpeg", "image/png"].includes(mime))
+    throw new ValidationError("Invalid image format");
+}
+function requireImageDimensions(width, height) {
+  if (width < 256 || height < 256 || width * height > 16e6)
+    throw new ValidationError(
+      "Images must be at least 256\xD7256 and at most 16 megapixels"
+    );
+}
+
+// worker/domain/image.js
+var ImageUpload = class {
+  constructor({ role, mime, data }) {
+    requireImageFormat(role, mime);
+    const [width, height] = imageDimensions(data, mime);
+    requireImageDimensions(width, height);
+    Object.assign(this, { role, mime, data, width, height });
+  }
+  reference(id) {
+    return {
+      id,
+      mime: this.mime,
+      width: this.width,
+      height: this.height,
+      size_bytes: this.data.length
+    };
+  }
+};
 
 // worker/application/draft-service.js
 var DraftService = class {
@@ -2349,130 +2900,6 @@ var DraftService = class {
   }
 };
 
-// worker/domain/generation.js
-var Generation = class _Generation {
-  #record;
-  constructor(record) {
-    this.#record = immutableSnapshot(record);
-  }
-  static start(ref, input2, now, submittedPrompt) {
-    return new _Generation({
-      id: ref.requestId,
-      draft_id: ref.draftId,
-      status: "Submitting",
-      created: now,
-      input: input2,
-      ...submittedPrompt !== void 0 ? { submitted_prompt: submittedPrompt } : {},
-      resolution: requireResolution(input2.resolution),
-      aspect_ratio: "auto"
-    });
-  }
-  get resolution() {
-    return this.#record.resolution ?? this.#record.input?.resolution ?? DEFAULT_RESOLUTION;
-  }
-  get ref() {
-    return new GenerationRef(this.#record.draft_id, this.#record.id);
-  }
-  get deleted() {
-    return this.#record.status === "Deleted";
-  }
-  delete(now) {
-    if (this.deleted) return;
-    this.#record = immutableSnapshot({
-      id: this.#record.id,
-      draft_id: this.#record.draft_id,
-      status: "Deleted",
-      deleted_at: now
-    });
-  }
-  get ready() {
-    return this.#record.status === "Ready";
-  }
-  get pollingUrl() {
-    return this.#record.polling_url;
-  }
-  get sourceUrl() {
-    return this.#record.result_source_url;
-  }
-  get references() {
-    return new ReferenceImages(this.#record.input);
-  }
-  requireReady(message = "The result is not ready; poll the existing job first") {
-    requireGenerationReady(this.ready, message);
-  }
-  get inputSnapshot() {
-    return {
-      ...structuredClone(this.#record.input || {}),
-      resolution: this.resolution
-    };
-  }
-  submitted(result) {
-    this.#record = immutableSnapshot({ ...this.#record, ...result });
-  }
-  uncertain() {
-    this.#record = immutableSnapshot({
-      ...this.#record,
-      status: "Unknown",
-      message: "Submission outcome is uncertain. Do not submit again; check your BFL dashboard."
-    });
-  }
-  observe(result) {
-    const error = result.error || result.details?.error;
-    this.#record = immutableSnapshot({
-      ...this.#record,
-      status: result.status,
-      progress: result.progress ?? null,
-      error: typeof error === "string" ? error.slice(0, 2e3) : null
-    });
-  }
-  downloaded(sourceUrl) {
-    this.#record = immutableSnapshot({ ...this.#record, result_source_url: sourceUrl });
-  }
-  toJSON() {
-    return structuredClone(this.#record);
-  }
-  promptDetails() {
-    if (typeof this.#record.submitted_prompt === "string" && this.#record.submitted_prompt.length)
-      return { text: this.#record.submitted_prompt, source: "submitted" };
-    const input2 = this.#record.input;
-    const caption = input2?.prompt;
-    if (typeof caption !== "string" || !caption.length)
-      return { text: "", source: "unavailable" };
-    try {
-      return { text: new ReplacementLayout(input2).toPrompt(), source: "reconstructed" };
-    } catch (error) {
-      if (!(error instanceof ValidationError)) throw error;
-      return { text: caption, source: "saved" };
-    }
-  }
-  gallerySummary() {
-    const record = this.#record;
-    return {
-      draft_id: record.draft_id,
-      request_id: record.id,
-      status: record.status,
-      created: record.created || null,
-      prompt: record.input?.prompt || "",
-      resolution: this.resolution
-    };
-  }
-  summary() {
-    const j = this.#record;
-    return {
-      request_id: j.id,
-      status: j.status,
-      created: j.created,
-      parent: structuredClone(j.input?.parent || null),
-      prompt: j.input?.prompt || null,
-      boxes: structuredClone(j.input?.boxes || null),
-      resolution: this.resolution
-    };
-  }
-};
-function isGenerationPending(status) {
-  return ["Pending", "Reasoning", "Generating"].includes(status);
-}
-
 // worker/application/generation-polling.js
 var canContinue = (state) => isGenerationPending(state.status) && !!state.polling_url;
 function pollingResponse(state) {
@@ -2571,15 +2998,21 @@ var GenerationService = class {
   async deleteGeneration(ref) {
     await this.access.composition(ref.draftId);
     const generation = requireGeneration(await this.ports.generations.get(ref));
+    requireGenerationKind(generation, false);
     generation.delete(this.ports.now());
     await this.ports.generations.save(generation);
     await this.ports.results.remove(ref);
     return { ...ref.toJSON(), status: "Deleted", deleted: true };
   }
-  async generate(ref) {
-    const composition = await this.access.composition(ref.draftId);
+  async generate(ref, bulkSource) {
+    const current = await this.access.composition(ref.draftId);
+    const composition = bulkSource?.composition || current;
     const existing = await this.ports.generations.get(ref);
-    if (existing) return existing.toJSON();
+    if (existing) {
+      requireGenerationKind(existing, false);
+      return existing.toJSON();
+    }
+    requireSubmissionScope(ref, !!bulkSource);
     const input2 = composition.generationInput();
     const images2 = await this.drafts.loadReferences(composition.references);
     const key = await this.ports.credentials.get();
@@ -2588,10 +3021,17 @@ var GenerationService = class {
       ref,
       input2.snapshot,
       this.ports.now(),
-      input2.prompt
+      input2.prompt,
+      bulkSource
     );
     if (!await this.ports.generations.claim(generation))
       return (await this.ports.generations.get(ref) || generation).toJSON();
+    if (bulkSource) {
+      const batch = requireGeneration(
+        await this.ports.generations.get(new GenerationRef(ref.draftId, bulkSource.id))
+      );
+      requireVisibleGeneration(batch);
+    }
     try {
       generation.submitted(
         await this.ports.generator.submit(
@@ -2604,8 +3044,10 @@ var GenerationService = class {
     }
     if (await this.ports.generations.save(generation) === false)
       return (await this.ports.generations.get(ref)).toJSON();
-    composition.markSubmitted(ref.requestId);
-    await this.drafts.save(composition);
+    if (!bulkSource) {
+      composition.markSubmitted(ref.requestId);
+      await this.drafts.save(composition);
+    }
     return generation.toJSON();
   }
   async poll(ref, timeout = POLL_REQUEST_TIMEOUT_MS) {
@@ -2710,6 +3152,7 @@ var RecordAccess = class {
     await this.composition(ref.draftId);
     const generation = requireGeneration(await this.generations.get(ref), message);
     requireVisibleGeneration(generation);
+    requireGenerationKind(generation, false);
     return generation;
   }
 };
@@ -2851,6 +3294,7 @@ var CompositionService = class {
     this.results = new ResultService(ports, access);
     this.previews = new PreviewService(ports, access);
     this.connection = new ConnectionService(ports);
+    this.bulk = new BulkService(ports, access, this.drafts, this.generations);
   }
   status(draftId) {
     return this.drafts.status(draftId);
@@ -2880,16 +3324,32 @@ var CompositionService = class {
     return this.generations.listGenerations(cursor);
   }
   deleteGeneration(ref) {
-    return this.generations.deleteGeneration(ref);
+    return this.bulk.deleteItem(ref);
+  }
+  generateBulk(ref, count) {
+    return this.bulk.generate(ref, count);
+  }
+  bulkStatus(ref) {
+    return this.bulk.status(ref);
+  }
+  pollBulk(ref, cursor) {
+    return this.bulk.poll(ref, cursor);
+  }
+  deleteBulk(ref) {
+    return this.bulk.delete(ref);
   }
   generate(ref) {
     return this.generations.generate(ref);
   }
-  poll(ref, timeout) {
-    return this.generations.poll(ref, timeout);
+  async poll(ref, timeout) {
+    const state = await this.generations.poll(ref, timeout);
+    await this.bulk.refreshMember(ref);
+    return state;
   }
-  waitForGeneration(ref, seconds = 0) {
-    return this.generations.waitForGeneration(ref, seconds);
+  async waitForGeneration(ref, seconds = 0) {
+    const state = await this.generations.waitForGeneration(ref, seconds);
+    await this.bulk.refreshMember(ref);
+    return state;
   }
   preview(ref) {
     return this.previews.preview(ref);
@@ -3080,12 +3540,20 @@ function resultPage(template, ref, result, prompt = { text: "", source: "unavail
     )
   );
 }
+function batchPage(template, ref) {
+  const nonce = crypto.randomUUID();
+  return privatePage(
+    template.replaceAll("__BATCH_DRAFT__", ref.draftId).replaceAll("__BATCH_REQUEST__", ref.requestId).replaceAll("__NONCE__", nonce),
+    { nonce }
+  );
+}
 
 // worker/adapters/inbound/mcp-responses.js
 function toolResponse(name, data) {
   const chunk = name === "compose_result_chunk";
   const summary = {
     ...data,
+    ...data.kind === "bulk" ? { prompt_details: void 0 } : {},
     images: data.images ? Object.fromEntries(
       Object.entries(data.images).map(([role, image]) => [
         role,
@@ -3107,6 +3575,14 @@ function toolResponse(name, data) {
       name: "flux-composition",
       mimeType: "text/html",
       description: "Open the private Studio detail page to preview and download the completed image."
+    });
+  if (data.kind === "bulk" && data.view_url && !data.deleted)
+    content.push({
+      type: "resource_link",
+      uri: data.view_url,
+      name: "flux-generation-group",
+      mimeType: "text/html",
+      description: "Open this private generation group to preview and download each original image."
     });
   const result = {
     content,
@@ -3271,6 +3747,34 @@ var specs = [
     }
   ],
   [
+    "compose_generate_bulk",
+    "Submit a user-requested group of 1\u201350 paid BFL images using one frozen draft snapshot. Starts at most three unsubmitted members per call. When submission_remaining is true, call again with the SAME draft_id, request_id and count. Each member has a stable ID; never replace a group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.",
+    {
+      draft_id: { type: "string" },
+      request_id: { type: "string" },
+      count: { type: "integer", minimum: 1, maximum: MAX_BULK_COUNT }
+    }
+  ],
+  [
+    "compose_bulk_status",
+    "Read one saved generation group, progress counts and ordered member IDs without contacting BFL or submitting anything. Returns its single Studio group detail URL.",
+    { draft_id: { type: "string" }, request_id: { type: "string" } }
+  ],
+  [
+    "compose_poll_bulk",
+    "Check up to three already-submitted members of a group. Never submits or charges. Continue with next_poll_cursor while polling.continue_polling is true. Queued slots require compose_generate_bulk with the original count and IDs. Deliver the group view_url.",
+    {
+      draft_id: { type: "string" },
+      request_id: { type: "string" },
+      poll_cursor: { type: "integer", minimum: 0, maximum: MAX_BULK_COUNT - 1 }
+    }
+  ],
+  [
+    "compose_delete_bulk",
+    "Delete a user-selected generation group and all its saved member images/history. Reserves all member IDs, including unsubmitted slots, to prevent future submission on retry. Does not cancel or refund provider jobs. Preserves drafts/references.",
+    { draft_id: { type: "string" }, request_id: { type: "string" } }
+  ],
+  [
     "compose_generate",
     "Submit one paid FLUX 3 Image generation for this draft. Never retry with a different request_id after an uncertain response.",
     { draft_id: { type: "string" }, request_id: { type: "string" } }
@@ -3322,12 +3826,13 @@ function toolList() {
       properties,
       additionalProperties: false,
       required: Object.keys(properties).filter(
-        (x) => !(name === "compose_open") && !(name === "compose_attach_image" && ["reference_key", "purpose"].includes(x)) && !(name === "compose_poll" && x === "wait_seconds") && !(["compose_history", "compose_generations"].includes(name) && x === "cursor") && !(name === "compose_update" && ["prompt", "choices", "outfits", "boxes", "resolution"].includes(x))
+        (x) => !(name === "compose_open") && !(name === "compose_attach_image" && ["reference_key", "purpose"].includes(x)) && !(name === "compose_poll" && x === "wait_seconds") && !(name === "compose_poll_bulk" && x === "poll_cursor") && !(["compose_history", "compose_generations"].includes(name) && x === "cursor") && !(name === "compose_update" && ["prompt", "choices", "outfits", "boxes", "resolution"].includes(x))
       )
     },
     annotations: {
       readOnlyHint: [
         "compose_generations",
+        "compose_bulk_status",
         "compose_open",
         "compose_status",
         "compose_read",
@@ -3335,9 +3840,11 @@ function toolList() {
         "compose_result",
         "compose_result_chunk"
       ].includes(name),
-      destructiveHint: name === "compose_delete_generation",
-      ...name === "compose_delete_generation" ? { idempotentHint: true } : {},
-      openWorldHint: name === "compose_generate"
+      destructiveHint: ["compose_delete_generation", "compose_delete_bulk"].includes(
+        name
+      ),
+      ...["compose_delete_generation", "compose_delete_bulk"].includes(name) ? { idempotentHint: true } : {},
+      openWorldHint: ["compose_generate", "compose_generate_bulk"].includes(name)
     },
     ...name === "compose_attach_image" ? { _meta: { "openai/fileParams": ["file"] } } : {}
   }));
@@ -3366,6 +3873,10 @@ async function invokeTool(service, name, args = {}) {
       new GenerationRef(args.draft_id, args.source_request_id),
       args.instruction
     ),
+    compose_generate_bulk: () => service.generateBulk(generationRef2(), args.count),
+    compose_bulk_status: () => service.bulkStatus(generationRef2()),
+    compose_poll_bulk: () => service.pollBulk(generationRef2(), args.poll_cursor),
+    compose_delete_bulk: () => service.deleteBulk(generationRef2()),
     compose_generate: () => service.generate(generationRef2()),
     compose_poll: () => service.waitForGeneration(generationRef2(), args.wait_seconds),
     compose_result: () => service.result(generationRef2()),
@@ -3387,6 +3898,22 @@ function decodeBase64(value) {
 }
 
 // worker/adapters/inbound/tool-presenter.js
+function generationLinks(item, origin, draftId, view = "gallery") {
+  const id = item.request_id;
+  const ready = item.kind === "bulk" ? item.cover_request_id : item.status === "Ready" ? id : null;
+  return {
+    ...item,
+    draft_id: draftId,
+    ...item.kind === "bulk" ? { view_url: `${origin}/batches/${draftId}/${id}` } : item.status === "Ready" && view === "gallery" ? { view_url: `${origin}/results/${draftId}/${id}` } : {},
+    ...ready ? {
+      image_url: previewImageUrl(
+        `${origin}/image/${draftId}/${ready}`,
+        view === "gallery" ? 480 : 960,
+        view
+      )
+    } : {}
+  };
+}
 async function present(data, origin) {
   const output = { ...data };
   delete output.submitted_prompt;
@@ -3395,21 +3922,17 @@ async function present(data, origin) {
     output.gallery_url = origin + "/generations";
   }
   if (output.generations)
-    output.generations = output.generations.map((item) => {
-      const draftId = item.draft_id || output.draft_id;
-      return {
-        ...item,
-        draft_id: draftId,
-        ...item.status === "Ready" ? {
-          view_url: `${origin}/results/${draftId}/${item.request_id}`,
-          image_url: previewImageUrl(
-            `${origin}/image/${draftId}/${item.request_id}`,
-            480,
-            "gallery"
-          )
-        } : {}
-      };
-    });
+    output.generations = output.generations.map(
+      (item) => generationLinks(item, origin, item.draft_id || output.draft_id)
+    );
+  if (output.kind === "bulk") {
+    output.view_url = `${origin}/batches/${output.draft_id}/${output.request_id}`;
+    if (output.items)
+      output.items = output.items.map((item) => ({
+        ...generationLinks(item, origin, item.draft_id, "detail"),
+        ...item.status === "Ready" ? { download_url: `${origin}/download/${item.draft_id}/${item.request_id}` } : {}
+      }));
+  }
   if (output.result)
     output.result = {
       ...output.result,
@@ -3523,7 +4046,13 @@ async function apiRoute(request, url, service) {
     );
   return jsonResponse({ error: "Not found" }, 404);
 }
-function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml }) {
+function createHttpHandler({
+  serviceFor,
+  html,
+  resultHtml,
+  galleryHtml,
+  batchHtml
+}) {
   return async function handle(request) {
     const url = new URL(request.url);
     let scopedService;
@@ -3535,6 +4064,12 @@ function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml }) {
         requireRequestMethod(request, "GET");
         service();
         return galleryPage(galleryHtml);
+      }
+      if (url.pathname.startsWith("/batches/")) {
+        requireRequestMethod(request, "GET");
+        const ref = generationRef(url);
+        await service().bulkStatus(ref);
+        return batchPage(batchHtml, ref);
       }
       if (url.pathname.startsWith("/results/"))
         return await resultRoute(request, url, service, resultHtml);
@@ -3664,7 +4199,7 @@ var R2Generations = class {
   }
   async get(ref) {
     const record = await this.storage.read(this.path(ref));
-    return record ? new Generation(record) : null;
+    return record ? record.kind === "bulk" ? new BulkGeneration(record) : new Generation(record) : null;
   }
   async save(generation) {
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -3693,7 +4228,9 @@ var R2Generations = class {
       ...cursor ? { cursor } : {}
     });
     return {
-      items: page.items.filter((record) => record.status !== "Deleted").map((record) => new Generation(record)),
+      items: page.items.filter((record) => record.status !== "Deleted" && !record.batch_id).map(
+        (record) => record.kind === "bulk" ? new BulkGeneration(record) : new Generation(record)
+      ),
       cursor: page.cursor
     };
   }
@@ -17854,7 +18391,7 @@ function createApplication(environment, overrides = {}) {
       now: overrides.now || (() => (/* @__PURE__ */ new Date()).toISOString())
     });
   };
-  return createHttpHandler({ serviceFor, html: studio_default, resultHtml: result_default, galleryHtml: generations_default });
+  return createHttpHandler({ serviceFor, html: studio_default, resultHtml: result_default, galleryHtml: generations_default, batchHtml: batch_default });
 }
 var core_default = {
   fetch(request, environment) {

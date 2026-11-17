@@ -1,3 +1,4 @@
+import { requireGenerationKind } from '../domain/bulk-generation.js';
 import {
   requireComposition,
   requireGeneration,
@@ -19,6 +20,7 @@ export class RecordAccess {
     await this.composition(ref.draftId);
     const generation = requireGeneration(await this.generations.get(ref), message);
     requireVisibleGeneration(generation);
+    requireGenerationKind(generation, false);
     return generation;
   }
 }

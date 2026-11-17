@@ -6,13 +6,15 @@ const pages = [
   { name: 'studio', script: true },
   { name: 'result', script: false },
   { name: 'generations', script: true },
+  { name: 'batch', script: true },
 ];
 
 /** Produce self-contained pages from readable templates and browser modules. */
 export async function compilePages(root) {
-  const [sharedStyles, navigation] = await Promise.all([
+  const [sharedStyles, navigation, deletionDialog] = await Promise.all([
     readFile(resolve(root, 'worker/ui/shared.css'), 'utf8'),
     readFile(resolve(root, 'worker/ui/navigation.html'), 'utf8'),
+    readFile(resolve(root, 'worker/ui/delete-dialog.html'), 'utf8'),
   ]);
   const entries = await Promise.all(
     pages.map(async ({ name, script }) => {
@@ -26,7 +28,7 @@ export async function compilePages(root) {
           '__LIBRARY_CURRENT__',
           name === 'generations'
             ? 'aria-current="page"'
-            : name === 'result'
+            : ['result', 'batch'].includes(name)
               ? 'aria-current="true"'
               : '',
         )
@@ -36,7 +38,8 @@ export async function compilePages(root) {
         );
       let html = template
         .replace('__PAGE_STYLES__', () => sharedStyles + '\n' + styles)
-        .replace('__STUDIO_NAV__', () => nav);
+        .replace('__STUDIO_NAV__', () => nav)
+        .replace('__DELETE_DIALOG__', () => deletionDialog);
       if (script) {
         const bundle = await build({
           entryPoints: [resolve(root, 'worker/ui', `${name}.js`)],

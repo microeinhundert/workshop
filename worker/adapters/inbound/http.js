@@ -12,7 +12,7 @@ import {
   previewImageResponse,
   errorResponse,
 } from './responses.js';
-import { galleryPage, resultPage } from './views.js';
+import { galleryPage, resultPage, batchPage } from './views.js';
 import { GenerationRef } from '../../domain/identity.js';
 import { handleMcp } from './mcp.js';
 import { invokeTool } from './tool-router.js';
@@ -86,7 +86,13 @@ async function apiRoute(request, url, service) {
 }
 
 /** Driving adapter: HTTP parsing, authorization, CSRF and wire serialization. */
-export function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml }) {
+export function createHttpHandler({
+  serviceFor,
+  html,
+  resultHtml,
+  galleryHtml,
+  batchHtml,
+}) {
   return async function handle(request) {
     const url = new URL(request.url);
     let scopedService;
@@ -99,6 +105,12 @@ export function createHttpHandler({ serviceFor, html, resultHtml, galleryHtml })
         requireRequestMethod(request, 'GET');
         service();
         return galleryPage(galleryHtml);
+      }
+      if (url.pathname.startsWith('/batches/')) {
+        requireRequestMethod(request, 'GET');
+        const ref = generationRef(url);
+        await service().bulkStatus(ref);
+        return batchPage(batchHtml, ref);
       }
       if (url.pathname.startsWith('/results/'))
         return await resultRoute(request, url, service, resultHtml);

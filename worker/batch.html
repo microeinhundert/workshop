@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Generation group · FLUX Person Compose Studio</title>
+    <style>
+      __PAGE_STYLES__
+    </style>
+  </head>
+  <body>
+    __STUDIO_NAV__
+    <main
+      id="main"
+      class="workspace"
+      data-draft="__BATCH_DRAFT__"
+      data-request="__BATCH_REQUEST__"
+    >
+      <div class="page">
+        <div class="page-topline">
+          <a href="/generations">← Back to generations</a
+          ><span class="private-label">Private generation group</span>
+        </div>
+        <header class="page-heading">
+          <div>
+            <p class="eyebrow">ONE IDEA. MORE POSSIBILITIES.</p>
+            <h1>Your generation group<span class="heading-dot">.</span></h1>
+            <p class="intro" id="group-summary">Loading your images…</p>
+          </div>
+          <button id="delete-group" class="button button-secondary" disabled>
+            Delete group
+          </button>
+        </header>
+        <div class="group-toolbar">
+          <p id="notice" role="status" aria-live="polite">Checking saved progress…</p>
+          <button id="refresh" class="button button-secondary">Refresh status</button>
+        </div>
+        <div
+          id="group-items"
+          aria-label="Images in this generation group"
+          aria-busy="true"
+        ></div>
+        <details class="group-prompt">
+          <summary>Generation prompt</summary>
+          <p>All images use this group's saved prompt, references and resolution.</p>
+          <pre id="group-prompt"></pre>
+        </details>
+        <p class="save-note">
+          Download saves the untouched full-resolution original. On iPhone or iPad,
+          choose Save Image or Save to Files in the share sheet when available.
+        </p>
+        <footer class="page-footer">
+          <span>FLUX Person Compose Studio</span
+          ><a href="/generations">Back to your collection ↑</a>
+        </footer>
+      </div>
+    </main>
+    __DELETE_DIALOG__
+    <script nonce="__NONCE__">
+      __PAGE_SCRIPT__;
+    </script>
+  </body>
+</html>

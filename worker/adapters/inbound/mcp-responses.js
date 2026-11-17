@@ -2,6 +2,7 @@ export function toolResponse(name, data) {
   const chunk = name === 'compose_result_chunk';
   const summary = {
     ...data,
+    ...(data.kind === 'bulk' ? { prompt_details: undefined } : {}),
     images: data.images
       ? Object.fromEntries(
           Object.entries(data.images).map(([role, image]) => [
@@ -26,6 +27,15 @@ export function toolResponse(name, data) {
       mimeType: 'text/html',
       description:
         'Open the private Studio detail page to preview and download the completed image.',
+    });
+  if (data.kind === 'bulk' && data.view_url && !data.deleted)
+    content.push({
+      type: 'resource_link',
+      uri: data.view_url,
+      name: 'flux-generation-group',
+      mimeType: 'text/html',
+      description:
+        'Open this private generation group to preview and download each original image.',
     });
   const result = {
     content,

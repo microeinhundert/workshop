@@ -1,3 +1,4 @@
+import { MAX_BULK_COUNT } from '../../domain/bulk-generation.js';
 import { RESOLUTIONS } from '../../domain/generation-settings.js';
 import { MAX_POLL_WAIT_SECONDS } from '../../application/polling-policy.js';
 
@@ -112,6 +113,34 @@ const specs = [
     },
   ],
   [
+    'compose_generate_bulk',
+    'Submit a user-requested group of 1–50 paid BFL images using one frozen draft snapshot. Starts at most three unsubmitted members per call. When submission_remaining is true, call again with the SAME draft_id, request_id and count. Each member has a stable ID; never replace a group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
+    {
+      draft_id: { type: 'string' },
+      request_id: { type: 'string' },
+      count: { type: 'integer', minimum: 1, maximum: MAX_BULK_COUNT },
+    },
+  ],
+  [
+    'compose_bulk_status',
+    'Read one saved generation group, progress counts and ordered member IDs without contacting BFL or submitting anything. Returns its single Studio group detail URL.',
+    { draft_id: { type: 'string' }, request_id: { type: 'string' } },
+  ],
+  [
+    'compose_poll_bulk',
+    'Check up to three already-submitted members of a group. Never submits or charges. Continue with next_poll_cursor while polling.continue_polling is true. Queued slots require compose_generate_bulk with the original count and IDs. Deliver the group view_url.',
+    {
+      draft_id: { type: 'string' },
+      request_id: { type: 'string' },
+      poll_cursor: { type: 'integer', minimum: 0, maximum: MAX_BULK_COUNT - 1 },
+    },
+  ],
+  [
+    'compose_delete_bulk',
+    'Delete a user-selected generation group and all its saved member images/history. Reserves all member IDs, including unsubmitted slots, to prevent future submission on retry. Does not cancel or refund provider jobs. Preserves drafts/references.',
+    { draft_id: { type: 'string' }, request_id: { type: 'string' } },
+  ],
+  [
     'compose_generate',
     'Submit one paid FLUX 3 Image generation for this draft. Never retry with a different request_id after an uncertain response.',
     { draft_id: { type: 'string' }, request_id: { type: 'string' } },
@@ -169,6 +198,7 @@ function toolList() {
             name === 'compose_attach_image' && ['reference_key', 'purpose'].includes(x)
           ) &&
           !(name === 'compose_poll' && x === 'wait_seconds') &&
+          !(name === 'compose_poll_bulk' && x === 'poll_cursor') &&
           !(
             ['compose_history', 'compose_generations'].includes(name) && x === 'cursor'
           ) &&
@@ -181,6 +211,7 @@ function toolList() {
     annotations: {
       readOnlyHint: [
         'compose_generations',
+        'compose_bulk_status',
         'compose_open',
         'compose_status',
         'compose_read',
@@ -188,9 +219,13 @@ function toolList() {
         'compose_result',
         'compose_result_chunk',
       ].includes(name),
-      destructiveHint: name === 'compose_delete_generation',
-      ...(name === 'compose_delete_generation' ? { idempotentHint: true } : {}),
-      openWorldHint: name === 'compose_generate',
+      destructiveHint: ['compose_delete_generation', 'compose_delete_bulk'].includes(
+        name,
+      ),
+      ...(['compose_delete_generation', 'compose_delete_bulk'].includes(name)
+        ? { idempotentHint: true }
+        : {}),
+      openWorldHint: ['compose_generate', 'compose_generate_bulk'].includes(name),
     },
     ...(name === 'compose_attach_image'
       ? { _meta: { 'openai/fileParams': ['file'] } }

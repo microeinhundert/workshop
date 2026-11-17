@@ -1,3 +1,4 @@
+import { BulkService } from './bulk-service.js';
 import { DraftService } from './draft-service.js';
 import { GenerationService } from './generation-service.js';
 import { ResultService } from './result-service.js';
@@ -15,6 +16,7 @@ export class CompositionService {
     this.results = new ResultService(ports, access);
     this.previews = new PreviewService(ports, access);
     this.connection = new ConnectionService(ports);
+    this.bulk = new BulkService(ports, access, this.drafts, this.generations);
   }
   status(draftId) {
     return this.drafts.status(draftId);
@@ -44,16 +46,32 @@ export class CompositionService {
     return this.generations.listGenerations(cursor);
   }
   deleteGeneration(ref) {
-    return this.generations.deleteGeneration(ref);
+    return this.bulk.deleteItem(ref);
+  }
+  generateBulk(ref, count) {
+    return this.bulk.generate(ref, count);
+  }
+  bulkStatus(ref) {
+    return this.bulk.status(ref);
+  }
+  pollBulk(ref, cursor) {
+    return this.bulk.poll(ref, cursor);
+  }
+  deleteBulk(ref) {
+    return this.bulk.delete(ref);
   }
   generate(ref) {
     return this.generations.generate(ref);
   }
-  poll(ref, timeout) {
-    return this.generations.poll(ref, timeout);
+  async poll(ref, timeout) {
+    const state = await this.generations.poll(ref, timeout);
+    await this.bulk.refreshMember(ref);
+    return state;
   }
-  waitForGeneration(ref, seconds = 0) {
-    return this.generations.waitForGeneration(ref, seconds);
+  async waitForGeneration(ref, seconds = 0) {
+    const state = await this.generations.waitForGeneration(ref, seconds);
+    await this.bulk.refreshMember(ref);
+    return state;
   }
   preview(ref) {
     return this.previews.preview(ref);

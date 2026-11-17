@@ -11,17 +11,21 @@ export class Generation {
   constructor(record) {
     this.#record = immutableSnapshot(record);
   }
-  static start(ref, input, now, submittedPrompt) {
+  static start(ref, input, now, submittedPrompt, bulk) {
     return new Generation({
       id: ref.requestId,
       draft_id: ref.draftId,
       status: 'Submitting',
+      ...(bulk ? { batch_id: bulk.id, batch_index: bulk.index } : {}),
       created: now,
       input,
       ...(submittedPrompt !== undefined ? { submitted_prompt: submittedPrompt } : {}),
       resolution: requireResolution(input.resolution),
       aspect_ratio: 'auto',
     });
+  }
+  get isBulk() {
+    return false;
   }
   get resolution() {
     return (
@@ -41,6 +45,9 @@ export class Generation {
       draft_id: this.#record.draft_id,
       status: 'Deleted',
       deleted_at: now,
+      ...(this.#record.batch_id
+        ? { batch_id: this.#record.batch_id, batch_index: this.#record.batch_index }
+        : {}),
     });
   }
   get ready() {

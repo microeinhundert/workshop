@@ -7,11 +7,12 @@
  * @typedef {{get: (id:string)=>Promise<import('../domain/composition.js').Composition|null>,
  *   save: (composition:import('../domain/composition.js').Composition)=>Promise<void>,
  *   list: ()=>Promise<Array<import('../domain/composition.js').Composition>>}} CompositionRepository
- * @typedef {{get: (ref:import('../domain/identity.js').GenerationRef)=>Promise<import('../domain/generation.js').Generation|null>,
- *   save: (generation:import('../domain/generation.js').Generation)=>Promise<boolean>,
- *   listAll: (cursor?:string)=>Promise<{items:Array<import('../domain/generation.js').Generation>,cursor:string|null}>,
- *   claim: (generation:import('../domain/generation.js').Generation)=>Promise<boolean>,
- *   list: (draftId:string,cursor?:string)=>Promise<{items:Array<import('../domain/generation.js').Generation>,cursor:string|null}>}} GenerationRepository
+ * @typedef {import('../domain/generation.js').Generation|import('../domain/bulk-generation.js').BulkGeneration} GenerationRecord
+ * @typedef {{get: (ref:import('../domain/identity.js').GenerationRef)=>Promise<GenerationRecord|null>,
+ *   save: (generation:GenerationRecord)=>Promise<boolean>,
+ *   listAll: (cursor?:string)=>Promise<{items:Array<GenerationRecord>,cursor:string|null}>,
+ *   claim: (generation:GenerationRecord)=>Promise<boolean>,
+ *   list: (draftId:string,cursor?:string)=>Promise<{items:Array<GenerationRecord>,cursor:string|null}>}} GenerationRepository
  * @typedef {{get:(id:string)=>Promise<StoredAsset|null>,
  *   put:(id:string,asset:{mime:string,data:Uint8Array})=>Promise<void>}} ImageStore
  * @typedef {{get:(ref:import('../domain/identity.js').GenerationRef,range?:object)=>Promise<StoredAsset|null>,

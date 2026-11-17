@@ -194,3 +194,11 @@ uses private revalidation and ETags, with ownership/deletion checks before a 304
 Deleting a generation purges all preview variants and metadata; late writes are
 removed if deletion races a transform. Preview failures do not fall back to sending
 the full original, and never block the separate original download route.
+
+## Bulk generation
+
+Ask Studio for a specific number of images, for example “Generate 6 variations.” Counts from 1 to 50 are supported per group. After the existing images and creative choices are complete, the plugin submits the requested count without an extra confirmation. Every item uses the group's saved prompt, references and resolution and can incur a BFL charge. Separate model runs may produce different results; no fixed degree of variation is guaranteed.
+
+The library shows one group card. Open it for ordered results, progress, the shared prompt and a download for each untouched original. Previews use the same optimized image pipeline as individual results. You may delete an image or the whole group. Deletion does not cancel or refund already-running BFL jobs.
+
+The hosted MCP tools are `compose_generate_bulk`, `compose_bulk_status`, `compose_poll_bulk` and `compose_delete_bulk`. Submission starts at most three unsubmitted members per call; continue the same group ID/count while `submission_remaining` is true. Polling rotates through at most three existing members per call. The chat must remain active to submit queued items; reopening a group page checks existing jobs without starting additional paid work. Interrupted requests resume with the original group and member IDs.

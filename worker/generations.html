@@ -65,24 +65,7 @@
         </footer>
       </div>
     </main>
-    <dialog
-      id="delete-dialog"
-      aria-labelledby="delete-title"
-      aria-describedby="delete-description"
-    >
-      <span class="dialog-icon" aria-hidden="true">−</span>
-      <p class="eyebrow">MANAGE GENERATION</p>
-      <h2 id="delete-title">Delete this generation?</h2>
-      <p id="delete-description">
-        This permanently removes its saved image and history entry. Drafts and reference
-        photos stay. This does not cancel a BFL job or refund its charge.
-      </p>
-      <p id="delete-error" role="alert"></p>
-      <div class="actions">
-        <button id="cancel" class="button button-secondary">Keep generation</button
-        ><button id="confirm" class="button button-danger">Delete generation</button>
-      </div>
-    </dialog>
+    __DELETE_DIALOG__
     <script nonce="__NONCE__">
       __PAGE_SCRIPT__;
     </script>

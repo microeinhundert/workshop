@@ -1,3 +1,8 @@
+import { GenerationRef } from '../domain/identity.js';
+import {
+  requireGenerationKind,
+  requireSubmissionScope,
+} from '../domain/bulk-generation.js';
 import { Generation } from '../domain/generation.js';
 import { GenerationPolling } from './generation-polling.js';
 import { POLL_REQUEST_TIMEOUT_MS } from './polling-policy.js';
@@ -49,16 +54,22 @@ export class GenerationService {
   async deleteGeneration(ref) {
     await this.access.composition(ref.draftId);
     const generation = requireGeneration(await this.ports.generations.get(ref));
+    requireGenerationKind(generation, false);
     generation.delete(this.ports.now());
     await this.ports.generations.save(generation);
     await this.ports.results.remove(ref);
     return { ...ref.toJSON(), status: 'Deleted', deleted: true };
   }
 
-  async generate(ref) {
-    const composition = await this.access.composition(ref.draftId);
+  async generate(ref, bulkSource) {
+    const current = await this.access.composition(ref.draftId);
+    const composition = bulkSource?.composition || current;
     const existing = await this.ports.generations.get(ref);
-    if (existing) return existing.toJSON();
+    if (existing) {
+      requireGenerationKind(existing, false);
+      return existing.toJSON();
+    }
+    requireSubmissionScope(ref, !!bulkSource);
     const input = composition.generationInput();
     const images = await this.drafts.loadReferences(composition.references);
     const key = await this.ports.credentials.get();
@@ -68,9 +79,16 @@ export class GenerationService {
       input.snapshot,
       this.ports.now(),
       input.prompt,
+      bulkSource,
     );
     if (!(await this.ports.generations.claim(generation)))
       return ((await this.ports.generations.get(ref)) || generation).toJSON();
+    if (bulkSource) {
+      const batch = requireGeneration(
+        await this.ports.generations.get(new GenerationRef(ref.draftId, bulkSource.id)),
+      );
+      requireVisibleGeneration(batch);
+    }
     try {
       generation.submitted(
         await this.ports.generator.submit(
@@ -83,8 +101,10 @@ export class GenerationService {
     }
     if ((await this.ports.generations.save(generation)) === false)
       return (await this.ports.generations.get(ref)).toJSON();
-    composition.markSubmitted(ref.requestId);
-    await this.drafts.save(composition);
+    if (!bulkSource) {
+      composition.markSubmitted(ref.requestId);
+      await this.drafts.save(composition);
+    }
     return generation.toJSON();
   }
 

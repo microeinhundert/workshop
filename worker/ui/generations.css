@@ -1,4 +1,20 @@
 @layer page {
+  .group-count {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    padding: 5px 10px;
+    background: #202723df;
+    color: white;
+    border-radius: 20px;
+    font-size: 11px;
+  }
+  .group-progress {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 8px;
+  }
+
   .collection-toolbar {
     border-top: 1px solid var(--line);
     padding: 21px 0;
@@ -189,55 +205,6 @@
   .pagination:has(button:not([hidden])) {
     margin-top: 35px;
   }
-  dialog {
-    width: min(460px, calc(100% - 32px));
-    padding: 32px;
-    border: 1px solid var(--line);
-    border-radius: 13px;
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: 0 24px 80px #14201826;
-  }
-  dialog::backdrop {
-    background: #16231d55;
-    backdrop-filter: blur(4px);
-  }
-  .dialog-icon {
-    display: grid;
-    place-items: center;
-    width: 37px;
-    height: 37px;
-    border: 1px solid #eed7d1;
-    border-radius: 50%;
-    background: #fff6f3;
-    color: var(--danger);
-    margin-bottom: 26px;
-    font-size: 22px;
-  }
-  dialog .eyebrow {
-    font-size: 9px;
-    margin-bottom: 10px;
-  }
-  dialog h2 {
-    font-size: 25px;
-    margin-bottom: 15px;
-  }
-  dialog p:not(.eyebrow) {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.8;
-  }
-  dialog .actions {
-    border: 0;
-    padding: 0;
-    margin-top: 27px;
-    justify-content: flex-end;
-    gap: 9px;
-  }
-  #delete-error:not(:empty) {
-    margin-top: 12px;
-    color: var(--danger);
-  }
   @media (min-width: 1600px) {
     #grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -281,13 +248,6 @@
     }
     #notice {
       font-size: 10px;
-    }
-    dialog {
-      padding: 24px;
-    }
-    dialog .actions {
-      flex-direction: column-reverse;
-      align-items: stretch;
     }
   }
 }

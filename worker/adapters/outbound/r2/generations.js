@@ -1,3 +1,4 @@
+import { BulkGeneration } from '../../../domain/bulk-generation.js';
 import { Generation } from '../../../domain/generation.js';
 import { identifier } from '../../../domain/identity.js';
 import { requireGenerationWrite } from '../storage-guards.js';
@@ -11,7 +12,11 @@ export class R2Generations {
   }
   async get(ref) {
     const record = await this.storage.read(this.path(ref));
-    return record ? new Generation(record) : null;
+    return record
+      ? record.kind === 'bulk'
+        ? new BulkGeneration(record)
+        : new Generation(record)
+      : null;
   }
   async save(generation) {
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -41,8 +46,10 @@ export class R2Generations {
     });
     return {
       items: page.items
-        .filter((record) => record.status !== 'Deleted')
-        .map((record) => new Generation(record)),
+        .filter((record) => record.status !== 'Deleted' && !record.batch_id)
+        .map((record) =>
+          record.kind === 'bulk' ? new BulkGeneration(record) : new Generation(record),
+        ),
       cursor: page.cursor,
     };
   }
