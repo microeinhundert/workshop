@@ -1,147 +1,206 @@
-import { Result } from 'effect';
+import { Predicate, Result } from 'effect';
 
 import { ReplacementLayout } from '@/features/drafts/model/layout';
 import { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { DEFAULT_RESOLUTION, requireResolution } from '@/features/drafts/model/resolution';
 import { requireGenerationReady } from '@/features/generations/model/guards';
+import { isPresentText, textOr } from '@/features/generations/model/text';
 import { immutableSnapshot } from '@/shared/lib/snapshot';
 import { GenerationRef } from '@/shared/model/identity';
-import type { GenerationRecord, GenerationInput, ProviderSubmission, ProviderObservation, PromptDetails } from '@/shared/model/types';
+import type { GenerationInput, GenerationRecord, PromptDetails, ProviderObservation, ProviderSubmission } from '@/shared/model/types';
+
+const MAX_ERROR_LENGTH = 2000;
+const PENDING_STATUSES = new Set(['Pending', 'Reasoning', 'Generating']);
+const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.';
+
+interface BatchMembership {
+  id: string;
+  index: number;
+}
+
+const batchFields = (membership: BatchMembership | undefined) => {
+  if (membership === undefined) {
+    return {};
+  }
+  return { batch_id: membership.id, batch_index: membership.index };
+};
+
+const submittedPromptFields = (submittedPrompt: string | undefined) => {
+  if (submittedPrompt === undefined) {
+    return {};
+  }
+  return { submitted_prompt: submittedPrompt };
+};
+
+const rawError = (result: ProviderObservation) => {
+  if (Predicate.isTruthy(result.error)) {
+    return result.error;
+  }
+  return result.details?.error;
+};
+
+const observedError = (result: ProviderObservation) => {
+  const error = rawError(result);
+  if (typeof error !== 'string') {
+    return null;
+  }
+  return error.slice(0, MAX_ERROR_LENGTH);
+};
 
 export class Generation {
   #record: GenerationRecord;
+
   constructor(record: GenerationRecord) {
     this.#record = immutableSnapshot(record);
   }
-  static start(ref: GenerationRef, input: GenerationInput, now: string, submittedPrompt?: string, bulk?: { id: string; index: number }) {
-    return requireResolution(input.resolution).pipe(
-      Result.map(
-        (resolution) =>
-          new Generation({
-            id: ref.requestId,
-            draft_id: ref.draftId,
-            status: 'Submitting',
-            ...(bulk ? { batch_id: bulk.id, batch_index: bulk.index } : {}),
-            created: now,
-            input,
-            ...(submittedPrompt !== undefined ? { submitted_prompt: submittedPrompt } : {}),
-            resolution,
-            aspect_ratio: 'auto',
-          }),
-      ),
-    );
+
+  static start(ref: GenerationRef, input: GenerationInput, now: string, submittedPrompt?: string, bulk?: BatchMembership) {
+    return Result.gen(function* () {
+      const resolution = yield* requireResolution(input.resolution);
+      return new Generation({
+        draft_id: ref.draftId,
+        id: ref.requestId,
+        status: 'Submitting',
+        ...batchFields(bulk),
+        created: now,
+        input,
+        ...submittedPromptFields(submittedPrompt),
+        aspect_ratio: 'auto',
+        resolution,
+      });
+    });
   }
-  get isBulk(): false {
-    return false;
-  }
+
+  readonly isBulk = false;
+
   get resolution() {
     return this.#record.resolution ?? this.#record.input?.resolution ?? DEFAULT_RESOLUTION;
   }
+
   get ref() {
     return new GenerationRef(this.#record.draft_id, this.#record.id);
   }
+
   get deleted() {
     return this.#record.status === 'Deleted';
   }
-  delete(now: string) {
-    if (this.deleted) return;
-    this.#record = immutableSnapshot({
-      id: this.#record.id,
-      draft_id: this.#record.draft_id,
-      status: 'Deleted',
-      deleted_at: now,
-      ...(this.#record.batch_id ? { batch_id: this.#record.batch_id, batch_index: this.#record.batch_index } : {}),
-    });
-  }
+
   get ready() {
     return this.#record.status === 'Ready';
   }
+
   get pollingUrl() {
     return this.#record.polling_url;
   }
+
   get sourceUrl() {
     return this.#record.result_source_url;
   }
+
   get references() {
-    return new ReferenceImages(this.#record.input || {});
+    return new ReferenceImages(this.#record.input ?? {});
   }
+
+  get inputSnapshot(): GenerationInput {
+    const input = this.#record.input;
+    return {
+      ...structuredClone(input ?? {}),
+      outfits: input?.outfits ?? [],
+      parent: input?.parent ?? null,
+      reference_mode: textOr(input?.reference_mode, null),
+      resolution: this.resolution,
+    };
+  }
+
+  delete(now: string) {
+    if (this.deleted) {
+      return;
+    }
+    const { batch_id: batchId, batch_index: batchIndex } = this.#record;
+    this.#record = immutableSnapshot({
+      deleted_at: now,
+      draft_id: this.#record.draft_id,
+      id: this.#record.id,
+      status: 'Deleted',
+      ...(isPresentText(batchId) ? { batch_id: batchId, batch_index: batchIndex } : {}),
+    });
+  }
+
   requireReady(message = 'The result is not ready; poll the existing job first') {
     return requireGenerationReady(this.ready, message);
   }
-  get inputSnapshot(): GenerationInput {
-    return {
-      ...structuredClone(this.#record.input || {}),
-      resolution: this.resolution,
-      parent: this.#record.input?.parent || null,
-      outfits: this.#record.input?.outfits || [],
-      reference_mode: this.#record.input?.reference_mode || null,
-    };
-  }
+
   submitted(result: ProviderSubmission) {
     this.#record = immutableSnapshot({ ...this.#record, ...result });
   }
+
   uncertain() {
-    this.#record = immutableSnapshot({
-      ...this.#record,
-      status: 'Unknown',
-      message: 'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.',
-    });
+    this.#record = immutableSnapshot({ ...this.#record, message: UNCERTAIN_SUBMISSION, status: 'Unknown' });
   }
+
   observe(result: ProviderObservation) {
-    const error = result.error || result.details?.error;
     this.#record = immutableSnapshot({
       ...this.#record,
-      status: result.status,
+      error: observedError(result),
       progress: result.progress ?? null,
-      error: typeof error === 'string' ? error.slice(0, 2000) : null,
+      status: result.status,
     });
   }
+
   downloaded(sourceUrl: string) {
     this.#record = immutableSnapshot({ ...this.#record, result_source_url: sourceUrl });
   }
+
   toJSON() {
     return structuredClone(this.#record);
   }
+
   promptDetails(): PromptDetails {
-    if (typeof this.#record.submitted_prompt === 'string' && this.#record.submitted_prompt.length) return { text: this.#record.submitted_prompt, source: 'submitted' };
-    const input = this.#record.input;
+    const { input, submitted_prompt: submittedPrompt } = this.#record;
+    if (isPresentText(submittedPrompt)) {
+      return { source: 'submitted', text: submittedPrompt };
+    }
     const caption = input?.prompt;
-    if (typeof caption !== 'string' || !caption.length) return { text: '', source: 'unavailable' };
-    return Result.match(ReplacementLayout.make(input || {}), {
-      onSuccess: (layout): PromptDetails => ({
-        text: layout.toPrompt(),
-        source: 'reconstructed',
-      }),
-      onFailure: (): PromptDetails => ({ text: caption, source: 'saved' }),
+    if (!isPresentText(caption)) {
+      return { source: 'unavailable', text: '' };
+    }
+    return Result.match(ReplacementLayout.make(input ?? {}), {
+      onFailure: (): PromptDetails => {
+        return { source: 'saved', text: caption };
+      },
+      onSuccess: (layout): PromptDetails => {
+        return { source: 'reconstructed', text: layout.toPrompt() };
+      },
     });
   }
 
   gallerySummary() {
     const record = this.#record;
     return {
+      created: textOr(record.created, null),
       draft_id: record.draft_id,
+      prompt: record.input?.prompt ?? '',
       request_id: record.id,
-      status: record.status,
-      created: record.created || null,
-      prompt: record.input?.prompt || '',
       resolution: this.resolution,
+      status: record.status,
     };
   }
+
   summary() {
-    const j = this.#record;
+    const record = this.#record;
     return {
-      request_id: j.id,
-      status: j.status,
-      created: j.created,
-      parent: structuredClone(j.input?.parent || null),
-      prompt: j.input?.prompt || null,
-      boxes: structuredClone(j.input?.boxes || null),
+      boxes: structuredClone(record.input?.boxes ?? null),
+      created: record.created,
+      parent: structuredClone(record.input?.parent ?? null),
+      prompt: textOr(record.input?.prompt, null),
+      request_id: record.id,
       resolution: this.resolution,
+      status: record.status,
     };
   }
 }
 
 /** Provider states that can progress without a new paid submission. */
-export function isGenerationPending(status: string | undefined) {
-  return ['Pending', 'Reasoning', 'Generating'].includes(status || '');
-}
+export const isGenerationPending = (status: string | undefined) => {
+  return PENDING_STATUSES.has(status ?? '');
+};

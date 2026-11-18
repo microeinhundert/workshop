@@ -1,16 +1,18 @@
 import type { Generation } from '@/features/generations/model/generation';
+import { textOr } from '@/features/generations/model/text';
 import type { AssetMetadata } from '@/shared/model/ports';
-export function resultDescriptor(generation: Generation, asset: AssetMetadata) {
+
+export const resultDescriptor = (generation: Generation, asset: AssetMetadata) => {
   return {
-    id: generation.ref.requestId,
     draft_id: generation.ref.draftId,
-    status: 'Ready',
+    id: generation.ref.requestId,
     resolution: generation.resolution,
     result: {
       available: true,
+      fetch_url: textOr(generation.sourceUrl, null),
       mime: asset.mime,
       size_bytes: asset.size,
-      fetch_url: generation.sourceUrl || null,
     },
+    status: 'Ready',
   };
-}
+};
