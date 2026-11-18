@@ -9,10 +9,19 @@ import { immutableSnapshot } from '@/shared/lib/snapshot';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { CompositionRecord, GenerationInput, ImageReference, ImageRole, OptionalReference, Outfit, ReferenceSet } from '@/shared/model/types';
 
+/**
+ * Scene and person always occupy the first two image slots, ahead of optional references.
+ */
 const PRIMARY_IMAGE_COUNT = 2;
 
+/**
+ * Outfit titles are clipped to this length instead of being rejected.
+ */
 const MAX_OUTFIT_TITLE_LENGTH = 100;
 
+/**
+ * Outfit descriptions are clipped to this length instead of being rejected.
+ */
 const MAX_OUTFIT_DESCRIPTION_LENGTH = 1000;
 
 interface BranchInput {
@@ -24,10 +33,21 @@ interface BranchInput {
   source: GenerationInput;
 }
 
+/**
+ * Predicate matching the optional reference stored under the given key.
+ */
+const hasKey = (key: string) => {
+  return (reference: OptionalReference) => {
+    return reference.key === key;
+  };
+};
+
+/**
+ * Adds an optional reference, or replaces the one with the same key in place so the
+ * reference keeps its image number.
+ */
 const upsertReference = (references: readonly OptionalReference[], entry: OptionalReference) => {
-  const isReplacement = references.some((reference) => {
-    return reference.key === entry.key;
-  });
+  const isReplacement = references.some(hasKey(entry.key));
   if (!isReplacement) {
     return [...references, entry];
   }
@@ -39,10 +59,16 @@ const upsertReference = (references: readonly OptionalReference[], entry: Option
   });
 };
 
+/**
+ * Stringifies a value and cuts it to the given length.
+ */
 const clipText = (value: unknown, maxLength: number) => {
   return String(value).slice(0, maxLength);
 };
 
+/**
+ * Clips an outfit's title and description to their storage limits.
+ */
 const clipOutfit = (outfit: Outfit): Outfit => {
   return {
     description: clipText(outfit.description, MAX_OUTFIT_DESCRIPTION_LENGTH),
@@ -50,6 +76,9 @@ const clipOutfit = (outfit: Outfit): Outfit => {
   };
 };
 
+/**
+ * Normalizes a missing or empty string to `null` for the generation snapshot.
+ */
 const nonEmptyOrNull = (value: null | string | undefined) => {
   if (value === undefined || value === null || value === '') {
     return null;
@@ -57,6 +86,10 @@ const nonEmptyOrNull = (value: null | string | undefined) => {
   return value;
 };
 
+/**
+ * Layout boxes a branched draft inherits: boxes drawn against a generated base do not
+ * match the original references, so only original-mode sources pass theirs on.
+ */
 const inheritedBoxes = (source: GenerationInput) => {
   if (source.parent && source.reference_mode !== 'original') {
     return [];
@@ -64,21 +97,82 @@ const inheritedBoxes = (source: GenerationInput) => {
   return source.boxes ?? [];
 };
 
+/**
+ * Applies a requested output resolution to the draft copy after validating it.
+ */
+const reviseResolution = (draft: CompositionRecord, changes: Partial<CompositionRecord>) => {
+  return Result.gen(function* () {
+    if (changes.resolution !== undefined) {
+      draft.resolution = yield* requireResolution(changes.resolution);
+    }
+  });
+};
+
+/**
+ * Applies requested layout boxes and prompt to the draft copy, validated against the
+ * number of attached images. Saving a prompt also completes a pending revision.
+ */
+const reviseLayout = (draft: CompositionRecord, changes: Partial<CompositionRecord>) => {
+  return Result.gen(function* () {
+    const imageCount = PRIMARY_IMAGE_COUNT + (draft.references ?? []).length;
+    if (changes.boxes !== undefined) {
+      draft.boxes = yield* validateRows(changes.boxes, imageCount);
+    }
+    if (changes.prompt !== undefined) {
+      draft.prompt = yield* validPrompt(changes.prompt, imageCount);
+      delete draft.revision_pending;
+    }
+  });
+};
+
+/**
+ * Applies requested styling choices and outfits to the draft copy, clipping outfit text
+ * to its storage limits.
+ */
+const reviseStyling = (draft: CompositionRecord, changes: Partial<CompositionRecord>) => {
+  return Result.gen(function* () {
+    if (changes.choices) {
+      draft.choices = structuredClone(yield* requireChoices(changes.choices));
+    }
+    if (changes.outfits) {
+      yield* requireOutfits(changes.outfits);
+      draft.outfits = changes.outfits.map(clipOutfit);
+    }
+  });
+};
+
+/**
+ * A user's composition draft: the scene, person and optional reference images plus the
+ * prompt and layout that turn them into a generation request. Every change replaces the
+ * record with a fresh immutable snapshot.
+ */
 export class Composition {
+  /**
+   * Stable id of the draft.
+   */
   get id() {
     return this.#record.id;
   }
 
+  /**
+   * The generation this draft was branched from, or null for an original draft.
+   */
   get parent() {
     return structuredClone(this.#record.parent ?? null);
   }
 
+  /**
+   * The draft's attached images in generation order.
+   */
   get references() {
     return new ReferenceImages(this.#record);
   }
 
   #record: CompositionRecord;
 
+  /**
+   * Wraps a stored record, defaulting the resolution for drafts saved before it existed.
+   */
   constructor(record: CompositionRecord) {
     this.#record = immutableSnapshot({
       ...record,
@@ -86,6 +180,9 @@ export class Composition {
     });
   }
 
+  /**
+   * Starts an empty draft with the default replace-mode choices.
+   */
   static create(id: string, now: string) {
     return new Composition({
       choices: { clothing: 'reference', mode: 'replace', pose: 'scene' },
@@ -95,6 +192,10 @@ export class Composition {
     });
   }
 
+  /**
+   * Places a scene or person image. A new primary image invalidates the layout, outfits
+   * and prompt written for the previous one, so they are cleared.
+   */
   attach(role: Exclude<ImageRole, 'reference'>, image: ImageReference) {
     this.#record = immutableSnapshot({
       ...this.#record,
@@ -106,6 +207,10 @@ export class Composition {
     return Result.void;
   }
 
+  /**
+   * Attaches or replaces an optional reference image. The prompt must be revised to cite
+   * it, so the draft is marked as having a pending revision.
+   */
   attachReference(key: string, purpose: string, image: ImageReference) {
     return Result.gen(this, function* () {
       yield* this.validateReferenceAttachment(key, purpose);
@@ -118,6 +223,10 @@ export class Composition {
     });
   }
 
+  /**
+   * Creates a new draft that revises a completed generation, copying its prompt and
+   * settings and requiring a fresh prompt before it can generate.
+   */
   branch({ id, instruction, now, parent, references, source }: BranchInput) {
     return Result.gen(function* () {
       yield* requireEditInstruction(instruction);
@@ -139,6 +248,10 @@ export class Composition {
     });
   }
 
+  /**
+   * Validates the draft as ready to generate and returns the provider prompt together with
+   * the snapshot of inputs stored on the generation.
+   */
   generationInput() {
     return Result.gen(this, function* () {
       const record = this.#record;
@@ -163,10 +276,17 @@ export class Composition {
     });
   }
 
+  /**
+   * Records the request id of the generation submitted from this draft.
+   */
   markSubmitted(requestId: string) {
     this.#record = immutableSnapshot({ ...this.#record, lastJob: requestId });
   }
 
+  /**
+   * Removes an optional reference. Image numbers shift, so the layout is cleared and the
+   * prompt must be revised.
+   */
   removeReference(key: string) {
     return Result.gen(this, function* () {
       const references = this.#record.references ?? [];
@@ -183,31 +303,23 @@ export class Composition {
     });
   }
 
+  /**
+   * Applies validated prompt, layout and setting changes; nothing changes when any of
+   * them is invalid.
+   */
   revise(changes: Partial<CompositionRecord>) {
     return Result.gen(this, function* () {
       const next = structuredClone(this.#record);
-      const imageCount = PRIMARY_IMAGE_COUNT + (next.references ?? []).length;
-      if (changes.resolution !== undefined) {
-        next.resolution = yield* requireResolution(changes.resolution);
-      }
-      if (changes.boxes !== undefined) {
-        next.boxes = yield* validateRows(changes.boxes, imageCount);
-      }
-      if (changes.prompt !== undefined) {
-        next.prompt = yield* validPrompt(changes.prompt, imageCount);
-        delete next.revision_pending;
-      }
-      if (changes.choices) {
-        next.choices = structuredClone(yield* requireChoices(changes.choices));
-      }
-      if (changes.outfits) {
-        yield* requireOutfits(changes.outfits);
-        next.outfits = changes.outfits.map(clipOutfit);
-      }
+      yield* reviseResolution(next, changes);
+      yield* reviseLayout(next, changes);
+      yield* reviseStyling(next, changes);
       this.#record = immutableSnapshot(next);
     });
   }
 
+  /**
+   * Compact listing entry for the drafts overview.
+   */
   summary() {
     return {
       hasPerson: Boolean(this.#record.person),
@@ -217,14 +329,24 @@ export class Composition {
     };
   }
 
+  /**
+   * Deep copy of the stored record.
+   */
   toJSON() {
     return structuredClone(this.#record);
   }
 
+  /**
+   * Updates the last-modified timestamp.
+   */
   touch(now: string) {
     this.#record = immutableSnapshot({ ...this.#record, updated: now });
   }
 
+  /**
+   * Checks that an optional reference key and purpose are valid and that the draft has
+   * room for another reference, before any image is downloaded.
+   */
   validateReferenceAttachment(key: string, purpose: string) {
     return Result.gen(this, function* () {
       yield* requireReferenceKey(key);

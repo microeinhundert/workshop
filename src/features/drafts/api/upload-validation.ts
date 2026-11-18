@@ -11,6 +11,9 @@ type ImageCodec = typeof pngCodec;
 
 type DecoderFactory = NonNullable<ImageCodec['createDecoder']>;
 
+/**
+ * Decoder limits that keep a hostile image from exhausting worker memory or time.
+ */
 const DECODE_LIMITS = {
   maxDecodedBytes: 64 * 1024 * 1024,
   maxFrames: 1,
@@ -20,12 +23,21 @@ const DECODE_LIMITS = {
   maxWidth: 65_535,
 };
 
+/**
+ * Strict decoding, so truncated or corrupt images are rejected.
+ */
 const DECODE_OPTIONS = { tolerantDecoding: false };
 
+/**
+ * Failure for an image that does not decode completely as a single still frame.
+ */
 const invalidImage = () => {
   return new AttachmentError('ATTACHMENT_IMAGE_INVALID', 'Use a complete, valid JPEG or PNG still photo.', { stage: 'image_validation' });
 };
 
+/**
+ * Codec for the detected MIME type; anything that is not PNG was detected as JPEG.
+ */
 const codecFor = (mime: string): ImageCodec => {
   if (mime === 'image/png') {
     return pngCodec;
@@ -33,6 +45,9 @@ const codecFor = (mime: string): ImageCodec => {
   return jpegCodec;
 };
 
+/**
+ * Fails for animated images, which the provider cannot use.
+ */
 const requireSingleFrame = (frames: number | undefined): Effect.Effect<void, AttachmentError> => {
   if ((frames ?? 1) !== 1) {
     return Effect.fail(invalidImage());
@@ -40,6 +55,9 @@ const requireSingleFrame = (frames: number | undefined): Effect.Effect<void, Att
   return Effect.void;
 };
 
+/**
+ * Returns the codec's decoder factory, failing when the codec cannot decode.
+ */
 const requireDecoderFactory = (codec: ImageCodec): Effect.Effect<DecoderFactory, AttachmentError> => {
   const createDecoder = codec.createDecoder?.bind(codec);
   if (createDecoder === undefined) {
@@ -48,6 +66,10 @@ const requireDecoderFactory = (codec: ImageCodec): Effect.Effect<DecoderFactory,
   return Effect.succeed(createDecoder);
 };
 
+/**
+ * Decodes the whole image without keeping the pixels, proving the file is complete and
+ * valid before it is stored.
+ */
 const decodeEveryPixel = (codec: ImageCodec, createDecoder: DecoderFactory, source: MemorySource) => {
   return Effect.gen(function* () {
     const metadata = yield* Effect.tryPromise({
@@ -69,7 +91,9 @@ const decodeEveryPixel = (codec: ImageCodec, createDecoder: DecoderFactory, sour
   });
 };
 
-/** Decode every pixel block without retaining/re-encoding the original upload. */
+/**
+ * Decode every pixel block without retaining/re-encoding the original upload.
+ */
 export const validateUpload = Effect.fn('Attachments.validate')(function* (data: Uint8Array, mime: string) {
   const [width, height] = yield* Effect.fromResult(imageDimensions(data, mime));
   yield* Effect.fromResult(requireImageDimensions(width, height));

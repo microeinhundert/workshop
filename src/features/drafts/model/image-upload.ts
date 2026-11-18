@@ -10,6 +10,9 @@ interface ImageUploadInput {
   role: string;
 }
 
+/**
+ * An uploaded image whose role, format and dimensions are validated.
+ */
 export class ImageUpload {
   readonly data: Uint8Array;
   readonly height: number;
@@ -17,6 +20,9 @@ export class ImageUpload {
   readonly role: string;
   readonly width: number;
 
+  /**
+   * Stores validated input with its measured dimensions.
+   */
   private constructor(input: ImageUploadInput, width: number, height: number) {
     this.data = input.data;
     this.height = height;
@@ -25,6 +31,9 @@ export class ImageUpload {
     this.width = width;
   }
 
+  /**
+   * Validates the upload's role, format and dimensions and builds the upload.
+   */
   static make(input: ImageUploadInput) {
     return Result.gen(function* () {
       yield* requireImageFormat(input.role, input.mime);
@@ -34,6 +43,9 @@ export class ImageUpload {
     });
   }
 
+  /**
+   * Metadata the draft stores for this image once it is saved under the given id.
+   */
   reference(id: string) {
     return {
       height: this.height,
