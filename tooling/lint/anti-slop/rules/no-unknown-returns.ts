@@ -1,4 +1,4 @@
-import { Array, HashSet, Option } from 'effect';
+import { Array, HashSet, Option, Predicate } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { type FunctionSignature, functionSignatureVisitor } from '../shared/function-signatures.ts';
@@ -40,7 +40,7 @@ export const noUnknownReturns = defineRule({
      * Reports a return type annotation that resolves to `unknown` or a promise of it.
      */
     const checkReturnType = ({ returnType }: FunctionSignature) => {
-      if (!returnType || !resolvedTypeMatches(returnType.typeAnnotation, environment, UNKNOWN_RESULT)) {
+      if (Predicate.isNullish(returnType) || !resolvedTypeMatches(returnType.typeAnnotation, environment, UNKNOWN_RESULT)) {
         return;
       }
 

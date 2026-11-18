@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { Array, Effect, FileSystem, HashMap, HashSet, MutableHashSet, Option, Path, Record, String } from 'effect';
-import { build, type Metafile } from 'esbuild';
+import type { Metafile } from 'esbuild';
 import { parseSync } from 'oxc-parser';
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -70,21 +70,19 @@ const sourceModules = Effect.fn('sourceModules')(function* (root: string) {
  * Import graph of the runtime bundles plus the type-only contract modules they do not import.
  */
 const buildGraph = Effect.fn('buildGraph')(function* (root: string, modules: readonly string[]) {
-  const { metafile } = yield* esbuild(async () => {
-    return await build({
-      absWorkingDir: root,
-      bundle: true,
-      entryPoints: Array.dedupe(Array.appendAll(ENTRY_POINTS, modules)),
-      external: ['studio:assets'],
-      format: 'esm',
-      jsx: 'automatic',
-      jsxImportSource: 'remix/component',
-      metafile: true,
-      outdir: 'architecture-check',
-      platform: 'neutral',
-      tsconfig: 'tsconfig.app.json',
-      write: false,
-    });
+  const { metafile } = yield* esbuild({
+    absWorkingDir: root,
+    bundle: true,
+    entryPoints: Array.dedupe(Array.appendAll(ENTRY_POINTS, modules)),
+    external: ['studio:assets'],
+    format: 'esm',
+    jsx: 'automatic',
+    jsxImportSource: 'remix/component',
+    metafile: true,
+    outdir: 'architecture-check',
+    platform: 'neutral',
+    tsconfig: 'tsconfig.app.json',
+    write: false,
   });
 
   return metafile.inputs;

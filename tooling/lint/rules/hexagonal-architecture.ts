@@ -11,11 +11,7 @@ type ModuleReference = ESTree.ExportAllDeclaration | ESTree.ExportNamedDeclarati
 /**
  * Effect's platform-neutral POSIX path implementation, resolved once for the synchronous rule callbacks.
  */
-const PATHS = Effect.runSync(
-  Effect.gen(function* () {
-    return yield* Path.Path;
-  }).pipe(Effect.provide(Path.layer)),
-);
+const PATHS = Effect.runSync(Effect.provide(Path.Path, Path.layer));
 
 /**
  * Enforces the layer order and hexagonal role boundaries declared in `tooling/architecture.ts`.
