@@ -60,7 +60,7 @@ const readProjectFile = Effect.fn('readProjectFile')(function* (relativePath: st
 /**
  * Loads the built Worker module itself, never the source the alias points at.
  */
-const builtWorker = Effect.promise((): PromiseLike<WorkerBundle> => {
+const builtWorker = Effect.promise<WorkerBundle>(() => {
   return import(new URL('../dist/server/index.js', import.meta.url).href);
 });
 
@@ -70,7 +70,7 @@ const builtWorker = Effect.promise((): PromiseLike<WorkerBundle> => {
 const fetchBuilt = Effect.fn('fetchBuilt')(function* (request: Request) {
   const bundle = yield* builtWorker;
 
-  return yield* Effect.promise((): PromiseLike<Response> => {
+  return yield* Effect.promise(() => {
     return bundle.default.fetch(request, { BUCKET: new MemoryBucket() });
   });
 });
@@ -79,7 +79,7 @@ const fetchBuilt = Effect.fn('fetchBuilt')(function* (request: Request) {
  * Reads a response body as text.
  */
 const responseText = (response: Response) => {
-  return Effect.promise((): PromiseLike<string> => {
+  return Effect.promise(() => {
     return response.text();
   });
 };
@@ -155,7 +155,7 @@ layer(NodeServices.layer)((it) => {
       return Effect.gen(function* () {
         const source = yield* readProjectFile('dist/server/index.js');
 
-        const namespace = yield* Effect.promise((): PromiseLike<typeof DeployedModule.Encoded> => {
+        const namespace = yield* Effect.promise(() => {
           return import(`data:text/javascript;base64,${Base64.encode(source)}`);
         });
 

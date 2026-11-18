@@ -51,11 +51,6 @@ const codeOf = (chunk: Rolldown.OutputChunk) => {
 };
 
 /**
- * Result of a Vite build: its output, or a watcher in watch mode.
- */
-type BrowserBuild = Awaited<ReturnType<typeof build>>;
-
-/**
  * Vite failed to bundle the browser entries; `cause` carries its diagnostics or the unexpected build result.
  */
 class BrowserBundleError extends Schema.TaggedError<BrowserBundleError, { readonly brand: unique symbol }>()('BrowserBundleError', { cause: Schema.Defect() }) {}
@@ -69,7 +64,7 @@ const buildBrowserEntries = (root: string) => {
     catch: (cause) => {
       return BrowserBundleError.make({ cause });
     },
-    try: (): PromiseLike<BrowserBuild> => {
+    try: () => {
       return build({
         build: {
           rolldownOptions: { input: BROWSER_ENTRIES, output: { chunkFileNames: 'shared-[hash].js', entryFileNames: '[name].js' } },

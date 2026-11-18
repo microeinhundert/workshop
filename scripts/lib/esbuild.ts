@@ -1,5 +1,5 @@
 import { Effect, Schema } from 'effect';
-import { build, type BuildOptions, type BuildResult } from 'esbuild';
+import { build, type BuildOptions } from 'esbuild';
 
 /**
  * Esbuild rejected a build; `cause` carries its diagnostics.
@@ -15,7 +15,7 @@ export const esbuild = <Options extends BuildOptions>(options: Options & Readonl
     catch: (cause) => {
       return EsbuildError.make({ cause });
     },
-    try: (): PromiseLike<BuildResult<Options>> => {
+    try: () => {
       return build(options);
     },
   });

@@ -70,7 +70,7 @@ const decodeJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json)
  * Reads a response body as text and parses it as JSON.
  */
 const readJson = Effect.fn('readJson')(function* (response: Response) {
-  const text = yield* Effect.promise((): PromiseLike<string> => {
+  const text = yield* Effect.promise(() => {
     return response.text();
   });
 
