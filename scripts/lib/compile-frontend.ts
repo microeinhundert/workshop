@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 
+import { Effect, Record as Records } from 'effect';
 import { build } from 'esbuild';
 
 import { readLicenses } from './licenses.ts';
@@ -18,6 +19,7 @@ export interface CompiledFrontend {
 export type StyleSheet = 'connection' | 'gallery' | 'group' | 'result' | 'shared';
 
 const ENTRY_FILES = { boot: 'boot.js', studio: 'studio.js' } as const;
+const ENTRY_FILE_NAMES = new Set<string>(Object.values(ENTRY_FILES));
 
 const STYLE_SOURCES: Record<StyleSheet, string> = {
   connection: 'src/features/connections/ui/connection.css',
@@ -27,17 +29,21 @@ const STYLE_SOURCES: Record<StyleSheet, string> = {
   shared: 'src/shared/ui/shared.css',
 };
 
-async function readStyles(root: string): Promise<Record<StyleSheet, string>> {
-  const entries = await Promise.all(
-    Object.entries(STYLE_SOURCES).map(async ([sheet, path]) => {
-      return [sheet, await readFile(resolve(root, path), 'utf8')] as const;
-    }),
-  );
-  return Object.fromEntries(entries) as Record<StyleSheet, string>;
-}
+const readStyles = async (root: string): Promise<Record<StyleSheet, string>> => {
+  const reads = Records.map(STYLE_SOURCES, (path) => {
+    return Effect.promise(async () => {
+      return await readFile(resolve(root, path), 'utf8');
+    });
+  });
+  return await Effect.runPromise(Effect.all(reads, { concurrency: 'unbounded' }));
+};
+
+const hashFiles = (files: Record<string, string>) => {
+  return createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0, 16);
+};
 
 /** Compiles the hydrated Remix components into minified, content-hashed ESM modules. */
-export async function compileFrontend(root: string): Promise<CompiledFrontend> {
+export const compileFrontend = async (root: string): Promise<CompiledFrontend> => {
   const { outputFiles } = await build({
     banner: { js: await readLicenses(root, ['effect', 'remix']) },
     bundle: true,
@@ -59,15 +65,16 @@ export async function compileFrontend(root: string): Promise<CompiledFrontend> {
   });
   const files = Object.fromEntries(
     outputFiles.map((file) => {
-      return [file.path.split('/').at(-1) ?? file.path, file.text];
+      return [basename(file.path), file.text];
     }),
   );
-  const entryNames = new Set<string>(Object.values(ENTRY_FILES));
   return {
     boot: files[ENTRY_FILES.boot] ?? '',
-    chunks: Object.fromEntries(Object.entries(files).filter(([name]) => !entryNames.has(name))),
+    chunks: Records.filter(files, (_text, name) => {
+      return !ENTRY_FILE_NAMES.has(name);
+    }),
     script: files[ENTRY_FILES.studio] ?? '',
     styles: await readStyles(root),
-    version: createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0, 16),
+    version: hashFiles(files),
   };
-}
+};

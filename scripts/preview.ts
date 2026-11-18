@@ -11,7 +11,7 @@ const PREVIEW_USER = 'preview-user';
 
 // Preview data lives in memory, isolated from production, and resets with the process.
 const environment = { BUCKET: new MemoryBucket().asR2Bucket() };
-const port = Number(process.env['PORT'] ?? DEFAULT_PORT);
+const port = Number(process.env.PORT ?? DEFAULT_PORT);
 
 const server = createServer(
   createRequestListener(async (request) => {
