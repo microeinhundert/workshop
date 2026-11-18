@@ -1,98 +1,169 @@
-import { Schema } from 'effect';
+import { Record, Result, Schema } from 'effect';
 
 import type { InboundFailure } from '@/app/http/errors';
 import type { StudioData } from '@/app/transport-data';
 import type { StudioFailure } from '@/shared/model/errors';
 import { UnknownRecord } from '@/shared/model/schemas';
-export type ContentBlock =
-  | { type: 'text'; text: string }
-  | { type: 'image'; data: string; mimeType: string }
-  | {
-      type: 'resource_link';
-      uri: string;
-      name: string;
-      mimeType: string;
-      description: string;
-    };
-export function toolResponse(name: string, data: StudioData) {
-  const chunk = name === 'compose_result_chunk';
-  const summary: StudioData = {
+
+const ATTACH_IMAGE_TOOL = 'compose_attach_image';
+const ATTACHMENT_CODE_PATTERN = /^ATTACHMENT_[A-Z_]+$/u;
+const DEFAULT_ATTACHMENT_CODE = 'ATTACHMENT_DRAFT_OR_IMAGE_INVALID';
+const DEFAULT_ATTACHMENT_STAGE = 'draft_or_image_validation';
+const READ_TOOL = 'compose_read';
+const RESULT_CHUNK_TOOL = 'compose_result_chunk';
+const RESULT_TOOL = 'compose_result';
+
+export type ContentBlock = { data?: string; mimeType?: string; type: 'image' } | { description: string; mimeType: string; name: string; type: 'resource_link'; uri: string } | { text: string; type: 'text' };
+
+type ToolError = InboundFailure | StudioFailure;
+
+const isNonEmptyString = (value: unknown): value is string => {
+  return typeof value === 'string' && value !== '';
+};
+
+const nonEmptyOr = <Fallback>(value: string | null | undefined, fallback: Fallback) => {
+  if (isNonEmptyString(value)) {
+    return value;
+  }
+  return fallback;
+};
+
+const positiveOrNull = (value: number | undefined) => {
+  if (value === undefined || value === 0) {
+    return null;
+  }
+  return value;
+};
+
+const summarize = (name: string, data: StudioData): StudioData => {
+  return {
     ...data,
     ...(data.kind === 'bulk' ? { prompt_details: undefined } : {}),
-    images: data.images ? Object.fromEntries(Object.entries(data.images).map(([role, image]) => [role, { ...image, data: undefined }])) : undefined,
+    images: data.images
+      ? Record.map(data.images, (image) => {
+          return { ...image, data: undefined };
+        })
+      : undefined,
     polling_url: undefined,
-    ...(chunk ? { data: undefined } : {}),
+    ...(name === RESULT_CHUNK_TOOL ? { data: undefined } : {}),
   };
-  const content: ContentBlock[] = [{ type: 'text', text: JSON.stringify(summary) }];
-  if (name === 'compose_read') for (const image of Object.values(data.images || {})) content.push({ type: 'image', data: image.data!, mimeType: image.mime! });
-  if (name === 'compose_result' && data.result)
-    content.push({
-      type: 'resource_link',
-      uri: data.result.view_url!,
-      name: 'flux-composition',
-      mimeType: 'text/html',
+};
+
+const imageBlocks = (name: string, data: StudioData): ContentBlock[] => {
+  if (name !== READ_TOOL || data.images === undefined) {
+    return [];
+  }
+  return Object.values(data.images).map((image) => {
+    return { data: image.data, mimeType: image.mime, type: 'image' };
+  });
+};
+
+const resultLink = (name: string, data: StudioData): ContentBlock[] => {
+  if (name !== RESULT_TOOL || data.result?.view_url === undefined) {
+    return [];
+  }
+  return [
+    {
       description: 'Open the private Studio detail page to preview and download the completed image.',
-    });
-  if (data.kind === 'bulk' && data.view_url && !data.deleted)
-    content.push({
+      mimeType: 'text/html',
+      name: 'flux-composition',
+      type: 'resource_link',
+      uri: data.result.view_url,
+    },
+  ];
+};
+
+const groupLink = (data: StudioData): ContentBlock[] => {
+  if (data.kind !== 'bulk' || !isNonEmptyString(data.view_url) || data.deleted === true) {
+    return [];
+  }
+  return [
+    {
+      description: 'Open this private generation group to preview and download each original image.',
+      mimeType: 'text/html',
+      name: 'flux-generation-group',
       type: 'resource_link',
       uri: data.view_url,
-      name: 'flux-generation-group',
-      mimeType: 'text/html',
-      description: 'Open this private generation group to preview and download each original image.',
-    });
-  const result = {
+    },
+  ];
+};
+
+/** Builds the MCP tool result: a JSON text summary plus inline images and resource links. */
+export const toolResponse = (name: string, data: StudioData) => {
+  const summary = summarize(name, data);
+  const content: ContentBlock[] = [{ text: JSON.stringify(summary), type: 'text' }, ...imageBlocks(name, data), ...resultLink(name, data), ...groupLink(data)];
+  return {
     content,
-    structuredContent: chunk ? { ...data, polling_url: undefined } : summary,
+    structuredContent: name === RESULT_CHUNK_TOOL ? { ...data, polling_url: undefined } : summary,
   };
-  console.info(
-    JSON.stringify({
-      event: 'compose_tool_completed',
-      tool: name,
-      status: data.status || 'ok',
-      response_bytes: JSON.stringify(result).length,
-      result_bytes: data.result?.size_bytes || null,
-    }),
-  );
-  return result;
-}
-export function attachmentStarted(file: unknown) {
-  const decoded = Schema.decodeUnknownResult(UnknownRecord)(file);
-  const value = decoded._tag === 'Success' ? decoded.success : {};
-  console.info(
-    JSON.stringify({
-      event: 'compose_attachment_started',
-      has_file_input: !!file && typeof file === 'object',
-      has_file_id: typeof value.file_id === 'string' && !!value.file_id,
-      has_download_url: typeof value.download_url === 'string' && !!value.download_url,
-    }),
-  );
-}
-export function toolFailure(name: string, error: StudioFailure | InboundFailure) {
-  if (name === 'compose_attach_image') {
-    const code = /^ATTACHMENT_[A-Z_]+$/.test(error.code || '') ? error.code! : 'ATTACHMENT_DRAFT_OR_IMAGE_INVALID';
-    const diagnostic = error.urlRejection ? { url_rejection: error.urlRejection, download_host: error.urlHost || null } : {};
-    console.warn(
-      JSON.stringify({
-        event: 'compose_attachment_failed',
-        code,
-        stage: error.stage || 'draft_or_image_validation',
-        http_status: error.httpStatus || null,
-        ...diagnostic,
-      }),
-    );
-    return {
-      isError: true,
-      content: [{ type: 'text', text: error.message }],
-      structuredContent: {
-        error: {
-          code,
-          message: error.message,
-          retryable: error.retryable === true,
-          ...diagnostic,
-        },
-      },
-    };
+};
+
+/** Structured log event for a completed tool call. */
+export const toolCompletedEvent = (name: string, data: StudioData, response: ReturnType<typeof toolResponse>) => {
+  return {
+    event: 'compose_tool_completed',
+    response_bytes: JSON.stringify(response).length,
+    result_bytes: positiveOrNull(data.result?.size_bytes),
+    status: nonEmptyOr(data.status, 'ok'),
+    tool: name,
+  };
+};
+
+/** Structured log event for the start of an attachment; it records only which inputs are present. */
+export const attachmentStarted = (file: unknown) => {
+  const fileReference = Result.getOrElse(Schema.decodeUnknownResult(UnknownRecord)(file), (): Record.ReadonlyRecord<string, unknown> => {
+    return {};
+  });
+  return {
+    event: 'compose_attachment_started',
+    has_download_url: isNonEmptyString(fileReference.download_url),
+    has_file_id: isNonEmptyString(fileReference.file_id),
+    has_file_input: typeof file === 'object' && file !== null,
+  };
+};
+
+const attachmentCode = (error: ToolError) => {
+  const code = error.code ?? '';
+  if (!ATTACHMENT_CODE_PATTERN.test(code)) {
+    return DEFAULT_ATTACHMENT_CODE;
   }
-  return { isError: true, content: [{ type: 'text', text: error.message }] };
-}
+  return code;
+};
+
+const urlDiagnostic = (error: ToolError) => {
+  if (!isNonEmptyString(error.urlRejection)) {
+    return {};
+  }
+  return { download_host: nonEmptyOr(error.urlHost, null), url_rejection: error.urlRejection };
+};
+
+/** Structured log event for a failed attachment, without URLs, payloads or secrets. */
+export const attachmentFailedEvent = (error: ToolError) => {
+  return {
+    code: attachmentCode(error),
+    event: 'compose_attachment_failed',
+    http_status: positiveOrNull(error.httpStatus),
+    stage: nonEmptyOr(error.stage, DEFAULT_ATTACHMENT_STAGE),
+    ...urlDiagnostic(error),
+  };
+};
+
+/** Builds the MCP error result; attachment failures also carry a machine-readable error code. */
+export const toolFailure = (name: string, error: ToolError) => {
+  const content = [{ text: error.message, type: 'text' }];
+  if (name !== ATTACH_IMAGE_TOOL) {
+    return { content, isError: true };
+  }
+  return {
+    content,
+    isError: true,
+    structuredContent: {
+      error: {
+        code: attachmentCode(error),
+        message: error.message,
+        retryable: error.retryable === true,
+        ...urlDiagnostic(error),
+      },
+    },
+  };
+};

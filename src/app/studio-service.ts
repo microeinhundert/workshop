@@ -10,49 +10,56 @@ import { ResultService } from '@/features/results/lib/result-service';
 import type { GenerationRef } from '@/shared/model/identity';
 
 const make = Effect.gen(function* () {
+  const bulk = yield* BulkService;
+  const connection = yield* ConnectionService;
+  const drafts = yield* DraftService;
   const followUps = yield* FollowUpService;
-  const drafts = yield* DraftService,
-    generations = yield* GenerationService,
-    bulk = yield* BulkService;
-  const results = yield* ResultService,
-    previews = yield* PreviewService,
-    connection = yield* ConnectionService;
+  const generations = yield* GenerationService;
+  const previews = yield* PreviewService;
+  const results = yield* ResultService;
+
+  const poll = Effect.fn('Studio.poll')(function* (ref: GenerationRef, timeout?: number) {
+    const value = yield* generations.poll(ref, timeout);
+    yield* bulk.refreshMember(ref);
+    return value;
+  });
+
+  const waitForGeneration = Effect.fn('Studio.wait')(function* (ref: GenerationRef, seconds?: number) {
+    const value = yield* generations.waitForGeneration(ref, seconds);
+    yield* bulk.refreshMember(ref);
+    return value;
+  });
+
   return {
-    status: drafts.status,
-    create: drafts.create,
-    read: drafts.read,
     attachImage: drafts.attachImage,
-    removeReference: drafts.removeReference,
-    update: drafts.update,
-    edit: followUps.edit,
-    history: generations.history,
-    listGenerations: generations.listGenerations,
+    bulkStatus: bulk.status,
+    connect: connection.connect,
+    create: drafts.create,
+    deleteBulk: bulk.delete,
     deleteGeneration: bulk.deleteItem,
+    disconnect: connection.disconnect,
+    download: results.download,
+    edit: followUps.edit,
     generate: generations.generate,
     generateBulk: bulk.generate,
-    bulkStatus: bulk.status,
+    history: generations.history,
+    image: previews.image,
+    listGenerations: generations.listGenerations,
+    poll,
     pollBulk: bulk.poll,
-    deleteBulk: bulk.delete,
+    preview: previews.preview,
+    read: drafts.read,
+    removeReference: drafts.removeReference,
     result: results.result,
     resultChunk: results.resultChunk,
-    download: results.download,
-    preview: previews.preview,
-    image: previews.image,
-    connect: connection.connect,
-    disconnect: connection.disconnect,
-    poll: Effect.fn('Studio.poll')(function* (ref: GenerationRef, timeout?: number) {
-      const value = yield* generations.poll(ref, timeout);
-      yield* bulk.refreshMember(ref);
-      return value;
-    }),
-    waitForGeneration: Effect.fn('Studio.wait')(function* (ref: GenerationRef, seconds = 0) {
-      const value = yield* generations.waitForGeneration(ref, seconds);
-      yield* bulk.refreshMember(ref);
-      return value;
-    }),
+    status: drafts.status,
+    update: drafts.update,
+    waitForGeneration,
   };
 });
+
 export class CompositionService extends Context.Service<CompositionService, Effect.Success<typeof make>>()('Studio/Application') {
   static readonly layer = Layer.effect(CompositionService, make);
 }
+
 export type Studio = Effect.Success<typeof make>;
