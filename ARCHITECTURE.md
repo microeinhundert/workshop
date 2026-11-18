@@ -44,7 +44,17 @@ Studio is a server-backed ChatGPT Site. The platform contract, from the Sites do
 - **Bindings:** R2 is reached through the Worker `env` (also importable as `env` from `cloudflare:workers`).
 - **Identity:** private Sites admit only signed-in callers. Requests carry `oai-authenticated-user-id` (stable per Site; the key for user-owned data), `oai-authenticated-user-email` and optionally `oai-authenticated-user-full-name` (percent-encoded UTF-8 when `oai-authenticated-user-full-name-encoding` is `percent-encoded-utf-8`). The platform owns `/signin-with-chatgpt`, `/signout-with-chatgpt` and `/callback`; sign-in requires top-level navigation. Studio never implements these routes and authorizes every operation server-side. Automated callers use `OAI-Sites-Authorization: Bearer <token>` and carry no identity.
 - **MCP:** with `"mcp"` in `capabilities`, the platform creates a private plugin for the owner and refreshes its tools from `POST /mcp` on each publish. The endpoint is stateless JSON-RPC, preferring protocol `2026-07-28` (`server/discover`, `tools/list`, `tools/call`); the platform authenticates callers and forwards the identity headers.
-- **Local development:** the official toolchain is Vite with `@cloudflare/vite-plugin` (workerd via Miniflare, `nodejs_compat`, local R2) plus a `sites()` Vite plugin that emulates ChatGPT sign-in and copies the manifest into `dist/`.
+- **Local development:** the official toolchain is Vite with `@cloudflare/vite-plugin` (workerd via Miniflare, local R2) plus a `sites()` Vite plugin that emulates ChatGPT sign-in and copies the manifest into `dist/`.
+
+### Build and local runtime
+
+Studio uses the official toolchain through Vite+ (`vite.config.ts`):
+
+- `@cloudflare/vite-plugin` runs `src/app/worker.ts` in its `server` environment with the bindings from `.openai/hosting.json` (`r2_buckets` for `BUCKET`). `nodejs_compat` is not enabled because `src/` never imports Node.js modules. `vp build` writes the Worker to `dist/server/index.js` (plus the generated `wrangler.json`, source map and `.vite/license.md` with the bundled packages' licenses); `vp dev` serves the same Worker in workerd with a local R2 bucket persisted under the untracked `.wrangler/`.
+- `sites()` is vendored verbatim from the official Sites plugin in `tooling/vite/sites/` (see its `UPSTREAM.md`). In `vp dev` it emulates ChatGPT sign-in on loopback: `/signin-with-chatgpt?return_to=/` signs in as `local_seedy` and the identity headers are injected on later requests. After `vp build` it copies the manifest to `dist/.openai/hosting.json`.
+- Vitest loads neither plugin: unit tests import the Worker from source in Node with `MemoryBucket` (`scripts/lib/memory-bucket.ts`) as the R2 stand-in.
+
+**Browser assets are embedded in the Worker.** `scripts/vite/studio-assets.ts` serves the virtual `studio:assets` module: an in-memory Vite build of the browser entries (`src/app/ui/entry.ts`, `src/app/ui/client-components.ts`) plus the page stylesheets through Vite's `?inline` CSS, and the Worker serves them below `/assets/`. The deploy is therefore the single `dist/server/index.js` module. The Sites documentation states the server-backed contract only as that module and the manifest, and the official Worker ESM starter tells Sites to embed assets in the Worker rather than ship standalone files. The official Vinext starter additionally emits `dist/client` with a `wrangler.json` `assets` directory, but no Sites reference documents that this configuration is honored for custom Worker builds, so Studio does not rely on it.
 
 ## Dependency boundaries
 
@@ -60,18 +70,18 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 
 ## Source map
 
-| Area               | Source                                                | Responsibility                                                              |
-| ------------------ | ----------------------------------------------------- | --------------------------------------------------------------------------- |
-| Composition root   | `app/worker.ts`, `app/studio-layer.ts`                | Adapter selection, dependency layers and the Worker entry point             |
-| Application facade | `app/studio-service.ts`                               | Stable entry point for the tool operations                                  |
-| HTTP               | `app/http/`                                           | Routing, response policy and page presentation                              |
-| MCP                | `app/mcp/`                                            | Protocol dispatch, tool contracts, routing and wire DTOs                    |
-| Connections        | `features/connections/`                               | Credential validation, verification, encrypted storage and the setup page   |
-| Drafts             | `features/drafts/`                                    | Draft revisions, reference ordering, image invariants, layouts and uploads  |
-| Generations        | `features/generations/`                               | Submission, polling, bulk groups, follow-up drafts, history and the gallery |
-| Results            | `features/results/`                                   | Original downloads, chunk recovery, previews and the result page            |
-| Shared             | `shared/`                                             | Identity, persisted record schemas, ports, errors and platform helpers      |
-| Build              | `scripts/build.ts`, `scripts/lib/compile-frontend.ts` | Self-contained pages and Worker deployment bundle                           |
+| Area               | Source                                            | Responsibility                                                              |
+| ------------------ | ------------------------------------------------- | --------------------------------------------------------------------------- |
+| Composition root   | `app/worker.ts`, `app/studio-layer.ts`            | Adapter selection, dependency layers and the Worker entry point             |
+| Application facade | `app/studio-service.ts`                           | Stable entry point for the tool operations                                  |
+| HTTP               | `app/http/`                                       | Routing, response policy and page presentation                              |
+| MCP                | `app/mcp/`                                        | Protocol dispatch, tool contracts, routing and wire DTOs                    |
+| Connections        | `features/connections/`                           | Credential validation, verification, encrypted storage and the setup page   |
+| Drafts             | `features/drafts/`                                | Draft revisions, reference ordering, image invariants, layouts and uploads  |
+| Generations        | `features/generations/`                           | Submission, polling, bulk groups, follow-up drafts, history and the gallery |
+| Results            | `features/results/`                               | Original downloads, chunk recovery, previews and the result page            |
+| Shared             | `shared/`                                         | Identity, persisted record schemas, ports, errors and platform helpers      |
+| Build              | `vite.config.ts`, `scripts/vite/studio-assets.ts` | Worker build, embedded browser assets and the local workerd runtime         |
 
 Source paths in the table are relative to `src/` unless they start with `scripts/`.
 
@@ -157,8 +167,7 @@ isolated mocked providers and real image fixtures without buying generations.
 `npm run test:effects` uses first-party `@effect/vitest` and `TestClock` to verify
 interruption, deadlines, transport cleanup and paid-submission persistence.
 `npm run check` verifies formatting, lint and types. Browser checks exercise the compiled
-pages; editing a browser module requires rebuilding before preview. Never hand-edit
-`worker/index.js` or deployed build output.
+pages. Never hand-edit the build output in `dist/`.
 
 Optional named references live in the composition and generation input snapshots.
 The reference collection defines deterministic provider ordering and a public
