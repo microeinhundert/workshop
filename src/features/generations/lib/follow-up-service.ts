@@ -56,12 +56,16 @@ const make = Effect.gen(function* () {
     const { person, references = [] } = initial.inputSnapshot;
     let generation = initial;
     let visited = HashSet.empty<string>();
+
     while (true) {
       const input = generation.inputSnapshot;
+
       if (input.parent === null || input.reference_mode === 'original') {
         const original: ReferenceSet = { person, references, scene: input.scene };
+
         return original;
       }
+
       const ref = yield* parentRef(input.parent);
       visited = yield* markVisited(ref, visited);
       generation = yield* generationAccess.generation(ref, UNAVAILABLE_HISTORY);
@@ -80,9 +84,11 @@ const make = Effect.gen(function* () {
     const references = yield* originalReferences(generation);
     const id = yield* ids.next;
     const now = yield* time.timestamp;
+
     const child = yield* domain(() => {
       return composition.branch({ id, instruction, now, parent: generation.ref, references, source: generation.inputSnapshot });
     });
+
     return yield* drafts.save(child);
   });
 

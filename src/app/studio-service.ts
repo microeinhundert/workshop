@@ -23,6 +23,7 @@ const makeGroupAwarePolling = Effect.gen(function* () {
   const poll = Effect.fn('Studio.poll')(function* (ref: GenerationRef, timeout?: number) {
     const value = yield* generations.poll(ref, timeout);
     yield* bulk.refreshMember(ref);
+
     return value;
   });
 
@@ -32,6 +33,7 @@ const makeGroupAwarePolling = Effect.gen(function* () {
   const waitForGeneration = Effect.fn('Studio.wait')(function* (ref: GenerationRef, seconds?: number) {
     const value = yield* generations.waitForGeneration(ref, seconds);
     yield* bulk.refreshMember(ref);
+
     return value;
   });
 

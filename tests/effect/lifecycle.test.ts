@@ -114,16 +114,19 @@ describe('Generation polling lifecycle', () => {
   it.effect('polls until ready using the Effect clock', () => {
     return Effect.gen(function* () {
       const calls = yield* Ref.make(0);
+
       const check = Ref.updateAndGet(calls, increment).pipe(
         Effect.map((count) => {
           return { ...PENDING, status: count === 2 ? 'Ready' : 'Pending' };
         }),
       );
+
       const fiber = yield* Effect.forkScoped(
         waitForGeneration(REF, 20, systemTime, () => {
           return check;
         }),
       );
+
       yield* TestClock.adjust('2500 millis');
       strictEqual((yield* Fiber.join(fiber)).status, 'Ready');
     });
@@ -177,6 +180,7 @@ describe('Attachment download lifecycle', () => {
 describe('Paid submission lifecycle', () => {
   it.effect('retains an uncertain paid submission instead of resubmitting a typed failure', () => {
     const fixture = application(unavailableProvider);
+
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.prepared;
       yield* app.generate(ref);
@@ -187,6 +191,7 @@ describe('Paid submission lifecycle', () => {
 
   it.effect('records a provider defect as an uncertain submission', () => {
     const fixture = application(defectiveProvider);
+
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.prepared;
       yield* app.generate(ref);
@@ -198,6 +203,7 @@ describe('Paid submission lifecycle', () => {
     const entered = Deferred.makeUnsafe<void>();
     const cancelled = Deferred.makeUnsafe<void>();
     const fixture = application(hangingProvider(entered, cancelled));
+
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.prepared;
       const submitting = yield* Effect.forkScoped(app.generate(ref));

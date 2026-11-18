@@ -34,7 +34,9 @@ const referenceSection = (references: readonly OptionalReference[]) => {
   if (references.length === 0) {
     return '';
   }
+
   const lines = references.map(referenceLine);
+
   return `${lines.join('\n')}\n\n`;
 };
 
@@ -58,12 +60,15 @@ class ReplacementRegion {
   instruction() {
     const { desc, from, id, tgt_bbox: targetBox } = this.#row;
     const tag = `<${id}>`;
+
     if (targetBox === null) {
       return `Remove ${tag} from <${String(from)}> and restore the scene behind it.`;
     }
+
     if (from === null) {
       return `Create ${tag} in its target box: ${desc}.`;
     }
+
     return `Place ${tag} from <${from}> in its target box: ${desc}.`;
   }
 
@@ -105,10 +110,13 @@ export class ReplacementLayout {
     return Result.gen(function* () {
       const imageCount = PRIMARY_IMAGE_COUNT + references.length;
       const caption = yield* requirePrompt(prompt, imageCount);
+
       for (const reference of references) {
         yield* requirePromptReferences(reference.purpose, imageCount);
       }
+
       const rows = yield* requireLayoutRows(boxes, imageCount);
+
       return new ReplacementLayout(caption, references, rows);
     });
   }
@@ -123,6 +131,7 @@ export class ReplacementLayout {
         return region.instruction();
       })
       .join(' ');
+
     return `${PROMPT_PREAMBLE}${referenceSection(this.references)}${this.caption}\n\n${actions}\n${JSON.stringify(this.rows)}`;
   }
 }

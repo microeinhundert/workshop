@@ -11,5 +11,6 @@ export const readLicenses = async (root: string, packages: readonly string[]): P
       return await readFile(resolve(root, 'node_modules', name, 'LICENSE'), 'utf8');
     }),
   );
+
   return `/*!\n${licenses.join('\n')}\n*/`;
 };

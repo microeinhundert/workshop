@@ -46,6 +46,7 @@ const createLayerFactory = (environment: Environment, overrides: Overrides) => {
    */
   const layerFor = (userId: string) => {
     const storage = storageAdapters(environment.BUCKET, userId);
+
     return studioLayer({
       ...storage,
       chatImages: overrides.chatImages ?? new ChatImageSource(),
@@ -70,6 +71,7 @@ const createLayerFactory = (environment: Environment, overrides: Overrides) => {
 export const createApplication = (environment: Environment, overrides: Overrides = {}) => {
   const layerFor = createLayerFactory(environment, overrides);
   const api = createHttpHandler({ layerFor });
+
   const frontend = createStudioFrontend({
     boot: browserBoot,
     chunks: browserChunks,
@@ -78,10 +80,12 @@ export const createApplication = (environment: Environment, overrides: Overrides
     styles,
     version: assetVersion,
   });
+
   return async (request: Request) => {
     if (API_PATH_PATTERN.test(new URL(request.url).pathname)) {
       return await api(request);
     }
+
     return await frontend(request);
   };
 };

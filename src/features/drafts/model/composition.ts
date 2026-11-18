@@ -49,13 +49,16 @@ const hasKey = (key: string) => {
  */
 const upsertReference = (references: readonly OptionalReference[], entry: OptionalReference) => {
   const isReplacement = references.some(hasKey(entry.key));
+
   if (!isReplacement) {
     return [...references, entry];
   }
+
   return references.map((reference) => {
     if (reference.key === entry.key) {
       return entry;
     }
+
     return reference;
   });
 };
@@ -85,6 +88,7 @@ const inheritedBoxes = (source: GenerationInput) => {
   if (source.parent && source.reference_mode !== 'original') {
     return [];
   }
+
   return source.boxes ?? [];
 };
 
@@ -106,9 +110,11 @@ const reviseResolution = (draft: CompositionRecord, changes: Partial<Composition
 const reviseLayout = (draft: CompositionRecord, changes: Partial<CompositionRecord>) => {
   return Result.gen(function* () {
     const imageCount = PRIMARY_IMAGE_COUNT + (draft.references ?? []).length;
+
     if (changes.boxes !== undefined) {
       draft.boxes = yield* requireLayoutRows(changes.boxes, imageCount);
     }
+
     if (changes.prompt !== undefined) {
       draft.prompt = yield* requirePrompt(changes.prompt, imageCount);
       delete draft.revision_pending;
@@ -125,6 +131,7 @@ const reviseStyling = (draft: CompositionRecord, changes: Partial<CompositionRec
     if (changes.choices) {
       draft.choices = structuredClone(yield* requireChoices(changes.choices));
     }
+
     if (changes.outfits) {
       yield* requireOutfits(changes.outfits);
       draft.outfits = changes.outfits.map(clipOutfit);
@@ -195,6 +202,7 @@ export class Composition {
       prompt: '',
       [role]: image,
     });
+
     return Result.void;
   }
 
@@ -222,6 +230,7 @@ export class Composition {
     return Result.gen(function* () {
       yield* requireEditInstruction(instruction);
       yield* requireReferencePair(references);
+
       return new Composition({
         id,
         ...structuredClone(references),
@@ -251,6 +260,7 @@ export class Composition {
       yield* this.references.requirePair();
       const layout = yield* ReplacementLayout.make(record);
       const resolution = yield* requireResolution(record.resolution);
+
       const snapshot: GenerationInput = structuredClone({
         boxes: record.boxes,
         choices: record.choices,
@@ -263,6 +273,7 @@ export class Composition {
         resolution,
         scene: record.scene,
       });
+
       return { prompt: layout.toPrompt(), snapshot };
     });
   }

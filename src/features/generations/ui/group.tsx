@@ -77,6 +77,7 @@ const itemStatusNote = (item: GroupItem) => {
   if (isPresentText(item.error)) {
     return item.error;
   }
+
   return Option.getOrElse(Record.get(ITEM_STATUS_NOTES, item.status), () => {
     return 'Your image is being generated.';
   });
@@ -89,9 +90,11 @@ const itemPreview = (item: GroupItem, unavailable: boolean, onError: () => void)
   if (unavailable) {
     return 'Preview unavailable. You can still download the original.';
   }
+
   if (item.status !== 'Ready' || !isPresentText(item.image_url)) {
     return itemStatusNote(item);
   }
+
   return (
     <img alt={`Generated composition ${item.index}`} decoding="async" loading="lazy" mix={on('error', onError)} sizes={DETAIL_PREVIEW_SIZES} src={item.image_url} srcset={previewSourceSet(item.image_url, 'detail')} />
   );
@@ -104,12 +107,15 @@ const settledProgress = (counts: BulkCounts, count: number) => {
   if (counts.unknown > 0) {
     return 'Some submissions need attention. Their outcome is uncertain; do not submit them again.';
   }
+
   if (counts.failed > 0) {
     return `${counts.ready} ready · ${counts.failed} unsuccessful. No failed items are retried automatically.`;
   }
+
   if (counts.deleted === count) {
     return 'All images in this group have been deleted.';
   }
+
   return 'Your group is ready.';
 };
 
@@ -119,15 +125,19 @@ const settledProgress = (counts: BulkCounts, count: number) => {
  */
 const progress = (state: GroupState) => {
   const { counts } = state;
+
   if (state.submission_remaining) {
     return `${counts.queued} images are queued. Continue your ChatGPT conversation to submit the remaining items.`;
   }
+
   if (state.poll_errors !== undefined && state.poll_errors.length > 0) {
     return 'Some status checks could not complete. Saved images remain available; checking again…';
   }
+
   if (state.polling.continue_polling) {
     return `${counts.ready} of ${state.count} ready. Updating automatically…`;
   }
+
   return settledProgress(counts, state.count);
 };
 
@@ -136,6 +146,7 @@ const progress = (state: GroupState) => {
  */
 const itemActions = (handle: Handle<GroupItemProps>) => {
   const { item } = handle.props;
+
   return (
     <div class="item-actions">
       {isPresentText(item.download_url) && (
@@ -175,6 +186,7 @@ const GroupItemView = (handle: Handle<GroupItemProps>) => {
 
   return () => {
     const { item } = handle.props;
+
     return (
       <article class="group-item">
         <div class="item-heading">
@@ -194,6 +206,7 @@ const GroupItemView = (handle: Handle<GroupItemProps>) => {
 const pollRequest = (state: GroupState) => {
   const body = new FormData();
   body.set('poll_cursor', String(state.next_poll_cursor ?? 0));
+
   return {
     body,
     method: 'POST' as const,
@@ -210,11 +223,14 @@ const refreshGroup = (handle: Handle<GroupProps>, view: GroupViewState) => {
     if (view.busy || view.selected !== null) {
       return;
     }
+
     view.busy = true;
     yield* updateView(handle);
+
     const finish = Effect.sync(() => {
       view.busy = false;
     }).pipe(Effect.andThen(updateView(handle)));
+
     yield* refreshFrame(handle.frame, pollRequest(handle.props.state)).pipe(
       Effect.catchTag('ViewRequestError', (failure) => {
         return Effect.sync(() => {
@@ -233,6 +249,7 @@ const autoRefresh = (handle: Handle<GroupProps>, refresh: Effect.Effect<void>) =
   return Effect.gen(function* () {
     while (!handle.signal.aborted) {
       yield* Effect.sleep(AUTO_REFRESH_INTERVAL);
+
       if (handle.props.state.polling.continue_polling) {
         yield* refresh;
       }
@@ -274,6 +291,7 @@ const groupHeader = (state: GroupState, select: (item: DeletionTarget) => void) 
  */
 const groupToolbar = ({ handle, refresh, view }: GroupPageView) => {
   const { message, state } = handle.props;
+
   return (
     <div class="group-toolbar">
       <p aria-live="polite" id="notice" role="status">
@@ -326,6 +344,7 @@ const groupPrompt = (state: GroupState) => {
 const groupPage = (page: GroupPageView) => {
   const { closeDialog, handle, select, view } = page;
   const { state } = handle.props;
+
   return (
     <main class="workspace" data-draft={state.draft_id} data-request={state.request_id} id="main">
       <div class="page">
@@ -378,6 +397,7 @@ const GroupView = (handle: Handle<GroupProps>) => {
       view.selected = null;
       view.error = '';
     }
+
     return groupPage({ closeDialog, handle, refresh, select, view });
   };
 };

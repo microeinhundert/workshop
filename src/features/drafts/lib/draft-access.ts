@@ -16,6 +16,7 @@ const make = Effect.gen(function* () {
    */
   const composition = Effect.fn('DraftAccess.composition')(function* (id: string) {
     const found = yield* compositions.get(id);
+
     return yield* domain(() => {
       return requireComposition(found);
     });

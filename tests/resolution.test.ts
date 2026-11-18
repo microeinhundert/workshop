@@ -38,6 +38,7 @@ const submitted = async (resolution = '4k') => {
   const { draft, ref } = await fixture.prepared();
   await fixture.tool('compose_update', { draft_id: draft.id, resolution });
   await fixture.tool('compose_generate', ref);
+
   return { draft, fixture, ref };
 };
 
@@ -48,6 +49,7 @@ const completed = async (resolution = '4k') => {
   const context = await submitted(resolution);
   context.fixture.state.ready = true;
   await context.fixture.tool('compose_poll', context.ref);
+
   return context;
 };
 
@@ -78,6 +80,7 @@ const unsupportedSubmission = (fetch: Fetcher) => {
 const oversizedStream = (cancel: () => void) => {
   return () => {
     const chunk = new Uint8Array(16 * 1024 * 1024);
+
     const body = new ReadableStream({
       cancel,
       start: (controller) => {
@@ -86,6 +89,7 @@ const oversizedStream = (cancel: () => void) => {
         }
       },
     });
+
     return new Response(body, { headers: { 'content-length': '1', 'content-type': 'image/png' } });
   };
 };
@@ -98,6 +102,7 @@ const oversizedDeclaration = () => {
   vi.spyOn(response.body as ReadableStream<Uint8Array>, 'getReader').mockImplementation(() => {
     throw new Error('Body must not be read');
   });
+
   return response;
 };
 
@@ -201,6 +206,7 @@ describe('Resolution overrides', () => {
 
   it.effect('rejects an invalid adapter resolution before a paid request', () => {
     const fetch = vi.fn<Fetcher>();
+
     return Effect.gen(function* () {
       yield* unsupportedSubmission(fetch);
       strictEqual(fetch.mock.calls.length, 0);
@@ -231,6 +237,7 @@ describe('Bounded high-resolution result downloads', () => {
 
   it.effect('cancels an oversized streamed result even with a false content length', () => {
     const cancel = vi.fn<() => void>();
+
     return Effect.gen(function* () {
       yield* failedDownload(respondWith(oversizedStream(cancel)));
       strictEqual(cancel.mock.calls.length, 1);
@@ -240,6 +247,7 @@ describe('Bounded high-resolution result downloads', () => {
   it.effect('retains all bytes of a larger valid result', () => {
     const chunk = new Uint8Array(25 * 1024 * 1024);
     chunk[chunk.length - 1] = 99;
+
     return Effect.gen(function* () {
       const image = yield* new BflImageGenerator(vi.fn<Fetcher>().mockResolvedValue(imageResponse(chunk))).download(RESULT_URL);
       strictEqual(image.data.at(-1), 99);

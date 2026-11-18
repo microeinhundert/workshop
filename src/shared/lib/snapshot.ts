@@ -7,9 +7,11 @@ const deepFreeze = <Value>(value: Value): Value => {
   if (!Predicate.isObjectOrArray(value)) {
     return value;
   }
+
   for (const child of Object.values(value)) {
     deepFreeze(child);
   }
+
   return Object.freeze(value);
 };
 

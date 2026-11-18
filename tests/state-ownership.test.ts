@@ -37,6 +37,7 @@ const snapshot = (source: unknown): any => {
   if (source instanceof Composition) {
     return source.toJSON();
   }
+
   return source;
 };
 
@@ -115,6 +116,7 @@ describe('Domain state ownership', () => {
       ...record(),
       references: [{ ...image(), key: 'outfit', purpose: 'outfit' }],
     };
+
     const references = new ReferenceImages(input);
     input.references.length = 0;
     expect(
@@ -135,6 +137,7 @@ describe('Domain state ownership', () => {
       ...record(),
       references: [{ ...image(), key: 'outfit', purpose: 'Use the navy coat' }],
     };
+
     const replacement = Result.getOrThrow(ReplacementLayout.make(input));
     const before = replacement.toPrompt();
     input.references[0].purpose = 'Use the red shirt';

@@ -70,6 +70,7 @@ const readBody = <Body>(schema: Schema.Decoder<Body>) => {
 const withStudio = <Value, Failure>(operation: (studio: Studio) => Effect.Effect<Value, Failure>) => {
   return Effect.gen(function* () {
     const studio = yield* CompositionService;
+
     return yield* operation(studio);
   });
 };
@@ -86,6 +87,7 @@ const searchParam = (url: URL, name: string) => {
  */
 const generationRef = Effect.fnUntraced(function* (url: URL) {
   const parts = yield* Effect.fromResult(requireDownloadPath(url.pathname.split('/')));
+
   return yield* Effect.fromResult(GenerationRef.make(parts[2], parts[3]));
 });
 
@@ -96,13 +98,17 @@ const handleMcpRequest = Effect.fnUntraced(function* (request: Request, url: URL
   const rejectionBody = request.method === 'GET' ? 'Method not allowed' : null;
   yield* Effect.fromResult(requireRequestMethod(request, 'POST', rejectionBody));
   const message = yield* readBody(McpMessageSchema);
+
   if (message.method.startsWith('notifications/')) {
     return new Response(null, { status: 202 });
   }
+
   const result = yield* handleMcp(message, url.origin, provide);
+
   if (Option.isNone(result)) {
     return jsonResponse({ error: { code: METHOD_NOT_FOUND_CODE, message: 'Method not found' }, id: message.id, jsonrpc: '2.0' });
   }
+
   return jsonResponse({ id: message.id, jsonrpc: '2.0', result: result.value });
 });
 
@@ -112,11 +118,13 @@ const handleMcpRequest = Effect.fnUntraced(function* (request: Request, url: URL
 const handleImageRequest = Effect.fnUntraced(function* (request: Request, url: URL, provide: ProvideStudio) {
   yield* Effect.fromResult(requireRequestMethod(request, 'GET'));
   const ref = yield* generationRef(url);
+
   const asset = yield* provide(
     withStudio((studio) => {
       return studio.image(ref, searchParam(url, 'width'), searchParam(url, 'view'));
     }),
   );
+
   return yield* previewImageResponse(asset, request.headers.get('if-none-match'));
 });
 
@@ -126,11 +134,13 @@ const handleImageRequest = Effect.fnUntraced(function* (request: Request, url: U
 const handleDownloadRequest = Effect.fnUntraced(function* (request: Request, url: URL, provide: ProvideStudio) {
   yield* Effect.fromResult(requireRequestMethod(request, 'GET'));
   const ref = yield* generationRef(url);
+
   const asset = yield* provide(
     withStudio((studio) => {
       return studio.download(ref);
     }),
   );
+
   return imageResponse(yield* Effect.fromResult(requireDownloadAsset(asset)));
 });
 
@@ -139,11 +149,13 @@ const handleDownloadRequest = Effect.fnUntraced(function* (request: Request, url
  */
 const connect = Effect.fnUntraced(function* (provide: ProvideStudio) {
   const body = yield* readBody(ConnectRequestSchema);
+
   const data = yield* provide(
     withStudio((studio) => {
       return studio.connect(body.key);
     }),
   );
+
   return jsonResponse(data);
 });
 
@@ -156,6 +168,7 @@ const disconnect = Effect.fnUntraced(function* (provide: ProvideStudio) {
       return studio.disconnect();
     }),
   );
+
   return jsonResponse(data);
 });
 
@@ -165,6 +178,7 @@ const disconnect = Effect.fnUntraced(function* (provide: ProvideStudio) {
 const callTool = Effect.fnUntraced(function* (url: URL, provide: ProvideStudio) {
   const body = yield* readBody(ToolRequestSchema);
   const data = yield* provide(invokeTool(body.name, body.arguments ?? {}));
+
   return jsonResponse(yield* present(data, url.origin));
 });
 
@@ -173,15 +187,19 @@ const callTool = Effect.fnUntraced(function* (url: URL, provide: ProvideStudio) 
  */
 const handleApiRequest = Effect.fnUntraced(function* (request: Request, url: URL, provide: ProvideStudio) {
   yield* Effect.fromResult(requireApiWrite(request, url));
+
   if (url.pathname === '/api/connect') {
     return yield* connect(provide);
   }
+
   if (url.pathname === '/api/disconnect') {
     return yield* disconnect(provide);
   }
+
   if (url.pathname === '/api/tool') {
     return yield* callTool(url, provide);
   }
+
   return jsonResponse({ error: 'Not found' }, 404);
 });
 
@@ -192,6 +210,7 @@ const provideFor = (options: HttpOptions, request: Request): ProvideStudio => {
   return (program) => {
     return Effect.gen(function* () {
       const user = yield* Effect.fromResult(requireAuthenticatedUser(request));
+
       return yield* program.pipe(Effect.provide(options.layerFor(user)));
     });
   };
@@ -202,9 +221,11 @@ const provideFor = (options: HttpOptions, request: Request): ProvideStudio => {
  */
 const respond = Effect.fnUntraced(function* (options: HttpOptions, request: Request, action: RouteAction) {
   const outcome = yield* Effect.result(action(request, new URL(request.url), provideFor(options, request)));
+
   if (Result.isFailure(outcome)) {
     return errorResponse(outcome.failure);
   }
+
   return outcome.success;
 });
 
@@ -215,6 +236,7 @@ const route = (options: HttpOptions, path: HttpRouter.PathInput, action: RouteAc
   return HttpRouter.add('*', path, (source) => {
     return Effect.gen(function* () {
       const request = yield* HttpServerRequest.toWeb(source);
+
       return HttpServerResponse.fromWeb(yield* respond(options, request, action));
     }).pipe(
       Effect.catchCause((cause) => {
@@ -263,6 +285,7 @@ const serveRequest = (routes: ReturnType<typeof httpRoutes>, request: Request) =
  */
 export const createHttpHandler = (options: HttpOptions) => {
   const routes = httpRoutes(options);
+
   return async (request: Request) => {
     return await Effect.runPromise(serveRequest(routes, request));
   };

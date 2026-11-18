@@ -47,6 +47,7 @@ const requireStoredDraft = <Stored>(stored: null | Stored): Result.Result<Stored
   if (stored === null) {
     return Result.fail(new NotFoundError('Composition not found'));
   }
+
   return Result.succeed(stored);
 };
 
@@ -57,6 +58,7 @@ const requireConditionalWrite = (written: unknown): Result.Result<void, StorageC
   if (written === null) {
     return Result.fail(new StorageConflictError('Draft changed concurrently; retry the same operation'));
   }
+
   return Result.void;
 };
 
@@ -80,9 +82,11 @@ export class R2Compositions implements CompositionRepository {
     return Effect.gen({ self: this }, function* () {
       const path = yield* requireDraftPath(id);
       const record = yield* this.storage.read(path, CompositionSchema);
+
       if (record === null) {
         return null;
       }
+
       return new Composition(record);
     });
   }
@@ -93,6 +97,7 @@ export class R2Compositions implements CompositionRepository {
   list() {
     return Effect.gen({ self: this }, function* () {
       const page = yield* this.storage.list(DRAFTS_PREFIX, CompositionSchema, { limit: LISTED_DRAFTS_LIMIT });
+
       return page.items.map((record) => {
         return new Composition(record);
       });
@@ -116,6 +121,7 @@ export class R2Compositions implements CompositionRepository {
       const written = yield* this.storage.write(path, { ...current, lastJob: requestId, updated: now }, { onlyIf: { etagMatches: object.etag } });
       yield* Effect.fromResult(requireConditionalWrite(written));
     });
+
     return markOnce.pipe(Effect.retry({ times: CONFLICT_RETRIES, while: Predicate.isTagged('StorageConflictError') }));
   }
 

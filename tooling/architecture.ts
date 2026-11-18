@@ -81,12 +81,15 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
  */
 const roleOf = (path: string): null | SourceRole => {
   const explicit = APP_MODULE_ROLES[path];
+
   if (explicit !== undefined) {
     return explicit;
   }
+
   const match = FOLDER_ROLES.find(([pattern]) => {
     return pattern.test(path);
   });
+
   return match?.[1] ?? null;
 };
 
@@ -97,10 +100,13 @@ export const classifySource = (path: string): null | SourceModule => {
   const layer = SOURCE_LAYERS.findIndex((name) => {
     return path.startsWith(`src/${name}/`);
   });
+
   const role = roleOf(path);
+
   if (layer === -1 || role === null) {
     return null;
   }
+
   return { layer, role };
 };
 
@@ -109,9 +115,11 @@ export const classifySource = (path: string): null | SourceModule => {
  */
 export const packageOf = (specifier: string): string => {
   const segments = specifier.split('/');
+
   if (specifier.startsWith('@')) {
     return segments.slice(0, 2).join('/');
   }
+
   return segments[0] ?? specifier;
 };
 
@@ -122,9 +130,11 @@ const internalViolation = (source: SourceModule, target: SourceModule, targetPat
   if (target.layer > source.layer) {
     return `${targetPath} belongs to a higher layer (${SOURCE_LAYERS[target.layer]}).`;
   }
+
   if (!ROLE_RULES[source.role].roles.includes(target.role)) {
     return `${source.role} code may not depend on ${target.role} code (${targetPath}).`;
   }
+
   return null;
 };
 
@@ -133,9 +143,11 @@ const internalViolation = (source: SourceModule, target: SourceModule, targetPat
  */
 const packageViolation = (source: SourceModule, specifier: string): null | string => {
   const allowed = ROLE_RULES[source.role].packages;
+
   if (allowed.includes('*') || allowed.includes(packageOf(specifier))) {
     return null;
   }
+
   return `${source.role} code may not import ${specifier}.`;
 };
 
@@ -145,16 +157,21 @@ const packageViolation = (source: SourceModule, specifier: string): null | strin
  */
 export const dependencyViolation = (sourcePath: string, specifier: string): null | string => {
   const source = classifySource(sourcePath);
+
   if (source === null || specifier.startsWith('.')) {
     return null;
   }
+
   if (!specifier.startsWith('@/')) {
     return packageViolation(source, specifier);
   }
+
   const targetPath = `src/${specifier.slice(2)}`;
   const target = classifySource(targetPath) ?? classifySource(`${targetPath}.ts`) ?? classifySource(`${targetPath}.tsx`);
+
   if (target === null) {
     return `${specifier} is outside the source architecture.`;
   }
+
   return internalViolation(source, target, targetPath);
 };

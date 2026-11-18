@@ -22,6 +22,7 @@ const attachedTo = async (role: Role) => {
   const fixture = studio();
   const draft = await fixture.tool('compose_create');
   const attached = await fixture.attach(draft.id, role);
+
   return { attached, draft, fixture };
 };
 
@@ -32,6 +33,7 @@ const attachmentAttempt = async (user: string, role = 'scene') => {
   const fixture = studio();
   const draft = await fixture.tool('compose_create');
   const response = await fixture.api('compose_attach_image', { draft_id: draft.id, file: imageFile(), role }, user);
+
   return { fixture, response };
 };
 

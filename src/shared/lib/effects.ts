@@ -35,6 +35,7 @@ export const failure = (cause: unknown): StudioFailure => {
   if (!isStudioFailure(cause)) {
     return new OperationError('Studio could not complete this operation', { cause });
   }
+
   return cause;
 };
 

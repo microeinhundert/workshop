@@ -40,6 +40,7 @@ const copyRecord = (record: GenerationRecord): GenerationRecord => {
   if (record.isBulk) {
     return new BulkGeneration(record.toJSON());
   }
+
   return new Generation(record.toJSON());
 };
 
@@ -93,9 +94,11 @@ const createCompositions = (drafts: Map<string, CompositionRecord>): Dependencie
     get: (id) => {
       return Effect.sync(() => {
         const record = drafts.get(id);
+
         if (record === undefined) {
           return null;
         }
+
         return new Composition(record);
       });
     },
@@ -109,6 +112,7 @@ const createCompositions = (drafts: Map<string, CompositionRecord>): Dependencie
     markSubmitted: (id, requestId, now) => {
       return Effect.sync(() => {
         const record = drafts.get(id);
+
         if (record !== undefined) {
           drafts.set(id, { ...record, lastJob: requestId, updated: now });
         }
@@ -143,16 +147,20 @@ const createGenerations = (jobs: Map<string, GenerationRecord>): Dependencies['g
         if (jobs.has(recordKey(job.ref))) {
           return false;
         }
+
         jobs.set(recordKey(job.ref), copyRecord(job));
+
         return true;
       });
     },
     get: (ref) => {
       return Effect.sync(() => {
         const job = jobs.get(recordKey(ref));
+
         if (job === undefined) {
           return null;
         }
+
         return copyRecord(job);
       });
     },
@@ -179,10 +187,13 @@ const createGenerations = (jobs: Map<string, GenerationRecord>): Dependencies['g
     save: (job) => {
       return Effect.sync(() => {
         const isRevivingDeleted = jobs.get(recordKey(job.ref))?.isDeleted === true && !job.isDeleted;
+
         if (isRevivingDeleted) {
           return false;
         }
+
         jobs.set(recordKey(job.ref), copyRecord(job));
+
         return true;
       });
     },
@@ -197,9 +208,11 @@ const createImages = (images: Map<string, ImageBytes>): Dependencies['images'] =
     get: (id) => {
       return Effect.sync(() => {
         const image = images.get(id);
+
         if (image === undefined) {
           return null;
         }
+
         return storedAsset(image);
       });
     },
@@ -219,9 +232,11 @@ const createResults = (results: Map<string, ImageBytes>, bytes: Uint8Array): Dep
     get: (ref) => {
       return Effect.sync(() => {
         const image = results.get(recordKey(ref));
+
         if (image === undefined) {
           return null;
         }
+
         return storedAsset(image);
       });
     },
@@ -231,6 +246,7 @@ const createResults = (results: Map<string, ImageBytes>, bytes: Uint8Array): Dep
         if (!results.has(recordKey(ref))) {
           return null;
         }
+
         return { mime: PNG_MIME, size: bytes.length };
       });
     },
@@ -256,9 +272,11 @@ const createResults = (results: Map<string, ImageBytes>, bytes: Uint8Array): Dep
  */
 const createSequentialIds = () => {
   let sequence = 0;
+
   return {
     next: Effect.sync(() => {
       sequence += 1;
+
       return `id-${sequence}`;
     }),
   };
@@ -302,6 +320,7 @@ const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
 export const application = (submit: ImageGenerator['submit'] = pendingSubmission) => {
   const bytes = png();
   const ports = createPorts(bytes, submit);
+
   const studio = Effect.gen(function* () {
     return yield* CompositionService;
   }).pipe(Effect.provide(studioLayer(ports)));
@@ -312,10 +331,13 @@ export const application = (submit: ImageGenerator['submit'] = pendingSubmission
   const prepared = Effect.gen(function* () {
     const app = yield* studio;
     const draft = yield* app.create();
+
     for (const role of ['scene', 'person'] as const) {
       yield* app.attachImage(draft.id, { file: {}, role });
     }
+
     yield* app.update(draft.id, { boxes: layout(), prompt: CAPTION });
+
     return { app, draft, ref: new GenerationRef(draft.id, 'request-1') };
   });
 
@@ -326,6 +348,7 @@ export const application = (submit: ImageGenerator['submit'] = pendingSubmission
     const setup = yield* prepared;
     yield* setup.app.generate(setup.ref);
     yield* setup.app.poll(setup.ref);
+
     return setup;
   });
 

@@ -60,6 +60,7 @@ const requirePollCursor = (cursor: number): Result.Result<number, ValidationErro
   if (!Number.isInteger(cursor) || cursor < 0 || cursor >= MAX_BULK_COUNT) {
     return Result.fail(new ValidationError(`Bulk poll cursor must be an integer from 0 to ${MAX_BULK_COUNT - 1}`));
   }
+
   return Result.succeed(cursor);
 };
 
@@ -80,9 +81,11 @@ const requireBatch = (found: GenerationRecord | null, includeDeleted: boolean) =
   return Result.gen(function* () {
     const record = yield* requireGeneration(found, 'Generation group not found');
     const batch = yield* requireBulkGeneration(record);
+
     if (!includeDeleted) {
       yield* requireVisibleGeneration(batch);
     }
+
     return batch;
   });
 };
@@ -96,6 +99,7 @@ const requireResumableBatch = (found: GenerationRecord | null, count: number) =>
     const batch = yield* requireBulkGeneration(record);
     yield* requireMatchingBulkCount(batch, count);
     yield* requireVisibleGeneration(batch);
+
     return batch;
   });
 };
@@ -150,6 +154,7 @@ type BulkDependencies = Effect.Success<typeof loadDependencies>;
 const loadBatch = Effect.fn('Bulk.load')(function* (dependencies: BulkDependencies, ref: GenerationRef, includeDeleted?: boolean) {
   yield* dependencies.draftAccess.composition(ref.draftId);
   const found = yield* dependencies.records.get(ref);
+
   return yield* domain(() => {
     return requireBatch(found, includeDeleted ?? false);
   });
@@ -160,9 +165,11 @@ const loadBatch = Effect.fn('Bulk.load')(function* (dependencies: BulkDependenci
  */
 const loadMember = Effect.fn('Bulk.loadMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
   const record = yield* dependencies.records.get(ref);
+
   if (record === null) {
     return null;
   }
+
   return yield* domain(() => {
     return requireSingleGeneration(record);
   });
@@ -188,12 +195,14 @@ const project = Effect.fn('Bulk.project')(function* (dependencies: BulkDependenc
   const jobs = yield* loadMembers(dependencies, batch);
   batch.observe(jobs);
   const isSaved = yield* dependencies.records.save(batch);
+
   if (!isSaved) {
     const saved = yield* loadBatch(dependencies, batch.ref, true);
     yield* domain(() => {
       return requireVisibleGeneration(saved);
     });
   }
+
   return batch.detail(jobs);
 });
 
@@ -211,16 +220,20 @@ const claim = Effect.fn('Bulk.claim')(function* (dependencies: BulkDependencies,
     return requireBflConnection(key, CONNECT_BFL);
   });
   const memberIds = (yield* Effect.replicateEffect(dependencies.ids.next, count)).values();
+
   /**
    * Hands out the pre-allocated member IDs one at a time, in order.
    */
   const nextId = () => {
     return memberIds.next().value ?? '';
   };
+
   const now = yield* dependencies.time.timestamp;
+
   const candidate = yield* domain(() => {
     return BulkGeneration.create({ composition, count, nextId, now, ref });
   });
+
   yield* dependencies.records.claim(candidate);
 });
 
@@ -230,10 +243,13 @@ const claim = Effect.fn('Bulk.claim')(function* (dependencies: BulkDependencies,
 const findOrClaim = Effect.fn('Bulk.findOrClaim')(function* (dependencies: BulkDependencies, ref: GenerationRef, count: number) {
   const composition = yield* dependencies.draftAccess.composition(ref.draftId);
   const existing = yield* dependencies.records.get(ref);
+
   if (existing !== null) {
     return existing;
   }
+
   yield* claim(dependencies, ref, composition, count);
+
   return yield* dependencies.records.get(ref);
 });
 
@@ -255,6 +271,7 @@ const unsubmittedSlice = (batch: BulkGeneration, jobs: readonly (Generation | nu
  */
 const submitNextMembers = Effect.fn('Bulk.submitNextMembers')(function* (dependencies: BulkDependencies, batch: BulkGeneration) {
   const jobs = yield* loadMembers(dependencies, batch);
+
   for (const member of unsubmittedSlice(batch, jobs)) {
     yield* loadBatch(dependencies, batch.ref);
     yield* dependencies.generations.generate(member.ref, {
@@ -274,10 +291,13 @@ const generateOperation = (dependencies: BulkDependencies) => {
       return requireBulkRequest(ref, count);
     });
     const found = yield* findOrClaim(dependencies, ref, count);
+
     const batch = yield* domain(() => {
       return requireResumableBatch(found, count);
     });
+
     yield* submitNextMembers(dependencies, batch);
+
     return yield* project(dependencies, batch);
   });
 };
@@ -289,6 +309,7 @@ const statusOperation = (dependencies: BulkDependencies) => {
   return Effect.fn('Bulk.status')(function* (ref: GenerationRef) {
     const batch = yield* loadBatch(dependencies, ref);
     const jobs = yield* loadMembers(dependencies, batch);
+
     return batch.detail(jobs);
   });
 };
@@ -299,6 +320,7 @@ const statusOperation = (dependencies: BulkDependencies) => {
  */
 const pollMember = Effect.fn('Bulk.pollMember')(function* (dependencies: BulkDependencies, member: BulkMember) {
   const outcome = yield* Effect.result(dependencies.generations.poll(member.ref, MEMBER_POLL_TIMEOUT_MS));
+
   return Result.mapError(outcome, (failure) => {
     return { index: member.index + 1, message: failure.message };
   });
@@ -309,6 +331,7 @@ const pollMember = Effect.fn('Bulk.pollMember')(function* (dependencies: BulkDep
  */
 const pendingSlice = (batch: BulkGeneration, jobs: readonly (Generation | null)[], cursor: number) => {
   const rotated = Array.rotate(bulkMembers(batch, jobs), -cursor);
+
   return Array.take(
     rotated.filter((member) => {
       return isGenerationPending(member.job?.toJSON().status);
@@ -326,9 +349,11 @@ const pollOperation = (dependencies: BulkDependencies) => {
     const cursor = yield* domain(() => {
       return requirePollCursor(requestedCursor ?? 0);
     });
+
     const batch = yield* loadBatch(dependencies, ref);
     const jobs = yield* loadMembers(dependencies, batch);
     const selected = pendingSlice(batch, jobs, cursor);
+
     const outcomes = yield* Effect.forEach(
       selected,
       (member) => {
@@ -336,7 +361,9 @@ const pollOperation = (dependencies: BulkDependencies) => {
       },
       { concurrency: 1 },
     );
+
     const detail = yield* project(dependencies, batch);
+
     return {
       ...detail,
       next_poll_cursor: nextPollCursor(selected, batch.count),
@@ -351,17 +378,23 @@ const pollOperation = (dependencies: BulkDependencies) => {
  */
 const refreshMember = Effect.fn('Bulk.refreshMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
   const job = yield* dependencies.records.get(ref);
+
   if (job === null || job.isBulk) {
     return;
   }
+
   const batchId = job.toJSON().batch_id;
+
   if (!isPresentText(batchId)) {
     return;
   }
+
   const batch = yield* loadBatch(dependencies, new GenerationRef(ref.draftId, batchId), true);
+
   if (batch.isDeleted) {
     return;
   }
+
   yield* project(dependencies, batch);
 });
 
@@ -372,6 +405,7 @@ const deleteItemOperation = (dependencies: BulkDependencies) => {
   return Effect.fn('Bulk.deleteItem')(function* (ref: GenerationRef) {
     const deletion = yield* dependencies.generations.deleteGeneration(ref);
     yield* refreshMember(dependencies, ref);
+
     return deletion;
   });
 };
@@ -382,10 +416,13 @@ const deleteItemOperation = (dependencies: BulkDependencies) => {
  */
 const removeMember = Effect.fn('Bulk.removeMember')(function* (dependencies: BulkDependencies, { batchRef, index, member }: MemberRemoval) {
   const job = yield* dependencies.records.get(member);
+
   if (job !== null) {
     yield* dependencies.generations.deleteGeneration(member);
+
     return;
   }
+
   const deletedAt = yield* dependencies.time.timestamp;
   yield* dependencies.records.save(
     new Generation({
@@ -407,9 +444,11 @@ const deleteOperation = (dependencies: BulkDependencies) => {
     const batch = yield* loadBatch(dependencies, ref, true);
     batch.delete(yield* dependencies.time.timestamp);
     yield* dependencies.records.save(batch);
+
     for (const [index, member] of batch.members.entries()) {
       yield* removeMember(dependencies, { batchRef: ref, index, member });
     }
+
     return { ...ref.toJSON(), count: batch.count, deleted: true, kind: 'bulk', status: 'Deleted' };
   });
 };
@@ -419,6 +458,7 @@ const deleteOperation = (dependencies: BulkDependencies) => {
  */
 const make = Effect.gen(function* () {
   const dependencies = yield* loadDependencies;
+
   return {
     delete: deleteOperation(dependencies),
     deleteItem: deleteItemOperation(dependencies),

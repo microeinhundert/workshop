@@ -64,6 +64,7 @@ const pollSummary = (state: PollState) => {
   if (state.result !== undefined) {
     return state;
   }
+
   return {
     draft_id: state.draft_id,
     error: state.error ?? null,
@@ -79,6 +80,7 @@ const pollSummary = (state: PollState) => {
  */
 const pollingResponse = (state: PollState) => {
   const isActive = canContinue(state);
+
   return {
     ...pollSummary(state),
     polling: {
@@ -94,14 +96,18 @@ const pollingResponse = (state: PollState) => {
  */
 const nextCheck = Effect.fn('Generations.nextCheck')(function* ({ check, deadline, ref, time }: PollWindow) {
   const delay = Math.min(POLL_CHECK_INTERVAL_MS, Math.max(0, deadline - (yield* time.millis)));
+
   if (delay === 0) {
     return Option.none<PollState>();
   }
+
   yield* time.sleep(delay);
   const remaining = deadline - (yield* time.millis);
+
   if (remaining <= 0) {
     return Option.none<PollState>();
   }
+
   return Option.some(yield* check(ref, requestTimeout(remaining)));
 });
 
@@ -110,13 +116,17 @@ const nextCheck = Effect.fn('Generations.nextCheck')(function* ({ check, deadlin
  */
 const checkUntilDeadline = Effect.fn('Generations.checkUntilDeadline')(function* (window: PollWindow, initial: PollState) {
   let state = initial;
+
   while (canContinue(state)) {
     const next = yield* nextCheck(window);
+
     if (Option.isNone(next)) {
       return state;
     }
+
     state = next.value;
   }
+
   return state;
 });
 
@@ -129,13 +139,17 @@ export const waitForGeneration = (ref: GenerationRef, seconds: number, time: Tim
     yield* domain(() => {
       return requirePollWait(seconds);
     });
+
     if (seconds === 0) {
       const state = yield* check(ref, POLL_REQUEST_TIMEOUT_MS);
+
       return pollingResponse(state);
     }
+
     const deadline = (yield* time.millis) + seconds * 1000;
     const first = yield* check(ref, requestTimeout(seconds * 1000));
     const state = yield* checkUntilDeadline({ check, deadline, ref, time }, first);
+
     return pollingResponse(state);
   });
 };

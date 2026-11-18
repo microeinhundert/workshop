@@ -45,9 +45,11 @@ export const createStudioModuleLoader = (origin: string, importModule: ImportMod
    */
   const loadComponent = Effect.fn('StudioModuleLoader.load')(function* (moduleUrl: string, exportName: string) {
     const url = yield* parseModuleUrl(moduleUrl, origin);
+
     if (!isStudioComponent(url, origin, exportName)) {
       return yield* new StudioModuleError('Unknown Studio component');
     }
+
     const studioModule = yield* Effect.tryPromise({
       catch: (cause) => {
         return new StudioModuleError('Could not load the Studio script', { cause });
@@ -56,12 +58,16 @@ export const createStudioModuleLoader = (origin: string, importModule: ImportMod
         return await importModule(url.href);
       },
     });
+
     const component = studioModule[exportName];
+
     if (!Predicate.isFunction(component)) {
       return yield* new StudioModuleError('Invalid Studio component');
     }
+
     return component;
   });
+
   return async (moduleUrl, exportName) => {
     return await Effect.runPromise(loadComponent(moduleUrl, exportName));
   };

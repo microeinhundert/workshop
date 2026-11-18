@@ -14,9 +14,11 @@ const UPDATE_FAILURE_MESSAGE = 'Studio could not update the page. Please reload 
  */
 const importStudioModule = async (url: string): Promise<Record<string, unknown>> => {
   const studioModule: unknown = await import(url);
+
   if (!Predicate.isObject(studioModule)) {
     return {};
   }
+
   return studioModule;
 };
 

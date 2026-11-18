@@ -31,6 +31,7 @@ const requestedWidth = (width: number | string | undefined, policy: ViewPolicy) 
   if (width === undefined) {
     return policy.defaultWidth;
   }
+
   return Number(width);
 };
 
@@ -39,13 +40,17 @@ const requestedWidth = (width: number | string | undefined, policy: ViewPolicy) 
  */
 export const previewSpec = (width: number | string | undefined, view = 'detail'): Result.Result<PreviewSpec, ValidationError> => {
   const policy = Record.get(VIEW_POLICIES, view);
+
   if (Option.isNone(policy)) {
     return Result.fail(new ValidationError('Use gallery or detail preview'));
   }
+
   const value = requestedWidth(width, policy.value);
+
   if (!policy.value.widths.includes(value)) {
     return Result.fail(new ValidationError('Unsupported preview width'));
   }
+
   return Result.succeed({
     key: `${PREVIEW_VERSION}/${view}-${value}`,
     quality: policy.value.quality,

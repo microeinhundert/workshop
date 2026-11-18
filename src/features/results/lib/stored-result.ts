@@ -10,6 +10,7 @@ import type { ResultStore } from '@/shared/model/ports';
  */
 export const storedResultMetadata = Effect.fnUntraced(function* (results: ResultStore, ref: GenerationRef) {
   const found = yield* results.head(ref);
+
   return yield* domain(() => {
     return requireStoredResult(found);
   });

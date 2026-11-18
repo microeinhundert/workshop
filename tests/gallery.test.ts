@@ -21,6 +21,7 @@ const deletedCompletion = async () => {
   const fixture = studio();
   const { ref } = await fixture.completed();
   await fixture.tool('compose_delete_generation', ref);
+
   return { fixture, ref };
 };
 
@@ -65,9 +66,11 @@ describe('Generation gallery', () => {
 
   it('paginates beyond the draft-list limit', async () => {
     const fixture = studio();
+
     for (let index = 0; index < 55; index++) {
       await fixture.bucket.put(jobKey({ draft_id: `draft-${index}`, request_id: 'request' }), JSON.stringify({ draft_id: `draft-${index}`, id: 'request', status: 'Pending' }));
     }
+
     const first = await fixture.tool('compose_generations');
     const second = await fixture.tool('compose_generations', { cursor: first.next_cursor });
     expect(new Set([...first.generations, ...second.generations].map(draftIdOf)).size).toBe(55);

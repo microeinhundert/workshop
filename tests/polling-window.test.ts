@@ -46,6 +46,7 @@ describe('Polling deadline boundaries', () => {
       .fn<Check>()
       .mockReturnValueOnce(Effect.succeed(PENDING))
       .mockReturnValueOnce(Effect.succeed({ ...PENDING, status: 'Ready' }));
+
     return Effect.gen(function* () {
       const elapsed = yield* Ref.make(0);
       yield* waitForGeneration(REF, 20, wakingAt(elapsed, 19_999.9), check);
@@ -55,6 +56,7 @@ describe('Polling deadline boundaries', () => {
 
   it.effect('does not start another check when a timer wakes after the deadline', () => {
     const check = vi.fn<Check>().mockReturnValue(Effect.succeed(PENDING));
+
     return Effect.gen(function* () {
       const elapsed = yield* Ref.make(0);
       yield* waitForGeneration(REF, 20, wakingAt(elapsed, 20_001), check);

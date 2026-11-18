@@ -60,6 +60,7 @@ const requireDeletableGeneration = (found: GenerationRecord | null, now: string)
     const record = yield* requireGeneration(found);
     const generation = yield* requireSingleGeneration(record);
     generation.delete(now);
+
     return generation;
   });
 };
@@ -70,6 +71,7 @@ const requireDeletableGeneration = (found: GenerationRecord | null, now: string)
 const requireVisibleParent = (parent: GenerationRecord | null) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(parent);
+
     return yield* requireVisibleGeneration(record);
   });
 };
@@ -101,6 +103,7 @@ type GenerationDependencies = Effect.Success<typeof loadDependencies>;
  */
 const requireBflKey = Effect.fn('Generations.requireBflKey')(function* (dependencies: GenerationDependencies, message: string) {
   const storedKey = yield* dependencies.credentials.get();
+
   return yield* domain(() => {
     return requireBflConnection(storedKey, message);
   });
@@ -113,6 +116,7 @@ const historyOperation = (dependencies: GenerationDependencies) => {
   return Effect.fn('Generations.history')(function* (id: string, cursor?: string) {
     const composition = yield* dependencies.draftAccess.composition(id);
     const page = yield* dependencies.jobs.list(id, cursor);
+
     return {
       draft_id: id,
       generations: page.items.map((record) => {
@@ -133,6 +137,7 @@ const listOperation = (dependencies: GenerationDependencies) => {
       return requireGalleryCursor(cursor);
     });
     const page = yield* dependencies.jobs.listAll(cursor);
+
     return {
       generations: page.items.map((record) => {
         return record.gallerySummary();
@@ -151,11 +156,14 @@ const deleteOperation = (dependencies: GenerationDependencies) => {
     yield* dependencies.draftAccess.composition(ref.draftId);
     const found = yield* dependencies.jobs.get(ref);
     const now = yield* dependencies.time.timestamp;
+
     const generation = yield* domain(() => {
       return requireDeletableGeneration(found, now);
     });
+
     yield* dependencies.jobs.save(generation);
     yield* dependencies.results.remove(ref);
+
     return { ...ref.toJSON(), deleted: true, status: 'Deleted' };
   });
 };
@@ -170,16 +178,21 @@ const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (
       return requireUnreservedRequestId(ref);
     });
   }
+
   const input = yield* domain(() => {
     return composition.generationInput();
   });
+
   const images = yield* dependencies.drafts.loadReferences(composition.references);
   const key = yield* requireBflKey(dependencies, CONNECT_BFL);
   const now = yield* dependencies.time.timestamp;
+
   const generation = yield* domain(() => {
     return Generation.start({ bulk, input: input.snapshot, now, ref, submittedPrompt: input.prompt });
   });
+
   const submission = { images, prompt: input.prompt, resolution: input.snapshot.resolution };
+
   return { bulk, generation, key, submission };
 });
 
@@ -190,16 +203,21 @@ const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (
 const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (dependencies: GenerationDependencies, generation: Generation, bulk: BulkSubmission | undefined) {
   const { ref } = generation;
   const isSaved = yield* dependencies.jobs.save(generation);
+
   if (!isSaved) {
     const saved = yield* dependencies.jobs.get(ref);
+
     const record = yield* domain(() => {
       return requireGeneration(saved);
     });
+
     return record.toJSON();
   }
+
   if (bulk === undefined) {
     yield* dependencies.compositions.markSubmitted(ref.draftId, ref.requestId, yield* dependencies.time.timestamp);
   }
+
   return generation.toJSON();
 });
 
@@ -221,13 +239,17 @@ const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (de
 const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependencies: GenerationDependencies, prepared: PreparedSubmission, restore: Restore) {
   const { bulk, generation, key, submission } = prepared;
   const isClaimed = yield* dependencies.jobs.claim(generation);
+
   if (!isClaimed) {
     const claimed = yield* dependencies.jobs.get(generation.ref);
+
     return claimed?.toJSON() ?? generation.toJSON();
   }
+
   if (bulk !== undefined) {
     yield* requireLiveGroup(dependencies, generation.ref, bulk);
   }
+
   yield* restore(dependencies.generator.submit(submission, key)).pipe(
     Effect.matchCause({
       onFailure: () => {
@@ -238,6 +260,7 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependen
       },
     }),
   );
+
   return yield* recordSubmission(dependencies, generation, bulk);
 });
 
@@ -249,13 +272,17 @@ const submitOperation = (dependencies: GenerationDependencies) => {
   return Effect.fn('Generations.submit')(function* (ref: GenerationRef, bulk?: BulkSubmission) {
     const current = yield* dependencies.draftAccess.composition(ref.draftId);
     const existing = yield* dependencies.jobs.get(ref);
+
     if (existing !== null) {
       const generation = yield* domain(() => {
         return requireSingleGeneration(existing);
       });
+
       return generation.toJSON();
     }
+
     const prepared = yield* prepareSubmission(dependencies, ref, bulk?.composition ?? current, bulk);
+
     // A claimed paid submission is never automatically retried, including interruption.
     return yield* Effect.uninterruptibleMask((restore) => {
       return submitClaimed(dependencies, prepared, restore);
@@ -277,9 +304,11 @@ const storeResult = Effect.fn('Generations.storeResult')(function* (dependencies
  */
 const storedResultDescriptor = Effect.fn('Generations.storedResultDescriptor')(function* (dependencies: GenerationDependencies, generation: Generation) {
   const asset = yield* dependencies.results.head(generation.ref);
+
   const storedAsset = yield* domain(() => {
     return requireStoredResult(asset);
   });
+
   return resultDescriptor(generation, storedAsset);
 });
 
@@ -291,7 +320,9 @@ const storedReadyResult = Effect.fn('Generations.storedReadyResult')(function* (
   if (!generation.isReady) {
     return Option.none();
   }
+
   const asset = yield* dependencies.results.head(generation.ref);
+
   return Option.map(Option.fromNullishOr(asset), (storedAsset) => {
     return resultDescriptor(generation, storedAsset);
   });
@@ -304,6 +335,7 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (depe
   const key = yield* requireBflKey(dependencies, RECONNECT_BFL);
   const observation = yield* dependencies.generator.poll(pollingUrl, key, timeout);
   generation.observe(observation);
+
   if (generation.isReady) {
     yield* storeResult(dependencies, generation, observation.result?.sample);
   }
@@ -315,9 +347,11 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (depe
  */
 const saveObservation = Effect.fn('Generations.saveObservation')(function* (dependencies: GenerationDependencies, generation: Generation) {
   const isSaved = yield* dependencies.jobs.save(generation);
+
   if (isSaved) {
     return;
   }
+
   yield* dependencies.results.remove(generation.ref);
   const deleted = yield* dependencies.jobs.get(generation.ref);
   yield* domain(() => {
@@ -333,18 +367,24 @@ const pollOperation = (dependencies: GenerationDependencies) => {
   return Effect.fn('Generations.poll')(function* (ref: GenerationRef, requestedTimeout?: number) {
     const generation = yield* dependencies.generationAccess.generation(ref);
     const stored = yield* storedReadyResult(dependencies, generation);
+
     if (Option.isSome(stored)) {
       return stored.value;
     }
+
     const { pollingUrl } = generation;
+
     if (!isPresentText(pollingUrl)) {
       return generation.toJSON();
     }
+
     yield* observeProvider(dependencies, generation, pollingUrl, requestedTimeout ?? POLL_REQUEST_TIMEOUT_MS);
     yield* saveObservation(dependencies, generation);
+
     if (!generation.isReady) {
       return generation.toJSON();
     }
+
     return yield* storedResultDescriptor(dependencies, generation);
   });
 };
@@ -355,6 +395,7 @@ const pollOperation = (dependencies: GenerationDependencies) => {
 const make = Effect.gen(function* () {
   const dependencies = yield* loadDependencies;
   const poll = pollOperation(dependencies);
+
   return {
     deleteGeneration: deleteOperation(dependencies),
     generate: submitOperation(dependencies),

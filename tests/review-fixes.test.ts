@@ -37,6 +37,7 @@ const truncatedPng = () => {
   const view = new DataView(bytes.buffer);
   view.setUint32(16, 256);
   view.setUint32(20, 256);
+
   return bytes;
 };
 
@@ -47,6 +48,7 @@ const corruptPixelData = () => {
   const bytes = png();
   const start = Buffer.from(bytes).indexOf('IDAT') + 4;
   bytes[start] ^= 255;
+
   return bytes;
 };
 
@@ -55,6 +57,7 @@ const corruptPixelData = () => {
  */
 const importGalleryVersion = async (url: string) => {
   const version = new URL(url).searchParams.get('v');
+
   return await Promise.resolve({
     Gallery: () => {
       return version;
@@ -68,6 +71,7 @@ const importGalleryVersion = async (url: string) => {
 const heldSubmission = (entered: Deferred.Deferred<void>, released: Deferred.Deferred<Response>) => {
   return async () => {
     Effect.runSync(Deferred.succeed(entered, undefined));
+
     return await Effect.runPromise(Deferred.await(released));
   };
 };
@@ -86,6 +90,7 @@ const isConditionalWriteTo = (key: string) => {
  */
 const crashingToolRequest = async () => {
   const handler = createApplication({ BUCKET: new MemoryBucket().asR2Bucket() }, { ids: { next: Effect.die(new TypeError('https://private.example/path?secret=key')) } });
+
   return await handler(
     new Request('https://studio.example/api/tool', {
       body: JSON.stringify({ arguments: {}, name: 'compose_create' }),
@@ -139,6 +144,7 @@ describe('Reviewed submission and upload regressions', () => {
 
   it.effect('keeps original uploaded bytes after successful decoding', () => {
     const bytes = png();
+
     return Effect.gen(function* () {
       deepStrictEqual((yield* downloadServing(bytes)).data, bytes);
     });
@@ -151,9 +157,11 @@ describe('Uploaded JPEG decoding', () => {
       const image = yield* Effect.promise(async () => {
         return await createImageLibrary({ codecs: [pngCodec, jpegCodec] }).open(png());
       });
+
       const bytes = yield* Effect.promise(async () => {
         return await image.jpeg().toBuffer();
       });
+
       deepStrictEqual((yield* downloadServing(bytes)).data, bytes);
     });
   });
@@ -161,6 +169,7 @@ describe('Uploaded JPEG decoding', () => {
   it.effect('rejects a JPEG header with no decodable image payload', () => {
     const bytes = new Uint8Array(25);
     bytes.set([255, 216, 255, 192, 0, 17, 8, 1, 0, 1, 0]);
+
     return Effect.gen(function* () {
       assertInstanceOf(yield* Effect.flip(downloadServing(bytes)), Error);
     });

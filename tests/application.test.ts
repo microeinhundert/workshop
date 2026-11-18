@@ -7,6 +7,7 @@ import { application } from './helpers/application.ts';
 describe('Composition application use cases', () => {
   it.effect('submits a repeated request ID only once', () => {
     const fixture = application();
+
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.prepared;
       yield* app.generate(ref);
@@ -61,6 +62,7 @@ describe('Composition application use cases', () => {
 
   it.effect('advances the chunk offset by the returned byte count', () => {
     const fixture = application();
+
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.completed;
       strictEqual((yield* app.resultChunk(ref, 0)).next_offset, fixture.bytes.length);
@@ -69,6 +71,7 @@ describe('Composition application use cases', () => {
 
   it.effect('does not submit a new generation when preparing an edit', () => {
     const fixture = application();
+
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.completed;
       fixture.generator.submit.mockClear();

@@ -44,6 +44,7 @@ export class R2Images implements ImageStore {
     return Effect.gen({ self: this }, function* () {
       const path = yield* requireImagePath(id);
       const object = yield* this.storage.blob(path);
+
       return yield* asset(object);
     });
   }

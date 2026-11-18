@@ -37,6 +37,7 @@ const server = createServer(
   createRequestListener(async (request) => {
     const headers = new Headers(request.headers);
     headers.set('oai-authenticated-user-id', PREVIEW_USER);
+
     return await worker.fetch(new Request(request, { headers }), environment);
   }),
 );

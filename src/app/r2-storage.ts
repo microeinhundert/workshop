@@ -11,6 +11,7 @@ import { UserStorage } from '@/shared/api/r2-user-storage';
  */
 export const storageAdapters = (bucket: R2Bucket, userId: string) => {
   const storage = new UserStorage(bucket, userId);
+
   return {
     compositions: new R2Compositions(storage),
     generations: new R2Generations(storage),

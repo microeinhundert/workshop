@@ -71,6 +71,7 @@ const targetKey = (target: DeletionTarget | null) => {
   if (target === null) {
     return null;
   }
+
   return `${target.draft_id}/${target.request_id}`;
 };
 
@@ -79,6 +80,7 @@ const targetKey = (target: DeletionTarget | null) => {
  */
 const deletionAction = (target: DeletionTarget) => {
   const route = target.kind === 'bulk' ? studioRoutes.deleteGroup : studioRoutes.deleteGeneration;
+
   return route.href({ draftId: target.draft_id, requestId: target.request_id });
 };
 
@@ -89,6 +91,7 @@ const dialogTitle = (target: DeletionTarget | null) => {
   if (target?.kind !== 'bulk') {
     return 'Delete this generation?';
   }
+
   return `Delete this ${target.count}-image group?`;
 };
 
@@ -99,6 +102,7 @@ const closeDialog = (handle: Handle<DeleteDialogProps>, state: DialogState) => {
   if (state.busy) {
     return;
   }
+
   state.dialog?.close();
   state.shown = null;
   handle.props.onClose();
@@ -110,6 +114,7 @@ const closeDialog = (handle: Handle<DeleteDialogProps>, state: DialogState) => {
  */
 const syncVisibility = (handle: Handle<DeleteDialogProps>, state: DialogState) => {
   const key = targetKey(handle.props.selected);
+
   if (key !== null && key !== state.shown) {
     handle.queueTask(() => {
       state.shown = key;
@@ -118,6 +123,7 @@ const syncVisibility = (handle: Handle<DeleteDialogProps>, state: DialogState) =
       state.cancel?.focus();
     });
   }
+
   if (key === null && state.shown !== null) {
     handle.queueTask(() => {
       state.dialog?.close();
@@ -134,9 +140,11 @@ const submitDeletion = ({ action, form, handle, signal, state }: DeletionSubmit)
   state.error = '';
   const body = new FormData(form);
   void handle.update();
+
   const finish = Effect.sync(() => {
     state.busy = false;
   }).pipe(Effect.andThen(updateView(handle)));
+
   Effect.runFork(
     refreshFrame(handle.frame, { body, method: 'POST', src: action }).pipe(
       Effect.catchTag('ViewRequestError', (failure) => {
@@ -155,6 +163,7 @@ const submitDeletion = ({ action, form, handle, signal, state }: DeletionSubmit)
  */
 const dialogActions = ({ close, handle, state }: DialogView) => {
   const isGroup = handle.props.selected?.kind === 'bulk';
+
   return (
     <div class="actions">
       <button
@@ -185,15 +194,18 @@ const deletionForm = (view: DialogView) => {
   const { handle, state } = view;
   const item = handle.props.selected;
   const action = Option.getOrUndefined(Option.map(Option.fromNullishOr(item), deletionAction));
+
   return (
     <form
       action={action}
       method="post"
       mix={on('submit', (event, signal) => {
         event.preventDefault();
+
         if (state.busy || item === null) {
           return;
         }
+
         submitDeletion({ action, form: event.currentTarget, handle, signal, state });
       })}
     >
@@ -209,6 +221,7 @@ const deletionForm = (view: DialogView) => {
 const dialogView = (view: DialogView) => {
   const { close, handle, state } = view;
   const item = handle.props.selected;
+
   return (
     <dialog
       aria-describedby="delete-description"
@@ -254,6 +267,7 @@ export const DeleteDialog = (handle: Handle<DeleteDialogProps>) => {
 
   return () => {
     syncVisibility(handle, state);
+
     return dialogView({ close, handle, state });
   };
 };

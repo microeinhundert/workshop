@@ -57,6 +57,7 @@ describe('Typed Studio failures', () => {
   it.effect('identifies a missing BFL connection before submission', () => {
     const fixture = application();
     vi.spyOn(fixture.ports.credentials, 'get').mockReturnValue(Effect.succeed(null) as never);
+
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.prepared;
       assertInstanceOf(yield* Effect.flip(app.generate(ref)), ConnectionRequiredError);
@@ -65,6 +66,7 @@ describe('Typed Studio failures', () => {
 
   it.effect('identifies a missing stored result separately from generation state', () => {
     const fixture = application();
+
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.completed;
       vi.spyOn(fixture.ports.results, 'head').mockReturnValue(Effect.succeed(null));
@@ -80,6 +82,7 @@ describe('Typed Studio failures', () => {
 
   it.effect('identifies a file host redirect as an attachment failure', () => {
     const source = new ChatImageSource(vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 302 })));
+
     return Effect.gen(function* () {
       assertInstanceOf(yield* Effect.flip(source.download(imageFile())), AttachmentError);
     });

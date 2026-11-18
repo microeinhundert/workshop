@@ -56,9 +56,11 @@ const submitLabel = (isBusy: boolean, isConnected: boolean) => {
   if (isBusy) {
     return 'Verifying…';
   }
+
   if (isConnected) {
     return 'Update connection';
   }
+
   return 'Connect BFL';
 };
 
@@ -70,6 +72,7 @@ const statusText = (error: string, message: string | undefined) => {
   if (error !== '') {
     return error;
   }
+
   return message ?? '';
 };
 
@@ -105,8 +108,10 @@ const submitForm = (handle: Handle<ConnectionProps>, state: ConnectionState, for
   if (state.isBusy) {
     return;
   }
+
   const body = new FormData(form);
   form.reset();
+
   const request = refreshFrame(handle.frame, { body, method: 'POST', src: form.action }).pipe(
     Effect.catchTag('ViewRequestError', (failure) => {
       return Effect.gen(function* () {
@@ -115,6 +120,7 @@ const submitForm = (handle: Handle<ConnectionProps>, state: ConnectionState, for
       });
     }),
   );
+
   Effect.runFork(request, { signal: handle.signal });
 };
 
@@ -214,6 +220,7 @@ const DisconnectRow = (handle: Handle<DisconnectRowProps>) => {
 const ConnectionCard = (handle: Handle<ConnectionCardProps>) => {
   return () => {
     const { connected, error, hasError, isBusy, message, onSubmit } = handle.props;
+
     return (
       <section aria-labelledby="connection-title" class="connection-card">
         <div class="connection-card-top">
@@ -296,8 +303,10 @@ export const Connection = clientEntry<ConnectionProps>('/assets/studio.js#Connec
   const state: ConnectionState = { error: '', isBusy: false };
   trackFrameReloads(handle, state);
   const onSubmit = submitListener(handle, state);
+
   return () => {
     const hasError = state.error !== '' || handle.props.error === true;
+
     return (
       <main class="workspace" id="main">
         <div class="page connection-page">

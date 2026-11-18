@@ -74,6 +74,7 @@ const responseBody = (asset: StoredAsset): BodyInit => {
   if (asset.body instanceof Uint8Array) {
     return new Uint8Array(asset.body).buffer;
   }
+
   return asset.body;
 };
 
@@ -98,6 +99,7 @@ const quotedEtag = (asset: StoredAsset) => {
   if (asset.etag === undefined || asset.etag === '') {
     return Option.none<string>();
   }
+
   return Option.some(`"${asset.etag}"`);
 };
 
@@ -111,9 +113,11 @@ const previewHeaders = (asset: StoredAsset, etag: Option.Option<string>) => {
     'content-type': asset.mime,
     'x-content-type-options': 'nosniff',
   };
+
   if (Option.isNone(etag)) {
     return headers;
   }
+
   return { ...headers, etag: etag.value };
 };
 
@@ -124,8 +128,10 @@ const matchesEtag = (conditional: null | string, etag: string) => {
   if (conditional === null) {
     return false;
   }
+
   return conditional.split(',').some((candidate) => {
     const tag = candidate.trim().replace(WEAK_ETAG_PREFIX, '');
+
     return tag === '*' || tag === etag;
   });
 };
@@ -137,7 +143,9 @@ const discardBody = (asset: StoredAsset) => {
   if (asset.body instanceof Uint8Array) {
     return Effect.void;
   }
+
   const stream = asset.body;
+
   return Effect.tryPromise(async () => {
     await stream.cancel();
   }).pipe(Effect.ignore);
@@ -149,10 +157,13 @@ const discardBody = (asset: StoredAsset) => {
 export const previewImageResponse = Effect.fnUntraced(function* (asset: StoredAsset, conditional: null | string) {
   const etag = quotedEtag(asset);
   const headers = previewHeaders(asset, etag);
+
   if (Option.isSome(etag) && matchesEtag(conditional, etag.value)) {
     yield* discardBody(asset);
+
     return new Response(null, { headers, status: 304 });
   }
+
   return new Response(responseBody(asset), {
     headers: { ...headers, 'content-length': String(asset.size) },
   });

@@ -42,6 +42,7 @@ const codecFor = (mime: string): ImageCodec => {
   if (mime === 'image/png') {
     return pngCodec;
   }
+
   return jpegCodec;
 };
 
@@ -52,6 +53,7 @@ const requireSingleFrame = (frames: number | undefined): Effect.Effect<void, Att
   if ((frames ?? 1) !== 1) {
     return Effect.fail(invalidImage());
   }
+
   return Effect.void;
 };
 
@@ -60,9 +62,11 @@ const requireSingleFrame = (frames: number | undefined): Effect.Effect<void, Att
  */
 const requireDecoderFactory = (codec: ImageCodec): Effect.Effect<DecoderFactory, AttachmentError> => {
   const createDecoder = codec.createDecoder?.bind(codec);
+
   if (createDecoder === undefined) {
     return Effect.fail(invalidImage());
   }
+
   return Effect.succeed(createDecoder);
 };
 
@@ -76,17 +80,22 @@ const decodeEveryPixel = (codec: ImageCodec, createDecoder: DecoderFactory, sour
       catch: invalidImage,
       try: async (signal) => {
         const imageMetadata = await codec.metadata(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
+
         return imageMetadata;
       },
     });
+
     yield* requireSingleFrame(metadata.frames);
+
     const decoder = yield* Effect.tryPromise({
       catch: invalidImage,
       try: async (signal) => {
         const imageDecoder = await createDecoder(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
+
         return imageDecoder;
       },
     });
+
     yield* Stream.fromAsyncIterable(decoder.decode(), invalidImage).pipe(Stream.runDrain);
   });
 };

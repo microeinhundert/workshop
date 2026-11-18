@@ -52,6 +52,7 @@ const positiveOrNull = (value: number | undefined) => {
   if (value === undefined || value === 0) {
     return null;
   }
+
   return value;
 };
 
@@ -80,6 +81,7 @@ const imageBlocks = (name: string, data: StudioData): ContentBlock[] => {
   if (name !== READ_TOOL || data.images === undefined) {
     return [];
   }
+
   return Object.values(data.images).map((image) => {
     return { data: image.data, mimeType: image.mime, type: 'image' };
   });
@@ -92,6 +94,7 @@ const resultLink = (name: string, data: StudioData): ContentBlock[] => {
   if (name !== RESULT_TOOL || data.result?.view_url === undefined) {
     return [];
   }
+
   return [
     {
       description: 'Open the private Studio detail page to preview and download the completed image.',
@@ -110,6 +113,7 @@ const groupLink = (data: StudioData): ContentBlock[] => {
   if (data.kind !== 'bulk' || !isPresentText(data.view_url) || data.deleted === true) {
     return [];
   }
+
   return [
     {
       description: 'Open this private generation group to preview and download each original image.',
@@ -127,6 +131,7 @@ const groupLink = (data: StudioData): ContentBlock[] => {
 export const toolResponse = (name: string, data: StudioData) => {
   const summary = summarize(name, data);
   const content: ContentBlock[] = [{ text: JSON.stringify(summary), type: 'text' }, ...imageBlocks(name, data), ...resultLink(name, data), ...groupLink(data)];
+
   return {
     content,
     structuredContent: name === RESULT_CHUNK_TOOL ? { ...data, polling_url: undefined } : summary,
@@ -151,9 +156,11 @@ export const toolCompletedEvent = (name: string, data: StudioData, response: Ret
  */
 const fileReferenceFields = (file: unknown): Record.ReadonlyRecord<string, unknown> => {
   const decoded = Schema.decodeUnknownResult(UnknownRecord)(file);
+
   if (Result.isFailure(decoded)) {
     return {};
   }
+
   return decoded.success;
 };
 
@@ -162,6 +169,7 @@ const fileReferenceFields = (file: unknown): Record.ReadonlyRecord<string, unkno
  */
 export const attachmentStarted = (file: unknown) => {
   const fileReference = fileReferenceFields(file);
+
   return {
     event: 'compose_attachment_started',
     has_download_url: isPresentText(fileReference.download_url),
@@ -177,6 +185,7 @@ const attachmentFailure = (error: ToolError): AttachmentError | undefined => {
   if (error._tag !== 'AttachmentError') {
     return undefined;
   }
+
   return error;
 };
 
@@ -185,9 +194,11 @@ const attachmentFailure = (error: ToolError): AttachmentError | undefined => {
  */
 const attachmentCode = (error: ToolError) => {
   const code = attachmentFailure(error)?.code ?? '';
+
   if (!ATTACHMENT_CODE_PATTERN.test(code)) {
     return DEFAULT_ATTACHMENT_CODE;
   }
+
   return code;
 };
 
@@ -196,9 +207,11 @@ const attachmentCode = (error: ToolError) => {
  */
 const urlDiagnostic = (error: ToolError) => {
   const failure = attachmentFailure(error);
+
   if (failure === undefined || !isPresentText(failure.urlRejection)) {
     return {};
   }
+
   return { download_host: textOr(failure.urlHost, null), url_rejection: failure.urlRejection };
 };
 
@@ -220,9 +233,11 @@ export const attachmentFailedEvent = (error: ToolError) => {
  */
 export const toolFailure = (name: string, error: ToolError) => {
   const content = [{ text: error.message, type: 'text' }];
+
   if (name !== ATTACH_IMAGE_TOOL) {
     return { content, isError: true };
   }
+
   return {
     content,
     isError: true,

@@ -21,9 +21,11 @@ type PutMatcher = (call: PutCall) => boolean | Promise<boolean>;
  */
 export const storedJson = async (bucket: MemoryBucket, key: string): Promise<any> => {
   const stored = await bucket.get(key);
+
   if (stored === null) {
     throw new Error(`Missing stored object: ${key}`);
   }
+
   return await stored.json();
 };
 
@@ -41,6 +43,7 @@ export const reviseJson = async (bucket: MemoryBucket, key: string, revise: (rec
   const record = await storedJson(bucket, key);
   revise(record);
   await bucket.put(key, JSON.stringify(record));
+
   return record;
 };
 
@@ -65,12 +68,16 @@ export const writtenJson = async (call: PutCall): Promise<any> => {
  */
 const firstMatch = (matches: PutMatcher) => {
   let isSpent = false;
+
   return async (call: PutCall) => {
     const isMatch = await matches(call);
+
     if (isSpent || !isMatch) {
       return false;
     }
+
     isSpent = true;
+
     return true;
   };
 };
@@ -81,10 +88,12 @@ const firstMatch = (matches: PutMatcher) => {
 export const beforeFirstPut = (bucket: MemoryBucket, matches: PutMatcher, action: () => Promise<unknown>) => {
   const put = bucket.put.bind(bucket);
   const isFirst = firstMatch(matches);
+
   return vi.spyOn(bucket, 'put').mockImplementation(async (key, value, options) => {
     if (await isFirst({ key, options, value })) {
       await action();
     }
+
     return await put(key, value, options);
   });
 };
@@ -95,11 +104,14 @@ export const beforeFirstPut = (bucket: MemoryBucket, matches: PutMatcher, action
 export const afterFirstPut = (bucket: MemoryBucket, matches: PutMatcher, action: () => Promise<unknown>) => {
   const put = bucket.put.bind(bucket);
   const isFirst = firstMatch(matches);
+
   return vi.spyOn(bucket, 'put').mockImplementation(async (key, value, options) => {
     const written = await put(key, value, options);
+
     if (await isFirst({ key, options, value })) {
       await action();
     }
+
     return written;
   });
 };

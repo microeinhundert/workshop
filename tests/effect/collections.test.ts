@@ -63,6 +63,7 @@ describe('Bounded byte streams', () => {
 
   it.effect('retains the typed size failure rather than rewriting it as a transport failure', () => {
     const tooLarge = new OperationError('Too large');
+
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(
         readBounded(
@@ -73,6 +74,7 @@ describe('Bounded byte streams', () => {
           transportFailure,
         ),
       );
+
       strictEqual(failure, tooLarge);
     });
   });

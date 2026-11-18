@@ -89,6 +89,7 @@ const VERIFICATION_DEADLINE: Deadline = { duration: '10 seconds', message: 'BFL 
  */
 const fetchWithGlobal: Fetcher = async (url, options) => {
   const response = await fetch(url, options);
+
   return response;
 };
 
@@ -97,6 +98,7 @@ const fetchWithGlobal: Fetcher = async (url, options) => {
  */
 const encodeImage = Effect.fn('BflImageGenerator.encodeImage')(function* (image: GenerationImage) {
   const bytes = yield* image.asset.readBytes();
+
   return encodeBase64(bytes);
 });
 
@@ -145,23 +147,31 @@ export class BflImageGenerator implements ImageGenerator {
         const url = yield* domain(() => {
           return requireResultUrl(value);
         });
+
         const response = yield* this.request(HttpClientRequest.get(url.href));
+
         const mime = yield* domain(() => {
           return requireResultResponse(response, contentMime(response.headers['content-type']));
         });
+
         const native = HttpClientResponse.toWeb(response);
+
         if (Option.isSome(native) && native.value.body === null) {
           return yield* Effect.fail(new BflError(DOWNLOAD_FAILED));
         }
+
         const length = response.headers['content-length'];
+
         if (length !== undefined) {
           yield* domain(() => {
             return requireResultSize(Number(length));
           });
         }
+
         const data = yield* readBounded(response.stream, requireResultSize, (cause) => {
           return new BflError(DOWNLOAD_FAILED, { cause });
         });
+
         return { data, mime };
       }),
       DOWNLOAD_DEADLINE,
@@ -177,10 +187,12 @@ export class BflImageGenerator implements ImageGenerator {
         const pollingUrl = yield* domain(() => {
           return requirePollingUrl(url);
         });
+
         const response = yield* this.request(HttpClientRequest.get(pollingUrl, { headers: { 'x-key': key } }));
         yield* domain(() => {
           return requireSuccessfulPoll(response);
         });
+
         return yield* HttpIncomingMessage.schemaBodyJson(ProviderObservationSchema)(response).pipe(
           Effect.mapError((cause) => {
             return new BflError('Invalid BFL status response', { cause });
@@ -198,12 +210,15 @@ export class BflImageGenerator implements ImageGenerator {
     return Effect.gen({ self: this }, function* () {
       const observation = yield* this.poll(url, key, RECOVERY_POLL_TIMEOUT_MS);
       const sample = observation.result?.sample;
+
       if (observation.status !== 'Ready' || !isPresentText(sample)) {
         return null;
       }
+
       const resultUrl = yield* domain(() => {
         return requireResultUrl(sample);
       });
+
       return resultUrl.href;
     });
   }
@@ -218,9 +233,11 @@ export class BflImageGenerator implements ImageGenerator {
           return new BflError('BFL request failed; resume the same request', { cause });
         }),
       );
+
       yield* domain(() => {
         return requireNoBflRedirect(response);
       });
+
       return response;
     });
   }
@@ -236,27 +253,33 @@ export class BflImageGenerator implements ImageGenerator {
           return requireResolution(resolution);
         });
         const encoded = yield* Effect.forEach(Record.values(images), encodeImage, { concurrency: 1 });
+
         const request = yield* HttpClientRequest.post(SUBMIT_URL, { headers: { 'content-type': 'application/json', 'x-key': key } }).pipe(
           HttpClientRequest.bodyJson({ aspect_ratio: 'auto', grounding: false, images: encoded, prompt, resolution }),
           Effect.mapError((cause) => {
             return new BflError('Could not encode BFL submission', { cause });
           }),
         );
+
         const response = yield* this.request(request);
+
         if (!isSuccessfulStatus(response.status)) {
           return {
             message: `BFL returned HTTP ${response.status}. Check the connection, credits or request.`,
             status: 'Rejected',
           };
         }
+
         const accepted = yield* HttpIncomingMessage.schemaBodyJson(ProviderSubmissionSchema)(response).pipe(
           Effect.mapError((cause) => {
             return new BflError('Invalid BFL submission response', { cause });
           }),
         );
+
         const pollingUrl = yield* domain(() => {
           return requirePollingUrl(accepted.polling_url);
         });
+
         return { bfl_id: accepted.id, cost: accepted.cost ?? null, polling_url: pollingUrl, status: 'Pending' };
       }),
       SUBMISSION_DEADLINE,

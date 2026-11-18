@@ -11,5 +11,6 @@ export const requireComposition = (value: Composition | null): Result.Result<Com
   if (value === null) {
     return Result.fail(new NotFoundError('Composition not found'));
   }
+
   return Result.succeed(value);
 };

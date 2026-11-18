@@ -34,6 +34,7 @@ const toGenerationRecord = (record: StoredJob): GenerationRecord => {
   if ('kind' in record && record.kind === 'bulk') {
     return new BulkGeneration(record);
   }
+
   return new Generation(record);
 };
 
@@ -45,6 +46,7 @@ const isListedJob = (record: StoredJob) => {
   if (record.status === 'Deleted') {
     return false;
   }
+
   return !('batch_id' in record && isPresentText(record.batch_id));
 };
 
@@ -55,6 +57,7 @@ const writeCondition = (object: null | R2Object): R2Conditional => {
   if (object === null) {
     return { etagDoesNotMatch: '*' };
   }
+
   return { etagMatches: object.etag };
 };
 
@@ -65,6 +68,7 @@ const cursorOption = (cursor: string | undefined) => {
   if (!isPresentText(cursor)) {
     return {};
   }
+
   return { cursor };
 };
 
@@ -74,6 +78,7 @@ const cursorOption = (cursor: string | undefined) => {
 const draftPrefix = (draft: string) => {
   return Result.gen(function* () {
     const draftId = yield* requireIdentifier(draft);
+
     return `jobs/${draftId}/`;
   });
 };
@@ -97,6 +102,7 @@ export class R2Generations implements GenerationRepository {
   claim(generation: GenerationRecord) {
     return Effect.gen({ self: this }, function* () {
       const written = yield* this.storage.write(this.path(generation.ref), generation.toJSON(), { onlyIf: { etagDoesNotMatch: '*' } });
+
       return written !== null;
     });
   }
@@ -107,9 +113,11 @@ export class R2Generations implements GenerationRepository {
   get(ref: GenerationRef) {
     return Effect.gen({ self: this }, function* () {
       const record = yield* this.storage.read(this.path(ref), JobSchema);
+
       if (record === null) {
         return null;
       }
+
       return toGenerationRecord(record);
     });
   }
@@ -122,6 +130,7 @@ export class R2Generations implements GenerationRepository {
       const prefix = yield* domain(() => {
         return draftPrefix(draft);
       });
+
       return yield* this.page(prefix, cursor);
     });
   }
@@ -139,6 +148,7 @@ export class R2Generations implements GenerationRepository {
   page(prefix: string, cursor?: string) {
     return Effect.gen({ self: this }, function* () {
       const page = yield* this.storage.list(prefix, JobSchema, { limit: PAGE_LIMIT, ...cursorOption(cursor) });
+
       return {
         cursor: page.cursor,
         items: page.items.filter(isListedJob).map(toGenerationRecord),
@@ -161,16 +171,21 @@ export class R2Generations implements GenerationRepository {
     return Effect.gen({ self: this }, function* () {
       const path = this.path(generation.ref);
       const object = yield* this.storage.blob(path);
+
       if (object !== null) {
         const current = yield* this.storage.decode(object, JobSchema);
+
         if (current.status === 'Deleted' && !generation.isDeleted) {
           return false;
         }
       }
+
       const written = yield* this.storage.write(path, generation.toJSON(), { onlyIf: writeCondition(object) });
+
       if (written === null) {
         return yield* Effect.fail(new StorageConflictError('Generation changed concurrently; retry the same operation'));
       }
+
       return true;
     }).pipe(Effect.retry({ times: SAVE_RETRIES, while: Predicate.isTagged('StorageConflictError') }));
   }

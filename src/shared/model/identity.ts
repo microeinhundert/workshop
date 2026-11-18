@@ -15,6 +15,7 @@ export const requireIdentifier = (value: unknown): Result.Result<string, Validat
   if (!Predicate.isString(value) || !IDENTIFIER_PATTERN.test(value)) {
     return Result.fail(new ValidationError('Invalid identifier'));
   }
+
   return Result.succeed(value);
 };
 

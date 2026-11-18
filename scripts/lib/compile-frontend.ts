@@ -53,6 +53,7 @@ const readStyles = async (root: string): Promise<Record<StyleSheet, string>> => 
       return await readFile(resolve(root, path), 'utf8');
     });
   });
+
   return await Effect.runPromise(Effect.all(reads, { concurrency: 'unbounded' }));
 };
 
@@ -87,11 +88,13 @@ export const compileFrontend = async (root: string): Promise<CompiledFrontend> =
     tsconfig: resolve(root, 'tsconfig.app.json'),
     write: false,
   });
+
   const files = Object.fromEntries(
     outputFiles.map((file) => {
       return [basename(file.path), file.text];
     }),
   );
+
   return {
     boot: files[ENTRY_FILES.boot] ?? '',
     chunks: Records.filter(files, (_text, name) => {

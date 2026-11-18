@@ -121,9 +121,11 @@ const nonEmptySearchParam = (url: URL, name: string) => {
  */
 const connectionNotice = (url: URL) => {
   const notice = url.searchParams.get('notice');
+
   if (notice === null) {
     return Option.none<string>();
   }
+
   return Record.get(CONNECTION_NOTICES, notice);
 };
 
@@ -132,9 +134,11 @@ const connectionNotice = (url: URL) => {
  */
 const defectRoute = (request: Request) => {
   const section = new URL(request.url).pathname.split('/')[1];
+
   if (section === undefined || section === '') {
     return 'remix/home';
   }
+
   return `remix/${section}`;
 };
 
@@ -177,9 +181,11 @@ const scriptResponse = (body: string, isImmutable: boolean) => {
 const serveScript = (assets: FrontendAssets, request: Request, body: string) => {
   const version = new URL(request.url).searchParams.get('v');
   const isVersioned = version !== null && version !== '';
+
   if (isVersioned && version !== assets.version) {
     return notFound();
   }
+
   return scriptResponse(body, isVersioned);
 };
 
@@ -188,9 +194,11 @@ const serveScript = (assets: FrontendAssets, request: Request, body: string) => 
  */
 const serveChunk = (assets: FrontendAssets, name: string) => {
   const chunk = Record.get(assets.chunks, `${name}.js`);
+
   if (Option.isNone(chunk)) {
     return notFound();
   }
+
   return scriptResponse(chunk.value, true);
 };
 
@@ -200,6 +208,7 @@ const serveChunk = (assets: FrontendAssets, name: string) => {
 const renderDocument = (page: PageRequest, view: PageView) => {
   const { assets, request } = page;
   const nonce = crypto.randomUUID();
+
   const html = createElement(
     StudioDocument,
     {
@@ -211,6 +220,7 @@ const renderDocument = (page: PageRequest, view: PageView) => {
     },
     view.node,
   );
+
   const body = renderToStream(html, {
     frameSrc: request.url,
     nonce,
@@ -222,6 +232,7 @@ const renderDocument = (page: PageRequest, view: PageView) => {
     },
     signal: request.signal,
   });
+
   return privatePage(body, { nonce, status: view.status ?? 200 });
 };
 
@@ -232,12 +243,15 @@ const authorizedPage = Effect.fnUntraced(function* (options: FrontendOptions, re
   const outcome = yield* Effect.result(
     Effect.gen(function* () {
       const user = yield* Effect.fromResult(requireAuthenticatedUser(request));
+
       return yield* program.pipe(Effect.provide(options.layerFor(user)));
     }),
   );
+
   if (Result.isFailure(outcome)) {
     return errorResponse(outcome.failure);
   }
+
   return outcome.success;
 });
 
@@ -246,11 +260,13 @@ const authorizedPage = Effect.fnUntraced(function* (options: FrontendOptions, re
  */
 const runPage = async (options: FrontendOptions, request: Request, build: (page: PageRequest) => PageProgram) => {
   const program = build({ assets: options, request });
+
   const page = authorizedPage(options, request, program).pipe(
     Effect.catchCause((cause) => {
       return defectResponse(cause, request, defectRoute(request));
     }),
   );
+
   return await Effect.runPromise(page, { signal: request.signal });
 };
 
@@ -261,6 +277,7 @@ const refreshGroup = (studio: Studio, ref: GenerationRef, pollCursor: number | u
   if (pollCursor === undefined) {
     return studio.bulkStatus(ref);
   }
+
   return studio.pollBulk(ref, pollCursor);
 };
 
@@ -269,6 +286,7 @@ const refreshGroup = (studio: Studio, ref: GenerationRef, pollCursor: number | u
  */
 const decodeGroupState = Effect.fnUntraced(function* (data: StudioData, origin: string) {
   const presented = yield* present(data, origin);
+
   return yield* Schema.decodeUnknownEffect(GroupStateSchema)(presented);
 });
 
@@ -277,9 +295,11 @@ const decodeGroupState = Effect.fnUntraced(function* (data: StudioData, origin: 
  */
 const isGroupMember = Effect.fnUntraced(function* (studio: Studio, group: GenerationRef, member: GenerationRef) {
   const saved = yield* Effect.result(studio.bulkStatus(group));
+
   if (Result.isFailure(saved) || group.draftId !== member.draftId) {
     return false;
   }
+
   return saved.success.items.some((item) => {
     return item.request_id === member.requestId;
   });
@@ -293,14 +313,19 @@ const groupReturnTarget = Effect.fnUntraced(function* (request: Request, studio:
   if (typeof returnTo !== 'string' || !returnTo.startsWith('/batches/')) {
     return Option.none<string>();
   }
+
   const candidate = GROUP_MATCHER.match(returnTo, { baseURL: request.url });
+
   if (candidate === null) {
     return Option.none<string>();
   }
+
   const group = yield* refFrom(candidate.params);
+
   if (!(yield* isGroupMember(studio, group, ref))) {
     return Option.none<string>();
   }
+
   return Option.some(studioRoutes.group.href(candidate.params));
 });
 
@@ -312,13 +337,16 @@ const galleryPage = Effect.fnUntraced(function* (page: PageRequest, message?: st
   const url = new URL(page.request.url);
   const cursor = Option.getOrUndefined(nonEmptySearchParam(url, 'cursor'));
   const data = yield* present(yield* studio.listGenerations(cursor), url.origin);
+
   const gallery = yield* Schema.decodeUnknownEffect(GalleryPageSchema)(data).pipe(
     Effect.mapError(() => {
       return new ValidationError('Saved gallery data is invalid');
     }),
   );
+
   // oxlint-disable-next-line eslint/sort-keys -- hydrated props are serialized into the page markup in this key order
   const node = createElement(Gallery, { message, page: gallery, requestCursor: cursor });
+
   return renderDocument(page, { kind: 'gallery', node, status: status ?? 200, title: 'Your generations' });
 });
 
@@ -330,6 +358,7 @@ const connectionPage = Effect.fnUntraced(function* (page: PageRequest, message: 
   const state = yield* studio.status();
   // oxlint-disable-next-line eslint/sort-keys -- hydrated props are serialized into the page markup in this key order
   const node = createElement(Connection, { connected: state.connected, error: failureStatus !== undefined, message });
+
   return renderDocument(page, { kind: 'connection', node, status: failureStatus ?? 200, title: 'Connection' });
 });
 
@@ -342,8 +371,10 @@ const renderGroup = Effect.fnUntraced(function* (page: PageRequest, data: Studio
       return new ValidationError('Saved group data is invalid');
     }),
   );
+
   // oxlint-disable-next-line eslint/sort-keys -- hydrated props are serialized into the page markup in this key order
   const node = createElement(Group, { message, state });
+
   return renderDocument(page, { kind: 'group', node, title: 'Generation group' });
 });
 
@@ -353,10 +384,13 @@ const renderGroup = Effect.fnUntraced(function* (page: PageRequest, data: Studio
 const refreshedGroupPage = Effect.fnUntraced(function* (page: PageRequest, ref: GenerationRef, pollCursor?: number) {
   const studio = yield* CompositionService;
   const outcome = yield* Effect.result(refreshGroup(studio, ref, pollCursor));
+
   if (Result.isFailure(outcome)) {
     const saved = yield* studio.bulkStatus(ref);
+
     return yield* renderGroup(page, saved, outcome.failure.message);
   }
+
   return yield* renderGroup(page, outcome.success, undefined);
 });
 
@@ -374,6 +408,7 @@ const pollGroupPage = Effect.fnUntraced(function* (page: PageRequest, params: Re
   yield* requireWrite(page.request);
   const body = yield* formBody(page.request);
   const pollCursor = Number(body.get('poll_cursor') ?? 0);
+
   return yield* refreshedGroupPage(page, yield* refFrom(params), pollCursor);
 });
 
@@ -384,6 +419,7 @@ const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPa
   const ref = yield* refFrom(params);
   const studio = yield* CompositionService;
   const preview = yield* studio.preview(ref);
+
   const node = createElement(ResultView, {
     draftId: ref.draftId,
     mime: preview.result.mime,
@@ -392,6 +428,7 @@ const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPa
     sizeBytes: preview.result.size_bytes,
     ...preview.image_dimensions,
   });
+
   return renderDocument(page, { kind: 'result', node, title: 'Your composition' });
 });
 
@@ -403,13 +440,17 @@ const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
   const body = yield* formBody(page.request);
   const studio = yield* CompositionService;
   const key = body.get('key');
+
   if (typeof key !== 'string') {
     return yield* connectionPage(page, 'Enter a valid BFL API key.', 400);
   }
+
   const outcome = yield* Effect.result(studio.connect(key));
+
   if (Result.isFailure(outcome)) {
     return yield* connectionPage(page, outcome.failure.message, errorResponse(outcome.failure).status);
   }
+
   return redirect(`${studioRoutes.connection.href()}?notice=connected`);
 });
 
@@ -420,6 +461,7 @@ const disconnectKey = Effect.fnUntraced(function* (page: PageRequest) {
   yield* requireWrite(page.request);
   const studio = yield* CompositionService;
   yield* studio.disconnect();
+
   return redirect(`${studioRoutes.connection.href()}?notice=removed`);
 });
 
@@ -428,9 +470,11 @@ const disconnectKey = Effect.fnUntraced(function* (page: PageRequest) {
  */
 const deleteAndRedirect = Effect.fnUntraced(function* (page: PageRequest, deletion: Effect.Effect<unknown, StudioFailure>, returnTarget: Option.Option<string>) {
   const outcome = yield* Effect.result(deletion);
+
   if (Result.isFailure(outcome)) {
     return yield* galleryPage(page, outcome.failure.message, errorResponse(outcome.failure).status);
   }
+
   return redirect(
     Option.getOrElse(returnTarget, () => {
       return studioRoutes.generations.href();
@@ -447,6 +491,7 @@ const deleteGeneration = Effect.fnUntraced(function* (page: PageRequest, params:
   const body = yield* formBody(page.request);
   const studio = yield* CompositionService;
   const returnTarget = yield* groupReturnTarget(page.request, studio, ref, body.get('returnTo'));
+
   return yield* deleteAndRedirect(page, studio.deleteGeneration(ref), returnTarget);
 });
 
@@ -459,6 +504,7 @@ const deleteGroup = Effect.fnUntraced(function* (page: PageRequest, params: RefP
   // The form carries no fields, but an unreadable body is still rejected like on every other form action.
   yield* formBody(page.request);
   const studio = yield* CompositionService;
+
   return yield* deleteAndRedirect(page, studio.deleteBulk(ref), Option.none());
 });
 
@@ -548,6 +594,7 @@ export const createStudioFrontend = (options: FrontendOptions) => {
       actions: { ...scriptActions(options), ...pageActions(options), ...formActions(options) },
     }),
   );
+
   return async (request: Request) => {
     return await router.fetch(request);
   };

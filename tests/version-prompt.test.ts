@@ -27,9 +27,11 @@ const page = async (fixture: Studio, ref: WireRef) => {
  */
 const displayedPrompt = async (fixture: Studio, ref: WireRef) => {
   const content = /<pre class="prompt-text">([\s\S]*?)<\/pre>/u.exec(await page(fixture, ref));
+
   if (content === null) {
     throw new Error('The page does not display a prompt');
   }
+
   return content[1].replaceAll(/&(?:amp|lt|gt|quot|#39);/gu, (entity) => {
     return HTML_ENTITIES[entity];
   });

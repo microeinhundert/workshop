@@ -13,6 +13,7 @@ export const systemTime: TimeSource = {
   },
   timestamp: Effect.gen(function* () {
     const millis = yield* Clock.currentTimeMillis;
+
     return new Date(millis).toISOString();
   }),
 };

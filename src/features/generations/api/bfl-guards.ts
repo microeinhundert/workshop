@@ -80,6 +80,7 @@ const requireUrl = (value: string | undefined, message: string): Result.Result<U
   if (typeof value !== 'string') {
     return Result.fail(new BflError(message, { cause: new TypeError('Expected URL') }));
   }
+
   return Result.try({
     catch: (cause) => {
       return new BflError(message, { cause });
@@ -97,9 +98,11 @@ const requireUrl = (value: string | undefined, message: string): Result.Result<U
 export const requirePollingUrl = (value: string) => {
   return Result.gen(function* () {
     const url = yield* requireUrl(value, 'Invalid BFL polling host');
+
     if (url.protocol !== 'https:' || !isBflHost(url.hostname) || hasCredentials(url)) {
       return yield* Result.fail(new BflError('Invalid BFL polling host'));
     }
+
     return url.href;
   });
 };
@@ -111,6 +114,7 @@ export const requireNoBflRedirect = (response: StatusResponse): Result.Result<vo
   if (isRedirectStatus(response.status)) {
     return Result.fail(new BflError('BFL returned an unexpected redirect. The request was stopped without forwarding credentials.'));
   }
+
   return Result.void;
 };
 
@@ -121,6 +125,7 @@ export const requireAcceptedBflKey = (response: StatusResponse): Result.Result<v
   if (!isSuccessfulStatus(response.status)) {
     return Result.fail(new BflError(`BFL did not accept the key (HTTP ${response.status}).`));
   }
+
   return Result.void;
 };
 
@@ -131,6 +136,7 @@ export const requireSuccessfulPoll = (response: StatusResponse): Result.Result<v
   if (!isSuccessfulStatus(response.status)) {
     return Result.fail(new BflError('Polling failed; resume the same job later'));
   }
+
   return Result.void;
 };
 
@@ -140,12 +146,15 @@ export const requireSuccessfulPoll = (response: StatusResponse): Result.Result<v
 export const requireResultUrl = (value: string | undefined) => {
   return Result.gen(function* () {
     const url = yield* requireUrl(value, 'Invalid BFL result URL');
+
     if (url.protocol !== 'https:' || hasCredentials(url)) {
       return yield* Result.fail(new BflError('Invalid BFL result URL'));
     }
+
     if (!isResultHost(url.hostname)) {
       return yield* Result.fail(new BflError('Unrecognized BFL download host; result remains at BFL'));
     }
+
     return url;
   });
 };
@@ -157,6 +166,7 @@ export const requireResultResponse = (response: StatusResponse, mime: string | u
   if (!isSuccessfulStatus(response.status) || mime === undefined || !RESULT_MIME_TYPES.has(mime)) {
     return Result.fail(new BflError('Result download failed; resume this job'));
   }
+
   return Result.succeed(mime);
 };
 
@@ -167,5 +177,6 @@ export const requireResultSize = (size: number): Result.Result<void, BflError> =
   if (Number.isNaN(size) || size > MAX_RESULT_BYTES) {
     return Result.fail(new BflError('Result too large'));
   }
+
   return Result.void;
 };

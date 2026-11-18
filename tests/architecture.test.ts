@@ -53,12 +53,15 @@ const CHECKER_DIRECTIVE = /^\s*@ts-(?:ignore|nocheck)/u;
 const sourceModules = (directory: string): string[] => {
   return readdirSync(`${PROJECT_ROOT}${directory}`, { withFileTypes: true }).flatMap((entry) => {
     const path = `${directory}/${entry.name}`;
+
     if (entry.isDirectory()) {
       return sourceModules(path);
     }
+
     if (!/\.tsx?$/u.test(entry.name) || entry.name.endsWith('.d.ts')) {
       return [];
     }
+
     return [path];
   });
 };
@@ -81,6 +84,7 @@ const buildGraph = async (modules: string[]): Promise<Metafile['inputs']> => {
     tsconfig: 'tsconfig.app.json',
     write: false,
   });
+
   return metafile.inputs;
 };
 
@@ -100,6 +104,7 @@ const GRAPH = await buildGraph(MODULES);
 const modulesIn = (roles: readonly SourceRole[]) => {
   return MODULES.filter((file) => {
     const role = classifySource(file)?.role;
+
     return role !== undefined && roles.includes(role);
   });
 };
@@ -111,6 +116,7 @@ const specifierOf = (path: string) => {
   if (path.startsWith('src/')) {
     return `@/${path.slice('src/'.length)}`;
   }
+
   return /node_modules\/(?<name>(?:@[^/]+\/)?[^/]+)\/(?!.*node_modules\/)/u.exec(path)?.groups?.name ?? path;
 };
 
@@ -153,6 +159,7 @@ const violationsOf = (file: string) => {
 const reachableModules = (file: string) => {
   const reached = new Set<string>();
   const pending = [file];
+
   while (pending.length > 0) {
     for (const dependency of sourceDependenciesOf(pending.pop() ?? '')) {
       if (!reached.has(dependency)) {
@@ -161,6 +168,7 @@ const reachableModules = (file: string) => {
       }
     }
   }
+
   return [...reached];
 };
 
@@ -169,6 +177,7 @@ const reachableModules = (file: string) => {
  */
 const reachableServerModules = (file: string) => {
   const reached = new Set(reachableModules(file));
+
   return modulesIn(SERVER_ONLY_ROLES).filter((module) => {
     return reached.has(module);
   });
@@ -187,20 +196,25 @@ const dependencyCycles = () => {
   const visit = (file: string, ancestors: string[]) => {
     if (ancestors.includes(file)) {
       cycles.push([...ancestors, file].join(' -> '));
+
       return;
     }
+
     if (finished.has(file)) {
       return;
     }
+
     for (const dependency of sourceDependenciesOf(file)) {
       visit(dependency, [...ancestors, file]);
     }
+
     finished.add(file);
   };
 
   for (const file of MODULES) {
     visit(file, []);
   }
+
   return cycles;
 };
 
@@ -210,9 +224,11 @@ const dependencyCycles = () => {
 const parsedSource = (file: string) => {
   const source = readFileSync(`${PROJECT_ROOT}${file}`, 'utf8');
   const { comments } = parseSync(file, source);
+
   const code = comments.reduce((text, comment) => {
     return text.slice(0, comment.start) + ' '.repeat(comment.end - comment.start) + text.slice(comment.end);
   }, source);
+
   return { code, comments };
 };
 

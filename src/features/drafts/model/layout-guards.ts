@@ -65,6 +65,7 @@ const check = (isValid: boolean, message: string): Result.Result<void, Validatio
   if (!isValid) {
     return invalid(message);
   }
+
   return Result.void;
 };
 
@@ -110,6 +111,7 @@ const isAttachedSource = (from: unknown, count: number) => {
   if (from === null) {
     return true;
   }
+
   return typeof from === 'string' && SOURCE_REFERENCE_PATTERN.test(from) && Number(from.slice(10)) < count;
 };
 
@@ -121,9 +123,11 @@ const requireBoxPresence = (row: LayoutRow) => {
   if (row.from === null && (row.src_bbox !== null || row.tgt_bbox === null)) {
     return invalid('New rows require null source and a target box');
   }
+
   if (row.from !== null && row.src_bbox === null) {
     return invalid('Reference rows need a source box');
   }
+
   return Result.void;
 };
 
@@ -134,6 +138,7 @@ const requireOptionalBox = (box: BoundingBox | null) => {
   if (box === null) {
     return Result.void;
   }
+
   return check(isValidBox(box), 'Boxes must be [top,left,bottom,right] integers on a 0–1000 grid with positive area');
 };
 
@@ -143,6 +148,7 @@ const requireOptionalBox = (box: BoundingBox | null) => {
  */
 const requireChangedRegion = (row: LayoutRow) => {
   const isPreservation = row.from === 'ref_image_0' && JSON.stringify(row.src_bbox) === JSON.stringify(row.tgt_bbox);
+
   return check(!isPreservation, 'Preservation boxes are disabled. Use boxes only for changed regions; omit preservation instructions.');
 };
 
@@ -172,10 +178,13 @@ export const requirePrompt = (value: string | undefined, count = 2) => {
     if (typeof value !== 'string' || value.trim().length < MIN_PROMPT_LENGTH || value.length > MAX_PROMPT_LENGTH) {
       return yield* invalid('Provide a complete composition prompt');
     }
+
     if (MENTION_PATTERN.test(value)) {
       return yield* invalid('Use image 1 for the scene and image 2 for the person');
     }
+
     yield* requirePromptReferences(value, count);
+
     return value;
   });
 };
@@ -189,11 +198,14 @@ export const requireLayoutRows = (rows: LayoutRow[] | undefined, count = 2) => {
     if (!Array.isArray(rows) || rows.length === 0 || rows.length > MAX_ROWS) {
       return yield* invalid('Save 1–64 measured bounding-box rows before generating');
     }
+
     let seenIds = HashSet.empty<string>();
+
     for (const row of rows) {
       yield* requireRow(row, count, seenIds);
       seenIds = HashSet.add(seenIds, row.id);
     }
+
     return structuredClone(rows);
   });
 };

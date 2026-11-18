@@ -61,5 +61,6 @@ export const studioLayer = (ports: Dependencies): StudioLayer => {
   const results = ResultService.layer.pipe(Layer.provide(generationAccess));
   const previews = PreviewService.layer.pipe(Layer.provide(generationAccess));
   const connection = ConnectionService.layer.pipe(Layer.provide(live));
+
   return CompositionService.layer.pipe(Layer.provide(Layer.mergeAll(bulk, results, previews, connection)));
 };

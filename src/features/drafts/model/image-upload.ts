@@ -39,6 +39,7 @@ export class ImageUpload {
       yield* requireImageFormat(input.role, input.mime);
       const [width, height] = yield* imageDimensions(input.data, input.mime);
       yield* requireImageDimensions(width, height);
+
       return new ImageUpload(input, width, height);
     });
   }

@@ -40,6 +40,7 @@ const batchFields = (membership: BatchMembership | undefined) => {
   if (membership === undefined) {
     return {};
   }
+
   return { batch_id: membership.id, batch_index: membership.index };
 };
 
@@ -50,6 +51,7 @@ const submittedPromptFields = (submittedPrompt: string | undefined) => {
   if (submittedPrompt === undefined) {
     return {};
   }
+
   return { submitted_prompt: submittedPrompt };
 };
 
@@ -60,6 +62,7 @@ const rawError = (result: ProviderObservation) => {
   if (Predicate.isTruthy(result.error)) {
     return result.error;
   }
+
   return result.details?.error;
 };
 
@@ -68,9 +71,11 @@ const rawError = (result: ProviderObservation) => {
  */
 const observedError = (result: ProviderObservation) => {
   const error = rawError(result);
+
   if (typeof error !== 'string') {
     return null;
   }
+
   return error.slice(0, MAX_ERROR_LENGTH);
 };
 
@@ -98,6 +103,7 @@ export class Generation {
    */
   get inputSnapshot(): GenerationInput {
     const input = this.#record.input;
+
     return {
       ...structuredClone(input ?? {}),
       outfits: input?.outfits ?? [],
@@ -171,6 +177,7 @@ export class Generation {
   static start({ bulk, input, now, ref, submittedPrompt }: GenerationStart) {
     return Result.gen(function* () {
       const resolution = yield* requireResolution(input.resolution);
+
       return new Generation({
         draft_id: ref.draftId,
         id: ref.requestId,
@@ -193,6 +200,7 @@ export class Generation {
     if (this.isDeleted) {
       return;
     }
+
     const { batch_id: batchId, batch_index: batchIndex } = this.#record;
     this.#record = immutableSnapshot({
       deleted_at: now,
@@ -215,6 +223,7 @@ export class Generation {
    */
   gallerySummary() {
     const record = this.#record;
+
     return {
       created: textOr(record.created, null),
       draft_id: record.draft_id,
@@ -243,13 +252,17 @@ export class Generation {
    */
   promptDetails(): PromptDetails {
     const { input, submitted_prompt: submittedPrompt } = this.#record;
+
     if (isPresentText(submittedPrompt)) {
       return { source: 'submitted', text: submittedPrompt };
     }
+
     const caption = input?.prompt;
+
     if (!isPresentText(caption)) {
       return { source: 'unavailable', text: '' };
     }
+
     return Result.match(ReplacementLayout.make(input ?? {}), {
       onFailure: (): PromptDetails => {
         return { source: 'saved', text: caption };
@@ -279,6 +292,7 @@ export class Generation {
    */
   summary() {
     const record = this.#record;
+
     return {
       boxes: structuredClone(record.input?.boxes ?? null),
       created: record.created,

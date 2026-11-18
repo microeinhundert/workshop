@@ -20,6 +20,7 @@ const invalidArgumentsMessage = (name: ToolName) => {
   if (name === 'compose_attach_image') {
     return 'Invalid draft_id, role, file, reference_key, or purpose for compose_attach_image';
   }
+
   return `Invalid arguments for ${name}`;
 };
 
@@ -33,7 +34,9 @@ const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio
         return new ValidationError(invalidArgumentsMessage(name));
       }),
     );
+
     const studio = yield* CompositionService;
+
     return yield* action(studio, decoded);
   });
 };
@@ -47,6 +50,7 @@ const referenceTool = <Input extends { draft_id: string; request_id: string }>(s
       const ref = yield* domain(() => {
         return GenerationRef.make(input.draft_id, input.request_id);
       });
+
       return yield* action(studio, ref, input);
     });
   });
@@ -76,6 +80,7 @@ const TOOL_HANDLERS = {
       const ref = yield* domain(() => {
         return GenerationRef.make(input.draft_id, input.source_request_id);
       });
+
       return yield* studio.edit(ref, input.instruction);
     });
   }),
@@ -134,5 +139,6 @@ export const invokeTool = Effect.fn('Mcp.invoke')(function* (name: string, input
   if (!isToolName(name)) {
     return yield* Effect.fail(new UnknownToolError('Unknown tool'));
   }
+
   return yield* TOOL_HANDLERS[name](name, input);
 });

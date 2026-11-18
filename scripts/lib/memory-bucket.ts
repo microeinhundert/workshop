@@ -68,6 +68,7 @@ const toBytes = (value: ArrayBuffer | string | Uint8Array) => {
   if (typeof value === 'string') {
     return new TextEncoder().encode(value);
   }
+
   return new Uint8Array(value);
 };
 
@@ -78,6 +79,7 @@ const selectRange = (data: Uint8Array<ArrayBuffer>, range: GetOptions['range']) 
   if (range === undefined) {
     return data;
   }
+
   return data.subarray(range.offset, range.offset + range.length);
 };
 
@@ -118,10 +120,13 @@ export class MemoryBucket {
    */
   async get(key: string, options: GetOptions = {}) {
     const stored = this.objects.get(key);
+
     if (stored === undefined) {
       return await settle(null);
     }
+
     const response = new Response(selectRange(stored.data, options.range));
+
     return await settle({
       arrayBuffer: async () => {
         return await response.arrayBuffer();
@@ -131,6 +136,7 @@ export class MemoryBucket {
       httpMetadata: stored.httpMetadata,
       json: async () => {
         const parsed: unknown = await response.json();
+
         return parsed;
       },
       size: stored.data.length,
@@ -142,9 +148,11 @@ export class MemoryBucket {
    */
   async head(key: string) {
     const stored = this.objects.get(key);
+
     if (stored === undefined) {
       return await settle(null);
     }
+
     return await settle({ httpMetadata: stored.httpMetadata, size: stored.data.length });
   }
 
@@ -158,8 +166,10 @@ export class MemoryBucket {
         return key.startsWith(prefix) && (cursor === undefined || key > cursor);
       })
       .toSorted();
+
     const selected = keys.slice(0, limit);
     const isTruncated = keys.length > selected.length;
+
     return await settle({
       objects: selected.map((key) => {
         return { key };
@@ -176,9 +186,11 @@ export class MemoryBucket {
     if (!this.#satisfies(key, options.onlyIf)) {
       return await settle(null);
     }
+
     this.#sequence += 1;
     const etag = String(this.#sequence);
     this.objects.set(key, { data: toBytes(value), etag, httpMetadata: options.httpMetadata });
+
     return await settle({ etag });
   }
 
@@ -190,9 +202,11 @@ export class MemoryBucket {
     if (conditions.etagDoesNotMatch === '*' && this.objects.has(key)) {
       return false;
     }
+
     if (conditions.etagMatches === undefined) {
       return true;
     }
+
     return this.objects.get(key)?.etag === conditions.etagMatches;
   }
 }

@@ -82,6 +82,7 @@ const completed = async (options: StudioOptions = {}) => {
   const inspect = vi.spyOn(renderer, 'inspect');
   const fixture = studio({ previewRenderer: renderer, result: png({ compression: 0, height: 1200, width: 1600 }), ...options });
   const { ref } = await fixture.completed();
+
   return { fixture, inspect, ref, render };
 };
 
@@ -90,9 +91,11 @@ const completed = async (options: StudioOptions = {}) => {
  */
 const etagOf = (response: Response) => {
   const etag = response.headers.get('etag');
+
   if (etag === null) {
     throw new Error('The preview response has no ETag');
   }
+
   return etag;
 };
 
@@ -118,9 +121,11 @@ const encode = async (format: string, input: Awaited<ReturnType<typeof CODECS.op
   if (format === 'png') {
     return await input.png().toBuffer();
   }
+
   if (format === 'jpeg') {
     return await input.jpeg({ quality: 95 }).toBuffer();
   }
+
   return await input.webp({ lossless: true }).toBuffer();
 };
 
@@ -129,6 +134,7 @@ const encode = async (format: string, input: Awaited<ReturnType<typeof CODECS.op
  */
 const rotatedJpeg = async () => {
   const jpeg = await (await CODECS.open(png({ height: 400, width: 800 }))).jpeg({ quality: 90 }).toBuffer();
+
   return new Uint8Array([...jpeg.subarray(0, 2), ...ROTATING_EXIF, ...jpeg.subarray(2)]);
 };
 
@@ -288,6 +294,7 @@ describe('Portable hosted image processing', () => {
       const bytes = yield* Effect.promise(async () => {
         return await encode(format, await CODECS.open(png({ height: 600, width: 800 })));
       });
+
       deepStrictEqual(dimensionsOf((yield* renderDetail(bytes, 320)).data), [320, 240]);
     });
   });
@@ -295,9 +302,11 @@ describe('Portable hosted image processing', () => {
   it.effect('preserves transparent pixels using an alpha-capable preview format', () => {
     return Effect.gen(function* () {
       const result = yield* renderDetail(png({ alpha: 96, height: 600, width: 800 }), 320);
+
       const metadata = yield* Effect.promise(async () => {
         return await (await CODECS.open(result.data)).metadata();
       });
+
       assertTrue(metadata.hasAlpha);
     });
   });

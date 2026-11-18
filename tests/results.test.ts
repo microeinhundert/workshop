@@ -39,6 +39,7 @@ const blocksOf = (content: ContentBlock[], type: string) => {
 const completedPage = async (route: string, user?: null | string) => {
   const fixture = studio();
   const { ref } = await fixture.completed();
+
   return await fixture.get(generationPath(route, ref), { user });
 };
 
@@ -48,12 +49,14 @@ const completedPage = async (route: string, user?: null | string) => {
 const recoverInChunks = async (fixture: Studio, ref: object) => {
   const recovered: Buffer[] = [];
   let offset = 0;
+
   while (offset < fixture.state.result.length) {
     const part = (await fixture.call('compose_result_chunk', { ...ref, offset })).structuredContent;
     expect(part.next_offset, 'Recovery must advance to the next chunk').toBeGreaterThan(offset);
     recovered.push(Buffer.from(part.data, 'base64'));
     offset = part.next_offset;
   }
+
   return Buffer.concat(recovered);
 };
 

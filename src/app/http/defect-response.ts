@@ -22,10 +22,13 @@ const SOURCE_FRAME_PATTERN = /[/ (]((?:index|core|frontend|http|generation-servi
  */
 const sourceFrame = (stackLine: string) => {
   const match = SOURCE_FRAME_PATTERN.exec(stackLine);
+
   if (match === null) {
     return [];
   }
+
   const [, file, line, column] = match;
+
   return [{ column: Number(column), file, line: Number(line) }];
 };
 
@@ -36,7 +39,9 @@ const sourceFrames = (value: unknown) => {
   if (!(value instanceof Error)) {
     return [];
   }
+
   const stackLines = (value.stack ?? '').split('\n').slice(1);
+
   return Array.flatMap(stackLines, sourceFrame).slice(0, MAX_SOURCE_FRAMES);
 };
 
@@ -47,6 +52,7 @@ const errorType = (value: unknown) => {
   if (value instanceof Error && HashSet.has(REPORTED_ERROR_NAMES, value.name)) {
     return value.name;
   }
+
   return 'Unknown';
 };
 
@@ -57,9 +63,11 @@ const reasonValue = (reason: Cause.Reason<unknown>) => {
   if (Cause.isDieReason(reason)) {
     return reason.defect;
   }
+
   if (Cause.isFailReason(reason)) {
     return reason.error;
   }
+
   return null;
 };
 
@@ -68,6 +76,7 @@ const reasonValue = (reason: Cause.Reason<unknown>) => {
  */
 const describeReason = (reason: Cause.Reason<unknown>) => {
   const value = reasonValue(reason);
+
   return { frames: sourceFrames(value), kind: reason._tag, type: errorType(value) };
 };
 
@@ -86,8 +95,10 @@ export const reportDefect = Effect.fnUntraced(function* (cause: Cause.Cause<unkn
   const requestId = yield* Effect.sync(() => {
     return crypto.randomUUID();
   });
+
   const reasons = cause.reasons.map(describeReason);
   yield* Console.error(JSON.stringify({ event: 'studio_request_defect', method: request.method, reasons, request_id: requestId, route }));
+
   return requestId;
 });
 
@@ -98,8 +109,10 @@ export const defectResponse = Effect.fnUntraced(function* (cause: Cause.Cause<un
   if (isInterruptOnly(cause)) {
     return yield* Effect.interrupt;
   }
+
   const requestId = yield* reportDefect(cause, request, route);
   const response = jsonResponse({ error: 'Studio request failed', request_id: requestId }, 500);
   response.headers.set('x-request-id', requestId);
+
   return response;
 });

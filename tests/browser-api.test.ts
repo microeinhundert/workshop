@@ -27,6 +27,7 @@ const frame = (reload: Reload) => {
 describe('Remix browser request boundary', () => {
   it.effect('returns the current frame transition signal', () => {
     const { signal } = new AbortController();
+
     return Effect.gen(function* () {
       strictEqual(yield* refreshFrame(frame(vi.fn<Reload>().mockResolvedValue(signal))), signal);
     });
@@ -54,6 +55,7 @@ describe('Remix browser request boundary', () => {
     const reload = vi.fn<Reload>().mockResolvedValue(new AbortController().signal);
     const body = new FormData();
     body.set('returnTo', '/generations');
+
     return Effect.gen(function* () {
       yield* refreshFrame(frame(reload), { body, method: 'POST', src: '/actions/generations/draft/job/delete' });
       deepStrictEqual(reload.mock.calls[0][0], { body, method: 'POST', src: '/actions/generations/draft/job/delete' });

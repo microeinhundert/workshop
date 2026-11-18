@@ -49,6 +49,7 @@ const stallingBody = (reading: Deferred.Deferred<void>, aborted: Ref.Ref<boolean
       },
       { highWaterMark: 0 },
     );
+
     return await Promise.resolve(new Response(body, { headers: { 'content-type': 'application/json' } }));
   };
 };
@@ -59,6 +60,7 @@ describe('Paid submission deadlines', () => {
     const fetch = vi.fn<Fetcher>(awaitingHeaders(started));
     const provider = new BflImageGenerator(fetch);
     const fixture = application(provider.submit.bind(provider));
+
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.prepared;
       const fiber = yield* Effect.forkScoped(app.generate(ref));

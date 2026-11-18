@@ -10,5 +10,6 @@ export const requireEncryptionKey = (key: string | undefined): Result.Result<str
   if (key === undefined || key === '') {
     return Result.fail(new CredentialConfigurationError('Credential storage needs configuration'));
   }
+
   return Result.succeed(key);
 };

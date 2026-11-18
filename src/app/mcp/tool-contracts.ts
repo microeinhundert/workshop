@@ -131,17 +131,21 @@ const closeObjects = (value: unknown): unknown => {
   if (Array.isArray(value)) {
     return value.map(closeObjects);
   }
+
   if (typeof value !== 'object' || value === null) {
     return value;
   }
+
   const output: Record<string, unknown> = Object.fromEntries(
     Object.entries(value).map(([key, child]) => {
       return [key, closeObjects(child)];
     }),
   );
+
   if (output.type !== 'object' || typeof output.properties !== 'object' || output.properties === null) {
     return output;
   }
+
   return { ...output, additionalProperties: false };
 };
 
@@ -150,12 +154,15 @@ const closeObjects = (value: unknown): unknown => {
  */
 const toolInputSchema = (name: ToolName) => {
   const closed = closeObjects(Schema.toJsonSchemaDocument(toolSchemas[name]).schema);
+
   if (!isToolInputSchema(closed)) {
     return EMPTY_INPUT_SCHEMA;
   }
+
   if (name !== 'compose_attach_image') {
     return closed;
   }
+
   return {
     ...closed,
     properties: { ...closed.properties, file: closeObjects(Schema.toJsonSchemaDocument(NativeFileSchema).schema) },

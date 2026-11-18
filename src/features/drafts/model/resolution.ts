@@ -19,5 +19,6 @@ export const requireResolution = (value = DEFAULT_RESOLUTION): Result.Result<str
   if (!RESOLUTIONS.includes(value)) {
     return Result.fail(new ValidationError('Choose an output resolution: 768sq, 1k, 1.5k, 2k, 4k or match_input'));
   }
+
   return Result.succeed(value);
 };

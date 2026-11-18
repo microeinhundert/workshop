@@ -34,10 +34,12 @@ export const readBounded = <Failure, Requirements>(
         Effect.fnUntraced(function* (state: BoundedRead, chunk: Uint8Array) {
           const size = state.size + chunk.byteLength;
           yield* Effect.fromResult(checkSize(size));
+
           return { chunks: Chunk.append(state.chunks, chunk), size };
         }),
       ),
     );
+
     return Bytes.concat(Chunk.toReadonlyArray(read.chunks));
   });
 };

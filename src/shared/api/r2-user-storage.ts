@@ -64,6 +64,7 @@ export class UserStorage {
       const json = yield* io(async () => {
         return await object.json<unknown>();
       });
+
       return yield* Schema.decodeUnknownEffect(schema)(json);
     }).pipe(
       Effect.mapError((cause) => {
@@ -86,6 +87,7 @@ export class UserStorage {
   list<Value>(path: string, schema: Schema.Decoder<Value>, options: ListOptions = {}) {
     return Effect.gen({ self: this }, function* () {
       const page = yield* this.#listPage({ ...options, prefix: this.key(path) });
+
       const items = yield* Effect.forEach(
         page.objects,
         (entry) => {
@@ -93,6 +95,7 @@ export class UserStorage {
         },
         { concurrency: STORAGE_CONCURRENCY },
       );
+
       return {
         cursor: page.truncated ? page.cursor : null,
         items: Array.filter(items, (item): item is Value => {
@@ -184,9 +187,11 @@ export class UserStorage {
   #readObject<Value>(key: string, schema: Schema.Decoder<Value>) {
     return Effect.gen({ self: this }, function* () {
       const object = yield* this.#getObject(key);
+
       if (object === null) {
         return null;
       }
+
       return yield* this.decode(object, schema);
     });
   }
@@ -205,9 +210,11 @@ export class UserStorage {
         },
         { concurrency: STORAGE_CONCURRENCY, discard: true },
       );
+
       if (!page.truncated || page.cursor === '') {
         return;
       }
+
       yield* this.#removePages(prefix, page.cursor);
     });
   }

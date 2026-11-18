@@ -31,6 +31,7 @@ const RELATIVE_MODULE_IMPORT = /\bfrom\s*["'](?<specifier>\.\/[^"']+)["']/gu;
  */
 const builtWorker = async () => {
   const bundle = (await import(new URL('../worker/index.js', import.meta.url).href)) as { default: typeof worker };
+
   return bundle.default;
 };
 
@@ -47,17 +48,22 @@ const fetchBuilt = async (request: Request) => {
 const crawlBrowserModules = async () => {
   const pending = [...ENTRY_MODULES];
   const visited = new Map<string, BrowserModule>();
+
   while (pending.length > 0) {
     const url = pending.pop() ?? '';
+
     if (visited.has(url)) {
       continue;
     }
+
     const response = await fetchBuilt(new Request(url));
     visited.set(url, { contentType: response.headers.get('content-type'), status: response.status, url });
+
     for (const match of (await response.text()).matchAll(RELATIVE_MODULE_IMPORT)) {
       pending.push(new URL(match.groups?.specifier ?? '', url).href);
     }
   }
+
   return [...visited.values()];
 };
 

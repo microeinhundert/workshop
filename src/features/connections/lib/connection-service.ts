@@ -19,8 +19,10 @@ const make = Effect.gen(function* () {
     const validatedKey = yield* domain(() => {
       return requireBflKey(key);
     });
+
     yield* generator.verify(validatedKey);
     yield* credentials.save(validatedKey);
+
     return { connected: true };
   });
 
@@ -29,6 +31,7 @@ const make = Effect.gen(function* () {
    */
   const disconnect = Effect.fn('Connections.disconnect')(function* () {
     yield* credentials.remove();
+
     return { connected: false };
   });
 

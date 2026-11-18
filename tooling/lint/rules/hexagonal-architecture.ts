@@ -24,10 +24,13 @@ export const hexagonalArchitecture = defineRule({
       if (source?.type !== 'Literal' || typeof source.value !== 'string') {
         return;
       }
+
       const violation = dependencyViolation(sourcePath, source.value);
+
       if (violation === null) {
         return;
       }
+
       context.report({ data: { violation }, messageId: 'violation', node: source });
     };
 

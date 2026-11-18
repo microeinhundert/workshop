@@ -71,9 +71,11 @@ const fileInputRequired = () => {
  */
 const requireFileBinding = (input: unknown) => {
   const binding = Schema.decodeUnknownResult(FileBinding)(input);
+
   if (Result.isFailure(binding) || binding.success.file_id.trim() === '' || binding.success.download_url.length > MAX_DOWNLOAD_URL_LENGTH) {
     return Result.fail(fileInputRequired());
   }
+
   return Result.succeed(binding.success);
 };
 
@@ -112,18 +114,23 @@ const urlRejection = (url: URL): Option.Option<string> => {
   if (url.protocol !== 'https:') {
     return Option.some('non_https_url');
   }
+
   if (!isTrustedHost(url.hostname)) {
     return Option.some('untrusted_host');
   }
+
   if (url.username !== '' || url.password !== '') {
     return Option.some('embedded_credentials');
   }
+
   if (url.port !== '') {
     return Option.some('nonstandard_port');
   }
+
   if (url.hash !== '') {
     return Option.some('url_fragment');
   }
+
   return Option.none();
 };
 
@@ -134,6 +141,7 @@ const diagnosticHost = (url: URL) => {
   if (!HashSet.has(DIAGNOSTIC_PROTOCOLS, url.protocol) || !DIAGNOSTIC_HOST_PATTERN.test(url.hostname)) {
     return null;
   }
+
   return url.hostname;
 };
 
@@ -144,6 +152,7 @@ const hostNote = (host: null | string) => {
   if (host === null || host === '') {
     return '';
   }
+
   return ` (host: ${host})`;
 };
 
@@ -152,8 +161,10 @@ const hostNote = (host: null | string) => {
  */
 const requireSupportedUrl = (url: URL): Result.Result<void, AttachmentError> => {
   const rejection = urlRejection(url);
+
   if (Option.isSome(rejection)) {
     const host = diagnosticHost(url);
+
     return Result.fail(
       new AttachmentError(
         'ATTACHMENT_URL_UNSUPPORTED',
@@ -162,6 +173,7 @@ const requireSupportedUrl = (url: URL): Result.Result<void, AttachmentError> => 
       ),
     );
   }
+
   return Result.void;
 };
 
@@ -173,6 +185,7 @@ export const requireAttachmentUrl = (input: unknown): Result.Result<string, Atta
     const binding = yield* requireFileBinding(input);
     const url = yield* parseDownloadUrl(binding.download_url);
     yield* requireSupportedUrl(url);
+
     return url.href;
   });
 };
@@ -191,9 +204,11 @@ const httpErrorMessage = (status: number) => {
   if (isRedirect(status)) {
     return `ChatGPT file access returned a redirect (HTTP ${status}). Studio did not follow it; report this error instead of requesting another upload.`;
   }
+
   if (status === TOO_MANY_REQUESTS) {
     return `ChatGPT file access returned HTTP ${status}. Wait before retrying file access.`;
   }
+
   return `ChatGPT file access returned HTTP ${status}. Refresh file access for the same attachment before requesting another upload.`;
 };
 
@@ -205,6 +220,7 @@ const requireSuccessStatus = (status: number): Result.Result<void, AttachmentErr
   if (status < 200 || status >= 300) {
     return Result.fail(new AttachmentError('ATTACHMENT_HTTP_ERROR', httpErrorMessage(status), { httpStatus: status, retryable: !isRedirect(status) }));
   }
+
   return Result.void;
 };
 
@@ -215,6 +231,7 @@ export const requireAttachmentSize = (size: number): Result.Result<void, Attachm
   if (size > MAX_BYTES) {
     return Result.fail(new AttachmentError('ATTACHMENT_TOO_LARGE', 'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.'));
   }
+
   return Result.void;
 };
 
@@ -225,6 +242,7 @@ export const requireAttachmentResponse = (response: { headers: Readonly<Record<s
   return Result.gen(function* () {
     yield* requireSuccessStatus(response.status);
     const contentLength = Number(response.headers['content-length']);
+
     if (contentLength > MAX_BYTES) {
       yield* requireAttachmentSize(contentLength);
     }
@@ -238,6 +256,7 @@ export const requireAttachmentBody = (body: null | ReadableStream<Uint8Array>): 
   if (body === null) {
     return Result.fail(downloadFailed());
   }
+
   return Result.succeed(body);
 };
 
@@ -248,9 +267,11 @@ const detectMime = (data: Uint8Array): Option.Option<string> => {
   if (hasPngSignature(data)) {
     return Option.some('image/png');
   }
+
   if (data[0] === 255 && data[1] === 216 && data[2] === 255) {
     return Option.some('image/jpeg');
   }
+
   return Option.none();
 };
 
@@ -259,8 +280,10 @@ const detectMime = (data: Uint8Array): Option.Option<string> => {
  */
 export const requireAttachmentMime = (data: Uint8Array): Result.Result<string, AttachmentError> => {
   const mime = detectMime(data);
+
   if (Option.isNone(mime)) {
     return Result.fail(new AttachmentError('ATTACHMENT_FORMAT_UNSUPPORTED', 'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.', { stage: 'image_validation' }));
   }
+
   return Result.succeed(mime.value);
 };

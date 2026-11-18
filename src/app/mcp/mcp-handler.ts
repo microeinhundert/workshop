@@ -62,6 +62,7 @@ const supported = (result: McpResult) => {
  */
 const invokeAndPresent = Effect.fnUntraced(function* (name: string, input: Record<string, unknown>, origin: string, provide: ProvideStudio) {
   const data = yield* provide(invokeTool(name, input));
+
   return yield* present(data, origin);
 });
 
@@ -72,6 +73,7 @@ const logToolFailure = (name: string, failure: InboundFailure | StudioFailure) =
   if (name !== ATTACH_IMAGE_TOOL) {
     return Effect.void;
   }
+
   return Console.warn(JSON.stringify(attachmentFailedEvent(failure)));
 };
 
@@ -81,16 +83,22 @@ const logToolFailure = (name: string, failure: InboundFailure | StudioFailure) =
 const callTool = Effect.fnUntraced(function* (params: McpParams, origin: string, provide: ProvideStudio) {
   const name = params.name ?? '';
   const input = params.arguments ?? {};
+
   if (name === ATTACH_IMAGE_TOOL) {
     yield* Console.info(JSON.stringify(attachmentStarted(params.arguments?.file)));
   }
+
   const outcome = yield* Effect.result(invokeAndPresent(name, input, origin, provide));
+
   if (Result.isFailure(outcome)) {
     yield* logToolFailure(name, outcome.failure);
+
     return toolFailure(name, outcome.failure);
   }
+
   const response = toolResponse(name, outcome.success);
   yield* Console.info(JSON.stringify(toolCompletedEvent(name, outcome.success, response)));
+
   return response;
 });
 
@@ -101,6 +109,7 @@ const negotiatedProtocolVersion = (requested: string | undefined) => {
   if (requested === undefined || requested === '') {
     return DEFAULT_PROTOCOL_VERSION;
   }
+
   return requested;
 };
 
@@ -123,15 +132,19 @@ const describeCapabilities = (method: string, params: McpParams) => {
     case 'initialize': {
       return supported(describeServer(params));
     }
+
     case 'resources/list': {
       return supported({ resources: [] });
     }
+
     case 'server/discover': {
       return supported({ capabilities: { tools: {} }, resultType: 'complete', supportedVersions: [DISCOVERY_PROTOCOL_VERSION] });
     }
+
     case 'tools/list': {
       return supported({ tools: toolList() });
     }
+
     default: {
       return Option.none<McpResult>();
     }
@@ -144,12 +157,16 @@ const describeCapabilities = (method: string, params: McpParams) => {
 export const handleMcp = Effect.fnUntraced(function* (message: McpMessage, origin: string, provide: ProvideStudio) {
   const { method, params = {} } = message;
   const capabilities = describeCapabilities(method, params);
+
   if (Option.isSome(capabilities)) {
     return capabilities;
   }
+
   yield* Effect.fromResult(requireSupportedResourceMethod(method));
+
   if (method !== 'tools/call') {
     return Option.none<McpResult>();
   }
+
   return supported(yield* callTool(params, origin, provide));
 });

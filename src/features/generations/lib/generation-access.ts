@@ -14,6 +14,7 @@ const requireVisibleSingleGeneration = (found: GenerationRecord | null, message?
   return Result.gen(function* () {
     const record = yield* requireGeneration(found, message);
     yield* requireVisibleGeneration(record);
+
     return yield* requireSingleGeneration(record);
   });
 };
@@ -32,6 +33,7 @@ const make = Effect.gen(function* () {
   const generation = Effect.fn('GenerationAccess.generation')(function* (ref: GenerationRef, message?: string) {
     yield* draftAccess.composition(ref.draftId);
     const found = yield* generations.get(ref);
+
     return yield* domain(() => {
       return requireVisibleSingleGeneration(found, message);
     });

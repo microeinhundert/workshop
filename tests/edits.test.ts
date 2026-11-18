@@ -19,6 +19,7 @@ const editedCompletion = async () => {
   const fixture = studio();
   const { draft, ref } = await fixture.completed();
   const child = await fixture.tool('compose_edit', editArguments(ref));
+
   return { child, draft, fixture, ref };
 };
 
@@ -29,6 +30,7 @@ const generateVersion = async (fixture: Studio, childId: string, update: object,
   await fixture.tool('compose_update', { draft_id: childId, ...update });
   const childRef: WireRef = { draft_id: childId, request_id: requestId };
   await fixture.tool('compose_generate', childRef);
+
   return childRef;
 };
 
@@ -39,10 +41,12 @@ const historicalVersion = async () => {
   const context = await editedCompletion();
   const childRef = await generateVersion(context.fixture, context.child.id, { prompt: CAPTION }, 'old-edit');
   await context.fixture.tool('compose_poll', childRef);
+
   const record = await reviseJson(context.fixture.bucket, jobKey(childRef), (stored) => {
     delete stored.input.reference_mode;
     stored.input.scene = { id: 'historical-output', mime: 'image/png' };
   });
+
   return { ...context, childRef, record };
 };
 

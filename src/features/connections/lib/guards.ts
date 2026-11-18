@@ -21,6 +21,7 @@ export const requireBflConnection = (key: null | string, message: string): Resul
   if (key === null || key === '') {
     return Result.fail(new ConnectionRequiredError(message));
   }
+
   return Result.succeed(key);
 };
 
@@ -30,8 +31,10 @@ export const requireBflConnection = (key: null | string, message: string): Resul
  */
 export const requireBflKey = (key: string): Result.Result<string, ValidationError> => {
   const isValidKey = typeof key === 'string' && key.trim().length >= MIN_KEY_LENGTH && key.length <= MAX_KEY_LENGTH;
+
   if (!isValidKey) {
     return Result.fail(new ValidationError('Enter a valid BFL key'));
   }
+
   return Result.succeed(key.trim());
 };

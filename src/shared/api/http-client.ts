@@ -13,6 +13,7 @@ export type Fetcher = typeof globalThis.fetch;
 export const execute = (request: HttpClientRequest.HttpClientRequest, fetcher: Fetcher) => {
   return Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;
+
     return yield* HttpClient.withScope(client).execute(request);
   }).pipe(
     Effect.provide(FetchHttpClient.layer),

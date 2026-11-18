@@ -75,6 +75,7 @@ describe('Chat image downloads', () => {
     ['a nonstandard port on the regional file host', 'https://oaisdmntprdenmarkeast.blob.core.windows.net:444/photo'],
   ])('rejects %s before making a network request', ([, url]) => {
     const fetch = vi.fn<typeof globalThis.fetch>();
+
     return Effect.gen(function* () {
       assertMatch((yield* Effect.flip(downloadFrom(new ChatImageSource(fetch), url))).message, /ChatGPT file/u);
       strictEqual(fetch.mock.calls.length, 0);
@@ -87,6 +88,7 @@ describe('Chat image downloads', () => {
         return key !== missing;
       }),
     );
+
     return Effect.gen(function* () {
       assertMatch((yield* Effect.flip(new ChatImageSource(vi.fn<typeof fetch>()).download(file))).message, /file input/u);
     });
@@ -94,6 +96,7 @@ describe('Chat image downloads', () => {
 
   it.effect('uses manual redirects when fetching a chat file', () => {
     const fetch = respondWith(pngFile);
+
     return Effect.gen(function* () {
       yield* new ChatImageSource(fetch).download(imageFile());
       strictEqual(fetch.mock.calls[0][1]?.redirect, 'manual');
@@ -102,6 +105,7 @@ describe('Chat image downloads', () => {
 
   it.effect('does not forward application credentials to the file host', () => {
     const fetch = respondWith(pngFile);
+
     return Effect.gen(function* () {
       yield* new ChatImageSource(fetch).download(imageFile());
       deepStrictEqual([...new Headers(fetch.mock.calls[0][1]?.headers).keys()], []);
@@ -110,6 +114,7 @@ describe('Chat image downloads', () => {
 
   it.effect('detects PNG content when the MIME header is generic', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(png(), { headers: { 'content-type': 'application/octet-stream' } }));
+
     return Effect.gen(function* () {
       strictEqual((yield* new ChatImageSource(fetch).download(imageFile())).mime, 'image/png');
     });
@@ -117,6 +122,7 @@ describe('Chat image downloads', () => {
 
   it.effect.each([302, 403, 404, 429])('identifies the upstream HTTP %s failure', (status) => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status }));
+
     return Effect.gen(function* () {
       const failure: any = yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
       deepStrictEqual({ code: failure.code, httpStatus: failure.httpStatus }, { code: 'ATTACHMENT_HTTP_ERROR', httpStatus: status });
@@ -125,6 +131,7 @@ describe('Chat image downloads', () => {
 
   it.effect('does not follow a redirect to another host', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { headers: { location: 'https://untrusted.example' }, status: 302 }));
+
     return Effect.gen(function* () {
       yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
       strictEqual(fetch.mock.calls.length, 1);
@@ -148,6 +155,7 @@ describe('Chat image downloads', () => {
 
   it.effect('rejects HTML even when the server claims it is PNG', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response('<html>Not an image</html>', { headers: { 'content-type': 'image/png' } }));
+
     return Effect.gen(function* () {
       assertMatch((yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()))).message, /JPEG or PNG/u);
     });
@@ -155,6 +163,7 @@ describe('Chat image downloads', () => {
 
   it.effect('rejects a file whose declared size exceeds the upload limit', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(png(), { headers: { 'content-length': String(10 * 1024 * 1024) } }));
+
     return Effect.gen(function* () {
       assertMatch((yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()))).message, /9 MiB/u);
     });
@@ -162,6 +171,7 @@ describe('Chat image downloads', () => {
 
   it.effect('rejects an oversized stream without a content-length header', () => {
     const fetch = respondWith(streamedFile([new Uint8Array(UPLOAD_LIMIT), new Uint8Array(1)]));
+
     return Effect.gen(function* () {
       assertMatch((yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()))).message, /9 MiB/u);
     });
@@ -170,6 +180,7 @@ describe('Chat image downloads', () => {
   it.effect('cancels an oversized download stream', () => {
     const cancel = vi.fn<() => void>();
     const fetch = respondWith(streamedFile([new Uint8Array(UPLOAD_LIMIT + 1)], cancel));
+
     return Effect.gen(function* () {
       yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
       strictEqual(cancel.mock.calls.length, 1);
@@ -181,6 +192,7 @@ describe('Azure Blob attachment hosts', () => {
   it.effect('downloads image bytes from the exact observed host', () => {
     const bytes = png();
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(bytes));
+
     return Effect.gen(function* () {
       deepStrictEqual((yield* downloadFrom(new ChatImageSource(fetch), REGIONAL_PHOTO_URL)).data, bytes);
     });
@@ -188,6 +200,7 @@ describe('Azure Blob attachment hosts', () => {
 
   it.effect('preserves the temporary download signature in the actual request', () => {
     const fetch = respondWith(pngFile);
+
     return Effect.gen(function* () {
       yield* downloadFrom(new ChatImageSource(fetch), REGIONAL_PHOTO_URL);
       strictEqual(new Request(fetch.mock.calls[0][0]).url, REGIONAL_PHOTO_URL);

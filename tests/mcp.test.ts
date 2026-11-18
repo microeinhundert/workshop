@@ -24,6 +24,7 @@ const attachThroughMcp = async (file?: object) => {
   const fixture = studio();
   const draft = await fixture.tool('compose_create');
   const response = await fixture.call('compose_attach_image', { draft_id: draft.id, file, role: 'scene' });
+
   return { fixture, response };
 };
 
@@ -42,6 +43,7 @@ const forbiddenAttachment = async () => {
  */
 const rejectedUrl = async (downloadUrl: string) => {
   const attempt = await attachThroughMcp({ ...imageFile(), download_url: downloadUrl });
+
   return { ...attempt, log: firstWarning() };
 };
 

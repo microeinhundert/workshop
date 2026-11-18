@@ -13,6 +13,7 @@ const setup = async (count = 4) => {
   const { ref } = await fixture.prepared();
   const args = { count, draft_id: ref.draft_id, request_id: 'bulk-request' };
   const group = await fixture.tool('compose_generate_bulk', args);
+
   return { args, fixture, group, ref: { draft_id: args.draft_id, request_id: args.request_id } };
 };
 
@@ -37,6 +38,7 @@ const loseSubmissions = (fixture: Studio) => {
     if (isSubmission(new Request(input).url) || serve === undefined) {
       throw new TypeError('Lost submission response');
     }
+
     return await serve(input, init);
   });
 };
@@ -50,10 +52,13 @@ const failFirstStatusCheck = (fixture: Studio) => {
     if (!isStatusCheck(new Request(input).url)) {
       return await Promise.resolve(imageResponse(fixture.state.result));
     }
+
     checks += 1;
+
     if (checks === 1) {
       return new Response('', { status: 429 });
     }
+
     return readyStatus();
   });
 };
@@ -81,6 +86,7 @@ const readyGroup = async (count: number) => {
   const context = await setup(count);
   context.fixture.state.ready = true;
   const state = await context.fixture.tool('compose_poll_bulk', context.ref);
+
   return { ...context, state };
 };
 

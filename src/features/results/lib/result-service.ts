@@ -36,17 +36,23 @@ const hasText = (value: null | string | undefined): value is string => {
  */
 const recoverSourceUrl = Effect.fnUntraced(function* (recovery: SourceRecovery, generation: Generation) {
   const pollingUrl = generation.pollingUrl;
+
   if (hasText(generation.sourceUrl) || !hasText(pollingUrl)) {
     return;
   }
+
   const key = yield* recovery.credentials.get();
+
   if (!hasText(key)) {
     return;
   }
+
   const source = yield* recovery.generator.recoverUrl(pollingUrl, key);
+
   if (!hasText(source)) {
     return;
   }
+
   generation.downloaded(source);
   yield* recovery.generations.save(generation);
 });
@@ -58,12 +64,16 @@ const readChunk = Effect.fnUntraced(function* (results: ResultStore, ref: Genera
   if (offset >= asset.size) {
     return { bytes: new Uint8Array(), eof: true, next_offset: offset, offset, total_bytes: asset.size };
   }
+
   const found = yield* results.get(ref, { length: CHUNK_BYTES, offset });
+
   const part = yield* domain(() => {
     return requireStoredResult(found);
   });
+
   const bytes = yield* part.readBytes();
   const nextOffset = offset + bytes.length;
+
   return { bytes, eof: nextOffset >= asset.size, mime: part.mime, next_offset: nextOffset, offset, total_bytes: asset.size };
 });
 
@@ -76,6 +86,7 @@ const make = Effect.gen(function* () {
     generations: yield* Generations,
     generator: yield* Generator,
   };
+
   const generationAccess = yield* GenerationAccess;
   const results = yield* Results;
 
@@ -89,6 +100,7 @@ const make = Effect.gen(function* () {
     });
     const asset = yield* storedResultMetadata(results, ref);
     yield* recoverSourceUrl(recovery, generation).pipe(Effect.ignore);
+
     return resultDescriptor(generation, asset);
   });
 
@@ -104,6 +116,7 @@ const make = Effect.gen(function* () {
       });
     });
     const asset = yield* storedResultMetadata(results, ref);
+
     return yield* readChunk(results, ref, asset, offset);
   });
 
@@ -112,9 +125,11 @@ const make = Effect.gen(function* () {
    */
   const download = Effect.fn('Results.download')(function* (ref: GenerationRef) {
     const generation = yield* generationAccess.generation(ref);
+
     if (!generation.isReady) {
       return null;
     }
+
     return yield* results.get(ref);
   });
 

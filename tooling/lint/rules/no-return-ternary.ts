@@ -10,6 +10,7 @@ export const noReturnTernary = defineRule({
         if (node.argument?.type !== 'ConditionalExpression') {
           return;
         }
+
         context.report({ messageId: 'noReturnTernary', node: node.argument });
       },
     };

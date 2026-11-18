@@ -22,6 +22,7 @@ const previewWidth = (view: string) => {
   if (view === 'gallery') {
     return GALLERY_PREVIEW_WIDTH;
   }
+
   return DETAIL_PREVIEW_WIDTH;
 };
 
@@ -33,9 +34,11 @@ const cardViewUrl = (item: GenerationCard, origin: string, draftId: string, view
   if (item.kind === 'bulk') {
     return { view_url: `${origin}/batches/${draftId}/${item.request_id}` };
   }
+
   if (item.status === 'Ready' && view === 'gallery') {
     return { view_url: `${origin}/results/${draftId}/${item.request_id}` };
   }
+
   return {};
 };
 
@@ -46,9 +49,11 @@ const coverRequestId = (item: GenerationCard) => {
   if (item.kind === 'bulk') {
     return item.cover_request_id ?? null;
   }
+
   if (item.status === 'Ready') {
     return item.request_id;
   }
+
   return null;
 };
 
@@ -57,9 +62,11 @@ const coverRequestId = (item: GenerationCard) => {
  */
 const cardImageUrl = (item: GenerationCard, origin: string, draftId: string, view: string) => {
   const coverId = coverRequestId(item);
+
   if (coverId === null || coverId === '') {
     return {};
   }
+
   return { image_url: previewImageUrl(`${origin}/image/${draftId}/${coverId}`, previewWidth(view), view) };
 };
 
@@ -94,6 +101,7 @@ const cardDraftId = (item: GenerationCard, data: StudioData) => {
   if (item.draft_id !== undefined && item.draft_id !== '') {
     return item.draft_id;
   }
+
   return data.draft_id ?? '';
 };
 
@@ -104,6 +112,7 @@ const withDirectoryLinks = (data: StudioData, origin: string): StudioData => {
   if (!('connected' in data) || data.drafts === undefined) {
     return data;
   }
+
   return { ...data, gallery_url: `${origin}/generations`, setup_url: `${origin}/connect` };
 };
 
@@ -114,6 +123,7 @@ const withGenerationLinks = (data: StudioData, origin: string): StudioData => {
   if (data.generations === undefined) {
     return data;
   }
+
   return {
     ...data,
     generations: data.generations.map((item) => {
@@ -129,10 +139,13 @@ const withGroupLinks = (data: StudioData, origin: string): StudioData => {
   if (data.kind !== 'bulk') {
     return data;
   }
+
   const linked = { ...data, view_url: `${origin}/batches/${data.draft_id ?? ''}/${data.request_id ?? ''}` };
+
   if (linked.items === undefined) {
     return linked;
   }
+
   return {
     ...linked,
     items: linked.items.map((item) => {
@@ -148,7 +161,9 @@ const withResultLinks = (data: StudioData, origin: string): StudioData => {
   if (data.result === undefined) {
     return data;
   }
+
   const resultPath = `${data.draft_id ?? ''}/${data.id ?? ''}`;
+
   return {
     ...data,
     result: { ...data.result, download_url: `${origin}/download/${resultPath}`, view_url: `${origin}/results/${resultPath}` },
@@ -160,10 +175,13 @@ const withResultLinks = (data: StudioData, origin: string): StudioData => {
  */
 const encodeImage = Effect.fnUntraced(function* (role: string, image: TransportImage) {
   const { asset, ...reference } = image;
+
   if (asset === undefined) {
     return yield* Effect.fail(new OperationError('Saved reference bytes are unavailable'));
   }
+
   const bytes = yield* asset.readBytes();
+
   return [role, { ...reference, data: encodeBase64(bytes) }] as const;
 });
 
@@ -174,6 +192,7 @@ const withEncodedImages = Effect.fnUntraced(function* (data: StudioData) {
   if (data.images === undefined) {
     return data;
   }
+
   const images = yield* Effect.forEach(
     Object.entries(data.images),
     ([role, image]) => {
@@ -181,6 +200,7 @@ const withEncodedImages = Effect.fnUntraced(function* (data: StudioData) {
     },
     { concurrency: 1 },
   );
+
   return { ...data, images: Object.fromEntries(images) };
 });
 
@@ -191,7 +211,9 @@ const withEncodedBytes = (data: StudioData): StudioData => {
   if (data.bytes === undefined) {
     return data;
   }
+
   const { bytes, ...rest } = data;
+
   return { ...rest, data: encodeBase64(bytes) };
 };
 
@@ -201,5 +223,6 @@ const withEncodedBytes = (data: StudioData): StudioData => {
 export const present = Effect.fn('Transport.present')(function* (data: StudioData, origin: string) {
   const linked = withResultLinks(withGroupLinks(withGenerationLinks(withDirectoryLinks(Struct.omit(data, ['submitted_prompt']), origin), origin), origin), origin);
   const withImages = yield* withEncodedImages(linked);
+
   return withEncodedBytes(withImages);
 });

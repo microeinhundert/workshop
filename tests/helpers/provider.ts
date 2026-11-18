@@ -91,7 +91,9 @@ export const readyAfter = (action: () => Promise<unknown>, bytes: Uint8Array<Arr
     if (isStatusCheck(new Request(input).url)) {
       return await Promise.resolve(readyStatus());
     }
+
     await action();
+
     return imageResponse(bytes);
   };
 };

@@ -55,6 +55,7 @@ const requestedDraftId = (draftId: string | undefined) => {
   if (draftId === undefined || draftId === '') {
     return null;
   }
+
   return draftId;
 };
 
@@ -64,6 +65,7 @@ const requestedDraftId = (draftId: string | undefined) => {
  */
 const attachmentRequest = (input: AttachImageInput): AttachmentRequest => {
   const { file, purpose = '', reference_key: referenceKey = '', role } = input;
+
   return { file, purpose, referenceKey, role };
 };
 
@@ -74,6 +76,7 @@ const attachmentRequest = (input: AttachImageInput): AttachmentRequest => {
 const requireAttachableImage = (composition: Composition, request: AttachmentRequest) => {
   return Result.gen(function* () {
     yield* requireImageRole(request.role);
+
     if (request.role === 'reference') {
       yield* composition.validateReferenceAttachment(request.referenceKey, request.purpose);
     }
@@ -87,6 +90,7 @@ const requireAttachableImage = (composition: Composition, request: AttachmentReq
 const retainedReferences = (references: ReferenceImages, request: AttachmentRequest) => {
   return references.entries().filter(([slot, reference]) => {
     const isReplaced = slot === request.role || (request.role === 'reference' && reference.key === request.referenceKey);
+
     return !isReplaced;
   });
 };
@@ -99,6 +103,7 @@ const placeImage = (composition: Composition, request: AttachmentRequest, image:
   if (request.role === 'reference') {
     return composition.attachReference(request.referenceKey, request.purpose, image);
   }
+
   return composition.attach(request.role, image);
 };
 
@@ -108,6 +113,7 @@ const placeImage = (composition: Composition, request: AttachmentRequest, image:
  */
 const loadStoredAsset = Effect.fnUntraced(function* (images: DraftDependencies['images'], reference: ImageReference) {
   const found = yield* images.get(reference.id);
+
   return yield* Effect.fromResult(requireStoredReference(found));
 });
 
@@ -124,6 +130,7 @@ const storedSize = (images: DraftDependencies['images'], entries: readonly [stri
     (totalSize, [, reference]) => {
       return Effect.gen(function* () {
         const asset = yield* loadStoredAsset(images, reference);
+
         return totalSize + asset.size;
       });
     },
@@ -135,6 +142,7 @@ const storedSize = (images: DraftDependencies['images'], entries: readonly [stri
  */
 const downloadImage = Effect.fnUntraced(function* (attachments: DraftDependencies['attachments'], request: AttachmentRequest) {
   const bytes = yield* attachments.download(request.file);
+
   return yield* domain(() => {
     return ImageUpload.make({ role: request.role, ...bytes });
   });
@@ -146,6 +154,7 @@ const downloadImage = Effect.fnUntraced(function* (attachments: DraftDependencie
 const storeImage = Effect.fnUntraced(function* (dependencies: DraftDependencies, image: ImageUpload) {
   const imageId = yield* dependencies.ids.next;
   yield* dependencies.images.put(imageId, image);
+
   return image.reference(imageId);
 });
 
@@ -156,14 +165,17 @@ const storeImage = Effect.fnUntraced(function* (dependencies: DraftDependencies,
 const loadDraftReferences = (images: DraftDependencies['images']) => {
   return Effect.fn('Drafts.loadReferences')(function* (references: ReferenceImages) {
     let totalSize = 0;
+
     const loadedEntries = yield* Effect.forEach(references.entries(), ([role, reference]) => {
       return Effect.gen(function* () {
         const asset = yield* loadStoredAsset(images, reference);
         totalSize += asset.size;
         yield* Effect.fromResult(requireReferenceBudget(totalSize));
+
         return [role, { ...reference, asset }] as const;
       });
     });
+
     return Record.fromEntries(loadedEntries);
   });
 };
@@ -177,6 +189,7 @@ const saveDraft = (dependencies: DraftDependencies) => {
     const now = yield* dependencies.time.timestamp;
     composition.touch(now);
     yield* dependencies.compositions.save(composition);
+
     return { ...composition.toJSON(), reference_map: composition.references.mapping() };
   });
 };
@@ -189,6 +202,7 @@ const draftStatus = (dependencies: DraftDependencies) => {
   return Effect.fn('Drafts.status')(function* (draftId?: string) {
     const connected = yield* dependencies.credentials.configured();
     const drafts = yield* dependencies.compositions.list();
+
     return {
       connected,
       draft_id: requestedDraftId(draftId),
@@ -204,9 +218,11 @@ const draftStatus = (dependencies: DraftDependencies) => {
  */
 const createDraft = (dependencies: DraftDependencies) => {
   const save = saveDraft(dependencies);
+
   return Effect.fn('Drafts.create')(function* () {
     const id = yield* dependencies.ids.next;
     const now = yield* dependencies.time.timestamp;
+
     return yield* save(Composition.create(id, now));
   });
 };
@@ -216,10 +232,12 @@ const createDraft = (dependencies: DraftDependencies) => {
  */
 const readDraft = (dependencies: DraftDependencies) => {
   const loadReferences = loadDraftReferences(dependencies.images);
+
   return Effect.fn('Drafts.read')(function* (id: string) {
     const composition = yield* dependencies.access.composition(id);
     const referenceMap = composition.references.mapping();
     const loadedImages = yield* loadReferences(composition.references);
+
     return { ...composition.toJSON(), images: loadedImages, reference_map: referenceMap };
   });
 };
@@ -230,6 +248,7 @@ const readDraft = (dependencies: DraftDependencies) => {
  */
 const attachDraftImage = (dependencies: DraftDependencies) => {
   const save = saveDraft(dependencies);
+
   return Effect.fn('Drafts.attachImage')(function* (id: string, input: AttachImageInput) {
     const composition = yield* dependencies.access.composition(id);
     const request = attachmentRequest(input);
@@ -243,6 +262,7 @@ const attachDraftImage = (dependencies: DraftDependencies) => {
     yield* domain(() => {
       return placeImage(composition, request, reference);
     });
+
     return yield* save(composition);
   });
 };
@@ -252,11 +272,13 @@ const attachDraftImage = (dependencies: DraftDependencies) => {
  */
 const removeDraftReference = (dependencies: DraftDependencies) => {
   const save = saveDraft(dependencies);
+
   return Effect.fn('Drafts.removeReference')(function* (id: string, key: string) {
     const composition = yield* dependencies.access.composition(id);
     yield* domain(() => {
       return composition.removeReference(key);
     });
+
     return yield* save(composition);
   });
 };
@@ -267,11 +289,13 @@ const removeDraftReference = (dependencies: DraftDependencies) => {
  */
 const updateDraft = (dependencies: DraftDependencies) => {
   const save = saveDraft(dependencies);
+
   return Effect.fn('Drafts.update')(function* (id: string, changes: Partial<CompositionRecord>) {
     const composition = yield* dependencies.access.composition(id);
     yield* domain(() => {
       return composition.revise(changes);
     });
+
     return yield* save(composition);
   });
 };
@@ -281,6 +305,7 @@ const updateDraft = (dependencies: DraftDependencies) => {
  */
 const make = Effect.gen(function* () {
   const dependencies = yield* DRAFT_DEPENDENCIES;
+
   return {
     attachImage: attachDraftImage(dependencies),
     create: createDraft(dependencies),

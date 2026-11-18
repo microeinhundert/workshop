@@ -29,6 +29,7 @@ const prepared = async () => {
   const { draft, ref } = await fixture.prepared();
   await fixture.attachReference(draft.id);
   await fixture.tool('compose_update', { draft_id: draft.id, prompt: `${CAPTION} Use the outfit in <ref_image_2>.` });
+
   return { draft, fixture, ref };
 };
 
@@ -40,6 +41,7 @@ const completed = async () => {
   await context.fixture.tool('compose_generate', context.ref);
   context.fixture.state.ready = true;
   await context.fixture.tool('compose_poll', context.ref);
+
   return context;
 };
 
@@ -55,9 +57,11 @@ const freshVersion = async ({ draft, fixture, ref }: Awaited<ReturnType<typeof c
  */
 const fullDraft = async (fixture: Studio) => {
   const draft = await fixture.draftWithImages();
+
   for (let index = 0; index < 8; index++) {
     await fixture.attachReference(draft.id, `item_${index}`);
   }
+
   return draft;
 };
 
@@ -188,6 +192,7 @@ describe('Optional reference image attachments', () => {
 
   it('rejects a combined image set over 20 MiB', async () => {
     const fixture = studio();
+
     for (const [role, mebibytes] of [
       ['scene', 9],
       ['person', 9],
@@ -196,6 +201,7 @@ describe('Optional reference image attachments', () => {
       fixture.images[role] = new Uint8Array(mebibytes * 1024 * 1024);
       fixture.images[role].set(png());
     }
+
     const draft = await fixture.draftWithImages();
     expect((await fixture.api('compose_attach_image', upload(draft.id))).body.error).toMatch(/20 MiB/u);
   });

@@ -55,6 +55,7 @@ const createdDate = (created: null | string | undefined) => {
   if (!isPresentText(created)) {
     return '';
   }
+
   return new Date(created).toLocaleDateString('en-GB', CREATED_DATE_FORMAT);
 };
 
@@ -65,9 +66,11 @@ const cardState = (status: string) => {
   if (status === 'Ready') {
     return 'ready';
   }
+
   if (PENDING_CARD_STATUSES.has(status)) {
     return 'pending';
   }
+
   return 'error';
 };
 
@@ -78,9 +81,11 @@ const cardImage = (item: GenerationCard, unavailable: boolean, onError: () => vo
   if (unavailable) {
     return <span class="preview-fallback">Preview unavailable</span>;
   }
+
   if (!isPresentText(item.image_url)) {
     return <span class="preview-fallback">{item.status}</span>;
   }
+
   return <img alt="Generated person composition" decoding="async" loading="lazy" mix={on('error', onError)} sizes={GALLERY_PREVIEW_SIZES} src={item.image_url} srcset={previewSourceSet(item.image_url, 'gallery')} />;
 };
 
@@ -89,9 +94,11 @@ const cardImage = (item: GenerationCard, unavailable: boolean, onError: () => vo
  */
 const deleteLabel = (isGroup: boolean, date: string) => {
   const subject = isGroup ? 'group' : 'generation';
+
   if (date === '') {
     return `Delete ${subject}`;
   }
+
   return `Delete ${subject} from ${date}`;
 };
 
@@ -102,6 +109,7 @@ const promptPreview = (prompt: null | string | undefined) => {
   if (!isPresentText(prompt)) {
     return 'No caption saved';
   }
+
   return prompt.slice(0, PROMPT_PREVIEW_LENGTH);
 };
 
@@ -129,6 +137,7 @@ const nextPageUrl = (nextCursor: null | string) => {
 const collectionNotice = (count: number, hasMore: boolean) => {
   const plural = count === 1 ? '' : 's';
   const more = hasMore ? ' · more available' : '';
+
   return `${count} generation${plural} shown${more}`;
 };
 
@@ -139,6 +148,7 @@ const cardPreview = (item: GenerationCard, preview: JSX.Element) => {
   if (!isPresentText(item.view_url)) {
     return <div class="preview">{preview}</div>;
   }
+
   return (
     <a aria-label="View composition" class="preview" href={item.view_url}>
       {preview}
@@ -153,6 +163,7 @@ const groupProgress = (item: GenerationCard) => {
   if (item.kind !== 'bulk') {
     return false;
   }
+
   return (
     <p class="group-progress">
       {item.counts.ready} of {item.count} ready
@@ -166,6 +177,7 @@ const groupProgress = (item: GenerationCard) => {
 const cardActions = (handle: Handle<GenerationCardProps>, date: string) => {
   const { item } = handle.props;
   const isGroup = item.kind === 'bulk';
+
   return (
     <div class="actions">
       {isPresentText(item.view_url) && (
@@ -195,6 +207,7 @@ const cardActions = (handle: Handle<GenerationCardProps>, date: string) => {
  */
 const cardBody = (handle: Handle<GenerationCardProps>, date: string) => {
   const { item } = handle.props;
+
   return (
     <div class="body">
       <div class="card-heading">
@@ -228,12 +241,14 @@ export const GenerationCardView = (handle: Handle<GenerationCardProps>) => {
   return () => {
     const { item } = handle.props;
     const date = createdDate(item.created);
+
     const preview = (
       <>
         {cardImage(item, unavailable, markUnavailable)}
         {item.kind === 'bulk' && <span class="group-count">{item.count} images</span>}
       </>
     );
+
     return (
       <article>
         <>{cardPreview(item, preview)}</>
@@ -365,12 +380,15 @@ const GalleryView = (handle: Handle<GalleryProps>) => {
 
   return () => {
     const { message, page, requestCursor } = handle.props;
+
     if (state.previous !== page) {
       state.previous = page;
       state.selected = null;
     }
+
     const items = newestFirst(page.generations);
     const more = nextPageUrl(page.next_cursor);
+
     return (
       <main class="workspace" id="main">
         <div class="page">

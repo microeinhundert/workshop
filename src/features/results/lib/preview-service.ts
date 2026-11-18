@@ -31,12 +31,16 @@ const rangeImageSource = (results: ResultStore, ref: GenerationRef, asset: Asset
     if (offset >= asset.size || length === 0) {
       return new Uint8Array();
     }
+
     const found = yield* results.get(ref, { length: Math.min(length, asset.size - offset), offset });
+
     const part = yield* domain(() => {
       return requireStoredResult(found);
     });
+
     return yield* part.readBytes();
   });
+
   return { read, size: asset.size };
 };
 
@@ -48,6 +52,7 @@ const readyGeneration = Effect.fnUntraced(function* (dependencies: PreviewDepend
   yield* domain(() => {
     return generation.requireReady();
   });
+
   return generation;
 });
 
@@ -68,13 +73,16 @@ const confirmPreviewWrite = (dependencies: PreviewDependencies, ref: GenerationR
 const imageInfo = Effect.fn('Previews.info')(function* (dependencies: PreviewDependencies, ref: GenerationRef, asset: AssetMetadata) {
   const { generationAccess, renderer, results } = dependencies;
   const saved = yield* results.previewInfo(ref, PREVIEW_VERSION);
+
   if (saved) {
     return saved;
   }
+
   const dimensions = yield* renderer.inspect(rangeImageSource(results, ref, asset));
   yield* generationAccess.generation(ref);
   yield* results.savePreviewInfo(ref, PREVIEW_VERSION, dimensions);
   yield* confirmPreviewWrite(dependencies, ref);
+
   return dimensions;
 });
 
@@ -106,6 +114,7 @@ const make = Effect.gen(function* () {
   const preview = Effect.fn('Previews.describe')(function* (ref: GenerationRef) {
     const generation = yield* readyGeneration(dependencies, ref);
     const asset = yield* storedResultMetadata(dependencies.results, ref);
+
     return {
       ...resultDescriptor(generation, asset),
       image_dimensions: yield* imageInfo(dependencies, ref, asset),
@@ -120,13 +129,17 @@ const make = Effect.gen(function* () {
     const spec = yield* domain(() => {
       return previewSpec(width, view);
     });
+
     yield* readyGeneration(dependencies, ref);
     const saved = yield* dependencies.results.getPreview(ref, spec.key);
+
     if (saved) {
       return saved;
     }
+
     yield* renderAndCachePreview(dependencies, ref, spec);
     const cached = yield* dependencies.results.getPreview(ref, spec.key);
+
     return yield* domain(() => {
       return requireStoredResult(cached);
     });

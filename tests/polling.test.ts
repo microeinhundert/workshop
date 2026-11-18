@@ -10,6 +10,7 @@ import { type Studio, studio } from './helpers/studio.ts';
  */
 const polling = () => {
   let elapsed = 0;
+
   const clock = {
     now: () => {
       return elapsed;
@@ -19,6 +20,7 @@ const polling = () => {
       await Promise.resolve();
     }),
   };
+
   return { clock, fixture: studio({ pollingClock: clock }) };
 };
 
@@ -30,6 +32,7 @@ const progressingProvider = (fixture: Studio, states: string[]) => {
     if (isStatusCheck(url)) {
       return readyStatus(states.shift());
     }
+
     return imageResponse(fixture.state.result);
   });
 };

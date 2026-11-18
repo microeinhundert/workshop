@@ -44,12 +44,15 @@ type BulkMembers = readonly (Generation | null)[];
  */
 const countCategory = (status: string): keyof BulkCounts => {
   const counted = Record.get(COUNTED_STATUSES, status);
+
   if (Option.isSome(counted)) {
     return counted.value;
   }
+
   if (isGenerationPending(status)) {
     return 'active';
   }
+
   return 'failed';
 };
 
@@ -58,9 +61,11 @@ const countCategory = (status: string): keyof BulkCounts => {
  */
 const countStatuses = (items: readonly { status: string }[]): BulkCounts => {
   const counts = { active: 0, deleted: 0, failed: 0, queued: 0, ready: 0, unknown: 0 };
+
   for (const item of items) {
     counts[countCategory(item.status)] += 1;
   }
+
   return counts;
 };
 
@@ -71,12 +76,15 @@ const settledBulkStatus = (counts: BulkCounts) => {
   if (counts.failed > 0 && counts.ready > 0) {
     return 'Partial';
   }
+
   if (counts.failed > 0) {
     return 'Failed';
   }
+
   if (counts.ready > 0) {
     return 'Ready';
   }
+
   return 'Empty';
 };
 
@@ -106,12 +114,15 @@ const bulkStatus = (counts: BulkCounts) => {
   if (counts.active > 0) {
     return 'Generating';
   }
+
   if (counts.queued > 0) {
     return 'Queued';
   }
+
   if (counts.unknown > 0) {
     return 'Needs attention';
   }
+
   return settledBulkStatus(counts);
 };
 
@@ -122,6 +133,7 @@ export const requireBulkCount = (count: number): Result.Result<number, Validatio
   if (!Number.isInteger(count) || count < 1 || count > MAX_BULK_COUNT) {
     return Result.fail(new ValidationError(`Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}`));
   }
+
   return Result.succeed(count);
 };
 
@@ -132,6 +144,7 @@ export const requireSingleGeneration = (record: BulkGeneration | Generation): Re
   if (record.isBulk) {
     return Result.fail(new ValidationError('Use the bulk tools for this generation group'));
   }
+
   return Result.succeed(record);
 };
 
@@ -142,6 +155,7 @@ export const requireBulkGeneration = (record: BulkGeneration | Generation): Resu
   if (!record.isBulk) {
     return Result.fail(new ValidationError('This request ID belongs to an individual generation'));
   }
+
   return Result.succeed(record);
 };
 
@@ -152,6 +166,7 @@ export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): 
   if (batch.count !== count) {
     return Result.fail(new ValidationError('This bulk request ID already has a different count. Resume it with its original count; use a new request ID only for a new requested group.'));
   }
+
   return Result.void;
 };
 
@@ -162,6 +177,7 @@ export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<vo
   if (ref.requestId.startsWith(BULK_MEMBER_PREFIX)) {
     return Result.fail(new ValidationError('Bulk member IDs are reserved; resume submission through the original group'));
   }
+
   return Result.void;
 };
 
@@ -209,6 +225,7 @@ export class BulkGeneration {
    */
   get members() {
     const draftId = this.#record.draft_id;
+
     return this.#record.members.map((id) => {
       return new GenerationRef(draftId, id);
     });
@@ -237,11 +254,13 @@ export class BulkGeneration {
     return Result.gen(function* () {
       yield* requireBulkCount(count);
       const input = yield* composition.generationInput();
+
       const memberRefs = yield* Result.all(
         Array.makeBy(count, () => {
           return GenerationRef.make(ref.draftId, `${BULK_MEMBER_PREFIX}${nextId()}`);
         }),
       );
+
       return new BulkGeneration({
         ...ref.toJSON(),
         created: now,
@@ -278,6 +297,7 @@ export class BulkGeneration {
    */
   detail(jobs: BulkMembers) {
     const summary = this.summary(jobs);
+
     return {
       ...summary,
       items: this.items(jobs),
@@ -306,6 +326,7 @@ export class BulkGeneration {
   items(jobs: BulkMembers) {
     return this.members.map((ref, index) => {
       const job = jobs[index]?.toJSON();
+
       return {
         ...ref.toJSON(),
         error: textOr(job?.error, textOr(job?.message, null)),
@@ -322,6 +343,7 @@ export class BulkGeneration {
     if (this.isDeleted) {
       return;
     }
+
     const { counts, cover_request_id: coverRequestId, status } = this.summary(jobs);
     this.#record = immutableSnapshot({
       ...this.#record,
@@ -336,8 +358,10 @@ export class BulkGeneration {
     if (jobs === undefined) {
       return { ...this.summary([]), ...this.#record.projection };
     }
+
     const items = this.items(jobs);
     const counts = countStatuses(items);
+
     return {
       ...this.ref.toJSON(),
       count: this.count,

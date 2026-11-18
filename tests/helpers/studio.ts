@@ -76,9 +76,11 @@ const contentHeaders = (body: unknown): Record<string, string> => {
   if (body instanceof FormData) {
     return {};
   }
+
   if (body instanceof URLSearchParams) {
     return { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8' };
   }
+
   return { 'content-type': 'application/json' };
 };
 
@@ -89,9 +91,11 @@ const encodeBody = (body: unknown): BodyInit | undefined => {
   if (body === undefined) {
     return undefined;
   }
+
   if (body instanceof URLSearchParams || body instanceof FormData) {
     return body;
   }
+
   return JSON.stringify(body);
 };
 
@@ -131,6 +135,7 @@ const createHandler = (environment: Environment, overrides: Overrides) => {
   if (Object.keys(overrides).length > 0) {
     return createApplication(environment, overrides);
   }
+
   return async (incoming: Request) => {
     return await worker.fetch(incoming, environment);
   };
@@ -188,18 +193,23 @@ export const studio = (options: StudioOptions = {}) => {
       case BFL_CREDITS_URL: {
         return Response.json({ credits: 100 });
       }
+
       case BFL_POLL_URL: {
         if (!state.ready) {
           return pendingStatus();
         }
+
         return readyStatus();
       }
+
       case BFL_RESULT_URL: {
         return imageResponse(state.result);
       }
+
       case BFL_SUBMIT_URL: {
         return acceptedSubmission();
       }
+
       default: {
         throw new Error(`Unexpected test network request: ${url}`);
       }
@@ -212,9 +222,11 @@ export const studio = (options: StudioOptions = {}) => {
   const serve = async (input: RequestInfo | URL) => {
     const { url } = new Request(input);
     const role = attachmentRole(url);
+
     if (role === undefined) {
       return await Promise.resolve(providerResponse(url));
     }
+
     return new Response(images[role]);
   };
 
@@ -255,10 +267,13 @@ export const studio = (options: StudioOptions = {}) => {
    */
   const request = async (path: string, { body, headers: extraHeaders = {}, method = 'POST', requestOrigin = ORIGIN, user = OWNER }: RequestOptions = {}): Promise<Response> => {
     const headers: Record<string, string> = { ...contentHeaders(body), origin: requestOrigin, ...extraHeaders };
+
     if (user !== null) {
       headers['oai-authenticated-user-id'] = user;
     }
+
     const encoded = encodeBody(body);
+
     return await handler(new Request(ORIGIN + path, { headers, method, ...(encoded === undefined ? {} : { body: encoded }) }));
   };
 
@@ -274,6 +289,7 @@ export const studio = (options: StudioOptions = {}) => {
    */
   const api = async (name: string, args: object = {}, user: null | string = OWNER): Promise<ToolResponse> => {
     const response = await request('/api/tool', { body: { arguments: args, name }, user });
+
     return { body: await response.json(), status: response.status };
   };
 
@@ -282,9 +298,11 @@ export const studio = (options: StudioOptions = {}) => {
    */
   const tool = async <Body = any>(name: string, args: object = {}, user = OWNER): Promise<Body> => {
     const response = await api(name, args, user);
+
     if (response.status !== 200) {
       throw new Error(`Fixture setup failed: ${JSON.stringify(response)}`);
     }
+
     return response.body as Body;
   };
 
@@ -293,6 +311,7 @@ export const studio = (options: StudioOptions = {}) => {
    */
   const rpc = async <Body = any>(method: string, params: object = {}, user: null | string = OWNER): Promise<Body> => {
     const response = await request('/mcp', { body: { id: 1, jsonrpc: '2.0', method, params }, user });
+
     return (await response.json()) as Body;
   };
 
@@ -301,6 +320,7 @@ export const studio = (options: StudioOptions = {}) => {
    */
   const call = async <Body = any>(name: string, args: object = {}, user: null | string = OWNER): Promise<Body> => {
     const response = await rpc<{ result: Body }>('tools/call', { arguments: args, name }, user);
+
     return response.result;
   };
 
@@ -309,6 +329,7 @@ export const studio = (options: StudioOptions = {}) => {
    */
   const connect = async (): Promise<void> => {
     const response = await request('/api/connect', { body: { key: TEST_KEY } });
+
     if (!response.ok) {
       throw new Error('Could not configure fixture credentials');
     }
@@ -334,6 +355,7 @@ export const studio = (options: StudioOptions = {}) => {
   const draftWithImages = async (): Promise<any> => {
     const draft = await tool<{ id: string }>('compose_create');
     await attach(draft.id, 'scene');
+
     return await attach(draft.id, 'person');
   };
 
@@ -345,6 +367,7 @@ export const studio = (options: StudioOptions = {}) => {
     const draft = await draftWithImages();
     await tool('compose_update', { boxes: layout(), draft_id: draft.id, prompt: CAPTION });
     const ref: WireRef = { draft_id: draft.id, request_id: 'request-1' };
+
     return { draft, ref };
   };
 
@@ -354,6 +377,7 @@ export const studio = (options: StudioOptions = {}) => {
   const submitted = async () => {
     const setup = await prepared();
     await tool('compose_generate', setup.ref);
+
     return setup;
   };
 
@@ -364,6 +388,7 @@ export const studio = (options: StudioOptions = {}) => {
     const setup = await submitted();
     state.ready = true;
     await tool('compose_poll', setup.ref);
+
     return setup;
   };
 

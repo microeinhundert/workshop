@@ -32,6 +32,7 @@ const chunk = (type: string, data: Buffer): Buffer => {
   header.writeUInt32BE(data.length);
   const checksum = Buffer.alloc(4);
   checksum.writeUInt32BE(crc32(content));
+
   return Buffer.concat([header, content, checksum]);
 };
 
@@ -44,6 +45,7 @@ const imageHeader = (width: number, height: number, hasAlpha: boolean): Buffer =
   header.writeUInt32BE(height, 4);
   header[8] = 8;
   header[9] = hasAlpha ? 6 : 2;
+
   return header;
 };
 
@@ -54,15 +56,19 @@ const scanlines = ({ alpha, color, height, width }: Pick<PngOptions, 'alpha'> & 
   const channels = alpha === undefined ? 3 : 4;
   const stride = width * channels + 1;
   const rows = Buffer.alloc(stride * height, color);
+
   for (let row = 0; row < height; row++) {
     rows[row * stride] = 0;
+
     if (alpha === undefined) {
       continue;
     }
+
     for (let column = 0; column < width; column++) {
       rows[row * stride + 1 + column * channels + 3] = alpha;
     }
   }
+
   return rows;
 };
 
@@ -71,6 +77,7 @@ const scanlines = ({ alpha, color, height, width }: Pick<PngOptions, 'alpha'> & 
  */
 export const png = ({ alpha, color = 96, compression = 6, height = 384, width = 512 }: PngOptions = {}): Uint8Array<ArrayBuffer> => {
   const rows = scanlines({ alpha, color, height, width });
+
   return new Uint8Array(
     Buffer.concat([Buffer.from(PNG_SIGNATURE), chunk('IHDR', imageHeader(width, height, alpha !== undefined)), chunk('IDAT', deflateSync(rows, { level: compression })), chunk('IEND', Buffer.alloc(0))]),
   );

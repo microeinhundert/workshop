@@ -76,6 +76,7 @@ const formatSize = (sizeBytes: number) => {
   if (sizeBytes >= BYTES_PER_MEGABYTE) {
     return `${(sizeBytes / BYTES_PER_MEGABYTE).toFixed(1)} MB`;
   }
+
   return `${Math.max(1, Math.ceil(sizeBytes / BYTES_PER_KILOBYTE))} KB`;
 };
 
@@ -121,6 +122,7 @@ const ResultTopline = () => {
 const ResultHeading = (handle: Handle<ResultHeadingProps>) => {
   return () => {
     const { props } = handle;
+
     return (
       <header class="page-heading heading">
         <div>
@@ -148,6 +150,7 @@ const ResultFigure = (handle: Handle<ResultFigureProps>) => {
   return () => {
     const { props } = handle;
     const ratio = props.width / props.height;
+
     return (
       <figure>
         <div class="preview">
@@ -182,6 +185,7 @@ const ResultFigure = (handle: Handle<ResultFigureProps>) => {
 const GenerationPrompt = (handle: Handle<{ prompt: PromptDetails }>) => {
   return () => {
     const { prompt } = handle.props;
+
     return (
       <details class="generation-prompt" open>
         <summary>
@@ -227,6 +231,7 @@ export const ResultView = (handle: Handle<ResultProps>) => {
   return () => {
     const { props } = handle;
     const format = formatName(props.mime);
+
     return (
       <main class="workspace" id="main">
         <div class="page detail-page">

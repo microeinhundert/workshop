@@ -61,6 +61,7 @@ const submission = Effect.gen(function* () {
     'test-key',
   );
   const [url, options] = fetch.mock.calls[0];
+
   return { options, payload: JSON.parse(options?.body as string), url: new Request(url).url };
 });
 
@@ -70,6 +71,7 @@ const submission = Effect.gen(function* () {
 const downloadOptions = Effect.gen(function* () {
   const fetch = respondWith(tinyImage);
   yield* new BflImageGenerator(fetch).download(RESULT_URL);
+
   return fetch.mock.calls[0][1] ?? {};
 });
 
@@ -133,6 +135,7 @@ describe('BFL download security', () => {
 
   it.effect('does not send a second request after a credential redirect', () => {
     const fetch = respondWith(untrustedRedirect);
+
     return Effect.gen(function* () {
       yield* Effect.flip(new BflImageGenerator(fetch).verify('test-key'));
       strictEqual(fetch.mock.calls.length, 1);

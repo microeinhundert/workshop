@@ -18,9 +18,11 @@ const calleeName = (callee: ESTree.Expression): null | string => {
   if (callee.type === 'Identifier') {
     return callee.name;
   }
+
   if (callee.type !== 'MemberExpression' || callee.object.type !== 'Identifier' || callee.property.type !== 'Identifier') {
     return null;
   }
+
   return `${callee.object.name}.${callee.property.name}`;
 };
 
@@ -31,6 +33,7 @@ const isFunctionArgument = (argument: ESTree.Argument | undefined, generatorOnly
   if (argument === undefined || !FUNCTION_TYPES.has(argument.type)) {
     return false;
   }
+
   return !generatorOnly || (argument.type === 'FunctionExpression' && argument.generator);
 };
 
@@ -41,12 +44,15 @@ const isFunctionArgument = (argument: ESTree.Argument | undefined, generatorOnly
  */
 const isFunctionWrapper = (call: ESTree.CallExpression): boolean => {
   const lastArgument = call.arguments.at(-1);
+
   if (call.callee.type === 'CallExpression' && isFunctionArgument(lastArgument, false)) {
     return true;
   }
+
   if (isFunctionArgument(lastArgument, true)) {
     return true;
   }
+
   return FUNCTION_FACTORIES.has(calleeName(call.callee) ?? '');
 };
 
@@ -58,12 +64,15 @@ const isFunctionValue = (node: ESTree.Expression | null): boolean => {
   if (node === null) {
     return false;
   }
+
   if (FUNCTION_TYPES.has(node.type)) {
     return true;
   }
+
   if (node.type !== 'CallExpression') {
     return false;
   }
+
   return isFunctionWrapper(node);
 };
 
@@ -73,9 +82,11 @@ const isFunctionValue = (node: ESTree.Expression | null): boolean => {
  */
 const isModuleLevel = (declaration: ESTree.VariableDeclaration): boolean => {
   const { parent } = declaration;
+
   if (parent.type === 'ExportNamedDeclaration') {
     return parent.parent.type === 'Program';
   }
+
   return parent.type === 'Program';
 };
 
@@ -85,9 +96,11 @@ const isModuleLevel = (declaration: ESTree.VariableDeclaration): boolean => {
  */
 const commentTarget = (node: ESTree.Node): ESTree.Node => {
   const { parent } = node;
+
   if (parent?.type === 'ExportNamedDeclaration' || parent?.type === 'ExportDefaultDeclaration') {
     return parent;
   }
+
   return node;
 };
 
@@ -109,9 +122,11 @@ export const requireBlockComments = defineRule({
      */
     const requireComment = (node: ESTree.Node) => {
       const target = commentTarget(node);
+
       if (isMultilineBlockComment(context.sourceCode.getCommentsBefore(target).at(-1))) {
         return;
       }
+
       context.report({ messageId: 'missing', node: target });
     };
 
@@ -127,6 +142,7 @@ export const requireBlockComments = defineRule({
         const definesFunction = declaration.declarations.some((declarator) => {
           return isFunctionValue(declarator.init);
         });
+
         if (isModuleLevel(declaration) || definesFunction) {
           requireComment(declaration);
         }

@@ -104,6 +104,7 @@ const isJpegStart = (data: Uint8Array) => {
  */
 const pngSize = (data: Uint8Array): ImageSize => {
   const view = dataView(data);
+
   return [view.getUint32(16), view.getUint32(20)];
 };
 
@@ -120,19 +121,25 @@ type JpegScanStep = { readonly next: number } | { readonly size: Option.Option<I
 const jpegSegmentStep = (data: Uint8Array, markerOffset: number): JpegScanStep => {
   const marker = data[markerOffset + 1];
   const segmentOffset = markerOffset + 2;
+
   if (HashSet.has(JPEG_SCAN_END_MARKERS, marker)) {
     return { size: Option.none() };
   }
+
   if (HashSet.has(JPEG_STANDALONE_MARKERS, marker)) {
     return { next: segmentOffset };
   }
+
   if (HashSet.has(JPEG_FRAME_MARKERS, marker)) {
     return { size: Option.some([readUint16(data, segmentOffset + 5), readUint16(data, segmentOffset + 3)]) };
   }
+
   const segmentLength = readUint16(data, segmentOffset);
+
   if (segmentLength < 2) {
     return { size: Option.none() };
   }
+
   return { next: segmentOffset + segmentLength };
 };
 
@@ -143,6 +150,7 @@ const jpegScanStep = (data: Uint8Array, offset: number): JpegScanStep => {
   if (data[offset] !== JPEG_MARKER_PREFIX) {
     return { next: offset + 1 };
   }
+
   return jpegSegmentStep(data, offset);
 };
 
@@ -152,13 +160,17 @@ const jpegScanStep = (data: Uint8Array, offset: number): JpegScanStep => {
  */
 const scanJpegSize = (data: Uint8Array): Option.Option<ImageSize> => {
   let offset = 2;
+
   while (offset + 9 < data.length) {
     const step = jpegScanStep(data, offset);
+
     if ('size' in step) {
       return step.size;
     }
+
     offset = step.next;
   }
+
   return Option.none();
 };
 
@@ -169,9 +181,11 @@ const imageSize = (data: Uint8Array, mime: string): Option.Option<ImageSize> => 
   if (mime === 'image/png' && isPngHeader(data)) {
     return Option.some(pngSize(data));
   }
+
   if (mime === 'image/jpeg' && isJpegStart(data)) {
     return scanJpegSize(data);
   }
+
   return Option.none();
 };
 
@@ -181,9 +195,11 @@ const imageSize = (data: Uint8Array, mime: string): Option.Option<ImageSize> => 
  */
 export const imageDimensions = (data: Uint8Array, mime: string): Result.Result<ImageSize, ValidationError> => {
   const size = imageSize(data, mime);
+
   if (Option.isNone(size)) {
     return Result.fail(new ValidationError('Use a valid JPEG or PNG image'));
   }
+
   return Result.succeed(size.value);
 };
 
@@ -194,6 +210,7 @@ const requireImageMime = (mime: string): Result.Result<void, ValidationError> =>
   if (!HashSet.has(IMAGE_MIME_TYPES, mime)) {
     return Result.fail(new ValidationError('Invalid image format'));
   }
+
   return Result.void;
 };
 
@@ -214,5 +231,6 @@ export const requireImageDimensions = (width: number, height: number): Result.Re
   if (width < MIN_IMAGE_SIDE || height < MIN_IMAGE_SIDE || width * height > MAX_IMAGE_PIXELS) {
     return Result.fail(new ValidationError('Images must be at least 256×256 and at most 16 megapixels'));
   }
+
   return Result.void;
 };

@@ -46,8 +46,10 @@ const r2Object = async (bucket: MemoryBucket, key: string): Promise<any> => {
  */
 const losingToDeletion = (bucket: MemoryBucket) => {
   const write = bucket.put.bind(bucket);
+
   return vi.spyOn(bucket, 'put').mockImplementation(async (key) => {
     await write(key, JSON.stringify({ draft_id: 'draft', id: 'request', status: 'Deleted' }));
+
     return null;
   });
 };
@@ -55,9 +57,11 @@ const losingToDeletion = (bucket: MemoryBucket) => {
 describe('Scoped preview storage cleanup', () => {
   it('removes variants beyond the first storage page', async () => {
     const bucket = new MemoryBucket();
+
     for (let index = 0; index < 205; index++) {
       await bucket.put(previewPrefix(WIRE_REF) + index, 'preview');
     }
+
     await Effect.runPromise(adapters(bucket).results.removePreviews(REF));
     expect(bucket.objects.size).toBe(0);
   });

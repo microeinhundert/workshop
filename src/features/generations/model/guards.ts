@@ -10,5 +10,6 @@ export const requireGenerationReady = (ready: boolean, message: string): Result.
   if (!ready) {
     return Result.fail(new GenerationNotReadyError(message));
   }
+
   return Result.void;
 };

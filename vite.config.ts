@@ -9,6 +9,11 @@ import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './scripts/lib/st
 const GENERATED_PATHS = ['dist/**', 'worker/index.js'];
 
 /**
+ * Third-party lint rules copied into the repository; they keep their upstream style.
+ */
+const VENDORED_PATHS = ['tooling/lint/anti-slop/**'];
+
+/**
  * Absolute path of the project root.
  */
 const PROJECT_ROOT = import.meta.dirname;
@@ -32,6 +37,7 @@ const studioAssets = (): Plugin => {
       if (id !== RESOLVED_STUDIO_ASSETS_MODULE) {
         return null;
       }
+
       return renderStudioAssetsModule(await compileFrontend(PROJECT_ROOT));
     },
     name: 'studio-assets',
@@ -39,6 +45,7 @@ const studioAssets = (): Plugin => {
       if (id !== STUDIO_ASSETS_MODULE) {
         return null;
       }
+
       return RESOLVED_STUDIO_ASSETS_MODULE;
     },
   };
@@ -46,7 +53,7 @@ const studioAssets = (): Plugin => {
 
 export default defineConfig({
   fmt: {
-    ignorePatterns: [...GENERATED_PATHS, 'package-lock.json'],
+    ignorePatterns: [...GENERATED_PATHS, ...VENDORED_PATHS, 'package-lock.json'],
     printWidth: 220,
     singleQuote: true,
     sortImports: true,
@@ -61,8 +68,13 @@ export default defineConfig({
       style: 'error',
       suspicious: 'error',
     },
-    ignorePatterns: GENERATED_PATHS,
-    jsPlugins: ['eslint-plugin-perfectionist', './tooling/lint/studio-plugin.ts'],
+    ignorePatterns: [...GENERATED_PATHS, ...VENDORED_PATHS],
+    jsPlugins: [
+      'eslint-plugin-perfectionist',
+      './tooling/lint/studio-plugin.ts',
+      { name: 'anti-slop', specifier: './tooling/lint/anti-slop/index.ts' },
+      { name: 'anti-slop-effect', specifier: './tooling/lint/anti-slop/effect/index.ts' },
+    ],
     options: {
       typeAware: true,
       typeCheck: true,
@@ -109,6 +121,29 @@ export default defineConfig({
     ],
     plugins: ['eslint', 'import', 'jsdoc', 'oxc', 'promise', 'typescript', 'unicorn', 'vitest'],
     rules: {
+      'anti-slop-effect/no-manual-effect-error-tag': 'error',
+      'anti-slop-effect/no-manual-tag-comparison': 'error',
+      'anti-slop-effect/no-manual-tagged-construction': 'error',
+      'anti-slop-effect/no-service-constructor-imports': 'error',
+      'anti-slop-effect/prefer-effect-match': 'error',
+      'anti-slop/no-array-filter-map': 'error',
+      'anti-slop/no-chained-type-assertions': 'error',
+      'anti-slop/no-conditional-empty-object-spread': 'error',
+      'anti-slop/no-known-value-widening': 'error',
+      'anti-slop/no-module-mocking': 'error',
+      'anti-slop/no-object-parameters': 'error',
+      'anti-slop/no-reduce-accumulator-copy': 'error',
+      'anti-slop/no-reflect-apply': 'error',
+      'anti-slop/no-reflect-get': 'error',
+      'anti-slop/no-runtime-typeof': 'error',
+      'anti-slop/no-shape-in-symbol-names': 'error',
+      'anti-slop/no-unknown-parameters': 'error',
+      'anti-slop/no-unknown-returns': 'error',
+      'anti-slop/no-unknown-type-aliases': 'error',
+      'anti-slop/no-unsafe-dictionary-type': 'error',
+      'anti-slop/no-widen-then-assert': 'error',
+      'anti-slop/require-readable-spacing': 'error',
+      'anti-slop/require-safety-comment-for-type-assertion': 'error',
       'eslint/arrow-body-style': ['error', 'always'],
       'eslint/capitalized-comments': 'off',
       'eslint/class-methods-use-this': 'off',
@@ -154,6 +189,7 @@ export default defineConfig({
       'import/prefer-default-export': 'off',
       'jsdoc/require-param': 'off',
       'jsdoc/require-returns': 'off',
+      'oxc/no-accumulating-spread': 'error',
       'oxc/no-async-await': 'off',
       'oxc/no-optional-chaining': 'off',
       'oxc/no-rest-spread-properties': 'off',
@@ -178,7 +214,6 @@ export default defineConfig({
       'promise/avoid-new': 'off',
       'studio/hexagonal-architecture': 'error',
       'studio/no-return-ternary': 'error',
-      'studio/padded-module-statements': 'error',
       'studio/require-block-comments': 'error',
       'typescript/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
       'typescript/explicit-function-return-type': 'off',

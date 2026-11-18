@@ -15,6 +15,7 @@ const isSameSite = (location: null | string) => {
   if (location === null || location === '') {
     return true;
   }
+
   return new URL(location, ORIGIN).origin === ORIGIN;
 };
 
@@ -32,6 +33,7 @@ const deletionAttempt = async (options: RequestOptions = {}) => {
   const fixture = studio();
   const { draft, ref } = await fixture.completed();
   const response = await fixture.request(deletionPath(ref), { body: new URLSearchParams(), ...options });
+
   return { draft, fixture, ref, response };
 };
 

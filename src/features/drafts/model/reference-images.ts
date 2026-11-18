@@ -17,9 +17,11 @@ const imageIndex = (role: string) => {
   if (role === 'scene') {
     return 0;
   }
+
   if (role === 'person') {
     return 1;
   }
+
   return Number(role.slice(10));
 };
 
@@ -30,6 +32,7 @@ const labelOrRole = (label: string | undefined, role: string) => {
   if (label === undefined || label === '') {
     return role;
   }
+
   return label;
 };
 
@@ -39,9 +42,11 @@ const labelOrRole = (label: string | undefined, role: string) => {
 const primaryEntries = (images: Pick<ReferenceSet, 'person' | 'scene'>) => {
   return PRIMARY_ROLES.flatMap((role): [string, ImageReference][] => {
     const image = images[role];
+
     if (!image) {
       return [];
     }
+
     return [[role, structuredClone(image)]];
   });
 };
@@ -89,6 +94,7 @@ export class ReferenceImages {
   mapping() {
     return this.entries().map(([role, reference]) => {
       const index = imageIndex(role);
+
       return {
         id: reference.id,
         image_number: index + 1,
@@ -106,6 +112,7 @@ export class ReferenceImages {
   requirePair() {
     return Result.gen(this, function* () {
       yield* requireReferencePair(this);
+
       return this;
     });
   }

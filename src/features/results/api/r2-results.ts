@@ -31,6 +31,7 @@ const contentType = (value: string | undefined) => {
   if (value === undefined || value === '') {
     return DEFAULT_MIME;
   }
+
   return value;
 };
 
@@ -48,13 +49,17 @@ const hasOtherLiveOwner = (jobs: readonly (typeof JobSchema.Type)[], ref: Genera
  */
 const isLegacyResultShared = Effect.fnUntraced(function* (storage: UserStorage, ref: GenerationRef) {
   let cursor: string | undefined;
+
   do {
     const page = yield* storage.list('jobs/', JobSchema, { limit: JOB_PAGE_SIZE, ...(cursor === undefined ? {} : { cursor }) });
+
     if (hasOtherLiveOwner(page.items, ref)) {
       return true;
     }
+
     cursor = page.cursor ?? undefined;
   } while (cursor !== undefined && cursor !== '');
+
   return false;
 });
 
@@ -75,9 +80,11 @@ export class R2Results implements ResultStore {
     const { storage } = this;
     const primaryPath = this.path(ref);
     const options = range ? { range } : undefined;
+
     return Effect.gen(function* () {
       const primary = yield* storage.blob(primaryPath, options);
       const found = primary ?? (yield* storage.blob(legacyPath(ref), options));
+
       return yield* asset(found);
     });
   }
@@ -88,8 +95,10 @@ export class R2Results implements ResultStore {
   getPreview(ref: GenerationRef, key: string) {
     const { storage } = this;
     const previewPath = `${this.previewPrefix(ref)}${key}`;
+
     return Effect.gen(function* () {
       const found = yield* storage.blob(previewPath);
+
       return yield* asset(found);
     });
   }
@@ -100,13 +109,17 @@ export class R2Results implements ResultStore {
   head(ref: GenerationRef) {
     const { storage } = this;
     const primaryPath = this.path(ref);
+
     return Effect.gen(function* () {
       const primary = yield* storage.metadata(primaryPath);
       const found = primary ?? (yield* storage.metadata(legacyPath(ref)));
+
       if (found === null) {
         return null;
       }
+
       const metadata: AssetMetadata = { mime: contentType(found.httpMetadata?.contentType), size: found.size };
+
       return metadata;
     });
   }
@@ -153,13 +166,16 @@ export class R2Results implements ResultStore {
     const { storage } = this;
     const primaryPath = this.path(ref);
     const removePreviews = this.removePreviews(ref);
+
     return Effect.gen(function* () {
       yield* removePreviews;
       yield* storage.remove(primaryPath);
       const legacy = yield* storage.metadata(legacyPath(ref));
+
       if (legacy === null || (yield* isLegacyResultShared(storage, ref))) {
         return;
       }
+
       yield* storage.remove(legacyPath(ref));
     });
   }

@@ -30,6 +30,7 @@ const previewWidthsFor = (view: string) => {
   if (view === 'gallery') {
     return GALLERY_PREVIEW_WIDTHS;
   }
+
   return PREVIEW_WIDTHS;
 };
 
