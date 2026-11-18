@@ -1,13 +1,32 @@
-import { Effect } from 'effect';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { describe, it } from '@effect/vitest';
+import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
+import { Effect, Result } from 'effect';
 
 import { ReplacementLayout } from '@/features/drafts/model/layout';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import type { GenerationImages } from '@/shared/model/ports';
 
-import { run, value } from './helpers/effects.ts';
-import { caption, layout } from './helpers/images.ts';
+import { CAPTION, layout } from './helpers/images.ts';
+import { acceptedSubmission, BFL_SUBMIT_URL, imageResponse, respondWith, untrustedRedirect } from './helpers/provider.ts';
 
+/**
+ * Scene bytes of the submitted composition.
+ */
+const SCENE = new Uint8Array([1, 2, 3]);
+
+/**
+ * Identity bytes of the submitted composition.
+ */
+const PERSON = new Uint8Array([4, 5, 6]);
+
+/**
+ * Delivery URL the download tests fetch.
+ */
+const RESULT_URL = 'https://delivery.bfl.ai/result.png';
+
+/**
+ * Stored reference image whose bytes the provider reads.
+ */
 const storedBytes = (bytes: Uint8Array) => {
   return {
     asset: {
@@ -18,132 +37,117 @@ const storedBytes = (bytes: Uint8Array) => {
   };
 };
 
-const redirectingFetch = () => {
-  return vi.fn<typeof fetch>(async () => {
-    return await Promise.resolve(
-      new Response(null, {
-        headers: { location: 'https://untrusted.example/steal' },
-        status: 302,
-      }),
-    );
-  });
+/**
+ * One-byte image as the delivery host serves it.
+ */
+const tinyImage = () => {
+  return imageResponse(new Uint8Array([1]));
 };
 
-const imageFetch = () => {
-  return vi.fn<typeof fetch>(async () => {
-    return await Promise.resolve(
-      new Response(new Uint8Array([1]), {
-        headers: { 'content-type': 'image/png' },
-      }),
-    );
-  });
-};
-
-type FetchMock = ReturnType<typeof imageFetch>;
-
-const firstInit = (fetch: FetchMock): RequestInit => {
-  return fetch.mock.calls[0][1] ?? {};
-};
-
-const headerNames = (fetch: FetchMock) => {
-  return Object.keys(firstInit(fetch).headers ?? {});
-};
-
-const submission = async () => {
-  const fetch = vi.fn<typeof globalThis.fetch>(async () => {
-    return await Promise.resolve(
-      Response.json({
-        id: 'bfl-test',
-        polling_url: 'https://api.bfl.ai/v1/get_result?id=bfl-test',
-      }),
-    );
-  });
-  const scene = new Uint8Array([1, 2, 3]);
-  const person = new Uint8Array([4, 5, 6]);
-  await run(
-    new BflImageGenerator(fetch).submit(
-      {
-        // The provider encodes images in insertion order, so the scene must be inserted first.
-        images: Object.fromEntries([
-          ['scene', storedBytes(scene)],
-          ['person', storedBytes(person)],
-        ]) as unknown as GenerationImages,
-        prompt: value(ReplacementLayout.make({ boxes: layout(), prompt: caption })).toPrompt(),
-      },
-      'test-key',
-    ),
+/**
+ * Submits the default composition and captures the request the provider sent.
+ */
+const submission = Effect.gen(function* () {
+  const fetch = respondWith(acceptedSubmission);
+  yield* new BflImageGenerator(fetch).submit(
+    {
+      // The provider encodes images in insertion order, so the scene must be inserted first.
+      images: Object.fromEntries([
+        ['scene', storedBytes(SCENE)],
+        ['person', storedBytes(PERSON)],
+      ]) as unknown as GenerationImages,
+      prompt: Result.getOrThrow(ReplacementLayout.make({ boxes: layout(), prompt: CAPTION })).toPrompt(),
+    },
+    'test-key',
   );
   const [url, options] = fetch.mock.calls[0];
-  return {
-    options,
-    payload: JSON.parse(options?.body as string),
-    person,
-    scene,
-    url: (url as string | URL).toString(),
-  };
-};
+  return { options, payload: JSON.parse(options?.body as string), url: new Request(url).url };
+});
+
+/**
+ * Downloads a result image through a fetch stub and returns the request options it received.
+ */
+const downloadOptions = Effect.gen(function* () {
+  const fetch = respondWith(tinyImage);
+  yield* new BflImageGenerator(fetch).download(RESULT_URL);
+  return fetch.mock.calls[0][1] ?? {};
+});
 
 describe('BFL request contract', () => {
-  it('submits images to the FLUX 3 Image endpoint', async () => {
-    expect((await submission()).url).toBe('https://api.bfl.ai/v1/flux-3-image');
+  it.effect('submits images to the FLUX 3 Image endpoint', () => {
+    return Effect.gen(function* () {
+      strictEqual((yield* submission).url, BFL_SUBMIT_URL);
+    });
   });
 
-  it('requests 2k resolution', async () => {
-    expect((await submission()).payload.resolution).toBe('2k');
+  it.effect('requests 2k resolution', () => {
+    return Effect.gen(function* () {
+      strictEqual((yield* submission).payload.resolution, '2k');
+    });
   });
 
-  it('requests automatic aspect ratio', async () => {
-    expect((await submission()).payload.aspect_ratio).toBe('auto');
+  it.effect('requests automatic aspect ratio', () => {
+    return Effect.gen(function* () {
+      strictEqual((yield* submission).payload.aspect_ratio, 'auto');
+    });
   });
 
-  it('orders the scene before the identity reference', async () => {
-    const { payload, person, scene } = await submission();
-    expect(payload.images).toStrictEqual(
-      [scene, person].map((bytes) => {
-        return Buffer.from(bytes).toString('base64');
-      }),
-    );
+  it.effect('orders the scene before the identity reference', () => {
+    return Effect.gen(function* () {
+      deepStrictEqual((yield* submission).payload.images, [Buffer.from(SCENE).toString('base64'), Buffer.from(PERSON).toString('base64')]);
+    });
   });
 
-  it('uses manual redirects for paid submissions', async () => {
-    expect((await submission()).options?.redirect).toBe('manual');
+  it.effect('uses manual redirects for paid submissions', () => {
+    return Effect.gen(function* () {
+      strictEqual((yield* submission).options?.redirect, 'manual');
+    });
   });
 
-  it('includes structured bounding-box rows in the prompt', async () => {
-    const { payload } = await submission();
-    expect(JSON.parse(payload.prompt.split('\n').at(-1))).toStrictEqual(layout());
+  it.effect('includes structured bounding-box rows in the prompt', () => {
+    return Effect.gen(function* () {
+      deepStrictEqual(JSON.parse((yield* submission).payload.prompt.split('\n').at(-1)), layout());
+    });
   });
 
-  it('describes the edit without preservation instructions', async () => {
-    expect((await submission()).payload.prompt).not.toMatch(/preserv|unchanged|keep the rest/iu);
+  it.effect('describes the edit without preservation instructions', () => {
+    return Effect.gen(function* () {
+      strictEqual(/preserv|unchanged|keep the rest/iu.test((yield* submission).payload.prompt), false);
+    });
   });
 
-  it('identifies the scene with the image 1 reference label', async () => {
-    expect((await submission()).payload.prompt).toMatch(/<ref_image_0> \(image 1\)/u);
+  it.effect('identifies the scene with the image 1 reference label', () => {
+    return Effect.gen(function* () {
+      assertMatch((yield* submission).payload.prompt, /<ref_image_0> \(image 1\)/u);
+    });
   });
 });
 
 describe('BFL download security', () => {
-  it('rejects a credential-verification redirect', async () => {
-    const fetch = redirectingFetch();
-    await expect(run(new BflImageGenerator(fetch).verify('test-key'))).rejects.toThrow(/unexpected redirect/u);
+  it.effect('rejects a credential-verification redirect', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(new BflImageGenerator(respondWith(untrustedRedirect)).verify('test-key'));
+      assertMatch(failure.message, /unexpected redirect/u);
+    });
   });
 
-  it('does not send a second request after a credential redirect', async () => {
-    const fetch = redirectingFetch();
-    await expect(run(new BflImageGenerator(fetch).verify('test-key'))).rejects.toBeInstanceOf(Error);
-    expect(fetch).toHaveBeenCalledTimes(1);
+  it.effect('does not send a second request after a credential redirect', () => {
+    const fetch = respondWith(untrustedRedirect);
+    return Effect.gen(function* () {
+      yield* Effect.flip(new BflImageGenerator(fetch).verify('test-key'));
+      strictEqual(fetch.mock.calls.length, 1);
+    });
   });
 
-  it('does not send the BFL key to the image download host', async () => {
-    const fetch = imageFetch();
-    await run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'));
-    expect(headerNames(fetch)).toStrictEqual([]);
+  it.effect('does not send the BFL key to the image download host', () => {
+    return Effect.gen(function* () {
+      deepStrictEqual(Object.keys((yield* downloadOptions).headers ?? {}), []);
+    });
   });
 
-  it('uses manual redirects for image downloads', async () => {
-    const fetch = imageFetch();
-    await run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'));
-    expect(firstInit(fetch).redirect).toBe('manual');
+  it.effect('uses manual redirects for image downloads', () => {
+    return Effect.gen(function* () {
+      strictEqual((yield* downloadOptions).redirect, 'manual');
+    });
   });
 });

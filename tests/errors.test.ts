@@ -1,5 +1,7 @@
+import { describe, it } from '@effect/vitest';
+import { assertInstanceOf } from '@effect/vitest/utils';
 import { Effect } from 'effect';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { expect, vi } from 'vite-plus/test';
 
 import { UnknownToolError } from '@/app/http/errors';
 import { invokeTool } from '@/app/mcp/tool-router';
@@ -13,82 +15,99 @@ import { AttachmentError, BflError, ConnectionRequiredError, CredentialConfigura
 import { GenerationRef } from '@/shared/model/identity';
 
 import { application } from './helpers/application.ts';
-import { run } from './helpers/effects.ts';
 import { imageFile, png } from './helpers/images.ts';
 
 describe('Typed Studio failures', () => {
-  it('identifies an invalid generation reference as validation failure', () => {
-    expect(GenerationRef.make('../other', 'request')).toMatchObject({ failure: expect.any(ValidationError) });
+  it.effect('identifies an invalid generation reference as validation failure', () => {
+    return Effect.gen(function* () {
+      assertInstanceOf(yield* Effect.flip(Effect.fromResult(GenerationRef.make('../other', 'request'))), ValidationError);
+    });
   });
 
-  it('identifies an undersized image as validation failure', () => {
-    expect(
-      ImageUpload.make({
-        data: png({ width: 128 }),
-        mime: 'image/png',
-        role: 'scene',
-      }),
-    ).toMatchObject({ failure: expect.any(ValidationError) });
+  it.effect('identifies an undersized image as validation failure', () => {
+    return Effect.gen(function* () {
+      const upload = ImageUpload.make({ data: png({ width: 128 }), mime: 'image/png', role: 'scene' });
+      assertInstanceOf(yield* Effect.flip(Effect.fromResult(upload)), ValidationError);
+    });
   });
 
-  it('identifies a missing draft as a resource lookup failure', async () => {
-    await expect(application().app.read('missing')).rejects.toBeInstanceOf(NotFoundError);
+  it.effect('identifies a missing draft as a resource lookup failure', () => {
+    return Effect.gen(function* () {
+      const app = yield* application().studio;
+      assertInstanceOf(yield* Effect.flip(app.read('missing')), NotFoundError);
+    });
   });
 
-  it('identifies missing composition images as a reference failure', async () => {
-    const { app } = application();
-    const draft = await app.create();
-    await expect(app.generate(new GenerationRef(draft.id, 'request'))).rejects.toBeInstanceOf(MissingReferenceError);
+  it.effect('identifies missing composition images as a reference failure', () => {
+    return Effect.gen(function* () {
+      const app = yield* application().studio;
+      const draft = yield* app.create();
+      assertInstanceOf(yield* Effect.flip(app.generate(new GenerationRef(draft.id, 'request'))), MissingReferenceError);
+    });
   });
 
-  it('identifies an unfinished generation as a state failure', async () => {
+  it.effect('identifies an unfinished generation as a state failure', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* application().prepared;
+      yield* app.generate(ref);
+      assertInstanceOf(yield* Effect.flip(app.result(ref)), GenerationNotReadyError);
+    });
+  });
+
+  it.effect('identifies a missing BFL connection before submission', () => {
     const fixture = application();
-    const { ref } = await fixture.prepared();
-    await fixture.app.generate(ref);
-    await expect(fixture.app.result(ref)).rejects.toBeInstanceOf(GenerationNotReadyError);
-  });
-
-  it('identifies a missing BFL connection before submission', async () => {
-    const fixture = application();
-    const { ref } = await fixture.prepared();
     vi.spyOn(fixture.ports.credentials, 'get').mockReturnValue(Effect.succeed(null) as never);
-    await expect(fixture.app.generate(ref)).rejects.toBeInstanceOf(ConnectionRequiredError);
+    return Effect.gen(function* () {
+      const { app, ref } = yield* fixture.prepared;
+      assertInstanceOf(yield* Effect.flip(app.generate(ref)), ConnectionRequiredError);
+    });
   });
 
-  it('identifies a missing stored result separately from generation state', async () => {
+  it.effect('identifies a missing stored result separately from generation state', () => {
     const fixture = application();
-    const { ref } = await fixture.completed();
-    vi.spyOn(fixture.ports.results, 'head').mockReturnValue(Effect.succeed(null));
-    await expect(fixture.app.result(ref)).rejects.toBeInstanceOf(ResultUnavailableError);
+    return Effect.gen(function* () {
+      const { app, ref } = yield* fixture.completed;
+      vi.spyOn(fixture.ports.results, 'head').mockReturnValue(Effect.succeed(null));
+      assertInstanceOf(yield* Effect.flip(app.result(ref)), ResultUnavailableError);
+    });
   });
 
-  it('identifies an invalid native file binding as an attachment failure', async () => {
-    await expect(run(new ChatImageSource(vi.fn<typeof fetch>()).download({}))).rejects.toBeInstanceOf(AttachmentError);
+  it.effect('identifies an invalid native file binding as an attachment failure', () => {
+    return Effect.gen(function* () {
+      assertInstanceOf(yield* Effect.flip(new ChatImageSource(vi.fn<typeof fetch>()).download({})), AttachmentError);
+    });
   });
 
-  it('identifies a file host redirect as an attachment failure', async () => {
-    const source = new ChatImageSource(
-      vi.fn<typeof fetch>(async () => {
-        return await Promise.resolve(new Response(null, { status: 302 }));
-      }),
-    );
-    await expect(run(source.download(imageFile()))).rejects.toBeInstanceOf(AttachmentError);
+  it.effect('identifies a file host redirect as an attachment failure', () => {
+    const source = new ChatImageSource(vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 302 })));
+    return Effect.gen(function* () {
+      assertInstanceOf(yield* Effect.flip(source.download(imageFile())), AttachmentError);
+    });
   });
 
-  it('identifies a malformed BFL result URL as a provider failure', async () => {
-    await expect(run(new BflImageGenerator(vi.fn<typeof fetch>()).download('invalid'))).rejects.toBeInstanceOf(BflError);
+  it.effect('identifies a malformed BFL result URL as a provider failure', () => {
+    return Effect.gen(function* () {
+      assertInstanceOf(yield* Effect.flip(new BflImageGenerator(vi.fn<typeof fetch>()).download('invalid')), BflError);
+    });
   });
 
-  it('identifies a missing encryption key as a configuration failure', async () => {
-    await expect(run(new EncryptedCredentialVault({} as never, {} as never).key())).rejects.toBeInstanceOf(CredentialConfigurationError);
+  it.effect('identifies a missing encryption key as a configuration failure', () => {
+    return Effect.gen(function* () {
+      assertInstanceOf(yield* Effect.flip(new EncryptedCredentialVault({} as never, {} as never).key()), CredentialConfigurationError);
+    });
   });
 
-  it.each(['missing', 'toString', '__proto__'])('rejects the unregistered tool %s with a typed routing failure', async (name) => {
-    await expect(run(invokeTool(name) as unknown as Effect.Effect<unknown, Error>)).rejects.toBeInstanceOf(UnknownToolError);
+  it.effect.each(['missing', 'toString', '__proto__'])('rejects the unregistered tool %s with a typed routing failure', (name) => {
+    return Effect.gen(function* () {
+      assertInstanceOf(yield* Effect.flip(invokeTool(name) as unknown as Effect.Effect<unknown, Error>), UnknownToolError);
+    });
   });
 
-  it('retains a provider URL parsing cause for server-side diagnosis', async () => {
-    await expect(run(new BflImageGenerator(vi.fn<typeof fetch>()).download('invalid'))).rejects.toMatchObject({ cause: expect.any(TypeError) });
+  it.effect('retains a provider URL parsing cause for server-side diagnosis', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(new BflImageGenerator(vi.fn<typeof fetch>()).download('invalid'));
+      assertInstanceOf(failure.cause, TypeError);
+    });
   });
 
   it('gives custom failures their class name in diagnostics', () => {

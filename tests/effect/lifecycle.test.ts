@@ -1,197 +1,218 @@
-import { expect, it } from '@effect/vitest';
-import { Clock, Deferred, Effect, Fiber, Ref, Result } from 'effect';
+import { describe, it } from '@effect/vitest';
+import { assertInstanceOf, strictEqual } from '@effect/vitest/utils';
+import { Deferred, Effect, Fiber, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
+import { systemTime } from '@/shared/api/system-time';
+import { ValidationError } from '@/shared/model/domain-errors';
 import { BflError } from '@/shared/model/errors';
 import { GenerationRef } from '@/shared/model/identity';
 
-import { generationFixture } from './fixture.ts';
+import { application } from '../helpers/application.ts';
 
-const pending = {
+/**
+ * Provider status of a generation that is still running.
+ */
+const PENDING = {
   draft_id: 'draft',
   id: 'request',
   polling_url: 'https://api.bfl.ai/poll',
   status: 'Pending',
 };
 
-const ref = new GenerationRef('draft', 'request');
+/**
+ * Generation the polling tests wait for.
+ */
+const REF = new GenerationRef('draft', 'request');
 
-const time = {
-  millis: Clock.currentTimeMillis,
-  sleep: (ms: number) => {
-    return Effect.sleep(ms);
-  },
-  timestamp: Effect.succeed('test'),
-};
-
-const file = {
+/**
+ * Native chat file the attachment tests download.
+ */
+const FILE = {
   download_url: 'https://files.oaiusercontent.com/photo',
   file_id: 'file',
 };
 
+/**
+ * Adds one to a counter.
+ */
 const increment = (count: number) => {
   return count + 1;
 };
 
-/** Status check that counts its calls and always reports a pending generation. */
+/**
+ * Status check that counts its calls and always reports a pending generation.
+ */
 const countingPendingCheck = (calls: Ref.Ref<number>) => {
   return () => {
-    return Ref.update(calls, increment).pipe(Effect.as(pending));
+    return Ref.update(calls, increment).pipe(Effect.as(PENDING));
   };
 };
 
-/** Chat image source whose response body is the given stream. */
+/**
+ * Chat image source whose response body is the given stream.
+ */
 const streamingSource = (body: ReadableStream<Uint8Array>) => {
   return new ChatImageSource(async () => {
     return await Promise.resolve(new Response(body));
   });
 };
 
-// Test bodies are named generators so the lint rule recognizes their expectations as function-scoped.
-const pollsUntilReady = function* () {
-  const calls = yield* Ref.make(0);
-  const check = Ref.updateAndGet(calls, increment).pipe(
-    Effect.map((count) => {
-      return {
-        ...pending,
-        status: count === 2 ? 'Ready' : 'Pending',
-      };
-    }),
-  );
-  const fiber = yield* Effect.forkScoped(
-    waitForGeneration(ref, 20, time, () => {
-      return check;
-    }),
-  );
-  yield* TestClock.adjust('2500 millis');
-  expect((yield* Fiber.join(fiber)).status).toBe('Ready');
-};
-
-const stopsPollingWhenInterrupted = function* () {
-  const calls = yield* Ref.make(0);
-  const fiber = yield* Effect.forkScoped(waitForGeneration(ref, 20, time, countingPendingCheck(calls)));
-  yield* TestClock.adjust('1 second');
-  yield* Fiber.interrupt(fiber);
-  yield* TestClock.adjust('30 seconds');
-  expect(yield* Ref.get(calls)).toBe(1);
-};
-
-const stopsCheckingAfterDeadline = function* () {
-  const calls = yield* Ref.make(0);
-  const fiber = yield* Effect.forkScoped(waitForGeneration(ref, 1, time, countingPendingCheck(calls)));
-  yield* TestClock.adjust('1 second');
-  yield* Fiber.join(fiber);
-  expect(yield* Ref.get(calls)).toBe(1);
-};
-
-const cancelsInterruptedAttachmentBody = function* () {
-  const started = yield* Deferred.make<void>();
-  const cancelled = yield* Ref.make(0);
-  const source = streamingSource(
-    new ReadableStream<Uint8Array>(
-      {
-        cancel: () => {
-          Effect.runSync(Ref.update(cancelled, increment));
-        },
-        pull: () => {
-          Effect.runSync(Deferred.succeed(started, undefined));
-        },
-      },
-      { highWaterMark: 0 },
-    ),
-  );
-  const fiber = yield* Effect.forkScoped(source.download(file));
-  yield* Deferred.await(started);
-  yield* Fiber.interrupt(fiber);
-  expect(yield* Ref.get(cancelled)).toBe(1);
-};
-
-const releasesStalledAttachment = function* () {
-  const cancelled = yield* Ref.make(0);
-  const source = streamingSource(
-    new ReadableStream<Uint8Array>({
+/**
+ * Stream that counts its cancellations and optionally signals its first pull.
+ */
+const cancellableBody = (cancelled: Ref.Ref<number>, pulled?: Deferred.Deferred<void>) => {
+  return new ReadableStream<Uint8Array>(
+    {
       cancel: () => {
         Effect.runSync(Ref.update(cancelled, increment));
       },
-    }),
+      pull: () => {
+        if (pulled !== undefined) {
+          Effect.runSync(Deferred.succeed(pulled, undefined));
+        }
+      },
+    },
+    { highWaterMark: 0 },
   );
-  const fiber = yield* Effect.forkScoped(Effect.result(source.download(file)));
-  yield* TestClock.adjust('20 seconds');
-  yield* Fiber.join(fiber);
-  expect(yield* Ref.get(cancelled)).toBe(1);
 };
 
-const retainsUncertainSubmission = function* () {
-  const calls = yield* Ref.make(0);
-  const fixture = generationFixture(() => {
-    return Ref.update(calls, increment).pipe(Effect.andThen(Effect.fail(new BflError('Provider unavailable'))));
-  });
-  yield* fixture.generate;
-  yield* fixture.generate;
-  expect(yield* Ref.get(calls)).toBe(1);
+/**
+ * Submission that fails with a typed provider error after the request may have been paid for.
+ */
+const unavailableProvider = () => {
+  return Effect.fail(new BflError('Provider unavailable'));
 };
 
-const recordsProviderDefect = function* () {
-  const fixture = generationFixture(() => {
-    return Effect.die(new TypeError('Provider defect'));
-  });
-  yield* fixture.generate;
-  expect(fixture.jobs.get('request')?.toJSON().status).toBe('Unknown');
+/**
+ * Submission that dies with a provider defect.
+ */
+const defectiveProvider = () => {
+  return Effect.die(new TypeError('Provider defect'));
 };
 
-const recordsInterruptedSubmission = function* () {
-  const entered = yield* Deferred.make<void>();
-  const cancelled = yield* Deferred.make<void>();
-  const fixture = generationFixture(() => {
+/**
+ * Submission that never answers; it signals when it starts and when it is cancelled.
+ */
+const hangingProvider = (entered: Deferred.Deferred<void>, cancelled: Deferred.Deferred<void>) => {
+  return () => {
     return Deferred.succeed(entered, undefined).pipe(Effect.andThen(Effect.never), Effect.ensuring(Deferred.succeed(cancelled, undefined)));
+  };
+};
+
+/**
+ * Stored status of a generation in an application fixture.
+ */
+const storedStatus = (fixture: ReturnType<typeof application>, ref: GenerationRef) => {
+  return Effect.gen(function* () {
+    return (yield* fixture.ports.generations.get(ref))?.toJSON().status;
   });
-  const submitting = yield* Effect.forkScoped(fixture.generate);
-  yield* Deferred.await(entered);
-  const interrupting = yield* Effect.forkScoped(Fiber.interrupt(submitting));
-  yield* Deferred.await(cancelled);
-  yield* Fiber.join(interrupting);
-  expect(fixture.jobs.get('request')?.toJSON().status).toBe('Unknown');
 };
 
-const rejectsInvalidIdentifiers = () => {
-  const outcome = GenerationRef.make('../other', 'request');
-  expect(Result.isFailure(outcome) && outcome.failure._tag).toBe('ValidationError');
-};
+describe('Generation polling lifecycle', () => {
+  it.effect('polls until ready using the Effect clock', () => {
+    return Effect.gen(function* () {
+      const calls = yield* Ref.make(0);
+      const check = Ref.updateAndGet(calls, increment).pipe(
+        Effect.map((count) => {
+          return { ...PENDING, status: count === 2 ? 'Ready' : 'Pending' };
+        }),
+      );
+      const fiber = yield* Effect.forkScoped(
+        waitForGeneration(REF, 20, systemTime, () => {
+          return check;
+        }),
+      );
+      yield* TestClock.adjust('2500 millis');
+      strictEqual((yield* Fiber.join(fiber)).status, 'Ready');
+    });
+  });
 
-it.effect('polls until ready using the Effect clock', () => {
-  return Effect.gen(pollsUntilReady);
+  it.effect('stops polling when the page or request scope is interrupted', () => {
+    return Effect.gen(function* () {
+      const calls = yield* Ref.make(0);
+      const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 20, systemTime, countingPendingCheck(calls)));
+      yield* TestClock.adjust('1 second');
+      yield* Fiber.interrupt(fiber);
+      yield* TestClock.adjust('30 seconds');
+      strictEqual(yield* Ref.get(calls), 1);
+    });
+  });
+
+  it.effect('does not perform another status check after the deadline', () => {
+    return Effect.gen(function* () {
+      const calls = yield* Ref.make(0);
+      const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 1, systemTime, countingPendingCheck(calls)));
+      yield* TestClock.adjust('1 second');
+      yield* Fiber.join(fiber);
+      strictEqual(yield* Ref.get(calls), 1);
+    });
+  });
 });
 
-it.effect('stops polling when the page or request scope is interrupted', () => {
-  return Effect.gen(stopsPollingWhenInterrupted);
+describe('Attachment download lifecycle', () => {
+  it.effect('cancels an unfinished attachment body when its fiber is interrupted', () => {
+    return Effect.gen(function* () {
+      const pulled = yield* Deferred.make<void>();
+      const cancelled = yield* Ref.make(0);
+      const fiber = yield* Effect.forkScoped(streamingSource(cancellableBody(cancelled, pulled)).download(FILE));
+      yield* Deferred.await(pulled);
+      yield* Fiber.interrupt(fiber);
+      strictEqual(yield* Ref.get(cancelled), 1);
+    });
+  });
+
+  it.effect('releases a stalled attachment when its download deadline expires', () => {
+    return Effect.gen(function* () {
+      const cancelled = yield* Ref.make(0);
+      const fiber = yield* Effect.forkScoped(Effect.result(streamingSource(cancellableBody(cancelled)).download(FILE)));
+      yield* TestClock.adjust('20 seconds');
+      yield* Fiber.join(fiber);
+      strictEqual(yield* Ref.get(cancelled), 1);
+    });
+  });
 });
 
-it.effect('does not perform another status check after the deadline', () => {
-  return Effect.gen(stopsCheckingAfterDeadline);
-});
+describe('Paid submission lifecycle', () => {
+  it.effect('retains an uncertain paid submission instead of resubmitting a typed failure', () => {
+    const fixture = application(unavailableProvider);
+    return Effect.gen(function* () {
+      const { app, ref } = yield* fixture.prepared;
+      yield* app.generate(ref);
+      yield* app.generate(ref);
+      strictEqual(fixture.generator.submit.mock.calls.length, 1);
+    });
+  });
 
-it.effect('cancels an unfinished attachment body when its fiber is interrupted', () => {
-  return Effect.gen(cancelsInterruptedAttachmentBody);
-});
+  it.effect('records a provider defect as an uncertain submission', () => {
+    const fixture = application(defectiveProvider);
+    return Effect.gen(function* () {
+      const { app, ref } = yield* fixture.prepared;
+      yield* app.generate(ref);
+      strictEqual(yield* storedStatus(fixture, ref), 'Unknown');
+    });
+  });
 
-it.effect('releases a stalled attachment when its download deadline expires', () => {
-  return Effect.gen(releasesStalledAttachment);
-});
+  it.effect('records an interrupted submission before honoring cancellation', () => {
+    const entered = Deferred.makeUnsafe<void>();
+    const cancelled = Deferred.makeUnsafe<void>();
+    const fixture = application(hangingProvider(entered, cancelled));
+    return Effect.gen(function* () {
+      const { app, ref } = yield* fixture.prepared;
+      const submitting = yield* Effect.forkScoped(app.generate(ref));
+      yield* Deferred.await(entered);
+      const interrupting = yield* Effect.forkScoped(Fiber.interrupt(submitting));
+      yield* Deferred.await(cancelled);
+      yield* Fiber.join(interrupting);
+      strictEqual(yield* storedStatus(fixture, ref), 'Unknown');
+    });
+  });
 
-it.effect('retains an uncertain paid submission instead of resubmitting a typed failure', () => {
-  return Effect.gen(retainsUncertainSubmission);
-});
-
-it.effect('records a provider defect as an uncertain submission', () => {
-  return Effect.gen(recordsProviderDefect);
-});
-
-it.effect('records an interrupted submission before honoring cancellation', () => {
-  return Effect.gen(recordsInterruptedSubmission);
-});
-
-it.effect('rejects invalid identifiers as a typed Result without throwing', () => {
-  return Effect.sync(rejectsInvalidIdentifiers);
+  it.effect('rejects invalid identifiers as a typed Result without throwing', () => {
+    return Effect.gen(function* () {
+      assertInstanceOf(yield* Effect.flip(Effect.fromResult(GenerationRef.make('../other', 'request'))), ValidationError);
+    });
+  });
 });

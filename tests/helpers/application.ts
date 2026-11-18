@@ -2,34 +2,40 @@ import { Effect } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { type Dependencies, studioLayer } from '@/app/studio-layer';
-import { CompositionService, type Studio } from '@/app/studio-service';
+import { CompositionService } from '@/app/studio-service';
 import { Composition } from '@/features/drafts/model/composition';
 import { BulkGeneration } from '@/features/generations/model/bulk-generation';
 import { Generation } from '@/features/generations/model/generation';
 import type { GenerationRecord } from '@/features/generations/model/ports';
+import { systemTime } from '@/shared/api/system-time';
 import { GenerationRef } from '@/shared/model/identity';
 import type { ImageGenerator, StoredAsset } from '@/shared/model/ports';
 import type { CompositionRecord, ImageBytes } from '@/shared/model/types';
 
-import { run } from './effects.ts';
-import { caption, layout, png } from './images.ts';
+import { CAPTION, layout, png } from './images.ts';
 
-type StudioOperations = {
-  [Name in keyof Studio]: Studio[Name] extends (...args: infer Args) => Effect.Effect<infer Success, infer _Failure, infer _Requirements> ? (...args: Args) => Promise<Success> : never;
-};
-
-const FIXED_TIMESTAMP = '2026-11-15T00:00:00.000Z';
-
+/**
+ * MIME type of every fixture image.
+ */
 const PNG_MIME = 'image/png';
 
+/**
+ * Port operation a use case must not reach in these tests.
+ */
 const unexpected = () => {
   return Effect.die('Unexpected test port operation');
 };
 
+/**
+ * Map key of a generation reference.
+ */
 const recordKey = (ref: GenerationRef) => {
   return JSON.stringify(ref);
 };
 
+/**
+ * Detached copy of a generation, as a storage round trip would return it.
+ */
 const copyRecord = (record: GenerationRecord): GenerationRecord => {
   if (record.isBulk) {
     return new BulkGeneration(record.toJSON());
@@ -37,6 +43,9 @@ const copyRecord = (record: GenerationRecord): GenerationRecord => {
   return new Generation(record.toJSON());
 };
 
+/**
+ * Stored asset view of in-memory image bytes.
+ */
 const storedAsset = (image: ImageBytes): StoredAsset => {
   return {
     body: image.data,
@@ -48,7 +57,17 @@ const storedAsset = (image: ImageBytes): StoredAsset => {
   };
 };
 
-const createGenerator = (bytes: Uint8Array) => {
+/**
+ * Accepts a submission with a pending provider job.
+ */
+const pendingSubmission: ImageGenerator['submit'] = () => {
+  return Effect.succeed({ polling_url: 'test-poll', status: 'Pending' });
+};
+
+/**
+ * Provider whose operations are spies; submission defaults to an accepted pending job.
+ */
+const createGenerator = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
   return {
     download: vi.fn<ImageGenerator['download']>(() => {
       return Effect.succeed({ data: bytes, mime: PNG_MIME });
@@ -59,15 +78,16 @@ const createGenerator = (bytes: Uint8Array) => {
     recoverUrl: () => {
       return Effect.succeed(null);
     },
-    submit: vi.fn<ImageGenerator['submit']>(() => {
-      return Effect.succeed({ polling_url: 'test-poll', status: 'Pending' });
-    }),
+    submit: vi.fn<ImageGenerator['submit']>(submit),
     verify: () => {
       return Effect.void;
     },
   };
 };
 
+/**
+ * In-memory draft repository.
+ */
 const createCompositions = (drafts: Map<string, CompositionRecord>): Dependencies['compositions'] => {
   return {
     get: (id) => {
@@ -102,14 +122,21 @@ const createCompositions = (drafts: Map<string, CompositionRecord>): Dependencie
   };
 };
 
+/**
+ * Visible, detached copies of the generations a filter selects.
+ */
+const visibleCopies = (jobs: Map<string, GenerationRecord>, include: (job: GenerationRecord) => boolean) => {
+  return [...jobs.values()]
+    .filter((job) => {
+      return include(job) && !job.deleted;
+    })
+    .map(copyRecord);
+};
+
+/**
+ * In-memory generation repository with claim-once and tombstone semantics.
+ */
 const createGenerations = (jobs: Map<string, GenerationRecord>): Dependencies['generations'] => {
-  const visibleCopies = (include: (job: GenerationRecord) => boolean) => {
-    return [...jobs.values()]
-      .filter((job) => {
-        return include(job) && !job.deleted;
-      })
-      .map(copyRecord);
-  };
   return {
     claim: (job) => {
       return Effect.sync(() => {
@@ -131,18 +158,22 @@ const createGenerations = (jobs: Map<string, GenerationRecord>): Dependencies['g
     },
     list: (draftId) => {
       return Effect.sync(() => {
-        const items = visibleCopies((job) => {
-          return job.ref.draftId === draftId;
-        });
-        return { cursor: null, items };
+        return {
+          cursor: null,
+          items: visibleCopies(jobs, (job) => {
+            return job.ref.draftId === draftId;
+          }),
+        };
       });
     },
     listAll: () => {
       return Effect.sync(() => {
-        const items = visibleCopies(() => {
-          return true;
-        });
-        return { cursor: null, items };
+        return {
+          cursor: null,
+          items: visibleCopies(jobs, () => {
+            return true;
+          }),
+        };
       });
     },
     save: (job) => {
@@ -158,6 +189,9 @@ const createGenerations = (jobs: Map<string, GenerationRecord>): Dependencies['g
   };
 };
 
+/**
+ * In-memory reference image store.
+ */
 const createImages = (images: Map<string, ImageBytes>): Dependencies['images'] => {
   return {
     get: (id) => {
@@ -177,6 +211,9 @@ const createImages = (images: Map<string, ImageBytes>): Dependencies['images'] =
   };
 };
 
+/**
+ * In-memory result store; preview operations are out of scope for use case tests.
+ */
 const createResults = (results: Map<string, ImageBytes>, bytes: Uint8Array): Dependencies['results'] => {
   return {
     get: (ref) => {
@@ -214,6 +251,9 @@ const createResults = (results: Map<string, ImageBytes>, bytes: Uint8Array): Dep
   };
 };
 
+/**
+ * Deterministic `id-1`, `id-2`, ... identifiers.
+ */
 const createSequentialIds = () => {
   let sequence = 0;
   return {
@@ -224,26 +264,11 @@ const createSequentialIds = () => {
   };
 };
 
-const createManualTime = (): Dependencies['time'] => {
-  let tick = 0;
+/**
+ * In-memory ports around a spy-able provider; time follows Effect's Clock, so `it.effect` drives it with `TestClock`.
+ */
+const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
   return {
-    millis: Effect.sync(() => {
-      return tick;
-    }),
-    sleep: (ms) => {
-      return Effect.sync(() => {
-        tick += ms;
-      });
-    },
-    timestamp: Effect.succeed(FIXED_TIMESTAMP),
-  };
-};
-
-/** Application-level fixture with in-memory ports and spy-able provider operations. */
-export const application = () => {
-  const bytes = png();
-  const generator = createGenerator(bytes);
-  const ports = {
     chatImages: {
       download: () => {
         return Effect.succeed({ data: bytes, mime: PNG_MIME });
@@ -261,42 +286,48 @@ export const application = () => {
       save: unexpected,
     },
     generations: createGenerations(new Map()),
-    generator,
+    generator: createGenerator(bytes, submit),
     ids: createSequentialIds(),
     images: createImages(new Map()),
     previewRenderer: { inspect: unexpected, render: unexpected },
     results: createResults(new Map(), bytes),
-    time: createManualTime(),
+    time: systemTime,
   } satisfies Dependencies;
-  const layer = studioLayer(ports);
-  const app = new Proxy({} as StudioOperations, {
-    get: (_target, name: keyof Studio) => {
-      return async (...args: unknown[]) => {
-        const program = Effect.gen(function* () {
-          const service = yield* CompositionService;
-          const operation = service[name] as (...input: unknown[]) => Effect.Effect<unknown, Error>;
-          return yield* operation(...args);
-        });
-        return await run(program.pipe(Effect.provide(layer)));
-      };
-    },
+};
+
+/**
+ * Application-level fixture: the composition use cases wired to in-memory ports.
+ * `studio` resolves the service; `prepared` and `completed` set up a draft and its first generation.
+ */
+export const application = (submit: ImageGenerator['submit'] = pendingSubmission) => {
+  const bytes = png();
+  const ports = createPorts(bytes, submit);
+  const studio = Effect.gen(function* () {
+    return yield* CompositionService;
+  }).pipe(Effect.provide(studioLayer(ports)));
+
+  /**
+   * Creates a draft with both references and a layout, ready to generate.
+   */
+  const prepared = Effect.gen(function* () {
+    const app = yield* studio;
+    const draft = yield* app.create();
+    for (const role of ['scene', 'person'] as const) {
+      yield* app.attachImage(draft.id, { file: {}, role });
+    }
+    yield* app.update(draft.id, { boxes: layout(), prompt: CAPTION });
+    return { app, draft, ref: new GenerationRef(draft.id, 'request-1') };
   });
 
-  const prepared = async () => {
-    const draft = await app.create();
-    for (const role of ['scene', 'person'] as const) {
-      await app.attachImage(draft.id, { file: {}, role });
-    }
-    await app.update(draft.id, { boxes: layout(), prompt: caption });
-    return { draft, ref: new GenerationRef(draft.id, 'request-1') };
-  };
-
-  const completed = async () => {
-    const setup = await prepared();
-    await app.generate(setup.ref);
-    await app.poll(setup.ref);
+  /**
+   * Prepares a draft and polls its first generation to a stored result.
+   */
+  const completed = Effect.gen(function* () {
+    const setup = yield* prepared;
+    yield* setup.app.generate(setup.ref);
+    yield* setup.app.poll(setup.ref);
     return setup;
-  };
+  });
 
-  return { app, bytes, completed, generator, ports, prepared };
+  return { bytes, completed, generator: ports.generator, ports, prepared, studio };
 };

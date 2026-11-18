@@ -1,7 +1,10 @@
-import { deflateSync } from 'node:zlib';
+import { crc32, deflateSync } from 'node:zlib';
 
 import type { LayoutRow, NativeFile } from '@/shared/model/types';
 
+/**
+ * Pixel and encoding parameters of a generated PNG.
+ */
 interface PngOptions {
   alpha?: number;
   color?: number;
@@ -10,23 +13,19 @@ interface PngOptions {
   width?: number;
 }
 
-const CRC_MASK = 0xff_ff_ff_ff;
+/**
+ * Caption that matches the default scene and person references.
+ */
+export const CAPTION = 'Edit image 1 by replacing the person with the person from image 2.';
 
-const CRC_POLYNOMIAL = 0xed_b8_83_20;
-
+/**
+ * Bytes every PNG file starts with.
+ */
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 
-const crc32 = (bytes: Uint8Array): number => {
-  let crc = CRC_MASK;
-  for (const byte of bytes) {
-    crc ^= byte;
-    for (let bit = 0; bit < 8; bit++) {
-      crc = (crc >>> 1) ^ (CRC_POLYNOMIAL & -(crc & 1));
-    }
-  }
-  return (crc ^ CRC_MASK) >>> 0;
-};
-
+/**
+ * Encodes one PNG chunk with its length prefix and CRC suffix.
+ */
 const chunk = (type: string, data: Buffer): Buffer => {
   const content = Buffer.concat([Buffer.from(type), data]);
   const header = Buffer.alloc(4);
@@ -36,6 +35,9 @@ const chunk = (type: string, data: Buffer): Buffer => {
   return Buffer.concat([header, content, checksum]);
 };
 
+/**
+ * IHDR payload for an 8-bit RGB or RGBA image.
+ */
 const imageHeader = (width: number, height: number, hasAlpha: boolean): Buffer => {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
@@ -45,6 +47,9 @@ const imageHeader = (width: number, height: number, hasAlpha: boolean): Buffer =
   return header;
 };
 
+/**
+ * Unfiltered scanlines of a single-color image, with an optional uniform alpha channel.
+ */
 const scanlines = ({ alpha, color, height, width }: Pick<PngOptions, 'alpha'> & Required<Omit<PngOptions, 'alpha' | 'compression'>>): Buffer => {
   const channels = alpha === undefined ? 3 : 4;
   const stride = width * channels + 1;
@@ -61,7 +66,9 @@ const scanlines = ({ alpha, color, height, width }: Pick<PngOptions, 'alpha'> & 
   return rows;
 };
 
-/** Real PNG bytes with controlled dimensions, color and compressed size. */
+/**
+ * Real PNG bytes with controlled dimensions, color and compressed size.
+ */
 export const png = ({ alpha, color = 96, compression = 6, height = 384, width = 512 }: PngOptions = {}): Uint8Array<ArrayBuffer> => {
   const rows = scanlines({ alpha, color, height, width });
   return new Uint8Array(
@@ -69,7 +76,9 @@ export const png = ({ alpha, color = 96, compression = 6, height = 384, width = 
   );
 };
 
-/** Native chat attachment pointing at the fixture image for one role. */
+/**
+ * Native chat attachment pointing at the fixture image for one role.
+ */
 export const imageFile = (role = 'scene'): Required<Pick<NativeFile, 'download_url' | 'file_id'>> => {
   return {
     download_url: `https://files.oaiusercontent.com/${role}.png?signature=test-private`,
@@ -77,7 +86,9 @@ export const imageFile = (role = 'scene'): Required<Pick<NativeFile, 'download_u
   };
 };
 
-/** Valid replacement layout for the default scene and person references. */
+/**
+ * Valid replacement layout for the default scene and person references.
+ */
 export const layout = (): LayoutRow[] => {
   return [
     {
@@ -96,5 +107,3 @@ export const layout = (): LayoutRow[] => {
     },
   ];
 };
-
-export const caption = 'Edit image 1 by replacing the person with the person from image 2.';

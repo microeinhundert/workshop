@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { studio } from './helpers/studio.ts';
+import { generationPath, jobKey, type WireRef } from './helpers/addresses.ts';
+import { reviseJson, storedJson } from './helpers/bucket.ts';
+import { type Studio, studio } from './helpers/studio.ts';
 
-type Studio = ReturnType<typeof studio>;
-
-interface Ref {
-  draft_id: string;
-  request_id: string;
-}
-
+/**
+ * HTML entities the detail page escapes, mapped to their characters.
+ */
 const HTML_ENTITIES: Record<string, string> = {
   '&#39;': "'",
   '&amp;': '&',
@@ -17,17 +15,18 @@ const HTML_ENTITIES: Record<string, string> = {
   '&quot;': '"',
 };
 
-const key = (ref: Ref) => {
-  return `users/alice/jobs/${ref.draft_id}/${ref.request_id}`;
+/**
+ * Detail page HTML of a generation.
+ */
+const page = async (fixture: Studio, ref: WireRef) => {
+  return await (await fixture.get(generationPath('results', ref))).text();
 };
 
-const page = async (fixture: Studio, ref: Ref) => {
-  const response = await fixture.request(`/results/${ref.draft_id}/${ref.request_id}`, { method: 'GET' });
-  return await response.text();
-};
-
-const displayedPrompt = (html: string) => {
-  const content = /<pre class="prompt-text">([\s\S]*?)<\/pre>/u.exec(html);
+/**
+ * Prompt text the detail page displays, unescaped.
+ */
+const displayedPrompt = async (fixture: Studio, ref: WireRef) => {
+  const content = /<pre class="prompt-text">([\s\S]*?)<\/pre>/u.exec(await page(fixture, ref));
   if (content === null) {
     throw new Error('The page does not display a prompt');
   }
@@ -36,38 +35,36 @@ const displayedPrompt = (html: string) => {
   });
 };
 
-const submittedPrompt = (fixture: Studio) => {
-  return JSON.parse(fixture.requests('/flux-3-image')[0].init?.body as string).prompt;
+/**
+ * Turns a stored generation into a legacy record without its submitted prompt, applying further changes.
+ */
+const legacy = async (fixture: Studio, ref: WireRef, modify?: (record: any) => void) => {
+  return await reviseJson(fixture.bucket, jobKey(ref), (record) => {
+    delete record.submitted_prompt;
+    modify?.(record);
+  });
 };
 
-const storedJob = async (fixture: Studio, ref: Ref) => {
-  const stored = await fixture.bucket.get(key(ref));
-  if (stored === null) {
-    throw new Error('Missing stored job');
-  }
-  return (await stored.json()) as Record<string, any>;
-};
-
-const legacy = async (fixture: Studio, ref: Ref, modify?: (record: Record<string, any>) => void) => {
-  const record = await storedJob(fixture, ref);
-  delete record.submitted_prompt;
-  modify?.(record);
-  await fixture.bucket.put(key(ref), JSON.stringify(record));
+/**
+ * Stores a literal prompt on a generation.
+ */
+const storePrompt = async (fixture: Studio, ref: WireRef, prompt: string) => {
+  await reviseJson(fixture.bucket, jobKey(ref), (record) => {
+    record.submitted_prompt = prompt;
+  });
 };
 
 describe('Version generation prompts', () => {
   it('stores exactly the prompt sent in the BFL request', async () => {
     const fixture = studio();
     const { ref } = await fixture.submitted();
-    const submitted = submittedPrompt(fixture);
-    expect((await storedJob(fixture, ref)).submitted_prompt).toBe(submitted);
+    expect((await storedJson(fixture.bucket, jobKey(ref))).submitted_prompt).toBe(fixture.submissions()[0].prompt);
   });
 
   it('shows the complete submitted prompt in the version detail view', async () => {
     const fixture = studio();
     const { ref } = await fixture.completed();
-    const submitted = submittedPrompt(fixture);
-    expect(displayedPrompt(await page(fixture, ref))).toBe(submitted);
+    await expect(displayedPrompt(fixture, ref)).resolves.toBe(fixture.submissions()[0].prompt);
   });
 
   it('labels an exact saved prompt as submitted text', async () => {
@@ -79,38 +76,26 @@ describe('Version generation prompts', () => {
   it('keeps an older version’s prompt when its draft is edited', async () => {
     const fixture = studio();
     const { ref } = await fixture.completed();
-    const submitted = submittedPrompt(fixture);
-    await fixture.tool('compose_update', {
-      draft_id: ref.draft_id,
-      prompt: 'An entirely different caption for a future generation in this same draft.',
-    });
-    expect(displayedPrompt(await page(fixture, ref))).toBe(submitted);
+    await fixture.tool('compose_update', { draft_id: ref.draft_id, prompt: 'An entirely different caption for a future generation in this same draft.' });
+    await expect(displayedPrompt(fixture, ref)).resolves.toBe(fixture.submissions()[0].prompt);
   });
 
-  it('renders prompt markup as literal text', async () => {
+  it.each([
+    ['renders prompt markup as literal text', '<script>window.injected = true</script><img src=x onerror=alert(1)>'],
+    ['preserves prompt strings that resemble template placeholders', 'Literal __SIZE__ and $& and __PROMPT_TEXT__ should remain readable.'],
+  ])('%s', async (_, prompt) => {
     const fixture = studio();
     const { ref } = await fixture.completed();
-    const record = await storedJob(fixture, ref);
-    record.submitted_prompt = '<script>window.injected = true</script><img src=x onerror=alert(1)>';
-    await fixture.bucket.put(key(ref), JSON.stringify(record));
-    expect(displayedPrompt(await page(fixture, ref))).toBe(record.submitted_prompt);
-  });
-
-  it('preserves prompt strings that resemble template placeholders', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    const record = await storedJob(fixture, ref);
-    record.submitted_prompt = 'Literal __SIZE__ and $& and __PROMPT_TEXT__ should remain readable.';
-    await fixture.bucket.put(key(ref), JSON.stringify(record));
-    expect(displayedPrompt(await page(fixture, ref))).toBe(record.submitted_prompt);
+    await expect(displayedPrompt(fixture, ref)).resolves.not.toBe(prompt);
+    await storePrompt(fixture, ref, prompt);
+    await expect(displayedPrompt(fixture, ref)).resolves.toBe(prompt);
   });
 
   it('reconstructs a legacy version from its saved prompt and layout', async () => {
     const fixture = studio();
     const { ref } = await fixture.completed();
-    const submitted = submittedPrompt(fixture);
     await legacy(fixture, ref);
-    expect(displayedPrompt(await page(fixture, ref))).toBe(submitted);
+    await expect(displayedPrompt(fixture, ref)).resolves.toBe(fixture.submissions()[0].prompt);
   });
 
   it('identifies reconstructed legacy text instead of claiming an exact submission', async () => {

@@ -1,80 +1,103 @@
-import { expect, it } from '@effect/vitest';
+import { describe, it } from '@effect/vitest';
+import { assertInstanceOf, assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Effect, HashSet, Result, Stream } from 'effect';
 
 import { requireUnvisitedRevision } from '@/features/generations/lib/guards';
 import { readBounded } from '@/shared/api/byte-stream';
+import { ValidationError } from '@/shared/model/domain-errors';
 import { OperationError } from '@/shared/model/errors';
 import { GenerationRef } from '@/shared/model/identity';
 
+/**
+ * Generation whose revision ancestry the traversal tests walk.
+ */
+const REF = new GenerationRef('draft', 'request');
+
+/**
+ * Maps a stream failure to the transport error the reader reports.
+ */
 const transportFailure = (cause: unknown) => {
   return new OperationError('Transfer failed', { cause });
 };
 
+/**
+ * Size guard that accepts every download.
+ */
 const acceptAnySize = () => {
   return Result.succeed(undefined);
 };
 
-// Test bodies are named generators so the lint rule recognizes their expectations as function-scoped.
-const preservesFragmentedByteOrder = function* () {
-  const fragments = Array.from({ length: 10_000 }, (_, index) => {
+/**
+ * Single-byte fragments numbered 0 to 255, repeated.
+ */
+const fragments = (count: number) => {
+  return Array.from({ length: count }, (_, index) => {
     return Uint8Array.of(index % 256);
   });
-  const bytes = yield* readBounded(Stream.fromIterable(fragments), acceptAnySize, transportFailure);
-  expect([...bytes]).toStrictEqual(
-    fragments.map((fragment) => {
-      return fragment[0];
-    }),
-  );
 };
 
-const retainsTypedSizeFailure = function* () {
-  const tooLarge = new OperationError('Too large');
-  const rejectTooLarge = () => {
-    return Result.fail(tooLarge);
-  };
-  const outcome = yield* Effect.result(readBounded(Stream.make(Uint8Array.of(1, 2)), rejectTooLarge, transportFailure));
-  expect(Result.isFailure(outcome) && outcome.failure).toBe(tooLarge);
-};
-
-const keepsCallerTraversalBranch = function* () {
-  const visited = HashSet.empty<string>();
-  yield* Effect.fromResult(requireUnvisitedRevision(new GenerationRef('draft', 'request'), visited));
-  expect(HashSet.size(visited)).toBe(0);
-};
-
-const rejectsRevisionCycle = function* () {
-  const ref = new GenerationRef('draft', 'request');
-  const visited = yield* Effect.fromResult(requireUnvisitedRevision(ref, HashSet.empty()));
-  const outcome = requireUnvisitedRevision(ref, visited);
-  expect(Result.isFailure(outcome) && outcome.failure._tag).toBe('ValidationError');
-};
-
-const boundsDistinctAncestry = () => {
-  const visited = HashSet.fromIterable(
-    Array.from({ length: 100 }, (_, index) => {
+/**
+ * Ancestry of distinct prior revisions.
+ */
+const distinctAncestry = (count: number) => {
+  return HashSet.fromIterable(
+    Array.from({ length: count }, (_, index) => {
       return `prior-${index}`;
     }),
   );
-  const outcome = requireUnvisitedRevision(new GenerationRef('draft', 'request'), visited);
-  expect(Result.isFailure(outcome) && outcome.failure.message).toMatch(/too deep/u);
 };
 
-it.effect('preserves byte order across a highly fragmented download', () => {
-  return Effect.gen(preservesFragmentedByteOrder);
+describe('Bounded byte streams', () => {
+  it.effect('preserves byte order across a highly fragmented download', () => {
+    return Effect.gen(function* () {
+      const parts = fragments(10_000);
+      const bytes = yield* readBounded(Stream.fromIterable(parts), acceptAnySize, transportFailure);
+      deepStrictEqual(
+        [...bytes],
+        parts.map(([byte]) => {
+          return byte;
+        }),
+      );
+    });
+  });
+
+  it.effect('retains the typed size failure rather than rewriting it as a transport failure', () => {
+    const tooLarge = new OperationError('Too large');
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        readBounded(
+          Stream.make(Uint8Array.of(1, 2)),
+          () => {
+            return Result.fail(tooLarge);
+          },
+          transportFailure,
+        ),
+      );
+      strictEqual(failure, tooLarge);
+    });
+  });
 });
 
-it.effect('retains the typed size failure rather than rewriting it as a transport failure', () => {
-  return Effect.gen(retainsTypedSizeFailure);
-});
+describe('Revision traversal', () => {
+  it.effect('does not mutate a caller-owned revision traversal branch', () => {
+    return Effect.gen(function* () {
+      const visited = HashSet.empty<string>();
+      yield* Effect.fromResult(requireUnvisitedRevision(REF, visited));
+      strictEqual(HashSet.size(visited), 0);
+    });
+  });
 
-it.effect('does not mutate a caller-owned revision traversal branch', () => {
-  return Effect.gen(keepsCallerTraversalBranch);
-});
+  it.effect('rejects a revision cycle using its accumulated traversal state', () => {
+    return Effect.gen(function* () {
+      const visited = yield* Effect.fromResult(requireUnvisitedRevision(REF, HashSet.empty()));
+      assertInstanceOf(yield* Effect.flip(Effect.fromResult(requireUnvisitedRevision(REF, visited))), ValidationError);
+    });
+  });
 
-it.effect('rejects a revision cycle using its accumulated traversal state', () => {
-  return Effect.gen(rejectsRevisionCycle);
-});
-
-it.effect('bounds ancestry traversal even when every revision is distinct', () => {
-  return Effect.sync(boundsDistinctAncestry);
+  it.effect('bounds ancestry traversal even when every revision is distinct', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(Effect.fromResult(requireUnvisitedRevision(REF, distinctAncestry(100))));
+      assertMatch(failure.message, /too deep/u);
+    });
+  });
 });

@@ -1,19 +1,21 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { studio, testKey } from './helpers/studio.ts';
+import { storedText } from './helpers/bucket.ts';
+import { respondWith, untrustedRedirect } from './helpers/provider.ts';
+import { studio, TEST_KEY } from './helpers/studio.ts';
+
+/**
+ * Storage key of the signed-in user's encrypted BFL key.
+ */
+const CREDENTIAL_KEY = 'users/alice/credential';
 
 describe('HTTP authentication', () => {
   it('rejects a tool request without a signed-in user', async () => {
-    const fixture = studio();
-    expect((await fixture.api('compose_create', {}, null as unknown as string)).status).toBe(401);
+    expect((await studio().api('compose_create', {}, null)).status).toBe(401);
   });
 
   it('rejects cross-origin credential changes', async () => {
-    const fixture = studio();
-    const response = await fixture.request('/api/connect', {
-      body: { key: testKey },
-      requestOrigin: 'https://evil.example',
-    });
+    const response = await studio().request('/api/connect', { body: { key: TEST_KEY }, requestOrigin: 'https://evil.example' });
     expect(response.status).toBe(403);
   });
 
@@ -28,8 +30,7 @@ describe('BFL credentials', () => {
   it('stores the key encrypted', async () => {
     const fixture = studio();
     await fixture.connect();
-    const stored = new TextDecoder().decode(fixture.bucket.objects.get('users/alice/credential')?.data);
-    expect(stored).not.toContain(testKey);
+    expect(storedText(fixture.bucket, CREDENTIAL_KEY)).not.toContain(TEST_KEY);
   });
 
   it('reports a successfully saved connection', async () => {
@@ -46,27 +47,19 @@ describe('BFL credentials', () => {
 
   it('does not persist credentials after a provider redirect', async () => {
     const fixture = studio();
-    fixture.fetch.mockImplementation(async () => {
-      return await Promise.resolve(
-        new Response(null, {
-          headers: { location: 'https://untrusted.example/steal' },
-          status: 302,
-        }),
-      );
-    });
-    await fixture.request('/api/connect', { body: { key: testKey } });
-    expect(fixture.bucket.objects.has('users/alice/credential')).toBe(false);
+    fixture.fetch.mockImplementation(respondWith(untrustedRedirect));
+    await fixture.request('/api/connect', { body: { key: TEST_KEY } });
+    expect(fixture.bucket.objects.has(CREDENTIAL_KEY)).toBe(false);
   });
 });
 
 describe('HTTP guard response compatibility', () => {
   it('keeps the MCP method rejection body', async () => {
-    const response = await studio().request('/mcp', { method: 'GET' });
-    await expect(response.text()).resolves.toBe('Method not allowed');
+    await expect((await studio().get('/mcp')).text()).resolves.toBe('Method not allowed');
   });
 
   it('keeps the MCP method rejection status', async () => {
-    expect((await studio().request('/mcp', { method: 'GET' })).status).toBe(405);
+    expect((await studio().get('/mcp')).status).toBe(405);
   });
 
   it('keeps the download method rejection body empty', async () => {
@@ -74,26 +67,22 @@ describe('HTTP guard response compatibility', () => {
   });
 
   it('rejects malformed download paths before accessing storage', async () => {
-    const response = await studio().request('/download/draft', { method: 'GET' });
-    expect(response.status).toBe(404);
+    expect((await studio().get('/download/draft')).status).toBe(404);
   });
 });
 
 describe('Private page response security', () => {
   it('opens the generations gallery at the Studio root', async () => {
-    const response = await studio().request('/', { method: 'GET' });
-    await expect(response.text()).resolves.toMatch(/id="grid"/u);
+    await expect((await studio().get('/')).text()).resolves.toMatch(/id="grid"/u);
   });
 
   it('requires authentication at the Studio root', async () => {
-    const response = await studio().request('/', { method: 'GET', user: null });
-    expect(response.status).toBe(401);
+    expect((await studio().get('/', { user: null })).status).toBe(401);
   });
 
   it('authorizes exactly the script nonce rendered into the gallery', async () => {
-    const response = await studio().request('/generations', { method: 'GET' });
-    const html = await response.text();
-    const nonce = /<script nonce="([^"]+)"/u.exec(html)?.[1];
+    const response = await studio().get('/generations');
+    const nonce = /<script nonce="([^"]+)"/u.exec(await response.text())?.[1];
     expect(nonce).toBeDefined();
     expect(response.headers.get('content-security-policy')).toContain(`script-src 'nonce-${nonce}'`);
   });

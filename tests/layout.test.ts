@@ -2,69 +2,26 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { validateRows } from '@/features/drafts/model/layout-guards';
 
-import { layout } from './helpers/images';
-import { studio } from './helpers/studio';
+import { layout } from './helpers/images.ts';
+import { studio } from './helpers/studio.ts';
+
+/**
+ * First row of the valid default layout.
+ */
+const [PERSON_ROW] = layout();
 
 describe('Bounding-box validation', () => {
-  it.each<[string, () => unknown[]]>([
-    [
-      'empty layouts',
-      () => {
-        return [];
-      },
-    ],
-    [
-      'reversed target coordinates',
-      () => {
-        return [{ ...layout()[0], tgt_bbox: [200, 400, 100, 700] }];
-      },
-    ],
-    [
-      'source coordinates outside the grid',
-      () => {
-        return [{ ...layout()[0], src_bbox: [0, 0, 1001, 1000] }];
-      },
-    ],
-    [
-      'unknown reference roles',
-      () => {
-        return [{ ...layout()[0], from: 'ref_image_2' }];
-      },
-    ],
-    [
-      'a source box on a synthesized region',
-      () => {
-        return [{ ...layout()[0], from: null }];
-      },
-    ],
-    [
-      'fractional coordinates',
-      () => {
-        return [{ ...layout()[0], tgt_bbox: [1.5, 0, 100, 100] }];
-      },
-    ],
-    [
-      'duplicate element IDs',
-      () => {
-        return [layout()[0], layout()[0]];
-      },
-    ],
-    [
-      'preservation boxes',
-      () => {
-        return [
-          {
-            desc: 'Preserve background',
-            from: 'ref_image_0',
-            id: 'keep_1',
-            src_bbox: [0, 0, 200, 200],
-            tgt_bbox: [0, 0, 200, 200],
-          },
-        ];
-      },
-    ],
+  it.each<[string, unknown[]]>([
+    ['empty layouts', []],
+    ['reversed target coordinates', [{ ...PERSON_ROW, tgt_bbox: [200, 400, 100, 700] }]],
+    ['source coordinates outside the grid', [{ ...PERSON_ROW, src_bbox: [0, 0, 1001, 1000] }]],
+    ['unknown reference roles', [{ ...PERSON_ROW, from: 'ref_image_2' }]],
+    ['a source box on a synthesized region', [{ ...PERSON_ROW, from: null }]],
+    ['fractional coordinates', [{ ...PERSON_ROW, tgt_bbox: [1.5, 0, 100, 100] }]],
+    ['duplicate element IDs', [PERSON_ROW, PERSON_ROW]],
+    ['preservation boxes', [{ desc: 'Preserve background', from: 'ref_image_0', id: 'keep_1', src_bbox: [0, 0, 200, 200], tgt_bbox: [0, 0, 200, 200] }]],
   ])('rejects %s', (_, invalid) => {
-    expect(validateRows(invalid() as Parameters<typeof validateRows>[0])._tag).toBe('Failure');
+    expect(validateRows(invalid as Parameters<typeof validateRows>[0])._tag).toBe('Failure');
   });
 
   it('rejects invalid layout updates before contacting BFL', async () => {

@@ -1,43 +1,65 @@
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { describe, it } from '@effect/vitest';
+import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
+import { Effect } from 'effect';
+import { vi } from 'vite-plus/test';
 
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 
-import { run } from './helpers/effects.ts';
 import { imageFile, png } from './helpers/images.ts';
+import { respondWith } from './helpers/provider.ts';
 
-type FetchImplementation = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-
+/**
+ * Signed download URL on a regional Azure Blob file host.
+ */
 const REGIONAL_PHOTO_URL = 'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private';
 
-/** Replaces the global fetch the default chat image source uses; without an implementation it returns nothing. */
-const stubFetch = (implementation?: FetchImplementation) => {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(
-    implementation ??
-      (async () => {
-        return await Promise.resolve(undefined as unknown as Response);
+/**
+ * Largest attachment the source accepts, in bytes.
+ */
+const UPLOAD_LIMIT = 9 * 1024 * 1024;
+
+/**
+ * Plain PNG file response.
+ */
+const pngFile = () => {
+  return new Response(png());
+};
+
+/**
+ * Downloads the default native file from a different URL.
+ */
+const downloadFrom = (source: ChatImageSource, url: string) => {
+  return source.download({ ...imageFile(), download_url: url });
+};
+
+/**
+ * Response whose body streams the given chunks and reports cancellation.
+ */
+const streamedFile = (chunks: Uint8Array[], cancel?: () => void) => {
+  return () => {
+    return new Response(
+      new ReadableStream<Uint8Array>({
+        cancel,
+        start: (controller) => {
+          for (const chunk of chunks) {
+            controller.enqueue(chunk);
+          }
+        },
       }),
-  );
+    );
+  };
 };
 
-const respondWith = (response: () => Response) => {
-  return stubFetch(async () => {
-    return await Promise.resolve(response());
-  });
-};
-
-const urlOf = (input: RequestInfo | undefined | URL) => {
-  if (input instanceof Request) {
-    return input.url;
-  }
-  return input?.toString();
-};
-
-const oversizedStream = (start: (controller: ReadableStreamDefaultController<Uint8Array>) => void, cancel?: () => void) => {
-  return new ReadableStream<Uint8Array>({ cancel, start });
+/**
+ * Network stub that fails with a private transport detail.
+ */
+const failingNetwork = async () => {
+  await Promise.resolve();
+  throw new TypeError('private network detail');
 };
 
 describe('Chat image downloads', () => {
-  it.each([
+  it.effect.each([
     ['plain HTTP', 'http://files.oaiusercontent.com/image'],
     ['a loopback address', 'https://127.0.0.1/image'],
     ['a deceptive host suffix', 'https://files.oaiusercontent.com.evil.test/image'],
@@ -50,184 +72,131 @@ describe('Chat image downloads', () => {
     ['plain HTTP on the regional file host', 'http://oaisdmntprdenmarkeast.blob.core.windows.net/photo'],
     ['credentials on the regional file host', 'https://user:pass@oaisdmntprdenmarkeast.blob.core.windows.net/photo'],
     ['a nonstandard port on the regional file host', 'https://oaisdmntprdenmarkeast.blob.core.windows.net:444/photo'],
-  ])('rejects %s before making a network request', async (_name, url) => {
-    const fetch = stubFetch();
-    const source = new ChatImageSource();
-    await expect(run(source.download({ ...imageFile(), download_url: url }))).rejects.toThrow(/ChatGPT file/u);
-    expect(fetch).not.toHaveBeenCalled();
+  ])('rejects %s before making a network request', ([, url]) => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    return Effect.gen(function* () {
+      assertMatch((yield* Effect.flip(downloadFrom(new ChatImageSource(fetch), url))).message, /ChatGPT file/u);
+      strictEqual(fetch.mock.calls.length, 0);
+    });
   });
 
-  it.each(['file_id', 'download_url'])('requires the native file’s %s', async (missing) => {
-    stubFetch();
+  it.effect.each(['file_id', 'download_url'])('requires the native file’s %s', (missing) => {
     const file = Object.fromEntries(
       Object.entries(imageFile()).filter(([key]) => {
         return key !== missing;
       }),
     );
-    await expect(run(new ChatImageSource().download(file))).rejects.toThrow(/file input/u);
-  });
-
-  it('uses manual redirects when fetching a chat file', async () => {
-    const fetch = respondWith(() => {
-      return new Response(png());
-    });
-    await run(new ChatImageSource().download(imageFile()));
-    expect(fetch.mock.calls[0]?.[1]?.redirect).toBe('manual');
-  });
-
-  it('does not forward application credentials to the file host', async () => {
-    const fetch = respondWith(() => {
-      return new Response(png());
-    });
-    await run(new ChatImageSource().download(imageFile()));
-    expect([...new Headers(fetch.mock.calls[0]?.[1]?.headers).keys()]).toStrictEqual([]);
-  });
-
-  it('detects PNG content when the MIME header is generic', async () => {
-    respondWith(() => {
-      return new Response(png(), {
-        headers: { 'content-type': 'application/octet-stream' },
-      });
-    });
-    const source = new ChatImageSource();
-    expect((await run(source.download(imageFile()))).mime).toBe('image/png');
-  });
-
-  it.each([302, 403, 404, 429])('identifies the upstream HTTP %s failure', async (status) => {
-    respondWith(() => {
-      return new Response(null, { status });
-    });
-    const source = new ChatImageSource();
-    await expect(run(source.download(imageFile()))).rejects.toMatchObject({
-      code: 'ATTACHMENT_HTTP_ERROR',
-      httpStatus: status,
+    return Effect.gen(function* () {
+      assertMatch((yield* Effect.flip(new ChatImageSource(vi.fn<typeof fetch>()).download(file))).message, /file input/u);
     });
   });
 
-  it('does not follow a redirect to another host', async () => {
-    const fetch = respondWith(() => {
-      return new Response(null, {
-        headers: { location: 'https://untrusted.example' },
-        status: 302,
-      });
-    });
-    await expect(run(new ChatImageSource().download(imageFile()))).rejects.toBeInstanceOf(Error);
-    // oxlint-disable-next-line vitest/prefer-called-once -- conflicts with the enabled vitest/prefer-called-times rule
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('hides internal network errors behind the retry message', async () => {
-    stubFetch(async () => {
-      await Promise.resolve();
-      throw new TypeError('private network detail');
-    });
-    const source = new ChatImageSource();
-    await expect(run(source.download(imageFile()))).rejects.toMatchObject({
-      message: 'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.',
+  it.effect('uses manual redirects when fetching a chat file', () => {
+    const fetch = respondWith(pngFile);
+    return Effect.gen(function* () {
+      yield* new ChatImageSource(fetch).download(imageFile());
+      strictEqual(fetch.mock.calls[0][1]?.redirect, 'manual');
     });
   });
 
-  it('marks a rejected URL as requiring a configuration fix', async () => {
-    stubFetch();
-    const source = new ChatImageSource();
-    await expect(
-      run(
-        source.download({
-          ...imageFile(),
-          download_url: 'https://untrusted.test/image.png',
-        }),
-      ),
-    ).rejects.toMatchObject({
-      code: 'ATTACHMENT_URL_UNSUPPORTED',
-      retryable: false,
+  it.effect('does not forward application credentials to the file host', () => {
+    const fetch = respondWith(pngFile);
+    return Effect.gen(function* () {
+      yield* new ChatImageSource(fetch).download(imageFile());
+      deepStrictEqual([...new Headers(fetch.mock.calls[0][1]?.headers).keys()], []);
     });
   });
 
-  it('rejects HTML even when the server claims it is PNG', async () => {
-    respondWith(() => {
-      return new Response('<html>Not an image</html>', {
-        headers: { 'content-type': 'image/png' },
-      });
+  it.effect('detects PNG content when the MIME header is generic', () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(png(), { headers: { 'content-type': 'application/octet-stream' } }));
+    return Effect.gen(function* () {
+      strictEqual((yield* new ChatImageSource(fetch).download(imageFile())).mime, 'image/png');
     });
-    const source = new ChatImageSource();
-    await expect(run(source.download(imageFile()))).rejects.toThrow(/JPEG or PNG/u);
   });
 
-  it('rejects a file whose declared size exceeds the upload limit', async () => {
-    respondWith(() => {
-      return new Response(png(), {
-        headers: { 'content-length': String(10 * 1024 * 1024) },
-      });
+  it.effect.each([302, 403, 404, 429])('identifies the upstream HTTP %s failure', (status) => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status }));
+    return Effect.gen(function* () {
+      const failure: any = yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
+      deepStrictEqual({ code: failure.code, httpStatus: failure.httpStatus }, { code: 'ATTACHMENT_HTTP_ERROR', httpStatus: status });
     });
-    const source = new ChatImageSource();
-    await expect(run(source.download(imageFile()))).rejects.toThrow(/9 MiB/u);
   });
 
-  it('rejects an oversized stream without a content-length header', async () => {
-    respondWith(() => {
-      return new Response(
-        oversizedStream((controller) => {
-          controller.enqueue(new Uint8Array(9 * 1024 * 1024));
-          controller.enqueue(new Uint8Array(1));
-        }),
-      );
+  it.effect('does not follow a redirect to another host', () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { headers: { location: 'https://untrusted.example' }, status: 302 }));
+    return Effect.gen(function* () {
+      yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
+      strictEqual(fetch.mock.calls.length, 1);
     });
-    const source = new ChatImageSource();
-    await expect(run(source.download(imageFile()))).rejects.toThrow(/9 MiB/u);
   });
 
-  it('cancels an oversized download stream', async () => {
+  it.effect('hides internal network errors behind the retry message', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(new ChatImageSource(failingNetwork).download(imageFile()));
+      strictEqual(failure.message, 'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.');
+    });
+  });
+
+  it.effect('marks a rejected URL as requiring a configuration fix', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(downloadFrom(new ChatImageSource(vi.fn<typeof fetch>()), 'https://untrusted.test/image.png'));
+      deepStrictEqual({ code: failure.code, retryable: failure.retryable }, { code: 'ATTACHMENT_URL_UNSUPPORTED', retryable: false });
+    });
+  });
+
+  it.effect('rejects HTML even when the server claims it is PNG', () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response('<html>Not an image</html>', { headers: { 'content-type': 'image/png' } }));
+    return Effect.gen(function* () {
+      assertMatch((yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()))).message, /JPEG or PNG/u);
+    });
+  });
+
+  it.effect('rejects a file whose declared size exceeds the upload limit', () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(png(), { headers: { 'content-length': String(10 * 1024 * 1024) } }));
+    return Effect.gen(function* () {
+      assertMatch((yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()))).message, /9 MiB/u);
+    });
+  });
+
+  it.effect('rejects an oversized stream without a content-length header', () => {
+    const fetch = respondWith(streamedFile([new Uint8Array(UPLOAD_LIMIT), new Uint8Array(1)]));
+    return Effect.gen(function* () {
+      assertMatch((yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()))).message, /9 MiB/u);
+    });
+  });
+
+  it.effect('cancels an oversized download stream', () => {
     const cancel = vi.fn<() => void>();
-    respondWith(() => {
-      return new Response(
-        oversizedStream((controller) => {
-          controller.enqueue(new Uint8Array(9 * 1024 * 1024 + 1));
-        }, cancel),
-      );
+    const fetch = respondWith(streamedFile([new Uint8Array(UPLOAD_LIMIT + 1)], cancel));
+    return Effect.gen(function* () {
+      yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
+      strictEqual(cancel.mock.calls.length, 1);
     });
-    const source = new ChatImageSource();
-    await expect(run(source.download(imageFile()))).rejects.toBeInstanceOf(Error);
-    // oxlint-disable-next-line vitest/prefer-called-once -- conflicts with the enabled vitest/prefer-called-times rule
-    expect(cancel).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('Azure Blob attachment hosts', () => {
-  it('downloads image bytes from the exact observed host', async () => {
+  it.effect('downloads image bytes from the exact observed host', () => {
     const bytes = png();
-    respondWith(() => {
-      return new Response(bytes);
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(bytes));
+    return Effect.gen(function* () {
+      deepStrictEqual((yield* downloadFrom(new ChatImageSource(fetch), REGIONAL_PHOTO_URL)).data, bytes);
     });
-    const image = await run(
-      new ChatImageSource().download({
-        ...imageFile(),
-        download_url: REGIONAL_PHOTO_URL,
-      }),
-    );
-    expect(image.data).toStrictEqual(bytes);
   });
 
-  it('preserves the temporary download signature in the actual request', async () => {
-    const fetch = respondWith(() => {
-      return new Response(png());
+  it.effect('preserves the temporary download signature in the actual request', () => {
+    const fetch = respondWith(pngFile);
+    return Effect.gen(function* () {
+      yield* downloadFrom(new ChatImageSource(fetch), REGIONAL_PHOTO_URL);
+      strictEqual(new Request(fetch.mock.calls[0][0]).url, REGIONAL_PHOTO_URL);
     });
-    await run(new ChatImageSource().download({ ...imageFile(), download_url: REGIONAL_PHOTO_URL }));
-    expect(urlOf(fetch.mock.calls[0]?.[0])).toBe(REGIONAL_PHOTO_URL);
   });
 });
 
 describe('Azure Blob regional compatibility', () => {
-  it.each(['oaisdmntprcentralus.blob.core.windows.net', 'another-account.blob.core.windows.net', 'nested.account.blob.core.windows.net'])('accepts %s', async (host) => {
-    respondWith(() => {
-      return new Response(png());
+  it.effect.each(['oaisdmntprcentralus.blob.core.windows.net', 'another-account.blob.core.windows.net', 'nested.account.blob.core.windows.net'])('accepts %s', (host) => {
+    return Effect.gen(function* () {
+      strictEqual((yield* downloadFrom(new ChatImageSource(respondWith(pngFile)), `https://${host}/photo?sig=test`)).mime, 'image/png');
     });
-    const source = new ChatImageSource();
-    const image = await run(
-      source.download({
-        ...imageFile(),
-        download_url: `https://${host}/photo?sig=test`,
-      }),
-    );
-    expect(image.mime).toBe('image/png');
   });
 });

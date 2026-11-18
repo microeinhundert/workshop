@@ -2,23 +2,24 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { toolList } from '@/app/mcp/tool-contracts';
 
-const attachment = (): any => {
-  return toolList().find((tool) => {
-    return tool.name === 'compose_attach_image';
-  });
-};
+import { toolContract } from './helpers/tool-contracts.ts';
+
+/**
+ * Published contract of the native file attachment tool.
+ */
+const ATTACHMENT = toolContract('compose_attach_image');
 
 describe('Public tool contracts', () => {
   it('declares the attachment parameter as a native ChatGPT file', () => {
-    expect(attachment()._meta['openai/fileParams']).toStrictEqual(['file']);
+    expect(ATTACHMENT._meta['openai/fileParams']).toStrictEqual(['file']);
   });
 
   it('requires a draft, role and file for attachment', () => {
-    expect(attachment().inputSchema.required).toStrictEqual(['draft_id', 'role', 'file']);
+    expect(ATTACHMENT.inputSchema.required).toStrictEqual(['draft_id', 'role', 'file']);
   });
 
   it('declares the complete host file schema with optional name and MIME', () => {
-    expect(attachment().inputSchema.properties.file).toStrictEqual({
+    expect(ATTACHMENT.inputSchema.properties.file).toStrictEqual({
       additionalProperties: false,
       properties: {
         download_url: { type: 'string' },
@@ -32,15 +33,11 @@ describe('Public tool contracts', () => {
   });
 
   it('marks attachment as a write operation', () => {
-    expect(attachment().annotations.readOnlyHint).toBe(false);
+    expect(ATTACHMENT.annotations.readOnlyHint).toBe(false);
   });
 
   it('omits the retired base64 upload tool', () => {
-    expect(
-      toolList().map((tool) => {
-        return tool.name;
-      }),
-    ).not.toContain('compose_upload');
+    expect(toolContract('compose_upload')).toBeUndefined();
   });
 
   it('exposes tools without custom UI bindings', () => {

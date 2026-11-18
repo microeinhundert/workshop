@@ -3,38 +3,48 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vite-plus/test';
 
 import type worker from '@/app/worker';
-import type { Environment } from '@/app/worker';
 
+import { MemoryBucket } from '../scripts/lib/memory-bucket.ts';
+import { ORIGIN, OWNER } from './helpers/addresses.ts';
+
+/**
+ * Response facts of one compiled browser module.
+ */
 interface BrowserModule {
   contentType: null | string;
   status: number;
   url: string;
 }
 
-interface MemoryBucketModule {
-  MemoryBucket: new () => { asR2Bucket: () => Environment['BUCKET'] };
-}
+/**
+ * Browser entry modules every Studio page loads.
+ */
+const ENTRY_MODULES = [`${ORIGIN}/assets/boot.js`, `${ORIGIN}/assets/studio.js`];
 
-const ENTRY_MODULES = ['https://test.example/assets/boot.js', 'https://test.example/assets/studio.js'];
-
+/**
+ * Relative static import inside a compiled browser module.
+ */
 const RELATIVE_MODULE_IMPORT = /\bfrom\s*["'](?<specifier>\.\/[^"']+)["']/gu;
 
-/** Loads the generated bundle itself, never the source the alias points at. */
+/**
+ * Loads the generated bundle itself, never the source the alias points at.
+ */
 const builtWorker = async () => {
   const bundle = (await import(new URL('../worker/index.js', import.meta.url).href)) as { default: typeof worker };
   return bundle.default;
 };
 
-/** Scripts live outside the source tree, so the in-memory bucket is loaded by file URL. */
-const memoryEnvironment = async (): Promise<Environment> => {
-  const { MemoryBucket } = (await import(new URL('../scripts/lib/memory-bucket.ts', import.meta.url).href)) as MemoryBucketModule;
-  return { BUCKET: new MemoryBucket().asR2Bucket() };
+/**
+ * Fetches a URL from the built Worker over fresh in-memory storage.
+ */
+const fetchBuilt = async (request: Request) => {
+  return await (await builtWorker()).fetch(request, { BUCKET: new MemoryBucket().asR2Bucket() });
 };
 
-/** Follows relative browser module imports from the entry modules, recording each response. */
+/**
+ * Follows relative browser module imports from the entry modules, recording each response.
+ */
 const crawlBrowserModules = async () => {
-  const studioWorker = await builtWorker();
-  const environment = await memoryEnvironment();
   const pending = [...ENTRY_MODULES];
   const visited = new Map<string, BrowserModule>();
   while (pending.length > 0) {
@@ -42,16 +52,18 @@ const crawlBrowserModules = async () => {
     if (visited.has(url)) {
       continue;
     }
-    const response = await studioWorker.fetch(new Request(url), environment);
+    const response = await fetchBuilt(new Request(url));
     visited.set(url, { contentType: response.headers.get('content-type'), status: response.status, url });
-    const source = await response.text();
-    for (const match of source.matchAll(RELATIVE_MODULE_IMPORT)) {
+    for (const match of (await response.text()).matchAll(RELATIVE_MODULE_IMPORT)) {
       pending.push(new URL(match.groups?.specifier ?? '', url).href);
     }
   }
   return [...visited.values()];
 };
 
+/**
+ * Whether a crawled module failed to load as JavaScript.
+ */
 const isUnavailable = (module: BrowserModule) => {
   return module.status !== 200 || !/javascript/u.test(module.contentType ?? '');
 };
@@ -73,13 +85,7 @@ describe('Deployment artifact', () => {
 
 describe('Compiled Studio pages', () => {
   it.each(['/connect', '/generations'])('renders the Remix page and compiled asset link for %s', async (path) => {
-    const studioWorker = await builtWorker();
-    const response = await studioWorker.fetch(
-      new Request(`https://test.example${path}`, {
-        headers: { 'oai-authenticated-user-id': 'alice' },
-      }),
-      await memoryEnvironment(),
-    );
+    const response = await fetchBuilt(new Request(ORIGIN + path, { headers: { 'oai-authenticated-user-id': OWNER } }));
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toMatch(/^<!DOCTYPE html>/iu);
@@ -92,12 +98,11 @@ describe('Compiled Studio pages', () => {
 describe('Compiled browser modules', () => {
   it('serves every compiled browser module dependency', async () => {
     const modules = await crawlBrowserModules();
-    const unavailable = modules.filter(isUnavailable);
     expect(
       modules.map((module) => {
         return module.url;
       }),
     ).toStrictEqual(expect.arrayContaining(ENTRY_MODULES));
-    expect(unavailable).toStrictEqual([]);
+    expect(modules.filter(isUnavailable)).toStrictEqual([]);
   });
 });

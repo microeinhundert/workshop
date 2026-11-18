@@ -1,106 +1,99 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { studio } from './helpers/studio.ts';
+import { deletionPath, generationPath, ORIGIN } from './helpers/addresses.ts';
+import { type RequestOptions, type Studio, studio } from './helpers/studio.ts';
 
-interface Ref {
-  draft_id: string;
-  request_id: string;
-}
+/**
+ * Origin of a site that must not be able to drive Studio forms.
+ */
+const UNTRUSTED_ORIGIN = 'https://untrusted.example';
 
-const deletion = (ref: Ref) => {
-  return `/actions/generations/${ref.draft_id}/${ref.request_id}/delete`;
-};
-
-const form = (fields: Record<string, string> = {}) => {
-  return new URLSearchParams(fields);
-};
-
+/**
+ * Whether a redirect target stays on the Studio origin.
+ */
 const isSameSite = (location: null | string) => {
   if (location === null || location === '') {
     return true;
   }
-  return new URL(location, 'https://test.example').origin === 'https://test.example';
+  return new URL(location, ORIGIN).origin === ORIGIN;
 };
 
+/**
+ * Nonce a CSP directive authorizes.
+ */
 const nonceOf = (policy: string, directive: string) => {
   return new RegExp(`${directive}[^;]*'nonce-([^']+)'`, 'u').exec(policy)?.[1];
+};
+
+/**
+ * Completes a generation, then submits its native deletion form with the given request options.
+ */
+const deletionAttempt = async (options: RequestOptions = {}) => {
+  const fixture = studio();
+  const { draft, ref } = await fixture.completed();
+  const response = await fixture.request(deletionPath(ref), { body: new URLSearchParams(), ...options });
+  return { draft, fixture, ref, response };
+};
+
+/**
+ * Whether a generation still has an available result.
+ */
+const isAvailable = async (fixture: Studio, ref: object) => {
+  return (await fixture.tool('compose_result', ref)).result.available;
 };
 
 describe('Remix page and action boundaries', () => {
   it('server-renders saved generations before browser hydration', async () => {
     const fixture = studio();
     await fixture.completed();
-    const page = await fixture.request('/generations', { method: 'GET' });
-    await expect(page.text()).resolves.toMatch(/Person composition/u);
+    await expect((await fixture.get('/generations')).text()).resolves.toMatch(/Person composition/u);
   });
 
   it('serves a standards-mode HTML document', async () => {
-    const response = await studio().request('/generations', { method: 'GET' });
-    await expect(response.text()).resolves.toMatch(/^<!doctype html>/iu);
+    await expect((await studio().get('/generations')).text()).resolves.toMatch(/^<!doctype html>/iu);
   });
 
   it('shares its CSP nonce between scripts and styles for frame navigation', async () => {
-    const fixture = studio();
-    const page = await fixture.request('/generations', { method: 'GET' });
-    const policy = String(page.headers.get('content-security-policy'));
+    const policy = String((await studio().get('/generations')).headers.get('content-security-policy'));
     const script = nonceOf(policy, 'script-src');
-    const style = nonceOf(policy, 'style-src');
     expect(script).toBeTypeOf('string');
-    expect(style).toBe(script);
+    expect(nonceOf(policy, 'style-src')).toBe(script);
   });
 
   it('rejects a cross-origin deletion form', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    const response = await fixture.request(deletion(ref), {
-      body: form(),
-      requestOrigin: 'https://untrusted.example',
-    });
+    const { response } = await deletionAttempt({ requestOrigin: UNTRUSTED_ORIGIN });
     expect(response.status).toBe(403);
   });
 
   it('preserves a generation after a cross-origin deletion attempt', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await fixture.request(deletion(ref), {
-      body: form(),
-      requestOrigin: 'https://untrusted.example',
-    });
-    expect((await fixture.tool('compose_result', ref)).result.available).toBe(true);
+    const { fixture, ref } = await deletionAttempt({ requestOrigin: UNTRUSTED_ORIGIN });
+    await expect(isAvailable(fixture, ref)).resolves.toBe(true);
   });
 
   it('requires authentication for a deletion form', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    const response = await fixture.request(deletion(ref), { body: form(), user: null });
+    const { response } = await deletionAttempt({ user: null });
     expect(response.status).not.toBe(200);
   });
 
   it('does not delete another owner’s generation through a form', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await fixture.request(deletion(ref), { body: form(), user: 'bob' });
-    expect((await fixture.tool('compose_result', ref)).result.available).toBe(true);
+    const { fixture, ref } = await deletionAttempt({ user: 'bob' });
+    await expect(isAvailable(fixture, ref)).resolves.toBe(true);
   });
 
   it('never mutates a generation through GET', async () => {
     const fixture = studio();
     const { ref } = await fixture.completed();
-    await fixture.request(deletion(ref), { method: 'GET' });
-    expect((await fixture.tool('compose_result', ref)).result.available).toBe(true);
+    await fixture.get(deletionPath(ref));
+    await expect(isAvailable(fixture, ref)).resolves.toBe(true);
   });
 
   it('deletes the selected generation through its native form action', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await fixture.request(deletion(ref), { body: form({ returnTo: '/generations' }) });
+    const { fixture, ref } = await deletionAttempt({ body: new URLSearchParams({ returnTo: '/generations' }) });
     expect((await fixture.api('compose_result', ref)).status).toBe(404);
   });
 
   it('preserves the draft when a native form deletes a generation', async () => {
-    const fixture = studio();
-    const { draft, ref } = await fixture.completed();
-    await fixture.request(deletion(ref), { body: form({ returnTo: '/generations' }) });
+    const { draft, fixture } = await deletionAttempt({ body: new URLSearchParams({ returnTo: '/generations' }) });
     expect((await fixture.tool('compose_read', { draft_id: draft.id })).id).toBe(draft.id);
   });
 
@@ -108,31 +101,22 @@ describe('Remix page and action boundaries', () => {
     const fixture = studio();
     const { ref } = await fixture.prepared();
     const group = await fixture.tool('compose_generate_bulk', { ...ref, count: 2 });
-    const returnTo = `/batches/${ref.draft_id}/${ref.request_id}`;
-    const response = await fixture.request(deletion(group.items[0]), {
-      body: form({ returnTo }),
-    });
+    const returnTo = generationPath('batches', ref);
+    const response = await fixture.request(deletionPath(group.items[0]), { body: new URLSearchParams({ returnTo }) });
     expect(response.headers.get('location')).toBe(returnTo);
   });
 
   it('does not allow a deletion return URL to redirect to another site', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    const response = await fixture.request(deletion(ref), {
-      body: form({ returnTo: 'https://untrusted.example/' }),
-    });
-    const location = response.headers.get('location');
-    expect(isSameSite(location)).toBe(true);
+    const { response } = await deletionAttempt({ body: new URLSearchParams({ returnTo: `${UNTRUSTED_ORIGIN}/` }) });
+    expect(isSameSite(response.headers.get('location'))).toBe(true);
   });
 
   it('does not submit queued paid work from the group polling action', async () => {
     const fixture = studio();
     const { ref } = await fixture.prepared();
     await fixture.tool('compose_generate_bulk', { ...ref, count: 4 });
-    fixture.fetch.mockClear();
-    await fixture.request(`/batches/${ref.draft_id}/${ref.request_id}`, {
-      body: form({ poll_cursor: '0' }),
-    });
-    expect(fixture.requests('/flux-3-image')).toHaveLength(0);
+    const submitted = fixture.submissions().length;
+    await fixture.request(generationPath('batches', ref), { body: new URLSearchParams({ poll_cursor: '0' }) });
+    expect(fixture.submissions()).toHaveLength(submitted);
   });
 });

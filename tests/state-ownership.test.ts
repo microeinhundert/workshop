@@ -1,3 +1,4 @@
+import { Result } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Composition } from '@/features/drafts/model/composition';
@@ -6,25 +7,32 @@ import { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { Generation } from '@/features/generations/model/generation';
 import { ValidationError } from '@/shared/model/domain-errors';
 
-import { value } from './helpers/effects.ts';
-import { caption, layout } from './helpers/images.ts';
+import { CAPTION, layout } from './helpers/images.ts';
 
+/**
+ * Metadata of a stored reference image.
+ */
 const image = () => {
   return { height: 256, id: 'scene-image', mime: 'image/png', width: 256 };
 };
 
+/**
+ * Complete draft record with layout, choices and both references.
+ */
 const record = () => {
   return {
     boxes: layout(),
     choices: { pose: { id: 'seated' } },
     id: 'draft',
     person: { ...image(), id: 'person-image' },
-    prompt: caption,
+    prompt: CAPTION,
     scene: image(),
   };
 };
 
-/** Views domain JSON through an untyped lens so tests can probe for shared state. */
+/**
+ * Views domain JSON through an untyped lens so tests can probe for shared state.
+ */
 const snapshot = (source: unknown): any => {
   if (source instanceof Composition) {
     return source.toJSON();
@@ -32,6 +40,9 @@ const snapshot = (source: unknown): any => {
   return source;
 };
 
+/**
+ * Ready generation whose input descends from another draft.
+ */
 const job = () => {
   return new Generation({
     draft_id: 'draft',
@@ -124,7 +135,7 @@ describe('Domain state ownership', () => {
       ...record(),
       references: [{ ...image(), key: 'outfit', purpose: 'Use the navy coat' }],
     };
-    const replacement = value(ReplacementLayout.make(input));
+    const replacement = Result.getOrThrow(ReplacementLayout.make(input));
     const before = replacement.toPrompt();
     input.references[0].purpose = 'Use the red shirt';
     expect(replacement.toPrompt()).toBe(before);

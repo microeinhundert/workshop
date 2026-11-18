@@ -1,8 +1,10 @@
-import { Effect } from 'effect';
+import { describe, it } from '@effect/vitest';
+import { assertInstanceOf, deepStrictEqual } from '@effect/vitest/utils';
+import { Deferred, Effect } from 'effect';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { expect, vi } from 'vite-plus/test';
 
 import { AuthenticationError } from '@/app/http/errors';
 import { errorResponse } from '@/app/http/responses';
@@ -13,39 +15,22 @@ import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflError, CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/errors';
 
 import { MemoryBucket } from '../scripts/lib/memory-bucket.ts';
-import { run } from './helpers/effects.ts';
-import { png } from './helpers/images.ts';
+import { draftKey } from './helpers/addresses.ts';
+import { beforeFirstPut, type PutCall, reviseJson } from './helpers/bucket.ts';
+import { imageFile, png } from './helpers/images.ts';
+import { respondWith } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
 
-type Studio = ReturnType<typeof studio>;
-
-const PHOTO = {
-  download_url: 'https://files.oaiusercontent.com/photo',
-  file_id: 'file',
+/**
+ * Downloads a chat attachment whose file host serves the given bytes.
+ */
+const downloadServing = (bytes: Uint8Array) => {
+  return new ChatImageSource(vi.fn<typeof fetch>().mockResolvedValue(new Response(bytes as Uint8Array<ArrayBuffer>))).download(imageFile());
 };
 
-/** Promise with externally controlled settlement (Promise.withResolvers is outside the ES2023 lib). */
-const deferred = <Value>() => {
-  const settlement: { resolve?: (value: Value) => void } = {};
-  const promise = new Promise<Value>((resolve) => {
-    settlement.resolve = resolve;
-  });
-  return {
-    promise,
-    resolve: (value: Value) => {
-      settlement.resolve?.(value);
-    },
-  };
-};
-
-const downloadServing = async (bytes: Uint8Array) => {
-  return await run(
-    new ChatImageSource(async () => {
-      return await Promise.resolve(new Response(bytes as Uint8Array<ArrayBuffer>));
-    }).download(PHOTO),
-  );
-};
-
+/**
+ * PNG header that declares a 256×256 image but ends before any chunk data.
+ */
 const truncatedPng = () => {
   const bytes = new Uint8Array(25);
   bytes.set([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -55,6 +40,9 @@ const truncatedPng = () => {
   return bytes;
 };
 
+/**
+ * Valid PNG whose first compressed pixel byte is flipped.
+ */
 const corruptPixelData = () => {
   const bytes = png();
   const start = Buffer.from(bytes).indexOf('IDAT') + 4;
@@ -62,49 +50,62 @@ const corruptPixelData = () => {
   return bytes;
 };
 
-/** Revises the stored draft to 4k just before the first conditional write to it lands. */
-const reviseBeforeFirstConditionalPut = (fixture: Studio, key: string) => {
-  const original = fixture.bucket.put.bind(fixture.bucket);
-  let isChanged = false;
-  vi.spyOn(fixture.bucket, 'put').mockImplementation(async (path, data, options) => {
-    if (path === key && options?.onlyIf !== undefined && !isChanged) {
-      isChanged = true;
-      const current = await (await fixture.bucket.get(key))?.json();
-      await original(key, JSON.stringify({ ...(current as object), resolution: '4k' }));
-    }
-    return await original(path, data, options);
+/**
+ * Module importer that serves a stale or fresh Gallery export depending on the version query.
+ */
+const importGalleryVersion = async (url: string) => {
+  const version = new URL(url).searchParams.get('v');
+  return await Promise.resolve({
+    Gallery: () => {
+      return version;
+    },
   });
 };
 
-const staleGallery = () => {
-  return 'old';
+/**
+ * Provider submission that signals its start and answers only once the test releases it.
+ */
+const heldSubmission = (entered: Deferred.Deferred<void>, released: Deferred.Deferred<Response>) => {
+  return async () => {
+    Effect.runSync(Deferred.succeed(entered, undefined));
+    return await Effect.runPromise(Deferred.await(released));
+  };
 };
 
-const freshGallery = () => {
-  return 'new';
+/**
+ * Matches a conditional write to one storage key.
+ */
+const isConditionalWriteTo = (key: string) => {
+  return (write: PutCall) => {
+    return write.key === key && write.options?.onlyIf !== undefined;
+  };
 };
 
-const importGalleryVersion = async (url: string) => {
-  if (url.endsWith('v=old')) {
-    return await Promise.resolve({ Gallery: staleGallery });
-  }
-  return await Promise.resolve({ Gallery: freshGallery });
+/**
+ * Tool request that crashes on an id generator defect whose message carries private data.
+ */
+const crashingToolRequest = async () => {
+  const handler = createApplication({ BUCKET: new MemoryBucket().asR2Bucket() }, { ids: { next: Effect.die(new TypeError('https://private.example/path?secret=key')) } });
+  return await handler(
+    new Request('https://studio.example/api/tool', {
+      body: JSON.stringify({ arguments: {}, name: 'compose_create' }),
+      headers: { 'content-type': 'application/json', 'oai-authenticated-user-id': 'alice', origin: 'https://studio.example' },
+      method: 'POST',
+    }),
+  );
 };
 
 describe('Reviewed submission and upload regressions', () => {
   it('preserves a draft revision made while submission is in flight', async () => {
     const fixture = studio();
     const { draft, ref } = await fixture.prepared();
-    const entered = deferred<void>();
-    const released = deferred<Response>();
-    fixture.fetch.mockImplementation(async () => {
-      entered.resolve();
-      return await released.promise;
-    });
+    const entered = Deferred.makeUnsafe<void>();
+    const released = Deferred.makeUnsafe<Response>();
+    fixture.fetch.mockImplementation(heldSubmission(entered, released));
     const submission = fixture.tool('compose_generate', ref);
-    await entered.promise;
+    await Effect.runPromise(Deferred.await(entered));
     await fixture.tool('compose_update', { draft_id: draft.id, resolution: '4k' });
-    released.resolve(Response.json({ id: 'mock', polling_url: 'https://api.bfl.ai/result' }));
+    Deferred.doneUnsafe(released, Effect.succeed(Response.json({ id: 'mock', polling_url: 'https://api.bfl.ai/result' })));
     await submission;
     expect((await fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
   });
@@ -115,47 +116,54 @@ describe('Reviewed submission and upload regressions', () => {
   ])('rejects %s before attaching an image', async (_name, data) => {
     const fixture = studio();
     const draft = await fixture.tool('compose_create');
-    fixture.fetch.mockImplementation(async () => {
-      return await Promise.resolve(new Response(data()));
-    });
-    const result = await fixture.api('compose_attach_image', {
-      draft_id: draft.id,
-      file: {
-        download_url: 'https://files.oaiusercontent.com/photo',
-        file_id: 'file',
-      },
-      role: 'scene',
-    });
-    expect(result.status).toBe(400);
+    fixture.fetch.mockImplementation(
+      respondWith(() => {
+        return new Response(data());
+      }),
+    );
+    expect((await fixture.api('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' })).status).toBe(400);
   });
 
   it('retries submission metadata against a concurrently revised storage object', async () => {
     const fixture = studio();
     const { draft } = await fixture.prepared();
-    reviseBeforeFirstConditionalPut(fixture, `users/alice/drafts/${draft.id}`);
-    await run(storageAdapters(fixture.bucket.asR2Bucket(), 'alice').compositions.markSubmitted(draft.id, 'request', '2026-11-18T00:00:00.000Z'));
+    const key = draftKey(draft.id);
+    beforeFirstPut(fixture.bucket, isConditionalWriteTo(key), async () => {
+      return await reviseJson(fixture.bucket, key, (record) => {
+        record.resolution = '4k';
+      });
+    });
+    await Effect.runPromise(storageAdapters(fixture.bucket.asR2Bucket(), 'alice').compositions.markSubmitted(draft.id, 'request', '2026-11-18T00:00:00.000Z'));
     expect((await fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
   });
 
-  it('keeps original uploaded bytes after successful decoding', async () => {
+  it.effect('keeps original uploaded bytes after successful decoding', () => {
     const bytes = png();
-    const image = await downloadServing(bytes);
-    expect(image.data).toStrictEqual(bytes);
+    return Effect.gen(function* () {
+      deepStrictEqual((yield* downloadServing(bytes)).data, bytes);
+    });
   });
 });
 
 describe('Uploaded JPEG decoding', () => {
-  it('accepts a fully decoded JPEG without re-encoding its uploaded bytes', async () => {
-    const image = await createImageLibrary({ codecs: [pngCodec, jpegCodec] }).open(png());
-    const bytes = await image.jpeg().toBuffer();
-    const result = await downloadServing(bytes);
-    expect(result.data).toStrictEqual(bytes);
+  it.effect('accepts a fully decoded JPEG without re-encoding its uploaded bytes', () => {
+    return Effect.gen(function* () {
+      const image = yield* Effect.promise(async () => {
+        return await createImageLibrary({ codecs: [pngCodec, jpegCodec] }).open(png());
+      });
+      const bytes = yield* Effect.promise(async () => {
+        return await image.jpeg().toBuffer();
+      });
+      deepStrictEqual((yield* downloadServing(bytes)).data, bytes);
+    });
   });
 
-  it('rejects a JPEG header with no decodable image payload', async () => {
+  it.effect('rejects a JPEG header with no decodable image payload', () => {
     const bytes = new Uint8Array(25);
     bytes.set([255, 216, 255, 192, 0, 17, 8, 1, 0, 1, 0]);
-    await expect(downloadServing(bytes)).rejects.toBeInstanceOf(Error);
+    return Effect.gen(function* () {
+      assertInstanceOf(yield* Effect.flip(downloadServing(bytes)), Error);
+    });
   });
 });
 
@@ -188,36 +196,14 @@ describe('HTTP failure classification and diagnostics', () => {
 
   it('keeps the upstream failure status on a server-rendered connection error', async () => {
     const fixture = studio();
-    fixture.fetch.mockImplementation(async () => {
-      return await Promise.resolve(new Response(null, { status: 503 }));
-    });
-    const response = await fixture.request('/actions/connection', {
-      body: new URLSearchParams({ key: 'mock-valid-key' }),
-    });
+    fixture.fetch.mockResolvedValue(new Response(null, { status: 503 }));
+    const response = await fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
     expect(response.status).toBe(502);
   });
 
   it('logs a sanitized cause and correlates the safe 500 response', async () => {
     const logs = vi.spyOn(console, 'error').mockReturnValue(undefined);
-    const handler = createApplication(
-      { BUCKET: new MemoryBucket().asR2Bucket() },
-      {
-        ids: {
-          next: Effect.die(new TypeError('https://private.example/path?secret=key')),
-        },
-      },
-    );
-    const response = await handler(
-      new Request('https://studio.example/api/tool', {
-        body: JSON.stringify({ arguments: {}, name: 'compose_create' }),
-        headers: {
-          'content-type': 'application/json',
-          'oai-authenticated-user-id': 'alice',
-          origin: 'https://studio.example',
-        },
-        method: 'POST',
-      }),
-    );
+    const response = await crashingToolRequest();
     const record = JSON.parse(logs.mock.calls[0][0] as string);
     expect(record.request_id).toBe(response.headers.get('x-request-id'));
     expect(record.reasons[0].type).toBe('TypeError');

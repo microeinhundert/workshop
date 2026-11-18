@@ -2,30 +2,56 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { build, type Metafile } from 'esbuild';
+import { parseSync } from 'oxc-parser';
 import { describe, expect, it } from 'vite-plus/test';
 
-type Graph = Metafile['inputs'];
+import { classifySource, dependencyViolation, type SourceRole } from '../tooling/architecture.ts';
 
+/**
+ * Absolute path of the project root, with a trailing slash.
+ */
 const PROJECT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-const SOURCE_LAYERS = ['shared', 'features/connections', 'features/drafts', 'features/generations', 'features/results', 'app'];
-
+/**
+ * Runtime bundles whose graphs together reach every production module.
+ */
 const ENTRY_POINTS = ['src/app/worker.ts', 'src/app/ui/entry.ts', 'src/app/ui/client-components.ts'];
 
-const BROWSER_MODULE = /^src\/(?:.+\/)?ui\//u;
+/**
+ * Roles that form the inside of the hexagon and must stay free of infrastructure.
+ */
+const INNER_ROLES: readonly SourceRole[] = ['application', 'domain', 'kernel'];
 
-const SERVER_ONLY_MODULE = /^src\/(?:(?:.+\/)?api\/|app\/(?:http|mcp)\/)/u;
+/**
+ * Roles whose modules may only run on the server.
+ */
+const SERVER_ONLY_ROLES: readonly SourceRole[] = ['inbound', 'outbound'];
 
-const INNER_MODULE = /^src\/(?:.+\/)?(?:model|lib)\//u;
-
+/**
+ * Code that reaches platform infrastructure directly.
+ */
 const INFRASTRUCTURE_ACCESS = /\b(?:fetch|Request|Response)\s*\(|\bBUCKET\b|cloudflare:/u;
 
+/**
+ * Control flow that escapes Effect and Result.
+ */
 const NON_EFFECT_CONTROL_FLOW = /\basync\s|\bPromise\b|\bthrow\s|Effect\.run(?:Promise|Sync|Fork)/u;
 
-const CONTRACT_BYPASS = /@ts-(?:ignore|nocheck)|(?:as|:)\s+any\b|as\s+unknown\s+as/u;
+/**
+ * Casts that bypass the TypeScript contracts.
+ */
+const CONTRACT_BYPASS = /(?:as|:)\s+any\b|as\s+unknown\s+as/u;
 
+/**
+ * Compiler directives that silence type checking.
+ */
+const CHECKER_DIRECTIVE = /^\s*@ts-(?:ignore|nocheck)/u;
+
+/**
+ * Project-relative paths of every TypeScript module below a directory, excluding declarations.
+ */
 const sourceModules = (directory: string): string[] => {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+  return readdirSync(`${PROJECT_ROOT}${directory}`, { withFileTypes: true }).flatMap((entry) => {
     const path = `${directory}/${entry.name}`;
     if (entry.isDirectory()) {
       return sourceModules(path);
@@ -37,37 +63,13 @@ const sourceModules = (directory: string): string[] => {
   });
 };
 
-const layerOf = (file: string) => {
-  return SOURCE_LAYERS.findIndex((layer) => {
-    return file.startsWith(`src/${layer}/`);
-  });
-};
-
-const packageOf = (path: string) => {
-  const installed = /node_modules\/(?<name>(?:@[^/]+\/)?[^/]+)\/(?!.*node_modules\/)/u.exec(path);
-  return installed?.groups?.name ?? path;
-};
-
-/** Third-party packages a module may use: Effect everywhere, Remix only to render views, image codecs only in adapters. */
-const allowedPackages = (file: string) => {
-  const packages = ['effect'];
-  if (BROWSER_MODULE.test(file) || file.startsWith('src/app/http/')) {
-    packages.push('remix');
-  }
-  if (/^src\/(?:.+\/)?api\//u.test(file)) {
-    packages.push('purejsimage');
-  }
-  if (file === 'src/app/worker.ts') {
-    packages.push('studio:assets');
-  }
-  return packages;
-};
-
-const buildGraph = async (modules: string[]): Promise<Graph> => {
+/**
+ * Import graph of the runtime bundles plus the type-only contract modules they do not import.
+ */
+const buildGraph = async (modules: string[]): Promise<Metafile['inputs']> => {
   const { metafile } = await build({
     absWorkingDir: PROJECT_ROOT,
     bundle: true,
-    // Include type-only contract modules that the runtime bundles do not import.
     entryPoints: [...new Set([...ENTRY_POINTS, ...modules])],
     external: ['studio:assets'],
     format: 'esm',
@@ -82,12 +84,39 @@ const buildGraph = async (modules: string[]): Promise<Graph> => {
   return metafile.inputs;
 };
 
-const MODULES = sourceModules(`${PROJECT_ROOT}src`).map((path) => {
-  return path.slice(PROJECT_ROOT.length);
-});
+/**
+ * Every production module.
+ */
+const MODULES = sourceModules('src');
 
+/**
+ * Resolved import graph of the production modules.
+ */
 const GRAPH = await buildGraph(MODULES);
 
+/**
+ * Production modules in one of the given roles.
+ */
+const modulesIn = (roles: readonly SourceRole[]) => {
+  return MODULES.filter((file) => {
+    const role = classifySource(file)?.role;
+    return role !== undefined && roles.includes(role);
+  });
+};
+
+/**
+ * Import specifier the architecture rules understand for a resolved graph path.
+ */
+const specifierOf = (path: string) => {
+  if (path.startsWith('src/')) {
+    return `@/${path.slice('src/'.length)}`;
+  }
+  return /node_modules\/(?<name>(?:@[^/]+\/)?[^/]+)\/(?!.*node_modules\/)/u.exec(path)?.groups?.name ?? path;
+};
+
+/**
+ * Resolved paths a module imports directly.
+ */
 const dependenciesOf = (file: string) => {
   return (
     GRAPH[file]?.imports.map((dependency) => {
@@ -96,30 +125,31 @@ const dependenciesOf = (file: string) => {
   );
 };
 
+/**
+ * Production modules a module imports directly.
+ */
 const sourceDependenciesOf = (file: string) => {
   return dependenciesOf(file).filter((path) => {
     return path.startsWith('src/');
   });
 };
 
-const higherLayerDependencies = (file: string) => {
-  return sourceDependenciesOf(file).filter((dependency) => {
-    return layerOf(dependency) > layerOf(file);
-  });
-};
-
-const disallowedPackages = (file: string) => {
-  const allowed = allowedPackages(file);
+/**
+ * Layer and role violations of a module's direct imports, as `tooling/architecture.ts` explains them.
+ */
+const violationsOf = (file: string) => {
   return dependenciesOf(file)
-    .filter((path) => {
-      return !path.startsWith('src/');
+    .map((path) => {
+      return dependencyViolation(file, specifierOf(path));
     })
-    .map(packageOf)
-    .filter((name) => {
-      return !allowed.includes(name);
+    .filter((violation) => {
+      return violation !== null;
     });
 };
 
+/**
+ * Every production module a module reaches transitively.
+ */
 const reachableModules = (file: string) => {
   const reached = new Set<string>();
   const pending = [file];
@@ -134,15 +164,26 @@ const reachableModules = (file: string) => {
   return [...reached];
 };
 
+/**
+ * Server-only modules a module reaches transitively.
+ */
 const reachableServerModules = (file: string) => {
-  return reachableModules(file).filter((dependency) => {
-    return SERVER_ONLY_MODULE.test(dependency);
+  const reached = new Set(reachableModules(file));
+  return modulesIn(SERVER_ONLY_ROLES).filter((module) => {
+    return reached.has(module);
   });
 };
 
+/**
+ * Import chains that lead from a module back to one of its ancestors.
+ */
 const dependencyCycles = () => {
   const cycles: string[] = [];
   const finished = new Set<string>();
+
+  /**
+   * Depth-first walk that records a cycle when it revisits an ancestor.
+   */
   const visit = (file: string, ancestors: string[]) => {
     if (ancestors.includes(file)) {
       cycles.push([...ancestors, file].join(' -> '));
@@ -156,50 +197,73 @@ const dependencyCycles = () => {
     }
     finished.add(file);
   };
-  for (const file of Object.keys(GRAPH)) {
-    if (file.startsWith('src/')) {
-      visit(file, []);
-    }
+
+  for (const file of MODULES) {
+    visit(file, []);
   }
   return cycles;
 };
 
-const matchingModules = (files: string[], pattern: RegExp) => {
+/**
+ * A module's source with every comment blanked out, plus the comments themselves, so prose never counts as code.
+ */
+const parsedSource = (file: string) => {
+  const source = readFileSync(`${PROJECT_ROOT}${file}`, 'utf8');
+  const { comments } = parseSync(file, source);
+  const code = comments.reduce((text, comment) => {
+    return text.slice(0, comment.start) + ' '.repeat(comment.end - comment.start) + text.slice(comment.end);
+  }, source);
+  return { code, comments };
+};
+
+/**
+ * Modules whose code, outside comments, matches a pattern.
+ */
+const modulesWithCode = (files: string[], pattern: RegExp) => {
   return files.filter((file) => {
-    return pattern.test(readFileSync(`${PROJECT_ROOT}${file}`, 'utf8'));
+    return pattern.test(parsedSource(file).code);
   });
 };
 
-const BROWSER_MODULES = MODULES.filter((file) => {
-  return BROWSER_MODULE.test(file);
-});
-
-const INNER_MODULES = MODULES.filter((file) => {
-  return INNER_MODULE.test(file);
-});
+/**
+ * Modules that silence the type checker with a directive comment.
+ */
+const modulesWithCheckerDirectives = () => {
+  return MODULES.filter((file) => {
+    return parsedSource(file).comments.some((comment) => {
+      return CHECKER_DIRECTIVE.test(comment.value);
+    });
+  });
+};
 
 describe('Architectural boundaries', () => {
-  it.each(MODULES)('%s imports only its own or lower layers', (file) => {
+  it.each(MODULES)('%s has a layer and hexagonal role', (file) => {
     expect(GRAPH[file], 'The module must be included in the application graph').toBeDefined();
-    expect(layerOf(file)).toBeGreaterThanOrEqual(0);
-    expect(higherLayerDependencies(file)).toStrictEqual([]);
-    expect(disallowedPackages(file)).toStrictEqual([]);
+    expect(classifySource(file)).not.toBeNull();
   });
 
-  it.each(INNER_MODULES)('%s avoids direct infrastructure access', (file) => {
-    expect(readFileSync(`${PROJECT_ROOT}${file}`, 'utf8')).not.toMatch(INFRASTRUCTURE_ACCESS);
+  it.each(MODULES)('%s imports only the layers, roles and packages its role allows', (file) => {
+    expect(violationsOf(file)).toStrictEqual([]);
   });
 
-  it.each(BROWSER_MODULES)('%s never reaches server-only modules', (file) => {
+  it.each(modulesIn(INNER_ROLES))('%s avoids direct infrastructure access', (file) => {
+    expect(parsedSource(file).code).not.toMatch(INFRASTRUCTURE_ACCESS);
+  });
+
+  it.each(modulesIn(['presentation']))('%s never reaches server-only modules', (file) => {
     expect(reachableServerModules(file)).toStrictEqual([]);
   });
 
   it('keeps inner application programs native to Effect and Result', () => {
-    expect(matchingModules(INNER_MODULES, NON_EFFECT_CONTROL_FLOW)).toStrictEqual([]);
+    expect(modulesWithCode(modulesIn(INNER_ROLES), NON_EFFECT_CONTROL_FLOW)).toStrictEqual([]);
   });
 
-  it('does not bypass production TypeScript contracts', () => {
-    expect(matchingModules(MODULES, CONTRACT_BYPASS)).toStrictEqual([]);
+  it('does not bypass production TypeScript contracts with casts', () => {
+    expect(modulesWithCode(MODULES, CONTRACT_BYPASS)).toStrictEqual([]);
+  });
+
+  it('does not silence the production type checker', () => {
+    expect(modulesWithCheckerDirectives()).toStrictEqual([]);
   });
 
   it('has no circular dependencies between production modules', () => {
