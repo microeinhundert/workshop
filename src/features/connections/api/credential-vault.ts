@@ -1,10 +1,11 @@
-import { Effect, Match, Option, Schema } from 'effect';
+import { Effect, Match, Option, Redacted, Schema } from 'effect';
 import { Aead, type SecureRandom } from 'effect/crypto';
 import { Hex } from 'effect/encoding';
 
 import { requireEncryptionKey } from '@/features/connections/api/credential-guards';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain, failure } from '@/shared/lib/effects';
+import type { CredentialConfigurationError } from '@/shared/model/errors';
 import type { CredentialVault } from '@/shared/model/ports';
 
 /**
@@ -32,11 +33,13 @@ export interface VaultCrypto {
 }
 
 /**
- * How a vault is bound: the crypto it seals with, the worker's encryption key and the owning user.
+ * How a vault is bound: the crypto it seals with, the owning user, and how to read the worker's encryption key.
+ * The key is read only when a credential is sealed or opened, so a missing or malformed key fails only the
+ * operations that need it, and it stays redacted until it is imported for AES-GCM.
  */
 export interface VaultOptions {
   readonly crypto: VaultCrypto;
-  readonly encryptionKey?: string;
+  readonly encryptionKey: Effect.Effect<Option.Option<Redacted.Redacted>, CredentialConfigurationError>;
   readonly userId: string;
 }
 
@@ -68,7 +71,7 @@ const aesAlgorithm = (keyBytes: Uint8Array) => {
  */
 export class EncryptedCredentialVault implements CredentialVault {
   readonly crypto: VaultCrypto;
-  readonly encryptionKey?: string;
+  readonly encryptionKey: VaultOptions['encryptionKey'];
   readonly storage: UserStorage;
   readonly userId: string;
 
@@ -84,7 +87,8 @@ export class EncryptedCredentialVault implements CredentialVault {
   }
 
   /**
-   * Reads and decrypts the saved key, or returns null when the user has none.
+   * Reads and decrypts the saved key, or returns null when the user has none. The key stays redacted until it is
+   * placed in a provider request header.
    */
   get get() {
     return Effect.gen({ self: this }, function* () {
@@ -97,7 +101,7 @@ export class EncryptedCredentialVault implements CredentialVault {
       const key = yield* this.key();
       const plaintext = yield* this.open(key, saved.value);
 
-      return new TextDecoder().decode(plaintext);
+      return Redacted.make(new TextDecoder().decode(plaintext));
     });
   }
 
@@ -126,16 +130,18 @@ export class EncryptedCredentialVault implements CredentialVault {
   }
 
   /**
-   * Imports the configured hex encryption key, failing with a configuration error when the
-   * worker has none.
+   * Reads and imports the configured hex encryption key, failing with a configuration error when the
+   * worker has none or it is malformed.
    */
   key() {
     return Effect.gen({ self: this }, function* () {
+      const configured = yield* this.encryptionKey;
+
       const hexKey = yield* domain(() => {
-        return requireEncryptionKey(this.encryptionKey);
+        return requireEncryptionKey(configured);
       });
 
-      const keyBytes = yield* Effect.fromResult(Hex.decode(hexKey)).pipe(Effect.mapError(failure));
+      const keyBytes = yield* Effect.fromResult(Hex.decode(Redacted.value(hexKey))).pipe(Effect.mapError(failure));
 
       return yield* Aead.key(aesAlgorithm(keyBytes), keyBytes).pipe(Effect.mapError(failure));
     });
@@ -151,10 +157,10 @@ export class EncryptedCredentialVault implements CredentialVault {
   /**
    * Encrypts the key with a fresh random IV and saves the Base64 ciphertext with that IV.
    */
-  save(value: string) {
+  save(value: Redacted.Redacted) {
     return Effect.gen({ self: this }, function* () {
       const key = yield* this.key();
-      const sealed = yield* this.seal(key, new TextEncoder().encode(value));
+      const sealed = yield* this.seal(key, new TextEncoder().encode(Redacted.value(value)));
       yield* this.storage.write({ path: CREDENTIAL_PATH, schema: EncryptedCredential, value: sealed });
     });
   }

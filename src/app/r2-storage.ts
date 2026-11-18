@@ -1,4 +1,4 @@
-import { Context, Effect, Option, Redacted } from 'effect';
+import { ConfigProvider, Context, Effect } from 'effect';
 
 import type { UserData } from '@/app/studio-service';
 import { EncryptedCredentialVault, type VaultCrypto } from '@/features/connections/api/credential-vault';
@@ -39,27 +39,24 @@ export interface Environment {
 }
 
 /**
- * The configured credential encryption key as the vault takes it, or nothing when none is configured; a malformed
+ * Reads the configured credential encryption key, still redacted, or nothing when none is configured; a malformed
  * key is a credential configuration failure.
  */
-const CREDENTIAL_KEY = Effect.gen(function* () {
-  const key = yield* credentialEncryptionKey.pipe(
-    Effect.mapError((cause) => {
-      return CredentialConfigurationError.make({ cause, message: 'Credential storage needs configuration' });
-    }),
-  );
-
-  return Option.getOrUndefined(Option.map(key, Redacted.value));
-});
+const CREDENTIAL_KEY = credentialEncryptionKey.pipe(
+  Effect.mapError((cause) => {
+    return CredentialConfigurationError.make({ cause, message: 'Credential storage needs configuration' });
+  }),
+);
 
 /**
- * Opens the R2 repositories and encrypted credential vault of the request's users on the request's bucket, with the
- * credential key of the request's configuration.
+ * Opens the R2 repositories and encrypted credential vault of the request's users on the request's bucket. The vault
+ * reads the credential key from the request's configuration only when it seals or opens a credential.
  */
 export const r2UserData = (crypto: VaultCrypto, environment: Environment): UserData['Service'] => {
   return {
     open: Effect.fn('UserData.open')(function* (userId: string) {
-      const encryptionKey = yield* CREDENTIAL_KEY;
+      const configuration = yield* ConfigProvider.ConfigProvider;
+      const encryptionKey = CREDENTIAL_KEY.pipe(Effect.provideService(ConfigProvider.ConfigProvider, configuration));
       const adapters = storageAdapters(environment.BUCKET, userId);
       const credentials = new EncryptedCredentialVault(adapters.storage, { crypto, encryptionKey, userId });
 

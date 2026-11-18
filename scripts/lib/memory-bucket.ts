@@ -148,12 +148,18 @@ export class MemoryBucket implements ObjectBucket {
   readonly objects = MutableHashMap.empty<string, StoredObject>();
 
   /**
-   * Deletes an object; deleting a missing key succeeds, as in R2.
+   * Deletes one object or a batch of objects; deleting a missing key succeeds, as in R2.
    */
-  readonly delete = flow((key: string) => {
-    return Effect.sync(() => {
-      MutableHashMap.remove(this.objects, key);
-    });
+  readonly delete = flow((keys: readonly string[] | string) => {
+    return Effect.forEach(
+      Array.ensure(keys),
+      (key) => {
+        return Effect.sync(() => {
+          MutableHashMap.remove(this.objects, key);
+        });
+      },
+      { concurrency: 1, discard: true },
+    );
   }, Effect.runPromise);
 
   /**

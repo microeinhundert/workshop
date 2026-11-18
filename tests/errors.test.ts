@@ -1,6 +1,6 @@
 import { layer } from '@effect/vitest';
 import { assertInstanceOf, assertTrue, strictEqual } from '@effect/vitest/utils';
-import { Effect, Layer, Schema } from 'effect';
+import { Cause, Effect, Layer, Schema } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { vi } from 'vite-plus/test';
 
@@ -120,7 +120,7 @@ layer(applicationLayer, { buildPerTest: true })('Typed Studio failures', (it) =>
 
   it.effect('identifies a missing encryption key as a configuration failure', () => {
     return Effect.gen(function* () {
-      const vault = new EncryptedCredentialVault(new UserStorage(new MemoryBucket(), 'alice'), { crypto: UNUSED_CRYPTO, userId: 'alice' });
+      const vault = new EncryptedCredentialVault(new UserStorage(new MemoryBucket(), 'alice'), { crypto: UNUSED_CRYPTO, encryptionKey: Effect.succeedNone, userId: 'alice' });
       const failure = yield* Effect.flip(vault.key());
       assertInstanceOf(failure, CredentialConfigurationError);
     });
@@ -136,7 +136,7 @@ layer(applicationLayer, { buildPerTest: true })('Typed Studio failures', (it) =>
   it.effect('retains a provider URL parsing cause for server-side diagnosis', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<typeof fetch>())).download('invalid'));
-      assertInstanceOf(failure.cause, TypeError);
+      assertInstanceOf(failure.cause, Cause.IllegalArgumentError);
     });
   });
 

@@ -1,4 +1,4 @@
-import { Array, Context, Effect, Layer, MutableHashMap, Option, Result } from 'effect';
+import { Array, Context, Effect, Layer, MutableHashMap, Option, Redacted, Result } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { vi } from 'vite-plus/test';
 
@@ -279,7 +279,7 @@ const createPorts = (bytes: Uint8Array) => {
        * The connected test key; an accessor, so a test can spy on it.
        */
       get get() {
-        return Effect.succeed('test-key');
+        return Effect.succeed(Redacted.make('test-key'));
       },
       remove: unexpected(),
       save: unexpected,

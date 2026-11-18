@@ -32,9 +32,12 @@ instead of capturing them when built. Time comes from `Clock`/`DateTime`, ids fr
 
 Configuration is read through `Config` against the request's provider
 (`shared/lib/worker-config.ts`): `CREDENTIAL_ENCRYPTION_KEY` is a `Schema.Redacted`
-hex key of 32 or 64 digits. An absent key fails credential use with
-`CredentialConfigurationError`; a malformed key fails opening the user's data with
-the same typed error, whose `ConfigError` cause names the setting, never its value.
+hex key of 32 or 64 digits. The credential vault receives the key read as an effect
+bound to the request's provider and evaluates it only when it seals or opens a
+credential, so the key stays `Redacted` until it is imported for AES-GCM and requests
+that need no credential are unaffected by it. An absent or malformed key fails those
+credential operations with `CredentialConfigurationError`, whose `ConfigError` cause
+names the setting, never its value.
 The repositories are cheap objects over the request's bucket binding, so they are
 opened per request rather than cached per user: a `LayerMap` keyed by user id would
 keep request-derived bindings and the request's key in isolate state and needs idle
@@ -60,8 +63,27 @@ fiber holds no timer or I/O object; a publish resumes it on a microtask of the
 publishing request (the runtime's `MixedScheduler('sync')` dispatches per fiber on
 microtasks), so its log line belongs to that request, as verified in workerd.
 
+Outbound adapters compose their clients from `effect/http` combinators on the shared
+`outboundClient` (manual redirects, no trace propagation, redacted credential headers):
+`HttpClient.transformResponse` maps transport failures to the adapter's error,
+`HttpClient.filterOrFail` refuses redirects (BFL) or non-2xx statuses (attachments) before a
+body is read, `HttpClientResponse.matchStatus` branches on the status and
+`HttpIncomingMessage.schemaHeaders`/`schemaBodyJson` decode headers and bodies. Idempotent BFL
+reads (key verification, result downloads) retry transient failures with
+`HttpClient.retryTransient` on an exponential `Schedule`; paid submissions and status polls are
+sent once. Deadlines stay `Effect.timeoutOrElse` around the scoped call because they must also
+bound body reads, which `HttpClient.timeout` does not cover. Untrusted provider and attachment
+URLs are parsed with `Url.fromString`. The BFL submission body is encoded through its schema
+(`HttpClientRequest.schemaBodyJson`, reference bytes as `Schema.Uint8ArrayFromBase64`).
+
+BFL keys are `Redacted` from validation (`requireBflKey`) and the credential vault through
+the generator port; the adapter unwraps a key only to set the `x-key` header, which the
+outbound client adds to `Headers.CurrentRedactedNames` so traces never record it.
+
 Effects run only at the native Worker/DOM entry points. The foreign image codec
-requires Promise callbacks, so that adapter has an explicit bridge. Its
+requires Promise callbacks, so that adapter bridges its reads with
+`Effect.runPromiseWith` on the calling fiber's services (no separate runtime) and
+buffers range reads in a per-source LRU `Cache` of storage blocks. Its
 per-isolate `Semaphore` owns codec concurrency until work finishes. A request's
 claim and finalization are masked against interruption. The provider operation
 is interruptible and bounded to 30 seconds, including response decoding. Timeout
@@ -165,8 +187,11 @@ Submission claims a request ID before calling BFL. Repeated requests reuse that 
 including after an uncertain outcome. Provider requests retain the saved resolution (2k by default) and automatic aspect ratio and
 `grounding:false`. Status polling never enters the paid submission path.
 
-The polling coordinator receives a status-check callback and sleeps on Effect's `Clock`. It
-recomputes the remaining budget after each timer and uses integer provider timeouts.
+The polling coordinator receives a status-check callback and repeats it on a `Schedule`
+(`Effect.scheduleFrom`): checks are spaced by the check interval and continue only while the
+generation can change and the next check can start before the deadline, so a wait returns as soon
+as no further check fits. Each check's provider timeout is the remaining budget (integer, capped at
+the per-request limit); a timer that wakes after the deadline starts no check.
 Waits are awaited and bounded; they are not detached background work. Pending
 responses stay compact, and completion returns the existing stored-result DTO.
 
@@ -247,7 +272,7 @@ purged on deletion, including cache writes that finish after a deletion marker.
 The HTTP adapter revalidates authorization before conditional preview responses.
 Original files are never overwritten or re-encoded for downloads.
 
-R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Existing object keys, conditional claims and deletion tombstones stay compatible. No new persistence schema or migration is introduced.
+R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Prefix removal streams the listing with `Stream.paginate` (one page requested as the previous is consumed) and deletes each page of keys in one batched R2 `delete` call. Existing object keys, conditional claims and deletion tombstones stay compatible. No new persistence schema or migration is introduced.
 
 ## Bulk generations
 
