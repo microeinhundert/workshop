@@ -9,7 +9,7 @@ import type { TimeSource } from '@/shared/model/ports';
 
 import { ORIGIN, OWNER, type WireRef } from './addresses.ts';
 import { CAPTION, imageFile, layout, png } from './images.ts';
-import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from './provider.ts';
+import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, bodyText, imageResponse, pendingStatus, readyStatus } from './provider.ts';
 
 /**
  * Controllable clock for polling tests; sleeping advances or awaits test-owned time.
@@ -96,17 +96,6 @@ const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
  * Parses a captured JSON request body, which must be text.
  */
 const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
-
-/**
- * Text of a captured request body; the provider client sends JSON as UTF-8 bytes.
- */
-const bodyText = (body: BodyInit | null | undefined) => {
-  if (body instanceof Uint8Array) {
-    return new TextDecoder().decode(body);
-  }
-
-  return body;
-};
 
 /**
  * Content type matching a request body's encoding; multipart forms set their own boundary type.

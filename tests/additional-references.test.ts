@@ -1,16 +1,16 @@
-import { Option } from 'effect';
+import { Array, Option, Schema, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { generationPath, imageKey, jobKey } from './helpers/addresses.ts';
 import { storedBytes } from './helpers/bucket.ts';
 import { CAPTION, imageFile, layout, png } from './helpers/images.ts';
-import { type Studio, studio } from './helpers/studio.ts';
+import { type Studio, studio, type WireArguments } from './helpers/studio.ts';
 import { toolContract } from './helpers/tool-contracts.ts';
 
 /**
  * Tool arguments that attach the outfit image as an optional reference, with changes.
  */
-const upload = (id: string, changes: Record<string, unknown> = {}) => {
+const upload = (id: string, changes: WireArguments = {}): WireArguments => {
   return { draft_id: id, file: imageFile('outfit'), purpose: 'Use this outfit', reference_key: 'outfit', role: 'reference', ...changes };
 };
 
@@ -18,9 +18,21 @@ const upload = (id: string, changes: Record<string, unknown> = {}) => {
  * Keys of a draft's optional references, in saved order.
  */
 const referenceKeys = (draft: any) => {
-  return draft.references.map((item: any) => {
+  return Array.map(draft.references, (item: any) => {
     return item.key;
   });
+};
+
+/**
+ * Parses the JSON layout that ends an assembled BFL prompt.
+ */
+const decodeLayout = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
+
+/**
+ * Body of the most recent paid BFL submission, failing the test when nothing was submitted.
+ */
+const latestSubmission = (fixture: Studio) => {
+  return Option.getOrThrow(Array.last(fixture.submissions()));
 };
 
 /**
@@ -60,7 +72,7 @@ const freshVersion = async ({ draft, fixture, ref }: Awaited<ReturnType<typeof c
 const fullDraft = async (fixture: Studio) => {
   const draft = await fixture.draftWithImages();
 
-  for (let index = 0; index < 8; index++) {
+  for (const index of Array.range(0, 7)) {
     await fixture.attachReference(draft.id, `item_${index}`);
   }
 
@@ -98,14 +110,16 @@ describe('Optional reference image attachments', () => {
   it('maps the first optional image to image 3', async () => {
     const fixture = studio();
     const saved = await fixture.attachReference((await fixture.draftWithImages()).id);
-    expect(saved.reference_map.at(-1)).toStrictEqual({
-      id: saved.references[0].id,
-      image_number: 3,
-      key: 'outfit',
-      purpose: 'Use the clothing cut and fabric',
-      role: 'ref_image_2',
-      tag: 'ref_image_2',
-    });
+    expect(Array.last(saved.reference_map)).toStrictEqual(
+      Option.some({
+        id: saved.references[0].id,
+        image_number: 3,
+        key: 'outfit',
+        purpose: 'Use the clothing cut and fabric',
+        role: 'ref_image_2',
+        tag: 'ref_image_2',
+      }),
+    );
   });
 
   it('returns optional image bytes when reading the draft', async () => {
@@ -117,7 +131,7 @@ describe('Optional reference image attachments', () => {
     const { draft, fixture } = await prepared();
     const { content } = await fixture.call('compose_read', { draft_id: draft.id });
     expect(
-      content.filter((item: any) => {
+      Array.filter(content, (item: any) => {
         return item.type === 'image';
       }),
     ).toHaveLength(3);
@@ -148,13 +162,13 @@ describe('Optional reference image attachments', () => {
     expect(fixture.requests('bfl.ai')).toHaveLength(0);
   });
 
-  it.each<[string, Record<string, unknown>]>([
+  it.each<[string, WireArguments]>([
     ['a missing key', { reference_key: undefined }],
     ['a reserved key', { reference_key: 'scene' }],
     ['an unsafe key', { reference_key: '../outfit' }],
     ['a missing purpose', { purpose: undefined }],
     ['a blank purpose', { purpose: ' ' }],
-    ['an oversized purpose', { purpose: 'x'.repeat(501) }],
+    ['an oversized purpose', { purpose: String.repeat(501)('x') }],
   ])('rejects %s before downloading', async (_, changes) => {
     const fixture = studio();
     const draft = await fixture.tool('compose_create');
@@ -215,13 +229,13 @@ describe('Optional references in generation and versioning', () => {
     await fixture.attachReference(draft.id, 'shoes', 'Use these shoes', 'accessory');
     await fixture.tool('compose_update', { draft_id: draft.id, prompt: `${CAPTION} Outfit from <ref_image_2>; shoes from <ref_image_3>.` });
     await fixture.tool('compose_generate', ref);
-    expect(fixture.submissions().at(-1).images).toStrictEqual([fixture.encodedImage('scene'), fixture.encodedImage('person'), fixture.encodedImage('outfit'), fixture.encodedImage('accessory')]);
+    expect(latestSubmission(fixture).images).toStrictEqual([fixture.encodedImage('scene'), fixture.encodedImage('person'), fixture.encodedImage('outfit'), fixture.encodedImage('accessory')]);
   });
 
   it('explains the named optional reference in the assembled prompt', async () => {
     const { fixture, ref } = await prepared();
     await fixture.tool('compose_generate', ref);
-    expect(fixture.submissions().at(-1).prompt).toMatch(/Use <ref_image_2> \(image 3\) for outfit: Use the clothing cut and fabric/u);
+    expect(latestSubmission(fixture).prompt).toMatch(/Use <ref_image_2> \(image 3\) for outfit: Use the clothing cut and fabric/u);
   });
 
   it('accepts a measured source box from an attached outfit image', async () => {
@@ -229,7 +243,7 @@ describe('Optional references in generation and versioning', () => {
     const rows = [{ ...layout()[0], from: 'ref_image_2' }];
     await fixture.tool('compose_update', { boxes: rows, draft_id: draft.id });
     await fixture.tool('compose_generate', ref);
-    expect(JSON.parse(fixture.submissions().at(-1).prompt.split('\n').at(-1))).toStrictEqual(rows);
+    expect(decodeLayout(Array.lastNonEmpty(String.split(latestSubmission(fixture).prompt, '\n')))).toStrictEqual(rows);
   });
 
   it('rejects a prompt that names an unattached reference', async () => {
@@ -266,7 +280,7 @@ describe('Optional references in generation and versioning', () => {
     const child = await freshVersion(context);
     await context.fixture.tool('compose_update', { draft_id: child.id, prompt: `${CAPTION} Use the outfit in <ref_image_2> with a new pose.` });
     await context.fixture.tool('compose_generate', { draft_id: child.id, request_id: 'fresh-outfit' });
-    expect(context.fixture.submissions().at(-1).images[2]).toBe(context.fixture.encodedImage('outfit'));
+    expect(latestSubmission(context.fixture).images[2]).toBe(context.fixture.encodedImage('outfit'));
   });
 
   it('does not claim a paid request when a stored optional image is missing', async () => {
@@ -280,7 +294,7 @@ describe('Optional references in generation and versioning', () => {
   it('keeps the standard two-image path compatible', async () => {
     const fixture = studio();
     await fixture.submitted();
-    expect(fixture.submissions().at(-1).images).toHaveLength(2);
+    expect(latestSubmission(fixture).images).toHaveLength(2);
   });
 });
 

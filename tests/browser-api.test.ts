@@ -1,6 +1,7 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Effect } from 'effect';
+import { type FrameHandleEventMap, TypedEventTarget } from 'remix/component';
 import { expect, vi } from 'vite-plus/test';
 
 import { refreshFrame, ViewRequestError } from '@/shared/ui/effects';
@@ -18,10 +19,10 @@ type Frame = Parameters<typeof refreshFrame>[0];
 type Reload = Frame['reload'];
 
 /**
- * A Remix frame handle whose only behavior is the given reload.
+ * A real Remix frame event target whose only behavior is the given reload; direct content replacement is a no-op spy.
  */
-const frame = (reload: Reload) => {
-  return { reload } as Frame;
+const frame = (reload: Reload): Frame => {
+  return Object.assign(new TypedEventTarget<FrameHandleEventMap>(), { reload, replace: vi.fn<Frame['replace']>(), src: '' });
 };
 
 describe('Remix browser request boundary', () => {

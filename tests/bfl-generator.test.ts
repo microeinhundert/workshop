@@ -1,13 +1,13 @@
 import { describe, it } from '@effect/vitest';
 import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Effect, Result } from 'effect';
+import { Array, Effect, Option, Record, Result, Schema, String } from 'effect';
+import { Base64 } from 'effect/encoding';
 
 import { ReplacementLayout } from '@/features/drafts/model/layout';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
-import type { GenerationImages } from '@/shared/model/ports';
 
 import { CAPTION, layout } from './helpers/images.ts';
-import { acceptedSubmission, BFL_SUBMIT_URL, imageResponse, respondWith, untrustedRedirect } from './helpers/provider.ts';
+import { acceptedSubmission, BFL_SUBMIT_URL, bodyText, imageResponse, respondWith, untrustedRedirect } from './helpers/provider.ts';
 
 /**
  * Scene bytes of the submitted composition.
@@ -25,16 +25,63 @@ const PERSON = new Uint8Array([4, 5, 6]);
 const RESULT_URL = 'https://delivery.bfl.ai/result.png';
 
 /**
- * Stored reference image whose bytes the provider reads.
+ * Bounding box of a layout row as the prompt carries it.
  */
-const storedBytes = (bytes: Uint8Array) => {
+const BoundingBoxJson = Schema.NullOr(Schema.Tuple([Schema.Number, Schema.Number, Schema.Number, Schema.Number]));
+
+/**
+ * Structured layout rows on the last line of the submitted prompt.
+ */
+const decodeLayoutRows = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Array(
+      Schema.Struct({
+        desc: Schema.String,
+        from: Schema.NullOr(Schema.String),
+        id: Schema.String,
+        src_bbox: BoundingBoxJson,
+        tgt_bbox: BoundingBoxJson,
+      }),
+    ),
+  ),
+);
+
+/**
+ * The JSON body of a BFL submission, with the fields the contract tests check.
+ */
+const decodeSubmission = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({
+      aspect_ratio: Schema.String,
+      images: Schema.Array(Schema.String),
+      prompt: Schema.String,
+      resolution: Schema.String,
+    }),
+  ),
+);
+
+/**
+ * Stored PNG reference image whose bytes the provider reads.
+ */
+const storedReference = (id: string, bytes: Uint8Array) => {
   return {
     asset: {
+      body: bytes,
+      mime: 'image/png',
       readBytes: () => {
         return Effect.succeed(bytes);
       },
+      size: bytes.length,
     },
+    id,
   };
+};
+
+/**
+ * Last line of a prompt, which carries the structured layout rows.
+ */
+const lastLine = (prompt: string) => {
+  return Option.getOrThrow(Array.last(String.split(prompt, '\n')));
 };
 
 /**
@@ -52,17 +99,17 @@ const submission = Effect.gen(function* () {
   yield* new BflImageGenerator(fetch).submit(
     {
       // The provider encodes images in insertion order, so the scene must be inserted first.
-      images: Object.fromEntries([
-        ['scene', storedBytes(SCENE)],
-        ['person', storedBytes(PERSON)],
-      ]) as unknown as GenerationImages,
+      images: Record.fromEntries([
+        ['scene', storedReference('scene', SCENE)],
+        ['person', storedReference('person', PERSON)],
+      ]),
       prompt: Result.getOrThrow(ReplacementLayout.make({ boxes: layout(), prompt: CAPTION })).toPrompt(),
     },
     'test-key',
   );
-  const [url, options] = fetch.mock.calls[0];
+  const [url, options] = Option.getOrThrow(Array.head(fetch.mock.calls));
 
-  return { options, payload: JSON.parse(options?.body as string), url: new Request(url).url };
+  return { options, payload: decodeSubmission(bodyText(options?.body)), url: new Request(url).url };
 });
 
 /**
@@ -72,7 +119,9 @@ const downloadOptions = Effect.gen(function* () {
   const fetch = respondWith(tinyImage);
   yield* new BflImageGenerator(fetch).download(RESULT_URL);
 
-  return fetch.mock.calls[0][1] ?? {};
+  const [, options] = Option.getOrThrow(Array.head(fetch.mock.calls));
+
+  return options ?? {};
 });
 
 describe('BFL request contract', () => {
@@ -96,7 +145,7 @@ describe('BFL request contract', () => {
 
   it.effect('orders the scene before the identity reference', () => {
     return Effect.gen(function* () {
-      deepStrictEqual((yield* submission).payload.images, [Buffer.from(SCENE).toString('base64'), Buffer.from(PERSON).toString('base64')]);
+      deepStrictEqual((yield* submission).payload.images, [Base64.encode(SCENE), Base64.encode(PERSON)]);
     });
   });
 
@@ -108,7 +157,7 @@ describe('BFL request contract', () => {
 
   it.effect('includes structured bounding-box rows in the prompt', () => {
     return Effect.gen(function* () {
-      deepStrictEqual(JSON.parse((yield* submission).payload.prompt.split('\n').at(-1)), layout());
+      deepStrictEqual(decodeLayoutRows(lastLine((yield* submission).payload.prompt)), layout());
     });
   });
 
@@ -144,7 +193,7 @@ describe('BFL download security', () => {
 
   it.effect('does not send the BFL key to the image download host', () => {
     return Effect.gen(function* () {
-      deepStrictEqual(Object.keys((yield* downloadOptions).headers ?? {}), []);
+      deepStrictEqual(Array.fromIterable(new Headers((yield* downloadOptions).headers).keys()), []);
     });
   });
 

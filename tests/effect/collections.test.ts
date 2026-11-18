@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Effect, HashSet, Result, Stream } from 'effect';
+import { Array, Effect, HashSet, Result, Stream } from 'effect';
 
 import { requireUnvisitedRevision } from '@/features/generations/lib/guards';
 import { readBounded } from '@/shared/api/byte-stream';
@@ -31,7 +31,7 @@ const acceptAnySize = () => {
  * Single-byte fragments numbered 0 to 255, repeated.
  */
 const fragments = (count: number) => {
-  return Array.from({ length: count }, (_, index) => {
+  return Array.makeBy(count, (index) => {
     return Uint8Array.of(index % 256);
   });
 };
@@ -41,7 +41,7 @@ const fragments = (count: number) => {
  */
 const distinctAncestry = (count: number) => {
   return HashSet.fromIterable(
-    Array.from({ length: count }, (_, index) => {
+    Array.makeBy(count, (index) => {
       return `prior-${index}`;
     }),
   );
@@ -53,8 +53,8 @@ describe('Bounded byte streams', () => {
       const parts = fragments(10_000);
       const bytes = yield* readBounded(Stream.fromIterable(parts), acceptAnySize, transportFailure);
       deepStrictEqual(
-        [...bytes],
-        parts.map(([byte]) => {
+        Array.fromIterable(bytes),
+        Array.map(parts, ([byte]) => {
           return byte;
         }),
       );

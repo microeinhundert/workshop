@@ -1,6 +1,8 @@
-import { readFile } from 'node:fs/promises';
-
-import { describe, expect, it } from 'vite-plus/test';
+import { NodeServices } from '@effect/platform-node';
+import { describe, it } from '@effect/vitest';
+import { Array, Effect, Exit, FileSystem, HashMap, Option, Path, Schema, String } from 'effect';
+import { Base64 } from 'effect/encoding';
+import { expect } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type worker from '@/app/worker';
@@ -17,6 +19,13 @@ interface BrowserModule {
 }
 
 /**
+ * The generated bundle's module namespace, typed by `worker/index.d.ts`.
+ */
+interface WorkerBundle {
+  default: typeof worker;
+}
+
+/**
  * Browser entry modules every Studio page loads.
  */
 const ENTRY_MODULES = [`${ORIGIN}/assets/boot.js`, `${ORIGIN}/assets/studio.js`];
@@ -27,10 +36,32 @@ const ENTRY_MODULES = [`${ORIGIN}/assets/boot.js`, `${ORIGIN}/assets/studio.js`]
 const RELATIVE_MODULE_IMPORT = /\bfrom\s*["'](?<specifier>\.\/[^"']+)["']/gu;
 
 /**
+ * Parses the hosting manifest, failing when it is not JSON.
+ */
+const decodeManifest = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json));
+
+/**
+ * Shape of the deployed server module that hosting relies on: a default export with a fetch handler.
+ */
+const DeployedModule = Schema.Struct({
+  default: Schema.optional(Schema.Struct({ fetch: Schema.optional(Schema.Unknown) })),
+});
+
+/**
+ * Reads a file of the project root as text.
+ */
+const readProjectFile = Effect.fn('readProjectFile')(function* (relativePath: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  return yield* fileSystem.readFileString(path.resolve(import.meta.dirname, '..', relativePath));
+});
+
+/**
  * Loads the generated bundle itself, never the source the alias points at.
  */
 const builtWorker = async () => {
-  const bundle = (await import(new URL('../worker/index.js', import.meta.url).href)) as { default: typeof worker };
+  const bundle: WorkerBundle = await import(new URL('../worker/index.js', import.meta.url).href);
 
   return bundle.default;
 };
@@ -43,49 +74,83 @@ const fetchBuilt = async (request: Request) => {
 };
 
 /**
- * Follows relative browser module imports from the entry modules, recording each response.
+ * Loads one browser module from the built Worker and the absolute URLs of the relative modules it imports.
  */
-const crawlBrowserModules = async () => {
-  const pending = [...ENTRY_MODULES];
-  const visited = new Map<string, BrowserModule>();
+const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string) {
+  const response = yield* Effect.promise(async () => {
+    return await fetchBuilt(new Request(url));
+  });
 
-  while (pending.length > 0) {
-    const url = pending.pop() ?? '';
+  const source = yield* Effect.promise(async () => {
+    return await response.text();
+  });
 
-    if (visited.has(url)) {
-      continue;
+  const imports = Array.map(Array.fromIterable(String.matchAll(RELATIVE_MODULE_IMPORT)(source)), (match) => {
+    return new URL(match.groups?.specifier ?? '', url).href;
+  });
+
+  const module: BrowserModule = { contentType: response.headers.get('content-type'), status: response.status, url };
+
+  return { imports, module };
+});
+
+/**
+ * Follows relative browser module imports depth first from the pending URLs, recording each response once.
+ */
+const crawlFrom = (pending: readonly string[], visited: HashMap.HashMap<string, BrowserModule>): Effect.Effect<HashMap.HashMap<string, BrowserModule>> => {
+  return Effect.gen(function* () {
+    if (!Array.isReadonlyArrayNonEmpty(pending)) {
+      return visited;
     }
 
-    const response = await fetchBuilt(new Request(url));
-    visited.set(url, { contentType: response.headers.get('content-type'), status: response.status, url });
+    const url = Array.lastNonEmpty(pending);
+    const rest = Array.initNonEmpty(pending);
 
-    for (const match of (await response.text()).matchAll(RELATIVE_MODULE_IMPORT)) {
-      pending.push(new URL(match.groups?.specifier ?? '', url).href);
+    if (HashMap.has(visited, url)) {
+      return yield* crawlFrom(rest, visited);
     }
-  }
 
-  return [...visited.values()];
+    const { imports, module } = yield* loadBrowserModule(url);
+
+    return yield* crawlFrom(Array.appendAll(rest, imports), HashMap.set(visited, url, module));
+  });
 };
+
+/**
+ * Every browser module reachable from the entry modules.
+ */
+const crawlBrowserModules = Effect.gen(function* () {
+  return Array.fromIterable(HashMap.values(yield* crawlFrom(ENTRY_MODULES, HashMap.empty())));
+});
 
 /**
  * Whether a crawled module failed to load as JavaScript.
  */
 const isUnavailable = (module: BrowserModule) => {
-  return module.status !== 200 || !/javascript/u.test(module.contentType ?? '');
+  const isJavaScript = Option.exists(Option.fromNullishOr(module.contentType), String.includes('javascript'));
+
+  return module.status !== 200 || !isJavaScript;
 };
 
 describe('Deployment artifact', () => {
-  it('contains a valid hosting manifest', async () => {
-    const manifest = await readFile(new URL('../dist/.openai/hosting.json', import.meta.url), 'utf8');
-    expect(() => {
-      return JSON.parse(manifest);
-    }).not.toThrow();
+  it.effect('contains a valid hosting manifest', () => {
+    return Effect.gen(function* () {
+      const manifest = yield* readProjectFile('dist/.openai/hosting.json');
+      expect(Exit.isSuccess(yield* Effect.exit(decodeManifest(manifest)))).toBe(true);
+    }).pipe(Effect.provide(NodeServices.layer));
   });
 
-  it('exports a Worker fetch handler as an ES module', async () => {
-    const source = await readFile(new URL('../dist/server/index.js', import.meta.url), 'utf8');
-    const deployed = (await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)) as { default?: { fetch?: unknown } };
-    expect(deployed.default?.fetch).toBeTypeOf('function');
+  it.effect('exports a Worker fetch handler as an ES module', () => {
+    return Effect.gen(function* () {
+      const source = yield* readProjectFile('dist/server/index.js');
+
+      const namespace = yield* Effect.promise(async () => {
+        return await import(`data:text/javascript;base64,${Base64.encode(source)}`);
+      });
+
+      const deployed = yield* Schema.decodeUnknownEffect(DeployedModule)(namespace);
+      expect(deployed.default?.fetch).toBeTypeOf('function');
+    }).pipe(Effect.provide(NodeServices.layer));
   });
 });
 
@@ -102,13 +167,15 @@ describe('Compiled Studio pages', () => {
 });
 
 describe('Compiled browser modules', () => {
-  it('serves every compiled browser module dependency', async () => {
-    const modules = await crawlBrowserModules();
-    expect(
-      modules.map((module) => {
-        return module.url;
-      }),
-    ).toStrictEqual(expect.arrayContaining(ENTRY_MODULES));
-    expect(modules.filter(isUnavailable)).toStrictEqual([]);
+  it.effect('serves every compiled browser module dependency', () => {
+    return Effect.gen(function* () {
+      const modules = yield* crawlBrowserModules;
+      expect(
+        Array.map(modules, (module) => {
+          return module.url;
+        }),
+      ).toStrictEqual(expect.arrayContaining(ENTRY_MODULES));
+      expect(Array.filter(modules, isUnavailable)).toStrictEqual([]);
+    });
   });
 });

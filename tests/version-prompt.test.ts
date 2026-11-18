@@ -1,3 +1,4 @@
+import { HashMap, Option } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { generationPath, jobKey, type WireRef } from './helpers/addresses.ts';
@@ -7,13 +8,13 @@ import { type Studio, studio } from './helpers/studio.ts';
 /**
  * HTML entities the detail page escapes, mapped to their characters.
  */
-const HTML_ENTITIES: Record<string, string> = {
-  '&#39;': "'",
-  '&amp;': '&',
-  '&gt;': '>',
-  '&lt;': '<',
-  '&quot;': '"',
-};
+const HTML_ENTITIES = HashMap.fromIterable<string, string>([
+  ['&#39;', "'"],
+  ['&amp;', '&'],
+  ['&gt;', '>'],
+  ['&lt;', '<'],
+  ['&quot;', '"'],
+]);
 
 /**
  * Detail page HTML of a generation.
@@ -26,14 +27,12 @@ const page = async (fixture: Studio, ref: WireRef) => {
  * Prompt text the detail page displays, unescaped.
  */
 const displayedPrompt = async (fixture: Studio, ref: WireRef) => {
-  const content = /<pre class="prompt-text">([\s\S]*?)<\/pre>/u.exec(await page(fixture, ref));
-
-  if (content === null) {
-    throw new Error('The page does not display a prompt');
-  }
+  const content = Option.getOrThrowWith(Option.fromNullishOr(/<pre class="prompt-text">([\s\S]*?)<\/pre>/u.exec(await page(fixture, ref))), () => {
+    return new Error('The page does not display a prompt');
+  });
 
   return content[1].replaceAll(/&(?:amp|lt|gt|quot|#39);/gu, (entity) => {
-    return HTML_ENTITIES[entity];
+    return HashMap.getUnsafe(HTML_ENTITIES, entity);
   });
 };
 

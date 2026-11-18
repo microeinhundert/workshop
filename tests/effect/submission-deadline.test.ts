@@ -10,19 +10,13 @@ import type { Fetcher } from '@/shared/api/http-client';
 
 /**
  * Provider request whose headers never arrive; it signals the call and rejects only when aborted.
+ * Aborting the request signal interrupts the waiting Effect, which rejects the returned Promise.
  */
 const awaitingHeaders = (started: Deferred.Deferred<void>): Fetcher => {
   return async (_url, init) => {
-    return await new Promise<Response>((_resolve, reject) => {
-      Effect.runSync(Deferred.succeed(started, undefined));
-      init?.signal?.addEventListener(
-        'abort',
-        () => {
-          reject(new Error('aborted'));
-        },
-        { once: true },
-      );
-    });
+    const neverResponds = Deferred.succeed(started, undefined).pipe(Effect.andThen(Effect.never));
+
+    return await Effect.runPromise(neverResponds, { signal: init?.signal ?? undefined });
   };
 };
 

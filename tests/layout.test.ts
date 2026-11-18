@@ -1,6 +1,8 @@
+import { Result } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { requireLayoutRows } from '@/features/drafts/model/layout-guards';
+import type { LayoutRow } from '@/shared/model/types';
 
 import { layout } from './helpers/images.ts';
 import { studio } from './helpers/studio.ts';
@@ -11,7 +13,7 @@ import { studio } from './helpers/studio.ts';
 const [PERSON_ROW] = layout();
 
 describe('Bounding-box validation', () => {
-  it.each<[string, unknown[]]>([
+  it.each<[string, LayoutRow[]]>([
     ['empty layouts', []],
     ['reversed target coordinates', [{ ...PERSON_ROW, tgt_bbox: [200, 400, 100, 700] }]],
     ['source coordinates outside the grid', [{ ...PERSON_ROW, src_bbox: [0, 0, 1001, 1000] }]],
@@ -21,7 +23,7 @@ describe('Bounding-box validation', () => {
     ['duplicate element IDs', [PERSON_ROW, PERSON_ROW]],
     ['preservation boxes', [{ desc: 'Preserve background', from: 'ref_image_0', id: 'keep_1', src_bbox: [0, 0, 200, 200], tgt_bbox: [0, 0, 200, 200] }]],
   ])('rejects %s', (_, invalid) => {
-    expect(requireLayoutRows(invalid as Parameters<typeof requireLayoutRows>[0])._tag).toBe('Failure');
+    expect(Result.isFailure(requireLayoutRows(invalid))).toBe(true);
   });
 
   it('rejects invalid layout updates before contacting BFL', async () => {

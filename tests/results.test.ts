@@ -1,6 +1,8 @@
+import { Array, Bytes, Result, Schema, String } from 'effect';
+import { Base64 } from 'effect/encoding';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { generationPath, viewUrl } from './helpers/addresses.ts';
+import { generationPath, viewUrl, type WireRef } from './helpers/addresses.ts';
 import { png } from './helpers/images.ts';
 import { type Studio, studio } from './helpers/studio.ts';
 
@@ -18,6 +20,18 @@ interface ContentBlock {
 const PRIVATE_ROUTES = ['results', 'image'];
 
 /**
+ * Encodes a tool response as the JSON text the client receives.
+ */
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
+
+/**
+ * Size of a tool response on the wire, in JSON characters.
+ */
+const encodedLength = (response: Schema.Json) => {
+  return String.length(encodeJson(response));
+};
+
+/**
  * Multi-megabyte uncompressed result image.
  */
 const largeResult = () => {
@@ -28,7 +42,7 @@ const largeResult = () => {
  * Content blocks of one type.
  */
 const blocksOf = (content: ContentBlock[], type: string) => {
-  return content.filter((block) => {
+  return Array.filter(content, (block) => {
     return block.type === type;
   });
 };
@@ -46,18 +60,18 @@ const completedPage = async (route: string, user?: null | string) => {
 /**
  * Reads a large stored result back through successive MCP chunk calls.
  */
-const recoverInChunks = async (fixture: Studio, ref: object) => {
-  const recovered: Buffer[] = [];
+const recoverInChunks = async (fixture: Studio, ref: WireRef) => {
+  const recovered: Uint8Array[] = [];
   let offset = 0;
 
   while (offset < fixture.state.result.length) {
     const part = (await fixture.call('compose_result_chunk', { ...ref, offset })).structuredContent;
     expect(part.next_offset, 'Recovery must advance to the next chunk').toBeGreaterThan(offset);
-    recovered.push(Buffer.from(part.data, 'base64'));
+    recovered.push(Result.getOrThrow(Base64.decode(part.data)));
     offset = part.next_offset;
   }
 
-  return Buffer.concat(recovered);
+  return Bytes.concat(recovered);
 };
 
 describe('Result delivery', () => {
@@ -76,13 +90,13 @@ describe('Result delivery', () => {
   it('keeps an HTTP polling response small for a multi-megabyte image', async () => {
     const fixture = studio({ result: largeResult() });
     const { ref } = await fixture.completed();
-    expect(JSON.stringify(await fixture.tool('compose_poll', ref)).length).toBeLessThan(1000);
+    expect(encodedLength(await fixture.tool('compose_poll', ref))).toBeLessThan(1000);
   });
 
   it('keeps an MCP polling response small for a multi-megabyte image', async () => {
     const fixture = studio({ result: largeResult() });
     const { ref } = await fixture.completed();
-    expect(JSON.stringify(await fixture.call('compose_poll', ref)).length).toBeLessThan(3000);
+    expect(encodedLength(await fixture.call('compose_poll', ref))).toBeLessThan(3000);
   });
 
   it('does not return inline image blocks while polling', async () => {
@@ -100,13 +114,13 @@ describe('Result delivery', () => {
   it('keeps a completed-image MCP response bounded', async () => {
     const fixture = studio({ result: largeResult() });
     const { ref } = await fixture.completed();
-    expect(JSON.stringify(await fixture.call('compose_result', ref)).length).toBeLessThan(3000);
+    expect(encodedLength(await fixture.call('compose_result', ref))).toBeLessThan(3000);
   });
 
   it('returns bounded chunks for a large stored result', async () => {
     const fixture = studio({ result: largeResult() });
     const { ref } = await fixture.completed();
-    expect(JSON.stringify(await fixture.call('compose_result_chunk', { ...ref, offset: 0 })).length).toBeLessThan(68_000);
+    expect(encodedLength(await fixture.call('compose_result_chunk', { ...ref, offset: 0 }))).toBeLessThan(68_000);
   });
 
   it('keeps encoded chunk data out of the text summary', async () => {
@@ -118,7 +132,7 @@ describe('Result delivery', () => {
   it('reconstructs the stored image from successive chunk offsets', async () => {
     const fixture = studio({ result: largeResult() });
     const { ref } = await fixture.completed();
-    await expect(recoverInChunks(fixture, ref)).resolves.toStrictEqual(Buffer.from(fixture.state.result));
+    await expect(recoverInChunks(fixture, ref)).resolves.toStrictEqual(fixture.state.result);
   });
 
   it('does not submit a generation during chunk recovery', async () => {

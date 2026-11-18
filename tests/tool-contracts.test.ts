@@ -1,3 +1,4 @@
+import { Array, Predicate } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { toolList } from '@/app/mcp/tool-contracts';
@@ -42,8 +43,8 @@ describe('Public tool contracts', () => {
 
   it('exposes tools without custom UI bindings', () => {
     expect(
-      toolList().filter((tool: any) => {
-        return Boolean(tool._meta?.ui);
+      Array.filter(toolList(), (tool: any) => {
+        return Predicate.isTruthy(tool._meta?.ui);
       }),
     ).toStrictEqual([]);
   });

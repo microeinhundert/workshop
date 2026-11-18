@@ -27,6 +27,17 @@ export const BFL_SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
 type Responder = (url: string) => Response;
 
 /**
+ * Text of a captured request body; the provider client sends JSON as UTF-8 bytes.
+ */
+export const bodyText = (body: BodyInit | null | undefined) => {
+  if (body instanceof Uint8Array) {
+    return new TextDecoder().decode(body);
+  }
+
+  return body;
+};
+
+/**
  * Fetch stub that answers every call with a fresh response built from the request URL.
  */
 export const respondWith = (respond: Responder) => {
