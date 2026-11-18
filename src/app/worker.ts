@@ -1,4 +1,3 @@
-import type { R2Bucket } from '@cloudflare/workers-types';
 import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 'studio:assets';
 
 import { createStudioFrontend } from '@/app/http/frontend';
@@ -9,11 +8,12 @@ import { EncryptedCredentialVault } from '@/features/connections/api/credential-
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
+import type { ObjectBucket } from '@/shared/api/object-bucket';
 import { systemTime } from '@/shared/api/system-time';
 import { randomUuid } from '@/shared/lib/random-id';
 
 export interface Environment {
-  BUCKET: R2Bucket;
+  BUCKET: ObjectBucket;
   CREDENTIAL_ENCRYPTION_KEY?: string;
 }
 

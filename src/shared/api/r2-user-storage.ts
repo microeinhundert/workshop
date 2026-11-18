@@ -1,6 +1,6 @@
-import type { R2Bucket, R2GetOptions, R2ListOptions, R2ObjectBody, R2PutOptions } from '@cloudflare/workers-types';
 import { Array, Effect, Option, Predicate, Schema } from 'effect';
 
+import type { ObjectBody, ObjectBucket, ObjectListOptions, ObjectReadOptions, ObjectWriteOptions } from '@/shared/api/object-bucket';
 import { io } from '@/shared/lib/effects';
 import { encodeJson } from '@/shared/lib/json-text';
 import { OperationError } from '@/shared/model/errors';
@@ -29,14 +29,14 @@ interface ListOptions {
 /**
  * Listing options of one removal round: a bounded page under the prefix, continuing after the cursor when there is one.
  */
-const removalPageOptions = (prefix: string, cursor: Option.Option<string>) => {
-  const options: R2ListOptions = { limit: REMOVE_PAGE_SIZE, prefix };
+const removalPageOptions = (prefix: string, cursor: Option.Option<string>): ObjectListOptions => {
+  const firstPage = { limit: REMOVE_PAGE_SIZE, prefix };
 
-  if (Option.isSome(cursor)) {
-    options.cursor = cursor.value;
+  if (Option.isNone(cursor)) {
+    return firstPage;
   }
 
-  return options;
+  return { ...firstPage, cursor: cursor.value };
 };
 
 /**
@@ -47,7 +47,7 @@ export class UserStorage {
   /**
    * The shared bucket that holds every user's data.
    */
-  readonly #bucket: R2Bucket;
+  readonly #bucket: ObjectBucket;
 
   /**
    * Key prefix of this user's slice, ending in a slash.
@@ -57,7 +57,7 @@ export class UserStorage {
   /**
    * Scopes the shared bucket to the authenticated user's key prefix.
    */
-  constructor(bucket: R2Bucket, userId: string) {
+  constructor(bucket: ObjectBucket, userId: string) {
     this.#bucket = bucket;
     this.#root = `users/${userId}/`;
   }
@@ -65,7 +65,7 @@ export class UserStorage {
   /**
    * Reads a stored binary object, optionally a byte range of it, or null when it does not exist.
    */
-  blob(path: string, options?: Omit<R2GetOptions, 'onlyIf'>) {
+  blob(path: string, options?: ObjectReadOptions) {
     return this.#getObject(this.key(path), options);
   }
 
@@ -73,10 +73,10 @@ export class UserStorage {
    * Parses an object's JSON body with a schema.
    * Unreadable or invalid data fails as an OperationError instead of leaking the parse error.
    */
-  decode<Value>(object: R2ObjectBody, schema: Schema.Decoder<Value>) {
+  decode<Value>(object: ObjectBody, schema: Schema.Decoder<Value>) {
     return Effect.gen(function* () {
       const json = yield* io(async () => {
-        return await object.json<unknown>();
+        return await object.json();
       });
 
       return yield* Schema.decodeUnknownEffect(schema)(json);
@@ -160,7 +160,7 @@ export class UserStorage {
    * Stores a value as a JSON record and resolves the written object, or null when a conditional write fails.
    * `options` can add R2 preconditions or override the JSON content type.
    */
-  write(path: string, value: StoredRecord, options?: R2PutOptions) {
+  write(path: string, value: StoredRecord, options?: ObjectWriteOptions) {
     return io(async () => {
       return await this.#bucket.put(this.key(path), encodeJson(value), { httpMetadata: { contentType: 'application/json' }, ...options });
     });
@@ -178,7 +178,7 @@ export class UserStorage {
   /**
    * Reads the object at a full bucket key, or null when it does not exist.
    */
-  #getObject(key: string, options?: Omit<R2GetOptions, 'onlyIf'>) {
+  #getObject(key: string, options?: ObjectReadOptions) {
     return io(async () => {
       return await this.#bucket.get(key, options);
     });
@@ -187,7 +187,7 @@ export class UserStorage {
   /**
    * Lists one page of keys under a full bucket key prefix.
    */
-  #listPage(options: R2ListOptions) {
+  #listPage(options: ObjectListOptions) {
     return io(async () => {
       return await this.#bucket.list(options);
     });

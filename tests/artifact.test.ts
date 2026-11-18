@@ -70,7 +70,7 @@ const builtWorker = async () => {
  * Fetches a URL from the built Worker over fresh in-memory storage.
  */
 const fetchBuilt = async (request: Request) => {
-  return await (await builtWorker()).fetch(request, { BUCKET: new MemoryBucket().asR2Bucket() });
+  return await (await builtWorker()).fetch(request, { BUCKET: new MemoryBucket() });
 };
 
 /**

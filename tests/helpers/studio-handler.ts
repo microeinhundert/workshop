@@ -68,7 +68,7 @@ const createOverrides = (options: HandlerOptions): Overrides => {
  * The deployed Worker handler over a test bucket, or an application with the requested port overrides.
  */
 export const createHandler = (bucket: MemoryBucket, options: HandlerOptions): Handler => {
-  const environment: Environment = { BUCKET: bucket.asR2Bucket(), CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY };
+  const environment: Environment = { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY };
 
   if (options.pollingClock !== undefined || options.previewRenderer !== undefined) {
     return createApplication(environment, createOverrides(options));

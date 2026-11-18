@@ -1,5 +1,6 @@
-import type { R2Bucket, R2HTTPMetadata } from '@cloudflare/workers-types';
 import { Array, Effect, MutableHashMap, Option, Order, Predicate, Schema, String } from 'effect';
+
+import type { ObjectBody, ObjectBucket, ObjectHttpMetadata, ObjectListing, ObjectMetadata, ObjectValue } from '@/shared/api/object-bucket';
 
 /**
  * One stored object: its bytes, the etag assigned on write and its HTTP metadata.
@@ -7,7 +8,7 @@ import { Array, Effect, MutableHashMap, Option, Order, Predicate, Schema, String
 export interface StoredObject {
   readonly data: Uint8Array<ArrayBuffer>;
   readonly etag: string;
-  readonly httpMetadata: R2HTTPMetadata | undefined;
+  readonly httpMetadata: ObjectHttpMetadata | undefined;
 }
 
 /**
@@ -37,7 +38,7 @@ interface PutConditions {
  * Options of {@link MemoryBucket.put}: metadata to store and preconditions to satisfy.
  */
 interface PutOptions {
-  readonly httpMetadata?: R2HTTPMetadata;
+  readonly httpMetadata?: ObjectHttpMetadata;
   readonly onlyIf?: PutConditions;
 }
 
@@ -48,51 +49,6 @@ interface ListOptions {
   readonly cursor?: string;
   readonly limit?: number;
   readonly prefix: string;
-}
-
-/**
- * Value a write accepts: raw bytes or a string stored as UTF-8.
- */
-export type WrittenValue = ArrayBuffer | string | Uint8Array;
-
-/**
- * Object read through {@link MemoryBucket.get}: a fresh body plus the stored metadata.
- */
-interface ObjectBody {
-  readonly arrayBuffer: () => Promise<ArrayBuffer>;
-  readonly body: null | ReadableStream<Uint8Array>;
-  readonly etag: string;
-  readonly httpMetadata: R2HTTPMetadata | undefined;
-  readonly json: () => Promise<Schema.Json>;
-  readonly size: number;
-}
-
-/**
- * Metadata read through {@link MemoryBucket.head}.
- */
-interface ObjectHead {
-  readonly httpMetadata: R2HTTPMetadata | undefined;
-  readonly size: number;
-}
-
-/**
- * One page of {@link MemoryBucket.list}; `cursor` is present only on a truncated page.
- */
-interface ObjectListing {
-  readonly cursor?: string;
-  readonly objects: readonly { readonly key: string }[];
-  readonly truncated: boolean;
-}
-
-/**
- * The R2 subset Studio calls. `R2Bucket` is assignable to it, so the stand-in can be handed to the Worker as one.
- */
-interface StudioBucket {
-  readonly delete: (key: string) => Promise<void>;
-  readonly get: (key: string, options?: GetOptions) => Promise<null | ObjectBody>;
-  readonly head: (key: string) => Promise<null | ObjectHead>;
-  readonly list: (options: ListOptions) => Promise<ObjectListing>;
-  readonly put: (key: string, value: WrittenValue, options?: PutOptions) => Promise<null | { readonly etag: string }>;
 }
 
 /**
@@ -113,7 +69,7 @@ const decodeJson = Schema.decodeUnknownPromise(Schema.fromJsonString(Schema.Json
 /**
  * Copies a written value into owned bytes, encoding strings as UTF-8 like R2 does.
  */
-const toBytes = (value: WrittenValue): Uint8Array<ArrayBuffer> => {
+const toBytes = (value: ObjectValue): Uint8Array<ArrayBuffer> => {
   if (Predicate.isString(value)) {
     return new TextEncoder().encode(value);
   }
@@ -172,19 +128,11 @@ const listingPage = (keys: readonly string[], limit: number): ObjectListing => {
 };
 
 /**
- * Hands the stand-in to the Worker through the binding type its Environment expects.
- */
-const toR2Bucket = (bucket: StudioBucket): R2Bucket => {
-  // SAFETY: `R2Bucket` is assignable to `StudioBucket`, and Studio calls only the methods `StudioBucket` declares.
-  return bucket as R2Bucket;
-};
-
-/**
  * In-memory R2 stand-in for local previews and tests; supports the subset Studio uses.
  * Storage is an Effect `MutableHashMap`; every operation runs as an Effect and resolves through a Promise like a real R2 call,
  * which catches code that accidentally relies on synchronous storage. See CONVENTIONS.md for why this does not use Miniflare.
  */
-export class MemoryBucket implements StudioBucket {
+export class MemoryBucket implements ObjectBucket {
   /**
    * Stored objects by key; tests inspect it directly.
    */
@@ -194,13 +142,6 @@ export class MemoryBucket implements StudioBucket {
    * Counter behind the etags, so every write gets a new one.
    */
   #sequence = 0;
-
-  /**
-   * Exposes this stand-in through the Workers binding type Studio's Environment expects.
-   */
-  asR2Bucket(): R2Bucket {
-    return toR2Bucket(this);
-  }
 
   /**
    * Deletes an object; deleting a missing key succeeds, as in R2.
@@ -241,7 +182,7 @@ export class MemoryBucket implements StudioBucket {
           onNone: () => {
             return null;
           },
-          onSome: (stored): ObjectHead => {
+          onSome: (stored): ObjectMetadata => {
             return { httpMetadata: stored.httpMetadata, size: stored.data.length };
           },
         });
@@ -268,7 +209,7 @@ export class MemoryBucket implements StudioBucket {
   /**
    * Writes an object when its preconditions hold and resolves its new etag, or null when they fail.
    */
-  async put(key: string, value: WrittenValue, options: PutOptions = {}) {
+  async put(key: string, value: ObjectValue, options: PutOptions = {}) {
     return await Effect.runPromise(
       Effect.sync(() => {
         if (!this.#satisfies(key, options.onlyIf)) {

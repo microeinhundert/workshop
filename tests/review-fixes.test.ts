@@ -113,7 +113,7 @@ const isConditionalWriteTo = (key: string) => {
  * Tool request that crashes on an id generator defect whose message carries private data.
  */
 const crashingToolRequest = async () => {
-  const handler = createApplication({ BUCKET: new MemoryBucket().asR2Bucket() }, { ids: { next: Effect.die(new TypeError('https://private.example/path?secret=key')) } });
+  const handler = createApplication({ BUCKET: new MemoryBucket() }, { ids: { next: Effect.die(new TypeError('https://private.example/path?secret=key')) } });
 
   return await handler(
     new Request('https://studio.example/api/tool', {
@@ -162,7 +162,7 @@ describe('Reviewed submission and upload regressions', () => {
         record.resolution = '4k';
       });
     });
-    await Effect.runPromise(storageAdapters(fixture.bucket.asR2Bucket(), 'alice').compositions.markSubmitted(draft.id, 'request', '2026-11-18T00:00:00.000Z'));
+    await Effect.runPromise(storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', '2026-11-18T00:00:00.000Z'));
     expect((await fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
   });
 

@@ -101,7 +101,7 @@ describe('Typed Studio failures', () => {
 
   it.effect('identifies a missing encryption key as a configuration failure', () => {
     return Effect.gen(function* () {
-      const vault = new EncryptedCredentialVault(new UserStorage(new MemoryBucket().asR2Bucket(), 'alice'), { userId: 'alice' });
+      const vault = new EncryptedCredentialVault(new UserStorage(new MemoryBucket(), 'alice'), { userId: 'alice' });
       assertInstanceOf(yield* Effect.flip(vault.key()), CredentialConfigurationError);
     });
   });

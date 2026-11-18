@@ -34,7 +34,7 @@ const job = () => {
  * Storage adapters for alice over a bucket.
  */
 const adapters = (bucket: MemoryBucket) => {
-  return storageAdapters(bucket.asR2Bucket(), 'alice');
+  return storageAdapters(bucket, 'alice');
 };
 
 /**

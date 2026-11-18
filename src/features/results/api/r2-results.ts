@@ -1,6 +1,6 @@
-import type { R2Object } from '@cloudflare/workers-types';
 import { Array, Effect, Option, Predicate } from 'effect';
 
+import type { ObjectMetadata } from '@/shared/api/object-bucket';
 import { asset } from '@/shared/api/r2-asset';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { presentText } from '@/shared/lib/text';
@@ -78,7 +78,7 @@ const rangeOptions = (range: ByteRange | undefined) => {
 /**
  * Size and type of a stored object, as the result store reports them.
  */
-const assetMetadata = (object: R2Object): AssetMetadata => {
+const assetMetadata = (object: ObjectMetadata): AssetMetadata => {
   return { mime: contentType(object.httpMetadata?.contentType), size: object.size };
 };
 

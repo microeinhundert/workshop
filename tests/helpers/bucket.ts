@@ -1,7 +1,8 @@
 import { Array, MutableHashMap, MutableRef, Option, Predicate, Schema, String } from 'effect';
 import { vi } from 'vite-plus/test';
 
-import type { MemoryBucket, WrittenValue } from '#scripts/lib/memory-bucket.ts';
+import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
+import type { ObjectValue } from '@/shared/api/object-bucket';
 
 /**
  * Arguments of one `MemoryBucket.put` call.
@@ -9,7 +10,7 @@ import type { MemoryBucket, WrittenValue } from '#scripts/lib/memory-bucket.ts';
 export interface PutCall {
   key: string;
   options: Parameters<MemoryBucket['put']>[2];
-  value: WrittenValue;
+  value: ObjectValue;
 }
 
 /**
@@ -30,7 +31,7 @@ const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
 /**
  * Text of a written value; bytes are decoded as UTF-8.
  */
-const writtenText = (value: WrittenValue) => {
+const writtenText = (value: ObjectValue) => {
   if (Predicate.isString(value)) {
     return value;
   }

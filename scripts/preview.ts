@@ -25,7 +25,7 @@ const PREVIEW_USER = 'preview-user';
 /**
  * Worker bindings for the preview: an in-memory bucket isolated from production that resets with the process.
  */
-const ENVIRONMENT = { BUCKET: new MemoryBucket().asR2Bucket() };
+const ENVIRONMENT = { BUCKET: new MemoryBucket() };
 
 /**
  * Forwards one request to the bundled Worker as the preview user.

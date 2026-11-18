@@ -1,9 +1,9 @@
-import type { R2Conditional, R2Object, R2ObjectBody } from '@cloudflare/workers-types';
 import { Array, Effect, Option, pipe, Predicate, Result, Schema } from 'effect';
 
 import { BulkGeneration } from '@/features/generations/model/bulk-generation';
 import { Generation } from '@/features/generations/model/generation';
 import type { GenerationRecord, GenerationRepository } from '@/features/generations/model/ports';
+import type { ObjectBody, ObjectVersion, ObjectWriteCondition } from '@/shared/api/object-bucket';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/effects';
 import { isPresentText, presentText } from '@/shared/lib/text';
@@ -65,7 +65,7 @@ const listedRecords = (records: readonly StoredJob[]) => {
 /**
  * The R2 precondition that makes a save fail when the object changed since it was read.
  */
-const writeCondition = (object: Option.Option<R2Object>): R2Conditional => {
+const writeCondition = (object: Option.Option<ObjectVersion>): ObjectWriteCondition => {
   return Option.match(object, {
     onNone: () => {
       return { etagDoesNotMatch: '*' };
@@ -139,7 +139,7 @@ export class R2Generations implements GenerationRepository {
   /**
    * Whether the stored object exists and holds a deletion tombstone.
    */
-  isDeletedObject(object: Option.Option<R2ObjectBody>) {
+  isDeletedObject(object: Option.Option<ObjectBody>) {
     return Effect.gen({ self: this }, function* () {
       if (Option.isNone(object)) {
         return false;
