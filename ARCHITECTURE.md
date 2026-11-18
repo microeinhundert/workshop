@@ -34,6 +34,18 @@ and back/forward cache restoration performs a safe fresh GET. Bounded HTTP
 response streams release on success, failure, timeout and interruption. Native R2
 result streams remain usable by the HTTP response and original download route.
 
+## Hosting platform: ChatGPT Sites
+
+Studio is a server-backed ChatGPT Site. The platform contract, from the Sites documentation and the official Sites plugin:
+
+- **Runtime:** a Cloudflare Worker (128 MB per isolate, HTTP-based outbound connections only, no raw TCP). `src/` uses Web-standard and Workers APIs; Node.js runs only local tooling.
+- **Artifact:** the platform runs the `build` package script and archives `dist/`. A server-backed Site must produce `dist/server/index.js`, an ES module whose default export has `fetch(request, env, ctx)`, and `dist/.openai/hosting.json`. Publishing saves a version tied to the Git commit, then deploys it.
+- **Manifest:** `.openai/hosting.json` holds `project_id`, the binding names `d1` and `r2` (unused bindings are `null`; Studio uses `"r2": "BUCKET"`) and `capabilities`. Secrets never go into the manifest; hosted secrets are configured in the Site settings, and local values live in an untracked `.env` documented by `.env.example`.
+- **Bindings:** R2 is reached through the Worker `env` (also importable as `env` from `cloudflare:workers`).
+- **Identity:** private Sites admit only signed-in callers. Requests carry `oai-authenticated-user-id` (stable per Site; the key for user-owned data), `oai-authenticated-user-email` and optionally `oai-authenticated-user-full-name` (percent-encoded UTF-8 when `oai-authenticated-user-full-name-encoding` is `percent-encoded-utf-8`). The platform owns `/signin-with-chatgpt`, `/signout-with-chatgpt` and `/callback`; sign-in requires top-level navigation. Studio never implements these routes and authorizes every operation server-side. Automated callers use `OAI-Sites-Authorization: Bearer <token>` and carry no identity.
+- **MCP:** with `"mcp"` in `capabilities`, the platform creates a private plugin for the owner and refreshes its tools from `POST /mcp` on each publish. The endpoint is stateless JSON-RPC, preferring protocol `2026-07-28` (`server/discover`, `tools/list`, `tools/call`); the platform authenticates callers and forwards the identity headers.
+- **Local development:** the official toolchain is Vite with `@cloudflare/vite-plugin` (workerd via Miniflare, `nodejs_compat`, local R2) plus a `sites()` Vite plugin that emulates ChatGPT sign-in and copies the manifest into `dist/`.
+
 ## Dependency boundaries
 
 Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Within a slice:
