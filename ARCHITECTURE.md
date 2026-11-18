@@ -7,7 +7,7 @@ BFL and Cloudflare. The composition root wires adapters into explicit ports.
 
 The runtime uses Effect 4.1.4 and strict TypeScript 7. Application services are
 `Context.Service` values constructed with `Layer.effect`; `studioLayer` checks the
-complete per-user dependency graph at compile time. Ports return typed Effects,
+use-case graph at compile time. Ports return typed Effects,
 and use cases use `Effect.fn` and `Effect.gen`. Pure fallible domain operations
 return `Result`, lifted with `Effect.fromResult` at the application boundary.
 Expected errors are tagged unions; defects remain distinct from typed failures.
@@ -17,6 +17,17 @@ Schema body decoding. `Schema` owns MCP input contracts, persisted record decodi
 and shared browser response models. `Result` represents pure validation and
 recoverable per-item polling outcomes. No asynchronous legacy application is
 wrapped behind a Promise facade.
+
+The Worker composes the application layer once per isolate (`createApplication` in
+`app/worker.ts`): the use cases, the BFL and chat image adapters on `HttpClient`
+(`FetchHttpClient.layer`), preview rendering, `Aead`/`SecureRandom` on Web Crypto,
+Effect's `Clock` and a microtask `Scheduler`. Pages run on a `ManagedRuntime` of that
+layer; API routes run on `HttpRouter.toWebHandler` sharing its memo map. Nothing
+request-bound lives in that graph: each request provides only a `UserData` opener
+bound to its Worker bindings, and inbound adapters open the signed-in user's R2
+repositories and credential vault from it (`asUser`). Use cases resolve these
+request-scoped ports per call (`perCall`) instead of capturing them when built.
+Time comes from `Clock`/`DateTime`, ids from `SecureRandom`.
 
 Effects run only at the native Worker/DOM entry points. The foreign image codec
 requires Promise callbacks, so that adapter has an explicit bridge. Its
@@ -89,15 +100,16 @@ Source paths in the table are relative to `src/` unless they start with `scripts
 
 `Composition` owns role attachment, revisions and follow-up branching. `Generation`
 owns lifecycle transitions, input snapshots and history/gallery summaries. Their
-records are private, deeply frozen snapshots. Commands replace the owned snapshot; all revision fields must validate before committing any change. Persistence and public summaries receive defensive copies, including nested history boxes and ancestry. Gallery summaries
-read only the required primitive fields instead of copying full input snapshots.
-`shared/snapshot.ts` centralizes defensive cloning/freezing for JSON-like records; binary streams and uploaded bytes stay at their resource/transport boundaries rather than passing through this helper.
+records are immutable `Schema.Class` values whose schemas are also their persisted
+codecs. Commands return a new record; all revision fields must validate before
+committing any change. Gallery summaries read only the required primitive fields
+instead of copying full input snapshots.
 `GenerationRef` groups validated draft/request IDs; `ReferenceImages` is an immutable collection that fixes scene
 and person ordering; `ImageUpload` owns upload bytes and dimensions. Replacement
 regions own the measured box instructions appended to a caption.
 
 Named guard helpers live with their layer. Custom application-owned errors extend
-`Data.TaggedError`; attachment errors retain their diagnostic codes, stage, HTTP status
+`Schema.TaggedError`; attachment errors retain their diagnostic codes, stage, HTTP status
 and retry guidance. Remix actions render typed failures in private HTML. The browser
 Effect boundary uses `ViewRequestError` for safe frame/network failures.
 
@@ -107,7 +119,7 @@ Submission claims a request ID before calling BFL. Repeated requests reuse that 
 including after an uncertain outcome. Provider requests retain the saved resolution (2k by default) and automatic aspect ratio and
 `grounding:false`. Status polling never enters the paid submission path.
 
-The polling coordinator receives a status-check callback and clock/sleep port. It
+The polling coordinator receives a status-check callback and sleeps on Effect's `Clock`. It
 recomputes the remaining budget after each timer and uses integer provider timeouts.
 Waits are awaited and bounded; they are not detached background work. Pending
 responses stay compact, and completion returns the existing stored-result DTO.
@@ -116,12 +128,11 @@ Gallery listing reads user-scoped job pages directly, independent of the limited
 draft listing. Deletion writes a minimal tombstone before removing result bytes,
 purges prompt/provider metadata and reserves the paid request ID. Conditional ETag
 writes prevent an in-flight poll from replacing a tombstone; late downloads are
-purged. A failed purge can be retried. Legacy request-only files are retained only
-when another live generation still references them. Drafts, uploaded references and
+purged. A failed purge can be retried. Drafts, uploaded references and
 existing follow-up drafts remain independent of the deleted result.
 
 Result access checks ownership before returning private streamed bytes or viewer
-HTML. Existing R2 paths, encrypted keys and legacy result fallback remain supported.
+HTML. Existing R2 paths and encrypted keys remain supported.
 Large files use private links or bounded chunk recovery. Follow-up drafts copy the selected version’s saved prompt, choices and layout,
 retaining the original uploaded scene, identity and optional reference snapshots. The generated output
 is never used as an input. Submission requires a saved complete revised prompt;
@@ -190,7 +201,7 @@ purged on deletion, including cache writes that finish after a deletion marker.
 The HTTP adapter revalidates authorization before conditional preview responses.
 Original files are never overwritten or re-encoded for downloads.
 
-R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Existing object keys, legacy fallback, conditional claims and deletion tombstones stay compatible. No new persistence schema or migration is introduced.
+R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Existing object keys, conditional claims and deletion tombstones stay compatible. No new persistence schema or migration is introduced.
 
 ## Bulk generations
 
