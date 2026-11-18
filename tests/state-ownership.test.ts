@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { Composition } from '@/features/drafts/model/composition';
 import { ReplacementLayout } from '@/features/drafts/model/layout';
@@ -7,32 +6,47 @@ import { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { Generation } from '@/features/generations/model/generation';
 import { ValidationError } from '@/shared/model/domain-errors';
 
-import { value } from './helpers/effects.mjs';
-import { caption, layout } from './helpers/images.mjs';
+import { value } from './helpers/effects.ts';
+import { caption, layout } from './helpers/images.ts';
 
-const image = () => ({ id: 'scene-image', mime: 'image/png', width: 256, height: 256 });
-const record = () => ({
-  id: 'draft',
-  scene: image(),
-  person: { ...image(), id: 'person-image' },
-  prompt: caption,
-  boxes: layout(),
-  choices: { pose: { id: 'seated' } },
-});
-const job = () =>
-  new Generation({
-    id: 'request',
+const image = () => {
+  return { height: 256, id: 'scene-image', mime: 'image/png', width: 256 };
+};
+
+const record = () => {
+  return {
+    boxes: layout(),
+    choices: { pose: { id: 'seated' } },
+    id: 'draft',
+    person: { ...image(), id: 'person-image' },
+    prompt: caption,
+    scene: image(),
+  };
+};
+
+/** Views domain JSON through an untyped lens so tests can probe for shared state. */
+const snapshot = (source: unknown): any => {
+  if (source instanceof Composition) {
+    return source.toJSON();
+  }
+  return source;
+};
+
+const job = () => {
+  return new Generation({
     draft_id: 'draft',
-    status: 'Ready',
+    id: 'request',
     input: { ...record(), parent: { draft_id: 'parent', request_id: 'source' } },
+    status: 'Ready',
   });
+};
 
 describe('Domain state ownership', () => {
   it('owns the constructor input independently', () => {
     const input = record();
     const draft = new Composition(input);
     input.choices.pose.id = 'changed';
-    assert.equal(draft.toJSON().choices.pose.id, 'seated');
+    expect(snapshot(draft).choices.pose.id).toBe('seated');
   });
 
   it('owns attached image metadata independently', () => {
@@ -40,21 +54,21 @@ describe('Domain state ownership', () => {
     const attachment = image();
     draft.attach('scene', attachment);
     attachment.id = 'changed';
-    assert.equal(draft.toJSON().scene.id, 'scene-image');
+    expect(snapshot(draft).scene.id).toBe('scene-image');
   });
 
   it('does not expose live state through reference access', () => {
     const draft = new Composition(record());
-    assert.throws(() => {
-      draft.references.scene.id = 'changed';
-    }, TypeError);
+    expect(() => {
+      (draft.references as any).scene.id = 'changed';
+    }).toThrow(TypeError);
   });
 
   it('keeps a previously read snapshot stable across a revision', () => {
     const draft = new Composition(record());
-    const before = draft.toJSON();
+    const before = snapshot(draft);
     draft.revise({ choices: { pose: { id: 'standing' } } });
-    assert.equal(before.choices.pose.id, 'seated');
+    expect(before.choices.pose.id).toBe('seated');
   });
 
   it('owns revised choices independently', () => {
@@ -62,27 +76,27 @@ describe('Domain state ownership', () => {
     const choices = { pose: { id: 'standing' } };
     draft.revise({ choices });
     choices.pose.id = 'changed';
-    assert.equal(draft.toJSON().choices.pose.id, 'standing');
+    expect(snapshot(draft).choices.pose.id).toBe('standing');
   });
 
   it('returns independent generation history boxes', () => {
     const generation = job();
-    generation.summary().boxes[0].tgt_bbox[0] = 0;
-    assert.deepEqual(generation.summary().boxes, layout());
+    snapshot(generation.summary()).boxes[0].tgt_bbox[0] = 0;
+    expect(generation.summary().boxes).toStrictEqual(layout());
   });
 
   it('returns independent generation history ancestry', () => {
     const generation = job();
-    generation.summary().parent.draft_id = 'changed';
-    assert.equal(generation.inputSnapshot.parent.draft_id, 'parent');
+    snapshot(generation.summary()).parent.draft_id = 'changed';
+    expect(snapshot(generation.inputSnapshot).parent.draft_id).toBe('parent');
   });
 
   it('owns provider submission results independently', () => {
     const generation = job();
-    const response = { status: 'Pending', details: { message: 'submitted' } };
+    const response = { details: { message: 'submitted' }, status: 'Pending' };
     generation.submitted(response);
     response.details.message = 'changed';
-    assert.equal(generation.toJSON().details.message, 'submitted');
+    expect(snapshot(generation.toJSON()).details.message).toBe('submitted');
   });
 
   it('keeps reference ordering stable if the input array changes', () => {
@@ -92,16 +106,17 @@ describe('Domain state ownership', () => {
     };
     const references = new ReferenceImages(input);
     input.references.length = 0;
-    assert.deepEqual(
-      references.mapping().map(({ tag }) => tag),
-      ['ref_image_0', 'ref_image_1', 'ref_image_2'],
-    );
+    expect(
+      references.mapping().map(({ tag }) => {
+        return tag;
+      }),
+    ).toStrictEqual(['ref_image_0', 'ref_image_1', 'ref_image_2']);
   });
 
   it('returns independent reference entries', () => {
     const references = new ReferenceImages(record());
     references.entries()[0][1].id = 'changed';
-    assert.equal(references.entries()[0][1].id, 'scene-image');
+    expect(references.entries()[0][1].id).toBe('scene-image');
   });
 
   it('keeps compiled layout references stable when source metadata changes', () => {
@@ -112,22 +127,20 @@ describe('Domain state ownership', () => {
     const replacement = value(ReplacementLayout.make(input));
     const before = replacement.toPrompt();
     input.references[0].purpose = 'Use the red shirt';
-    assert.equal(replacement.toPrompt(), before);
+    expect(replacement.toPrompt()).toBe(before);
   });
 });
 
 describe('Atomic draft revisions', () => {
-  for (const [name, invalid] of [
+  it.each([
     ['prompt', { prompt: 'short' }],
     ['layout', { boxes: [] }],
-    ['choices', { choices: { description: 'x'.repeat(10001) } }],
+    ['choices', { choices: { description: 'x'.repeat(10_001) } }],
     ['outfits', { outfits: {} }],
-  ]) {
-    it(`retains the entire saved state when ${name} validation fails`, () => {
-      const draft = new Composition(record());
-      const before = draft.toJSON();
-      assert.ok(draft.revise({ resolution: '4k', ...invalid }).failure instanceof ValidationError);
-      assert.deepEqual(draft.toJSON(), before);
-    });
-  }
+  ])('retains the entire saved state when %s validation fails', (_name, invalid) => {
+    const draft = new Composition(record());
+    const before = draft.toJSON();
+    expect(draft.revise({ resolution: '4k', ...invalid } as any)).toMatchObject({ failure: expect.any(ValidationError) });
+    expect(draft.toJSON()).toStrictEqual(before);
+  });
 });
