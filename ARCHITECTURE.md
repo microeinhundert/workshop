@@ -32,9 +32,12 @@ instead of capturing them when built. Time comes from `Clock`/`DateTime`, ids fr
 
 Configuration is read through `Config` against the request's provider
 (`shared/lib/worker-config.ts`): `CREDENTIAL_ENCRYPTION_KEY` is a `Schema.Redacted`
-hex key of 32 or 64 digits. An absent key fails credential use with
-`CredentialConfigurationError`; a malformed key fails opening the user's data with
-the same typed error, whose `ConfigError` cause names the setting, never its value.
+hex key of 32 or 64 digits. The credential vault receives the key read as an effect
+bound to the request's provider and evaluates it only when it seals or opens a
+credential, so the key stays `Redacted` until it is imported for AES-GCM and requests
+that need no credential are unaffected by it. An absent or malformed key fails those
+credential operations with `CredentialConfigurationError`, whose `ConfigError` cause
+names the setting, never its value.
 The repositories are cheap objects over the request's bucket binding, so they are
 opened per request rather than cached per user: a `LayerMap` keyed by user id would
 keep request-derived bindings and the request's key in isolate state and needs idle

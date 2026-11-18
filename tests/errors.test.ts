@@ -120,7 +120,7 @@ layer(applicationLayer, { buildPerTest: true })('Typed Studio failures', (it) =>
 
   it.effect('identifies a missing encryption key as a configuration failure', () => {
     return Effect.gen(function* () {
-      const vault = new EncryptedCredentialVault(new UserStorage(new MemoryBucket(), 'alice'), { crypto: UNUSED_CRYPTO, userId: 'alice' });
+      const vault = new EncryptedCredentialVault(new UserStorage(new MemoryBucket(), 'alice'), { crypto: UNUSED_CRYPTO, encryptionKey: Effect.succeedNone, userId: 'alice' });
       const failure = yield* Effect.flip(vault.key());
       assertInstanceOf(failure, CredentialConfigurationError);
     });
