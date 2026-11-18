@@ -37,7 +37,7 @@ const settle = async <Value>(value: Value): Promise<Value> => {
   return await Promise.resolve(value);
 };
 
-const toBytes = (value: string | ArrayBuffer | Uint8Array) => {
+const toBytes = (value: ArrayBuffer | string | Uint8Array) => {
   if (typeof value === 'string') {
     return new TextEncoder().encode(value);
   }
@@ -55,6 +55,17 @@ const selectRange = (data: Uint8Array<ArrayBuffer>, range: GetOptions['range']) 
 export class MemoryBucket {
   readonly objects = new Map<string, StoredObject>();
   #sequence = 0;
+
+  /** Exposes this stand-in through the Workers binding type Studio's Environment expects. */
+  asR2Bucket(): R2Bucket {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The stand-in implements only the R2 subset Studio calls.
+    return this as unknown as R2Bucket;
+  }
+
+  async delete(key: string) {
+    this.objects.delete(key);
+    await settle(undefined);
+  }
 
   async get(key: string, options: GetOptions = {}) {
     const stored = this.objects.get(key);
@@ -85,21 +96,6 @@ export class MemoryBucket {
     return await settle({ httpMetadata: stored.httpMetadata, size: stored.data.length });
   }
 
-  async put(key: string, value: string | ArrayBuffer | Uint8Array, options: PutOptions = {}) {
-    if (!this.#satisfies(key, options.onlyIf)) {
-      return await settle(null);
-    }
-    this.#sequence += 1;
-    const etag = String(this.#sequence);
-    this.objects.set(key, { data: toBytes(value), etag, httpMetadata: options.httpMetadata });
-    return await settle({ etag });
-  }
-
-  async delete(key: string) {
-    this.objects.delete(key);
-    await settle(undefined);
-  }
-
   async list({ cursor, limit = DEFAULT_LIST_LIMIT, prefix }: ListOptions) {
     const keys = [...this.objects.keys()]
       .filter((key) => {
@@ -117,10 +113,14 @@ export class MemoryBucket {
     });
   }
 
-  /** Exposes this stand-in through the Workers binding type Studio's Environment expects. */
-  asR2Bucket(): R2Bucket {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The stand-in implements only the R2 subset Studio calls.
-    return this as unknown as R2Bucket;
+  async put(key: string, value: ArrayBuffer | string | Uint8Array, options: PutOptions = {}) {
+    if (!this.#satisfies(key, options.onlyIf)) {
+      return await settle(null);
+    }
+    this.#sequence += 1;
+    const etag = String(this.#sequence);
+    this.objects.set(key, { data: toBytes(value), etag, httpMetadata: options.httpMetadata });
+    return await settle({ etag });
   }
 
   #satisfies(key: string, conditions: PutConditions = {}) {

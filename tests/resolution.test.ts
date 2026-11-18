@@ -8,7 +8,7 @@ import { BflError } from '@/shared/model/errors';
 
 import { run } from './helpers/effects.ts';
 import { caption } from './helpers/images.ts';
-import { studio, type CapturedRequest } from './helpers/studio.ts';
+import { type CapturedRequest, studio } from './helpers/studio.ts';
 
 const CLASSES = ['768sq', '1k', '1.5k', '2k', '4k', 'match_input'];
 const RESULT_URL = 'https://delivery.bfl.ai/result.png';

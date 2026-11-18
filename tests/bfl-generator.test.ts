@@ -79,7 +79,7 @@ const submission = async () => {
     payload: JSON.parse(options?.body as string),
     person,
     scene,
-    url: (url as URL | string).toString(),
+    url: (url as string | URL).toString(),
   };
 };
 

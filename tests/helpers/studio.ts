@@ -25,7 +25,7 @@ export interface RequestOptions {
   headers?: Record<string, string>;
   method?: string;
   requestOrigin?: string;
-  user?: string | null;
+  user?: null | string;
 }
 
 /** One outbound network call captured by the fetch stub. */
@@ -135,9 +135,6 @@ export const studio = (options: StudioOptions = {}) => {
       case BFL_CREDITS_URL: {
         return Response.json({ credits: 100 });
       }
-      case BFL_SUBMIT_URL: {
-        return Response.json({ id: 'bfl-test', polling_url: BFL_POLL_URL });
-      }
       case BFL_POLL_URL: {
         if (!state.ready) {
           return Response.json({ status: 'Pending' });
@@ -146,6 +143,9 @@ export const studio = (options: StudioOptions = {}) => {
       }
       case BFL_RESULT_URL: {
         return new Response(state.result, { headers: { 'content-type': 'image/png' } });
+      }
+      case BFL_SUBMIT_URL: {
+        return Response.json({ id: 'bfl-test', polling_url: BFL_POLL_URL });
       }
       default: {
         throw new Error(`Unexpected test network request: ${url}`);
@@ -231,7 +231,7 @@ export const studio = (options: StudioOptions = {}) => {
 
   const prepared = async () => {
     await connect();
-    const draft = await draftWithImages<{ id: string } & Record<string, any>>();
+    const draft = await draftWithImages<Record<string, any> & { id: string }>();
     await tool('compose_update', { boxes: layout(), draft_id: draft.id, prompt: caption });
     return { draft, ref: { draft_id: draft.id, request_id: 'request-1' } };
   };

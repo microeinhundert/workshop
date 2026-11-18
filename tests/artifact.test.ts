@@ -6,7 +6,7 @@ import type worker from '@/app/worker';
 import type { Environment } from '@/app/worker';
 
 interface BrowserModule {
-  contentType: string | null;
+  contentType: null | string;
   status: number;
   url: string;
 }

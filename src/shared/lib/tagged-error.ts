@@ -10,7 +10,7 @@ export const taggedError = <Tag extends string>(tag: Tag) => {
     declare readonly httpStatus?: number;
     declare readonly retryable?: boolean;
     declare readonly stage?: string;
-    declare readonly urlHost?: string | null;
+    declare readonly urlHost?: null | string;
     declare readonly urlRejection?: string;
 
     constructor(message: string, options: { cause?: unknown } = {}) {

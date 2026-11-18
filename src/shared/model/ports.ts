@@ -7,7 +7,7 @@ import type { Dimensions, ImageBytes, ImageReference, ProviderObservation, Provi
 export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
 
 export interface Page<Item> {
-  cursor: string | null;
+  cursor: null | string;
   items: Item[];
 }
 
@@ -35,13 +35,13 @@ export interface RangeImageSource {
 export type GenerationImages = Record<string, ImageReference & { asset: StoredAsset }>;
 
 export interface ImageStore {
-  get: (id: string) => Operation<StoredAsset | null>;
+  get: (id: string) => Operation<null | StoredAsset>;
   put: (id: string, value: ImageBytes) => Operation<void>;
 }
 
 export interface ResultStore {
-  get: (ref: GenerationRef, range?: ByteRange) => Operation<StoredAsset | null>;
-  getPreview: (ref: GenerationRef, key: string) => Operation<StoredAsset | null>;
+  get: (ref: GenerationRef, range?: ByteRange) => Operation<null | StoredAsset>;
+  getPreview: (ref: GenerationRef, key: string) => Operation<null | StoredAsset>;
   head: (ref: GenerationRef) => Operation<AssetMetadata | null>;
   previewInfo: (ref: GenerationRef, version: string) => Operation<Dimensions | null>;
   put: (ref: GenerationRef, value: ImageBytes) => Operation<void>;
@@ -53,7 +53,7 @@ export interface ResultStore {
 
 export interface CredentialVault {
   configured: () => Operation<boolean>;
-  get: () => Operation<string | null>;
+  get: () => Operation<null | string>;
   remove: () => Operation<void>;
   save: (value: string) => Operation<void>;
 }
@@ -61,7 +61,7 @@ export interface CredentialVault {
 export interface ImageGenerator {
   download: (url: string | undefined) => Operation<ImageBytes>;
   poll: (url: string, key: string, timeout?: number) => Operation<ProviderObservation>;
-  recoverUrl: (url: string, key: string) => Operation<string | null>;
+  recoverUrl: (url: string, key: string) => Operation<null | string>;
   submit: (input: { images: GenerationImages; prompt: string; resolution: string }, key: string) => Operation<ProviderSubmission>;
   verify: (key: string) => Operation<void>;
 }

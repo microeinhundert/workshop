@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 
-import { studioLayer, type Dependencies } from '@/app/studio-layer';
+import { type Dependencies, studioLayer } from '@/app/studio-layer';
 import { CompositionService } from '@/app/studio-service';
 import { Composition } from '@/features/drafts/model/composition';
 import { BulkGeneration } from '@/features/generations/model/bulk-generation';

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { build, type Plugin } from 'esbuild';
 
-import { compileFrontend, type CompiledFrontend } from './lib/compile-frontend.ts';
+import { type CompiledFrontend, compileFrontend } from './lib/compile-frontend.ts';
 import { readLicenses } from './lib/licenses.ts';
 import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './lib/studio-assets.ts';
 

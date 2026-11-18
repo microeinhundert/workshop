@@ -16,7 +16,7 @@ export interface AttachmentDiagnostics {
   httpStatus?: number;
   retryable?: boolean;
   stage?: string;
-  urlHost?: string | null;
+  urlHost?: null | string;
   urlRejection?: string;
 }
 

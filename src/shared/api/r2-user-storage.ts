@@ -24,28 +24,8 @@ export class UserStorage {
     this.#root = `users/${userId}/`;
   }
 
-  key(path: string) {
-    return this.#root + path;
-  }
-
   blob(path: string, options?: Omit<R2GetOptions, 'onlyIf'>) {
     return this.#getObject(this.key(path), options);
-  }
-
-  metadata(path: string) {
-    return io(async () => {
-      return await this.#bucket.head(this.key(path));
-    });
-  }
-
-  putBlob(path: string, image: ImageBytes) {
-    return io(async () => {
-      return await this.#bucket.put(this.key(path), image.data, { httpMetadata: { contentType: image.mime } });
-    }).pipe(Effect.asVoid);
-  }
-
-  remove(path: string) {
-    return this.#deleteObject(this.key(path));
   }
 
   decode<Value>(object: R2ObjectBody, schema: Schema.Decoder<Value>) {
@@ -61,18 +41,8 @@ export class UserStorage {
     );
   }
 
-  read<Value>(path: string, schema: Schema.Decoder<Value>) {
-    return this.#readObject(this.key(path), schema);
-  }
-
-  write(path: string, value: unknown, options?: R2PutOptions) {
-    return io(async () => {
-      return await this.#bucket.put(this.key(path), JSON.stringify(value), { httpMetadata: { contentType: 'application/json' }, ...options });
-    });
-  }
-
-  removePrefix(path: string) {
-    return this.#removePages(this.key(path), undefined);
+  key(path: string) {
+    return this.#root + path;
   }
 
   list<Value>(path: string, schema: Schema.Decoder<Value>, options: ListOptions = {}) {
@@ -94,15 +64,45 @@ export class UserStorage {
     });
   }
 
-  #getObject(key: string, options?: Omit<R2GetOptions, 'onlyIf'>) {
+  metadata(path: string) {
     return io(async () => {
-      return await this.#bucket.get(key, options);
+      return await this.#bucket.head(this.key(path));
+    });
+  }
+
+  putBlob(path: string, image: ImageBytes) {
+    return io(async () => {
+      return await this.#bucket.put(this.key(path), image.data, { httpMetadata: { contentType: image.mime } });
+    }).pipe(Effect.asVoid);
+  }
+
+  read<Value>(path: string, schema: Schema.Decoder<Value>) {
+    return this.#readObject(this.key(path), schema);
+  }
+
+  remove(path: string) {
+    return this.#deleteObject(this.key(path));
+  }
+
+  removePrefix(path: string) {
+    return this.#removePages(this.key(path), undefined);
+  }
+
+  write(path: string, value: unknown, options?: R2PutOptions) {
+    return io(async () => {
+      return await this.#bucket.put(this.key(path), JSON.stringify(value), { httpMetadata: { contentType: 'application/json' }, ...options });
     });
   }
 
   #deleteObject(key: string) {
     return io(async () => {
       await this.#bucket.delete(key);
+    });
+  }
+
+  #getObject(key: string, options?: Omit<R2GetOptions, 'onlyIf'>) {
+    return io(async () => {
+      return await this.#bucket.get(key, options);
     });
   }
 

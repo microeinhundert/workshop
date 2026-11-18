@@ -7,7 +7,7 @@ import { studio } from './helpers/studio.ts';
 type Ref = Record<'draft_id' | 'request_id', string>;
 
 type Fixture = ReturnType<typeof studio>;
-type StoredValue = string | ArrayBuffer | Uint8Array;
+type StoredValue = ArrayBuffer | string | Uint8Array;
 
 const resultKey = (ref: Ref) => {
   return `users/alice/results/${ref.draft_id}/${ref.request_id}`;

@@ -25,7 +25,7 @@ const respondWith = (response: () => Response) => {
   });
 };
 
-const urlOf = (input: RequestInfo | URL | undefined) => {
+const urlOf = (input: RequestInfo | undefined | URL) => {
   if (input instanceof Request) {
     return input.url;
   }

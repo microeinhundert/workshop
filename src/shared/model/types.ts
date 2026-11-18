@@ -36,7 +36,7 @@ export type BoundingBox = [number, number, number, number];
 
 export interface LayoutRow {
   desc: string;
-  from: string | null;
+  from: null | string;
   id: string;
   src_bbox: BoundingBox | null;
   tgt_bbox: BoundingBox | null;
@@ -53,9 +53,9 @@ export interface CompositionRecord extends ReferenceSet {
   id: string;
   lastJob?: string;
   outfits?: Outfit[];
-  parent?: ParentRef | null;
+  parent?: null | ParentRef;
   prompt?: string;
-  reference_mode?: string | null;
+  reference_mode?: null | string;
   resolution?: string;
   revision_instruction?: string;
   revision_pending?: boolean;
@@ -66,9 +66,9 @@ export interface GenerationInput extends ReferenceSet {
   boxes?: LayoutRow[];
   choices?: Choices;
   outfits: Outfit[];
-  parent: ParentRef | null;
+  parent: null | ParentRef;
   prompt?: string;
-  reference_mode: string | null;
+  reference_mode: null | string;
   resolution: string;
 }
 
@@ -95,7 +95,7 @@ export interface GenerationRecord extends ProviderSubmission {
   created?: string;
   deleted_at?: string;
   draft_id: string;
-  error?: string | null;
+  error?: null | string;
   id: string;
   input?: Partial<GenerationInput>;
   progress?: unknown;
@@ -107,8 +107,8 @@ export interface GenerationRecord extends ProviderSubmission {
 export interface BulkSummary extends ParentRef {
   count: number;
   counts: BulkCounts;
-  cover_request_id: string | null;
-  created: string | null;
+  cover_request_id: null | string;
+  created: null | string;
   kind: 'bulk';
   prompt: string;
   resolution: string;

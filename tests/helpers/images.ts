@@ -43,7 +43,7 @@ const imageHeader = (width: number, height: number, hasAlpha: boolean): Buffer =
   return header;
 };
 
-const scanlines = ({ alpha, color, height, width }: Required<Omit<PngOptions, 'alpha' | 'compression'>> & Pick<PngOptions, 'alpha'>): Buffer => {
+const scanlines = ({ alpha, color, height, width }: Pick<PngOptions, 'alpha'> & Required<Omit<PngOptions, 'alpha' | 'compression'>>): Buffer => {
   const channels = alpha === undefined ? 3 : 4;
   const stride = width * channels + 1;
   const rows = Buffer.alloc(stride * height, color);

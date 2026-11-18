@@ -23,7 +23,7 @@ const readBytes = Effect.fn('R2Asset.readBytes')(function* (object: R2ObjectBody
 });
 
 /** Validate the platform boundary while retaining the original native byte stream. */
-export const asset = (object: R2ObjectBody | null): Operation<StoredAsset | null> => {
+export const asset = (object: null | R2ObjectBody): Operation<null | StoredAsset> => {
   return Effect.gen(function* () {
     if (object === null) {
       return null;

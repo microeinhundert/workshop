@@ -4,7 +4,7 @@ import { studio } from './helpers/studio.ts';
 
 type Fixture = ReturnType<typeof studio>;
 type FetchImplementation = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-type StoredValue = string | ArrayBuffer | Uint8Array;
+type StoredValue = ArrayBuffer | string | Uint8Array;
 
 const RESULT_URL = 'https://delivery.bfl.ai/test.png';
 

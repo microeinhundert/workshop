@@ -15,7 +15,7 @@ const form = (fields: Record<string, string> = {}) => {
   return new URLSearchParams(fields);
 };
 
-const isSameSite = (location: string | null) => {
+const isSameSite = (location: null | string) => {
   if (location === null || location === '') {
     return true;
   }

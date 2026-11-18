@@ -21,28 +21,28 @@ export const StudioNavigation = (handle: Handle<{ active: ActivePage }>) => {
         <a class="skip-link" href="#main">
           Skip to content
         </a>
-        <aside class="sidebar" aria-label="Studio navigation">
-          <a class="brand" href={studioRoutes.generations.href()} aria-label="FLUX Person Compose Studio home">
+        <aside aria-label="Studio navigation" class="sidebar">
+          <a aria-label="FLUX Person Compose Studio home" class="brand" href={studioRoutes.generations.href()}>
             <span class="brand-word">
               FLUX
-              <span class="brand-dot" aria-hidden="true">
+              <span aria-hidden="true" class="brand-dot">
                 ↗
               </span>
             </span>
             <span class="brand-caption">Person Compose Studio</span>
           </a>
           <nav aria-label="Studio">
-            <a class="nav-link" href={studioRoutes.generations.href()} aria-current={handle.props.active === 'library' ? 'page' : undefined}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                <rect x="3.5" y="3.5" width="6" height="6" rx="1.5" />
-                <rect x="14.5" y="3.5" width="6" height="6" rx="1.5" />
-                <rect x="3.5" y="14.5" width="6" height="6" rx="1.5" />
-                <rect x="14.5" y="14.5" width="6" height="6" rx="1.5" />
+            <a aria-current={handle.props.active === 'library' ? 'page' : undefined} class="nav-link" href={studioRoutes.generations.href()}>
+              <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <rect height="6" rx="1.5" width="6" x="3.5" y="3.5" />
+                <rect height="6" rx="1.5" width="6" x="14.5" y="3.5" />
+                <rect height="6" rx="1.5" width="6" x="3.5" y="14.5" />
+                <rect height="6" rx="1.5" width="6" x="14.5" y="14.5" />
               </svg>
               Generations
             </a>
-            <a class="nav-link" href={studioRoutes.connection.href()} aria-current={handle.props.active === 'connection' ? 'page' : undefined}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <a aria-current={handle.props.active === 'connection' ? 'page' : undefined} class="nav-link" href={studioRoutes.connection.href()}>
+              <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                 <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />
                 <circle cx="12" cy="7" r="2.5" />
                 <circle cx="16" cy="17" r="2.5" />
@@ -51,7 +51,7 @@ export const StudioNavigation = (handle: Handle<{ active: ActivePage }>) => {
             </a>
           </nav>
           <div class="sidebar-footer">
-            <span class="privacy-dot" aria-hidden="true" />
+            <span aria-hidden="true" class="privacy-dot" />
             Private workspace
           </div>
         </aside>
@@ -67,14 +67,14 @@ export const StudioDocument = (handle: Handle<StudioDocumentProps>) => {
       <html lang="en">
         <head>
           <meta charset="utf-8" />
-          <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+          <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport" />
           <title>{handle.props.title} · FLUX Person Compose Studio</title>
-          <style nonce={handle.props.nonce} innerHTML={unsafeHTML(handle.props.styles)} />
+          <style innerHTML={unsafeHTML(handle.props.styles)} nonce={handle.props.nonce} />
         </head>
         <body>
           <StudioNavigation active={handle.props.active} />
           {handle.props.children}
-          <script nonce={handle.props.nonce} type="module" src={handle.props.assetHref} />
+          <script nonce={handle.props.nonce} src={handle.props.assetHref} type="module" />
         </body>
       </html>
     );
