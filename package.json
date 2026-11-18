@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "effect": "4.1.4",
-    "purejsimage": "0.17.0"
+    "purejsimage": "0.17.0",
+    "remix": "3.2.0"
   }
 }

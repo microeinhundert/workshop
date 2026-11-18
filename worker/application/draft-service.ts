@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Result } from 'effect';
+import { Context, Effect, HashSet, Layer, Result } from 'effect';
 import {
   Compositions,
   Images,
@@ -35,16 +35,19 @@ const make = Effect.gen(function* () {
   const loadReferences = Effect.fn('Drafts.loadReferences')(function* (
     references: ReferenceImages,
   ) {
-    const loaded: GenerationImages = {};
-    let total = 0;
-    for (const [role, reference] of references.entries()) {
-      const found = yield* images.get(reference.id);
-      const asset = yield* domain(() => requireStoredReference(found));
-      total += asset.size;
-      yield* domain(() => requireReferenceBudget(total));
-      loaded[role] = { ...reference, asset };
-    }
-    return loaded;
+    const loaded = yield* Effect.reduce(
+      references.entries(),
+      (): { images: GenerationImages; size: number } => ({ images: {}, size: 0 }),
+      (state, [role, reference]) =>
+        Effect.gen(function* () {
+          const found = yield* images.get(reference.id);
+          const asset = yield* Effect.fromResult(requireStoredReference(found));
+          const size = state.size + asset.size;
+          yield* Effect.fromResult(requireReferenceBudget(size));
+          return { images: { ...state.images, [role]: { ...reference, asset } }, size };
+        }),
+    );
+    return loaded.images;
   });
   const save = Effect.fn('Drafts.save')(function* (composition: Composition) {
     const now = yield* time.timestamp;
@@ -90,14 +93,23 @@ const make = Effect.gen(function* () {
     );
     const bytes = yield* attachments.download(file);
     const image = yield* domain(() => ImageUpload.make({ role, ...bytes }));
-    let total = image.data.length;
-    for (const [slot, reference] of composition.references.entries()) {
-      if (slot === role || (role === 'reference' && reference.key === reference_key))
-        continue;
-      const found = yield* images.get(reference.id);
-      total += (yield* domain(() => requireStoredReference(found))).size;
-    }
-    yield* domain(() => requireReferenceBudget(total));
+    const retained = composition.references
+      .entries()
+      .filter(
+        ([slot, reference]) =>
+          slot !== role && !(role === 'reference' && reference.key === reference_key),
+      );
+    const total = yield* Effect.reduce(
+      retained,
+      () => image.data.length,
+      (size, [, reference]) =>
+        Effect.gen(function* () {
+          const found = yield* images.get(reference.id);
+          const asset = yield* Effect.fromResult(requireStoredReference(found));
+          return size + asset.size;
+        }),
+    );
+    yield* Effect.fromResult(requireReferenceBudget(total));
     const imageId = yield* ids.next;
     yield* images.put(imageId, image);
     yield* domain(() =>
@@ -127,7 +139,7 @@ const make = Effect.gen(function* () {
     Effect.gen(function* () {
       let generation = initial;
       const { person, references = [] } = generation.inputSnapshot;
-      const visited = new Set<string>();
+      let visited = HashSet.empty<string>();
       while (true) {
         const input = generation.inputSnapshot;
         if (!input.parent || input.reference_mode === 'original')
@@ -135,7 +147,7 @@ const make = Effect.gen(function* () {
         const ref = yield* domain(() =>
           GenerationRef.make(input.parent!.draft_id, input.parent!.request_id),
         );
-        yield* domain(() => requireUnvisitedRevision(ref, visited));
+        visited = yield* Effect.fromResult(requireUnvisitedRevision(ref, visited));
         generation = yield* access.generation(
           ref,
           'Original reference history is unavailable; start from the original uploaded photos',

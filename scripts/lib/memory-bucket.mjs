@@ -8,16 +8,13 @@ export class MemoryBucket {
     const selected = opts.range
       ? v.data.subarray(opts.range.offset, opts.range.offset + opts.range.length)
       : v.data;
+    const response = new Response(selected);
     return {
       etag: v.etag,
       size: v.data.length,
-      body: selected,
-      json: async () => JSON.parse(new TextDecoder().decode(selected)),
-      arrayBuffer: async () =>
-        selected.buffer.slice(
-          selected.byteOffset,
-          selected.byteOffset + selected.byteLength,
-        ),
+      body: response.body,
+      json: () => response.json(),
+      arrayBuffer: () => response.arrayBuffer(),
       httpMetadata: v.meta,
     };
   }

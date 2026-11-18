@@ -12,7 +12,7 @@ and use cases use `Effect.fn` and `Effect.gen`. Pure fallible domain operations
 return `Result`, lifted with `Effect.fromResult` at the application boundary.
 Expected errors are tagged unions; defects remain distinct from typed failures.
 
-First-party `effect/http` provides routing, Fetch clients, response streams and
+First-party `effect/http` provides MCP/JSON/file routing, Fetch clients, response streams and
 Schema body decoding. `Schema` owns MCP input contracts, persisted record decoding
 and shared browser response models. `Result` represents pure validation and
 recoverable per-item polling outcomes. No asynchronous legacy application is
@@ -24,8 +24,10 @@ per-isolate `Semaphore` owns codec concurrency until work finishes. A request's
 claimed paid submission is uninterruptible through persistence; typed provider
 failures and defects become `Unknown`, never an automatic paid retry.
 
-Browser controllers use `Ref`, scoped listeners and fibers. A page scope owns
-requests, polling and dialog handlers, and is closed on pagehide. Bounded HTTP
+Remix owns page routing, server rendering, component lifetimes and native forms.
+Hydrated components use closure state and `handle.update()`. Component abort signals
+own Effect polling fibers; Remix owns frame requests. Pagehide disposes the runtime
+and back/forward cache restoration performs a safe fresh GET. Bounded HTTP
 response streams release on success, failure, timeout and interruption. Native R2
 result streams remain usable by the HTTP response and original download route.
 
@@ -55,14 +57,14 @@ browser entry points and nested adapter modules. It rejects direct infrastructur
 | Connection use cases | `application/connection-service.ts`                                         | Credential validation, verification, saving and removal                        |
 | Polling              | `application/generation-polling.ts`, `polling-policy.ts`                    | Bounded wait coordination and shared timing limits                             |
 | Ports                | `application/ports.ts`                                                      | Repository, asset, credential, generator and clock contracts                   |
-| HTTP                 | `adapters/inbound/http.ts`, `responses.ts`, `views.ts`                      | Routing, response policy and page presentation                                 |
+| HTTP                 | `adapters/inbound/http.ts`, `responses.ts`, `frontend.tsx`                  | Routing, response policy and page presentation                                 |
 | MCP                  | `adapters/inbound/mcp.ts`, `mcp-responses.ts`                               | Protocol dispatch, native result blocks and safe diagnostics                   |
 | Tools                | `adapters/inbound/tool-contracts.ts`, `tool-router.ts`, `tool-presenter.ts` | Schemas, application dispatch and wire DTOs                                    |
 | Storage              | `adapters/outbound/r2-storage.ts`, `adapters/outbound/r2/`                  | User-scoped repositories and existing storage layouts                          |
 | Credentials          | `adapters/outbound/credential-vault.ts`                                     | Compatible per-user encrypted API keys                                         |
 | Providers            | `adapters/outbound/bfl-generator.ts`, `chat-image-source.ts`                | BFL access and bounded native attachment downloads                             |
-| Browser              | `worker/ui/`, `worker/*.html`                                               | Scripts, styles and markup templates                                           |
-| Build                | `scripts/build.mjs`, `scripts/lib/compile-pages.mjs`                        | Self-contained pages and Worker deployment bundle                              |
+| Browser              | `worker/ui/*.tsx`, `worker/ui/routes.ts`                                    | Remix components, typed URLs and styles                                        |
+| Build                | `scripts/build.mjs`, `scripts/lib/compile-frontend.mjs`                     | Self-contained pages and Worker deployment bundle                              |
 
 Application and adapter paths in the table are relative to `worker/`.
 
@@ -79,8 +81,8 @@ regions own the measured box instructions appended to a caption.
 
 Named guard helpers live with their layer. Custom application-owned errors extend
 `Data.TaggedError`; attachment errors retain their diagnostic codes, stage, HTTP status
-and retry guidance. Browser requests share `StudioRequestError` and a JSON client.
-They preserve server messages and provide safe network/unreadable-response errors.
+and retry guidance. Remix actions render typed failures in private HTML. The browser
+Effect boundary uses `ViewRequestError` for safe frame/network failures.
 
 ## Generation, deletion and recovery
 
@@ -110,12 +112,32 @@ historical generated-base ancestry is resolved back to its original references.
 
 ## Browser build and response policy
 
-HTML files contain markup. CSS and browser TypeScript are maintained under
-`worker/ui/`; the build compiles scripts into IIFEs and embeds scripts/styles before
-bundling the Worker. This preserves one deployment artifact with no extra runtime
-asset routes or packages. The gallery's per-response script nonce remains enforced.
-Response helpers centralize private caching, content disposition, CSP and error
-mapping. Tool serialization stays outside application use cases. The gallery controller coordinates transport and dialog state; `gallery-state.ts` owns immutable page merging, ordering and deletion, and `gallery-view.ts` owns card markup and DOM events.
+Remix 3.2.0 components under `worker/ui/` replace HTML templates and imperative
+controllers. The shared route map names page, action and asset URLs. The inbound
+frontend controller loads saved data through the per-user Effect layer, then
+streams component SSR with `renderToStream` and first-party `createHtmlResponse`.
+The latter ensures standards-mode DOCTYPE while retaining streaming.
+
+Server rendering supplies the gallery page, connection status, result prompt and
+group progress before hydration. Native actions perform authorized connection and
+deletion work and redirect to a safe GET. Cursor pagination uses normal URLs;
+Remix navigation revalidates server-owned state. The group component polls through
+its POST action and `handle.frame.reload`, never through a submission operation.
+
+`clientEntry` marks interactive components. One minified ESM browser bundle boots
+`run()` and resolves only a known typed component registry. It is served by the
+same Worker at a content-versioned asset URL; no Node filesystem compiler runs in
+production. Source styles are selected per page and emitted with the same fresh
+nonce as the boot script and generated hydration resources. CSP authorizes only
+same-origin assets, connections, forms and nonce-bearing script/style elements.
+Nonce headers are retained through frame responses. Component text serialization
+escapes prompts and hydration props; only trusted build-time CSS uses `unsafeHTML`.
+
+`on`/`ref` mixins own browser behavior and dialog focus. Signal-bound Effects adapt
+foreign frame/update promises and polling timers. Runtime disposal on pagehide
+cancels frame work and component fibers; BFcache restoration starts from a fresh
+GET. Original downloads and optimized previews remain on their existing private
+routes. The browser bundle never imports application services or storage adapters.
 
 ## Verification
 
@@ -158,6 +180,6 @@ R2 adapters each own one repository/store concern. `UserStorage` alone accesses 
 
 Group records use the existing user/draft `jobs/` namespace with `kind: bulk`. Members retain `batch_id` and `batch_index`; repository pages filter members and project the group as one library/history entry. The group caches only its latest progress projection for listings, avoiding a fan-out over every member of every group. Detail/status reads compute current member state. Sparse pages preserve cursors. Existing single records and result paths stay compatible.
 
-`compose_generate_bulk` submits bounded work and returns `submission_remaining`. Only repeating that paid operation with the same IDs and count starts the remaining slots. `compose_bulk_status` reads saved state; `compose_poll_bulk` polls existing jobs using a rotating cursor and never starts queued items. The group page uses these read/poll operations for automatic progress updates, with optimized responsive previews and individual original downloads. Leaving the page closes its Effect scope, interrupting polling and in-flight requests; browser back/forward restoration starts a fresh scope. No hidden server background process or automatic re-submission is implied.
+`compose_generate_bulk` submits bounded work and returns `submission_remaining`. Only repeating that paid operation with the same IDs and count starts the remaining slots. `compose_bulk_status` reads saved state; `compose_poll_bulk` polls existing jobs using a rotating cursor and never starts queued items. The group page uses these read/poll operations for automatic progress updates, with optimized responsive previews and individual original downloads. Leaving the page disposes Remix, interrupting polling and frame requests; browser back/forward restoration requests fresh saved state. No hidden server background process or automatic re-submission is implied.
 
 Group deletion first tombstones the group, then deletes/tombstones every member, including unsubmitted slots. The retained group marker contains membership IDs for purge retries but no saved prompt or references. Individual member deletion preserves the group and updates its progress/cover. Conditional writes prevent late polling/preview work from resurrecting deleted data. Shared deletion-dialog markup/controller serves both library and group pages.

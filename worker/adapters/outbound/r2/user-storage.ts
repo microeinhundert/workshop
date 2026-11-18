@@ -1,3 +1,9 @@
+import type {
+  R2Bucket,
+  R2ObjectBody,
+  R2GetOptions,
+  R2PutOptions,
+} from '@cloudflare/workers-types';
 import { Effect, Schema } from 'effect';
 import { io } from '../../../application/effects.ts';
 import { OperationError } from '../../../application/errors.ts';

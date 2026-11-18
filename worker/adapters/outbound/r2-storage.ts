@@ -1,3 +1,4 @@
+import type { R2Bucket } from '@cloudflare/workers-types';
 import { UserStorage } from './r2/user-storage.ts';
 import { R2Compositions } from './r2/compositions.ts';
 import { R2Generations } from './r2/generations.ts';

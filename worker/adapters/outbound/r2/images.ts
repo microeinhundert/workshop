@@ -13,7 +13,7 @@ export class R2Images implements ImageStore {
   get(id: string) {
     return domain(() => identifier(id).pipe(Result.map((id) => `images/${id}`))).pipe(
       Effect.flatMap((path) => this.storage.blob(path)),
-      Effect.map(asset),
+      Effect.flatMap(asset),
     );
   }
   put(id: string, image: ImageBytes) {

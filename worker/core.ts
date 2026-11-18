@@ -1,8 +1,7 @@
+import type { R2Bucket } from '@cloudflare/workers-types';
 import { Effect } from 'effect';
-import html from './studio.html';
-import resultHtml from './result.html';
-import galleryHtml from './generations.html';
-import batchHtml from './batch.html';
+import { browserScript, styles, assetVersion } from 'studio:assets';
+import { createStudioFrontend } from './adapters/inbound/frontend.tsx';
 import { studioLayer, type Dependencies } from './application/layers.ts';
 import { createHttpHandler } from './adapters/inbound/http.ts';
 import { storageAdapters } from './adapters/outbound/r2-storage.ts';
@@ -22,27 +21,34 @@ export type Overrides = Partial<
 export function createApplication(environment: Environment, overrides: Overrides = {}) {
   const generator = overrides.generator || new BflImageGenerator(),
     previewRenderer = overrides.previewRenderer || new ImagePreviewRenderer();
-  return createHttpHandler({
-    html,
-    resultHtml,
-    galleryHtml,
-    batchHtml,
-    layerFor: (userId) => {
-      const storage = storageAdapters(environment.BUCKET, userId);
-      return studioLayer({
-        ...storage,
-        generator,
-        previewRenderer,
-        credentials: new EncryptedCredentialVault(storage.storage, {
-          userId,
-          encryptionKey: environment.CREDENTIAL_ENCRYPTION_KEY,
-        }),
-        chatImages: overrides.chatImages || new ChatImageSource(),
-        time: overrides.time || systemTime,
-        ids: overrides.ids || { next: Effect.sync(() => crypto.randomUUID()) },
-      });
-    },
+  const layerFor = (userId: string) => {
+    const storage = storageAdapters(environment.BUCKET, userId);
+    return studioLayer({
+      ...storage,
+      generator,
+      previewRenderer,
+      credentials: new EncryptedCredentialVault(storage.storage, {
+        userId,
+        encryptionKey: environment.CREDENTIAL_ENCRYPTION_KEY,
+      }),
+      chatImages: overrides.chatImages || new ChatImageSource(),
+      time: overrides.time || systemTime,
+      ids: overrides.ids || { next: Effect.sync(() => crypto.randomUUID()) },
+    });
+  };
+  const api = createHttpHandler({ layerFor });
+  const frontend = createStudioFrontend({
+    layerFor,
+    script: browserScript,
+    styles,
+    version: assetVersion,
   });
+  return (request: Request) => {
+    const path = new URL(request.url).pathname;
+    return /^\/(?:mcp(?:\/|$)|api\/|image\/|download\/)/.test(path)
+      ? api(request)
+      : frontend(request);
+  };
 }
 export default {
   fetch: (request: Request, environment: Environment) =>

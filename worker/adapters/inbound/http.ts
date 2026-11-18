@@ -14,12 +14,10 @@ import {
 } from './guards.ts';
 import {
   jsonResponse,
-  htmlResponse,
   imageResponse,
   previewImageResponse,
   errorResponse,
 } from './responses.ts';
-import { galleryPage, resultPage, batchPage } from './views.ts';
 import { handleMcp } from './mcp.ts';
 import { invokeTool } from './tool-router.ts';
 import { present } from './tool-presenter.ts';
@@ -53,10 +51,6 @@ function generationRef(url: URL) {
 }
 export interface HttpOptions {
   layerFor: (user: string) => StudioLayer;
-  html: string;
-  resultHtml: string;
-  galleryHtml: string;
-  batchHtml: string;
 }
 export function createHttpHandler(options: HttpOptions) {
   const route = (
@@ -126,41 +120,6 @@ export function createHttpHandler(options: HttpOptions) {
         );
       }),
     ),
-    ...(['/', '/generations'] as const).map((path) =>
-      route(path, (request) =>
-        Effect.gen(function* () {
-          yield* Effect.fromResult(requireRequestMethod(request, 'GET'));
-          yield* Effect.fromResult(requireAuthenticatedUser(request));
-          return galleryPage(options.galleryHtml);
-        }),
-      ),
-    ),
-    route('/batches/*', (request, url, provide) =>
-      Effect.gen(function* () {
-        yield* Effect.fromResult(requireRequestMethod(request, 'GET'));
-        const ref = yield* generationRef(url);
-        yield* provide(
-          Effect.flatMap(CompositionService, (studio) => studio.bulkStatus(ref)),
-        );
-        return batchPage(options.batchHtml, ref);
-      }),
-    ),
-    route('/results/*', (request, url, provide) =>
-      Effect.gen(function* () {
-        yield* Effect.fromResult(requireRequestMethod(request, 'GET'));
-        const ref = yield* generationRef(url);
-        const value = yield* provide(
-          Effect.flatMap(CompositionService, (studio) => studio.preview(ref)),
-        );
-        return resultPage(
-          options.resultHtml,
-          ref,
-          value.result,
-          value.prompt_details,
-          value.image_dimensions,
-        );
-      }),
-    ),
     route('/image/*', (request, url, provide) =>
       Effect.gen(function* () {
         yield* Effect.fromResult(requireRequestMethod(request, 'GET'));
@@ -214,12 +173,6 @@ export function createHttpHandler(options: HttpOptions) {
           );
         }
         return jsonResponse({ error: 'Not found' }, 404);
-      }),
-    ),
-    route('/connect', (request, url) =>
-      Effect.gen(function* () {
-        yield* Effect.fromResult(requireRequestMethod(request, 'GET'));
-        return htmlResponse(options.html.replaceAll('__ORIGIN__', url.origin));
       }),
     ),
     HttpRouter.add(

@@ -33,12 +33,18 @@ function sourceModules(directory) {
     const path = `${directory}/${entry.name}`;
     return entry.isDirectory()
       ? sourceModules(path)
-      : entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts')
+      : (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) &&
+          !entry.name.endsWith('.d.ts')
         ? [path]
         : [];
   });
 }
 for (const [, allowed] of layers) allowed.push('node_modules/effect/');
+for (const [area, allowed] of layers) {
+  if (area === 'worker/ui' || area === 'worker/adapters/inbound')
+    allowed.push('node_modules/remix/');
+  if (area === 'worker/adapters/inbound') allowed.push('worker/ui/');
+}
 const modules = layers.flatMap(([directory, allowed]) =>
   sourceModules(directory).map((file) => ({ file, allowed })),
 );
@@ -55,7 +61,9 @@ describe('Architectural boundaries', () => {
       metafile: true,
       platform: 'neutral',
       format: 'esm',
-      loader: { '.html': 'text' },
+      external: ['studio:assets'],
+      jsx: 'automatic',
+      jsxImportSource: 'remix/component',
     });
     graph = metafile.inputs;
   });

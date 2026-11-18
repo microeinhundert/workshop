@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Result } from 'effect';
+import { Array, Context, Effect, Layer, Result } from 'effect';
 import { Generations, Credentials, Time, Ids } from './ports.ts';
 import { RecordAccess } from './record-access.ts';
 import { DraftService } from './draft-service.ts';
@@ -99,9 +99,7 @@ const make = Effect.gen(function* () {
       yield* domain(() =>
         requireBflConnection(key, 'Connect BFL on the private setup page first'),
       );
-      const memberIds = yield* Effect.all(
-        Array.from({ length: count }, () => ids.next),
-      );
+      const memberIds = yield* Effect.replicateEffect(ids.next, count);
       let index = 0;
       const now = yield* time.timestamp;
       const candidate = yield* domain(() =>
@@ -138,20 +136,29 @@ const make = Effect.gen(function* () {
     yield* domain(() => requirePollCursor(cursor));
     const batch = yield* load(ref),
       children = yield* jobs(batch);
-    const selected = Array.from(
-      { length: batch.count },
-      (_, offset) => (cursor + offset) % batch.count,
+    const selected = Array.makeBy(
+      batch.count,
+      (offset) => (cursor + offset) % batch.count,
     )
       .filter((index) => isGenerationPending(children[index]?.toJSON().status))
       .slice(0, BULK_WORK_PER_CALL);
-    const errors: Array<{ index: number; message: string }> = [];
-    for (const index of selected) {
-      const outcome = yield* Effect.result(
-        generations.poll(batch.members[index]!, 5000),
-      );
-      if (Result.isFailure(outcome))
-        errors.push({ index: index + 1, message: outcome.failure.message });
-    }
+    const outcomes = yield* Effect.forEach(
+      selected,
+      (index) =>
+        Effect.gen(function* () {
+          const outcome = yield* Effect.result(
+            generations.poll(batch.members[index]!, 5000),
+          );
+          return Result.mapError(outcome, (error) => ({
+            index: index + 1,
+            message: error.message,
+          }));
+        }),
+      { concurrency: 1 },
+    );
+    const errors = outcomes.flatMap((outcome) =>
+      Result.isFailure(outcome) ? [outcome.failure] : [],
+    );
     return {
       ...(yield* project(batch)),
       poll_errors: errors,

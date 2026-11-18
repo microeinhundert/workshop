@@ -21,7 +21,7 @@ export class R2Results implements ResultStore {
           ? Effect.succeed(found)
           : this.storage.blob(`results/${ref.requestId}`, options),
       ),
-      Effect.map(asset),
+      Effect.flatMap(asset),
     );
   }
   head(ref: GenerationRef) {
@@ -48,7 +48,7 @@ export class R2Results implements ResultStore {
     return `previews/${ref.draftId}/${ref.requestId}/`;
   }
   getPreview(ref: GenerationRef, key: string) {
-    return this.storage.blob(this.previewPrefix(ref) + key).pipe(Effect.map(asset));
+    return this.storage.blob(this.previewPrefix(ref) + key).pipe(Effect.flatMap(asset));
   }
   putPreview(ref: GenerationRef, key: string, image: ImageBytes) {
     return this.storage.putBlob(this.previewPrefix(ref) + key, image);

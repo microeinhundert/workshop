@@ -10,26 +10,27 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the compl
 | File                            | Purpose                                                          |
 | ------------------------------- | ---------------------------------------------------------------- |
 | `worker/core.ts`                | Dependency injection and Worker entry point                      |
-| `worker/studio.html`            | Private API-key setup markup template                            |
+| `worker/ui/connection.tsx`      | Remix connection component and native form                       |
 | `scripts/build.mjs`             | Builds one readable, self-contained Worker module                |
-| `worker/ui/`                    | Browser scripts, styles and shared JSON request client           |
+| `worker/ui/`                    | Remix components, typed routes and page styles                   |
 | `tests/*.test.mjs`              | Focused Node test-runner suites with isolated mocks and fixtures |
 | `scripts/lib/memory-bucket.mjs` | Shared in-memory storage for tests and local preview             |
-| `scripts/preview.mjs`           | Local-only HTTP adapter with isolated temporary storage          |
+| `scripts/preview.mjs`           | First-party Remix Node adapter with isolated storage             |
 | `.openai/hosting.json`          | Hosting identity and storage bindings; no secret values          |
 
 `worker/index.js` and `dist/` are generated build outputs. Edit the modules under
-`worker/domain`, `worker/application`, `worker/adapters`, `worker/ui` or the page templates, then rebuild. Effect and the image codecs are bundled into the Worker; deployment needs no runtime package installation.
+`worker/domain`, `worker/application`, `worker/adapters`, `worker/ui` or the Remix components, then rebuild. Remix, Effect and the image codecs are bundled into the Worker; deployment needs no runtime package installation.
 
 The runtime uses Effect 4.1.4, first-party `effect/http`, `Schema`, `Result`,
-`Context.Service` and `Layer`, with strict TypeScript 7. Browser work runs in
-scopes; domain validation returns typed Results. See the architecture document
+`Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.2.0 owns server rendering, page routing, native actions and selective
+hydration. Domain validation returns typed Results. See the architecture document
 for execution boundaries and cancellation guarantees.
 
 ## Development
 
-Use Node.js 24.0+ or 26.0+ for the test toolchain. Worker and browser runtime
-contracts are typechecked separately to keep their platform globals accurate.
+Use Node.js 24.3+ or 26.0+ for the test toolchain. Worker and browser runtime
+contracts are typechecked separately. Cloudflare binding types are imported only
+at the platform boundary; Remix component sources also receive DOM type checking.
 
 ```sh
 npm install
@@ -42,7 +43,7 @@ npm run test:effects
 npm run validate
 ```
 
-TypeScript, JavaScript, HTML, CSS and JSON use Prettier with the checked-in configuration.
+TypeScript, TSX, JavaScript, CSS and JSON use Prettier with the checked-in configuration.
 Formatting tools are development-only dependencies.
 
 ## Tests
@@ -61,6 +62,31 @@ Run `npm run build` before `npm run dev`. The local preview uses temporary
 in-memory storage and cannot access production images or saved credentials.
 Follow the hosting workflow for production publication; it checks and pushes the
 source commit before packaging the matching build output.
+
+## Remix frontend
+
+The complete frontend uses Remix 3.2.0, its own component runtime rather than
+React or React Router. `worker/ui/routes.ts` is the typed URL contract;
+`adapters/inbound/frontend.tsx` maps it to Remix controllers backed directly by
+Effect use cases. Gallery, group, connection and result pages arrive with their
+saved data already rendered. No browser JSON bootstrap or legacy imperative page
+controller remains.
+
+Native forms handle connection changes and confirmed deletion. Every POST checks
+same-origin CSRF and authenticated ownership before its use case runs. Successful
+mutations redirect to a safe GET; form errors render actionable private HTML.
+Remix `clientEntry`, `run`, `on` and `ref` progressively hydrate the dialogs and
+forms. Pagination uses ordinary cursor URLs, so Next generations works without
+JavaScript. Dates use UTC consistently across server and browser.
+
+The group component reloads its Remix frame through a bounded polling POST. It
+never submits queued work. Component signals own its Effect polling fiber, and
+Remix owns frame request cancellation. Pagehide disposes the runtime; back/forward
+cache restoration fetches fresh saved state with a safe document GET. Script and
+style nonces share one CSP value so frame navigation can translate them safely.
+Prompts are rendered as escaped component text; credentials are never serialized
+into hydration props. Versioned assets use immutable caching; unversioned assets
+are not cached and unknown versions return 404.
 
 ## Runtime configuration
 
@@ -118,9 +144,10 @@ the host stops the assistant turn or the user closes the conversation.
 
 Application services are split by workflow under `worker/application/`, with
 `CompositionService` keeping the existing API entry point. Browser logic and styles
-are maintained under `worker/ui/`; `scripts/lib/compile-pages.mjs` embeds their
-compiled output into the page templates during `npm run build`. Run a build before
-previewing browser-source changes. Pages remain self-contained on deployment.
+are maintained under `worker/ui/`. `scripts/lib/compile-frontend.mjs` compiles one
+minified browser module and includes shared/page CSS in the Worker. Run a build
+before previewing browser-source changes. `/assets/studio.js?v=<hash>` serves the
+versioned first-party Remix hydration runtime from the same Site.
 
 Version detail pages show the generation prompt below the image. New jobs save the
 exact assembled BFL prompt before submission. This text stays with that generation
@@ -163,8 +190,7 @@ to BFL. Reference metadata includes size_bytes; legacy assets use storage metada
 
 The Studio opens on the private gallery at `/` and `/generations`; connection setup
 remains at `/connect`. All three views share navigation and design tokens from
-`worker/ui/navigation.html` and `worker/ui/shared.css`, composed into the existing
-standalone page bundles. The responsive navigation rail becomes a compact header
+`worker/ui/layout.tsx` and `worker/ui/shared.css`, rendered through Remix components. The responsive navigation rail becomes a compact header
 on mobile. The gallery retains pagination and confirmed deletion; result details
 retain the image download and full prompt. Connection status is read from Studio
 and supports keyboard form submission without exposing or retaining the key input.

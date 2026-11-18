@@ -1,4 +1,4 @@
-import { Result } from 'effect';
+import { HashSet, Result } from 'effect';
 import type { Composition } from '../domain/composition.ts';
 import type { GenerationRecord } from './ports.ts';
 import type { GenerationRef } from '../domain/identity.ts';
@@ -65,13 +65,12 @@ export const requirePollWait = (
       );
 export function requireUnvisitedRevision(
   ref: GenerationRef,
-  visited: Set<string>,
-): Result.Result<void, ValidationError> {
+  visited: HashSet.HashSet<string>,
+): Result.Result<HashSet.HashSet<string>, ValidationError> {
   const key = JSON.stringify(ref.toJSON());
-  if (visited.has(key) || visited.size >= 100)
+  if (HashSet.has(visited, key) || HashSet.size(visited) >= 100)
     return Result.fail(
       new ValidationError('Original reference history is invalid or too deep'),
     );
-  visited.add(key);
-  return Result.succeed(undefined);
+  return Result.succeed(HashSet.add(visited, key));
 }

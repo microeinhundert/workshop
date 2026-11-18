@@ -1,62 +1,93 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GalleryState } from '../worker/ui/gallery-state.ts';
+import { studio, testKey } from './helpers/studio.mjs';
+const save = (f, id, created) =>
+  f.bucket.put(
+    `users/alice/jobs/draft/${id}`,
+    JSON.stringify({ id, draft_id: 'draft', status: 'Pending', created }),
+  );
+const html = (f, path = '/generations') =>
+  f.request(path, { method: 'GET' }).then((response) => response.text());
 
-const item = (id = 'first') => ({ draft_id: 'draft', request_id: id, status: 'Ready' });
-const page = (generations, next_cursor = null) => ({ generations, next_cursor });
-
-describe('Gallery collection state', () => {
-  it('keeps previous pages unchanged after adding a page', () => {
-    const before = new GalleryState([item()]);
-    before.append(page([item('second')]));
-    assert.equal(before.size, 1);
-  });
-  it('merges overlapping pages without duplicate entries', () => {
-    const state = new GalleryState([item()]).append(page([item(), item('second')]));
-    assert.equal(state.size, 2);
-  });
-  it('replaces an existing entry with its latest server state', () => {
-    const state = new GalleryState([{ ...item(), status: 'Pending' }]).append(
-      page([item()]),
-    );
-    assert.equal(state.entries[0].status, 'Ready');
-  });
-  it('owns response data independently', () => {
-    const response = page([item()]);
-    const state = new GalleryState().append(response);
-    response.generations[0].status = 'Deleted';
-    assert.equal(state.entries[0].status, 'Ready');
-  });
-  it('removes only the selected draft and request pair', () => {
-    const state = new GalleryState([item(), { ...item(), draft_id: 'other' }]);
+describe('Server-owned Remix library state', () => {
+  it('sorts the current page newest first', async (t) => {
+    const f = studio(t);
+    await save(f, 'old', '2026-11-15');
+    await save(f, 'new', '2026-11-18');
+    const page = await html(f);
     assert.deepEqual(
-      state.remove(item()).entries.map((entry) => entry.draft_id),
-      ['other'],
+      [...page.matchAll(/<time[^>]*>([^<]*)<\/time>/g)].map((match) => match[1]),
+      ['18 Nov 2026', '15 Nov 2026'],
     );
   });
-  it('keeps the earlier collection intact after deletion', () => {
-    const before = new GalleryState([item()]);
-    before.remove(item());
-    assert.equal(before.size, 1);
-  });
-  it('retains pagination through deletion', () => {
-    const state = new GalleryState([item()], 'next');
-    assert.equal(state.remove(item()).cursor, 'next');
-  });
-  it('distinguishes an empty page with more results from an empty library', () => {
-    assert.equal(
-      new GalleryState([], 'next').notice,
-      'No generations on this page. Load more to continue.',
-    );
-  });
-  it('sorts newest entries first without modifying the input order', () => {
-    const state = new GalleryState([
-      { ...item(), created: '2026-11-15' },
-      { ...item('second'), created: '2026-11-17' },
-    ]);
+  it('does not mutate persisted entries when rendering their order', async (t) => {
+    const f = studio(t);
+    await save(f, 'old', '2026-11-15');
+    const before = await (await f.bucket.get('users/alice/jobs/draft/old')).json();
+    await html(f);
     assert.deepEqual(
-      state.entries.map((entry) => entry.request_id),
-      ['second', 'first'],
+      await (await f.bucket.get('users/alice/jobs/draft/old')).json(),
+      before,
+    );
+  });
+  it('renders a native next-page link when more entries exist', async (t) => {
+    const f = studio(t);
+    for (let i = 0; i < 55; i++) await save(f, 'job-' + i, '2026-11-18');
+    assert.match(await html(f), /id="more"[^>]*href="\/generations\?cursor=/);
+  });
+  it('renders the next saved page through its cursor URL', async (t) => {
+    const f = studio(t);
+    for (let i = 0; i < 55; i++) await save(f, 'job-' + i, '2026-11-18');
+    const first = await f.tool('compose_generations');
+    const page = await html(
+      f,
+      '/generations?cursor=' + encodeURIComponent(first.next_cursor),
+    );
+    assert.match(page, /5 generations shown/);
+  });
+  it('does not duplicate a request within a rendered page', async (t) => {
+    const f = studio(t);
+    await save(f, 'job', '2026-11-18');
+    const page = await html(f);
+    assert.equal((page.match(/<article>/g) || []).length, 1);
+  });
+  it('reflects current saved status on a new page request', async (t) => {
+    const f = studio(t);
+    await save(f, 'job', '2026-11-18');
+    await html(f);
+    await f.bucket.put(
+      'users/alice/jobs/draft/job',
+      JSON.stringify({
+        id: 'job',
+        draft_id: 'draft',
+        status: 'Failed',
+        created: '2026-11-18',
+      }),
+    );
+    assert.match(await html(f), />Failed</);
+  });
+  it('shows a useful empty-library state before hydration', async (t) => {
+    assert.match(await html(studio(t)), /Your collection starts here/);
+  });
+  it('does not serialize a saved connection key into page HTML', async (t) => {
+    const f = studio(t);
+    await f.connect();
+    assert.ok(!(await html(f, '/connect')).includes(testKey));
+  });
+  it('deletes only the selected draft and request pair from the rendered library', async (t) => {
+    const f = studio(t),
+      first = await f.completed(),
+      second = await f.completed();
+    await f.request(
+      `/actions/generations/${first.ref.draft_id}/${first.ref.request_id}/delete`,
+      { body: new URLSearchParams({ returnTo: '/generations' }) },
+    );
+    const page = await html(f);
+    assert.deepEqual(
+      [
+        ...page.matchAll(/<a\b(?=[^>]*\bclass="view")(?=[^>]*\bhref="([^"]+)")[^>]*>/g),
+      ].map((match) => match[1]),
+      [`https://test.example/results/${second.ref.draft_id}/${second.ref.request_id}`],
     );
   });
 });

@@ -1,4 +1,4 @@
-import { Effect, Result } from 'effect';
+import { Effect, Predicate, Result } from 'effect';
 import { BulkGeneration } from '../../../domain/bulk-generation.ts';
 import { Generation } from '../../../domain/generation.ts';
 import { JobSchema } from '../../../domain/schemas.ts';
@@ -32,23 +32,23 @@ export class R2Generations implements GenerationRepository {
   save(generation: GenerationRecord): Operation<boolean> {
     const self = this;
     return Effect.gen(function* () {
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const object = yield* self.storage.blob(self.path(generation.ref));
-        const current = object ? yield* self.storage.decode(object, JobSchema) : null;
-        if (current?.status === 'Deleted' && !generation.deleted) return false;
-        const written = yield* self.storage.write(
-          self.path(generation.ref),
-          generation.toJSON(),
-          { onlyIf: object ? { etagMatches: object.etag } : { etagDoesNotMatch: '*' } },
-        );
-        if (written) return true;
-      }
+      const object = yield* self.storage.blob(self.path(generation.ref));
+      const current = object ? yield* self.storage.decode(object, JobSchema) : null;
+      if (current?.status === 'Deleted' && !generation.deleted) return false;
+      const written = yield* self.storage.write(
+        self.path(generation.ref),
+        generation.toJSON(),
+        { onlyIf: object ? { etagMatches: object.etag } : { etagDoesNotMatch: '*' } },
+      );
+      if (written) return true;
       return yield* Effect.fail(
         new StorageConflictError(
           'Generation changed concurrently; retry the same operation',
         ),
       );
-    });
+    }).pipe(
+      Effect.retry({ times: 3, while: Predicate.isTagged('StorageConflictError') }),
+    );
   }
   claim(generation: GenerationRecord) {
     return this.storage

@@ -1,4 +1,4 @@
-import { Effect, Result, Stream } from 'effect';
+import { Chunk, Effect, Result, Stream } from 'effect';
 import type { StudioFailure } from '../../application/errors.ts';
 /** Stream folds retain bounded chunks and release the transport on failure/interruption. */
 export function readBounded<E, R>(
@@ -6,9 +6,9 @@ export function readBounded<E, R>(
   checkSize: (size: number) => Result.Result<void, StudioFailure>,
   onError: (cause: unknown) => StudioFailure,
 ) {
-  const initial: { size: number; chunks: readonly Uint8Array[] } = {
+  const initial: { size: number; chunks: Chunk.Chunk<Uint8Array> } = {
     size: 0,
-    chunks: [],
+    chunks: Chunk.empty(),
   };
   return stream.pipe(
     Stream.mapError(onError),
@@ -18,7 +18,7 @@ export function readBounded<E, R>(
         Effect.gen(function* () {
           const size = state.size + value.byteLength;
           yield* Effect.fromResult(checkSize(size));
-          return { size, chunks: [...state.chunks, value] };
+          return { size, chunks: Chunk.append(state.chunks, value) };
         }),
     ),
     Effect.map(({ size, chunks }) => {

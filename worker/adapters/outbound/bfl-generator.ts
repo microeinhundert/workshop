@@ -66,18 +66,21 @@ export class BflImageGenerator implements ImageGenerator {
           (image) => image.asset.readBytes().pipe(Effect.map(encodeBase64)),
           { concurrency: 1 },
         );
-        const request = HttpClientRequest.post('https://api.bfl.ai/v1/flux-3-image', {
-          headers: { 'x-key': key, 'content-type': 'application/json' },
-        }).pipe(
-          HttpClientRequest.bodyText(
-            JSON.stringify({
-              prompt,
-              images: encoded,
-              resolution,
-              aspect_ratio: 'auto',
-              grounding: false,
-            }),
-            'application/json',
+        const request = yield* HttpClientRequest.post(
+          'https://api.bfl.ai/v1/flux-3-image',
+          {
+            headers: { 'x-key': key, 'content-type': 'application/json' },
+          },
+        ).pipe(
+          HttpClientRequest.bodyJson({
+            prompt,
+            images: encoded,
+            resolution,
+            aspect_ratio: 'auto',
+            grounding: false,
+          }),
+          Effect.mapError(
+            (cause) => new BflError('Could not encode BFL submission', { cause }),
           ),
         );
         const response = yield* self.request(request);
@@ -128,15 +131,14 @@ export class BflImageGenerator implements ImageGenerator {
     );
   }
   recoverUrl(url: string, key: string) {
-    return this.poll(url, key, 10000).pipe(
-      Effect.flatMap((value) => {
-        if (value.status !== 'Ready' || !value.result?.sample)
-          return Effect.succeed(null);
-        return domain(() => requireResultUrl(value.result!.sample)).pipe(
-          Effect.map((url) => url.href),
-        );
-      }),
-    );
+    const self = this;
+    return Effect.gen(function* () {
+      const value = yield* self.poll(url, key, 10000);
+      const sample = value.result?.sample;
+      if (value.status !== 'Ready' || !sample) return null;
+      const result = yield* Effect.fromResult(requireResultUrl(sample));
+      return result.href;
+    });
   }
   download(value: string | undefined) {
     const self = this;

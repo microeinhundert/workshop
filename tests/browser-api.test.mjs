@@ -1,55 +1,58 @@
-import { run } from './helpers/effects.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { postJSON, callTool, StudioRequestError } from '../worker/ui/api.ts';
+import { refreshFrame, ViewRequestError } from '../worker/ui/effects.ts';
+import { run } from './helpers/effects.mjs';
+import { studio } from './helpers/studio.mjs';
 
-describe('Studio browser API client', () => {
-  it('returns the decoded server response', async (t) => {
-    t.mock.method(globalThis, 'fetch', async () => Response.json({ connected: true }));
-    assert.deepEqual(await run(postJSON('/api/connect', {})), { connected: true });
-  });
-
-  it('preserves actionable server error messages', async (t) => {
-    t.mock.method(globalThis, 'fetch', async () =>
-      Response.json({ error: 'Selected generation was deleted' }, { status: 400 }),
+describe('Remix browser request boundary', () => {
+  it('returns the current frame transition signal', async () => {
+    const signal = new AbortController().signal;
+    assert.equal(
+      await run(refreshFrame({ reload: () => Promise.resolve(signal) })),
+      signal,
     );
-    await assert.rejects(run(callTool('compose_result')), {
-      name: 'StudioRequestError',
-      message: 'Selected generation was deleted',
-    });
   });
-
-  it('wraps unreachable-server failures in a custom request error', async (t) => {
-    t.mock.method(globalThis, 'fetch', async () => {
-      throw new TypeError('Network failure');
+  it('preserves actionable connection errors in the server-rendered form', async (t) => {
+    const f = studio(t);
+    const response = await f.request('/actions/connection', {
+      body: new URLSearchParams({ key: 'short' }),
     });
-    await assert.rejects(run(postJSON('/api/tool', {})), StudioRequestError);
+    assert.match(await response.text(), /id="status"[^>]*[\s\S]*API key/);
   });
-
-  it('does not expose an unreadable HTML response as the error message', async (t) => {
-    t.mock.method(
-      globalThis,
-      'fetch',
-      async () => new Response('<html>private diagnostic</html>', { status: 502 }),
+  it('wraps unreachable frame failures in a custom request error', async () => {
+    await assert.rejects(
+      run(
+        refreshFrame({
+          reload: () => Promise.reject(new TypeError('Network failure')),
+        }),
+      ),
+      ViewRequestError,
     );
-    await assert.rejects(run(postJSON('/api/tool', {})), {
-      message: 'Studio returned an unreadable response. Please try again.',
-    });
   });
-
-  it('encodes the selected generation in the tool request', async (t) => {
-    const fetch = t.mock.method(globalThis, 'fetch', async () =>
-      Response.json({ deleted: true }),
+  it('does not expose private response diagnostics in the user-facing message', async () => {
+    await assert.rejects(
+      run(
+        refreshFrame({
+          reload: () => Promise.reject(new Error('<html>private diagnostic</html>')),
+        }),
+      ),
+      { message: 'Could not update Studio. Check your connection and try again.' },
     );
+  });
+  it('forwards the selected native form and method to the Remix frame', async (t) => {
+    const reload = t.mock.fn(() => Promise.resolve(new AbortController().signal));
+    const body = new FormData();
+    body.set('returnTo', '/generations');
     await run(
-      callTool('compose_delete_generation', {
-        draft_id: 'draft',
-        request_id: 'job',
-      }),
+      refreshFrame(
+        { reload },
+        { src: '/actions/generations/draft/job/delete', method: 'POST', body },
+      ),
     );
-    assert.deepEqual(JSON.parse(fetch.mock.calls[0].arguments[1].body), {
-      name: 'compose_delete_generation',
-      arguments: { draft_id: 'draft', request_id: 'job' },
+    assert.deepEqual(reload.mock.calls[0].arguments[0], {
+      src: '/actions/generations/draft/job/delete',
+      method: 'POST',
+      body,
     });
   });
 });

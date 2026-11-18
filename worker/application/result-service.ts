@@ -27,7 +27,7 @@ const make = Effect.gen(function* () {
           generation.downloaded(source);
           yield* generations.save(generation);
         }
-      }).pipe(Effect.catch(() => Effect.void));
+      }).pipe(Effect.ignore);
     }
     return resultDescriptor(generation, asset);
   });

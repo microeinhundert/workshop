@@ -2,13 +2,13 @@ import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { compilePages } from './lib/compile-pages.mjs';
+import { compileFrontend } from './lib/compile-frontend.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const workerPath = resolve(projectRoot, 'worker/index.js');
 const outputDirectory = resolve(projectRoot, 'dist');
 
-const pages = await compilePages(projectRoot);
+const frontend = await compileFrontend(projectRoot);
 
 // Bundle module boundaries for Workers; keep the deployed artifact readable.
 await build({
@@ -18,21 +18,26 @@ await build({
   format: 'esm',
   platform: 'neutral',
   target: 'es2022',
-  loader: { '.html': 'text' },
+  jsx: 'automatic',
+  jsxImportSource: 'remix/component',
   plugins: [
     {
-      name: 'studio-pages',
+      name: 'studio-assets',
       setup(builder) {
-        builder.onLoad({ filter: /\.html$/ }, (args) => {
-          const contents = pages.get(args.path);
-          return contents === undefined ? undefined : { contents, loader: 'text' };
-        });
+        builder.onResolve({ filter: /^studio:assets$/ }, () => ({
+          path: 'studio:assets',
+          namespace: 'studio-assets',
+        }));
+        builder.onLoad({ filter: /.*/, namespace: 'studio-assets' }, () => ({
+          contents: `export const browserScript=${JSON.stringify(frontend.script)};export const assetVersion=${JSON.stringify(frontend.version)};export const styles=${JSON.stringify(frontend.styles)};`,
+          loader: 'js',
+        }));
       },
     },
   ],
   minify: false,
   banner: {
-    js: `/*!\n${readFileSync(resolve(projectRoot, 'node_modules/purejsimage/LICENSE'), 'utf8')}\n${readFileSync(resolve(projectRoot, 'node_modules/effect/LICENSE'), 'utf8')}\n*/`,
+    js: `/*!\n${readFileSync(resolve(projectRoot, 'node_modules/purejsimage/LICENSE'), 'utf8')}\n${readFileSync(resolve(projectRoot, 'node_modules/effect/LICENSE'), 'utf8')}\n${readFileSync(resolve(projectRoot, 'node_modules/remix/LICENSE'), 'utf8')}\n*/`,
   },
 });
 mkdirSync(resolve(outputDirectory, 'server'), { recursive: true });

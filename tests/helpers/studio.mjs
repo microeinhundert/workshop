@@ -77,7 +77,14 @@ export function studio(t, options = {}) {
     } = {},
   ) {
     const headers = {
-      'content-type': 'application/json',
+      ...(body instanceof FormData
+        ? {}
+        : {
+            'content-type':
+              body instanceof URLSearchParams
+                ? 'application/x-www-form-urlencoded;charset=UTF-8'
+                : 'application/json',
+          }),
       origin: requestOrigin,
       ...extraHeaders,
     };
@@ -86,7 +93,14 @@ export function studio(t, options = {}) {
       new Request(origin + path, {
         method,
         headers,
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(body === undefined
+          ? {}
+          : {
+              body:
+                body instanceof URLSearchParams || body instanceof FormData
+                  ? body
+                  : JSON.stringify(body),
+            }),
       }),
     );
   }

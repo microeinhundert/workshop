@@ -1,3 +1,4 @@
+import { createHtmlResponse } from 'remix/response/html';
 import { Effect, Match } from 'effect';
 import type { StudioFailure } from '../../application/errors.ts';
 import type { InboundFailure } from './errors.ts';
@@ -8,30 +9,20 @@ export function jsonResponse(value: unknown, status = 200) {
     headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   });
 }
-export function htmlResponse(
-  html: string,
-  { cache = 'no-store', policy }: { cache?: string; policy?: string } = {},
+export function privatePage(
+  body: Parameters<typeof createHtmlResponse>[0],
+  { nonce, status = 200 }: { nonce: string; status?: number },
 ) {
-  return new Response(html, {
+  return createHtmlResponse(body, {
+    status,
     headers: {
       'content-type': 'text/html;charset=utf-8',
-      'cache-control': cache,
+      'cache-control': 'private, no-store',
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'no-referrer',
-      ...(policy ? { 'content-security-policy': policy } : {}),
+      'content-security-policy': `default-src 'none'; img-src 'self'; script-src 'nonce-${nonce}' 'self'; style-src 'nonce-${nonce}'; style-src-attr 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self'`,
     },
   });
-}
-export function privatePage(html: string, { nonce }: { nonce?: string } = {}) {
-  const policy = [
-    "default-src 'none'",
-    "img-src 'self'",
-    "style-src 'unsafe-inline'",
-    ...(nonce ? [`script-src 'nonce-${nonce}'`, "connect-src 'self'"] : []),
-    "base-uri 'none'",
-    "frame-ancestors 'self'",
-  ].join('; ');
-  return htmlResponse(html, { cache: 'private, no-store', policy });
 }
 const extension = (mime: string) =>
   mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';

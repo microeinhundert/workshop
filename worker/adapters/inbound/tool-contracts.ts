@@ -7,6 +7,8 @@ import { MAX_POLL_WAIT_SECONDS } from '../../application/polling-policy.ts';
 export type { ToolName } from './tool-metadata.ts';
 const optional = Schema.optionalKey;
 const ref = { draft_id: Schema.String, request_id: Schema.String };
+const boundedInteger = (minimum: number, maximum: number) =>
+  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 export const NativeFileSchema = Schema.Struct({
   download_url: Schema.String,
   file_id: Schema.String,
@@ -57,12 +59,21 @@ export const toolSchemas = {
   }),
   compose_generate: Schema.Struct(ref),
   compose_result: Schema.Struct(ref),
-  compose_result_chunk: Schema.Struct({ ...ref, offset: Schema.Number }),
-  compose_poll: Schema.Struct({ ...ref, wait_seconds: optional(Schema.Number) }),
-  compose_generate_bulk: Schema.Struct({ ...ref, count: Schema.Number }),
+  compose_result_chunk: Schema.Struct({ ...ref, offset: Schema.Natural }),
+  compose_poll: Schema.Struct({
+    ...ref,
+    wait_seconds: optional(boundedInteger(0, MAX_POLL_WAIT_SECONDS)),
+  }),
+  compose_generate_bulk: Schema.Struct({
+    ...ref,
+    count: boundedInteger(1, MAX_BULK_COUNT),
+  }),
   compose_bulk_status: Schema.Struct(ref),
   compose_delete_bulk: Schema.Struct(ref),
-  compose_poll_bulk: Schema.Struct({ ...ref, poll_cursor: optional(Schema.Number) }),
+  compose_poll_bulk: Schema.Struct({
+    ...ref,
+    poll_cursor: optional(boundedInteger(0, MAX_BULK_COUNT - 1)),
+  }),
 } satisfies Record<ToolName, Schema.Constraint>;
 function closeObjects(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(closeObjects);
@@ -89,26 +100,6 @@ export function toolList() {
       );
       inputSchema.required = ['draft_id', 'role', 'file'];
     }
-    if (name === 'compose_generate_bulk')
-      inputSchema.properties.count = {
-        type: 'integer',
-        minimum: 1,
-        maximum: MAX_BULK_COUNT,
-      };
-    if (name === 'compose_poll_bulk')
-      inputSchema.properties.poll_cursor = {
-        type: 'integer',
-        minimum: 0,
-        maximum: MAX_BULK_COUNT - 1,
-      };
-    if (name === 'compose_poll')
-      inputSchema.properties.wait_seconds = {
-        type: 'integer',
-        minimum: 0,
-        maximum: MAX_POLL_WAIT_SECONDS,
-      };
-    if (name === 'compose_result_chunk')
-      inputSchema.properties.offset = { type: 'integer', minimum: 0 };
     return { name, ...toolMetadata[name], inputSchema };
   });
 }
