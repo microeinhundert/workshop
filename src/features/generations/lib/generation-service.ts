@@ -431,7 +431,7 @@ const make = Effect.gen(function* () {
     listGenerations: listOperation(dependencies),
     poll,
     waitForGeneration: (ref: GenerationRef, seconds = 0) => {
-      return waitForGeneration(ref, seconds, dependencies.time, poll);
+      return waitForGeneration(ref, seconds, { check: poll, time: dependencies.time });
     },
   };
 });

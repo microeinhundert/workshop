@@ -122,8 +122,11 @@ describe('Generation polling lifecycle', () => {
       );
 
       const fiber = yield* Effect.forkScoped(
-        waitForGeneration(REF, 20, systemTime, () => {
-          return check;
+        waitForGeneration(REF, 20, {
+          check: () => {
+            return check;
+          },
+          time: systemTime,
         }),
       );
 
@@ -135,7 +138,7 @@ describe('Generation polling lifecycle', () => {
   it.effect('stops polling when the page or request scope is interrupted', () => {
     return Effect.gen(function* () {
       const calls = yield* Ref.make(0);
-      const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 20, systemTime, countingPendingCheck(calls)));
+      const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 20, { check: countingPendingCheck(calls), time: systemTime }));
       yield* TestClock.adjust('1 second');
       yield* Fiber.interrupt(fiber);
       yield* TestClock.adjust('30 seconds');
@@ -146,7 +149,7 @@ describe('Generation polling lifecycle', () => {
   it.effect('does not perform another status check after the deadline', () => {
     return Effect.gen(function* () {
       const calls = yield* Ref.make(0);
-      const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 1, systemTime, countingPendingCheck(calls)));
+      const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 1, { check: countingPendingCheck(calls), time: systemTime }));
       yield* TestClock.adjust('1 second');
       yield* Fiber.join(fiber);
       strictEqual(yield* Ref.get(calls), 1);

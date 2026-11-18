@@ -10,7 +10,7 @@ import type { TimeSource } from '@/shared/model/ports';
 /**
  * Provider status check the polling loop calls.
  */
-type Check = Parameters<typeof waitForGeneration>[3];
+type Check = Parameters<typeof waitForGeneration>[2]['check'];
 
 /**
  * Provider status of a generation that is still running.
@@ -49,7 +49,7 @@ describe('Polling deadline boundaries', () => {
 
     return Effect.gen(function* () {
       const elapsed = yield* Ref.make(0);
-      yield* waitForGeneration(REF, 20, wakingAt(elapsed, 19_999.9), check);
+      yield* waitForGeneration(REF, 20, { check, time: wakingAt(elapsed, 19_999.9) });
       strictEqual(check.mock.calls[1][1], 1);
     });
   });
@@ -59,7 +59,7 @@ describe('Polling deadline boundaries', () => {
 
     return Effect.gen(function* () {
       const elapsed = yield* Ref.make(0);
-      yield* waitForGeneration(REF, 20, wakingAt(elapsed, 20_001), check);
+      yield* waitForGeneration(REF, 20, { check, time: wakingAt(elapsed, 20_001) });
       strictEqual(check.mock.calls.length, 1);
     });
   });

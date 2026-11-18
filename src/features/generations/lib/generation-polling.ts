@@ -136,10 +136,18 @@ const checkUntilDeadline = (window: PollWindow, state: PollState): Operation<Pol
 };
 
 /**
+ * The clock and status check a bounded wait polls with.
+ */
+interface PollingDependencies {
+  readonly check: PollCheck;
+  readonly time: TimeSource;
+}
+
+/**
  * Checks a generation and, when `seconds` is positive, keeps checking within that window so clients can
  * wait for a result in one call instead of polling rapidly.
  */
-export const waitForGeneration = (ref: GenerationRef, seconds: number, time: TimeSource, check: PollCheck) => {
+export const waitForGeneration = (ref: GenerationRef, seconds: number, { check, time }: PollingDependencies) => {
   return Effect.gen(function* () {
     yield* domain(() => {
       return requirePollWait(seconds);
