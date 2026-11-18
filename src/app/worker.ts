@@ -1,4 +1,4 @@
-import { Clock, Context, Effect, Layer, ManagedRuntime, Option } from 'effect';
+import { Clock, Context, Effect, Layer, ManagedRuntime, Option, Scheduler } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { FetchHttpClient, HttpRouter } from 'effect/http';
 import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 'studio:assets';
@@ -56,10 +56,13 @@ const selectLayer = <Identifier, Service, Failure, Requirements>(key: Context.Ke
 };
 
 /**
- * The platform the Studio runs on: HTTP over `fetch`, Web Crypto randomness and Effect's clock.
+ * The platform the Studio runs on: HTTP over `fetch`, Web Crypto randomness and Effect's clock. Fibers yield on
+ * microtasks, so a request's continuations stay in that request's async context instead of a timer another request
+ * scheduled in this shared runtime.
  */
 const platformLayer = (overrides: Overrides) => {
   return Layer.mergeAll(
+    Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync')),
     FetchHttpClient.layer,
     selectLayer(FetchHttpClient.Fetch, overrides.fetch, Layer.empty),
     selectLayer(Clock.Clock, overrides.clock, Layer.empty),
