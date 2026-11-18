@@ -1,11 +1,13 @@
+import { describe, it } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Option, String } from 'effect';
-import { describe, expect, it } from 'vite-plus/test';
+import { Effect, Option, String } from 'effect';
+import { expect } from 'vite-plus/test';
 
 import { isStored, storedText } from './helpers/bucket.ts';
 import { respondWith, untrustedRedirect } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
 import { TEST_KEY } from './helpers/tool-calls.ts';
+import { responseText } from './helpers/transport.ts';
 
 /**
  * Storage key of the signed-in user's encrypted BFL key.
@@ -24,80 +26,124 @@ const scriptNonce = (html: string) => {
 };
 
 describe('HTTP authentication', () => {
-  it('rejects a tool request without a signed-in user', async () => {
-    expect((await studio().api('compose_create', {}, null)).status).toBe(401);
+  it.effect('rejects a tool request without a signed-in user', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      expect((yield* fixture.api('compose_create', {}, null)).status).toBe(401);
+    });
   });
 
-  it('rejects cross-origin credential changes', async () => {
-    const response = await studio().request('/api/connect', { body: { key: TEST_KEY }, requestOrigin: 'https://evil.example' });
-    expect(response.status).toBe(403);
+  it.effect('rejects cross-origin credential changes', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const response = yield* fixture.request('/api/connect', { body: { key: TEST_KEY }, requestOrigin: 'https://evil.example' });
+      expect(response.status).toBe(403);
+    });
   });
 
-  it('rejects access to another user’s draft', async () => {
-    const fixture = studio();
-    const draft = await fixture.tool('compose_create');
-    expect((await fixture.api('compose_read', { draft_id: draft.id }, 'bob')).status).toBe(404);
+  it.effect('rejects access to another user’s draft', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const draft = yield* fixture.tool('compose_create');
+      expect((yield* fixture.api('compose_read', { draft_id: draft.id }, 'bob')).status).toBe(404);
+    });
   });
 });
 
 describe('BFL credentials', () => {
-  it('stores the key encrypted', async () => {
-    const fixture = studio();
-    await fixture.connect();
-    expect(storedText(fixture.bucket, CREDENTIAL_KEY)).not.toContain(TEST_KEY);
+  it.effect('stores the key encrypted', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.connect;
+      expect(storedText(fixture.bucket, CREDENTIAL_KEY)).not.toContain(TEST_KEY);
+    });
   });
 
-  it('reports a successfully saved connection', async () => {
-    const fixture = studio();
-    await fixture.connect();
-    expect((await fixture.tool('compose_status')).connected).toBe(true);
+  it.effect('reports a successfully saved connection', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.connect;
+      expect((yield* fixture.tool('compose_status')).connected).toBe(true);
+    });
   });
 
-  it('keeps connection status scoped to the signed-in user', async () => {
-    const fixture = studio();
-    await fixture.connect();
-    expect((await fixture.tool('compose_status', {}, 'bob')).connected).toBe(false);
+  it.effect('keeps connection status scoped to the signed-in user', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.connect;
+      expect((yield* fixture.tool('compose_status', {}, 'bob')).connected).toBe(false);
+    });
   });
 
-  it('does not persist credentials after a provider redirect', async () => {
-    const fixture = studio();
-    fixture.fetch.mockImplementation(respondWith(untrustedRedirect));
-    await fixture.request('/api/connect', { body: { key: TEST_KEY } });
-    expect(isStored(fixture.bucket, CREDENTIAL_KEY)).toBe(false);
+  it.effect('does not persist credentials after a provider redirect', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      fixture.fetch.mockImplementation(respondWith(untrustedRedirect));
+      yield* fixture.request('/api/connect', { body: { key: TEST_KEY } });
+      expect(isStored(fixture.bucket, CREDENTIAL_KEY)).toBe(false);
+    });
   });
 });
 
 describe('HTTP guard response compatibility', () => {
-  it('keeps the MCP method rejection body', async () => {
-    await expect((await studio().get('/mcp')).text()).resolves.toBe('Method not allowed');
+  it.effect('keeps the MCP method rejection body', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const response = yield* fixture.get('/mcp');
+      const text = yield* responseText(response);
+      expect(text).toBe('Method not allowed');
+    });
   });
 
-  it('keeps the MCP method rejection status', async () => {
-    expect((await studio().get('/mcp')).status).toBe(405);
+  it.effect('keeps the MCP method rejection status', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      expect((yield* fixture.get('/mcp')).status).toBe(405);
+    });
   });
 
-  it('answers a download method rejection with its plain-text message', async () => {
-    await expect((await studio().request('/download/draft/job')).text()).resolves.toBe('Method not allowed');
+  it.effect('answers a download method rejection with its plain-text message', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const response = yield* fixture.request('/download/draft/job');
+      const text = yield* responseText(response);
+      expect(text).toBe('Method not allowed');
+    });
   });
 
-  it('rejects malformed download paths before accessing storage', async () => {
-    expect((await studio().get('/download/draft')).status).toBe(404);
+  it.effect('rejects malformed download paths before accessing storage', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      expect((yield* fixture.get('/download/draft')).status).toBe(404);
+    });
   });
 });
 
 describe('Private page response security', () => {
-  it('opens the generations gallery at the Studio root', async () => {
-    await expect((await studio().get('/')).text()).resolves.toMatch(/id="grid"/u);
+  it.effect('opens the generations gallery at the Studio root', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const response = yield* fixture.get('/');
+      const page = yield* responseText(response);
+      expect(page).toMatch(/id="grid"/u);
+    });
   });
 
-  it('requires authentication at the Studio root', async () => {
-    expect((await studio().get('/', { user: null })).status).toBe(401);
+  it.effect('requires authentication at the Studio root', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      expect((yield* fixture.get('/', { user: null })).status).toBe(401);
+    });
   });
 
-  it('authorizes exactly the script nonce rendered into the gallery', async () => {
-    const response = await studio().get('/generations');
-    const nonce = scriptNonce(await response.text());
-    assertTrue(Option.isSome(nonce));
-    expect(response.headers.get('content-security-policy')).toContain(`script-src 'nonce-${nonce.value}'`);
+  it.effect('authorizes exactly the script nonce rendered into the gallery', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const response = yield* fixture.get('/generations');
+      const page = yield* responseText(response);
+      const nonce = scriptNonce(page);
+      assertTrue(Option.isSome(nonce));
+      expect(response.headers.get('content-security-policy')).toContain(`script-src 'nonce-${nonce.value}'`);
+    });
   });
 });

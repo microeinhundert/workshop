@@ -1,46 +1,60 @@
-import { HashMap, Option, Struct } from 'effect';
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, it } from '@effect/vitest';
+import { Array, Effect, Option, String, Struct } from 'effect';
+import { expect } from 'vite-plus/test';
 
 import { generationPath, jobKey, type WireRef } from './helpers/addresses.ts';
 import { reviseJson, storedJson } from './helpers/bucket.ts';
 import { type Studio, studio } from './helpers/studio.ts';
+import { responseText } from './helpers/transport.ts';
 
 /**
- * HTML entities the detail page escapes, mapped to their characters.
+ * HTML entities the detail page escapes, paired with their characters; `&amp;` comes last, so unescaping one entity
+ * never forms another.
  */
-const HTML_ENTITIES = HashMap.fromIterable<string, string>([
+const HTML_ENTITIES: readonly (readonly [string, string])[] = [
   ['&#39;', "'"],
-  ['&amp;', '&'],
   ['&gt;', '>'],
   ['&lt;', '<'],
   ['&quot;', '"'],
-]);
+  ['&amp;', '&'],
+];
 
 /**
  * Detail page HTML of a generation.
  */
-const page = async (fixture: Studio, ref: WireRef) => {
-  return await (await fixture.get(generationPath('results', ref))).text();
+const page = Effect.fn('page')(function* (fixture: Studio, ref: WireRef) {
+  const response = yield* fixture.get(generationPath('results', ref));
+
+  return yield* responseText(response);
+});
+
+/**
+ * Replaces every escaped entity in detail page text with its character.
+ */
+const unescapeHtml = (text: string) => {
+  return Array.reduce(HTML_ENTITIES, text, (unescaped, [entity, character]) => {
+    return String.replaceAll(entity, character)(unescaped);
+  });
 };
 
 /**
  * Prompt text the detail page displays, unescaped.
  */
-const displayedPrompt = async (fixture: Studio, ref: WireRef) => {
-  const content = Option.getOrThrowWith(Option.fromNullishOr(/<pre class="prompt-text">([\s\S]*?)<\/pre>/u.exec(await page(fixture, ref))), () => {
+const displayedPrompt = Effect.fn('displayedPrompt')(function* (fixture: Studio, ref: WireRef) {
+  const html = yield* page(fixture, ref);
+
+  const content = Option.getOrThrowWith(Option.fromNullishOr(/<pre class="prompt-text">([\s\S]*?)<\/pre>/u.exec(html)), () => {
     return new Error('The page does not display a prompt');
   });
 
-  return content[1].replaceAll(/&(?:amp|lt|gt|quot|#39);/gu, (entity) => {
-    return HashMap.getUnsafe(HTML_ENTITIES, entity);
-  });
-};
+  return unescapeHtml(content[1]);
+});
 
 /**
  * Removes the submitted prompt and saved input from a stored generation.
  */
-const withoutSavedPrompt = async (fixture: Studio, ref: WireRef) => {
-  return await reviseJson(fixture.bucket, jobKey(ref), (record) => {
+const withoutSavedPrompt = (fixture: Studio, ref: WireRef) => {
+  return reviseJson(fixture.bucket, jobKey(ref), (record) => {
     return Struct.omit(record, ['submitted_prompt', 'input']);
   });
 };
@@ -48,67 +62,101 @@ const withoutSavedPrompt = async (fixture: Studio, ref: WireRef) => {
 /**
  * Stores a literal prompt on a generation.
  */
-const storePrompt = async (fixture: Studio, ref: WireRef, prompt: string) => {
-  await reviseJson(fixture.bucket, jobKey(ref), (record) => {
+const storePrompt = (fixture: Studio, ref: WireRef, prompt: string) => {
+  return reviseJson(fixture.bucket, jobKey(ref), (record) => {
     return { ...record, submitted_prompt: prompt };
   });
 };
 
+/**
+ * Prompt of the first paid BFL submission.
+ */
+const firstSubmittedPrompt = Effect.fn('firstSubmittedPrompt')(function* (fixture: Studio) {
+  const submissions = yield* fixture.submissions;
+
+  return submissions[0].prompt;
+});
+
 describe('Version generation prompts', () => {
-  it('stores exactly the prompt sent in the BFL request', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.submitted();
-    expect((await storedJson(fixture.bucket, jobKey(ref))).submitted_prompt).toBe(fixture.submissions()[0].prompt);
+  it.effect('stores exactly the prompt sent in the BFL request', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.submitted;
+      const sent = yield* firstSubmittedPrompt(fixture);
+      expect((yield* storedJson(fixture.bucket, jobKey(ref))).submitted_prompt).toBe(sent);
+    });
   });
 
-  it('shows the complete submitted prompt in the version detail view', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await expect(displayedPrompt(fixture, ref)).resolves.toBe(fixture.submissions()[0].prompt);
+  it.effect('shows the complete submitted prompt in the version detail view', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const displayed = yield* displayedPrompt(fixture, ref);
+      const sent = yield* firstSubmittedPrompt(fixture);
+      expect(displayed).toBe(sent);
+    });
   });
 
-  it('labels an exact saved prompt as submitted text', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await expect(page(fixture, ref)).resolves.toMatch(/The exact prompt submitted for this version/u);
+  it.effect('labels an exact saved prompt as submitted text', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const html = yield* page(fixture, ref);
+      expect(html).toMatch(/The exact prompt submitted for this version/u);
+    });
   });
 
-  it('keeps an older version’s prompt when its draft is edited', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await fixture.tool('compose_update', { draft_id: ref.draft_id, prompt: 'An entirely different caption for a future generation in this same draft.' });
-    await expect(displayedPrompt(fixture, ref)).resolves.toBe(fixture.submissions()[0].prompt);
+  it.effect('keeps an older version’s prompt when its draft is edited', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      yield* fixture.tool('compose_update', { draft_id: ref.draft_id, prompt: 'An entirely different caption for a future generation in this same draft.' });
+      const displayed = yield* displayedPrompt(fixture, ref);
+      const sent = yield* firstSubmittedPrompt(fixture);
+      expect(displayed).toBe(sent);
+    });
   });
 
-  it.each([
+  it.effect.each([
     ['renders prompt markup as literal text', '<script>window.injected = true</script><img src=x onerror=alert(1)>'],
     ['preserves prompt strings that resemble template placeholders', 'Literal __SIZE__ and $& and __PROMPT_TEXT__ should remain readable.'],
-  ])('%s', async (_, prompt) => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await expect(displayedPrompt(fixture, ref)).resolves.not.toBe(prompt);
-    await storePrompt(fixture, ref, prompt);
-    await expect(displayedPrompt(fixture, ref)).resolves.toBe(prompt);
+  ])('%s', ([, prompt]) => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const before = yield* displayedPrompt(fixture, ref);
+      expect(before).not.toBe(prompt);
+      yield* storePrompt(fixture, ref, prompt);
+      const after = yield* displayedPrompt(fixture, ref);
+      expect(after).toBe(prompt);
+    });
   });
 
-  it('shows a clear unavailable state for versions with no saved prompt', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await withoutSavedPrompt(fixture, ref);
-    await expect(page(fixture, ref)).resolves.toMatch(/does not include a saved generation prompt/u);
+  it.effect('shows a clear unavailable state for versions with no saved prompt', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      yield* withoutSavedPrompt(fixture, ref);
+      const html = yield* page(fixture, ref);
+      expect(html).toMatch(/does not include a saved generation prompt/u);
+    });
   });
 
-  it('keeps the exact prompt out of submission tool responses', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.prepared();
-    expect((await fixture.tool('compose_generate', ref)).submitted_prompt).toBeUndefined();
+  it.effect('keeps the exact prompt out of submission tool responses', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.prepared;
+      expect((yield* fixture.tool('compose_generate', ref)).submitted_prompt).toBeUndefined();
+    });
   });
 
-  it('does not poll or generate while displaying the prompt', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    fixture.fetch.mockClear();
-    await page(fixture, ref);
-    expect(fixture.fetch).not.toHaveBeenCalled();
+  it.effect('does not poll or generate while displaying the prompt', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      fixture.fetch.mockClear();
+      yield* page(fixture, ref);
+      expect(fixture.fetch).not.toHaveBeenCalled();
+    });
   });
 });

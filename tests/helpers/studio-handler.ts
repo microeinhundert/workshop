@@ -1,4 +1,4 @@
-import { Duration, Effect, Option } from 'effect';
+import { Clock, Duration, Effect, Option, String } from 'effect';
 
 import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type { Environment } from '@/app/r2-storage';
@@ -14,7 +14,7 @@ import type { Handler } from './transport.ts';
  */
 export interface PollingClock {
   readonly now: () => number;
-  readonly sleep: (ms: number) => Promise<void>;
+  readonly sleep: (ms: number) => Effect.Effect<void>;
 }
 
 /**
@@ -28,7 +28,13 @@ export interface HandlerOptions {
 /**
  * Credential encryption key of the fixture environment.
  */
-const ENCRYPTION_KEY = 'ab'.repeat(32);
+const ENCRYPTION_KEY = String.repeat(32)('ab');
+
+/**
+ * Waits on the real clock until the pending work has settled, as a timer callback runs only after every
+ * already scheduled continuation.
+ */
+const SETTLED = Clock.Clock.defaultValue().sleep(Duration.millis(1));
 
 /**
  * Sleeps on the test-owned polling clock once the pending work has settled, like a virtual clock that advances
@@ -41,18 +47,8 @@ const pollingSleep = (clock: PollingClock) => {
       return Effect.never;
     }
 
-    return Effect.callback<void>((resume) => {
-      const timer = setTimeout(() => {
-        resume(
-          Effect.promise(async () => {
-            await clock.sleep(Duration.toMillis(duration));
-          }),
-        );
-      }, 0);
-
-      return Effect.sync(() => {
-        clearTimeout(timer);
-      });
+    return Effect.andThen(SETTLED, () => {
+      return clock.sleep(Duration.toMillis(duration));
     });
   };
 };
@@ -65,27 +61,20 @@ const pollingTime = (clock: PollingClock) => {
 };
 
 /**
- * Reads the global `fetch` on every call, so a test's stub is used even after the application captured its client.
+ * Port overrides for the options a test set; outbound HTTP always goes through the test's `fetch` stub.
  */
-const currentFetch: typeof globalThis.fetch = (input, init) => {
-  return globalThis.fetch(input, init);
-};
-
-/**
- * Port overrides for the options a test set; outbound HTTP always goes through the test's current `fetch`.
- */
-const createOverrides = (options: HandlerOptions): Overrides => {
+const createOverrides = (fetch: typeof globalThis.fetch, options: HandlerOptions): Overrides => {
   const clock = Option.map(Option.fromUndefinedOr(options.pollingClock), pollingTime);
 
-  return { clock: Option.getOrUndefined(clock), fetch: currentFetch, previewRenderer: options.previewRenderer };
+  return { clock: Option.getOrUndefined(clock), fetch, previewRenderer: options.previewRenderer };
 };
 
 /**
- * The deployed application over a test bucket, with the requested port overrides.
+ * The deployed application over a test bucket and `fetch` stub, with the requested port overrides.
  */
-export const createHandler = (bucket: MemoryBucket, options: HandlerOptions): Handler => {
+export const createHandler = (bucket: MemoryBucket, fetch: typeof globalThis.fetch, options: HandlerOptions): Handler => {
   const environment: Environment = { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY };
-  const application = createApplication(createOverrides(options));
+  const application = createApplication(createOverrides(fetch, options));
 
   return (incoming) => {
     return application(incoming, environment);

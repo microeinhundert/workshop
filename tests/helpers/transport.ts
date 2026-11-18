@@ -1,4 +1,4 @@
-import { Option, Record } from 'effect';
+import { Effect, Option, Record } from 'effect';
 
 import { ORIGIN, OWNER } from './addresses.ts';
 import { encodeJson, type WireValue } from './wire.ts';
@@ -25,11 +25,6 @@ export interface RequestOptions {
 export type Handler = (incoming: Request) => Promise<Response>;
 
 /**
- * Sends a request to the Studio and resolves with its response.
- */
-export type Send = (path: string, options?: RequestOptions) => Promise<Response>;
-
-/**
  * Content type matching a request body's encoding; multipart forms set their own boundary type.
  */
 const contentType = (body: RequestBody): Option.Option<string> => {
@@ -47,9 +42,9 @@ const contentType = (body: RequestBody): Option.Option<string> => {
 /**
  * Encodes a request body; forms pass through and everything else is sent as JSON.
  */
-const encodeBody = (body: RequestBody): BodyInit => {
+const encodeBody = (body: RequestBody) => {
   if (body instanceof URLSearchParams || body instanceof FormData) {
-    return body;
+    return Effect.succeed<BodyInit>(body);
   }
 
   return encodeJson(body);
@@ -83,7 +78,7 @@ const requestHeaders = ({ body, headers: extraHeaders = {}, requestOrigin = ORIG
 /**
  * Request for a Studio path, sent as a signed-in user from the Studio origin; it carries a body only when one is given.
  */
-const studioRequest = (path: string, options: RequestOptions) => {
+const studioRequest = Effect.fn('studioRequest')(function* (path: string, options: RequestOptions) {
   const { body, method = 'POST' } = options;
   const headers = requestHeaders(options);
 
@@ -91,23 +86,66 @@ const studioRequest = (path: string, options: RequestOptions) => {
     return new Request(ORIGIN + path, { headers, method });
   }
 
-  return new Request(ORIGIN + path, { body: encodeBody(body), headers, method });
+  const encoded = yield* encodeBody(body);
+
+  return new Request(ORIGIN + path, { body: encoded, headers, method });
+});
+
+/**
+ * Sends fixture requests to a handler; the handler is the Worker's Promise-based entry point.
+ */
+export const createSend = (handler: Handler) => {
+  return Effect.fn('Studio.send')(function* (path: string, options: RequestOptions = {}) {
+    const request = yield* studioRequest(path, options);
+
+    return yield* Effect.promise(() => {
+      return handler(request);
+    });
+  });
 };
 
 /**
- * Sends fixture requests to a handler.
+ * Sends a request to the Studio and succeeds with its response.
  */
-export const createSend = (handler: Handler): Send => {
-  return async (path, options = {}) => {
-    return await handler(studioRequest(path, options));
-  };
-};
+export type Send = ReturnType<typeof createSend>;
 
 /**
  * Opens Studio pages and files with GET.
  */
 export const createGet = (send: Send) => {
-  return async (path: string, pageOptions: Omit<RequestOptions, 'body' | 'method'> = {}) => {
-    return await send(path, { ...pageOptions, method: 'GET' });
+  return (path: string, pageOptions: Omit<RequestOptions, 'body' | 'method'> = {}) => {
+    return send(path, { ...pageOptions, method: 'GET' });
   };
+};
+
+/**
+ * Text of a Studio response body.
+ */
+export const responseText = (response: Response) => {
+  return Effect.promise(() => {
+    return response.text();
+  });
+};
+
+/**
+ * Bytes of a Studio response body.
+ */
+export const responseBytes = (response: Response) => {
+  return Effect.map(
+    Effect.promise(() => {
+      return response.arrayBuffer();
+    }),
+    (buffer) => {
+      return new Uint8Array(buffer);
+    },
+  );
+};
+
+/**
+ * Parsed JSON body of a Studio response, untyped so tests can probe it field by field.
+ */
+export const responseJson = (response: Response): Effect.Effect<any> => {
+  return Effect.promise(() => {
+    return response.json();
+  });
 };

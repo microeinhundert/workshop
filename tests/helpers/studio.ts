@@ -1,3 +1,4 @@
+import { Effect } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
@@ -19,26 +20,29 @@ export interface StudioOptions extends HandlerOptions {
 /**
  * The Studio fixture one test owns.
  */
-export type Studio = ReturnType<typeof studio>;
-
 /**
  * Silences the Worker's structured logs while keeping them inspectable through `vi.spyOn(console, level)`.
  */
-const silenceConsole = () => {
+const silenceConsole = Effect.sync(() => {
   for (const level of ['info', 'warn'] as const) {
     vi.spyOn(console, level).mockReturnValue(undefined);
   }
-};
+});
 
 /**
  * Each test owns its storage, provider state and automatically restored mocks.
  */
-export const studio = (options: StudioOptions = {}) => {
-  const bucket = new MemoryBucket();
-  const request = createSend(createHandler(bucket, options));
-  const tools = toolCalls(request);
-  silenceConsole();
+export const studio = Effect.fn('studio')(function* (options: StudioOptions = {}) {
+  yield* silenceConsole;
   const provider = stubProvider(options.result ?? png({ color: 32, width: 640 }));
+  const bucket = new MemoryBucket();
+  const request = createSend(createHandler(bucket, provider.fetch, options));
+  const tools = toolCalls(request);
 
   return { ...provider, ...tools, ...scenarios({ connect: tools.connect, state: provider.state, tool: tools.tool }), bucket, get: createGet(request), request };
-};
+});
+
+/**
+ * The Studio fixture one test owns.
+ */
+export type Studio = Effect.Success<ReturnType<typeof studio>>;
