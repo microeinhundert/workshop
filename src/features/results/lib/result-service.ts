@@ -130,6 +130,6 @@ const make = Effect.gen(function* () {
 /**
  * Describes, slices and downloads the stored results of finished generations.
  */
-export class ResultService extends Context.Service<ResultService, Effect.Success<typeof make>>()('Studio/ResultService') {
+export class ResultService extends Context.Service<ResultService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/results/lib/result-service/ResultService') {
   static readonly layer = Layer.effect(ResultService, make);
 }

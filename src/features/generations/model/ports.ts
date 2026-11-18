@@ -12,4 +12,4 @@ export interface GenerationRepository {
   readonly save: (value: GenerationRecord) => Operation<boolean>;
 }
 
-export class Generations extends Context.Service<Generations, GenerationRepository>()('Studio/Generations') {}
+export class Generations extends Context.Service<Generations, GenerationRepository>()('flux-person-compose-studio/features/generations/model/ports/Generations') {}

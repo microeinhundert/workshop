@@ -154,6 +154,6 @@ const make = Effect.gen(function* () {
   return { image: imageOperation(dependencies), preview: describeOperation(dependencies) };
 });
 
-export class PreviewService extends Context.Service<PreviewService, Effect.Success<typeof make>>()('Studio/PreviewService') {
+export class PreviewService extends Context.Service<PreviewService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/results/lib/preview-service/PreviewService') {
   static readonly layer = Layer.effect(PreviewService, make);
 }

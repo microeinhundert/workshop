@@ -45,6 +45,6 @@ const make = Effect.gen(function* () {
 /**
  * Loads a visible individual generation after confirming its draft is accessible.
  */
-export class GenerationAccess extends Context.Service<GenerationAccess, Effect.Success<typeof make>>()('Studio/GenerationAccess') {
+export class GenerationAccess extends Context.Service<GenerationAccess, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/generation-access/GenerationAccess') {
   static readonly layer = Layer.effect(GenerationAccess, make);
 }

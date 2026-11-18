@@ -438,6 +438,6 @@ const make = Effect.gen(function* () {
 /**
  * Submits, polls, lists and deletes individual generations.
  */
-export class GenerationService extends Context.Service<GenerationService, Effect.Success<typeof make>>()('Studio/GenerationService') {
+export class GenerationService extends Context.Service<GenerationService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/generation-service/GenerationService') {
   static readonly layer = Layer.effect(GenerationService, make);
 }

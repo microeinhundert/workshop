@@ -39,6 +39,6 @@ const make = Effect.gen(function* () {
 /**
  * Submits, polls and deletes explicitly requested generation groups in bounded slices.
  */
-export class BulkService extends Context.Service<BulkService, Effect.Success<typeof make>>()('Studio/Bulk') {
+export class BulkService extends Context.Service<BulkService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/bulk-service/BulkService') {
   static readonly layer = Layer.effect(BulkService, make);
 }

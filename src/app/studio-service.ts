@@ -111,7 +111,7 @@ const make = Effect.gen(function* () {
   };
 });
 
-export class CompositionService extends Context.Service<CompositionService, Effect.Success<typeof make>>()('Studio/Application') {
+export class CompositionService extends Context.Service<CompositionService, Effect.Success<typeof make>>()('flux-person-compose-studio/app/studio-service/CompositionService') {
   static readonly layer = Layer.effect(CompositionService, make);
 }
 

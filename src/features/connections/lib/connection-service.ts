@@ -41,6 +41,6 @@ const make = Effect.gen(function* () {
 /**
  * Application service for connecting and disconnecting the user's BFL account.
  */
-export class ConnectionService extends Context.Service<ConnectionService, Effect.Success<typeof make>>()('Studio/Connections') {
+export class ConnectionService extends Context.Service<ConnectionService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/connections/lib/connection-service/ConnectionService') {
   static readonly layer = Layer.effect(ConnectionService, make);
 }

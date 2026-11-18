@@ -10,4 +10,4 @@ export interface CompositionRepository {
   readonly save: (value: Composition) => Operation<void>;
 }
 
-export class Compositions extends Context.Service<Compositions, CompositionRepository>()('Studio/Compositions') {}
+export class Compositions extends Context.Service<Compositions, CompositionRepository>()('flux-person-compose-studio/features/drafts/model/ports/Compositions') {}

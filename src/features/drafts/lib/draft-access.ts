@@ -28,6 +28,6 @@ const make = Effect.gen(function* () {
 /**
  * Application service that resolves draft ids to stored compositions.
  */
-export class DraftAccess extends Context.Service<DraftAccess, Effect.Success<typeof make>>()('Studio/DraftAccess') {
+export class DraftAccess extends Context.Service<DraftAccess, Effect.Success<typeof make>>()('flux-person-compose-studio/features/drafts/lib/draft-access/DraftAccess') {
   static readonly layer = Layer.effect(DraftAccess, make);
 }

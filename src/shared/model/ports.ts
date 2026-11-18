@@ -75,16 +75,16 @@ export interface TimeSource {
   readonly timestamp: Effect.Effect<string>;
 }
 
-export class Images extends Context.Service<Images, ImageStore>()('Studio/Images') {}
+export class Images extends Context.Service<Images, ImageStore>()('flux-person-compose-studio/shared/model/ports/Images') {}
 
-export class Results extends Context.Service<Results, ResultStore>()('Studio/Results') {}
+export class Results extends Context.Service<Results, ResultStore>()('flux-person-compose-studio/shared/model/ports/Results') {}
 
-export class Credentials extends Context.Service<Credentials, CredentialVault>()('Studio/Credentials') {}
+export class Credentials extends Context.Service<Credentials, CredentialVault>()('flux-person-compose-studio/shared/model/ports/Credentials') {}
 
-export class Generator extends Context.Service<Generator, ImageGenerator>()('Studio/Generator') {}
+export class Generator extends Context.Service<Generator, ImageGenerator>()('flux-person-compose-studio/shared/model/ports/Generator') {}
 
-export class Attachments extends Context.Service<Attachments, ChatImages>()('Studio/Attachments') {}
+export class Attachments extends Context.Service<Attachments, ChatImages>()('flux-person-compose-studio/shared/model/ports/Attachments') {}
 
-export class Time extends Context.Service<Time, TimeSource>()('Studio/Time') {}
+export class Time extends Context.Service<Time, TimeSource>()('flux-person-compose-studio/shared/model/ports/Time') {}
 
-export class Ids extends Context.Service<Ids, { readonly next: Effect.Effect<Identifier> }>()('Studio/Ids') {}
+export class Ids extends Context.Service<Ids, { readonly next: Effect.Effect<Identifier> }>()('flux-person-compose-studio/shared/model/ports/Ids') {}
