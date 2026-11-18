@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { requireReadableSpacingRule } from '#tooling/lint/anti-slop/rules/require-readable-spacing.ts';
+import { requireReadableSpacing } from '#tooling/lint/anti-slop/rules/require-readable-spacing.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'expectedBlankLine' };
 
-ruleTester.run('anti-slop/require-readable-spacing', requireReadableSpacingRule, {
+ruleTester.run('anti-slop/require-readable-spacing', requireReadableSpacing, {
   invalid: [
     {
       code: 'const a = 1;\n/** B docs. */\nconst b = 2;',

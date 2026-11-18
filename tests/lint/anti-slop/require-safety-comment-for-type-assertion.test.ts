@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { requireSafetyCommentForTypeAssertionRule } from '#tooling/lint/anti-slop/rules/require-safety-comment-for-type-assertion.ts';
+import { requireSafetyCommentForTypeAssertion } from '#tooling/lint/anti-slop/rules/require-safety-comment-for-type-assertion.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'missingSafetyComment' };
 
-ruleTester.run('anti-slop/require-safety-comment-for-type-assertion (custom markers)', requireSafetyCommentForTypeAssertionRule, {
+ruleTester.run('anti-slop/require-safety-comment-for-type-assertion (custom markers)', requireSafetyCommentForTypeAssertion, {
   invalid: [
     {
       code: '// SAFETY: This marker is not configured.\nconst value = input as User;',
@@ -35,7 +35,7 @@ ruleTester.run('anti-slop/require-safety-comment-for-type-assertion (custom mark
   ],
 });
 
-ruleTester.run('anti-slop/require-safety-comment-for-type-assertion', requireSafetyCommentForTypeAssertionRule, {
+ruleTester.run('anti-slop/require-safety-comment-for-type-assertion', requireSafetyCommentForTypeAssertion, {
   invalid: [
     { code: 'const id = value as UserId;', errors: [ERROR] },
     { code: 'const id = <UserId>value;', errors: [ERROR] },

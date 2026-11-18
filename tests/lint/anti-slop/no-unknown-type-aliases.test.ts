@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noUnknownTypeAliasesRule } from '#tooling/lint/anti-slop/rules/no-unknown-type-aliases.ts';
+import { noUnknownTypeAliases } from '#tooling/lint/anti-slop/rules/no-unknown-type-aliases.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'unknownAlias' };
 
-ruleTester.run('anti-slop/no-unknown-type-aliases', noUnknownTypeAliasesRule, {
+ruleTester.run('anti-slop/no-unknown-type-aliases', noUnknownTypeAliases, {
   invalid: [
     { code: 'type Alias = unknown;', errors: [ERROR] },
     { code: 'type Current = unknown;', errors: [ERROR] },

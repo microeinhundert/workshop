@@ -1,69 +1,55 @@
-import { defineRule } from "vite-plus/lint/plugins";
-import type { ESTree } from "vite-plus/lint/plugins";
+import { Option } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import {
-  containsUnknownType,
-  functionParameterBindingName,
-  functionParameterTypeAnnotation,
-} from "../shared/function-parameters.ts";
-type ParameterOwner =
-  | ESTree.ArrowFunctionExpression
-  | ESTree.Function
-  | ESTree.TSCallSignatureDeclaration
-  | ESTree.TSConstructSignatureDeclaration
-  | ESTree.TSConstructorType
-  | ESTree.TSFunctionType
-  | ESTree.TSMethodSignature;
+import { containsUnknownType, parameterBindingName, parameterTypeAnnotation } from '../shared/function-parameters.ts';
+import { type FunctionSignature, functionSignatureVisitor } from '../shared/function-signatures.ts';
 
-function isTypePredicateSubject(owner: ParameterOwner, parameterName: string): boolean {
-  const predicate = owner.returnType?.typeAnnotation;
-  return (
-    predicate?.type === "TSTypePredicate" &&
-    predicate.parameterName.type === "Identifier" &&
-    predicate.parameterName.name === parameterName
-  );
-}
+/**
+ * Whether a signature's return type is a type predicate about the named parameter.
+ */
+const isTypePredicateSubject = (signature: FunctionSignature, parameterName: string): boolean => {
+  const predicate = signature.returnType?.typeAnnotation;
 
-/** Disallow unknown inputs except explicitly named error-cause enrichment. */
-export const noUnknownParametersRule = defineRule({
+  return predicate?.type === 'TSTypePredicate' && predicate.parameterName.type === 'Identifier' && predicate.parameterName.name === parameterName;
+};
+
+/**
+ * Disallows unknown inputs except explicitly named error-cause enrichment.
+ */
+export const noUnknownParameters = defineRule({
+  create: (context) => {
+    /**
+     * Reports a parameter annotated with `unknown` unless it is a `cause` or the subject of the signature's type predicate.
+     */
+    const checkParameter = (signature: FunctionSignature, parameter: ESTree.ParamPattern) => {
+      const annotation = parameterTypeAnnotation(parameter);
+
+      if (Option.isNone(annotation) || !containsUnknownType(annotation.value.typeAnnotation)) {
+        return;
+      }
+
+      const name = parameterBindingName(parameter, context.sourceCode);
+
+      if (name === 'cause' || isTypePredicateSubject(signature, name)) {
+        return;
+      }
+
+      context.report({ data: { parameter: name }, messageId: 'unknownParameter', node: annotation.value.typeAnnotation });
+    };
+
+    return functionSignatureVisitor((signature) => {
+      for (const parameter of signature.params) {
+        checkParameter(signature, parameter);
+      }
+    });
+  },
   meta: {
-    type: "problem",
     docs: {
-      description:
-        "Disallow explicitly unknown function parameters except `cause` and type-predicate subjects; decode unknown input at its I/O boundary instead.",
+      description: 'Disallow explicitly unknown function parameters except `cause` and type-predicate subjects; decode unknown input at its I/O boundary instead.',
     },
     messages: {
-      unknownParameter:
-        "Parameter `{{parameter}}` leaves input unparsed. Accept a named domain type; run the expected schema or parser at the I/O boundary before calling this function.",
+      unknownParameter: 'Parameter `{{parameter}}` leaves input unparsed. Accept a named domain type; run the expected schema or parser at the I/O boundary before calling this function.',
     },
-  },
-  createOnce(context) {
-    const checkParameters = (node: ParameterOwner) => {
-      for (const parameter of node.params) {
-        const annotation = functionParameterTypeAnnotation(parameter);
-        if (annotation === null || annotation === undefined) continue;
-        if (!containsUnknownType(annotation.typeAnnotation)) continue;
-        const name = functionParameterBindingName(parameter, context.sourceCode);
-        if (name === "cause" || isTypePredicateSubject(node, name)) continue;
-        context.report({
-          node: annotation.typeAnnotation,
-          messageId: "unknownParameter",
-          data: { parameter: name },
-        });
-      }
-    };
-
-    return {
-      ArrowFunctionExpression: checkParameters,
-      FunctionDeclaration: checkParameters,
-      FunctionExpression: checkParameters,
-      TSCallSignatureDeclaration: checkParameters,
-      TSConstructSignatureDeclaration: checkParameters,
-      TSConstructorType: checkParameters,
-      TSDeclareFunction: checkParameters,
-      TSEmptyBodyFunctionExpression: checkParameters,
-      TSFunctionType: checkParameters,
-      TSMethodSignature: checkParameters,
-    };
+    type: 'problem',
   },
 });

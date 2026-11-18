@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noReduceAccumulatorCopyRule } from '#tooling/lint/anti-slop/rules/no-reduce-accumulator-copy.ts';
+import { noReduceAccumulatorCopy } from '#tooling/lint/anti-slop/rules/no-reduce-accumulator-copy.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'accumulatorCopy' };
 
-ruleTester.run('anti-slop/no-reduce-accumulator-copy', noReduceAccumulatorCopyRule, {
+ruleTester.run('anti-slop/no-reduce-accumulator-copy', noReduceAccumulatorCopy, {
   invalid: [
     { code: 'items.reduce((acc, item) => Object.assign({}, acc, { [item.id]: item }), {});', errors: [ERROR] },
     { code: 'items.reduceRight((acc, item) => Object.assign({}, acc, item), {});', errors: [ERROR] },

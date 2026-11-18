@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noUnknownReturnsRule } from '#tooling/lint/anti-slop/rules/no-unknown-returns.ts';
+import { noUnknownReturns } from '#tooling/lint/anti-slop/rules/no-unknown-returns.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'unknownReturn' };
 
-ruleTester.run('anti-slop/no-unknown-returns', noUnknownReturnsRule, {
+ruleTester.run('anti-slop/no-unknown-returns', noUnknownReturns, {
   invalid: [
     { code: 'function load(): unknown { return input; }', errors: [ERROR] },
     { code: 'const load = (): unknown => input;', errors: [ERROR] },

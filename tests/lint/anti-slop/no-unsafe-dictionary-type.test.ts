@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noUnsafeDictionaryTypeRule } from '#tooling/lint/anti-slop/rules/no-unsafe-dictionary-type.ts';
+import { noUnsafeDictionaryType } from '#tooling/lint/anti-slop/rules/no-unsafe-dictionary-type.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'unsafeDictionary' };
 
-ruleTester.run('anti-slop/no-unsafe-dictionary-type', noUnsafeDictionaryTypeRule, {
+ruleTester.run('anti-slop/no-unsafe-dictionary-type', noUnsafeDictionaryType, {
   invalid: [
     { code: 'type A = Record<string, unknown>;', errors: [ERROR] },
     { code: 'type A = { [key: string]: any };', errors: [ERROR] },

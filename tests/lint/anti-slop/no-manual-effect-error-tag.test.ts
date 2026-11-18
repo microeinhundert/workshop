@@ -1,7 +1,7 @@
 import { scriptRuleTester } from '#tests/lint/rule-tester.ts';
-import { noManualEffectErrorTagRule } from '#tooling/lint/anti-slop/effect/rules/no-manual-effect-error-tag.ts';
+import { noManualEffectErrorTag } from '#tooling/lint/anti-slop/effect/rules/no-manual-effect-error-tag.ts';
 
-scriptRuleTester.run('no-manual-effect-error-tag', noManualEffectErrorTagRule, {
+scriptRuleTester.run('no-manual-effect-error-tag', noManualEffectErrorTag, {
   invalid: [
     {
       code: 'Effect.catch((error) => error._tag === "NotFound" ? recover : fail);',

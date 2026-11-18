@@ -1,5 +1,5 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noKnownValueWideningRule } from '#tooling/lint/anti-slop/rules/no-known-value-widening.ts';
+import { noKnownValueWidening } from '#tooling/lint/anti-slop/rules/no-known-value-widening.ts';
 
 /**
  * The diagnostic each rejected case reports.
@@ -11,7 +11,7 @@ const ERROR = { messageId: 'widening' };
  */
 const PRELUDE = 'type Command = () => void; const startCommand = () => {};';
 
-ruleTester.run('anti-slop/no-known-value-widening', noKnownValueWideningRule, {
+ruleTester.run('anti-slop/no-known-value-widening', noKnownValueWidening, {
   invalid: [
     { code: 'const value: unknown = {};', errors: [ERROR] },
     { code: 'const value: object = {};', errors: [ERROR] },

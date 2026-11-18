@@ -1,77 +1,80 @@
-import { defineRule } from "vite-plus/lint/plugins";
-import type { ESTree } from "vite-plus/lint/plugins";
+import { Array } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-type TypeAssertionExpression = ESTree.TSAsExpression | ESTree.TSTypeAssertion;
+import { unwrapParentheses } from '../shared/parentheses.ts';
+import { isConstAssertion, isTypeAssertion, type TypeAssertion } from '../shared/type-assertions.ts';
 
-function isTypeAssertionExpression(node: ESTree.Node): node is TypeAssertionExpression {
-  return node.type === "TSAsExpression" || node.type === "TSTypeAssertion";
-}
+/**
+ * Outermost parenthesized expression that wraps a node, or the node itself when it is not parenthesized.
+ */
+const outermostParenthesized = (node: ESTree.Expression): ESTree.Expression => {
+  const { parent } = node;
 
-function unwrapParenthesizedExpression(expression: ESTree.Expression): ESTree.Expression {
-  let current = expression;
-  while (current.type === "ParenthesizedExpression") {
-    current = current.expression;
-  }
-  return current;
-}
-
-function isConstAssertion(node: TypeAssertionExpression): boolean {
-  const { typeAnnotation } = node;
-  return (
-    typeAnnotation.type === "TSTypeReference" &&
-    typeAnnotation.typeName.type === "Identifier" &&
-    typeAnnotation.typeName.name === "const"
-  );
-}
-
-function isOutermostAssertionInChain(node: TypeAssertionExpression): boolean {
-  let current: ESTree.Expression = node;
-  let parent = node.parent;
-
-  while (parent.type === "ParenthesizedExpression" && parent.expression === current) {
-    current = parent;
-    parent = parent.parent;
+  if (parent.type !== 'ParenthesizedExpression' || parent.expression !== node) {
+    return node;
   }
 
-  return !isTypeAssertionExpression(parent) || parent.expression !== current;
-}
+  return outermostParenthesized(parent);
+};
 
-function isForbiddenAssertionChain(node: TypeAssertionExpression): boolean {
-  let assertionCount = 0;
-  let hasNonConstAssertion = false;
-  let current: ESTree.Expression = node;
+/**
+ * Whether an assertion is not itself the operand of another assertion, so it starts its chain.
+ */
+const isOutermostAssertionInChain = (assertion: TypeAssertion): boolean => {
+  const wrapped = outermostParenthesized(assertion);
+  const { parent } = wrapped;
 
-  while (isTypeAssertionExpression(current)) {
-    assertionCount += 1;
-    hasNonConstAssertion ||= !isConstAssertion(current);
-    current = unwrapParenthesizedExpression(current.expression);
+  return !isTypeAssertion(parent) || parent.expression !== wrapped;
+};
+
+/**
+ * Assertions nested directly inside each other, through parentheses, starting with an expression.
+ */
+const assertionChain = (expression: ESTree.Expression): readonly TypeAssertion[] => {
+  if (!isTypeAssertion(expression)) {
+    return [];
   }
 
-  return assertionCount > 1 && hasNonConstAssertion;
-}
+  return [expression, ...assertionChain(unwrapParentheses(expression.expression))];
+};
 
-/** Disallow nested TypeScript type assertions, while permitting chains made only of const assertions. */
-export const noChainedTypeAssertionsRule = defineRule({
-  meta: {
-    type: "problem",
-    docs: {
-      description:
-        "Disallow chained TypeScript as and angle-bracket assertions, including parenthesized chains.",
-    },
-    messages: {
-      chained:
-        "This assertion chain discards type evidence. Keep the original precise type, or parse untrusted input at its boundary before narrowing it.",
-    },
-  },
-  createOnce(context) {
-    const checkTypeAssertion = (node: TypeAssertionExpression) => {
-      if (!isOutermostAssertionInChain(node) || !isForbiddenAssertionChain(node)) return;
-      context.report({ node, messageId: "chained" });
+/**
+ * Whether an assertion chain holds several assertions, at least one of which is not a `const` assertion.
+ */
+const isForbiddenAssertionChain = (assertion: TypeAssertion): boolean => {
+  const chain = assertionChain(assertion);
+
+  return chain.length > 1 && !Array.every(chain, isConstAssertion);
+};
+
+/**
+ * Disallows nested TypeScript type assertions, while permitting chains made only of const assertions.
+ */
+export const noChainedTypeAssertions = defineRule({
+  create: (context) => {
+    /**
+     * Reports the outermost assertion of a forbidden chain.
+     */
+    const checkTypeAssertion = (node: TypeAssertion) => {
+      if (!isOutermostAssertionInChain(node) || !isForbiddenAssertionChain(node)) {
+        return;
+      }
+
+      context.report({ messageId: 'chained', node });
     };
 
     return {
       TSAsExpression: checkTypeAssertion,
       TSTypeAssertion: checkTypeAssertion,
     };
+  },
+  meta: {
+    docs: {
+      description: 'Disallow chained TypeScript as and angle-bracket assertions, including parenthesized chains.',
+    },
+    messages: {
+      chained: 'This assertion chain discards type evidence. Keep the original precise type, or parse untrusted input at its boundary before narrowing it.',
+    },
+    type: 'problem',
   },
 });

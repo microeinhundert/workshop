@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noModuleMockingRule } from '#tooling/lint/anti-slop/rules/no-module-mocking.ts';
+import { noModuleMocking } from '#tooling/lint/anti-slop/rules/no-module-mocking.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'moduleMock' };
 
-ruleTester.run('anti-slop/no-module-mocking', noModuleMockingRule, {
+ruleTester.run('anti-slop/no-module-mocking', noModuleMocking, {
   invalid: [
     { code: "vi.mock('./user-store');", errors: [ERROR] },
     { code: "jest.mock('./user-store');", errors: [ERROR] },

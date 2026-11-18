@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noForbiddenTermInSymbolNamesRule } from '#tooling/lint/anti-slop/rules/no-shape-in-symbol-names.ts';
+import { noForbiddenTermInSymbolNames } from '#tooling/lint/anti-slop/rules/no-shape-in-symbol-names.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'forbiddenSymbolName' };
 
-ruleTester.run('anti-slop/no-shape-in-symbol-names', noForbiddenTermInSymbolNamesRule, {
+ruleTester.run('anti-slop/no-shape-in-symbol-names', noForbiddenTermInSymbolNames, {
   invalid: [
     { code: 'const shape = 1;', errors: [ERROR] },
     { code: 'function shapeOf() {}', errors: [ERROR] },

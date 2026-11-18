@@ -1,49 +1,83 @@
-import type { ESTree, SourceCode } from "vite-plus/lint/plugins";
+import { Array, Option, Predicate, String } from 'effect';
+import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-export type FunctionParameter = ESTree.ParamPattern;
+/**
+ * Whether a type is TypeScript's absorbing `unknown` top type or a union that contains it.
+ */
+export const containsUnknownType = (type: ESTree.TSType): boolean => {
+  if (type.type === 'TSUnknownKeyword') {
+    return true;
+  }
 
-/** Return whether a type is or contains TypeScript's absorbing unknown top type. */
-export function containsUnknownType(type: ESTree.TSType): boolean {
-	if (type.type === "TSUnknownKeyword") return true;
-	if (type.type === "TSParenthesizedType") return containsUnknownType(type.typeAnnotation);
-	return type.type === "TSUnionType" && type.types.some(containsUnknownType);
-}
+  if (type.type === 'TSParenthesizedType') {
+    return containsUnknownType(type.typeAnnotation);
+  }
 
-/** Return the TypeScript annotation attached to a function parameter or its wrapped binding. */
-export function functionParameterTypeAnnotation(
-	parameter: FunctionParameter,
-): ESTree.TSTypeAnnotation | null | undefined {
-	if (parameter.type === "TSParameterProperty") {
-		return functionParameterTypeAnnotation(parameter.parameter);
-	}
-	if (parameter.type === "RestElement") {
-		return parameter.typeAnnotation ?? functionParameterTypeAnnotation(parameter.argument);
-	}
-	if (parameter.type === "AssignmentPattern") {
-		return parameter.typeAnnotation ?? functionParameterTypeAnnotation(parameter.left);
-	}
-	return parameter.typeAnnotation;
-}
+  return type.type === 'TSUnionType' && Array.some(type.types, containsUnknownType);
+};
 
-/** Return only a function parameter's local binding, excluding its annotation and default value. */
-export function functionParameterBindingName(
-	parameter: FunctionParameter,
-	sourceCode: SourceCode,
-): string {
-	if (parameter.type === "TSParameterProperty") {
-		return functionParameterBindingName(parameter.parameter, sourceCode);
-	}
-	if (parameter.type === "AssignmentPattern") {
-		return functionParameterBindingName(parameter.left, sourceCode);
-	}
-	if (parameter.type === "RestElement") {
-		return functionParameterBindingName(parameter.argument, sourceCode);
-	}
-	if (parameter.type === "Identifier") return parameter.name;
+/**
+ * Type annotation of a function parameter, read through parameter properties, rest elements and defaults.
+ */
+export const parameterTypeAnnotation = (parameter: ESTree.ParamPattern): Option.Option<ESTree.TSTypeAnnotation> => {
+  if (parameter.type === 'TSParameterProperty') {
+    return parameterTypeAnnotation(parameter.parameter);
+  }
 
-	const sourceText = sourceCode.getText(parameter);
-	const annotationStart = parameter.typeAnnotation?.start;
-	return annotationStart === undefined
-		? sourceText
-		: sourceText.slice(0, annotationStart - parameter.start).trimEnd();
-}
+  if (parameter.type === 'RestElement') {
+    return Option.orElse(Option.fromNullishOr(parameter.typeAnnotation), () => {
+      return parameterTypeAnnotation(parameter.argument);
+    });
+  }
+
+  if (parameter.type === 'AssignmentPattern') {
+    return Option.orElse(Option.fromNullishOr(parameter.typeAnnotation), () => {
+      return parameterTypeAnnotation(parameter.left);
+    });
+  }
+
+  return Option.fromNullishOr(parameter.typeAnnotation);
+};
+
+/**
+ * Parameter pattern that binds names directly, unwrapped from parameter properties, defaults and rest elements.
+ */
+type ParameterBinding = Exclude<ESTree.ParamPattern, ESTree.AssignmentPattern | ESTree.FormalParameterRest | ESTree.TSParameterProperty>;
+
+/**
+ * Binding pattern inside a parameter's property, default value or rest wrapper.
+ */
+const parameterBinding = (parameter: ESTree.ParamPattern): ParameterBinding => {
+  if (parameter.type === 'TSParameterProperty') {
+    return parameterBinding(parameter.parameter);
+  }
+
+  if (parameter.type === 'AssignmentPattern') {
+    return parameterBinding(parameter.left);
+  }
+
+  if (parameter.type === 'RestElement') {
+    return parameterBinding(parameter.argument);
+  }
+
+  return parameter;
+};
+
+/**
+ * Local binding a function parameter declares, as written, without its type annotation or default value.
+ */
+export const parameterBindingName = (parameter: ESTree.ParamPattern, sourceCode: SourceCode): string => {
+  const binding = parameterBinding(parameter);
+
+  if (binding.type === 'Identifier') {
+    return binding.name;
+  }
+
+  const sourceText = sourceCode.getText(binding);
+
+  if (Predicate.isNullish(binding.typeAnnotation)) {
+    return sourceText;
+  }
+
+  return String.trimEnd(String.slice(0, binding.typeAnnotation.start - binding.start)(sourceText));
+};

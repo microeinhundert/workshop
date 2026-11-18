@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noArrayFilterMapRule } from '#tooling/lint/anti-slop/rules/no-array-filter-map.ts';
+import { noArrayFilterMap } from '#tooling/lint/anti-slop/rules/no-array-filter-map.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'arrayFilterMap' };
 
-ruleTester.run('anti-slop/no-array-filter-map', noArrayFilterMapRule, {
+ruleTester.run('anti-slop/no-array-filter-map', noArrayFilterMap, {
   invalid: [
     { code: '[].filter(active).map(email);', errors: [ERROR] },
     { code: '[].map(user => user.active ? user.email : undefined).filter(email => email !== undefined);', errors: [ERROR] },

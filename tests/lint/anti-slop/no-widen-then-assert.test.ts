@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noWidenThenAssertRule } from '#tooling/lint/anti-slop/rules/no-widen-then-assert.ts';
+import { noWidenThenAssert } from '#tooling/lint/anti-slop/rules/no-widen-then-assert.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'widenThenAssert' };
 
-ruleTester.run('anti-slop/no-widen-then-assert', noWidenThenAssertRule, {
+ruleTester.run('anti-slop/no-widen-then-assert', noWidenThenAssert, {
   invalid: [
     {
       code: "const source = { id: 'second' }; const widened: unknown = source; const parsed = widened as { readonly id: string };",

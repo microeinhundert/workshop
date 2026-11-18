@@ -1,82 +1,61 @@
-import { defineRule } from "vite-plus/lint/plugins";
+import { Array, HashSet, Option } from 'effect';
+import { defineRule } from 'vite-plus/lint/plugins';
 
-import type { ESTree } from "vite-plus/lint/plugins";
+import { type FunctionSignature, functionSignatureVisitor } from '../shared/function-signatures.ts';
+import { createTypeAliasEnvironment, keywordMatcher, type ResolvedTypeMatcher, resolvedTypeMatches } from '../shared/type-alias-resolution.ts';
 
-import {
-  createTypeAliasEnvironment,
-  resolvedTypeMatches,
-  type TypeAliasEnvironment,
-} from "../shared/type-alias-resolution.ts";
+/**
+ * Promise types whose settled value counts as the returned value.
+ */
+const PROMISE_TYPES = HashSet.make('Promise', 'PromiseLike');
 
-type FunctionWithReturnType =
-  | ESTree.ArrowFunctionExpression
-  | ESTree.Function
-  | ESTree.TSCallSignatureDeclaration
-  | ESTree.TSConstructSignatureDeclaration
-  | ESTree.TSConstructorType
-  | ESTree.TSFunctionType
-  | ESTree.TSMethodSignature;
+/**
+ * Matches `unknown`, alone, parenthesized or in a union.
+ */
+const UNKNOWN_TYPE = keywordMatcher('TSUnknownKeyword');
 
-/** Ban function contracts that return unknown instead of a parsed domain type. */
-export const noUnknownReturnsRule = defineRule({
+/**
+ * Matches `unknown` and promises of `unknown`.
+ */
+const UNKNOWN_RESULT: ResolvedTypeMatcher = (type, matches) => {
+  if (UNKNOWN_TYPE(type, matches)) {
+    return true;
+  }
+
+  if (type.type !== 'TSTypeReference' || type.typeName.type !== 'Identifier' || !HashSet.has(PROMISE_TYPES, type.typeName.name)) {
+    return false;
+  }
+
+  return Option.exists(Array.head(type.typeArguments?.params ?? []), matches);
+};
+
+/**
+ * Bans function contracts that return unknown instead of a parsed domain type.
+ */
+export const noUnknownReturns = defineRule({
+  create: (context) => {
+    const environment = createTypeAliasEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys);
+
+    /**
+     * Reports a return type annotation that resolves to `unknown` or a promise of it.
+     */
+    const checkReturnType = ({ returnType }: FunctionSignature) => {
+      if (!returnType || !resolvedTypeMatches(returnType.typeAnnotation, environment, UNKNOWN_RESULT)) {
+        return;
+      }
+
+      context.report({ messageId: 'unknownReturn', node: returnType.typeAnnotation });
+    };
+
+    return functionSignatureVisitor(checkReturnType);
+  },
   meta: {
-    type: "problem",
     docs: {
-      description:
-        "Disallow functions whose explicit return contract is unknown or Promise<unknown>.",
+      description: 'Disallow functions whose explicit return contract is unknown or Promise<unknown>.',
     },
     messages: {
-      unknownReturn:
-        "This function exposes `unknown` to its caller. Parse the value at its boundary and return a named domain type.",
+      unknownReturn: 'This function exposes `unknown` to its caller. Parse the value at its boundary and return a named domain type.',
     },
-  },
-  createOnce(context) {
-    let environment: TypeAliasEnvironment | null = null;
-
-    const resolvesToUnknown = (type: ESTree.TSType): boolean =>
-      environment !== null &&
-      resolvedTypeMatches(type, environment, (resolved, matches) => {
-        if (resolved.type === "TSUnknownKeyword") return true;
-        if (resolved.type === "TSParenthesizedType") {
-          return matches(resolved.typeAnnotation);
-        }
-        if (resolved.type === "TSUnionType") return resolved.types.some(matches);
-        if (
-          resolved.type !== "TSTypeReference" ||
-          resolved.typeName.type !== "Identifier" ||
-          (resolved.typeName.name !== "Promise" &&
-            resolved.typeName.name !== "PromiseLike")
-        ) {
-          return false;
-        }
-        const value = resolved.typeArguments?.params[0];
-        return value !== undefined && matches(value);
-      });
-
-    const checkReturnType = (node: FunctionWithReturnType) => {
-      const annotation = node.returnType;
-      if (annotation === null || annotation === undefined) return;
-      if (!resolvesToUnknown(annotation.typeAnnotation)) return;
-      context.report({ node: annotation.typeAnnotation, messageId: "unknownReturn" });
-    };
-
-    return {
-      Program(node) {
-        environment = createTypeAliasEnvironment(
-          node,
-          context.sourceCode.visitorKeys,
-        );
-      },
-      ArrowFunctionExpression: checkReturnType,
-      FunctionDeclaration: checkReturnType,
-      FunctionExpression: checkReturnType,
-      TSCallSignatureDeclaration: checkReturnType,
-      TSConstructSignatureDeclaration: checkReturnType,
-      TSConstructorType: checkReturnType,
-      TSDeclareFunction: checkReturnType,
-      TSEmptyBodyFunctionExpression: checkReturnType,
-      TSFunctionType: checkReturnType,
-      TSMethodSignature: checkReturnType,
-    };
+    type: 'problem',
   },
 });

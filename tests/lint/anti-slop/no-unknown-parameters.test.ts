@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noUnknownParametersRule } from '#tooling/lint/anti-slop/rules/no-unknown-parameters.ts';
+import { noUnknownParameters } from '#tooling/lint/anti-slop/rules/no-unknown-parameters.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'unknownParameter' };
 
-ruleTester.run('anti-slop/no-unknown-parameters', noUnknownParametersRule, {
+ruleTester.run('anti-slop/no-unknown-parameters', noUnknownParameters, {
   invalid: [
     { code: 'function parse(value: unknown): void {}', errors: [ERROR] },
     { code: 'function parse(value: string | unknown): void {}', errors: [ERROR] },

@@ -1,5 +1,5 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noRuntimeTypeofRule } from '#tooling/lint/anti-slop/rules/no-runtime-typeof.ts';
+import { noRuntimeTypeof } from '#tooling/lint/anti-slop/rules/no-runtime-typeof.ts';
 
 /**
  * The diagnostic each rejected case reports.
@@ -11,7 +11,7 @@ const ERROR = { messageId: 'runtimeTypeof' };
  */
 const ALLOW_IN_TYPE_GUARDS = [{ allowInTypeGuards: true }];
 
-ruleTester.run('anti-slop/no-runtime-typeof', noRuntimeTypeofRule, {
+ruleTester.run('anti-slop/no-runtime-typeof', noRuntimeTypeof, {
   invalid: [
     { code: 'if (typeof input === "string") use(input);', errors: [ERROR] },
     { code: 'if (typeof input === undefined) use(input);', errors: [ERROR] },

@@ -1,7 +1,7 @@
 import { scriptRuleTester } from '#tests/lint/rule-tester.ts';
-import { noServiceConstructorImportsRule } from '#tooling/lint/anti-slop/effect/rules/no-service-constructor-imports.ts';
+import { noServiceConstructorImports } from '#tooling/lint/anti-slop/effect/rules/no-service-constructor-imports.ts';
 
-scriptRuleTester.run('no-service-constructor-imports', noServiceConstructorImportsRule, {
+scriptRuleTester.run('no-service-constructor-imports', noServiceConstructorImports, {
   invalid: [
     {
       code: 'import { makeIssueService } from "./issue-service.ts";',

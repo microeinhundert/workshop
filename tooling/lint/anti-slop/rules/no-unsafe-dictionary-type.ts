@@ -1,154 +1,167 @@
-import { defineRule } from "vite-plus/lint/plugins";
+import { Array, HashSet, Option } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import {
-	classifyUnsafeDictionary,
-	classifyUnsafeDictionaryValue,
-	createTypeEnvironment,
-	type TypeEnvironment,
-} from "../shared/dictionary-types.ts";
-import { visibleTypeAlias } from "../shared/type-alias-resolution.ts";
+import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
+import { visibleTypeAlias } from '../shared/type-alias-resolution.ts';
+import { createTypeEnvironment, type TypeEnvironment, typeReferenceName } from '../shared/type-environment.ts';
+import { classifyUnsafeDictionary, classifyUnsafeDictionaryValue, type UnsafeValue } from '../shared/unsafe-dictionary.ts';
 
-import type { ESTree } from "vite-plus/lint/plugins";
+/**
+ * Node types of TypeScript type expressions, whose enclosing dictionaries are reported instead of the types inside them.
+ */
+const TYPE_NODE_TYPES = HashSet.make(
+  'JSDocNonNullableType',
+  'JSDocNullableType',
+  'JSDocUnknownType',
+  'TSAnyKeyword',
+  'TSArrayType',
+  'TSBigIntKeyword',
+  'TSBooleanKeyword',
+  'TSConditionalType',
+  'TSConstructorType',
+  'TSFunctionType',
+  'TSImportType',
+  'TSIndexedAccessType',
+  'TSInferType',
+  'TSIntersectionType',
+  'TSIntrinsicKeyword',
+  'TSLiteralType',
+  'TSMappedType',
+  'TSNamedTupleMember',
+  'TSNeverKeyword',
+  'TSNullKeyword',
+  'TSNumberKeyword',
+  'TSObjectKeyword',
+  'TSParenthesizedType',
+  'TSStringKeyword',
+  'TSSymbolKeyword',
+  'TSTemplateLiteralType',
+  'TSThisType',
+  'TSTupleType',
+  'TSTypeLiteral',
+  'TSTypeOperator',
+  'TSTypePredicate',
+  'TSTypeQuery',
+  'TSTypeReference',
+  'TSUndefinedKeyword',
+  'TSUnionType',
+  'TSUnknownKeyword',
+  'TSVoidKeyword',
+);
 
-const typeNodeKinds: ReadonlySet<string> = new Set([
-	"JSDocNonNullableType",
-	"JSDocNullableType",
-	"JSDocUnknownType",
-	"TSAnyKeyword",
-	"TSArrayType",
-	"TSBigIntKeyword",
-	"TSBooleanKeyword",
-	"TSConditionalType",
-	"TSConstructorType",
-	"TSFunctionType",
-	"TSImportType",
-	"TSIndexedAccessType",
-	"TSInferType",
-	"TSIntersectionType",
-	"TSIntrinsicKeyword",
-	"TSLiteralType",
-	"TSMappedType",
-	"TSNamedTupleMember",
-	"TSNeverKeyword",
-	"TSNullKeyword",
-	"TSNumberKeyword",
-	"TSObjectKeyword",
-	"TSParenthesizedType",
-	"TSStringKeyword",
-	"TSSymbolKeyword",
-	"TSTemplateLiteralType",
-	"TSThisType",
-	"TSTupleType",
-	"TSTypeLiteral",
-	"TSTypeOperator",
-	"TSTypePredicate",
-	"TSTypeQuery",
-	"TSTypeReference",
-	"TSUndefinedKeyword",
-	"TSUnionType",
-	"TSUnknownKeyword",
-	"TSVoidKeyword",
-]);
+/**
+ * Whether a node is a TypeScript type expression.
+ */
+const isTypeNode = (node: ESTree.Node): node is ESTree.TSType => {
+  return HashSet.has(TYPE_NODE_TYPES, node.type);
+};
 
-function isTypeNode(node: ESTree.Node): node is ESTree.TSType {
-	return typeNodeKinds.has(node.type);
-}
+/**
+ * Whether a type sits inside a type alias declaration.
+ */
+const isInsideTypeAliasDeclaration = (type: ESTree.TSType): boolean => {
+  return Array.some(ancestorsBelowProgram(type), (ancestor) => {
+    return ancestor.type === 'TSTypeAliasDeclaration';
+  });
+};
 
-function typeReferenceName(type: ESTree.TSTypeReference): string | null {
-	return type.typeName.type === "Identifier" ? type.typeName.name : null;
-}
+/**
+ * Whether a type is a plain use of a visible local alias outside alias declarations; the alias itself is reported instead.
+ */
+const isPlainAliasConsumerUse = (type: ESTree.TSType, environment: TypeEnvironment): boolean => {
+  if (type.type !== 'TSTypeReference' || (type.typeArguments?.params.length ?? 0) > 0) {
+    return false;
+  }
 
-function isInsideTypeAliasDeclaration(node: ESTree.Node): boolean {
-	let current: ESTree.Node | null = node.parent;
-	while (current !== null && current.type !== "Program") {
-		if (current.type === "TSTypeAliasDeclaration") return true;
-		current = current.parent;
-	}
-	return false;
-}
+  const isVisibleAlias = Option.exists(typeReferenceName(type), (name) => {
+    return Option.isSome(visibleTypeAlias(name, type, environment.typeAliases));
+  });
 
-function isPlainAliasConsumerUse(node: ESTree.TSType, environment: TypeEnvironment): boolean {
-	if (node.type !== "TSTypeReference" || node.typeArguments?.params.length) return false;
-	const name = typeReferenceName(node);
-	return (
-		name !== null &&
-		visibleTypeAlias(name, node, environment.typeAliases) !== null &&
-		!isInsideTypeAliasDeclaration(node)
-	);
-}
+  return isVisibleAlias && !isInsideTypeAliasDeclaration(type);
+};
 
-function isInsideTypeParameterConstraint(node: ESTree.TSType): boolean {
-	let child: ESTree.Node = node;
-	let parent: ESTree.Node | null = child.parent;
-	while (parent !== null && parent.type !== "Program") {
-		if (parent.type === "TSTypeParameter" && parent.constraint === child) return true;
-		child = parent;
-		parent = child.parent;
-	}
-	return false;
-}
+/**
+ * Whether a type sits inside the constraint of a type parameter, where broad dictionaries only bound generic inputs.
+ */
+const isInsideTypeParameterConstraint = (type: ESTree.TSType): boolean => {
+  const lineage = [type, ...ancestorsBelowProgram(type)];
 
-function shouldReportType(node: ESTree.TSType, environment: TypeEnvironment): boolean {
-	if (isInsideTypeParameterConstraint(node)) return false;
-	if (isPlainAliasConsumerUse(node, environment)) return false;
-	if (classifyUnsafeDictionary(node, environment) === null) return false;
-	let current: ESTree.Node | null = node.parent;
-	while (current !== null && current.type !== "Program") {
-		if (isTypeNode(current) && classifyUnsafeDictionary(current, environment) !== null)
-			return false;
-		current = current.parent;
-	}
-	return true;
-}
+  return Array.some(Array.zip(lineage, Array.drop(lineage, 1)), ([child, parent]) => {
+    return parent.type === 'TSTypeParameter' && parent.constraint === child;
+  });
+};
 
-/** Disallow object-dictionary contracts whose direct value type is an unsafe escape hatch. */
-export const noUnsafeDictionaryTypeRule = defineRule({
-	meta: {
-		type: "problem",
-		docs: {
-			description:
-				"Disallow object-dictionary contracts whose direct value type is unknown, any, object, {}, or a union/alias containing one of those escape hatches.",
-		},
-		messages: {
-			unsafeDictionary:
-				"This dictionary's {{value}} value type gives callers no concrete value contract. Use an owner/schema-derived value type; parse external payloads before insertion.",
-		},
-	},
-	createOnce(context) {
-		let environment: TypeEnvironment | null = null;
-		const report = (node: ESTree.Node, value: string) => {
-			context.report({ node, messageId: "unsafeDictionary", data: { value } });
-		};
-		const reportIfUnsafe = (node: ESTree.TSType) => {
-			if (environment === null || !shouldReportType(node, environment)) return;
-			const unsafe = classifyUnsafeDictionary(node, environment);
-			if (unsafe === null) return;
-			report(node, unsafe.unsafeValue);
-		};
+/**
+ * Whether an enclosing type is itself an unsafe dictionary, which is reported instead.
+ */
+const isInsideUnsafeDictionary = (type: ESTree.TSType, environment: TypeEnvironment): boolean => {
+  return Array.some(ancestorsBelowProgram(type), (ancestor) => {
+    return isTypeNode(ancestor) && Option.isSome(classifyUnsafeDictionary(ancestor, environment));
+  });
+};
 
-		return {
-			Program(node) {
-				environment = createTypeEnvironment(
-					node,
-					context.sourceCode.visitorKeys,
-				);
-			},
-			TSTypeReference: reportIfUnsafe,
-			TSTypeLiteral: reportIfUnsafe,
-			TSMappedType: reportIfUnsafe,
-			TSIndexSignature(node) {
-				if (
-					environment === null ||
-					node.typeAnnotation === null ||
-					node.parent.type === "TSTypeLiteral"
-				)
-					return;
-				const unsafe = classifyUnsafeDictionaryValue(
-					node.typeAnnotation.typeAnnotation,
-					environment,
-				);
-				if (unsafe !== null) report(node, unsafe.unsafeValue);
-			},
-		};
-	},
+/**
+ * Unsafe value type of the outermost unsafe dictionary a type expression is, outside constraints and plain alias uses.
+ */
+const reportableUnsafeValue = (type: ESTree.TSType, environment: TypeEnvironment): Option.Option<UnsafeValue> => {
+  if (isInsideTypeParameterConstraint(type) || isPlainAliasConsumerUse(type, environment)) {
+    return Option.none();
+  }
+
+  const unsafeValue = classifyUnsafeDictionary(type, environment);
+
+  if (Option.isNone(unsafeValue) || isInsideUnsafeDictionary(type, environment)) {
+    return Option.none();
+  }
+
+  return unsafeValue;
+};
+
+/**
+ * Disallows object-dictionary contracts whose direct value type is an unsafe escape hatch.
+ */
+export const noUnsafeDictionaryType = defineRule({
+  create: (context) => {
+    const environment = createTypeEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys);
+
+    /**
+     * Reports a node whose dictionary value type is the given escape hatch.
+     */
+    const report = (node: ESTree.Node, value: UnsafeValue) => {
+      context.report({ data: { value }, messageId: 'unsafeDictionary', node });
+    };
+
+    /**
+     * Reports a type expression that is an outermost unsafe dictionary.
+     */
+    const reportUnsafeType = (type: ESTree.TSType) => {
+      const unsafeValue = reportableUnsafeValue(type, environment);
+
+      if (Option.isSome(unsafeValue)) {
+        report(type, unsafeValue.value);
+      }
+    };
+
+    return {
+      TSIndexSignature: (signature) => {
+        const unsafeValue = classifyUnsafeDictionaryValue(signature.typeAnnotation.typeAnnotation, environment);
+
+        if (signature.parent.type !== 'TSTypeLiteral' && Option.isSome(unsafeValue)) {
+          report(signature, unsafeValue.value);
+        }
+      },
+      TSMappedType: reportUnsafeType,
+      TSTypeLiteral: reportUnsafeType,
+      TSTypeReference: reportUnsafeType,
+    };
+  },
+  meta: {
+    docs: {
+      description: 'Disallow object-dictionary contracts whose direct value type is unknown, any, object, {}, or a union/alias containing one of those escape hatches.',
+    },
+    messages: {
+      unsafeDictionary: "This dictionary's {{value}} value type gives callers no concrete value contract. Use an owner/schema-derived value type; parse external payloads before insertion.",
+    },
+    type: 'problem',
+  },
 });

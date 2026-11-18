@@ -1,7 +1,7 @@
 import { scriptRuleTester } from '#tests/lint/rule-tester.ts';
-import { noManualTagComparisonRule } from '#tooling/lint/anti-slop/effect/rules/no-manual-tag-comparison.ts';
+import { noManualTagComparison } from '#tooling/lint/anti-slop/effect/rules/no-manual-tag-comparison.ts';
 
-scriptRuleTester.run('no-manual-tag-comparison', noManualTagComparisonRule, {
+scriptRuleTester.run('no-manual-tag-comparison', noManualTagComparison, {
   invalid: [
     {
       code: 'value._tag === "Ready";',

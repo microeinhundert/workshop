@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noReflectGetRule } from '#tooling/lint/anti-slop/rules/no-reflect-get.ts';
+import { noReflectGet } from '#tooling/lint/anti-slop/rules/no-reflect-get.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'reflectGet' };
 
-ruleTester.run('anti-slop/no-reflect-get', noReflectGetRule, {
+ruleTester.run('anti-slop/no-reflect-get', noReflectGet, {
   invalid: [
     { code: 'const value = Reflect.get(owner, key);', errors: [ERROR], name: 'static access' },
     { code: "const value = Reflect['get'](owner, key);", errors: [ERROR], name: 'computed access' },

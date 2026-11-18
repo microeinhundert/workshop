@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noChainedTypeAssertionsRule } from '#tooling/lint/anti-slop/rules/no-chained-type-assertions.ts';
+import { noChainedTypeAssertions } from '#tooling/lint/anti-slop/rules/no-chained-type-assertions.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'chained' };
 
-ruleTester.run('anti-slop/no-chained-type-assertions', noChainedTypeAssertionsRule, {
+ruleTester.run('anti-slop/no-chained-type-assertions', noChainedTypeAssertions, {
   invalid: [
     { code: 'const value = input as unknown as User;', errors: [ERROR], name: 'as chain' },
     {

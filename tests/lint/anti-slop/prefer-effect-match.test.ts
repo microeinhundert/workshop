@@ -1,7 +1,7 @@
 import { scriptRuleTester } from '#tests/lint/rule-tester.ts';
-import { preferEffectMatchRule } from '#tooling/lint/anti-slop/effect/rules/prefer-effect-match.ts';
+import { preferEffectMatch } from '#tooling/lint/anti-slop/effect/rules/prefer-effect-match.ts';
 
-scriptRuleTester.run('prefer-effect-match', preferEffectMatchRule, {
+scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
   invalid: [
     {
       code: 'kind === "a" ? first : kind === "b" ? second : fallback;',

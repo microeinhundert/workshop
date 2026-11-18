@@ -1,24 +1,33 @@
-import { resolveVariable } from "./scope.ts";
+import { Array, Option } from 'effect';
+import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import type { ESTree, SourceCode } from "vite-plus/lint/plugins";
+import { isMemberNamed } from './member-name.ts';
+import { resolveVariable } from './scope.ts';
 
-function isGlobalReflect(sourceCode: SourceCode, expression: ESTree.Expression): boolean {
-  if (expression.type !== "Identifier" || expression.name !== "Reflect") return false;
-  if (sourceCode.isGlobalReference(expression)) return true;
-  const variable = resolveVariable(sourceCode, expression);
-  return variable === null || variable.defs.length === 0;
-}
+/**
+ * Whether an expression is the global `Reflect` object rather than a local binding of that name.
+ */
+const isGlobalReflect = (sourceCode: SourceCode, expression: ESTree.Expression): boolean => {
+  if (expression.type !== 'Identifier' || expression.name !== 'Reflect') {
+    return false;
+  }
 
-/** Reports whether a call target names one method on the global Reflect object. */
-export function isGlobalReflectMethodCall(
-  sourceCode: SourceCode,
-  callee: ESTree.Expression,
-  methodName: string,
-): boolean {
-  if (!("property" in callee) || !("object" in callee) || !("computed" in callee)) return false;
-  if (!isGlobalReflect(sourceCode, callee.object)) return false;
-  const property = callee.property;
-  return callee.computed
-    ? property.type === "Literal" && property.value === methodName
-    : property.type === "Identifier" && property.name === methodName;
-}
+  if (sourceCode.isGlobalReference(expression)) {
+    return true;
+  }
+
+  return !Option.exists(resolveVariable(sourceCode, expression), (variable) => {
+    return Array.isReadonlyArrayNonEmpty(variable.defs);
+  });
+};
+
+/**
+ * Whether a call target names one method of the global `Reflect` object, as `Reflect.name` or `Reflect['name']`.
+ */
+export const isGlobalReflectMethodCall = (sourceCode: SourceCode, callee: ESTree.Expression, methodName: string): boolean => {
+  if (callee.type !== 'MemberExpression' || !isGlobalReflect(sourceCode, callee.object)) {
+    return false;
+  }
+
+  return isMemberNamed(callee, methodName);
+};

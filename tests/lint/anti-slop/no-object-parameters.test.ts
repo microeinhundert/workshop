@@ -1,12 +1,12 @@
 import { ruleTester } from '#tests/lint/rule-tester.ts';
-import { noObjectParametersRule } from '#tooling/lint/anti-slop/rules/no-object-parameters.ts';
+import { noObjectParameters } from '#tooling/lint/anti-slop/rules/no-object-parameters.ts';
 
 /**
  * The diagnostic each rejected case reports.
  */
 const ERROR = { messageId: 'objectParameter' };
 
-ruleTester.run('anti-slop/no-object-parameters', noObjectParametersRule, {
+ruleTester.run('anti-slop/no-object-parameters', noObjectParameters, {
   invalid: [
     { code: 'function f(value: object) {}', errors: [ERROR] },
     { code: 'type Alias = object; function f(value: Alias) {}', errors: [ERROR] },
