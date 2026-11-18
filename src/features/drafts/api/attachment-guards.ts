@@ -84,7 +84,7 @@ const diagnosticHost = (url: URL) => {
   return url.hostname;
 };
 
-const hostNote = (host: string | null) => {
+const hostNote = (host: null | string) => {
   if (host === null || host === '') {
     return '';
   }
@@ -153,7 +153,7 @@ export const requireAttachmentResponse = (response: { headers: Readonly<Record<s
   });
 };
 
-export const requireAttachmentBody = (body: ReadableStream<Uint8Array> | null): Result.Result<ReadableStream<Uint8Array>, AttachmentError> => {
+export const requireAttachmentBody = (body: null | ReadableStream<Uint8Array>): Result.Result<ReadableStream<Uint8Array>, AttachmentError> => {
   if (body === null) {
     return Result.fail(downloadFailed());
   }

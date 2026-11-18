@@ -61,7 +61,7 @@ export class ReplacementLayout {
     Object.freeze(this);
   }
 
-  static make({ boxes, prompt, references = [] }: Pick<CompositionRecord, 'prompt' | 'boxes' | 'references'>) {
+  static make({ boxes, prompt, references = [] }: Pick<CompositionRecord, 'boxes' | 'prompt' | 'references'>) {
     return Result.gen(function* () {
       const imageCount = PRIMARY_IMAGE_COUNT + references.length;
       const caption = yield* validPrompt(prompt, imageCount);

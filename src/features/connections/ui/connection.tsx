@@ -72,12 +72,12 @@ export const Connection = clientEntry<ConnectionProps>('/assets/studio.js#Connec
   return () => {
     const hasError = error !== '' || handle.props.error === true;
     return (
-      <main id="main" class="workspace">
+      <main class="workspace" id="main">
         <div class="page connection-page">
           <div class="page-topline">
             <span>Studio / Connection</span>
             <span class="private-label">
-              <span class="privacy-dot" aria-hidden="true" />
+              <span aria-hidden="true" class="privacy-dot" />
               Private setup
             </span>
           </div>
@@ -91,66 +91,66 @@ export const Connection = clientEntry<ConnectionProps>('/assets/studio.js#Connec
             </div>
           </header>
           <div class="connection-layout">
-            <section class="connection-card" aria-labelledby="connection-title">
+            <section aria-labelledby="connection-title" class="connection-card">
               <div class="connection-card-top">
-                <span class="provider-monogram" aria-hidden="true">
+                <span aria-hidden="true" class="provider-monogram">
                   BFL
                 </span>
-                <span id="connection-state" class="state-pill" data-state={handle.props.connected ? 'ready' : 'idle'}>
+                <span class="state-pill" data-state={handle.props.connected ? 'ready' : 'idle'} id="connection-state">
                   {handle.props.connected ? 'Connected' : 'Not connected'}
                 </span>
               </div>
               <h2 id="connection-title">Black Forest Labs</h2>
               <p class="card-description">Your API key connects Studio to FLUX 3 Image.</p>
-              <form id="connection-form" action={studioRoutes.connect.href()} method="post" mix={on('submit', submitEvent)}>
+              <form action={studioRoutes.connect.href()} id="connection-form" method="post" mix={on('submit', submitEvent)}>
                 <label for="key">API key</label>
                 <input
-                  id="key"
-                  name="key"
-                  type="password"
-                  autocomplete="off"
-                  spellcheck="false"
-                  minlength={8}
-                  maxlength={4096}
-                  required
                   aria-describedby="key-help"
-                  placeholder="Paste your BFL API key"
+                  autocomplete="off"
                   disabled={isBusy}
+                  id="key"
+                  maxlength={4096}
+                  minlength={8}
+                  name="key"
+                  placeholder="Paste your BFL API key"
+                  required
+                  spellcheck="false"
+                  type="password"
                 />
-                <p id="key-help" class="field-help">
+                <p class="field-help" id="key-help">
                   Encrypted on the server. Never shared in your conversation.
                 </p>
-                <button id="connect" class="button button-primary" type="submit" disabled={isBusy}>
+                <button class="button button-primary" disabled={isBusy} id="connect" type="submit">
                   {submitLabel(isBusy, handle.props.connected)}
                 </button>
               </form>
-              <p id="status" role="status" aria-live="polite" class="connection-notice" data-state={hasError ? 'error' : 'success'}>
+              <p aria-live="polite" class="connection-notice" data-state={hasError ? 'error' : 'success'} id="status" role="status">
                 {statusText(error, handle.props.message)}
               </p>
               {handle.props.connected && (
                 <div class="disconnect-row" id="disconnect-row">
                   <span>A key is securely saved.</span>
                   <form action={studioRoutes.disconnect.href()} method="post" mix={on('submit', submitEvent)}>
-                    <button id="disconnect" class="text-button" type="submit" disabled={isBusy}>
+                    <button class="text-button" disabled={isBusy} id="disconnect" type="submit">
                       Remove saved key
                     </button>
                   </form>
                 </div>
               )}
             </section>
-            <section class="connection-guide" aria-labelledby="guide-title">
+            <section aria-labelledby="guide-title" class="connection-guide">
               <p class="eyebrow">A MOMENT TO SET UP</p>
               <h2 id="guide-title">Then, back to the ideas.</h2>
               <ol class="setup-steps">
                 <li>
-                  <span class="step-number" aria-hidden="true">
+                  <span aria-hidden="true" class="step-number">
                     01
                   </span>
                   <div>
                     <h3>Get your API key</h3>
                     <p>
                       Open the{' '}
-                      <a href="https://dashboard.bfl.ai/" target="_blank" rel="noopener">
+                      <a href="https://dashboard.bfl.ai/" rel="noopener" target="_blank">
                         BFL Dashboard
                       </a>
                       , select your organization or project, and create an API key.
@@ -158,7 +158,7 @@ export const Connection = clientEntry<ConnectionProps>('/assets/studio.js#Connec
                   </div>
                 </li>
                 <li>
-                  <span class="step-number" aria-hidden="true">
+                  <span aria-hidden="true" class="step-number">
                     02
                   </span>
                   <div>
@@ -167,7 +167,7 @@ export const Connection = clientEntry<ConnectionProps>('/assets/studio.js#Connec
                   </div>
                 </li>
                 <li>
-                  <span class="step-number" aria-hidden="true">
+                  <span aria-hidden="true" class="step-number">
                     03
                   </span>
                   <div>

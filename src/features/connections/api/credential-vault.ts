@@ -33,18 +33,6 @@ export class EncryptedCredentialVault implements CredentialVault {
     this.userId = userId;
   }
 
-  key() {
-    return Effect.gen({ self: this }, function* () {
-      const hexKey = yield* domain(() => {
-        return requireEncryptionKey(this.encryptionKey);
-      });
-      return yield* io(async () => {
-        const cryptoKey = await crypto.subtle.importKey('raw', parseHexKey(hexKey), CIPHER, false, ['encrypt', 'decrypt']);
-        return cryptoKey;
-      });
-    });
-  }
-
   additionalData() {
     return new TextEncoder().encode(this.userId);
   }
@@ -72,6 +60,22 @@ export class EncryptedCredentialVault implements CredentialVault {
     });
   }
 
+  key() {
+    return Effect.gen({ self: this }, function* () {
+      const hexKey = yield* domain(() => {
+        return requireEncryptionKey(this.encryptionKey);
+      });
+      return yield* io(async () => {
+        const cryptoKey = await crypto.subtle.importKey('raw', parseHexKey(hexKey), CIPHER, false, ['encrypt', 'decrypt']);
+        return cryptoKey;
+      });
+    });
+  }
+
+  remove() {
+    return this.storage.remove(CREDENTIAL_PATH);
+  }
+
   save(value: string) {
     return Effect.gen({ self: this }, function* () {
       const iv = yield* Effect.sync(() => {
@@ -85,9 +89,5 @@ export class EncryptedCredentialVault implements CredentialVault {
       });
       yield* this.storage.write(CREDENTIAL_PATH, { data: encodeBase64(new Uint8Array(ciphertext)), iv: encodeBase64(iv) });
     });
-  }
-
-  remove() {
-    return this.storage.remove(CREDENTIAL_PATH);
   }
 }

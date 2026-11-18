@@ -22,7 +22,7 @@ const requireDraftPath = (id: string) => {
   });
 };
 
-const requireStoredDraft = <Stored>(stored: Stored | null): Result.Result<Stored, NotFoundError> => {
+const requireStoredDraft = <Stored>(stored: null | Stored): Result.Result<Stored, NotFoundError> => {
   if (stored === null) {
     return Result.fail(new NotFoundError('Composition not found'));
   }
@@ -54,8 +54,13 @@ export class R2Compositions implements CompositionRepository {
     });
   }
 
-  save(composition: Composition) {
-    return this.storage.write(draftPath(composition.id), composition.toJSON()).pipe(Effect.asVoid);
+  list() {
+    return Effect.gen({ self: this }, function* () {
+      const page = yield* this.storage.list(DRAFTS_PREFIX, CompositionSchema, { limit: LISTED_DRAFTS_LIMIT });
+      return page.items.map((record) => {
+        return new Composition(record);
+      });
+    });
   }
 
   markSubmitted(id: string, requestId: string, now: string) {
@@ -70,12 +75,7 @@ export class R2Compositions implements CompositionRepository {
     return markOnce.pipe(Effect.retry({ times: CONFLICT_RETRIES, while: Predicate.isTagged('StorageConflictError') }));
   }
 
-  list() {
-    return Effect.gen({ self: this }, function* () {
-      const page = yield* this.storage.list(DRAFTS_PREFIX, CompositionSchema, { limit: LISTED_DRAFTS_LIMIT });
-      return page.items.map((record) => {
-        return new Composition(record);
-      });
-    });
+  save(composition: Composition) {
+    return this.storage.write(draftPath(composition.id), composition.toJSON()).pipe(Effect.asVoid);
   }
 }

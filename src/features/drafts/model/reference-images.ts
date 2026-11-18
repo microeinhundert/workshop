@@ -36,13 +36,6 @@ export class ReferenceImages {
     Object.freeze(this);
   }
 
-  requirePair() {
-    return Result.gen(this, function* () {
-      yield* requireReferencePair(this);
-      return this;
-    });
-  }
-
   entries(): [string, ImageReference][] {
     const primary = PRIMARY_ROLES.flatMap((role): [string, ImageReference][] => {
       const image = this[role];
@@ -68,6 +61,13 @@ export class ReferenceImages {
         role,
         tag: `ref_image_${index}`,
       };
+    });
+  }
+
+  requirePair() {
+    return Result.gen(this, function* () {
+      yield* requireReferencePair(this);
+      return this;
     });
   }
 }

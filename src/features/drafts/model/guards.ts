@@ -62,7 +62,7 @@ export const requireEditInstruction = (instruction: string): Result.Result<strin
   return Result.succeed(instruction.trim());
 };
 
-export const requireOriginalRevisionReferences = (parent: ParentRef | null | undefined, mode: string | null | undefined): Result.Result<void, ValidationError> => {
+export const requireOriginalRevisionReferences = (parent: null | ParentRef | undefined, mode: null | string | undefined): Result.Result<void, ValidationError> => {
   if (parent && mode !== 'original') {
     return Result.fail(new ValidationError('This older draft uses a generated base. Create a fresh prompt revision with compose_edit from its completed source version.'));
   }

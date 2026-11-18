@@ -48,7 +48,7 @@ const clipOutfit = (outfit: Outfit): Outfit => {
   };
 };
 
-const nonEmptyOrNull = (value: string | null | undefined) => {
+const nonEmptyOrNull = (value: null | string | undefined) => {
   if (value === undefined || value === null || value === '') {
     return null;
   }
@@ -63,6 +63,18 @@ const inheritedBoxes = (source: GenerationInput) => {
 };
 
 export class Composition {
+  get id() {
+    return this.#record.id;
+  }
+
+  get parent() {
+    return structuredClone(this.#record.parent ?? null);
+  }
+
+  get references() {
+    return new ReferenceImages(this.#record);
+  }
+
   #record: CompositionRecord;
 
   constructor(record: CompositionRecord) {
@@ -81,18 +93,6 @@ export class Composition {
     });
   }
 
-  get id() {
-    return this.#record.id;
-  }
-
-  get parent() {
-    return structuredClone(this.#record.parent ?? null);
-  }
-
-  get references() {
-    return new ReferenceImages(this.#record);
-  }
-
   attach(role: Exclude<ImageRole, 'reference'>, image: ImageReference) {
     this.#record = immutableSnapshot({
       ...this.#record,
@@ -102,14 +102,6 @@ export class Composition {
       [role]: image,
     });
     return Result.void;
-  }
-
-  validateReferenceAttachment(key: string, purpose: string) {
-    return Result.gen(this, function* () {
-      yield* requireReferenceKey(key);
-      yield* requireReferencePurpose(purpose);
-      yield* requireReferenceCapacity(this.#record.references ?? [], key);
-    });
   }
 
   attachReference(key: string, purpose: string, image: ImageReference) {
@@ -122,6 +114,55 @@ export class Composition {
         revision_pending: true,
       });
     });
+  }
+
+  branch({ id, instruction, now, parent, references, source }: BranchInput) {
+    return Result.gen(function* () {
+      yield* requireEditInstruction(instruction);
+      yield* requireReferencePair(references);
+      return new Composition({
+        id,
+        ...structuredClone(references),
+        boxes: structuredClone(inheritedBoxes(source)),
+        choices: structuredClone(source.choices ?? {}),
+        outfits: structuredClone(source.outfits ?? []),
+        parent: parent.toJSON(),
+        prompt: source.prompt ?? '',
+        reference_mode: 'original',
+        resolution: yield* requireResolution(source.resolution),
+        revision_instruction: instruction.trim(),
+        revision_pending: true,
+        updated: now,
+      });
+    });
+  }
+
+  generationInput() {
+    return Result.gen(this, function* () {
+      const record = this.#record;
+      yield* requireOriginalRevisionReferences(record.parent, record.reference_mode);
+      yield* requireRevisedPrompt(record.revision_pending);
+      yield* this.references.requirePair();
+      const layout = yield* ReplacementLayout.make(record);
+      const resolution = yield* requireResolution(record.resolution);
+      const snapshot: GenerationInput = structuredClone({
+        boxes: record.boxes,
+        choices: record.choices,
+        outfits: record.outfits ?? [],
+        parent: record.parent ?? null,
+        person: record.person,
+        prompt: record.prompt,
+        reference_mode: nonEmptyOrNull(record.reference_mode),
+        references: record.references ?? [],
+        resolution,
+        scene: record.scene,
+      });
+      return { prompt: layout.toPrompt(), snapshot };
+    });
+  }
+
+  markSubmitted(requestId: string) {
+    this.#record = immutableSnapshot({ ...this.#record, lastJob: requestId });
   }
 
   removeReference(key: string) {
@@ -165,63 +206,6 @@ export class Composition {
     });
   }
 
-  generationInput() {
-    return Result.gen(this, function* () {
-      const record = this.#record;
-      yield* requireOriginalRevisionReferences(record.parent, record.reference_mode);
-      yield* requireRevisedPrompt(record.revision_pending);
-      yield* this.references.requirePair();
-      const layout = yield* ReplacementLayout.make(record);
-      const resolution = yield* requireResolution(record.resolution);
-      const snapshot: GenerationInput = structuredClone({
-        boxes: record.boxes,
-        choices: record.choices,
-        outfits: record.outfits ?? [],
-        parent: record.parent ?? null,
-        person: record.person,
-        prompt: record.prompt,
-        reference_mode: nonEmptyOrNull(record.reference_mode),
-        references: record.references ?? [],
-        resolution,
-        scene: record.scene,
-      });
-      return { prompt: layout.toPrompt(), snapshot };
-    });
-  }
-
-  branch({ id, instruction, now, parent, references, source }: BranchInput) {
-    return Result.gen(function* () {
-      yield* requireEditInstruction(instruction);
-      yield* requireReferencePair(references);
-      return new Composition({
-        id,
-        ...structuredClone(references),
-        boxes: structuredClone(inheritedBoxes(source)),
-        choices: structuredClone(source.choices ?? {}),
-        outfits: structuredClone(source.outfits ?? []),
-        parent: parent.toJSON(),
-        prompt: source.prompt ?? '',
-        reference_mode: 'original',
-        resolution: yield* requireResolution(source.resolution),
-        revision_instruction: instruction.trim(),
-        revision_pending: true,
-        updated: now,
-      });
-    });
-  }
-
-  markSubmitted(requestId: string) {
-    this.#record = immutableSnapshot({ ...this.#record, lastJob: requestId });
-  }
-
-  touch(now: string) {
-    this.#record = immutableSnapshot({ ...this.#record, updated: now });
-  }
-
-  toJSON() {
-    return structuredClone(this.#record);
-  }
-
   summary() {
     return {
       hasPerson: Boolean(this.#record.person),
@@ -229,5 +213,21 @@ export class Composition {
       id: this.id,
       updated: this.#record.updated,
     };
+  }
+
+  toJSON() {
+    return structuredClone(this.#record);
+  }
+
+  touch(now: string) {
+    this.#record = immutableSnapshot({ ...this.#record, updated: now });
+  }
+
+  validateReferenceAttachment(key: string, purpose: string) {
+    return Result.gen(this, function* () {
+      yield* requireReferenceKey(key);
+      yield* requireReferencePurpose(purpose);
+      yield* requireReferenceCapacity(this.#record.references ?? [], key);
+    });
   }
 }

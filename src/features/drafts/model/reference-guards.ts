@@ -32,14 +32,14 @@ export const requireReferencePurpose = (purpose: unknown): Result.Result<string,
   return Result.succeed(purpose.trim());
 };
 
-export const requireReferenceCapacity = (references: readonly OptionalReference[], key: string): Result.Result<void, ValidationError | MissingReferenceError> => {
+export const requireReferenceCapacity = (references: readonly OptionalReference[], key: string): Result.Result<void, MissingReferenceError | ValidationError> => {
   if (references.length >= MAX_ADDITIONAL_REFERENCES && !hasReferenceKey(references, key)) {
     return Result.fail(new ValidationError('Use at most eight additional references (ten images including scene and person)'));
   }
   return Result.void;
 };
 
-export const requireReferenceExists = (references: readonly OptionalReference[], key: string): Result.Result<void, ValidationError | MissingReferenceError> => {
+export const requireReferenceExists = (references: readonly OptionalReference[], key: string): Result.Result<void, MissingReferenceError | ValidationError> => {
   if (!hasReferenceKey(references, key)) {
     return Result.fail(new MissingReferenceError('That optional reference is not attached to this draft'));
   }
