@@ -219,7 +219,7 @@ export interface BulkCreation {
  * Immutable membership and source snapshot for one explicitly requested group, plus the last projected
  * summary of its members.
  */
-export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration')({
+export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly brand: unique symbol }>('BulkGeneration')({
   created: Schema.String,
   deleted_at: Schema.optional(Schema.String),
   draft_id: IdentifierSchema,

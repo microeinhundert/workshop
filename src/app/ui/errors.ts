@@ -5,4 +5,4 @@ import { FAILURE_FIELDS } from '@/shared/model/domain-errors';
 /**
  * A Studio browser component could not be resolved or loaded.
  */
-export class StudioModuleError extends Schema.TaggedError<StudioModuleError>()('StudioModuleError', FAILURE_FIELDS) {}
+export class StudioModuleError extends Schema.TaggedError<StudioModuleError, { readonly brand: unique symbol }>()('StudioModuleError', FAILURE_FIELDS) {}

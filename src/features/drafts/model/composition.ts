@@ -222,7 +222,7 @@ const reviseStyling = (draft: CompositionFields, changes: CompositionChanges) =>
  * A user's composition draft: the scene, person and optional reference images plus the prompt and layout
  * that turn them into a generation request. Every change returns a new draft.
  */
-export class Composition extends Schema.Class<Composition>('Composition')(COMPOSITION_FIELDS) {
+export class Composition extends Schema.Class<Composition, { readonly brand: unique symbol }>('Composition')(COMPOSITION_FIELDS) {
   /**
    * The draft's attached images in generation order.
    */

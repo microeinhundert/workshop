@@ -62,7 +62,7 @@ export interface GenerationStart {
  * One individual generation: its saved input, provider progress and stored result, with the state
  * transitions the application may apply to it. Every transition returns a new generation.
  */
-export class Generation extends Schema.Class<Generation>('Generation')({
+export class Generation extends Schema.Class<Generation, { readonly brand: unique symbol }>('Generation')({
   batch_id: Schema.optional(IdentifierSchema),
   batch_index: Schema.optional(Schema.Int),
   bfl_id: Schema.optional(Schema.String),

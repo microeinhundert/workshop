@@ -73,7 +73,7 @@ const regionInstruction = ({ desc, from, id, tgt_bbox: targetBox }: LayoutRow) =
 /**
  * A validated prompt and layout that render into the final provider prompt.
  */
-export class ReplacementLayout extends Schema.Class<ReplacementLayout>('ReplacementLayout')({
+export class ReplacementLayout extends Schema.Class<ReplacementLayout, { readonly brand: unique symbol }>('ReplacementLayout')({
   caption: Schema.String,
   layoutJson: Schema.String,
   references: Schema.Array(OptionalReferenceSchema),

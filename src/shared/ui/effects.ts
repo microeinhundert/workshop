@@ -11,7 +11,7 @@ type FrameReloadOptions = Parameters<Handle['frame']['reload']>[0];
 /**
  * A browser request behind a view update failed, usually because the network is unavailable.
  */
-export class ViewRequestError extends Schema.TaggedError<ViewRequestError>()('ViewRequestError', FAILURE_FIELDS) {}
+export class ViewRequestError extends Schema.TaggedError<ViewRequestError, { readonly brand: unique symbol }>()('ViewRequestError', FAILURE_FIELDS) {}
 
 /**
  * Reloads a Remix frame, turning a failed request into a ViewRequestError with a message fit for the user.

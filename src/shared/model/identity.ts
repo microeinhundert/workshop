@@ -33,7 +33,7 @@ export const requireIdentifier: (value: string) => Result.Result<Identifier, Val
 /**
  * Identifies one generation request within a draft; two references to the same request are equal.
  */
-export class GenerationRef extends Schema.Class<GenerationRef>('GenerationRef')({
+export class GenerationRef extends Schema.Class<GenerationRef, { readonly brand: unique symbol }>('GenerationRef')({
   draftId: IdentifierSchema,
   requestId: IdentifierSchema,
 }) {

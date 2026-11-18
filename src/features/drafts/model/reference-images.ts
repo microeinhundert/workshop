@@ -52,7 +52,7 @@ const additionalImages = (references: readonly OptionalReference[]) => {
 /**
  * Owns deterministic ordering of primary and optional generation references.
  */
-export class ReferenceImages extends Schema.Class<ReferenceImages>('ReferenceImages')(ReferenceSetSchema) {
+export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly brand: unique symbol }>('ReferenceImages')(ReferenceSetSchema) {
   /**
    * Images in generation order as `[slot, image]` pairs: scene, person, then optional
    * references as `ref_image_2` onwards.
