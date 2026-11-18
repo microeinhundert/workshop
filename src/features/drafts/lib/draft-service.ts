@@ -10,10 +10,10 @@ import type { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { domain } from '@/shared/lib/effects';
 import { textOr } from '@/shared/lib/text';
 import { Attachments, Credentials, Ids, Images, Time } from '@/shared/model/ports';
-import type { CompositionRecord, ImageReference, ImageRole } from '@/shared/model/types';
+import type { AttachmentFileInput, CompositionRecord, ImageReference, ImageRole } from '@/shared/model/types';
 
 interface AttachImageInput {
-  file?: unknown;
+  file?: AttachmentFileInput;
   purpose?: string;
   reference_key?: string;
   role: ImageRole;
@@ -24,7 +24,7 @@ interface AttachImageInput {
  * so every later step can rely on plain string values.
  */
 interface AttachmentRequest {
-  readonly file: unknown;
+  readonly file: AttachmentFileInput;
   readonly purpose: string;
   readonly referenceKey: string;
   readonly role: ImageRole;
