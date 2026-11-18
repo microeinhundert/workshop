@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { describe, expect, it } from '@effect/vitest';
+import { expect, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -44,7 +44,9 @@ const makeProbe = Effect.fn('makeProbe')(function* () {
   const second = path.join(root, 'second.ts');
   const specifier = path.resolve('tooling/lint/anti-slop/index.ts');
 
-  yield* fileSystem.writeFileString(config, Schema.encodeSync(OxlintConfig)({ jsPlugins: [{ name: 'anti-slop', specifier }], rules: { 'anti-slop/require-readable-spacing': 'error' } }));
+  const configText = yield* Schema.encodeEffect(OxlintConfig)({ jsPlugins: [{ name: 'anti-slop', specifier }], rules: { 'anti-slop/require-readable-spacing': 'error' } });
+
+  yield* fileSystem.writeFileString(config, configText);
   yield* fileSystem.writeFileString(first, DOCUMENTED_BINDINGS);
   yield* fileSystem.writeFileString(second, GROUPED_BINDINGS);
 
@@ -81,26 +83,33 @@ const probeContents = Effect.fn('probeContents')(function* (probe: Probe) {
  */
 const FIXED_CONTENTS = ['export const a = 1;\n\n/** Attached to b. */\nexport const b = 2;\n', 'export function f() {\nconst a = 1;\nconst b = 2;\n\nreturn a + b;\n}\n'];
 
-describe('anti-slop/require-readable-spacing through the Oxlint CLI', () => {
+layer(NodeServices.layer)('anti-slop/require-readable-spacing through the Oxlint CLI', (it) => {
   it.effect('rejects unspaced statements in multiple files', () => {
     return Effect.gen(function* () {
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const probe = yield* makeProbe();
+      const exitCode = yield* lintExitCode(probe, []);
+      const output = yield* spawner.string(oxlint(probe, []), { includeStderr: true });
 
-      expect(yield* lintExitCode(probe, [])).toBe(1);
-      expect(yield* spawner.string(oxlint(probe, []), { includeStderr: true })).toMatch(/require-readable-spacing/u);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+      expect(exitCode).toBe(1);
+      expect(output).toMatch(/require-readable-spacing/u);
+    });
   });
 
   it.effect('fixes multiple files and leaves them stable', () => {
     return Effect.gen(function* () {
       const probe = yield* makeProbe();
+      const fixExitCode = yield* lintExitCode(probe, ['--fix']);
+      const fixedContents = yield* probeContents(probe);
+      const recheckExitCode = yield* lintExitCode(probe, []);
+      const refixExitCode = yield* lintExitCode(probe, ['--fix']);
+      const refixedContents = yield* probeContents(probe);
 
-      expect(yield* lintExitCode(probe, ['--fix'])).toBe(0);
-      expect(yield* probeContents(probe)).toStrictEqual(FIXED_CONTENTS);
-      expect(yield* lintExitCode(probe, [])).toBe(0);
-      expect(yield* lintExitCode(probe, ['--fix'])).toBe(0);
-      expect(yield* probeContents(probe)).toStrictEqual(FIXED_CONTENTS);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+      expect(fixExitCode).toBe(0);
+      expect(fixedContents).toStrictEqual(FIXED_CONTENTS);
+      expect(recheckExitCode).toBe(0);
+      expect(refixExitCode).toBe(0);
+      expect(refixedContents).toStrictEqual(FIXED_CONTENTS);
+    });
   });
 });
