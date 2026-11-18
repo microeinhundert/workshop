@@ -28,8 +28,8 @@ import { decodeJson, encodeJson } from './helpers/wire.ts';
  * Fields of the structured error log the diagnostics test inspects.
  */
 const ErrorLog = Schema.Struct({
-  reasons: Schema.NonEmptyArray(Schema.Struct({ type: Schema.String })),
-  request_id: Schema.String,
+  annotations: Schema.Struct({ error_type: Schema.String, method: Schema.String, request_id: Schema.String, route: Schema.String }),
+  message: Schema.Literal('studio_request_defect'),
 });
 
 /**
@@ -293,8 +293,9 @@ describe('HTTP failure classification and diagnostics', () => {
       const response = yield* crashingToolRequest;
       const logged = yield* decodeJson(logs.mock.calls[0][0]);
       const record = yield* Schema.decodeUnknownEffect(ErrorLog)(logged);
-      expect(record.request_id).toBe(response.headers.get('x-request-id'));
-      expect(record.reasons[0].type).toBe('TypeError');
+      expect(record.annotations.request_id).toBe(response.headers.get('x-request-id'));
+      expect(record.annotations.error_type).toBe('TypeError');
+      expect(record.annotations.route).toBe('/api/*');
       const text = yield* encodeJson(logged);
       expect(text).not.toMatch(/secret|private\.example|key/u);
     });

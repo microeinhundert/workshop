@@ -1,13 +1,12 @@
-import { Console, Effect, Option, Result, Schema } from 'effect';
+import { Effect, Option, Result, Schema } from 'effect';
 import type { McpSchema } from 'effect/ai';
 
 import type { AuthenticationError, InboundFailure } from '@/app/http/errors';
 import { requireSupportedResourceMethod } from '@/app/http/request-guards';
-import { attachmentFailedEvent, attachmentStarted, encodeToolResult, toolCompletedEvent, toolFailure } from '@/app/mcp/mcp-responses';
+import { attachmentFailedAnnotations, attachmentStartedAnnotations, encodeToolResult, toolCompletedAnnotations, toolFailure } from '@/app/mcp/mcp-responses';
 import { toolList } from '@/app/mcp/tool-contracts';
 import { invokeTool } from '@/app/mcp/tool-router';
 import type { RequestServices, StudioRequirements } from '@/app/studio-service';
-import { encodeJson } from '@/shared/lib/json-text';
 import { textOr } from '@/shared/lib/text';
 import type { ValidationError } from '@/shared/model/domain-errors';
 import type { CredentialConfigurationError, StudioFailure } from '@/shared/model/errors';
@@ -90,25 +89,22 @@ const logToolFailure = Effect.fnUntraced(function* (name: string, failure: Inbou
     return;
   }
 
-  const event = yield* failure.pipe(attachmentFailedEvent, encodeJson);
-  yield* Console.warn(event);
+  yield* Effect.logWarning('compose_attachment_failed').pipe(Effect.annotateLogs(attachmentFailedAnnotations(failure)));
 });
 
 /**
  * Logs the start of an attachment call with the shape of its file input, never its contents.
  */
-const logAttachmentStart = Effect.fnUntraced(function* (input: McpParams['arguments']) {
-  const event = yield* encodeJson(attachmentStarted(input.file));
-  yield* Console.info(event);
-});
+const logAttachmentStart = (input: McpParams['arguments']) => {
+  return Effect.logInfo('compose_attachment_started').pipe(Effect.annotateLogs(attachmentStartedAnnotations(input.file)));
+};
 
 /**
  * Logs a completed tool call with the sizes of its response and result.
  */
-const logToolCompletion = Effect.fnUntraced(function* (name: string, result: McpSchema.CallToolResult, response: Effect.Success<ReturnType<typeof encodeToolResult>>) {
-  const completed = yield* toolCompletedEvent(name, result, response);
-  const event = yield* encodeJson(completed);
-  yield* Console.info(event);
+const logToolCompletion = Effect.fnUntraced(function* (result: McpSchema.CallToolResult, response: Effect.Success<ReturnType<typeof encodeToolResult>>) {
+  const completed = yield* toolCompletedAnnotations(result, response);
+  yield* Effect.logInfo('compose_tool_completed').pipe(Effect.annotateLogs(completed));
 });
 
 /**
@@ -130,7 +126,7 @@ const callTool = Effect.fnUntraced(function* (params: McpParams, origin: string,
   }
 
   const response = yield* encodeToolResult(outcome.success);
-  yield* logToolCompletion(name, outcome.success, response);
+  yield* logToolCompletion(outcome.success, response);
 
   return response;
 });
@@ -196,7 +192,7 @@ export const handleMcp = Effect.fnUntraced(function* (message: McpMessage, origi
     return Option.none<McpResult>();
   }
 
-  const result: McpResult = yield* callTool(params, origin, provide);
+  const result: McpResult = yield* callTool(params, origin, provide).pipe(Effect.annotateLogs({ tool: params.name }));
 
   return Option.some(result);
 });

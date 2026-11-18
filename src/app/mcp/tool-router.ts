@@ -21,6 +21,7 @@ import {
 } from '@/app/mcp/tool-outputs';
 import { CompositionService, type Studio, type StudioRequirements, type UserPorts } from '@/app/studio-service';
 import { domain } from '@/shared/lib/effects';
+import { measureToolCall } from '@/shared/lib/observability';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
 import { type GenerationRef, requireGenerationRef } from '@/shared/model/identity';
@@ -171,12 +172,12 @@ const TOOL_HANDLERS = {
 const isToolName = Schema.is(Schema.Literals(TOOL_NAMES));
 
 /**
- * Dispatches a tool call by name; unknown names fail with `UnknownToolError`.
+ * Dispatches a tool call by name and measures it on the tool metrics; unknown names fail with `UnknownToolError`.
  */
 export const invokeTool = Effect.fn('Mcp.invoke')(function* (name: string, input: ToolArguments = {}) {
   if (!isToolName(name)) {
     return yield* UnknownToolError.make({ message: 'Unknown tool' });
   }
 
-  return yield* TOOL_HANDLERS[name](name, input);
+  return yield* measureToolCall(name, TOOL_HANDLERS[name](name, input));
 });

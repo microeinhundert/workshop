@@ -106,9 +106,9 @@ export const redirect = (location: string) => {
 };
 
 /**
- * The route label of a defect report: the first path segment, never the ids that follow it.
+ * The route label of a page's logs: the first path segment, never the ids that follow it.
  */
-const defectRoute = (request: Request) => {
+const pageRoute = (request: Request) => {
   const section = Option.flatMap(requestUrl(request), (url) => {
     return Option.flatMap(Array.get(String.split(url.pathname, '/'), 1), presentText);
   });
@@ -145,7 +145,7 @@ export const renderDocument = Effect.fnUntraced(function* (page: PageRequest, vi
     frameSrc: request.url,
     nonce,
     onError: (error) => {
-      runSync(reportDefect(Cause.die(error), request, 'remix/render'));
+      runSync(reportDefect(Cause.die(error)).pipe(Effect.annotateLogs({ route: 'remix/render' })));
     },
     resolveClientEntry: (entryId) => {
       return { exportName: clientExportName(entryId), href: `${studioRoutes.script.href()}?v=${assets.version}` };
@@ -186,14 +186,16 @@ const authorizedPage = Effect.fnUntraced(function* (options: FrontendOptions, re
 });
 
 /**
- * Runs a page program at the Remix boundary; defects become an opaque, logged 500.
+ * Runs a page program at the Remix boundary in its own span; its logs carry the method and route, and defects become
+ * an opaque, reported 500.
  */
 export const runPage = (options: FrontendOptions, request: Request, build: PageBuilder) => {
   const page = authorizedPage(options, request, build).pipe(
-    Effect.catchCause((cause) => {
-      return defectResponse(cause, request, defectRoute(request));
-    }),
+    Effect.catchCause(defectResponse),
     Effect.map(HttpServerResponse.toWeb),
+    Effect.annotateLogs({ method: request.method, route: pageRoute(request) }),
+    Effect.withLogSpan('request'),
+    Effect.withSpan('Page.run'),
   );
 
   return options.run(page, request.signal);

@@ -1,8 +1,9 @@
-import { Clock, ConfigProvider, Context, Effect, Layer, ManagedRuntime, Option, Scheduler } from 'effect';
+import { Clock, ConfigProvider, Context, Effect, ErrorReporter, Layer, Logger, ManagedRuntime, Option, Scheduler } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { FetchHttpClient, HttpRouter } from 'effect/http';
 import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 'studio:assets';
 
+import { defectReporter } from '@/app/http/defect-response';
 import { createStudioFrontend } from '@/app/http/frontend';
 import { apiRoutes } from '@/app/http/http-handler';
 import { type Environment, r2UserData } from '@/app/r2-storage';
@@ -12,6 +13,7 @@ import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
+import { measuredGenerator } from '@/shared/lib/observability';
 import { Attachments, type ChatImages, Generator, type ImageGenerator } from '@/shared/model/ports';
 
 /**
@@ -56,13 +58,20 @@ const selectLayer = <Identifier, Service, Failure, Requirements>(key: Context.Ke
 };
 
 /**
- * The platform the Studio runs on: HTTP over `fetch`, Web Crypto randomness and Effect's clock. Fibers yield on
+ * Structured logging for Workers Logs: one JSON line per entry on the console method of its level, with defects
+ * reported through the same loggers.
+ */
+const observabilityLayer = Layer.mergeAll(Logger.layer([Logger.withLeveledConsole(Logger.formatJson)]), ErrorReporter.layer([defectReporter]));
+
+/**
+ * The platform the Studio runs on: HTTP over `fetch`, Web Crypto randomness, Effect's clock and JSON logging. Fibers yield on
  * microtasks, so a request's continuations stay in that request's async context instead of a timer another request
  * scheduled in this shared runtime.
  */
 const platformLayer = (overrides: Overrides) => {
   return Layer.mergeAll(
     Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync')),
+    observabilityLayer,
     FetchHttpClient.layer,
     selectLayer(FetchHttpClient.Fetch, overrides.fetch, Layer.empty),
     selectLayer(Clock.Clock, overrides.clock, Layer.empty),
@@ -71,11 +80,27 @@ const platformLayer = (overrides: Overrides) => {
 };
 
 /**
+ * The provider adapter below, wrapped so every call is measured on the provider metrics.
+ */
+const MEASURED_GENERATOR = Effect.gen(function* () {
+  const generator = yield* Generator;
+
+  return measuredGenerator(generator);
+});
+
+/**
+ * The BFL provider adapter, with every call measured on the provider metrics.
+ */
+const measuredProvider = (overrides: Overrides) => {
+  return Layer.effect(Generator, MEASURED_GENERATOR).pipe(Layer.provide(selectLayer(Generator, overrides.generator, BflImageGenerator.layer)));
+};
+
+/**
  * The application-wide adapters: the BFL provider, chat image downloads, preview rendering and credential crypto.
  */
 const adapterLayer = (overrides: Overrides) => {
   return Layer.mergeAll(
-    selectLayer(Generator, overrides.generator, BflImageGenerator.layer),
+    measuredProvider(overrides),
     selectLayer(Attachments, overrides.chatImages, ChatImageSource.layer),
     Layer.succeed(PreviewImages, overrides.previewRenderer ?? new ImagePreviewRenderer()),
     Aead.layerWebCrypto,
