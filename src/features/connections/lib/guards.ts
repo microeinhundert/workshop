@@ -3,6 +3,20 @@ import { Result } from 'effect';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { ConnectionRequiredError } from '@/shared/model/errors';
 
-export const requireBflConnection = (key: string | null, message: string): Result.Result<string, ConnectionRequiredError> => (key ? Result.succeed(key) : Result.fail(new ConnectionRequiredError(message)));
-export const requireBflKey = (key: string): Result.Result<string, ValidationError> =>
-  typeof key === 'string' && key.trim().length >= 8 && key.length <= 4096 ? Result.succeed(key.trim()) : Result.fail(new ValidationError('Enter a valid BFL key'));
+const MIN_KEY_LENGTH = 8;
+const MAX_KEY_LENGTH = 4096;
+
+export const requireBflConnection = (key: string | null, message: string): Result.Result<string, ConnectionRequiredError> => {
+  if (key === null || key === '') {
+    return Result.fail(new ConnectionRequiredError(message));
+  }
+  return Result.succeed(key);
+};
+
+export const requireBflKey = (key: string): Result.Result<string, ValidationError> => {
+  const isValidKey = typeof key === 'string' && key.trim().length >= MIN_KEY_LENGTH && key.length <= MAX_KEY_LENGTH;
+  if (!isValidKey) {
+    return Result.fail(new ValidationError('Enter a valid BFL key'));
+  }
+  return Result.succeed(key.trim());
+};

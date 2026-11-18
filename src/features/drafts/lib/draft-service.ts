@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Result } from 'effect';
+import { Context, Effect, Layer, Record, Result } from 'effect';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { Composition } from '@/features/drafts/model/composition';
@@ -8,113 +8,157 @@ import { Compositions } from '@/features/drafts/model/ports';
 import { requireReferenceBudget, requireStoredReference } from '@/features/drafts/model/reference-guards';
 import type { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { domain } from '@/shared/lib/effects';
-import { Images, Credentials, Attachments, Time, Ids, type GenerationImages } from '@/shared/model/ports';
-import type { CompositionRecord, ImageRole } from '@/shared/model/types';
+import { Attachments, Credentials, Ids, Images, Time } from '@/shared/model/ports';
+import type { CompositionRecord, ImageReference, ImageRole } from '@/shared/model/types';
+
+interface AttachImageInput {
+  file?: unknown;
+  purpose?: string;
+  reference_key?: string;
+  role: ImageRole;
+}
+
+const requestedDraftId = (draftId: string | undefined) => {
+  if (draftId === undefined || draftId === '') {
+    return null;
+  }
+  return draftId;
+};
+
+const requireAttachableImage = (composition: Composition, role: ImageRole, referenceKey: string, purpose: string) => {
+  return Result.gen(function* () {
+    yield* requireImageRole(role);
+    if (role === 'reference') {
+      yield* composition.validateReferenceAttachment(referenceKey, purpose);
+    }
+  });
+};
+
+const retainedReferences = (references: ReferenceImages, role: ImageRole, referenceKey: string) => {
+  return references.entries().filter(([slot, reference]) => {
+    const isReplaced = slot === role || (role === 'reference' && reference.key === referenceKey);
+    return !isReplaced;
+  });
+};
+
+const placeImage = (composition: Composition, role: ImageRole, referenceKey: string, purpose: string, image: ImageReference) => {
+  if (role === 'reference') {
+    return composition.attachReference(referenceKey, purpose, image);
+  }
+  return composition.attach(role, image);
+};
 
 const make = Effect.gen(function* () {
-  const compositions = yield* Compositions,
-    images = yield* Images,
-    credentials = yield* Credentials;
-  const attachments = yield* Attachments,
-    time = yield* Time,
-    ids = yield* Ids,
-    access = yield* DraftAccess;
+  const access = yield* DraftAccess;
+  const attachments = yield* Attachments;
+  const compositions = yield* Compositions;
+  const credentials = yield* Credentials;
+  const ids = yield* Ids;
+  const images = yield* Images;
+  const time = yield* Time;
+
+  const loadStoredAsset = (reference: ImageReference) => {
+    return Effect.gen(function* () {
+      const found = yield* images.get(reference.id);
+      return yield* Effect.fromResult(requireStoredReference(found));
+    });
+  };
+
+  const storedSize = (entries: readonly [string, ImageReference][], initialSize: number) => {
+    return Effect.gen(function* () {
+      let totalSize = initialSize;
+      for (const [, reference] of entries) {
+        const asset = yield* loadStoredAsset(reference);
+        totalSize += asset.size;
+      }
+      return totalSize;
+    });
+  };
+
   const loadReferences = Effect.fn('Drafts.loadReferences')(function* (references: ReferenceImages) {
-    const loaded = yield* Effect.reduce(
-      references.entries(),
-      (): { images: GenerationImages; size: number } => ({ images: {}, size: 0 }),
-      (state, [role, reference]) =>
-        Effect.gen(function* () {
-          const found = yield* images.get(reference.id);
-          const asset = yield* Effect.fromResult(requireStoredReference(found));
-          const size = state.size + asset.size;
-          yield* Effect.fromResult(requireReferenceBudget(size));
-          return { images: { ...state.images, [role]: { ...reference, asset } }, size };
-        }),
-    );
-    return loaded.images;
+    let totalSize = 0;
+    const loadedEntries = yield* Effect.forEach(references.entries(), ([role, reference]) => {
+      return Effect.gen(function* () {
+        const asset = yield* loadStoredAsset(reference);
+        totalSize += asset.size;
+        yield* Effect.fromResult(requireReferenceBudget(totalSize));
+        return [role, { ...reference, asset }] as const;
+      });
+    });
+    return Record.fromEntries(loadedEntries);
   });
+
   const save = Effect.fn('Drafts.save')(function* (composition: Composition) {
     const now = yield* time.timestamp;
     composition.touch(now);
     yield* compositions.save(composition);
     return { ...composition.toJSON(), reference_map: composition.references.mapping() };
   });
+
   const status = Effect.fn('Drafts.status')(function* (draftId?: string) {
+    const connected = yield* credentials.configured();
+    const drafts = yield* compositions.list();
     return {
-      connected: yield* credentials.configured(),
-      drafts: (yield* compositions.list()).map((value) => value.summary()),
-      draft_id: draftId || null,
+      connected,
+      draft_id: requestedDraftId(draftId),
+      drafts: drafts.map((draft) => {
+        return draft.summary();
+      }),
     };
   });
+
   const create = Effect.fn('Drafts.create')(function* () {
-    return yield* save(Composition.create(yield* ids.next, yield* time.timestamp));
+    const id = yield* ids.next;
+    const now = yield* time.timestamp;
+    return yield* save(Composition.create(id, now));
   });
+
   const read = Effect.fn('Drafts.read')(function* (id: string) {
     const composition = yield* access.composition(id);
-    return {
-      ...composition.toJSON(),
-      reference_map: composition.references.mapping(),
-      images: yield* loadReferences(composition.references),
-    };
+    const referenceMap = composition.references.mapping();
+    const loadedImages = yield* loadReferences(composition.references);
+    return { ...composition.toJSON(), images: loadedImages, reference_map: referenceMap };
   });
-  const attachImage = Effect.fn('Drafts.attachImage')(function* (
-    id: string,
-    input: {
-      role: ImageRole;
-      file?: unknown;
-      reference_key?: string;
-      purpose?: string;
-    },
-  ) {
+
+  const attachImage = Effect.fn('Drafts.attachImage')(function* (id: string, input: AttachImageInput) {
     const composition = yield* access.composition(id);
-    const { role, file, reference_key = '', purpose = '' } = input;
-    yield* domain(() =>
-      Result.gen(function* () {
-        yield* requireImageRole(role);
-        if (role === 'reference') yield* composition.validateReferenceAttachment(reference_key, purpose);
-      }),
-    );
+    const { file, purpose = '', reference_key: referenceKey = '', role } = input;
+    yield* domain(() => {
+      return requireAttachableImage(composition, role, referenceKey, purpose);
+    });
     const bytes = yield* attachments.download(file);
-    const image = yield* domain(() => ImageUpload.make({ role, ...bytes }));
-    const retained = composition.references.entries().filter(([slot, reference]) => slot !== role && !(role === 'reference' && reference.key === reference_key));
-    const total = yield* Effect.reduce(
-      retained,
-      () => image.data.length,
-      (size, [, reference]) =>
-        Effect.gen(function* () {
-          const found = yield* images.get(reference.id);
-          const asset = yield* Effect.fromResult(requireStoredReference(found));
-          return size + asset.size;
-        }),
-    );
-    yield* Effect.fromResult(requireReferenceBudget(total));
+    const image = yield* domain(() => {
+      return ImageUpload.make({ role, ...bytes });
+    });
+    const totalSize = yield* storedSize(retainedReferences(composition.references, role, referenceKey), image.data.length);
+    yield* Effect.fromResult(requireReferenceBudget(totalSize));
     const imageId = yield* ids.next;
     yield* images.put(imageId, image);
-    yield* domain(() => (role === 'reference' ? composition.attachReference(reference_key, purpose, image.reference(imageId)) : composition.attach(role, image.reference(imageId))));
+    yield* domain(() => {
+      return placeImage(composition, role, referenceKey, purpose, image.reference(imageId));
+    });
     return yield* save(composition);
   });
+
   const removeReference = Effect.fn('Drafts.removeReference')(function* (id: string, key: string) {
     const composition = yield* access.composition(id);
-    yield* domain(() => composition.removeReference(key));
+    yield* domain(() => {
+      return composition.removeReference(key);
+    });
     return yield* save(composition);
   });
+
   const update = Effect.fn('Drafts.update')(function* (id: string, changes: Partial<CompositionRecord>) {
     const composition = yield* access.composition(id);
-    yield* domain(() => composition.revise(changes));
+    yield* domain(() => {
+      return composition.revise(changes);
+    });
     return yield* save(composition);
   });
-  return {
-    status,
-    create,
-    read,
-    attachImage,
-    removeReference,
-    update,
-    loadReferences,
-    save,
-  };
+
+  return { attachImage, create, loadReferences, read, removeReference, save, status, update };
 });
+
 export class DraftService extends Context.Service<DraftService, Effect.Success<typeof make>>()('Studio/Drafts') {
   static readonly layer = Layer.effect(DraftService, make);
 }

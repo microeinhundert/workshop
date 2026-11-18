@@ -1,16 +1,70 @@
 import { Result } from 'effect';
 
-import { requireReferencePair, requireChoices, requireOutfits, requireEditInstruction, requireRevisedPrompt, requireOriginalRevisionReferences } from '@/features/drafts/model/guards';
-import { ReplacementLayout, validPrompt, validateRows } from '@/features/drafts/model/layout';
-import { requireReferenceKey, requireReferencePurpose, requireReferenceCapacity, requireReferenceExists } from '@/features/drafts/model/reference-guards';
+import { requireChoices, requireEditInstruction, requireOriginalRevisionReferences, requireOutfits, requireReferencePair, requireRevisedPrompt } from '@/features/drafts/model/guards';
+import { ReplacementLayout, validateRows, validPrompt } from '@/features/drafts/model/layout';
+import { requireReferenceCapacity, requireReferenceExists, requireReferenceKey, requireReferencePurpose } from '@/features/drafts/model/reference-guards';
 import { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { DEFAULT_RESOLUTION, requireResolution } from '@/features/drafts/model/resolution';
 import { immutableSnapshot } from '@/shared/lib/snapshot';
 import type { GenerationRef } from '@/shared/model/identity';
-import type { CompositionRecord, ImageReference, GenerationInput, ImageRole, ReferenceSet } from '@/shared/model/types';
+import type { CompositionRecord, GenerationInput, ImageReference, ImageRole, OptionalReference, Outfit, ReferenceSet } from '@/shared/model/types';
+
+const PRIMARY_IMAGE_COUNT = 2;
+const MAX_OUTFIT_TITLE_LENGTH = 100;
+const MAX_OUTFIT_DESCRIPTION_LENGTH = 1000;
+
+interface BranchInput {
+  id: string;
+  instruction: string;
+  now: string;
+  parent: GenerationRef;
+  references: ReferenceSet;
+  source: GenerationInput;
+}
+
+const upsertReference = (references: readonly OptionalReference[], entry: OptionalReference) => {
+  const isReplacement = references.some((reference) => {
+    return reference.key === entry.key;
+  });
+  if (!isReplacement) {
+    return [...references, entry];
+  }
+  return references.map((reference) => {
+    if (reference.key === entry.key) {
+      return entry;
+    }
+    return reference;
+  });
+};
+
+const clipText = (value: unknown, maxLength: number) => {
+  return String(value).slice(0, maxLength);
+};
+
+const clipOutfit = (outfit: Outfit): Outfit => {
+  return {
+    description: clipText(outfit.description, MAX_OUTFIT_DESCRIPTION_LENGTH),
+    title: clipText(outfit.title, MAX_OUTFIT_TITLE_LENGTH),
+  };
+};
+
+const nonEmptyOrNull = (value: string | null | undefined) => {
+  if (value === undefined || value === null || value === '') {
+    return null;
+  }
+  return value;
+};
+
+const inheritedBoxes = (source: GenerationInput) => {
+  if (source.parent && source.reference_mode !== 'original') {
+    return [];
+  }
+  return source.boxes ?? [];
+};
 
 export class Composition {
   #record: CompositionRecord;
+
   constructor(record: CompositionRecord) {
     this.#record = immutableSnapshot({
       ...record,
@@ -20,8 +74,8 @@ export class Composition {
 
   static create(id: string, now: string) {
     return new Composition({
+      choices: { clothing: 'reference', mode: 'replace', pose: 'scene' },
       id,
-      choices: { mode: 'replace', clothing: 'reference', pose: 'scene' },
       prompt: '',
       updated: now,
     });
@@ -30,9 +84,11 @@ export class Composition {
   get id() {
     return this.#record.id;
   }
+
   get parent() {
-    return structuredClone(this.#record.parent || null);
+    return structuredClone(this.#record.parent ?? null);
   }
+
   get references() {
     return new ReferenceImages(this.#record);
   }
@@ -40,106 +96,113 @@ export class Composition {
   attach(role: Exclude<ImageRole, 'reference'>, image: ImageReference) {
     this.#record = immutableSnapshot({
       ...this.#record,
-      [role]: image,
-      prompt: '',
       boxes: [],
       outfits: [],
+      prompt: '',
+      [role]: image,
     });
-    return Result.succeed(undefined);
+    return Result.void;
   }
 
   validateReferenceAttachment(key: string, purpose: string) {
-    const self = this;
-    return Result.gen(function* () {
+    return Result.gen(this, function* () {
       yield* requireReferenceKey(key);
       yield* requireReferencePurpose(purpose);
-      yield* requireReferenceCapacity(self.#record.references || [], key);
+      yield* requireReferenceCapacity(this.#record.references ?? [], key);
     });
   }
+
   attachReference(key: string, purpose: string, image: ImageReference) {
-    const self = this;
-    return Result.gen(function* () {
-      yield* self.validateReferenceAttachment(key, purpose);
-      const references = self.#record.references || [];
+    return Result.gen(this, function* () {
+      yield* this.validateReferenceAttachment(key, purpose);
       const entry = { ...image, key, purpose: yield* requireReferencePurpose(purpose) };
-      self.#record = immutableSnapshot({
-        ...self.#record,
-        references: references.some((item) => item.key === key) ? references.map((item) => (item.key === key ? entry : item)) : [...references, entry],
+      this.#record = immutableSnapshot({
+        ...this.#record,
+        references: upsertReference(this.#record.references ?? [], entry),
         revision_pending: true,
       });
     });
   }
+
   removeReference(key: string) {
-    const self = this;
-    return Result.gen(function* () {
+    return Result.gen(this, function* () {
+      const references = this.#record.references ?? [];
       yield* requireReferenceKey(key);
-      yield* requireReferenceExists(self.#record.references || [], key);
-      self.#record = immutableSnapshot({
-        ...self.#record,
-        references: (self.#record.references || []).filter((item) => item.key !== key),
+      yield* requireReferenceExists(references, key);
+      this.#record = immutableSnapshot({
+        ...this.#record,
         boxes: [],
+        references: references.filter((reference) => {
+          return reference.key !== key;
+        }),
         revision_pending: true,
       });
     });
   }
+
   revise(changes: Partial<CompositionRecord>) {
-    const self = this;
-    return Result.gen(function* () {
-      const next = structuredClone(self.#record),
-        count = 2 + (next.references || []).length;
-      if (changes.resolution !== undefined) next.resolution = yield* requireResolution(changes.resolution);
-      if (changes.boxes !== undefined) next.boxes = yield* validateRows(changes.boxes, count);
+    return Result.gen(this, function* () {
+      const next = structuredClone(this.#record);
+      const imageCount = PRIMARY_IMAGE_COUNT + (next.references ?? []).length;
+      if (changes.resolution !== undefined) {
+        next.resolution = yield* requireResolution(changes.resolution);
+      }
+      if (changes.boxes !== undefined) {
+        next.boxes = yield* validateRows(changes.boxes, imageCount);
+      }
       if (changes.prompt !== undefined) {
-        next.prompt = yield* validPrompt(changes.prompt, count);
+        next.prompt = yield* validPrompt(changes.prompt, imageCount);
         delete next.revision_pending;
       }
-      if (changes.choices) next.choices = structuredClone(yield* requireChoices(changes.choices));
+      if (changes.choices) {
+        next.choices = structuredClone(yield* requireChoices(changes.choices));
+      }
       if (changes.outfits) {
         yield* requireOutfits(changes.outfits);
-        next.outfits = changes.outfits.map((outfit) => ({
-          title: String(outfit.title).slice(0, 100),
-          description: String(outfit.description).slice(0, 1000),
-        }));
+        next.outfits = changes.outfits.map(clipOutfit);
       }
-      self.#record = immutableSnapshot(next);
+      this.#record = immutableSnapshot(next);
     });
   }
+
   generationInput() {
-    const self = this;
-    return Result.gen(function* () {
-      yield* requireOriginalRevisionReferences(self.#record.parent, self.#record.reference_mode);
-      yield* requireRevisedPrompt(self.#record.revision_pending);
-      yield* self.references.requirePair();
-      const layout = yield* ReplacementLayout.make(self.#record);
+    return Result.gen(this, function* () {
+      const record = this.#record;
+      yield* requireOriginalRevisionReferences(record.parent, record.reference_mode);
+      yield* requireRevisedPrompt(record.revision_pending);
+      yield* this.references.requirePair();
+      const layout = yield* ReplacementLayout.make(record);
+      const resolution = yield* requireResolution(record.resolution);
       const snapshot: GenerationInput = structuredClone({
-        resolution: yield* requireResolution(self.#record.resolution),
-        scene: self.#record.scene,
-        person: self.#record.person,
-        references: self.#record.references || [],
-        prompt: self.#record.prompt,
-        boxes: self.#record.boxes,
-        parent: self.#record.parent || null,
-        choices: self.#record.choices,
-        outfits: self.#record.outfits || [],
-        reference_mode: self.#record.reference_mode || null,
+        boxes: record.boxes,
+        choices: record.choices,
+        outfits: record.outfits ?? [],
+        parent: record.parent ?? null,
+        person: record.person,
+        prompt: record.prompt,
+        reference_mode: nonEmptyOrNull(record.reference_mode),
+        references: record.references ?? [],
+        resolution,
+        scene: record.scene,
       });
       return { prompt: layout.toPrompt(), snapshot };
     });
   }
-  branch({ id, source, references, parent, instruction, now }: { id: string; source: GenerationInput; references: ReferenceSet; parent: GenerationRef; instruction: string; now: string }) {
+
+  branch({ id, instruction, now, parent, references, source }: BranchInput) {
     return Result.gen(function* () {
       yield* requireEditInstruction(instruction);
       yield* requireReferencePair(references);
       return new Composition({
         id,
         ...structuredClone(references),
-        resolution: yield* requireResolution(source.resolution),
-        reference_mode: 'original',
+        boxes: structuredClone(inheritedBoxes(source)),
+        choices: structuredClone(source.choices ?? {}),
+        outfits: structuredClone(source.outfits ?? []),
         parent: parent.toJSON(),
-        choices: structuredClone(source.choices || {}),
-        outfits: structuredClone(source.outfits || []),
-        prompt: source.prompt || '',
-        boxes: structuredClone(!source.parent || source.reference_mode === 'original' ? source.boxes || [] : []),
+        prompt: source.prompt ?? '',
+        reference_mode: 'original',
+        resolution: yield* requireResolution(source.resolution),
         revision_instruction: instruction.trim(),
         revision_pending: true,
         updated: now,
@@ -150,18 +213,21 @@ export class Composition {
   markSubmitted(requestId: string) {
     this.#record = immutableSnapshot({ ...this.#record, lastJob: requestId });
   }
+
   touch(now: string) {
     this.#record = immutableSnapshot({ ...this.#record, updated: now });
   }
+
   toJSON() {
     return structuredClone(this.#record);
   }
+
   summary() {
     return {
+      hasPerson: Boolean(this.#record.person),
+      hasScene: Boolean(this.#record.scene),
       id: this.id,
       updated: this.#record.updated,
-      hasScene: !!this.#record.scene,
-      hasPerson: !!this.#record.person,
     };
   }
 }
