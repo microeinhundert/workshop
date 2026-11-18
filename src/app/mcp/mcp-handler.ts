@@ -10,7 +10,7 @@ import type { RequestServices, StudioRequirements } from '@/app/studio-service';
 import { encodeJson } from '@/shared/lib/json-text';
 import { textOr } from '@/shared/lib/text';
 import type { ValidationError } from '@/shared/model/domain-errors';
-import type { StudioFailure } from '@/shared/model/errors';
+import type { CredentialConfigurationError, StudioFailure } from '@/shared/model/errors';
 
 /**
  * The tool whose calls are logged with attachment diagnostics, because native file binding is the most fragile step.
@@ -58,7 +58,9 @@ type McpParams = typeof McpParamsSchema.Type;
 /**
  * Runs a Studio program for the authenticated user of the current request.
  */
-export type ProvideStudio = <Value, Failure>(effect: Effect.Effect<Value, Failure, StudioRequirements>) => Effect.Effect<Value, AuthenticationError | Failure | ValidationError, RequestServices>;
+export type ProvideStudio = <Value, Failure>(
+  effect: Effect.Effect<Value, Failure, StudioRequirements>,
+) => Effect.Effect<Value, AuthenticationError | CredentialConfigurationError | Failure | ValidationError, RequestServices>;
 
 /**
  * The `resources/list` result: the plugin publishes no resources.

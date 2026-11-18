@@ -1,4 +1,4 @@
-import { Clock, Context, Effect, Layer, ManagedRuntime, Option, Scheduler } from 'effect';
+import { Clock, ConfigProvider, Context, Effect, Layer, ManagedRuntime, Option, Scheduler } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { FetchHttpClient, HttpRouter } from 'effect/http';
 import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 'studio:assets';
@@ -92,7 +92,7 @@ export const applicationLayer = (overrides: Overrides) => {
 /**
  * Builds the application runtime once and returns the Worker's fetch handler. API paths go to the Effect HTTP
  * router and everything else to the Remix frontend; both share the runtime's services and receive the request's
- * bindings as request context.
+ * bindings as request context: its storage and the configuration provider every `Config` of the request reads.
  */
 export const createApplication = (overrides: Overrides = {}) => {
   const memoMap = Layer.makeMemoMapUnsafe();
@@ -104,7 +104,7 @@ export const createApplication = (overrides: Overrides = {}) => {
   const assets = { boot: browserBoot, chunks: browserChunks, script: browserScript, styles, version: assetVersion };
 
   return (request: Request, environment: Environment) => {
-    const requestContext = Context.make(UserData, r2UserData(crypto, environment));
+    const requestContext = Context.make(UserData, r2UserData(crypto, environment)).pipe(Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)));
 
     if (API_PATH_PATTERN.test(new URL(request.url).pathname)) {
       return api.handler(request, requestContext);

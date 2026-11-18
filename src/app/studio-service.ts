@@ -9,6 +9,7 @@ import { GenerationService } from '@/features/generations/lib/generation-service
 import type { Generations } from '@/features/generations/model/ports';
 import { PreviewService } from '@/features/results/lib/preview-service';
 import { ResultService } from '@/features/results/lib/result-service';
+import type { CredentialConfigurationError } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { Credentials, Images, Results } from '@/shared/model/ports';
 
@@ -132,9 +133,11 @@ export type StudioRequirements = CompositionService | UserPorts;
 
 /**
  * Opens the repositories of a signed-in user on the current request's storage. The composition root provides one
- * per request, bound to that request's Worker bindings.
+ * per request, bound to that request's Worker bindings; a malformed credential key fails the opening.
  */
-export class UserData extends Context.Service<UserData, { readonly open: (userId: string) => Context.Context<UserPorts> }>()('flux-person-compose-studio/app/studio-service/UserData') {}
+export class UserData extends Context.Service<UserData, { readonly open: (userId: string) => Effect.Effect<Context.Context<UserPorts>, CredentialConfigurationError> }>()(
+  'flux-person-compose-studio/app/studio-service/UserData',
+) {}
 
 /**
  * The application services an inbound request runs on: the global facade and the request's repository opener.
@@ -147,7 +150,8 @@ export type RequestServices = CompositionService | UserData;
 export const asUser = <Value, Failure>(userId: string, program: Effect.Effect<Value, Failure, StudioRequirements>) => {
   return Effect.gen(function* () {
     const userData = yield* UserData;
+    const ports = yield* userData.open(userId);
 
-    return yield* program.pipe(Effect.provideContext(userData.open(userId)));
+    return yield* program.pipe(Effect.provideContext(ports));
   });
 };
