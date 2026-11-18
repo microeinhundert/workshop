@@ -1,4 +1,4 @@
-import { HashMap, Option } from 'effect';
+import { Function, HashMap, Option, Struct } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { generationPath, jobKey, type WireRef } from './helpers/addresses.ts';
@@ -37,12 +37,11 @@ const displayedPrompt = async (fixture: Studio, ref: WireRef) => {
 };
 
 /**
- * Turns a stored generation into a legacy record without its submitted prompt, applying further changes.
+ * Turns a stored generation into a legacy record without its submitted prompt, applying a further revision.
  */
-const legacy = async (fixture: Studio, ref: WireRef, modify?: (record: any) => void) => {
+const legacy = async (fixture: Studio, ref: WireRef, revise: (record: any) => any = Function.identity) => {
   return await reviseJson(fixture.bucket, jobKey(ref), (record) => {
-    delete record.submitted_prompt;
-    modify?.(record);
+    return revise(Struct.omit(record, ['submitted_prompt']));
   });
 };
 
@@ -51,7 +50,7 @@ const legacy = async (fixture: Studio, ref: WireRef, modify?: (record: any) => v
  */
 const storePrompt = async (fixture: Studio, ref: WireRef, prompt: string) => {
   await reviseJson(fixture.bucket, jobKey(ref), (record) => {
-    record.submitted_prompt = prompt;
+    return { ...record, submitted_prompt: prompt };
   });
 };
 
@@ -111,8 +110,7 @@ describe('Version generation prompts', () => {
     const { ref } = await fixture.completed();
     const caption = 'Historical saved caption with missing layout information.';
     await legacy(fixture, ref, (record) => {
-      record.input.prompt = caption;
-      delete record.input.boxes;
+      return { ...record, input: { ...Struct.omit(record.input, ['boxes']), prompt: caption } };
     });
     await expect(page(fixture, ref)).resolves.toContain(caption);
   });
@@ -121,7 +119,7 @@ describe('Version generation prompts', () => {
     const fixture = studio();
     const { ref } = await fixture.completed();
     await legacy(fixture, ref, (record) => {
-      delete record.input;
+      return Struct.omit(record, ['input']);
     });
     await expect(page(fixture, ref)).resolves.toMatch(/does not include a saved generation prompt/u);
   });

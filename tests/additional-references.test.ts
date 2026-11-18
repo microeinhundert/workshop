@@ -1,4 +1,4 @@
-import { Array, Option, Schema, String } from 'effect';
+import { Array, Bytes, MutableRef, Option, Schema, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { generationPath, imageKey, jobKey } from './helpers/addresses.ts';
@@ -54,7 +54,7 @@ const prepared = async () => {
 const completed = async () => {
   const context = await prepared();
   await context.fixture.tool('compose_generate', context.ref);
-  context.fixture.state.ready = true;
+  MutableRef.set(context.fixture.state.ready, true);
   await context.fixture.tool('compose_poll', context.ref);
 
   return context;
@@ -163,7 +163,7 @@ describe('Optional reference image attachments', () => {
     expect(fixture.requests('bfl.ai')).toHaveLength(0);
   });
 
-  it.each<[string, WireArguments]>([
+  it.each<readonly [string, WireArguments]>([
     ['a missing key', { reference_key: undefined }],
     ['a reserved key', { reference_key: 'scene' }],
     ['an unsafe key', { reference_key: '../outfit' }],
@@ -202,7 +202,7 @@ describe('Optional reference image attachments', () => {
   it('preserves saved references when optional image content is invalid', async () => {
     const { draft, fixture } = await prepared();
     const before = (await fixture.tool('compose_read', { draft_id: draft.id })).references;
-    fixture.images.outfit = new TextEncoder().encode('not an image');
+    fixture.replaceImage('outfit', new TextEncoder().encode('not an image'));
     await fixture.api('compose_attach_image', upload(draft.id));
     expect((await fixture.tool('compose_read', { draft_id: draft.id })).references).toStrictEqual(before);
   });
@@ -215,8 +215,8 @@ describe('Optional reference image attachments', () => {
       ['person', 9],
       ['outfit', 3],
     ] as const) {
-      fixture.images[role] = new Uint8Array(mebibytes * 1024 * 1024);
-      fixture.images[role].set(png());
+      const header = png();
+      fixture.replaceImage(role, Bytes.concat([header, new Uint8Array(mebibytes * 1024 * 1024 - header.length)]));
     }
 
     const draft = await fixture.draftWithImages();
@@ -265,7 +265,7 @@ describe('Optional references in generation and versioning', () => {
   it('rejects an optional reference with undersized dimensions', async () => {
     const fixture = studio();
     const draft = await fixture.draftWithImages();
-    fixture.images.outfit = png({ width: 128 });
+    fixture.replaceImage('outfit', png({ width: 128 }));
     expect((await fixture.api('compose_attach_image', upload(draft.id))).status).toBe(400);
   });
 

@@ -1,4 +1,4 @@
-import { Array, Record, Schema, String } from 'effect';
+import { Array, MutableRef, Record, Schema, String } from 'effect';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { StorageConflictError } from '@/shared/model/errors';
@@ -242,7 +242,7 @@ describe('Individual generation deletion', () => {
     const fixture = studio();
     const { ref } = await fixture.submitted();
     deleteBeforeReadySave(fixture, ref);
-    fixture.state.ready = true;
+    MutableRef.set(fixture.state.ready, true);
     await fixture.api('compose_poll', ref);
     expect((await storedJson(fixture.bucket, jobKey(ref))).status).toBe('Deleted');
   });

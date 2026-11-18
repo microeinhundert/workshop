@@ -2,7 +2,7 @@ import { Result } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { requireLayoutRows } from '@/features/drafts/model/layout-guards';
-import type { LayoutRow } from '@/shared/model/types';
+import type { CompositionRecord } from '@/shared/model/types';
 
 import { layout } from './helpers/images.ts';
 import { studio } from './helpers/studio.ts';
@@ -13,7 +13,7 @@ import { studio } from './helpers/studio.ts';
 const [PERSON_ROW] = layout();
 
 describe('Bounding-box validation', () => {
-  it.each<[string, LayoutRow[]]>([
+  it.each<readonly [string, CompositionRecord['boxes']]>([
     ['empty layouts', []],
     ['reversed target coordinates', [{ ...PERSON_ROW, tgt_bbox: [200, 400, 100, 700] }]],
     ['source coordinates outside the grid', [{ ...PERSON_ROW, src_bbox: [0, 0, 1001, 1000] }]],

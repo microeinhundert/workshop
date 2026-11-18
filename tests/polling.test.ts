@@ -1,4 +1,4 @@
-import { Effect, MutableList, MutableRef } from 'effect';
+import { Effect, MutableList, MutableRef, Struct } from 'effect';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { jobKey, type WireRef } from './helpers/addresses.ts';
@@ -70,7 +70,7 @@ describe('Automatic generation polling', () => {
     const { ref } = await fixture.submitted();
     clock.sleep.mockImplementation(async () => {
       await settle(() => {
-        fixture.state.ready = true;
+        MutableRef.set(fixture.state.ready, true);
       });
     });
     expect((await waitFor(fixture, ref, 20)).status).toBe('Ready');
@@ -107,14 +107,14 @@ describe('Automatic generation polling', () => {
     const { fixture } = polling();
     const { ref } = await fixture.submitted();
     await waitFor(fixture, ref, 2);
-    fixture.state.ready = true;
+    MutableRef.set(fixture.state.ready, true);
     expect((await waitFor(fixture, ref, 20)).id).toBe(ref.request_id);
   });
 
   it('returns the detail-page URL once finished', async () => {
     const { fixture } = polling();
     const { ref } = await fixture.submitted();
-    fixture.state.ready = true;
+    MutableRef.set(fixture.state.ready, true);
     expect((await waitFor(fixture, ref, 20)).result.view_url).toMatch(new RegExp(`/${ref.draft_id}/${ref.request_id}$`, 'u'));
   });
 
@@ -178,7 +178,7 @@ describe('Automatic generation polling', () => {
     const { clock, fixture } = polling();
     const { ref } = await fixture.submitted();
     await reviseJson(fixture.bucket, jobKey(ref), (record) => {
-      delete record.polling_url;
+      return Struct.omit(record, ['polling_url']);
     });
     expect((await waitFor(fixture, ref, 20)).polling.continue_polling).toBe(false);
     expect(clock.sleep).not.toHaveBeenCalled();

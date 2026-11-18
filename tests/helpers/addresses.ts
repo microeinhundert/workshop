@@ -5,8 +5,8 @@ import type { WireArguments } from './wire.ts';
  * It is a JSON object, so it can be sent as tool arguments as is.
  */
 export interface WireRef extends WireArguments {
-  draft_id: string;
-  request_id: string;
+  readonly draft_id: string;
+  readonly request_id: string;
 }
 
 /**

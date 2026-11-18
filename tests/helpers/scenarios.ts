@@ -1,3 +1,5 @@
+import { MutableRef } from 'effect';
+
 import type { WireRef } from './addresses.ts';
 import { CAPTION, imageFile, layout } from './images.ts';
 import type { ProviderState } from './provider-stub.ts';
@@ -7,18 +9,18 @@ import type { Tool } from './tool-calls.ts';
  * Named reference image to attach; each part defaults to the fixture's outfit.
  */
 export interface ReferenceOptions {
-  fileRole?: string;
-  key?: string;
-  purpose?: string;
+  readonly fileRole?: string;
+  readonly key?: string;
+  readonly purpose?: string;
 }
 
 /**
  * What the scenario builders need from the fixture.
  */
 interface ScenarioContext {
-  connect: () => Promise<void>;
-  state: ProviderState;
-  tool: Tool;
+  readonly connect: () => Promise<void>;
+  readonly state: ProviderState;
+  readonly tool: Tool;
 }
 
 /**
@@ -91,7 +93,7 @@ const createCompleted = (context: ScenarioContext) => {
 
   return async () => {
     const setup = await submitted();
-    context.state.ready = true;
+    MutableRef.set(context.state.ready, true);
     await context.tool('compose_poll', setup.ref);
 
     return setup;

@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, MutableRef, Option, Struct } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { draftKey, jobKey, resultKey, type WireRef } from './helpers/addresses.ts';
@@ -51,8 +51,7 @@ const historicalVersion = async () => {
   await context.fixture.tool('compose_poll', childRef);
 
   const record = await reviseJson(context.fixture.bucket, jobKey(childRef), (stored) => {
-    delete stored.input.reference_mode;
-    stored.input.scene = { id: 'historical-output', mime: 'image/png' };
+    return { ...stored, input: { ...Struct.omit(stored.input, ['reference_mode']), scene: { id: 'historical-output', mime: 'image/png' } } };
   });
 
   return { ...context, childRef, record };
@@ -92,7 +91,7 @@ describe('Follow-up editing', () => {
     expect((await fixture.api('compose_generate', { draft_id: child.id, request_id: 'edit-1' })).status).toBe(400);
   });
 
-  it.each<[string, keyof Studio['images'], number]>([
+  it.each<readonly [string, keyof Studio['images'], number]>([
     ['scene', 'scene', 0],
     ['identity', 'person', 1],
   ])('sends the original %s to BFL for a fresh version', async (_, role, index) => {
@@ -148,7 +147,7 @@ describe('Follow-up editing', () => {
   it('rejects cyclic historical ancestry', async () => {
     const { childRef, fixture } = await historicalVersion();
     await reviseJson(fixture.bucket, jobKey(childRef), (record) => {
-      record.input.parent = childRef;
+      return { ...record, input: { ...record.input, parent: childRef } };
     });
     expect((await fixture.api('compose_edit', editArguments(childRef))).status).toBe(400);
   });
@@ -157,7 +156,7 @@ describe('Follow-up editing', () => {
     const { child, fixture } = await editedCompletion();
     await fixture.tool('compose_update', { draft_id: child.id, prompt: CAPTION });
     await reviseJson(fixture.bucket, draftKey(child.id), (record) => {
-      delete record.reference_mode;
+      return Struct.omit(record, ['reference_mode']);
     });
     expect((await fixture.api('compose_generate', { draft_id: child.id, request_id: 'old-draft' })).status).toBe(400);
   });
@@ -174,7 +173,7 @@ describe('Follow-up editing', () => {
     const choices = { clothing: 'linen', mode: 'replace', pose: 'seated' };
     await fixture.tool('compose_update', { choices, draft_id: draft.id });
     await fixture.tool('compose_generate', ref);
-    fixture.state.ready = true;
+    MutableRef.set(fixture.state.ready, true);
     await fixture.tool('compose_poll', ref);
     await fixture.tool('compose_update', { choices: { pose: 'standing' }, draft_id: draft.id });
     expect((await fixture.tool('compose_edit', editArguments(ref))).choices).toStrictEqual(choices);

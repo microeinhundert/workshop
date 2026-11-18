@@ -13,16 +13,16 @@ import { ORIGIN, OWNER } from './helpers/addresses.ts';
  * Response facts of one compiled browser module.
  */
 interface BrowserModule {
-  contentType: null | string;
-  status: number;
-  url: string;
+  readonly contentType: null | string;
+  readonly status: number;
+  readonly url: string;
 }
 
 /**
  * The built Worker module's namespace, typed by its source entry.
  */
 interface WorkerBundle {
-  default: typeof worker;
+  readonly default: typeof worker;
 }
 
 /**
