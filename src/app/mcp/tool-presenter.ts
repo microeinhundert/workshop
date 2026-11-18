@@ -1,10 +1,11 @@
-import { Array, Effect, Option, Predicate, Record, Struct } from 'effect';
+import { Array, Effect, Option, Record } from 'effect';
 
-import type { GenerationCard, GroupItem, StudioData, TransportImage } from '@/app/transport-data';
-import { encodeBase64 } from '@/shared/lib/encoding';
+import type { Studio } from '@/app/studio-service';
+import type { BulkGeneration } from '@/features/generations/model/bulk-generation';
 import { previewImageUrl } from '@/shared/lib/preview-images';
 import { presentText, textOr } from '@/shared/lib/text';
-import { OperationError } from '@/shared/model/errors';
+import type { StoredAsset } from '@/shared/model/ports';
+import type { ImageReference } from '@/shared/model/schemas';
 
 /**
  * Preview width linked from detail and group views.
@@ -17,86 +18,117 @@ const DETAIL_PREVIEW_WIDTH = 960;
 const GALLERY_PREVIEW_WIDTH = 480;
 
 /**
+ * What a facade operation succeeds with.
+ */
+type OperationResult<Name extends keyof Studio> = Effect.Success<ReturnType<Studio[Name]>>;
+
+/**
  * Where a card is shown: the public origin, the draft that owns the card and the view it renders in.
  */
 interface CardContext {
   readonly draftId: string;
   readonly origin: string;
-  readonly view: string;
+  readonly view: 'detail' | 'gallery';
 }
 
 /**
- * The preview width that fits a view.
+ * The preview image link of a generation in a view, when it has an image.
  */
-const previewWidth = (view: string) => {
-  if (view === 'gallery') {
-    return GALLERY_PREVIEW_WIDTH;
-  }
-
-  return DETAIL_PREVIEW_WIDTH;
-};
-
-/**
- * The page a card opens: its group page for bulk cards, the result page for finished gallery
- * cards, and no link otherwise.
- */
-const cardViewUrl = (item: GenerationCard, { draftId, origin, view }: CardContext) => {
-  if (item.kind === 'bulk') {
-    return { view_url: `${origin}/batches/${draftId}/${item.request_id}` };
-  }
-
-  if (item.status === 'Ready' && view === 'gallery') {
-    return { view_url: `${origin}/results/${draftId}/${item.request_id}` };
-  }
-
-  return {};
-};
-
-/**
- * The generation whose image represents a card: a group's cover, or the card itself once it is ready.
- */
-const coverRequestId = (item: GenerationCard) => {
-  if (item.kind === 'bulk') {
-    return presentText(item.cover_request_id);
-  }
-
-  if (item.status === 'Ready') {
-    return presentText(item.request_id);
-  }
-
-  return Option.none<string>();
-};
-
-/**
- * The preview image URL of a card, when it has a cover image.
- */
-const cardImageUrl = (item: GenerationCard, { draftId, origin, view }: CardContext) => {
-  const coverId = coverRequestId(item);
-
+const previewLink = (coverId: Option.Option<string>, { draftId, origin, view }: CardContext) => {
   if (Option.isNone(coverId)) {
     return {};
   }
 
-  return { image_url: previewImageUrl(`${origin}/image/${draftId}/${coverId.value}`, previewWidth(view), view) };
+  const width = view === 'gallery' ? GALLERY_PREVIEW_WIDTH : DETAIL_PREVIEW_WIDTH;
+
+  return { image_url: previewImageUrl(`${origin}/image/${draftId}/${coverId.value}`, width, view) };
 };
 
 /**
- * Adds the owning draft id and the absolute page and image links to a generation card.
+ * The image of a single generation: its own preview once it is ready.
  */
-const generationLinks = (item: GenerationCard, context: CardContext) => {
-  return {
-    ...item,
-    draft_id: context.draftId,
-    ...cardViewUrl(item, context),
-    ...cardImageUrl(item, context),
-  };
+const readyImageId = (card: { readonly request_id: string; readonly status: string }) => {
+  return Option.filter(presentText(card.request_id), () => {
+    return card.status === 'Ready';
+  });
 };
 
 /**
- * Adds detail-sized links to a group member, plus a download link once it is ready.
+ * The page of a generation group.
  */
-const groupItemLinks = (item: GroupItem, origin: string) => {
-  const linked = { ...generationLinks(item, { draftId: item.draft_id, origin, view: 'detail' }), error: item.error, index: item.index };
+const groupUrl = (origin: string, draftId: string, requestId: string) => {
+  return `${origin}/batches/${draftId}/${requestId}`;
+};
+
+/**
+ * A group card with its group page and the preview of its cover image.
+ */
+const linkBulkCard = <Card extends ReturnType<BulkGeneration['summary']>>(card: Card, origin: string) => {
+  const context: CardContext = { draftId: card.draft_id, origin, view: 'gallery' };
+
+  return { ...card, view_url: groupUrl(origin, card.draft_id, card.request_id), ...previewLink(presentText(card.cover_request_id), context) };
+};
+
+/**
+ * The result page of a finished gallery card.
+ */
+const resultPageLink = (card: { readonly request_id: string; readonly status: string }, { draftId, origin }: CardContext) => {
+  if (card.status !== 'Ready') {
+    return {};
+  }
+
+  return { view_url: `${origin}/results/${draftId}/${card.request_id}` };
+};
+
+/**
+ * A single generation's card with its owning draft, its result page and its preview once it is ready.
+ */
+const linkSingleCard = <Card extends { readonly request_id: string; readonly status: string }>(card: Card, context: CardContext) => {
+  return { ...card, draft_id: context.draftId, ...resultPageLink(card, context), ...previewLink(readyImageId(card), context) };
+};
+
+/**
+ * Adds the gallery and connection page links to the Studio overview.
+ */
+export const presentOverview = (overview: OperationResult<'status'>, origin: string) => {
+  return Effect.succeed({ ...overview, gallery_url: `${origin}/generations`, setup_url: `${origin}/connect` });
+};
+
+/**
+ * Links every card of the gallery.
+ */
+export const presentGallery = (page: OperationResult<'listGenerations'>, origin: string) => {
+  const generations = Array.map(page.generations, (card) => {
+    if ('kind' in card) {
+      return linkBulkCard(card, origin);
+    }
+
+    return linkSingleCard(card, { draftId: card.draft_id, origin, view: 'gallery' });
+  });
+
+  return Effect.succeed({ ...page, generations });
+};
+
+/**
+ * Links every entry of a draft's generation history.
+ */
+export const presentHistory = (page: OperationResult<'history'>, origin: string) => {
+  const generations = Array.map(page.generations, (entry) => {
+    if ('kind' in entry) {
+      return linkBulkCard(entry, origin);
+    }
+
+    return linkSingleCard(entry, { draftId: page.draft_id, origin, view: 'gallery' });
+  });
+
+  return Effect.succeed({ ...page, generations });
+};
+
+/**
+ * A group member with its detail-sized preview and its download once it is ready.
+ */
+const linkGroupItem = (item: ReturnType<BulkGeneration['items']>[number], origin: string) => {
+  const linked = { ...item, ...previewLink(readyImageId(item), { draftId: item.draft_id, origin, view: 'detail' }) };
 
   if (item.status !== 'Ready') {
     return linked;
@@ -106,130 +138,64 @@ const groupItemLinks = (item: GroupItem, origin: string) => {
 };
 
 /**
- * The draft that owns a card, falling back to the draft of the enclosing response.
- */
-const cardDraftId = (item: GenerationCard, data: StudioData) => {
-  return textOr(item.draft_id, textOr(data.draft_id, ''));
-};
-
-/**
- * Adds the gallery and connection page links to the Studio overview.
- */
-const withDirectoryLinks = (data: StudioData, origin: string): StudioData => {
-  if (!Predicate.hasProperty(data, 'connected') || data.drafts === undefined) {
-    return data;
-  }
-
-  return { ...data, gallery_url: `${origin}/generations`, setup_url: `${origin}/connect` };
-};
-
-/**
- * Links every card of a generation listing.
- */
-const withGenerationLinks = (data: StudioData, origin: string): StudioData => {
-  if (data.generations === undefined) {
-    return data;
-  }
-
-  return {
-    ...data,
-    generations: Array.map(data.generations, (item) => {
-      return generationLinks(item, { draftId: cardDraftId(item, data), origin, view: 'gallery' });
-    }),
-  };
-};
-
-/**
  * Links a generation group to its page and links each of its members.
  */
-const withGroupLinks = (data: StudioData, origin: string): StudioData => {
-  if (data.kind !== 'bulk') {
-    return data;
-  }
+export const presentGroup = (group: OperationResult<'bulkStatus'> | OperationResult<'pollBulk'>, origin: string) => {
+  const items = Array.map(group.items, (item) => {
+    return linkGroupItem(item, origin);
+  });
 
-  const linked = { ...data, view_url: `${origin}/batches/${textOr(data.draft_id, '')}/${textOr(data.request_id, '')}` };
+  return Effect.succeed({ ...group, items, view_url: groupUrl(origin, group.draft_id, group.request_id) });
+};
 
-  if (linked.items === undefined) {
-    return linked;
-  }
+/**
+ * Links a deleted generation group to the page it had.
+ */
+export const presentGroupDeletion = (deletion: OperationResult<'deleteBulk'>, origin: string) => {
+  return Effect.succeed({ ...deletion, view_url: groupUrl(origin, deletion.draft_id, deletion.request_id) });
+};
 
-  return {
-    ...linked,
-    items: Array.map(linked.items, (item) => {
-      return groupItemLinks(item, origin);
-    }),
-  };
+/**
+ * A finished result's stored image with its download and detail page links.
+ */
+const linkStoredImage = (stored: OperationResult<'result'>, origin: string) => {
+  const resultPath = `${stored.draft_id}/${stored.id}`;
+
+  return { ...stored.result, download_url: `${origin}/download/${resultPath}`, view_url: `${origin}/results/${resultPath}` };
 };
 
 /**
  * Adds the download and detail page links to a finished result.
  */
-const withResultLinks = (data: StudioData, origin: string): StudioData => {
-  if (data.result === undefined) {
-    return data;
-  }
-
-  const resultPath = `${textOr(data.draft_id, '')}/${textOr(data.id, '')}`;
-
-  return {
-    ...data,
-    result: { ...data.result, download_url: `${origin}/download/${resultPath}`, view_url: `${origin}/results/${resultPath}` },
-  };
+export const presentStoredResult = (stored: OperationResult<'result'>, origin: string) => {
+  return Effect.succeed({ ...stored, result: linkStoredImage(stored, origin) });
 };
 
 /**
- * Reads a saved reference image and inlines its bytes as base64 under its role.
+ * Links the stored result of a poll that found the generation ready; progress passes unchanged.
  */
-const encodeImage = Effect.fnUntraced(function* (role: string, image: TransportImage) {
-  const { asset, ...reference } = image;
-
-  if (asset === undefined) {
-    return yield* OperationError.make({ message: 'Saved reference bytes are unavailable' });
+export const presentPoll = (outcome: OperationResult<'waitForGeneration'>, origin: string) => {
+  if ('result' in outcome) {
+    return Effect.succeed({ ...outcome, result: linkStoredImage(outcome, origin) });
   }
 
+  return Effect.succeed(outcome);
+};
+
+/**
+ * Reads a saved reference image and attaches its bytes under its slot.
+ */
+const loadImage = Effect.fnUntraced(function* ([slot, { asset, ...reference }]: readonly [string, ImageReference & { readonly asset: StoredAsset }]) {
   const bytes = yield* asset.readBytes;
 
-  return [role, { ...reference, data: encodeBase64(bytes) }] as const;
+  return [slot, { ...reference, data: bytes, mime: textOr(reference.mime, asset.mime) }] as const;
 });
 
 /**
- * Inlines the bytes of every reference image, one at a time to bound memory use.
+ * Attaches the bytes of every reference image of a read draft, one at a time to bound memory use.
  */
-const withEncodedImages = Effect.fnUntraced(function* (data: StudioData) {
-  if (data.images === undefined) {
-    return data;
-  }
+export const presentDraftImages = Effect.fnUntraced(function* (draft: OperationResult<'read'>) {
+  const images = yield* Effect.forEach(Record.toEntries(draft.images), loadImage, { concurrency: 1 });
 
-  const images = yield* Effect.forEach(
-    Record.toEntries(data.images),
-    ([role, image]) => {
-      return encodeImage(role, image);
-    },
-    { concurrency: 1 },
-  );
-
-  return { ...data, images: Record.fromEntries(images) };
-});
-
-/**
- * Replaces raw result bytes with their base64 encoding for JSON transports.
- */
-const withEncodedBytes = (data: StudioData): StudioData => {
-  if (data.bytes === undefined) {
-    return data;
-  }
-
-  const { bytes, ...rest } = data;
-
-  return { ...rest, data: encodeBase64(bytes) };
-};
-
-/**
- * Adds absolute Studio links and encodes binary payloads for the inbound transports.
- */
-export const present = Effect.fn('Transport.present')(function* (data: StudioData, origin: string) {
-  const linked = withResultLinks(withGroupLinks(withGenerationLinks(withDirectoryLinks(Struct.omit(data, ['submitted_prompt']), origin), origin), origin), origin);
-  const withImages = yield* withEncodedImages(linked);
-
-  return withEncodedBytes(withImages);
+  return { ...draft, images: Record.fromEntries(images) };
 });

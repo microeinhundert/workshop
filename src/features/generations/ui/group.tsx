@@ -1,14 +1,25 @@
 import { Array, Effect, HashSet, MutableRef, Option, Predicate, Record } from 'effect';
 import { clientEntry, type Handle, on } from 'remix/component';
 
+import type { GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
 import { previewSourceSet } from '@/shared/lib/preview-images';
 import { isPresentText, textOr } from '@/shared/lib/text';
-import type { BulkCounts, GroupItem, GroupState } from '@/shared/model/view-models';
+import type { BulkCounts } from '@/shared/model/view-models';
 import { refreshFrame, startPolling, updateView } from '@/shared/ui/effects';
 import { PageFooter } from '@/shared/ui/page-layout';
 import { studioRoutes } from '@/shared/ui/routes';
 import { mergeState } from '@/shared/ui/state';
+
+/**
+ * A generation group's state as the page receives it.
+ */
+type GroupState = typeof GroupStateSchema.Encoded;
+
+/**
+ * A group member as the page receives it.
+ */
+type GroupItem = typeof GroupItemSchema.Encoded;
 
 /**
  * Props of one group member card: the member and the delete request handler.

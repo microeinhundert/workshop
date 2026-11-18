@@ -13,8 +13,8 @@ return `Result`, lifted with `Effect.fromResult` at the application boundary.
 Expected errors are tagged unions; defects remain distinct from typed failures.
 
 First-party `effect/http` provides MCP/JSON/file routing, Fetch clients, response streams and
-Schema body decoding. `Schema` owns MCP input contracts, persisted record decoding
-and shared browser response models. `Result` represents pure validation and
+Schema body decoding. `Schema` owns MCP input contracts, every tool output, the page
+view models and persisted record decoding. `Result` represents pure validation and
 recoverable per-item polling outcomes. No asynchronous legacy application is
 wrapped behind a Promise facade.
 
@@ -86,7 +86,7 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 | Composition root   | `app/worker.ts`, `app/studio-layer.ts`            | Adapter selection, dependency layers and the Worker entry point             |
 | Application facade | `app/studio-service.ts`                           | Stable entry point for the tool operations                                  |
 | HTTP               | `app/http/`                                       | Routing, response policy and page presentation                              |
-| MCP                | `app/mcp/`                                        | Protocol dispatch, tool contracts, routing and wire DTOs                    |
+| MCP                | `app/mcp/`                                        | Protocol dispatch, tool contracts, routing and output presentation          |
 | Connections        | `features/connections/`                           | Credential validation, verification, encrypted storage and the setup page   |
 | Drafts             | `features/drafts/`                                | Draft revisions, reference ordering, image invariants, layouts and uploads  |
 | Generations        | `features/generations/`                           | Submission, polling, bulk groups, follow-up drafts, history and the gallery |
@@ -95,6 +95,21 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 | Build              | `vite.config.ts`, `scripts/vite/studio-assets.ts` | Worker build, embedded browser assets and the local workerd runtime         |
 
 Source paths in the table are relative to `src/` unless they start with `scripts/`.
+
+## Wire shapes
+
+Use cases return domain values (records, `DateTime`, bytes); a schema in the owning slice's
+`model/` encodes them at the boundary. `features/drafts/model/draft-views.ts` covers drafts,
+read drafts and the Studio overview; `features/generations/model/gallery-views.ts`,
+`group-views.ts` and `generation-views.ts` cover gallery and history cards, group pages,
+submissions, poll outcomes, stored results and deletions; `features/results/model/result-views.ts`
+covers result chunks (bytes encode to base64 `data`). `app/mcp/tool-presenter.ts` adds the absolute
+Studio links and loads reference image bytes, and `app/mcp/tool-outputs.ts` pairs each tool with
+its schemas: the complete JSON the Studio API answers with, the MCP `structuredContent` (the
+tool's success schema, which drops private fields such as the BFL polling URL or a group's
+prompt), the JSON text summary and any image or resource-link content, built as `effect/ai`
+`McpSchema.CallToolResult`. Page programs present the same values and encode them through the
+gallery and group schemas, so components receive each schema's `Encoded` form as hydrated props.
 
 ## State ownership and validation
 

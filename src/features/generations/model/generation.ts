@@ -1,4 +1,4 @@
-import { DateTime, Option, Predicate, Result, Schema, String } from 'effect';
+import { type DateTime, Option, Predicate, Result, Schema, String } from 'effect';
 
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { requireGenerationReady } from '@/features/generations/model/guards';
@@ -151,7 +151,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    */
   gallerySummary() {
     return {
-      created: DateTime.formatIso(this.created),
+      created: this.created,
       draft_id: this.draft_id,
       prompt: this.input?.prompt ?? '',
       request_id: this.id,
@@ -214,7 +214,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   summary() {
     return {
       boxes: this.input?.boxes ?? null,
-      created: DateTime.formatIso(this.created),
+      created: this.created,
       parent: this.input?.parent ?? null,
       prompt: textOr(this.input?.prompt, null),
       request_id: this.id,

@@ -1,0 +1,22 @@
+import { Schema } from 'effect';
+
+/**
+ * Where a chunk of a stored result sits: its offsets, the result's total size and whether it is the last one.
+ */
+const CHUNK_POSITION_FIELDS = {
+  eof: Schema.Boolean,
+  mime: Schema.optionalKey(Schema.String),
+  next_offset: Schema.Int,
+  offset: Schema.Int,
+  total_bytes: Schema.Int,
+};
+
+/**
+ * The position of a result chunk without its bytes, as the model reads it in the text summary.
+ */
+export const ResultChunkPositionSchema = Schema.Struct(CHUNK_POSITION_FIELDS);
+
+/**
+ * One slice of a stored result; its bytes travel as base64 under `data`.
+ */
+export const ResultChunkSchema = Schema.Struct({ ...CHUNK_POSITION_FIELDS, bytes: Schema.Uint8ArrayFromBase64 }).pipe(Schema.encodeKeys({ bytes: 'data' }));

@@ -1,13 +1,12 @@
 import { Console, Effect, Option, Result, Schema } from 'effect';
+import type { McpSchema } from 'effect/ai';
 
 import type { AuthenticationError, InboundFailure } from '@/app/http/errors';
 import { requireSupportedResourceMethod } from '@/app/http/request-guards';
-import { attachmentFailedEvent, attachmentStarted, toolCompletedEvent, toolFailure, toolResponse } from '@/app/mcp/mcp-responses';
+import { attachmentFailedEvent, attachmentStarted, encodeToolResult, toolCompletedEvent, toolFailure } from '@/app/mcp/mcp-responses';
 import { toolList } from '@/app/mcp/tool-contracts';
-import { present } from '@/app/mcp/tool-presenter';
 import { invokeTool } from '@/app/mcp/tool-router';
 import type { RequestServices, StudioRequirements } from '@/app/studio-service';
-import type { StudioData } from '@/app/transport-data';
 import { encodeJson } from '@/shared/lib/json-text';
 import { textOr } from '@/shared/lib/text';
 import type { ValidationError } from '@/shared/model/domain-errors';
@@ -72,12 +71,13 @@ const RESOURCE_LIST = { resources: [] };
 const DISCOVERY = { capabilities: { tools: {} }, resultType: 'complete', supportedVersions: [DISCOVERY_PROTOCOL_VERSION] };
 
 /**
- * Invokes a tool for the current user and presents its data for the MCP transport.
+ * Invokes a tool for the current user and presents its result for the MCP transport.
  */
 const invokeAndPresent = Effect.fnUntraced(function* ({ arguments: input, name }: McpParams, origin: string, provide: ProvideStudio) {
-  const data = yield* provide(invokeTool(name, input));
+  const present = yield* provide(invokeTool(name, input));
+  const reply = yield* present(origin);
 
-  return yield* present(data, origin);
+  return reply.result;
 });
 
 /**
@@ -103,8 +103,8 @@ const logAttachmentStart = Effect.fnUntraced(function* (input: McpParams['argume
 /**
  * Logs a completed tool call with the sizes of its response and result.
  */
-const logToolCompletion = Effect.fnUntraced(function* (name: string, data: StudioData, response: Effect.Success<ReturnType<typeof toolResponse>>) {
-  const completed = yield* toolCompletedEvent(name, data, response);
+const logToolCompletion = Effect.fnUntraced(function* (name: string, result: McpSchema.CallToolResult, response: Effect.Success<ReturnType<typeof encodeToolResult>>) {
+  const completed = yield* toolCompletedEvent(name, result, response);
   const event = yield* encodeJson(completed);
   yield* Console.info(event);
 });
@@ -124,10 +124,10 @@ const callTool = Effect.fnUntraced(function* (params: McpParams, origin: string,
   if (Result.isFailure(outcome)) {
     yield* logToolFailure(name, outcome.failure);
 
-    return toolFailure(name, outcome.failure);
+    return yield* encodeToolResult(toolFailure(name, outcome.failure));
   }
 
-  const response = yield* toolResponse(name, outcome.success);
+  const response = yield* encodeToolResult(outcome.success);
   yield* logToolCompletion(name, outcome.success, response);
 
   return response;

@@ -16,6 +16,6 @@ export const resultDescriptor = (generation: Generation, asset: AssetMetadata) =
       mime: asset.mime,
       size_bytes: asset.size,
     },
-    status: 'Ready',
+    status: 'Ready' as const,
   };
 };

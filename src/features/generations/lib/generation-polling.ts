@@ -1,6 +1,7 @@
-import { Clock, Duration, Effect, Number, Option, Predicate } from 'effect';
+import { Clock, Duration, Effect, Number, Option } from 'effect';
 
 import { requirePollWait } from '@/features/generations/lib/guards';
+import type { resultDescriptor } from '@/features/generations/lib/result-descriptor';
 import { isGenerationPending } from '@/features/generations/model/generation';
 import { POLL_CHECK_INTERVAL, POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
 import { domain } from '@/shared/lib/effects';
@@ -9,24 +10,22 @@ import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
 
 /**
- * The generation state a poll check returns: either the stored record or a ready result descriptor.
+ * A generation that a poll check found still in progress or failed: the stored record or its essentials.
  */
-export interface PollState {
+interface PendingState {
   readonly draft_id: string;
   readonly error?: null | string;
   readonly id: string;
   readonly message?: string;
   readonly polling_url?: string;
   readonly progress?: unknown;
-  readonly resolution?: string;
-  readonly result?: {
-    readonly available: boolean;
-    readonly fetch_url: null | string;
-    readonly mime: string;
-    readonly size_bytes: number;
-  };
   readonly status: string;
 }
+
+/**
+ * The generation state a poll check returns: the progress of a pending generation, or a ready result descriptor.
+ */
+export type PollState = PendingState | ReturnType<typeof resultDescriptor>;
 
 /**
  * Checks a generation once with the given provider timeout and returns its latest state.
@@ -46,6 +45,10 @@ interface PollWindow<Requirements> {
  * Whether another check could change the state: the generation is still pending and has a polling URL.
  */
 const canContinue = (state: PollState) => {
+  if ('result' in state) {
+    return false;
+  }
+
   return isGenerationPending(state.status) && isPresentText(state.polling_url);
 };
 
@@ -60,7 +63,7 @@ const requestTimeout = (remainingMs: number) => {
  * The client-facing fields of a poll state; ready results pass through unchanged.
  */
 const pollSummary = (state: PollState) => {
-  if (Predicate.isNotUndefined(state.result)) {
+  if ('result' in state) {
     return state;
   }
 
