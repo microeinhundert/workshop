@@ -1,7 +1,18 @@
+import { Array, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { imageFile } from './helpers/images.ts';
-import { studio } from './helpers/studio.ts';
+import { studio, type WireArguments } from './helpers/studio.ts';
+
+/**
+ * Parses one structured log line into its JSON fields.
+ */
+const decodeLog = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)));
+
+/**
+ * Encodes captured values as JSON text, so tests can search everything that was logged or returned.
+ */
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
 /**
  * Reads the calls captured by the fixture's console spy; spying again returns that same spy.
@@ -14,13 +25,13 @@ const consoleCalls = (level: 'info' | 'warn') => {
  * First structured warning the Worker logged.
  */
 const firstWarning = () => {
-  return JSON.parse(consoleCalls('warn')[0][0] as string);
+  return decodeLog(consoleCalls('warn')[0][0]);
 };
 
 /**
  * Attaches a scene through MCP from the given native file fields, and returns the fixture and response.
  */
-const attachThroughMcp = async (file?: object) => {
+const attachThroughMcp = async (file?: WireArguments) => {
   const fixture = studio();
   const draft = await fixture.tool('compose_create');
   const response = await fixture.call('compose_attach_image', { draft_id: draft.id, file, role: 'scene' });
@@ -85,7 +96,7 @@ describe('MCP transport', () => {
 
   it('keeps file URLs and IDs out of upload diagnostics', async () => {
     await forbiddenAttachment();
-    expect(JSON.stringify([...consoleCalls('info'), ...consoleCalls('warn')])).not.toMatch(/test-private|file-scene|oaiusercontent/u);
+    expect(encodeJson(Array.appendAll(consoleCalls('info'), consoleCalls('warn')))).not.toMatch(/test-private|file-scene|oaiusercontent/u);
   });
 });
 
@@ -113,7 +124,7 @@ describe('Attachment URL rejection diagnostics', () => {
 
   it('keeps signed URL secrets out of the failure response and logs', async () => {
     const { log, response } = await rejectedUrl('https://private:password@unknown.example/private-photo?signature=secret#fragment');
-    expect(JSON.stringify({ log, response })).not.toMatch(/password|private-photo|signature|secret|fragment/u);
+    expect(encodeJson({ log, response })).not.toMatch(/password|private-photo|signature|secret|fragment/u);
   });
 
   it('rejects an unsupported host before fetching it', async () => {

@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertTrue, deepStrictEqual } from '@effect/vitest/utils';
-import { Effect, Result } from 'effect';
+import { Bytes, Effect, Match, Option, Result, String } from 'effect';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -60,10 +60,10 @@ const source = (data: Uint8Array) => {
 };
 
 /**
- * The renderer ignores the cache key, so these specs mirror the original inputs without one.
+ * Detail preview spec of a width; the renderer ignores the cache key, so any fixed key will do.
  */
-const detailSpec = (width: number) => {
-  return { quality: 80, view: 'detail', width } as PreviewSpec;
+const detailSpec = (width: number): PreviewSpec => {
+  return { key: 'test-detail', quality: 80, view: 'detail', width };
 };
 
 /**
@@ -90,13 +90,9 @@ const completed = async (options: StudioOptions = {}) => {
  * ETag of a preview response, failing the test when it is missing.
  */
 const etagOf = (response: Response) => {
-  const etag = response.headers.get('etag');
-
-  if (etag === null) {
-    throw new Error('The preview response has no ETag');
-  }
-
-  return etag;
+  return Option.getOrThrowWith(Option.fromNullishOr(response.headers.get('etag')), () => {
+    return new Error('The preview response has no ETag');
+  });
 };
 
 /**
@@ -106,7 +102,7 @@ const deleteBeforeVariantWrite = (fixture: Studio, ref: WireRef) => {
   return beforeFirstPut(
     fixture.bucket,
     (write) => {
-      return write.key.startsWith(previewPrefix(ref)) && !write.key.endsWith('/info');
+      return String.startsWith(previewPrefix(ref))(write.key) && !String.endsWith('/info')(write.key);
     },
     async () => {
       return await fixture.tool('compose_delete_generation', ref);
@@ -115,18 +111,26 @@ const deleteBeforeVariantWrite = (fixture: Studio, ref: WireRef) => {
 };
 
 /**
+ * Source format a preview test encodes its input in.
+ */
+type SourceFormat = 'jpeg' | 'png' | 'webp';
+
+/**
  * Encodes a decoded image in one format.
  */
-const encode = async (format: string, input: Awaited<ReturnType<typeof CODECS.open>>) => {
-  if (format === 'png') {
-    return await input.png().toBuffer();
-  }
-
-  if (format === 'jpeg') {
-    return await input.jpeg({ quality: 95 }).toBuffer();
-  }
-
-  return await input.webp({ lossless: true }).toBuffer();
+const encode = async (format: SourceFormat, input: Awaited<ReturnType<typeof CODECS.open>>) => {
+  return await Match.value(format).pipe(
+    Match.when('png', async () => {
+      return await input.png().toBuffer();
+    }),
+    Match.when('jpeg', async () => {
+      return await input.jpeg({ quality: 95 }).toBuffer();
+    }),
+    Match.when('webp', async () => {
+      return await input.webp({ lossless: true }).toBuffer();
+    }),
+    Match.exhaustive,
+  );
 };
 
 /**
@@ -135,7 +139,7 @@ const encode = async (format: string, input: Awaited<ReturnType<typeof CODECS.op
 const rotatedJpeg = async () => {
   const jpeg = await (await CODECS.open(png({ height: 400, width: 800 }))).jpeg({ quality: 90 }).toBuffer();
 
-  return new Uint8Array([...jpeg.subarray(0, 2), ...ROTATING_EXIF, ...jpeg.subarray(2)]);
+  return Bytes.concat([jpeg.subarray(0, 2), ROTATING_EXIF, jpeg.subarray(2)]);
 };
 
 describe('Resized private image previews', () => {
@@ -289,7 +293,7 @@ describe('Resized private image previews', () => {
 });
 
 describe('Portable hosted image processing', () => {
-  it.effect.each(['jpeg', 'png', 'webp'])('resizes %s sources into a smaller JPEG preview', (format) => {
+  it.effect.each<SourceFormat>(['jpeg', 'png', 'webp'])('resizes %s sources into a smaller JPEG preview', (format) => {
     return Effect.gen(function* () {
       const bytes = yield* Effect.promise(async () => {
         return await encode(format, await CODECS.open(png({ height: 600, width: 800 })));

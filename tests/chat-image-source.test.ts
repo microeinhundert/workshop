@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Effect } from 'effect';
+import { Array, Effect, Record } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
@@ -82,12 +82,8 @@ describe('Chat image downloads', () => {
     });
   });
 
-  it.effect.each(['file_id', 'download_url'])('requires the native file’s %s', (missing) => {
-    const file = Object.fromEntries(
-      Object.entries(imageFile()).filter(([key]) => {
-        return key !== missing;
-      }),
-    );
+  it.effect.each(['file_id', 'download_url'] as const)('requires the native file’s %s', (missing) => {
+    const file = Record.remove(imageFile(), missing);
 
     return Effect.gen(function* () {
       assertMatch((yield* Effect.flip(new ChatImageSource(vi.fn<typeof fetch>()).download(file))).message, /file input/u);
@@ -108,7 +104,7 @@ describe('Chat image downloads', () => {
 
     return Effect.gen(function* () {
       yield* new ChatImageSource(fetch).download(imageFile());
-      deepStrictEqual([...new Headers(fetch.mock.calls[0][1]?.headers).keys()], []);
+      deepStrictEqual(Array.fromIterable(new Headers(fetch.mock.calls[0][1]?.headers).keys()), []);
     });
   });
 
@@ -124,7 +120,8 @@ describe('Chat image downloads', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status }));
 
     return Effect.gen(function* () {
-      const failure: any = yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
+      const failure = yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
+      assertInstanceOf(failure, AttachmentError);
       deepStrictEqual({ code: failure.code, httpStatus: failure.httpStatus }, { code: 'ATTACHMENT_HTTP_ERROR', httpStatus: status });
     });
   });
@@ -162,7 +159,7 @@ describe('Chat image downloads', () => {
   });
 
   it.effect('rejects a file whose declared size exceeds the upload limit', () => {
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(png(), { headers: { 'content-length': String(10 * 1024 * 1024) } }));
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(png(), { headers: { 'content-length': `${10 * 1024 * 1024}` } }));
 
     return Effect.gen(function* () {
       assertMatch((yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()))).message, /9 MiB/u);

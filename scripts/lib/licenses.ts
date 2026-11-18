@@ -1,16 +1,20 @@
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { Array, Effect, FileSystem, Path } from 'effect';
 
 /**
  * Reads the bundled packages' licenses into one `/*!` banner comment.
  * Minifiers preserve `/*!` comments, so the licenses survive in the shipped bundles.
  */
-export const readLicenses = async (root: string, packages: readonly string[]): Promise<string> => {
-  const licenses = await Promise.all(
-    packages.map(async (name) => {
-      return await readFile(resolve(root, 'node_modules', name, 'LICENSE'), 'utf8');
-    }),
+export const readLicenses = Effect.fn('readLicenses')(function* (root: string, packages: readonly string[]) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const licenses = yield* Effect.forEach(
+    packages,
+    (name) => {
+      return fileSystem.readFileString(path.resolve(root, 'node_modules', name, 'LICENSE'));
+    },
+    { concurrency: 'unbounded' },
   );
 
-  return `/*!\n${licenses.join('\n')}\n*/`;
-};
+  return `/*!\n${Array.join(licenses, '\n')}\n*/`;
+});

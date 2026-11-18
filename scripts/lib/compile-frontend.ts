@@ -1,27 +1,25 @@
-import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { basename, resolve } from 'node:path';
-
-import { Effect, Record as Records } from 'effect';
+import { Array, Effect, FileSystem, HashSet, Option, Path, Record, Schema, String } from 'effect';
+import { Digest } from 'effect/crypto';
 import { build } from 'esbuild';
 
+import { esbuild } from './esbuild.ts';
 import { readLicenses } from './licenses.ts';
-
-/**
- * Compiled browser entries, shared chunks and per-page styles served by the Worker.
- */
-export interface CompiledFrontend {
-  boot: string;
-  chunks: Record<string, string>;
-  script: string;
-  styles: Record<StyleSheet, string>;
-  version: string;
-}
 
 /**
  * Name of a stylesheet the Worker inlines into a page.
  */
 export type StyleSheet = 'connection' | 'gallery' | 'group' | 'result' | 'shared';
+
+/**
+ * Compiled browser entries, shared chunks and per-page styles served by the Worker.
+ */
+export interface CompiledFrontend {
+  readonly boot: string;
+  readonly chunks: Record.ReadonlyRecord<string, string>;
+  readonly script: string;
+  readonly styles: Record.ReadonlyRecord<StyleSheet, string>;
+  readonly version: string;
+}
 
 /**
  * Output file names of the two browser entry points: the boot loader and the hydrated Studio components.
@@ -31,12 +29,12 @@ const ENTRY_FILES = { boot: 'boot.js', studio: 'studio.js' } as const;
 /**
  * Entry output file names, used to tell entries apart from the shared chunks esbuild splits off.
  */
-const ENTRY_FILE_NAMES = new Set<string>(Object.values(ENTRY_FILES));
+const ENTRY_FILE_NAMES = HashSet.fromIterable(Record.values(ENTRY_FILES));
 
 /**
  * Project-relative source file of every stylesheet.
  */
-const STYLE_SOURCES: Record<StyleSheet, string> = {
+const STYLE_SOURCES: Record.ReadonlyRecord<StyleSheet, string> = {
   connection: 'src/features/connections/ui/connection.css',
   gallery: 'src/features/generations/ui/gallery.css',
   group: 'src/features/generations/ui/group.css',
@@ -45,63 +43,101 @@ const STYLE_SOURCES: Record<StyleSheet, string> = {
 };
 
 /**
+ * Length of the hex digest prefix used as the asset version.
+ */
+const VERSION_LENGTH = 16;
+
+/**
+ * Encodes the compiled files as JSON, the input of the content hash.
+ */
+const encodeFiles = Schema.encodeSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)));
+
+/**
  * Reads every stylesheet concurrently, keyed by its {@link StyleSheet} name.
  */
-const readStyles = async (root: string): Promise<Record<StyleSheet, string>> => {
-  const reads = Records.map(STYLE_SOURCES, (path) => {
-    return Effect.promise(async () => {
-      return await readFile(resolve(root, path), 'utf8');
-    });
+const readStyles = Effect.fn('readStyles')(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const reads = Record.map(STYLE_SOURCES, (source) => {
+    return fileSystem.readFileString(path.resolve(root, source));
   });
 
-  return await Effect.runPromise(Effect.all(reads, { concurrency: 'unbounded' }));
-};
+  return yield* Effect.all(reads, { concurrency: 'unbounded' });
+});
 
 /**
  * Content hash of the compiled files, used as the asset version that busts browser caches on every change.
+ * It is the first 16 hex characters of the SHA-256 of the files' JSON encoding.
  */
-const hashFiles = (files: Record<string, string>) => {
-  return createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0, 16);
+const hashFiles = Effect.fn('hashFiles')(function* (files: Record.ReadonlyRecord<string, string>) {
+  const digest = yield* Digest.Digest;
+  const hex = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(encodeFiles(files)));
+
+  return String.takeLeft(hex, VERSION_LENGTH);
+});
+
+/**
+ * Text of one compiled entry, or empty when esbuild produced no file of that name.
+ */
+const entryText = (files: Record.ReadonlyRecord<string, string>, name: string) => {
+  return Option.getOrElse(Record.get(files, name), () => {
+    return '';
+  });
 };
 
 /**
- * Compiles the hydrated Remix components into minified, content-hashed ESM modules.
- * Output stays in memory (`write: false`); the caller embeds it into the Worker bundle or the test server.
+ * Bundles the browser entries in memory (`write: false`) and keys each output file's text by its base name.
  */
-export const compileFrontend = async (root: string): Promise<CompiledFrontend> => {
-  const { outputFiles } = await build({
-    banner: { js: await readLicenses(root, ['effect', 'remix']) },
-    bundle: true,
-    chunkNames: 'shared-[hash]',
-    entryPoints: {
-      boot: resolve(root, 'src/app/ui/entry.ts'),
-      studio: resolve(root, 'src/app/ui/client-components.ts'),
-    },
-    format: 'esm',
-    jsx: 'automatic',
-    jsxImportSource: 'remix/component',
-    minify: true,
-    outdir: 'assets',
-    platform: 'browser',
-    splitting: true,
-    target: 'es2022',
-    tsconfig: resolve(root, 'tsconfig.app.json'),
-    write: false,
+const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* (root: string) {
+  const path = yield* Path.Path;
+  const banner = yield* readLicenses(root, ['effect', 'remix']);
+
+  const { outputFiles } = yield* esbuild(async () => {
+    return await build({
+      banner: { js: banner },
+      bundle: true,
+      chunkNames: 'shared-[hash]',
+      entryPoints: {
+        boot: path.resolve(root, 'src/app/ui/entry.ts'),
+        studio: path.resolve(root, 'src/app/ui/client-components.ts'),
+      },
+      format: 'esm',
+      jsx: 'automatic',
+      jsxImportSource: 'remix/component',
+      minify: true,
+      outdir: 'assets',
+      platform: 'browser',
+      splitting: true,
+      target: 'es2022',
+      tsconfig: path.resolve(root, 'tsconfig.app.json'),
+      write: false,
+    });
   });
 
-  const files = Object.fromEntries(
-    outputFiles.map((file) => {
-      return [basename(file.path), file.text];
+  return Record.fromEntries(
+    Array.map(outputFiles, (file) => {
+      return [path.basename(file.path), file.text] as const;
     }),
   );
+});
 
-  return {
-    boot: files[ENTRY_FILES.boot] ?? '',
-    chunks: Records.filter(files, (_text, name) => {
-      return !ENTRY_FILE_NAMES.has(name);
+/**
+ * Compiles the hydrated Remix components into minified, content-hashed ESM modules.
+ * Output stays in memory; the caller embeds it into the Worker bundle or the test server.
+ */
+export const compileFrontend = Effect.fn('compileFrontend')(function* (root: string) {
+  const files = yield* bundleBrowserEntries(root);
+
+  const frontend: CompiledFrontend = {
+    boot: entryText(files, ENTRY_FILES.boot),
+    chunks: Record.filter(files, (_text, name) => {
+      return !HashSet.has(ENTRY_FILE_NAMES, name);
     }),
-    script: files[ENTRY_FILES.studio] ?? '',
-    styles: await readStyles(root),
-    version: hashFiles(files),
+    script: entryText(files, ENTRY_FILES.studio),
+    styles: yield* readStyles(root),
+    version: yield* hashFiles(files),
   };
-};
+
+  return frontend;
+});

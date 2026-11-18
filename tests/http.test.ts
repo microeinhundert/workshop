@@ -1,6 +1,8 @@
+import { assertTrue } from '@effect/vitest/utils';
+import { Option, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { storedText } from './helpers/bucket.ts';
+import { isStored, storedText } from './helpers/bucket.ts';
 import { respondWith, untrustedRedirect } from './helpers/provider.ts';
 import { studio, TEST_KEY } from './helpers/studio.ts';
 
@@ -8,6 +10,17 @@ import { studio, TEST_KEY } from './helpers/studio.ts';
  * Storage key of the signed-in user's encrypted BFL key.
  */
 const CREDENTIAL_KEY = 'users/alice/credential';
+
+/**
+ * Nonce of the first script a page renders.
+ */
+const scriptNonce = (html: string) => {
+  return String.match(/<script nonce="([^"]+)"/u)(html).pipe(
+    Option.flatMapNullishOr((match) => {
+      return match[1];
+    }),
+  );
+};
 
 describe('HTTP authentication', () => {
   it('rejects a tool request without a signed-in user', async () => {
@@ -49,7 +62,7 @@ describe('BFL credentials', () => {
     const fixture = studio();
     fixture.fetch.mockImplementation(respondWith(untrustedRedirect));
     await fixture.request('/api/connect', { body: { key: TEST_KEY } });
-    expect(fixture.bucket.objects.has(CREDENTIAL_KEY)).toBe(false);
+    expect(isStored(fixture.bucket, CREDENTIAL_KEY)).toBe(false);
   });
 });
 
@@ -82,8 +95,8 @@ describe('Private page response security', () => {
 
   it('authorizes exactly the script nonce rendered into the gallery', async () => {
     const response = await studio().get('/generations');
-    const nonce = /<script nonce="([^"]+)"/u.exec(await response.text())?.[1];
-    expect(nonce).toBeDefined();
-    expect(response.headers.get('content-security-policy')).toContain(`script-src 'nonce-${nonce}'`);
+    const nonce = scriptNonce(await response.text());
+    assertTrue(Option.isSome(nonce));
+    expect(response.headers.get('content-security-policy')).toContain(`script-src 'nonce-${nonce.value}'`);
   });
 });

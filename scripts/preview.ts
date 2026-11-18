@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 
-import { createRequestListener } from 'remix/node-fetch-server';
+import { NodeHttpServer, NodeRuntime } from '@effect/platform-node';
+import { Config, Console, Layer } from 'effect';
+import { HttpEffect, HttpServer } from 'effect/http';
 
 import worker from '../worker/index.js';
 import { MemoryBucket } from './lib/memory-bucket.ts';
@@ -23,29 +25,38 @@ const PREVIEW_USER = 'preview-user';
 /**
  * Worker bindings for the preview: an in-memory bucket isolated from production that resets with the process.
  */
-const environment = { BUCKET: new MemoryBucket().asR2Bucket() };
+const ENVIRONMENT = { BUCKET: new MemoryBucket().asR2Bucket() };
 
 /**
- * Port chosen through the `PORT` environment variable, falling back to {@link DEFAULT_PORT}.
+ * Forwards one request to the bundled Worker as the preview user.
  */
-const port = Number(process.env.PORT ?? DEFAULT_PORT);
+const forwardToWorker = async (request: Request) => {
+  const headers = new Headers(request.headers);
+  headers.set('oai-authenticated-user-id', PREVIEW_USER);
+
+  return await worker.fetch(new Request(request, { headers }), ENVIRONMENT);
+};
 
 /**
- * Node HTTP server that forwards every request to the bundled Worker as the preview user.
+ * Node HTTP server on the loopback host, listening on `PORT` or {@link DEFAULT_PORT}.
  */
-const server = createServer(
-  createRequestListener(async (request) => {
-    const headers = new Headers(request.headers);
-    headers.set('oai-authenticated-user-id', PREVIEW_USER);
+const PREVIEW_SERVER = NodeHttpServer.layerConfig(createServer, {
+  host: Config.succeed(PREVIEW_HOST),
+  port: Config.Port('PORT').pipe(Config.withDefault(DEFAULT_PORT)),
+});
 
-    return await worker.fetch(new Request(request, { headers }), environment);
-  }),
+/**
+ * Serves the Worker's fetch handler and prints the local address once the server listens.
+ */
+const PREVIEW = HttpServer.serve(HttpEffect.fromWebHandler(forwardToWorker)).pipe(
+  Layer.merge(
+    Layer.effectDiscard(
+      HttpServer.addressFormattedWith((address) => {
+        return Console.log(`Local: ${address}`);
+      }),
+    ),
+  ),
+  Layer.provide(PREVIEW_SERVER),
 );
 
-server.listen(port, PREVIEW_HOST, () => {
-  console.log(`Local: http://${PREVIEW_HOST}:${port}`);
-});
-
-process.once('SIGINT', () => {
-  server.close();
-});
+NodeRuntime.runMain(Layer.launch(PREVIEW));

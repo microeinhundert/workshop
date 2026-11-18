@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertFalse, assertTrue, deepStrictEqual, notDeepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Effect } from 'effect';
+import { Effect, Predicate } from 'effect';
 
 import { application } from './helpers/application.ts';
 
@@ -26,7 +26,7 @@ describe('Composition application use cases', () => {
   it.effect('keeps binary data out of a result descriptor', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* application().completed;
-      assertFalse('data' in (yield* app.result(ref)).result);
+      assertFalse(Predicate.hasProperty((yield* app.result(ref)).result, 'data'));
     });
   });
 

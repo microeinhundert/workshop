@@ -1,16 +1,11 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
+import { NodeServices } from '@effect/platform-node';
+import { Array, Effect, FileSystem, HashMap, HashSet, MutableHashSet, Option, Path, Record, String } from 'effect';
 import { build, type Metafile } from 'esbuild';
 import { parseSync } from 'oxc-parser';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { esbuild } from '#scripts/lib/esbuild.ts';
 import { classifySource, dependencyViolation, type SourceRole } from '#tooling/architecture.ts';
-
-/**
- * Absolute path of the project root, with a trailing slash.
- */
-const PROJECT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 /**
  * Runtime bundles whose graphs together reach every production module.
@@ -48,138 +43,196 @@ const CONTRACT_BYPASS = /(?:as|:)\s+any\b|as\s+unknown\s+as/u;
 const CHECKER_DIRECTIVE = /^\s*@ts-(?:ignore|nocheck)/u;
 
 /**
- * Project-relative paths of every TypeScript module below a directory, excluding declarations.
+ * Whether a project path names a TypeScript module rather than a declaration file.
  */
-const sourceModules = (directory: string): string[] => {
-  return readdirSync(`${PROJECT_ROOT}${directory}`, { withFileTypes: true }).flatMap((entry) => {
-    const path = `${directory}/${entry.name}`;
-
-    if (entry.isDirectory()) {
-      return sourceModules(path);
-    }
-
-    if (!/\.tsx?$/u.test(entry.name) || entry.name.endsWith('.d.ts')) {
-      return [];
-    }
-
-    return [path];
-  });
+const isSourceModule = (path: string) => {
+  return /\.tsx?$/u.test(path) && !String.endsWith('.d.ts')(path);
 };
+
+/**
+ * Project-relative paths of every TypeScript module below `src`, excluding declarations, in sorted order.
+ */
+const sourceModules = Effect.fn('sourceModules')(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const entries = yield* fileSystem.readDirectory(path.resolve(root, 'src'), { recursive: true });
+
+  const paths = Array.map(entries, (entry) => {
+    return `src/${entry}`;
+  });
+
+  const modules = Array.filter(paths, isSourceModule);
+
+  return Array.sort(modules, String.Order);
+});
 
 /**
  * Import graph of the runtime bundles plus the type-only contract modules they do not import.
  */
-const buildGraph = async (modules: string[]): Promise<Metafile['inputs']> => {
-  const { metafile } = await build({
-    absWorkingDir: PROJECT_ROOT,
-    bundle: true,
-    entryPoints: [...new Set([...ENTRY_POINTS, ...modules])],
-    external: ['studio:assets'],
-    format: 'esm',
-    jsx: 'automatic',
-    jsxImportSource: 'remix/component',
-    metafile: true,
-    outdir: 'architecture-check',
-    platform: 'neutral',
-    tsconfig: 'tsconfig.app.json',
-    write: false,
+const buildGraph = Effect.fn('buildGraph')(function* (root: string, modules: readonly string[]) {
+  const { metafile } = yield* esbuild(async () => {
+    return await build({
+      absWorkingDir: root,
+      bundle: true,
+      entryPoints: Array.dedupe(Array.appendAll(ENTRY_POINTS, modules)),
+      external: ['studio:assets'],
+      format: 'esm',
+      jsx: 'automatic',
+      jsxImportSource: 'remix/component',
+      metafile: true,
+      outdir: 'architecture-check',
+      platform: 'neutral',
+      tsconfig: 'tsconfig.app.json',
+      write: false,
+    });
   });
 
   return metafile.inputs;
-};
+});
+
+/**
+ * Source text of every module, read once up front so tests inspect code synchronously.
+ */
+const readSources = Effect.fn('readSources')(function* (root: string, modules: readonly string[]) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const sources = yield* Effect.forEach(
+    modules,
+    (file) => {
+      return Effect.map(fileSystem.readFileString(path.resolve(root, file)), (source) => {
+        return [file, source] as const;
+      });
+    },
+    { concurrency: 'unbounded' },
+  );
+
+  return HashMap.fromIterable(sources);
+});
+
+/**
+ * Production modules, their resolved import graph and their source text.
+ */
+const loadProject = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const root = yield* path.fromFileUrl(new URL('..', import.meta.url));
+  const modules = yield* sourceModules(root);
+  const graph: Metafile['inputs'] = yield* buildGraph(root, modules);
+  const sources = yield* readSources(root, modules);
+
+  return { graph, modules, sources };
+});
+
+/**
+ * The analyzed project; `it.each` needs the module list while the suite is collected.
+ */
+const PROJECT = await Effect.runPromise(loadProject.pipe(Effect.provide(NodeServices.layer)));
 
 /**
  * Every production module.
  */
-const MODULES = sourceModules('src');
-
-/**
- * Resolved import graph of the production modules.
- */
-const GRAPH = await buildGraph(MODULES);
+const MODULES = PROJECT.modules;
 
 /**
  * Production modules in one of the given roles.
  */
 const modulesIn = (roles: readonly SourceRole[]) => {
-  return MODULES.filter((file) => {
-    const role = classifySource(file)?.role;
-
-    return role !== undefined && roles.includes(role);
+  return Array.filter(MODULES, (file) => {
+    return Option.exists(classifySource(file), (source) => {
+      return Array.contains(roles, source.role);
+    });
   });
 };
+
+/**
+ * Package name in a resolved `node_modules` path, from its innermost `node_modules` folder.
+ */
+const PACKAGE_PATH = /node_modules\/(?<name>(?:@[^/]+\/)?[^/]+)\/(?!.*node_modules\/)/u;
 
 /**
  * Import specifier the architecture rules understand for a resolved graph path.
  */
 const specifierOf = (path: string) => {
-  if (path.startsWith('src/')) {
-    return `@/${path.slice('src/'.length)}`;
+  if (String.startsWith('src/')(path)) {
+    return `@/${String.slice('src/'.length)(path)}`;
   }
 
-  return /node_modules\/(?<name>(?:@[^/]+\/)?[^/]+)\/(?!.*node_modules\/)/u.exec(path)?.groups?.name ?? path;
+  return String.match(PACKAGE_PATH)(path).pipe(
+    Option.flatMapNullishOr((match) => {
+      return match.groups?.name;
+    }),
+    Option.getOrElse(() => {
+      return path;
+    }),
+  );
 };
 
 /**
  * Resolved paths a module imports directly.
  */
 const dependenciesOf = (file: string) => {
-  return (
-    GRAPH[file]?.imports.map((dependency) => {
-      return dependency.path;
-    }) ?? []
-  );
+  return Option.match(Record.get(PROJECT.graph, file), {
+    onNone: () => {
+      return [];
+    },
+    onSome: (input) => {
+      return Array.map(input.imports, (dependency) => {
+        return dependency.path;
+      });
+    },
+  });
 };
 
 /**
  * Production modules a module imports directly.
  */
 const sourceDependenciesOf = (file: string) => {
-  return dependenciesOf(file).filter((path) => {
-    return path.startsWith('src/');
-  });
+  return Array.filter(dependenciesOf(file), String.startsWith('src/'));
 };
 
 /**
  * Layer and role violations of a module's direct imports, as `tooling/architecture.ts` explains them.
  */
 const violationsOf = (file: string) => {
-  return dependenciesOf(file)
-    .map((path) => {
+  return Array.getSomes(
+    Array.map(dependenciesOf(file), (path) => {
       return dependencyViolation(file, specifierOf(path));
-    })
-    .filter((violation) => {
-      return violation !== null;
-    });
+    }),
+  );
+};
+
+/**
+ * Breadth-first walk from the pending modules that collects every module not reached before.
+ */
+const reachFrom = (pending: readonly string[], reached: HashSet.HashSet<string>): HashSet.HashSet<string> => {
+  const discovered = Array.dedupe(
+    Array.filter(Array.flatMap(pending, sourceDependenciesOf), (dependency) => {
+      return !HashSet.has(reached, dependency);
+    }),
+  );
+
+  if (Array.isReadonlyArrayEmpty(discovered)) {
+    return reached;
+  }
+
+  return reachFrom(discovered, HashSet.union(reached, HashSet.fromIterable(discovered)));
 };
 
 /**
  * Every production module a module reaches transitively.
  */
 const reachableModules = (file: string) => {
-  const reached = new Set<string>();
-  const pending = [file];
-
-  while (pending.length > 0) {
-    for (const dependency of sourceDependenciesOf(pending.pop() ?? '')) {
-      if (!reached.has(dependency)) {
-        reached.add(dependency);
-        pending.push(dependency);
-      }
-    }
-  }
-
-  return [...reached];
+  return reachFrom([file], HashSet.empty());
 };
 
 /**
  * Server-only modules a module reaches transitively.
  */
 const reachableServerModules = (file: string) => {
-  const reached = new Set(reachableModules(file));
+  const reached = reachableModules(file);
 
-  return modulesIn(SERVER_ONLY_ROLES).filter((module) => {
-    return reached.has(module);
+  return Array.filter(modulesIn(SERVER_ONLY_ROLES), (module) => {
+    return HashSet.has(reached, module);
   });
 };
 
@@ -187,47 +240,44 @@ const reachableServerModules = (file: string) => {
  * Import chains that lead from a module back to one of its ancestors.
  */
 const dependencyCycles = () => {
-  const cycles: string[] = [];
-  const finished = new Set<string>();
+  const finished = MutableHashSet.empty<string>();
 
   /**
-   * Depth-first walk that records a cycle when it revisits an ancestor.
+   * Depth-first walk that returns the cycles found when it revisits an ancestor.
    */
-  const visit = (file: string, ancestors: string[]) => {
-    if (ancestors.includes(file)) {
-      cycles.push([...ancestors, file].join(' -> '));
-
-      return;
+  const visit = (file: string, ancestors: readonly string[]): string[] => {
+    if (Array.contains(ancestors, file)) {
+      return [Array.join(Array.append(ancestors, file), ' -> ')];
     }
 
-    if (finished.has(file)) {
-      return;
+    if (MutableHashSet.has(finished, file)) {
+      return [];
     }
 
-    for (const dependency of sourceDependenciesOf(file)) {
-      visit(dependency, [...ancestors, file]);
-    }
+    const cycles = Array.flatMap(sourceDependenciesOf(file), (dependency) => {
+      return visit(dependency, Array.append(ancestors, file));
+    });
 
-    finished.add(file);
+    MutableHashSet.add(finished, file);
+
+    return cycles;
   };
 
-  for (const file of MODULES) {
-    visit(file, []);
-  }
-
-  return cycles;
+  return Array.flatMap(MODULES, (file) => {
+    return visit(file, []);
+  });
 };
 
 /**
  * A module's source with every comment blanked out, plus the comments themselves, so prose never counts as code.
  */
 const parsedSource = (file: string) => {
-  const source = readFileSync(`${PROJECT_ROOT}${file}`, 'utf8');
+  const source = Option.getOrThrow(HashMap.get(PROJECT.sources, file));
   const { comments } = parseSync(file, source);
 
-  const code = comments.reduce((text, comment) => {
-    return text.slice(0, comment.start) + ' '.repeat(comment.end - comment.start) + text.slice(comment.end);
-  }, source);
+  const code = Array.reduce(comments, source, (text, comment) => {
+    return `${String.slice(0, comment.start)(text)}${String.repeat(comment.end - comment.start)(' ')}${String.slice(comment.end)(text)}`;
+  });
 
   return { code, comments };
 };
@@ -235,8 +285,8 @@ const parsedSource = (file: string) => {
 /**
  * Modules whose code, outside comments, matches a pattern.
  */
-const modulesWithCode = (files: string[], pattern: RegExp) => {
-  return files.filter((file) => {
+const modulesWithCode = (files: readonly string[], pattern: RegExp) => {
+  return Array.filter(files, (file) => {
     return pattern.test(parsedSource(file).code);
   });
 };
@@ -245,8 +295,8 @@ const modulesWithCode = (files: string[], pattern: RegExp) => {
  * Modules that silence the type checker with a directive comment.
  */
 const modulesWithCheckerDirectives = () => {
-  return MODULES.filter((file) => {
-    return parsedSource(file).comments.some((comment) => {
+  return Array.filter(MODULES, (file) => {
+    return Array.some(parsedSource(file).comments, (comment) => {
       return CHECKER_DIRECTIVE.test(comment.value);
     });
   });
@@ -254,8 +304,8 @@ const modulesWithCheckerDirectives = () => {
 
 describe('Architectural boundaries', () => {
   it.each(MODULES)('%s has a layer and hexagonal role', (file) => {
-    expect(GRAPH[file], 'The module must be included in the application graph').toBeDefined();
-    expect(classifySource(file)).not.toBeNull();
+    expect(Option.isSome(Record.get(PROJECT.graph, file)), 'The module must be included in the application graph').toBe(true);
+    expect(Option.isSome(classifySource(file))).toBe(true);
   });
 
   it.each(MODULES)('%s imports only the layers, roles and packages its role allows', (file) => {

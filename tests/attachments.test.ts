@@ -1,7 +1,8 @@
+import { Option } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { draftKey, imageKey } from './helpers/addresses.ts';
-import { storedText } from './helpers/bucket.ts';
+import { storedBytes, storedText } from './helpers/bucket.ts';
 import { imageFile, png } from './helpers/images.ts';
 import { studio } from './helpers/studio.ts';
 
@@ -45,7 +46,7 @@ describe('Draft image attachments', () => {
 
   it.each(ROLES)('stores the downloaded %s bytes', async (role) => {
     const { attached, fixture } = await attachedTo(role);
-    expect(fixture.bucket.objects.get(imageKey(attached[role].id))?.data).toStrictEqual(fixture.images[role]);
+    expect(storedBytes(fixture.bucket, imageKey(attached[role].id))).toStrictEqual(Option.some(fixture.images[role]));
   });
 
   it.each<[Role, number]>([
@@ -135,6 +136,6 @@ describe('Regional ChatGPT attachment persistence', () => {
     fixture.fetch.mockResolvedValue(new Response(fixture.images.scene));
     const file = { ...imageFile(), download_url: 'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private' };
     const attached = await fixture.tool('compose_attach_image', { draft_id: draft.id, file, role: 'scene' });
-    expect(fixture.bucket.objects.get(imageKey(attached.scene.id))?.data).toStrictEqual(fixture.images.scene);
+    expect(storedBytes(fixture.bucket, imageKey(attached.scene.id))).toStrictEqual(Option.some(fixture.images.scene));
   });
 });

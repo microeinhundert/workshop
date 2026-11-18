@@ -1,9 +1,10 @@
+import { Array, Option } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { draftKey, jobKey, resultKey, type WireRef } from './helpers/addresses.ts';
 import { reviseJson } from './helpers/bucket.ts';
 import { CAPTION, layout } from './helpers/images.ts';
-import { type Studio, studio } from './helpers/studio.ts';
+import { type Studio, studio, type WireArguments } from './helpers/studio.ts';
 
 /**
  * Tool arguments that start a follow-up edit of a generation.
@@ -26,12 +27,19 @@ const editedCompletion = async () => {
 /**
  * Revises a follow-up draft and submits it as a fresh version.
  */
-const generateVersion = async (fixture: Studio, childId: string, update: object, requestId: string) => {
+const generateVersion = async (fixture: Studio, childId: string, update: WireArguments, requestId: string) => {
   await fixture.tool('compose_update', { draft_id: childId, ...update });
   const childRef: WireRef = { draft_id: childId, request_id: requestId };
   await fixture.tool('compose_generate', childRef);
 
   return childRef;
+};
+
+/**
+ * Parsed body of the most recent paid BFL submission.
+ */
+const lastSubmission = (fixture: Studio) => {
+  return Option.getOrThrow(Array.last(fixture.submissions()));
 };
 
 /**
@@ -90,7 +98,7 @@ describe('Follow-up editing', () => {
   ])('sends the original %s to BFL for a fresh version', async (_, role, index) => {
     const { child, fixture } = await editedCompletion();
     await generateVersion(fixture, child.id, { boxes: layout(), prompt: CAPTION }, 'edit-1');
-    expect(fixture.submissions().at(-1).images[index]).toBe(fixture.encodedImage(role));
+    expect(lastSubmission(fixture).images[index]).toBe(fixture.encodedImage(role));
   });
 
   it('starts from the selected version’s saved prompt after draft changes', async () => {
@@ -111,7 +119,7 @@ describe('Follow-up editing', () => {
     const { child, fixture } = await editedCompletion();
     const revised = `${CAPTION} Her straight hair reaches her knees.`;
     await generateVersion(fixture, child.id, { prompt: revised }, 'fresh-1');
-    expect(fixture.submissions().at(-1).prompt).toContain(revised);
+    expect(lastSubmission(fixture).prompt).toContain(revised);
   });
 
   it('keeps original references across repeated prompt revisions', async () => {

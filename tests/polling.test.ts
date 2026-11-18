@@ -1,23 +1,34 @@
+import { Effect, MutableList, MutableRef } from 'effect';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
-import { jobKey } from './helpers/addresses.ts';
+import { jobKey, type WireRef } from './helpers/addresses.ts';
 import { reviseJson } from './helpers/bucket.ts';
 import { imageResponse, isStatusCheck, readyStatus, respondWith } from './helpers/provider.ts';
 import { type Studio, studio } from './helpers/studio.ts';
 
 /**
+ * Applies a state change asynchronously, as a real sleep resumes on a later tick.
+ */
+const settle = async (change: () => void) => {
+  await Effect.runPromise(Effect.sync(change));
+};
+
+/**
  * Studio fixture on a test-owned clock whose sleeps advance time instantly.
  */
 const polling = () => {
-  let elapsed = 0;
+  const elapsed = MutableRef.make(0);
 
   const clock = {
     now: () => {
-      return elapsed;
+      return MutableRef.get(elapsed);
     },
     sleep: vi.fn<(ms: number) => Promise<void>>(async (ms) => {
-      elapsed += ms;
-      await Promise.resolve();
+      await settle(() => {
+        MutableRef.update(elapsed, (time) => {
+          return time + ms;
+        });
+      });
     }),
   };
 
@@ -27,20 +38,29 @@ const polling = () => {
 /**
  * Provider that walks status checks through the given states and serves the result image otherwise.
  */
-const progressingProvider = (fixture: Studio, states: string[]) => {
+const progressingProvider = (fixture: Studio, states: readonly string[]) => {
+  const remaining = MutableList.make<string>();
+  MutableList.appendAll(remaining, states);
+
   return respondWith((url) => {
-    if (isStatusCheck(url)) {
-      return readyStatus(states.shift());
+    if (!isStatusCheck(url)) {
+      return imageResponse(fixture.state.result);
     }
 
-    return imageResponse(fixture.state.result);
+    const state = MutableList.take(remaining);
+
+    if (state === MutableList.Empty) {
+      return readyStatus();
+    }
+
+    return readyStatus(state);
   });
 };
 
 /**
  * Polls a generation, waiting up to the given number of seconds for it to finish.
  */
-const waitFor = async (fixture: Studio, ref: object, seconds: number) => {
+const waitFor = async (fixture: Studio, ref: WireRef, seconds: number) => {
   return await fixture.tool('compose_poll', { ...ref, wait_seconds: seconds });
 };
 
@@ -49,8 +69,9 @@ describe('Automatic generation polling', () => {
     const { clock, fixture } = polling();
     const { ref } = await fixture.submitted();
     clock.sleep.mockImplementation(async () => {
-      fixture.state.ready = true;
-      await Promise.resolve();
+      await settle(() => {
+        fixture.state.ready = true;
+      });
     });
     expect((await waitFor(fixture, ref, 20)).status).toBe('Ready');
   });

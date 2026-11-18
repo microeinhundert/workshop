@@ -1,5 +1,7 @@
+import { Effect } from 'effect';
 import { defineConfig, type Plugin } from 'vite-plus';
 
+import { BUILD_SERVICES } from './scripts/lib/build-services.ts';
 import { compileFrontend } from './scripts/lib/compile-frontend.ts';
 import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './scripts/lib/studio-assets.ts';
 
@@ -38,7 +40,9 @@ const studioAssets = (): Plugin => {
         return null;
       }
 
-      return renderStudioAssetsModule(await compileFrontend(PROJECT_ROOT));
+      const frontend = await Effect.runPromise(compileFrontend(PROJECT_ROOT).pipe(Effect.provide(BUILD_SERVICES)));
+
+      return renderStudioAssetsModule(frontend);
     },
     name: 'studio-assets',
     resolveId: (id) => {

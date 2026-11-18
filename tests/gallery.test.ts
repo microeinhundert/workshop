@@ -1,17 +1,43 @@
+import { Array, Record, Schema, String } from 'effect';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { StorageConflictError } from '@/shared/model/errors';
 
 import { generationPath, jobKey, resultKey, viewUrl, type WireRef } from './helpers/addresses.ts';
-import { beforeFirstPut, storedJson, writtenJson } from './helpers/bucket.ts';
+import { beforeFirstPut, isStored, storedJson, writtenJson } from './helpers/bucket.ts';
 import { readyAfter } from './helpers/provider.ts';
 import { type Studio, studio } from './helpers/studio.ts';
+
+/**
+ * Encodes a stored job record as the JSON text Studio writes.
+ */
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
+
+/**
+ * Number of legacy jobs the pagination test stores, more than one gallery page holds.
+ */
+const PAGINATED_JOBS = 55;
 
 /**
  * Draft ID of a gallery entry.
  */
 const draftIdOf = (item: any) => {
   return item.draft_id;
+};
+
+/**
+ * Distinct draft IDs of gallery entries, sorted.
+ */
+const distinctDraftIds = (items: readonly any[]) => {
+  return Array.sort(Array.dedupe(Array.map(items, draftIdOf)), String.Order);
+};
+
+/**
+ * Stores a pending legacy job record for one numbered draft.
+ */
+const storePendingJob = async (fixture: Studio, index: number) => {
+  const draftId = `draft-${index}`;
+  await fixture.bucket.put(jobKey({ draft_id: draftId, request_id: 'request' }), encodeJson({ draft_id: draftId, id: 'request', status: 'Pending' }));
 };
 
 /**
@@ -46,8 +72,8 @@ const failFirstDeletion = (fixture: Studio) => {
 const deleteBeforeReadySave = (fixture: Studio, ref: WireRef) => {
   beforeFirstPut(
     fixture.bucket,
-    async (write) => {
-      return write.key === jobKey(ref) && (await writtenJson(write)).status === 'Ready';
+    (write) => {
+      return write.key === jobKey(ref) && writtenJson(write).status === 'Ready';
     },
     async () => {
       return await fixture.tool('compose_delete_generation', ref);
@@ -61,19 +87,19 @@ describe('Generation gallery', () => {
     const first = await fixture.completed();
     const second = await fixture.completed();
     const page = await fixture.tool('compose_generations');
-    expect(new Set(page.generations.map(draftIdOf))).toStrictEqual(new Set([first.ref.draft_id, second.ref.draft_id]));
+    expect(distinctDraftIds(page.generations)).toStrictEqual(Array.sort([first.ref.draft_id, second.ref.draft_id], String.Order));
   });
 
   it('paginates beyond the draft-list limit', async () => {
     const fixture = studio();
 
-    for (let index = 0; index < 55; index++) {
-      await fixture.bucket.put(jobKey({ draft_id: `draft-${index}`, request_id: 'request' }), JSON.stringify({ draft_id: `draft-${index}`, id: 'request', status: 'Pending' }));
+    for (const index of Array.range(0, PAGINATED_JOBS - 1)) {
+      await storePendingJob(fixture, index);
     }
 
     const first = await fixture.tool('compose_generations');
     const second = await fixture.tool('compose_generations', { cursor: first.next_cursor });
-    expect(new Set([...first.generations, ...second.generations].map(draftIdOf)).size).toBe(55);
+    expect(distinctDraftIds(Array.appendAll(first.generations, second.generations))).toHaveLength(PAGINATED_JOBS);
   });
 
   it('isolates gallery entries by signed-in owner', async () => {
@@ -114,12 +140,12 @@ describe('Generation gallery', () => {
 describe('Individual generation deletion', () => {
   it('removes stored image bytes', async () => {
     const { fixture, ref } = await deletedCompletion();
-    expect(fixture.bucket.objects.has(resultKey(ref))).toBe(false);
+    expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
   });
 
   it('purges saved prompts from the retained deletion marker', async () => {
     const { fixture, ref } = await deletedCompletion();
-    expect(Object.keys(await storedJson(fixture.bucket, jobKey(ref))).toSorted()).toStrictEqual(['deleted_at', 'draft_id', 'id', 'status']);
+    expect(Array.sort(Record.keys(await storedJson(fixture.bucket, jobKey(ref))), String.Order)).toStrictEqual(['deleted_at', 'draft_id', 'id', 'status']);
   });
 
   it('removes the generation from gallery listings', async () => {
@@ -159,7 +185,7 @@ describe('Individual generation deletion', () => {
     const fixture = studio();
     const { ref } = await fixture.completed();
     await fixture.api('compose_delete_generation', ref, 'bob');
-    expect(fixture.bucket.objects.has(resultKey(ref))).toBe(true);
+    expect(isStored(fixture.bucket, resultKey(ref))).toBe(true);
   });
 
   it('is safe to retry the same deletion', async () => {
@@ -173,7 +199,7 @@ describe('Individual generation deletion', () => {
     failFirstDeletion(fixture);
     await fixture.api('compose_delete_generation', ref);
     await fixture.tool('compose_delete_generation', ref);
-    expect(fixture.bucket.objects.has(resultKey(ref))).toBe(false);
+    expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
   });
 
   it.each(['results', 'image', 'download'])('blocks the deleted generation’s /%s URL', async (route) => {
@@ -186,7 +212,7 @@ describe('Individual generation deletion', () => {
     const { ref } = await fixture.completed();
     await storeLegacyResult(fixture, ref.request_id);
     await fixture.tool('compose_delete_generation', ref);
-    expect(fixture.bucket.objects.has(`users/alice/results/${ref.request_id}`)).toBe(false);
+    expect(isStored(fixture.bucket, `users/alice/results/${ref.request_id}`)).toBe(false);
   });
 
   it('preserves a legacy file still referenced by another generation', async () => {
@@ -209,7 +235,7 @@ describe('Individual generation deletion', () => {
       }, fixture.state.result),
     );
     await fixture.api('compose_poll', ref);
-    expect(fixture.bucket.objects.has(resultKey(ref))).toBe(false);
+    expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
   });
 
   it('prevents a concurrent conditional save from overwriting deletion', async () => {

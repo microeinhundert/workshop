@@ -1,3 +1,5 @@
+import { Array, HashMap, Option, type Record, String } from 'effect';
+
 /**
  * Source layers from lowest to highest.
  * A module may depend only on its own layer and the layers listed before it.
@@ -41,7 +43,7 @@ export interface SourceModule {
  * Dependency rules of the hexagonal architecture.
  * Domain and application code stay free of infrastructure; adapters depend inward only.
  */
-export const ROLE_RULES: Readonly<Record<SourceRole, RoleRule>> = {
+export const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule> = {
   application: { packages: ['effect'], roles: ['application', 'domain', 'kernel'] },
   composition: { packages: ['*'], roles: ['application', 'composition', 'domain', 'inbound', 'kernel', 'outbound', 'presentation'] },
   domain: { packages: ['effect'], roles: ['domain', 'kernel'] },
@@ -54,14 +56,14 @@ export const ROLE_RULES: Readonly<Record<SourceRole, RoleRule>> = {
 /**
  * Modules of the app layer whose role is not implied by a folder name.
  */
-const APP_MODULE_ROLES: Readonly<Record<string, SourceRole>> = {
-  'src/app/assets.d.ts': 'composition',
-  'src/app/r2-storage.ts': 'composition',
-  'src/app/studio-layer.ts': 'composition',
-  'src/app/studio-service.ts': 'application',
-  'src/app/transport-data.ts': 'inbound',
-  'src/app/worker.ts': 'composition',
-};
+const APP_MODULE_ROLES = HashMap.fromIterable<string, SourceRole>([
+  ['src/app/assets.d.ts', 'composition'],
+  ['src/app/r2-storage.ts', 'composition'],
+  ['src/app/studio-layer.ts', 'composition'],
+  ['src/app/studio-service.ts', 'application'],
+  ['src/app/transport-data.ts', 'inbound'],
+  ['src/app/worker.ts', 'composition'],
+]);
 
 /**
  * Folder names that imply a role, checked in order.
@@ -77,101 +79,104 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
 
 /**
  * Derives the hexagonal role of a source path: explicit app modules first, then the first matching folder.
- * Returns null for paths that no rule covers, such as stylesheets or unknown folders.
+ * Returns none for paths that no rule covers, such as stylesheets or unknown folders.
  */
-const roleOf = (path: string): null | SourceRole => {
-  const explicit = APP_MODULE_ROLES[path];
+const roleOf = (path: string): Option.Option<SourceRole> => {
+  return HashMap.get(APP_MODULE_ROLES, path).pipe(
+    Option.orElse(() => {
+      const match = Array.findFirst(FOLDER_ROLES, ([pattern]) => {
+        return pattern.test(path);
+      });
 
-  if (explicit !== undefined) {
-    return explicit;
-  }
-
-  const match = FOLDER_ROLES.find(([pattern]) => {
-    return pattern.test(path);
-  });
-
-  return match?.[1] ?? null;
+      return Option.map(match, ([, role]) => {
+        return role;
+      });
+    }),
+  );
 };
 
 /**
- * Classifies a project-relative source path, or returns null outside the architecture.
+ * Classifies a project-relative source path, or returns none outside the architecture.
  */
-export const classifySource = (path: string): null | SourceModule => {
-  const layer = SOURCE_LAYERS.findIndex((name) => {
-    return path.startsWith(`src/${name}/`);
+export const classifySource = (path: string): Option.Option<SourceModule> => {
+  const layer = Array.findFirstIndex(SOURCE_LAYERS, (name) => {
+    return String.startsWith(`src/${name}/`)(path);
   });
 
-  const role = roleOf(path);
-
-  if (layer === -1 || role === null) {
-    return null;
-  }
-
-  return { layer, role };
+  return Option.zipWith(layer, roleOf(path), (index, role) => {
+    return { layer: index, role };
+  });
 };
 
 /**
  * Package name of a bare import specifier (`remix/component` → `remix`).
  */
 export const packageOf = (specifier: string): string => {
-  const segments = specifier.split('/');
+  const segments = String.split(specifier, '/');
 
-  if (specifier.startsWith('@')) {
-    return segments.slice(0, 2).join('/');
+  if (String.startsWith('@')(specifier)) {
+    return Array.join(Array.take(segments, 2), '/');
   }
 
-  return segments[0] ?? specifier;
+  return Array.headNonEmpty(segments);
 };
 
 /**
- * Explains why an internal dependency breaks the layer order or role rules, or returns null when it is allowed.
+ * Explains why an internal dependency breaks the layer order or role rules, or returns none when it is allowed.
  */
-const internalViolation = (source: SourceModule, target: SourceModule, targetPath: string): null | string => {
+const internalViolation = (source: SourceModule, target: SourceModule, targetPath: string): Option.Option<string> => {
   if (target.layer > source.layer) {
-    return `${targetPath} belongs to a higher layer (${SOURCE_LAYERS[target.layer]}).`;
+    return Option.some(`${targetPath} belongs to a higher layer (${SOURCE_LAYERS[target.layer]}).`);
   }
 
-  if (!ROLE_RULES[source.role].roles.includes(target.role)) {
-    return `${source.role} code may not depend on ${target.role} code (${targetPath}).`;
+  if (!Array.contains(ROLE_RULES[source.role].roles, target.role)) {
+    return Option.some(`${source.role} code may not depend on ${target.role} code (${targetPath}).`);
   }
 
-  return null;
+  return Option.none();
 };
 
 /**
- * Explains why a package import is not allowed for a role, or returns null when it is.
+ * Explains why a package import is not allowed for a role, or returns none when it is.
  */
-const packageViolation = (source: SourceModule, specifier: string): null | string => {
+const packageViolation = (source: SourceModule, specifier: string): Option.Option<string> => {
   const allowed = ROLE_RULES[source.role].packages;
 
-  if (allowed.includes('*') || allowed.includes(packageOf(specifier))) {
-    return null;
+  if (Array.contains(allowed, '*') || Array.contains(allowed, packageOf(specifier))) {
+    return Option.none();
   }
 
-  return `${source.role} code may not import ${specifier}.`;
+  return Option.some(`${source.role} code may not import ${specifier}.`);
 };
 
 /**
- * Checks one import of a source module against the architecture and explains the violation, or returns null.
+ * Classifies the module an `@/` specifier resolves to, trying the path as written and with each source extension.
+ */
+const classifyAliasTarget = (targetPath: string): Option.Option<SourceModule> => {
+  return Option.firstSomeOf([classifySource(targetPath), classifySource(`${targetPath}.ts`), classifySource(`${targetPath}.tsx`)]);
+};
+
+/**
+ * Checks one import of a source module against the architecture and explains the violation, or returns none.
  * Relative imports and modules outside `src/` are not checked; `@/` imports must resolve to a classified module.
  */
-export const dependencyViolation = (sourcePath: string, specifier: string): null | string => {
+export const dependencyViolation = (sourcePath: string, specifier: string): Option.Option<string> => {
   const source = classifySource(sourcePath);
 
-  if (source === null || specifier.startsWith('.')) {
-    return null;
+  if (Option.isNone(source) || String.startsWith('.')(specifier)) {
+    return Option.none();
   }
 
-  if (!specifier.startsWith('@/')) {
-    return packageViolation(source, specifier);
+  if (!String.startsWith('@/')(specifier)) {
+    return packageViolation(source.value, specifier);
   }
 
-  const targetPath = `src/${specifier.slice(2)}`;
-  const target = classifySource(targetPath) ?? classifySource(`${targetPath}.ts`) ?? classifySource(`${targetPath}.tsx`);
+  const targetPath = `src/${String.slice(2)(specifier)}`;
+  const target = classifyAliasTarget(targetPath);
 
-  if (target === null) {
-    return `${specifier} is outside the source architecture.`;
+  if (Option.isNone(target)) {
+    return Option.some(`${specifier} is outside the source architecture.`);
   }
 
-  return internalViolation(source, target, targetPath);
+  return internalViolation(source.value, target.value, targetPath);
 };

@@ -1,51 +1,98 @@
-import type { R2Bucket } from '@cloudflare/workers-types';
-
-/**
- * The HTTP metadata subset Studio stores with an object.
- */
-interface HttpMetadata {
-  contentType?: string;
-}
+import type { R2Bucket, R2HTTPMetadata } from '@cloudflare/workers-types';
+import { Array, Effect, MutableHashMap, Option, Order, Predicate, Schema, String } from 'effect';
 
 /**
  * One stored object: its bytes, the etag assigned on write and its HTTP metadata.
  */
-interface StoredObject {
-  data: Uint8Array<ArrayBuffer>;
-  etag: string;
-  httpMetadata?: HttpMetadata;
+export interface StoredObject {
+  readonly data: Uint8Array<ArrayBuffer>;
+  readonly etag: string;
+  readonly httpMetadata: R2HTTPMetadata | undefined;
+}
+
+/**
+ * Byte range of a read: `length` bytes starting at `offset`.
+ */
+interface ByteRange {
+  readonly length: number;
+  readonly offset: number;
 }
 
 /**
  * Options of {@link MemoryBucket.get}: an optional byte range to read.
  */
 interface GetOptions {
-  range?: { length: number; offset: number };
+  readonly range?: ByteRange;
 }
 
 /**
  * Conditional-write preconditions, mirroring R2's `onlyIf` etag checks.
  */
 interface PutConditions {
-  etagDoesNotMatch?: string;
-  etagMatches?: string;
+  readonly etagDoesNotMatch?: string;
+  readonly etagMatches?: string;
 }
 
 /**
  * Options of {@link MemoryBucket.put}: metadata to store and preconditions to satisfy.
  */
 interface PutOptions {
-  httpMetadata?: HttpMetadata;
-  onlyIf?: PutConditions;
+  readonly httpMetadata?: R2HTTPMetadata;
+  readonly onlyIf?: PutConditions;
 }
 
 /**
  * Options of {@link MemoryBucket.list}: a key prefix plus R2's cursor pagination.
  */
 interface ListOptions {
-  cursor?: string;
-  limit?: number;
-  prefix: string;
+  readonly cursor?: string;
+  readonly limit?: number;
+  readonly prefix: string;
+}
+
+/**
+ * Value a write accepts: raw bytes or a string stored as UTF-8.
+ */
+export type WrittenValue = ArrayBuffer | string | Uint8Array;
+
+/**
+ * Object read through {@link MemoryBucket.get}: a fresh body plus the stored metadata.
+ */
+interface ObjectBody {
+  readonly arrayBuffer: () => Promise<ArrayBuffer>;
+  readonly body: null | ReadableStream<Uint8Array>;
+  readonly etag: string;
+  readonly httpMetadata: R2HTTPMetadata | undefined;
+  readonly json: () => Promise<Schema.Json>;
+  readonly size: number;
+}
+
+/**
+ * Metadata read through {@link MemoryBucket.head}.
+ */
+interface ObjectHead {
+  readonly httpMetadata: R2HTTPMetadata | undefined;
+  readonly size: number;
+}
+
+/**
+ * One page of {@link MemoryBucket.list}; `cursor` is present only on a truncated page.
+ */
+interface ObjectListing {
+  readonly cursor?: string;
+  readonly objects: readonly { readonly key: string }[];
+  readonly truncated: boolean;
+}
+
+/**
+ * The R2 subset Studio calls. `R2Bucket` is assignable to it, so the stand-in can be handed to the Worker as one.
+ */
+interface StudioBucket {
+  readonly delete: (key: string) => Promise<void>;
+  readonly get: (key: string, options?: GetOptions) => Promise<null | ObjectBody>;
+  readonly head: (key: string) => Promise<null | ObjectHead>;
+  readonly list: (options: ListOptions) => Promise<ObjectListing>;
+  readonly put: (key: string, value: WrittenValue, options?: PutOptions) => Promise<null | { readonly etag: string }>;
 }
 
 /**
@@ -54,18 +101,20 @@ interface ListOptions {
 const DEFAULT_LIST_LIMIT = 1000;
 
 /**
- * Resolves on a later microtask, as a real R2 call would.
- * Keeping every call asynchronous catches code that accidentally relies on synchronous storage.
+ * Whether a key sorts after a listing cursor, so the next page resumes behind it.
  */
-const settle = async <Value>(value: Value): Promise<Value> => {
-  return await Promise.resolve(value);
-};
+const isAfterCursor = Order.isGreaterThan(String.Order);
+
+/**
+ * Parses a stored object's text as JSON, as R2's `json()` does.
+ */
+const decodeJson = Schema.decodeUnknownPromise(Schema.fromJsonString(Schema.Json));
 
 /**
  * Copies a written value into owned bytes, encoding strings as UTF-8 like R2 does.
  */
-const toBytes = (value: ArrayBuffer | string | Uint8Array) => {
-  if (typeof value === 'string') {
+const toBytes = (value: WrittenValue): Uint8Array<ArrayBuffer> => {
+  if (Predicate.isString(value)) {
     return new TextEncoder().encode(value);
   }
 
@@ -75,7 +124,7 @@ const toBytes = (value: ArrayBuffer | string | Uint8Array) => {
 /**
  * Narrows stored bytes to the requested range, or returns them whole when no range is given.
  */
-const selectRange = (data: Uint8Array<ArrayBuffer>, range: GetOptions['range']) => {
+const selectRange = (data: Uint8Array<ArrayBuffer>, range: ByteRange | undefined) => {
   if (range === undefined) {
     return data;
   }
@@ -84,14 +133,62 @@ const selectRange = (data: Uint8Array<ArrayBuffer>, range: GetOptions['range']) 
 };
 
 /**
- * In-memory R2 stand-in for local previews and tests; supports the subset Studio uses.
- * See CONVENTIONS.md for why this does not use Miniflare.
+ * Fresh readable view of stored bytes, unlike Miniflare's proxy whose body can be consumed only once.
  */
-export class MemoryBucket {
+const objectBody = (stored: StoredObject, range: ByteRange | undefined): ObjectBody => {
+  const response = new Response(selectRange(stored.data, range));
+
+  return {
+    arrayBuffer: async () => {
+      return await response.arrayBuffer();
+    },
+    body: response.body,
+    etag: stored.etag,
+    httpMetadata: stored.httpMetadata,
+    json: async () => {
+      return await decodeJson(await response.text());
+    },
+    size: stored.data.length,
+  };
+};
+
+/**
+ * One listing page of the sorted keys after the cursor; the cursor of a truncated page is its last key.
+ */
+const listingPage = (keys: readonly string[], limit: number): ObjectListing => {
+  const selected = Array.take(keys, limit);
+
+  const objects = Array.map(selected, (key) => {
+    return { key };
+  });
+
+  const cursor = Array.last(selected);
+
+  if (keys.length === selected.length || Option.isNone(cursor)) {
+    return { objects, truncated: false };
+  }
+
+  return { cursor: cursor.value, objects, truncated: true };
+};
+
+/**
+ * Hands the stand-in to the Worker through the binding type its Environment expects.
+ */
+const toR2Bucket = (bucket: StudioBucket): R2Bucket => {
+  // SAFETY: `R2Bucket` is assignable to `StudioBucket`, and Studio calls only the methods `StudioBucket` declares.
+  return bucket as R2Bucket;
+};
+
+/**
+ * In-memory R2 stand-in for local previews and tests; supports the subset Studio uses.
+ * Storage is an Effect `MutableHashMap`; every operation runs as an Effect and resolves through a Promise like a real R2 call,
+ * which catches code that accidentally relies on synchronous storage. See CONVENTIONS.md for why this does not use Miniflare.
+ */
+export class MemoryBucket implements StudioBucket {
   /**
    * Stored objects by key; tests inspect it directly.
    */
-  readonly objects = new Map<string, StoredObject>();
+  readonly objects = MutableHashMap.empty<string, StoredObject>();
 
   /**
    * Counter behind the etags, so every write gets a new one.
@@ -102,58 +199,54 @@ export class MemoryBucket {
    * Exposes this stand-in through the Workers binding type Studio's Environment expects.
    */
   asR2Bucket(): R2Bucket {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The stand-in implements only the R2 subset Studio calls.
-    return this as unknown as R2Bucket;
+    return toR2Bucket(this);
   }
 
   /**
    * Deletes an object; deleting a missing key succeeds, as in R2.
    */
   async delete(key: string) {
-    this.objects.delete(key);
-    await settle(undefined);
+    await Effect.runPromise(
+      Effect.sync(() => {
+        MutableHashMap.remove(this.objects, key);
+      }),
+    );
   }
 
   /**
    * Reads an object, optionally a byte range of it, or resolves null when the key is missing.
-   * Each call returns a fresh body, unlike Miniflare's proxy whose body can be consumed only once.
    */
   async get(key: string, options: GetOptions = {}) {
-    const stored = this.objects.get(key);
-
-    if (stored === undefined) {
-      return await settle(null);
-    }
-
-    const response = new Response(selectRange(stored.data, options.range));
-
-    return await settle({
-      arrayBuffer: async () => {
-        return await response.arrayBuffer();
-      },
-      body: response.body,
-      etag: stored.etag,
-      httpMetadata: stored.httpMetadata,
-      json: async () => {
-        const parsed: unknown = await response.json();
-
-        return parsed;
-      },
-      size: stored.data.length,
-    });
+    return await Effect.runPromise(
+      Effect.sync(() => {
+        return Option.match(MutableHashMap.get(this.objects, key), {
+          onNone: () => {
+            return null;
+          },
+          onSome: (stored) => {
+            return objectBody(stored, options.range);
+          },
+        });
+      }),
+    );
   }
 
   /**
    * Reads an object's metadata without its body, or resolves null when the key is missing.
    */
   async head(key: string) {
-    const stored = this.objects.get(key);
-
-    if (stored === undefined) {
-      return await settle(null);
-    }
-
-    return await settle({ httpMetadata: stored.httpMetadata, size: stored.data.length });
+    return await Effect.runPromise(
+      Effect.sync(() => {
+        return Option.match(MutableHashMap.get(this.objects, key), {
+          onNone: () => {
+            return null;
+          },
+          onSome: (stored): ObjectHead => {
+            return { httpMetadata: stored.httpMetadata, size: stored.data.length };
+          },
+        });
+      }),
+    );
   }
 
   /**
@@ -161,37 +254,34 @@ export class MemoryBucket {
    * The returned cursor is the last key of a truncated page; the next page starts after it.
    */
   async list({ cursor, limit = DEFAULT_LIST_LIMIT, prefix }: ListOptions) {
-    const keys = [...this.objects.keys()]
-      .filter((key) => {
-        return key.startsWith(prefix) && (cursor === undefined || key > cursor);
-      })
-      .toSorted();
+    return await Effect.runPromise(
+      Effect.sync(() => {
+        const keys = Array.filter(Array.fromIterable(MutableHashMap.keys(this.objects)), (key) => {
+          return String.startsWith(prefix)(key) && (cursor === undefined || isAfterCursor(key, cursor));
+        });
 
-    const selected = keys.slice(0, limit);
-    const isTruncated = keys.length > selected.length;
-
-    return await settle({
-      objects: selected.map((key) => {
-        return { key };
+        return listingPage(Array.sort(keys, String.Order), limit);
       }),
-      truncated: isTruncated,
-      ...(isTruncated ? { cursor: selected.at(-1) } : {}),
-    });
+    );
   }
 
   /**
    * Writes an object when its preconditions hold and resolves its new etag, or null when they fail.
    */
-  async put(key: string, value: ArrayBuffer | string | Uint8Array, options: PutOptions = {}) {
-    if (!this.#satisfies(key, options.onlyIf)) {
-      return await settle(null);
-    }
+  async put(key: string, value: WrittenValue, options: PutOptions = {}) {
+    return await Effect.runPromise(
+      Effect.sync(() => {
+        if (!this.#satisfies(key, options.onlyIf)) {
+          return null;
+        }
 
-    this.#sequence += 1;
-    const etag = String(this.#sequence);
-    this.objects.set(key, { data: toBytes(value), etag, httpMetadata: options.httpMetadata });
+        this.#sequence += 1;
+        const etag = `${this.#sequence}`;
+        MutableHashMap.set(this.objects, key, { data: toBytes(value), etag, httpMetadata: options.httpMetadata });
 
-    return await settle({ etag });
+        return { etag };
+      }),
+    );
   }
 
   /**
@@ -199,7 +289,7 @@ export class MemoryBucket {
    * and `etagMatches` requires the current etag.
    */
   #satisfies(key: string, conditions: PutConditions = {}) {
-    if (conditions.etagDoesNotMatch === '*' && this.objects.has(key)) {
+    if (conditions.etagDoesNotMatch === '*' && MutableHashMap.has(this.objects, key)) {
       return false;
     }
 
@@ -207,6 +297,8 @@ export class MemoryBucket {
       return true;
     }
 
-    return this.objects.get(key)?.etag === conditions.etagMatches;
+    return Option.exists(MutableHashMap.get(this.objects, key), (stored) => {
+      return stored.etag === conditions.etagMatches;
+    });
   }
 }

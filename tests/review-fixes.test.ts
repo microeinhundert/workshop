@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, deepStrictEqual } from '@effect/vitest/utils';
-import { Deferred, Effect } from 'effect';
+import { Deferred, Effect, Option, Schema, String } from 'effect';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -22,10 +22,33 @@ import { respondWith } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
 
 /**
- * Downloads a chat attachment whose file host serves the given bytes.
+ * Parses JSON text into a JSON value, keeping every member.
+ */
+const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
+
+/**
+ * Encodes a JSON value as text.
+ */
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
+
+/**
+ * Fields of the structured error log the diagnostics test inspects.
+ */
+const ErrorLog = Schema.Struct({
+  reasons: Schema.NonEmptyArray(Schema.Struct({ type: Schema.String })),
+  request_id: Schema.String,
+});
+
+/**
+ * Importer the Studio module loader calls with a module URL.
+ */
+type ImportModule = Parameters<typeof createStudioModuleLoader>[1];
+
+/**
+ * Downloads a chat attachment whose file host serves a copy of the given bytes.
  */
 const downloadServing = (bytes: Uint8Array) => {
-  return new ChatImageSource(vi.fn<typeof fetch>().mockResolvedValue(new Response(bytes as Uint8Array<ArrayBuffer>))).download(imageFile());
+  return new ChatImageSource(vi.fn<typeof fetch>().mockResolvedValue(new Response(new Uint8Array(bytes)))).download(imageFile());
 };
 
 /**
@@ -46,8 +69,9 @@ const truncatedPng = () => {
  */
 const corruptPixelData = () => {
   const bytes = png();
-  const start = Buffer.from(bytes).indexOf('IDAT') + 4;
-  bytes[start] ^= 255;
+  // Latin-1 decodes one character per byte, so string offsets are byte offsets.
+  const chunkType = Option.getOrThrow(String.indexOf('IDAT')(new TextDecoder('latin1').decode(bytes)));
+  bytes[chunkType + 4] ^= 255;
 
   return bytes;
 };
@@ -93,7 +117,7 @@ const crashingToolRequest = async () => {
 
   return await handler(
     new Request('https://studio.example/api/tool', {
-      body: JSON.stringify({ arguments: {}, name: 'compose_create' }),
+      body: encodeJson({ arguments: {}, name: 'compose_create' }),
       headers: { 'content-type': 'application/json', 'oai-authenticated-user-id': 'alice', origin: 'https://studio.example' },
       method: 'POST',
     }),
@@ -184,7 +208,7 @@ describe('Version-aware client module loading', () => {
   });
 
   it('rejects another origin before importing a module', async () => {
-    const importing = vi.fn<(url: string) => Promise<Record<string, unknown>>>();
+    const importing = vi.fn<ImportModule>();
     const loader = createStudioModuleLoader('https://studio.example', importing);
     await expect(loader('https://evil.example/assets/studio.js?v=new', 'Gallery')).rejects.toBeInstanceOf(Error);
     expect(importing).not.toHaveBeenCalled();
@@ -213,9 +237,10 @@ describe('HTTP failure classification and diagnostics', () => {
   it('logs a sanitized cause and correlates the safe 500 response', async () => {
     const logs = vi.spyOn(console, 'error').mockReturnValue(undefined);
     const response = await crashingToolRequest();
-    const record = JSON.parse(logs.mock.calls[0][0] as string);
+    const logged = decodeJson(logs.mock.calls[0][0]);
+    const record = Schema.decodeUnknownSync(ErrorLog)(logged);
     expect(record.request_id).toBe(response.headers.get('x-request-id'));
     expect(record.reasons[0].type).toBe('TypeError');
-    expect(JSON.stringify(record)).not.toMatch(/secret|private\.example|key/u);
+    expect(encodeJson(logged)).not.toMatch(/secret|private\.example|key/u);
   });
 });

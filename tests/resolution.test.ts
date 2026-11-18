@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, assertMatch, strictEqual } from '@effect/vitest/utils';
-import { Effect } from 'effect';
+import { Array, Effect, Option } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
@@ -12,7 +12,7 @@ import { draftKey, jobKey } from './helpers/addresses.ts';
 import { reviseJson, storedJson } from './helpers/bucket.ts';
 import { CAPTION } from './helpers/images.ts';
 import { imageResponse, respondWith } from './helpers/provider.ts';
-import { studio } from './helpers/studio.ts';
+import { studio, type WireValue } from './helpers/studio.ts';
 import { toolContract } from './helpers/tool-contracts.ts';
 
 /**
@@ -98,8 +98,14 @@ const oversizedStream = (cancel: () => void) => {
  * Declares an oversized result whose body must never be read.
  */
 const oversizedDeclaration = () => {
-  const response = new Response(new Uint8Array([1]), { headers: { 'content-length': String(RESULT_LIMIT + 1), 'content-type': 'image/png' } });
-  vi.spyOn(response.body as ReadableStream<Uint8Array>, 'getReader').mockImplementation(() => {
+  const response = new Response(new Uint8Array([1]), { headers: { 'content-length': `${RESULT_LIMIT + 1}`, 'content-type': 'image/png' } });
+  const { body } = response;
+
+  if (body === null) {
+    throw new Error('A byte response always has a body');
+  }
+
+  vi.spyOn(body, 'getReader').mockImplementation(() => {
     throw new Error('Body must not be read');
   });
 
@@ -123,7 +129,7 @@ describe('Resolution overrides', () => {
     expect(fixture.submissions()[0].resolution).toBe(resolution);
   });
 
-  it.each<unknown>(['8k', '', null, 4096, { width: 4096 }])('rejects the unsupported resolution %j', async (resolution) => {
+  it.each<WireValue>(['8k', '', null, 4096, { width: 4096 }])('rejects the unsupported resolution %j', async (resolution) => {
     const fixture = studio();
     const { draft } = await fixture.prepared();
     expect((await fixture.api('compose_update', { draft_id: draft.id, resolution })).status).toBe(400);
@@ -195,7 +201,7 @@ describe('Resolution overrides', () => {
     const child = await editOf(context, 'Render at 1k');
     await context.fixture.tool('compose_update', { draft_id: child.id, prompt: CAPTION, resolution: '1k' });
     await context.fixture.tool('compose_generate', { draft_id: child.id, request_id: 'resolution-version' });
-    expect(context.fixture.submissions().at(-1).resolution).toBe('1k');
+    expect(Option.getOrThrow(Array.last(context.fixture.submissions())).resolution).toBe('1k');
   });
 
   it.effect('rejects an invalid adapter request with a custom validation error', () => {

@@ -1,36 +1,37 @@
+import { Array, HashSet, Option, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
  * Expression types that create a function value directly.
  * A constant initialized with one of them is a function and needs a comment at any depth.
  */
-const FUNCTION_TYPES = new Set(['ArrowFunctionExpression', 'FunctionExpression']);
+const FUNCTION_TYPES = HashSet.make('ArrowFunctionExpression', 'FunctionExpression');
 
 /**
  * Factories that return a new function, called by their qualified name (`Effect.fn(...)`, `clientEntry(...)`).
  */
-const FUNCTION_FACTORIES = new Set(['clientEntry', 'Effect.fn', 'Effect.fnUntraced']);
+const FUNCTION_FACTORIES = HashSet.make('clientEntry', 'Effect.fn', 'Effect.fnUntraced');
 
 /**
- * Qualified name of a callee (`clientEntry`, `Effect.fn`), or null when it is not a plain or static member reference.
+ * Qualified name of a callee (`clientEntry`, `Effect.fn`), or none when it is not a plain or static member reference.
  */
-const calleeName = (callee: ESTree.Expression): null | string => {
+const calleeName = (callee: ESTree.Expression): Option.Option<string> => {
   if (callee.type === 'Identifier') {
-    return callee.name;
+    return Option.some(callee.name);
   }
 
   if (callee.type !== 'MemberExpression' || callee.object.type !== 'Identifier' || callee.property.type !== 'Identifier') {
-    return null;
+    return Option.none();
   }
 
-  return `${callee.object.name}.${callee.property.name}`;
+  return Option.some(`${callee.object.name}.${callee.property.name}`);
 };
 
 /**
  * Whether a call argument is a function expression, and a generator when `generatorOnly` is set.
  */
 const isFunctionArgument = (argument: ESTree.Argument | undefined, generatorOnly: boolean): boolean => {
-  if (argument === undefined || !FUNCTION_TYPES.has(argument.type)) {
+  if (argument === undefined || !HashSet.has(FUNCTION_TYPES, argument.type)) {
     return false;
   }
 
@@ -43,7 +44,7 @@ const isFunctionArgument = (argument: ESTree.Argument | undefined, generatorOnly
  * or a known factory. Other calls produce values, even when they take a callback (`items.some((item) => ...)`).
  */
 const isFunctionWrapper = (call: ESTree.CallExpression): boolean => {
-  const lastArgument = call.arguments.at(-1);
+  const lastArgument = Option.getOrUndefined(Array.last(call.arguments));
 
   if (call.callee.type === 'CallExpression' && isFunctionArgument(lastArgument, false)) {
     return true;
@@ -53,7 +54,9 @@ const isFunctionWrapper = (call: ESTree.CallExpression): boolean => {
     return true;
   }
 
-  return FUNCTION_FACTORIES.has(calleeName(call.callee) ?? '');
+  return Option.exists(calleeName(call.callee), (name) => {
+    return HashSet.has(FUNCTION_FACTORIES, name);
+  });
 };
 
 /**
@@ -65,7 +68,7 @@ const isFunctionValue = (node: ESTree.Expression | null): boolean => {
     return false;
   }
 
-  if (FUNCTION_TYPES.has(node.type)) {
+  if (HashSet.has(FUNCTION_TYPES, node.type)) {
     return true;
   }
 
@@ -108,8 +111,8 @@ const commentTarget = (node: ESTree.Node): ESTree.Node => {
  * Whether a comment is a multiline JSDoc-style block (`/** ... *\/` spanning more than one line).
  * Single-line `/** ... *\/` comments are rejected so every description has room for a full sentence.
  */
-const isMultilineBlockComment = (comment: ESTree.Comment | undefined): boolean => {
-  return comment?.type === 'Block' && comment.value.startsWith('*') && comment.value.includes('\n');
+const isMultilineBlockComment = (comment: ESTree.Comment): boolean => {
+  return comment.type === 'Block' && String.startsWith('*')(comment.value) && String.includes('\n')(comment.value);
 };
 
 /**
@@ -123,7 +126,7 @@ export const requireBlockComments = defineRule({
     const requireComment = (node: ESTree.Node) => {
       const target = commentTarget(node);
 
-      if (isMultilineBlockComment(context.sourceCode.getCommentsBefore(target).at(-1))) {
+      if (Option.exists(Array.last(context.sourceCode.getCommentsBefore(target)), isMultilineBlockComment)) {
         return;
       }
 
@@ -139,7 +142,7 @@ export const requireBlockComments = defineRule({
         }
       },
       VariableDeclaration: (declaration) => {
-        const definesFunction = declaration.declarations.some((declarator) => {
+        const definesFunction = Array.some(declaration.declarations, (declarator) => {
           return isFunctionValue(declarator.init);
         });
 

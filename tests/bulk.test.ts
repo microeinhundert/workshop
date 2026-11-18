@@ -1,3 +1,4 @@
+import { Array, Effect, HashSet, MutableRef, Option, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { generationPath, ORIGIN } from './helpers/addresses.ts';
@@ -30,6 +31,20 @@ const requestIdOf = (item: any) => {
 };
 
 /**
+ * Last member of a group, the one still queued after the first submission window.
+ */
+const lastItem = (group: { readonly items: readonly any[] }) => {
+  return Option.getOrThrow(Array.last(group.items));
+};
+
+/**
+ * Request IDs of every member of a group, in group order.
+ */
+const requestIdsOf = (group: any) => {
+  return Array.map(group.items, requestIdOf);
+};
+
+/**
  * Loses every submission response while delegating other traffic to the fixture's provider stub.
  */
 const loseSubmissions = (fixture: Studio) => {
@@ -47,15 +62,13 @@ const loseSubmissions = (fixture: Studio) => {
  * Rate-limits the first status check and reports every later one as ready.
  */
 const failFirstStatusCheck = (fixture: Studio) => {
-  let checks = 0;
+  const checks = MutableRef.make(0);
   fixture.fetch.mockImplementation(async (input) => {
     if (!isStatusCheck(new Request(input).url)) {
       return await Promise.resolve(imageResponse(fixture.state.result));
     }
 
-    checks += 1;
-
-    if (checks === 1) {
+    if (MutableRef.incrementAndGet(checks) === 1) {
       return new Response('', { status: 429 });
     }
 
@@ -67,11 +80,11 @@ const failFirstStatusCheck = (fixture: Studio) => {
  * Deletes the group right after the given queued child is claimed for submission.
  */
 const deleteGroupAfterClaim = ({ fixture, group, ref }: BulkSetup) => {
-  const queued = group.items.at(-1);
+  const queued = lastItem(group);
   afterFirstPut(
     fixture.bucket,
-    async (write) => {
-      return write.key.endsWith(`/${queued.request_id}`) && (await writtenJson(write)).status === 'Submitting';
+    (write) => {
+      return String.endsWith(`/${queued.request_id}`)(write.key) && writtenJson(write).status === 'Submitting';
     },
     async () => {
       return await fixture.tool('compose_delete_bulk', ref);
@@ -93,7 +106,7 @@ const readyGroup = async (count: number) => {
 describe('User-requested bulk submission', () => {
   it('creates exactly the requested number of stable slots', async () => {
     const { group } = await setup(7);
-    expect(new Set(group.items.map(requestIdOf)).size).toBe(7);
+    expect(HashSet.size(HashSet.fromIterable(requestIdsOf(group)))).toBe(7);
   });
 
   it('bounds paid submission work per call', async () => {
@@ -116,13 +129,13 @@ describe('User-requested bulk submission', () => {
   it('keeps child IDs stable when a submission call is repeated', async () => {
     const { args, fixture, group } = await setup();
     const repeated = await fixture.tool('compose_generate_bulk', args);
-    expect(repeated.items.map(requestIdOf)).toStrictEqual(group.items.map(requestIdOf));
+    expect(requestIdsOf(repeated)).toStrictEqual(requestIdsOf(group));
   });
 
   it('prevents direct single-job submission of a reserved queued member', async () => {
     const { fixture, group } = await setup(4);
     fixture.fetch.mockClear();
-    await fixture.api('compose_generate', group.items.at(-1));
+    await fixture.api('compose_generate', lastItem(group));
     expect(fixture.fetch).toHaveBeenCalledTimes(0);
   });
 
@@ -134,8 +147,8 @@ describe('User-requested bulk submission', () => {
   });
 
   it.each(
-    [undefined, 0, -1, 1.5, 51, '4'].map((count) => {
-      return { count, label: String(count) };
+    Array.map([undefined, 0, -1, 1.5, 51, '4'], (count) => {
+      return { count, label: `${count}` };
     }),
   )('rejects invalid count $label before making a provider request', async ({ count }) => {
     const fixture = studio();
@@ -150,7 +163,7 @@ describe('User-requested bulk submission', () => {
     await fixture.tool('compose_update', { draft_id: ref.draft_id, resolution: '4k' });
     await fixture.tool('compose_generate_bulk', args);
     expect(
-      fixture.submissions().map((payload) => {
+      Array.map(fixture.submissions(), (payload) => {
         return payload.resolution;
       }),
     ).toStrictEqual(['2k', '2k', '2k', '2k']);
@@ -167,7 +180,12 @@ describe('User-requested bulk submission', () => {
     const fixture = studio();
     const { ref } = await fixture.prepared();
     const args = { ...ref, count: 3 };
-    await Promise.all([fixture.tool('compose_generate_bulk', args), fixture.tool('compose_generate_bulk', args)]);
+
+    const submit = Effect.promise(async () => {
+      return await fixture.tool('compose_generate_bulk', args);
+    });
+
+    await Effect.runPromise(Effect.all([submit, submit], { concurrency: 'unbounded' }));
     expect(fixture.submissions()).toHaveLength(3);
   });
 
@@ -297,7 +315,7 @@ describe('Bulk deletion', () => {
     const { fixture, group, ref } = await setup(4);
     await fixture.tool('compose_delete_bulk', ref);
     fixture.fetch.mockClear();
-    const queued = group.items.at(-1);
+    const queued = lastItem(group);
     await fixture.tool('compose_generate', { draft_id: queued.draft_id, request_id: queued.request_id });
     expect(fixture.fetch).toHaveBeenCalledTimes(0);
   });

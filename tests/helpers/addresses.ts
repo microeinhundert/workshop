@@ -1,7 +1,10 @@
+import type { WireArguments } from './studio.ts';
+
 /**
  * Wire-format reference to one generation, as tools, routes and stored records name it.
+ * It is a JSON object, so it can be sent as tool arguments as is.
  */
-export interface WireRef {
+export interface WireRef extends WireArguments {
   draft_id: string;
   request_id: string;
 }

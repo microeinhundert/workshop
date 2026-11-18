@@ -1,6 +1,7 @@
+import { Option, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { deletionPath, generationPath, ORIGIN } from './helpers/addresses.ts';
+import { deletionPath, generationPath, ORIGIN, type WireRef } from './helpers/addresses.ts';
 import { type RequestOptions, type Studio, studio } from './helpers/studio.ts';
 
 /**
@@ -12,7 +13,7 @@ const UNTRUSTED_ORIGIN = 'https://untrusted.example';
  * Whether a redirect target stays on the Studio origin.
  */
 const isSameSite = (location: null | string) => {
-  if (location === null || location === '') {
+  if (location === null || String.isEmpty(location)) {
     return true;
   }
 
@@ -20,10 +21,18 @@ const isSameSite = (location: null | string) => {
 };
 
 /**
- * Nonce a CSP directive authorizes.
+ * Nonce a CSP directive authorizes; a missing policy authorizes none.
  */
-const nonceOf = (policy: string, directive: string) => {
-  return new RegExp(`${directive}[^;]*'nonce-([^']+)'`, 'u').exec(policy)?.[1];
+const nonceOf = (policy: null | string, directive: string): Option.Option<string> => {
+  if (policy === null) {
+    return Option.none();
+  }
+
+  return String.match(new RegExp(`${directive}[^;]*'nonce-([^']+)'`, 'u'))(policy).pipe(
+    Option.flatMapNullishOr((match) => {
+      return match[1];
+    }),
+  );
 };
 
 /**
@@ -40,7 +49,7 @@ const deletionAttempt = async (options: RequestOptions = {}) => {
 /**
  * Whether a generation still has an available result.
  */
-const isAvailable = async (fixture: Studio, ref: object) => {
+const isAvailable = async (fixture: Studio, ref: WireRef) => {
   return (await fixture.tool('compose_result', ref)).result.available;
 };
 
@@ -56,10 +65,10 @@ describe('Remix page and action boundaries', () => {
   });
 
   it('shares its CSP nonce between scripts and styles for frame navigation', async () => {
-    const policy = String((await studio().get('/generations')).headers.get('content-security-policy'));
+    const policy = (await studio().get('/generations')).headers.get('content-security-policy');
     const script = nonceOf(policy, 'script-src');
-    expect(script).toBeTypeOf('string');
-    expect(nonceOf(policy, 'style-src')).toBe(script);
+    expect(Option.isSome(script)).toBe(true);
+    expect(nonceOf(policy, 'style-src')).toStrictEqual(script);
   });
 
   it('rejects a cross-origin deletion form', async () => {

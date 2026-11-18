@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Array, Effect, MutableHashMap, Option, Ref, Result } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { type Dependencies, studioLayer } from '@/app/studio-layer';
@@ -30,7 +30,7 @@ const unexpected = () => {
  * Map key of a generation reference.
  */
 const recordKey = (ref: GenerationRef) => {
-  return JSON.stringify(ref);
+  return `${ref.draftId}/${ref.requestId}`;
 };
 
 /**
@@ -89,38 +89,37 @@ const createGenerator = (bytes: Uint8Array, submit: ImageGenerator['submit']) =>
 /**
  * In-memory draft repository.
  */
-const createCompositions = (drafts: Map<string, CompositionRecord>): Dependencies['compositions'] => {
+const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, CompositionRecord>): Dependencies['compositions'] => {
   return {
     get: (id) => {
       return Effect.sync(() => {
-        const record = drafts.get(id);
-
-        if (record === undefined) {
-          return null;
-        }
-
-        return new Composition(record);
+        return Option.match(MutableHashMap.get(drafts, id), {
+          onNone: () => {
+            return null;
+          },
+          onSome: (record) => {
+            return new Composition(record);
+          },
+        });
       });
     },
     list: () => {
       return Effect.sync(() => {
-        return [...drafts.values()].map((record) => {
+        return Array.map(Array.fromIterable(MutableHashMap.values(drafts)), (record) => {
           return new Composition(record);
         });
       });
     },
     markSubmitted: (id, requestId, now) => {
       return Effect.sync(() => {
-        const record = drafts.get(id);
-
-        if (record !== undefined) {
-          drafts.set(id, { ...record, lastJob: requestId, updated: now });
-        }
+        MutableHashMap.modify(drafts, id, (record) => {
+          return { ...record, lastJob: requestId, updated: now };
+        });
       });
     },
     save: (draft) => {
       return Effect.sync(() => {
-        drafts.set(draft.id, draft.toJSON());
+        MutableHashMap.set(drafts, draft.id, draft.toJSON());
       });
     },
   };
@@ -129,39 +128,40 @@ const createCompositions = (drafts: Map<string, CompositionRecord>): Dependencie
 /**
  * Visible, detached copies of the generations a filter selects.
  */
-const visibleCopies = (jobs: Map<string, GenerationRecord>, include: (job: GenerationRecord) => boolean) => {
-  return [...jobs.values()]
-    .filter((job) => {
-      return include(job) && !job.isDeleted;
-    })
-    .map(copyRecord);
+const visibleCopies = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>, include: (job: GenerationRecord) => boolean) => {
+  return Array.filterMap(Array.fromIterable(MutableHashMap.values(jobs)), (job) => {
+    if (!include(job) || job.isDeleted) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(copyRecord(job));
+  });
 };
 
 /**
  * In-memory generation repository with claim-once and tombstone semantics.
  */
-const createGenerations = (jobs: Map<string, GenerationRecord>): Dependencies['generations'] => {
+const createGenerations = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): Dependencies['generations'] => {
   return {
     claim: (job) => {
       return Effect.sync(() => {
-        if (jobs.has(recordKey(job.ref))) {
+        if (MutableHashMap.has(jobs, recordKey(job.ref))) {
           return false;
         }
 
-        jobs.set(recordKey(job.ref), copyRecord(job));
+        MutableHashMap.set(jobs, recordKey(job.ref), copyRecord(job));
 
         return true;
       });
     },
     get: (ref) => {
       return Effect.sync(() => {
-        const job = jobs.get(recordKey(ref));
-
-        if (job === undefined) {
-          return null;
-        }
-
-        return copyRecord(job);
+        return Option.match(MutableHashMap.get(jobs, recordKey(ref)), {
+          onNone: () => {
+            return null;
+          },
+          onSome: copyRecord,
+        });
       });
     },
     list: (draftId) => {
@@ -186,13 +186,15 @@ const createGenerations = (jobs: Map<string, GenerationRecord>): Dependencies['g
     },
     save: (job) => {
       return Effect.sync(() => {
-        const isRevivingDeleted = jobs.get(recordKey(job.ref))?.isDeleted === true && !job.isDeleted;
+        const isStoredDeleted = Option.exists(MutableHashMap.get(jobs, recordKey(job.ref)), (stored) => {
+          return stored.isDeleted;
+        });
 
-        if (isRevivingDeleted) {
+        if (isStoredDeleted && !job.isDeleted) {
           return false;
         }
 
-        jobs.set(recordKey(job.ref), copyRecord(job));
+        MutableHashMap.set(jobs, recordKey(job.ref), copyRecord(job));
 
         return true;
       });
@@ -203,22 +205,21 @@ const createGenerations = (jobs: Map<string, GenerationRecord>): Dependencies['g
 /**
  * In-memory reference image store.
  */
-const createImages = (images: Map<string, ImageBytes>): Dependencies['images'] => {
+const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>): Dependencies['images'] => {
   return {
     get: (id) => {
       return Effect.sync(() => {
-        const image = images.get(id);
-
-        if (image === undefined) {
-          return null;
-        }
-
-        return storedAsset(image);
+        return Option.match(MutableHashMap.get(images, id), {
+          onNone: () => {
+            return null;
+          },
+          onSome: storedAsset,
+        });
       });
     },
     put: (id, image) => {
       return Effect.sync(() => {
-        images.set(id, image);
+        MutableHashMap.set(images, id, image);
       });
     },
   };
@@ -227,23 +228,22 @@ const createImages = (images: Map<string, ImageBytes>): Dependencies['images'] =
 /**
  * In-memory result store; preview operations are out of scope for use case tests.
  */
-const createResults = (results: Map<string, ImageBytes>, bytes: Uint8Array): Dependencies['results'] => {
+const createResults = (results: MutableHashMap.MutableHashMap<string, ImageBytes>, bytes: Uint8Array): Dependencies['results'] => {
   return {
     get: (ref) => {
       return Effect.sync(() => {
-        const image = results.get(recordKey(ref));
-
-        if (image === undefined) {
-          return null;
-        }
-
-        return storedAsset(image);
+        return Option.match(MutableHashMap.get(results, recordKey(ref)), {
+          onNone: () => {
+            return null;
+          },
+          onSome: storedAsset,
+        });
       });
     },
     getPreview: unexpected,
     head: (ref) => {
       return Effect.sync(() => {
-        if (!results.has(recordKey(ref))) {
+        if (!MutableHashMap.has(results, recordKey(ref))) {
           return null;
         }
 
@@ -253,13 +253,13 @@ const createResults = (results: Map<string, ImageBytes>, bytes: Uint8Array): Dep
     previewInfo: unexpected,
     put: (ref, image) => {
       return Effect.sync(() => {
-        results.set(recordKey(ref), image);
+        MutableHashMap.set(results, recordKey(ref), image);
       });
     },
     putPreview: unexpected,
     remove: (ref) => {
       return Effect.sync(() => {
-        results.delete(recordKey(ref));
+        MutableHashMap.remove(results, recordKey(ref));
       });
     },
     removePreviews: unexpected,
@@ -271,13 +271,15 @@ const createResults = (results: Map<string, ImageBytes>, bytes: Uint8Array): Dep
  * Deterministic `id-1`, `id-2`, ... identifiers.
  */
 const createSequentialIds = () => {
-  let sequence = 0;
+  const sequence = Ref.makeUnsafe(0);
 
   return {
-    next: Effect.sync(() => {
-      sequence += 1;
+    next: Effect.gen(function* () {
+      const id = yield* Ref.updateAndGet(sequence, (count) => {
+        return count + 1;
+      });
 
-      return `id-${sequence}`;
+      return `id-${id}`;
     }),
   };
 };
@@ -292,7 +294,7 @@ const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
         return Effect.succeed({ data: bytes, mime: PNG_MIME });
       },
     },
-    compositions: createCompositions(new Map()),
+    compositions: createCompositions(MutableHashMap.empty()),
     credentials: {
       configured: () => {
         return Effect.succeed(true);
@@ -303,12 +305,12 @@ const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
       remove: unexpected,
       save: unexpected,
     },
-    generations: createGenerations(new Map()),
+    generations: createGenerations(MutableHashMap.empty()),
     generator: createGenerator(bytes, submit),
     ids: createSequentialIds(),
-    images: createImages(new Map()),
+    images: createImages(MutableHashMap.empty()),
     previewRenderer: { inspect: unexpected, render: unexpected },
-    results: createResults(new Map(), bytes),
+    results: createResults(MutableHashMap.empty(), bytes),
     time: systemTime,
   } satisfies Dependencies;
 };
@@ -332,9 +334,13 @@ export const application = (submit: ImageGenerator['submit'] = pendingSubmission
     const app = yield* studio;
     const draft = yield* app.create();
 
-    for (const role of ['scene', 'person'] as const) {
-      yield* app.attachImage(draft.id, { file: {}, role });
-    }
+    yield* Effect.forEach(
+      ['scene', 'person'] as const,
+      (role) => {
+        return app.attachImage(draft.id, { file: {}, role });
+      },
+      { discard: true },
+    );
 
     yield* app.update(draft.id, { boxes: layout(), prompt: CAPTION });
 

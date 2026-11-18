@@ -1,26 +1,17 @@
-import { copyFile, mkdir } from 'node:fs/promises';
-import { resolve } from 'node:path';
-
+import { NodeRuntime } from '@effect/platform-node';
+import { Effect, FileSystem, Path } from 'effect';
 import { build, type Plugin } from 'esbuild';
 
+import { BUILD_SERVICES } from './lib/build-services.ts';
 import { type CompiledFrontend, compileFrontend } from './lib/compile-frontend.ts';
+import { esbuild } from './lib/esbuild.ts';
 import { readLicenses } from './lib/licenses.ts';
 import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './lib/studio-assets.ts';
 
 /**
- * Absolute path of the project root, one level above this script.
+ * Packages bundled into the Worker whose licenses head the bundle.
  */
-const PROJECT_ROOT = resolve(import.meta.dirname, '..');
-
-/**
- * Directory of the hosting package: the server bundle plus its `.openai` hosting manifest.
- */
-const OUTPUT_DIRECTORY = resolve(PROJECT_ROOT, 'dist');
-
-/**
- * Checked-in location of the bundled Worker, which `worker/index.d.ts` types for the preview server.
- */
-const WORKER_PATH = resolve(PROJECT_ROOT, 'worker/index.js');
+const BUNDLED_PACKAGES = ['purejsimage', 'effect', 'remix'];
 
 /**
  * Esbuild plugin that serves the compiled browser assets to the Worker bundle as the `studio:assets` module.
@@ -43,30 +34,56 @@ const studioAssets = (frontend: CompiledFrontend): Plugin => {
 };
 
 /**
- * Browser assets compiled before the Worker bundle, which embeds them as strings.
+ * Bundles the Worker with its embedded browser assets into the checked-in `worker/index.js`.
+ * The deployed Worker stays unminified so the published artifact remains reviewable.
  */
-const frontend = await compileFrontend(PROJECT_ROOT);
+const bundleWorker = Effect.fn('bundleWorker')(function* (root: string, workerPath: string) {
+  const path = yield* Path.Path;
+  const frontend = yield* compileFrontend(root);
+  const banner = yield* readLicenses(root, BUNDLED_PACKAGES);
 
-// The deployed Worker stays unminified so the published artifact remains reviewable.
-await build({
-  banner: { js: await readLicenses(PROJECT_ROOT, ['purejsimage', 'effect', 'remix']) },
-  bundle: true,
-  entryPoints: [resolve(PROJECT_ROOT, 'src/app/worker.ts')],
-  format: 'esm',
-  jsx: 'automatic',
-  jsxImportSource: 'remix/component',
-  minify: false,
-  outfile: WORKER_PATH,
-  platform: 'neutral',
-  plugins: [studioAssets(frontend)],
-  target: 'es2022',
-  tsconfig: resolve(PROJECT_ROOT, 'tsconfig.app.json'),
+  yield* esbuild(async () => {
+    return await build({
+      banner: { js: banner },
+      bundle: true,
+      entryPoints: [path.resolve(root, 'src/app/worker.ts')],
+      format: 'esm',
+      jsx: 'automatic',
+      jsxImportSource: 'remix/component',
+      minify: false,
+      outfile: workerPath,
+      platform: 'neutral',
+      plugins: [studioAssets(frontend)],
+      target: 'es2022',
+      tsconfig: path.resolve(root, 'tsconfig.app.json'),
+    });
+  });
 });
 
-await mkdir(resolve(OUTPUT_DIRECTORY, 'server'), { recursive: true });
+/**
+ * Assembles the hosting package in `dist/`: the server bundle plus its `.openai` hosting manifest.
+ */
+const packageHosting = Effect.fn('packageHosting')(function* (root: string, workerPath: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const outputDirectory = path.resolve(root, 'dist');
 
-await mkdir(resolve(OUTPUT_DIRECTORY, '.openai'), { recursive: true });
+  yield* fileSystem.makeDirectory(path.resolve(outputDirectory, 'server'), { recursive: true });
+  yield* fileSystem.makeDirectory(path.resolve(outputDirectory, '.openai'), { recursive: true });
+  yield* fileSystem.copyFile(workerPath, path.resolve(outputDirectory, 'server/index.js'));
+  yield* fileSystem.copyFile(path.resolve(root, '.openai/hosting.json'), path.resolve(outputDirectory, '.openai/hosting.json'));
+});
 
-await copyFile(WORKER_PATH, resolve(OUTPUT_DIRECTORY, 'server/index.js'));
+/**
+ * Builds the Worker bundle, which `worker/index.d.ts` types for the preview server, then packages it for hosting.
+ */
+const program = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const root = path.resolve(import.meta.dirname, '..');
+  const workerPath = path.resolve(root, 'worker/index.js');
 
-await copyFile(resolve(PROJECT_ROOT, '.openai/hosting.json'), resolve(OUTPUT_DIRECTORY, '.openai/hosting.json'));
+  yield* bundleWorker(root, workerPath);
+  yield* packageHosting(root, workerPath);
+});
+
+NodeRuntime.runMain(program.pipe(Effect.provide(BUILD_SERVICES)));

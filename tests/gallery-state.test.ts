@@ -1,3 +1,4 @@
+import { Array, Option, Schema, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { deletionPath, jobKey, viewUrl } from './helpers/addresses.ts';
@@ -5,17 +6,22 @@ import { storedJson } from './helpers/bucket.ts';
 import { type Studio, studio, TEST_KEY } from './helpers/studio.ts';
 
 /**
+ * Encodes a generation record as the JSON text Studio stores.
+ */
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
+
+/**
  * Stores a generation record of the shared test draft.
  */
 const save = async (fixture: Studio, id: string, created: string, status = 'Pending') => {
-  await fixture.bucket.put(jobKey({ draft_id: 'draft', request_id: id }), JSON.stringify({ created, draft_id: 'draft', id, status }));
+  await fixture.bucket.put(jobKey({ draft_id: 'draft', request_id: id }), encodeJson({ created, draft_id: 'draft', id, status }));
 };
 
 /**
  * Stores many generations created on the same day.
  */
 const saveMany = async (fixture: Studio, count: number) => {
-  for (let index = 0; index < count; index++) {
+  for (const index of Array.range(0, count - 1)) {
     await save(fixture, `job-${index}`, '2026-11-18');
   }
 };
@@ -31,8 +37,17 @@ const html = async (fixture: Studio, path = '/generations') => {
  * Every capture of a pattern's first group in a page.
  */
 const capturesOf = (page: string, pattern: RegExp) => {
-  return [...page.matchAll(pattern)].map((match) => {
+  return Array.map(Array.fromIterable(String.matchAll(pattern)(page)), (match) => {
     return match[1];
+  });
+};
+
+/**
+ * Text of a pattern's first match in a page.
+ */
+const firstMatch = (page: string, pattern: RegExp) => {
+  return Option.map(String.match(pattern)(page), ([match]) => {
+    return match;
   });
 };
 
@@ -56,7 +71,7 @@ describe('Server-owned Remix library state', () => {
   it('renders a native next-page link when more entries exist', async () => {
     const fixture = studio();
     await saveMany(fixture, 55);
-    expect(/<a\b[^>]*\bid="more"[^>]*>/u.exec(await html(fixture))?.[0]).toMatch(/\bhref="\/generations\?cursor=/u);
+    expect(Option.getOrUndefined(firstMatch(await html(fixture), /<a\b[^>]*\bid="more"[^>]*>/u))).toMatch(/\bhref="\/generations\?cursor=/u);
   });
 
   it('renders the next saved page through its cursor URL', async () => {
@@ -69,7 +84,7 @@ describe('Server-owned Remix library state', () => {
   it('does not duplicate a request within a rendered page', async () => {
     const fixture = studio();
     await save(fixture, 'job', '2026-11-18');
-    expect([...(await html(fixture)).matchAll(/<article>/gu)]).toHaveLength(1);
+    expect(Array.fromIterable(String.matchAll(/<article>/gu)(await html(fixture)))).toHaveLength(1);
   });
 
   it('reflects current saved status on a new page request', async () => {

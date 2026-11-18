@@ -1,3 +1,4 @@
+import { String } from 'effect';
 import { vi } from 'vite-plus/test';
 
 /**
@@ -24,6 +25,17 @@ export const BFL_SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
  * Builds the response for one outbound request from its URL.
  */
 type Responder = (url: string) => Response;
+
+/**
+ * Text of a captured request body; the provider client sends JSON as UTF-8 bytes.
+ */
+export const bodyText = (body: BodyInit | null | undefined) => {
+  if (body instanceof Uint8Array) {
+    return new TextDecoder().decode(body);
+  }
+
+  return body;
+};
 
 /**
  * Fetch stub that answers every call with a fresh response built from the request URL.
@@ -73,20 +85,20 @@ export const acceptedSubmission = () => {
  * Whether a request URL is a BFL status check.
  */
 export const isStatusCheck = (url: string) => {
-  return url.includes('get_result');
+  return String.includes('get_result')(url);
 };
 
 /**
  * Whether a request URL is a paid BFL submission.
  */
 export const isSubmission = (url: string) => {
-  return url.includes('/flux-3-image');
+  return String.includes('/flux-3-image')(url);
 };
 
 /**
  * Provider that reports every job ready and runs an action before delivering the result image, to race the download.
  */
-export const readyAfter = (action: () => Promise<unknown>, bytes: Uint8Array<ArrayBuffer>) => {
+export const readyAfter = <Result>(action: () => Promise<Result>, bytes: Uint8Array<ArrayBuffer>) => {
   return async (input: RequestInfo | URL) => {
     if (isStatusCheck(new Request(input).url)) {
       return await Promise.resolve(readyStatus());

@@ -1,6 +1,7 @@
+import { Array, MutableHashMap, MutableRef, Option, Predicate, Schema, String } from 'effect';
 import { vi } from 'vite-plus/test';
 
-import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
+import type { MemoryBucket, WrittenValue } from '#scripts/lib/memory-bucket.ts';
 
 /**
  * Arguments of one `MemoryBucket.put` call.
@@ -8,13 +9,57 @@ import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 export interface PutCall {
   key: string;
   options: Parameters<MemoryBucket['put']>[2];
-  value: Parameters<MemoryBucket['put']>[1];
+  value: WrittenValue;
 }
 
 /**
  * Decides whether a write is the one a test intercepts.
  */
 type PutMatcher = (call: PutCall) => boolean | Promise<boolean>;
+
+/**
+ * Parses JSON text into an untyped record that tests probe field by field.
+ */
+const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
+
+/**
+ * Encodes a record as the JSON text Studio stores.
+ */
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
+
+/**
+ * Text of a written value; bytes are decoded as UTF-8.
+ */
+const writtenText = (value: WrittenValue) => {
+  if (Predicate.isString(value)) {
+    return value;
+  }
+
+  return new TextDecoder().decode(value);
+};
+
+/**
+ * Stored bytes of a key, or none when nothing is stored there.
+ */
+export const storedBytes = (bucket: MemoryBucket, key: string): Option.Option<Uint8Array> => {
+  return Option.map(MutableHashMap.get(bucket.objects, key), (stored) => {
+    return stored.data;
+  });
+};
+
+/**
+ * Whether an object is stored under a key.
+ */
+export const isStored = (bucket: MemoryBucket, key: string) => {
+  return MutableHashMap.has(bucket.objects, key);
+};
+
+/**
+ * Every stored key, in insertion order.
+ */
+export const storedKeys = (bucket: MemoryBucket) => {
+  return Array.fromIterable(MutableHashMap.keys(bucket.objects));
+};
 
 /**
  * Reads a stored JSON object, failing the test when it is missing.
@@ -33,7 +78,14 @@ export const storedJson = async (bucket: MemoryBucket, key: string): Promise<any
  * Decodes stored bytes as text; an absent object reads as empty.
  */
 export const storedText = (bucket: MemoryBucket, key: string) => {
-  return new TextDecoder().decode(bucket.objects.get(key)?.data);
+  return Option.match(storedBytes(bucket, key), {
+    onNone: () => {
+      return '';
+    },
+    onSome: (data) => {
+      return new TextDecoder().decode(data);
+    },
+  });
 };
 
 /**
@@ -42,7 +94,7 @@ export const storedText = (bucket: MemoryBucket, key: string) => {
 export const reviseJson = async (bucket: MemoryBucket, key: string, revise: (record: any) => void): Promise<any> => {
   const record = await storedJson(bucket, key);
   revise(record);
-  await bucket.put(key, JSON.stringify(record));
+  await bucket.put(key, encodeJson(record));
 
   return record;
 };
@@ -51,32 +103,30 @@ export const reviseJson = async (bucket: MemoryBucket, key: string, revise: (rec
  * Every stored key under a prefix.
  */
 export const keysUnder = (bucket: MemoryBucket, prefix: string) => {
-  return [...bucket.objects.keys()].filter((key) => {
-    return key.startsWith(prefix);
-  });
+  return Array.filter(storedKeys(bucket), String.startsWith(prefix));
 };
 
 /**
  * Parses the JSON body of an intercepted write.
  */
-export const writtenJson = async (call: PutCall): Promise<any> => {
-  return await new Response(call.value as BodyInit).json();
+export const writtenJson = (call: PutCall): any => {
+  return decodeJson(writtenText(call.value));
 };
 
 /**
  * Wraps a matcher so it holds only for the first write it matches.
  */
 const firstMatch = (matches: PutMatcher) => {
-  let isSpent = false;
+  const isSpent = MutableRef.make(false);
 
   return async (call: PutCall) => {
     const isMatch = await matches(call);
 
-    if (isSpent || !isMatch) {
+    if (MutableRef.get(isSpent) || !isMatch) {
       return false;
     }
 
-    isSpent = true;
+    MutableRef.set(isSpent, true);
 
     return true;
   };
@@ -85,7 +135,7 @@ const firstMatch = (matches: PutMatcher) => {
 /**
  * Runs an action just before the first matching write lands; later writes, including the action's own, pass through.
  */
-export const beforeFirstPut = (bucket: MemoryBucket, matches: PutMatcher, action: () => Promise<unknown>) => {
+export const beforeFirstPut = <Result>(bucket: MemoryBucket, matches: PutMatcher, action: () => Promise<Result>) => {
   const put = bucket.put.bind(bucket);
   const isFirst = firstMatch(matches);
 
@@ -101,7 +151,7 @@ export const beforeFirstPut = (bucket: MemoryBucket, matches: PutMatcher, action
 /**
  * Runs an action right after the first matching write lands; later writes, including the action's own, pass through.
  */
-export const afterFirstPut = (bucket: MemoryBucket, matches: PutMatcher, action: () => Promise<unknown>) => {
+export const afterFirstPut = <Result>(bucket: MemoryBucket, matches: PutMatcher, action: () => Promise<Result>) => {
   const put = bucket.put.bind(bucket);
   const isFirst = firstMatch(matches);
 

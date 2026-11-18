@@ -3,12 +3,16 @@ import { assertInstanceOf } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
+import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { UnknownToolError } from '@/app/http/errors';
 import { invokeTool } from '@/app/mcp/tool-router';
+import type { Dependencies } from '@/app/studio-layer';
+import { CompositionService } from '@/app/studio-service';
 import { EncryptedCredentialVault } from '@/features/connections/api/credential-vault';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { ImageUpload } from '@/features/drafts/model/image-upload';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
+import { UserStorage } from '@/shared/api/r2-user-storage';
 import { isStudioFailure } from '@/shared/lib/effects';
 import { GenerationNotReadyError, MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
 import { AttachmentError, BflError, ConnectionRequiredError, CredentialConfigurationError, NotFoundError, ResultUnavailableError } from '@/shared/model/errors';
@@ -56,7 +60,8 @@ describe('Typed Studio failures', () => {
 
   it.effect('identifies a missing BFL connection before submission', () => {
     const fixture = application();
-    vi.spyOn(fixture.ports.credentials, 'get').mockReturnValue(Effect.succeed(null) as never);
+    const credentials: Dependencies['credentials'] = fixture.ports.credentials;
+    vi.spyOn(credentials, 'get').mockReturnValue(Effect.succeed(null));
 
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.prepared;
@@ -96,13 +101,15 @@ describe('Typed Studio failures', () => {
 
   it.effect('identifies a missing encryption key as a configuration failure', () => {
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(new EncryptedCredentialVault({} as never, {} as never).key()), CredentialConfigurationError);
+      const vault = new EncryptedCredentialVault(new UserStorage(new MemoryBucket().asR2Bucket(), 'alice'), { userId: 'alice' });
+      assertInstanceOf(yield* Effect.flip(vault.key()), CredentialConfigurationError);
     });
   });
 
   it.effect.each(['missing', 'toString', '__proto__'])('rejects the unregistered tool %s with a typed routing failure', (name) => {
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(invokeTool(name) as unknown as Effect.Effect<unknown, Error>), UnknownToolError);
+      const studio = yield* application().studio;
+      assertInstanceOf(yield* Effect.flip(Effect.provideService(invokeTool(name), CompositionService, studio)), UnknownToolError);
     });
   });
 

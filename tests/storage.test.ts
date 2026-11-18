@@ -1,5 +1,7 @@
-import { Effect } from 'effect';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { describe, it } from '@effect/vitest';
+import { assertInstanceOf } from '@effect/vitest/utils';
+import { Array, Effect, Schema } from 'effect';
+import { expect, vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { storageAdapters } from '@/app/r2-storage';
@@ -9,6 +11,7 @@ import { OperationError, StorageConflictError } from '@/shared/model/errors';
 import { GenerationRef } from '@/shared/model/identity';
 
 import { previewPrefix, resultKey } from './helpers/addresses.ts';
+import { storedKeys } from './helpers/bucket.ts';
 
 /**
  * Generation whose storage the tests manage.
@@ -35,10 +38,24 @@ const adapters = (bucket: MemoryBucket) => {
 };
 
 /**
+ * Encodes a stored generation record as JSON text.
+ */
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
+
+/**
  * Stored object, untyped so tests can pass it as a platform R2 body and corrupt it.
  */
 const r2Object = async (bucket: MemoryBucket, key: string): Promise<any> => {
   return await bucket.get(key);
+};
+
+/**
+ * Writes an object through the bucket's Promise API as an Effect.
+ */
+const storeText = (bucket: MemoryBucket, key: string, value: string) => {
+  return Effect.promise(async () => {
+    return await bucket.put(key, value);
+  });
 };
 
 /**
@@ -48,67 +65,90 @@ const losingToDeletion = (bucket: MemoryBucket) => {
   const write = bucket.put.bind(bucket);
 
   return vi.spyOn(bucket, 'put').mockImplementation(async (key) => {
-    await write(key, JSON.stringify({ draft_id: 'draft', id: 'request', status: 'Deleted' }));
+    await write(key, encodeJson({ draft_id: 'draft', id: 'request', status: 'Deleted' }));
 
     return null;
   });
 };
 
 describe('Scoped preview storage cleanup', () => {
-  it('removes variants beyond the first storage page', async () => {
+  it.effect('removes variants beyond the first storage page', () => {
     const bucket = new MemoryBucket();
 
-    for (let index = 0; index < 205; index++) {
-      await bucket.put(previewPrefix(WIRE_REF) + index, 'preview');
-    }
-
-    await Effect.runPromise(adapters(bucket).results.removePreviews(REF));
-    expect(bucket.objects.size).toBe(0);
+    return Effect.gen(function* () {
+      yield* Effect.forEach(
+        Array.range(0, 204),
+        (index) => {
+          return storeText(bucket, previewPrefix(WIRE_REF) + index, 'preview');
+        },
+        { discard: true },
+      );
+      yield* adapters(bucket).results.removePreviews(REF);
+      expect(storedKeys(bucket)).toStrictEqual([]);
+    });
   });
 
-  it('preserves another owner’s variants', async () => {
+  it.effect('preserves another owner’s variants', () => {
     const bucket = new MemoryBucket();
     const other = `${previewPrefix(WIRE_REF, 'bob')}v1/gallery-480`;
-    await bucket.put(other, 'preview');
-    await Effect.runPromise(adapters(bucket).results.removePreviews(REF));
-    expect([...bucket.objects.keys()]).toContain(other);
+
+    return Effect.gen(function* () {
+      yield* storeText(bucket, other, 'preview');
+      yield* adapters(bucket).results.removePreviews(REF);
+      expect(storedKeys(bucket)).toContain(other);
+    });
   });
 
-  it('preserves the original result during preview-only cleanup', async () => {
+  it.effect('preserves the original result during preview-only cleanup', () => {
     const bucket = new MemoryBucket();
-    await bucket.put(resultKey(WIRE_REF), 'original');
-    await bucket.put(`${previewPrefix(WIRE_REF)}v1/gallery-480`, 'preview');
-    await Effect.runPromise(adapters(bucket).results.removePreviews(REF));
-    expect([...bucket.objects.keys()]).toContain(resultKey(WIRE_REF));
+
+    return Effect.gen(function* () {
+      yield* storeText(bucket, resultKey(WIRE_REF), 'original');
+      yield* storeText(bucket, `${previewPrefix(WIRE_REF)}v1/gallery-480`, 'preview');
+      yield* adapters(bucket).results.removePreviews(REF);
+      expect(storedKeys(bucket)).toContain(resultKey(WIRE_REF));
+    });
   });
 });
 
 describe('Conditional generation writes', () => {
-  it('bounds conditional conflicts to four attempts', async () => {
+  it.effect('bounds conditional conflicts to four attempts', () => {
     const bucket = new MemoryBucket();
     const put = vi.spyOn(bucket, 'put').mockResolvedValue(null);
-    await expect(Effect.runPromise(adapters(bucket).generations.save(job()))).rejects.toBeInstanceOf(StorageConflictError);
-    expect(put).toHaveBeenCalledTimes(4);
+
+    return Effect.gen(function* () {
+      assertInstanceOf(yield* Effect.flip(adapters(bucket).generations.save(job())), StorageConflictError);
+      expect(put).toHaveBeenCalledTimes(4);
+    });
   });
 
-  it('can save after a transient conditional conflict', async () => {
+  it.effect('can save after a transient conditional conflict', () => {
     const bucket = new MemoryBucket();
     vi.spyOn(bucket, 'put').mockResolvedValueOnce(null);
-    await expect(Effect.runPromise(adapters(bucket).generations.save(job()))).resolves.toBe(true);
+
+    return Effect.gen(function* () {
+      expect(yield* adapters(bucket).generations.save(job())).toBe(true);
+    });
   });
 
-  it('does not retry ordinary storage failures', async () => {
+  it.effect('does not retry ordinary storage failures', () => {
     const bucket = new MemoryBucket();
     const put = vi.spyOn(bucket, 'put').mockRejectedValue(new Error('Storage unavailable'));
-    await expect(Effect.runPromise(adapters(bucket).generations.save(job()))).rejects.toBeInstanceOf(OperationError);
-    expect(put).toHaveBeenCalledTimes(1);
+
+    return Effect.gen(function* () {
+      assertInstanceOf(yield* Effect.flip(adapters(bucket).generations.save(job())), OperationError);
+      expect(put).toHaveBeenCalledTimes(1);
+    });
   });
 
-  it('does not replace a tombstone when retrying a conditional conflict', async () => {
+  it.effect('does not replace a tombstone when retrying a conditional conflict', () => {
     const bucket = new MemoryBucket();
     const put = losingToDeletion(bucket);
-    await expect(Effect.runPromise(adapters(bucket).generations.save(job()))).resolves.toBe(false);
-    expect(put).toHaveBeenCalledTimes(1);
+
+    return Effect.gen(function* () {
+      expect(yield* adapters(bucket).generations.save(job())).toBe(false);
+      expect(put).toHaveBeenCalledTimes(1);
+    });
   });
 });
 
@@ -125,7 +165,9 @@ describe('Native R2 image streams', () => {
     const bytes = Uint8Array.of(1, 2, 3);
     await bucket.put('image', bytes);
     const stored = await Effect.runPromise(asset(await r2Object(bucket, 'image')));
-    expect(new Uint8Array(await new Response(stored?.body as BodyInit).arrayBuffer())).toStrictEqual(bytes);
+    const body = stored?.body;
+    assertInstanceOf(body, ReadableStream);
+    expect(new Uint8Array(await new Response(body).arrayBuffer())).toStrictEqual(bytes);
   });
 
   it('rejects an invalid platform body through the typed error channel', async () => {
