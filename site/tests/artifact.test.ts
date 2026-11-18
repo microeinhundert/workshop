@@ -13,16 +13,16 @@ import { ORIGIN, OWNER } from './helpers/addresses.ts';
  * Response facts of one compiled browser module.
  */
 interface BrowserModule {
-  contentType: null | string;
-  status: number;
-  url: string;
+  readonly contentType: null | string;
+  readonly status: number;
+  readonly url: string;
 }
 
 /**
- * The generated bundle's module namespace, typed by `worker/index.d.ts`.
+ * The built Worker module's namespace, typed by its source entry.
  */
 interface WorkerBundle {
-  default: typeof worker;
+  readonly default: typeof worker;
 }
 
 /**
@@ -58,10 +58,10 @@ const readProjectFile = Effect.fn('readProjectFile')(function* (relativePath: st
 });
 
 /**
- * Loads the generated bundle itself, never the source the alias points at.
+ * Loads the built Worker module itself, never the source the alias points at.
  */
 const builtWorker = async () => {
-  const bundle: WorkerBundle = await import(new URL('../worker/index.js', import.meta.url).href);
+  const bundle: WorkerBundle = await import(new URL('../dist/server/index.js', import.meta.url).href);
 
   return bundle.default;
 };

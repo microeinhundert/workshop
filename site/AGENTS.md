@@ -11,6 +11,7 @@ Standing requirements from the repository owner. They apply to every change. [CO
 
 ## Dependency policy
 
+- Keep every dependency on its latest stable release, pinned exactly; upgrade toolchain companions together (`vite-plus` with its `vite` alias and `vitest` override, `@effect/tsgo` with the TypeScript and Oxlint versions it supports). Pre-release versions are not used.
 - Do not implement functionality that an installed dependency already provides. Before writing a helper, search the dependency's exports and documentation. Unneeded code is treated as a defect.
 - Effect 4 is the standard library. Express data manipulation, control flow, concurrency, time, I/O, configuration and error handling with Effect modules instead of ECMAScript built-ins, Web APIs or Node.js APIs. Use the first-party packages that ship with `effect` (`effect/http`, `effect/rpc`, `effect/reactivity`, `effect/ai`, `effect/crypto`, `effect/encoding`, `effect/testing`) and, for local tooling only, `@effect/platform-node`, including their advanced facilities: services and layers, `Schema` as the single source of truth for types and codecs, `Schema.TaggedError`, `Redacted`, `Config`, `Schedule`, `Stream`, `RequestResolver`, `LayerMap`, `ManagedRuntime`, `PubSub` and tracing.
 - Remix 3 is the web framework. Routing, middleware, request parsing, response construction, header handling and UI components use Remix packages, under the same no-reimplementation rule.
@@ -18,11 +19,14 @@ Standing requirements from the repository owner. They apply to every change. [CO
 
 ## Code requirements
 
-- Tooling: Vite+ (`vp`) runs formatting (Oxfmt), linting (Oxlint, type-aware), type checking and tests (Vitest). Lint rules are errors; do not disable or downgrade them to make a change pass.
+- Tooling: Vite+ (`vp`) runs formatting (Oxfmt), linting (Oxlint, type-aware), type checking and tests (Vitest). Effect's language service (`@effect/tsgo`) adds its strict rule preset: lint and check run through `effect-tsgo --tsrs-lint vp …` (the `lint` and `check` scripts), and `tsc` and editors are patched by `npm install`. Lint rules are errors; do not disable or downgrade them to make a change pass.
 - Architecture: strict hexagonal (ports and adapters) layering, enforced by the custom Oxlint rule `studio/hexagonal-architecture`.
 - Functions: arrow function expressions only, each with a block body and an explicit `return`. Every function is single-purpose and within the lint-enforced size limits: cyclomatic complexity ≤ 10, ≤ 30 lines, ≤ 10 statements, ≤ 3 parameters, nesting depth ≤ 2; modules ≤ 300 lines. Code over a limit is split, never suppressed.
 - Control flow: guard clauses with early returns handle exceptional cases, and the normal result is returned last. Do not return conditional expressions; never nest them.
+- Immutability: data is never mutated in place. Interface and object type members, arrays and tuples are declared `readonly` (`studio/readonly-types`); member writes, `delete`, in-place array methods and `Object.assign` on existing objects are rejected (`studio/no-mutation`); state that changes over time lives in an Effect container (`Ref`, `MutableRef`, `MutableHashMap`).
 - Effects: write effectful code with `Effect.gen` and `Effect.fn`. Every failure is a typed, tagged error value in the error channel.
+- Wire shapes: a `Schema` owns every shape that crosses a boundary — MCP tool inputs and outputs, RPC payloads and errors, HTTP JSON and form bodies, and persisted R2 records. Values are decoded and encoded through that schema at the boundary, and the boundary's types are the schema's types.
+- Types: derive types by inference instead of declaring them by hand. Data shapes come from their `Schema` (`typeof X.Type`), and operation results from their implementation (`Effect.Success<ReturnType<typeof operation>>`); do not write DTO interfaces that restate an existing schema or return type.
 - Documentation: every function and every module-scope constant, exported or not, has a multi-line JSDoc block comment (`/** … */`).
 - Layout: one blank line separates top-level statements (enforced by `anti-slop/require-readable-spacing`).
 - Ordering and quality rules stay enabled in full: Perfectionist sorting rules and the vendored [anti-slop](tooling/lint/anti-slop/UPSTREAM.md) rule sets.
@@ -38,3 +42,57 @@ Standing requirements from the repository owner. They apply to every change. [CO
 - After implementing, audit the result for remaining hand-written code that a dependency covers.
 - Learn from the official documentation, community guides and real open-source codebases of the libraries in use, and record the learnings as reusable playbooks under `.agents/skills/` (for Effect: [`.agents/skills/effect/`](.agents/skills/effect/SKILL.md)). Consult these playbooks before changing code that uses the library, and update them when new knowledge is gained.
 - A change is complete only when `npm run check` passes: format check, lint, type check, build and the full test suite.
+
+## Agent resources
+
+The repository follows the open Agents conventions read by ChatGPT and Codex; Claude Code reads the same files through symlinks (`CLAUDE.md` → `AGENTS.md`, `.claude/skills` → `.agents/skills`). Edit only the canonical files.
+
+- **Rules shipped with the installed packages** (read before using the library; they match the installed versions): `node_modules/effect/AGENTS.md` and `node_modules/effect/ai-docs/`, `node_modules/@effect/vitest/AGENTS.md`, `node_modules/@effect/platform-node/AGENTS.md`, `node_modules/remix/INDEX.md` and `node_modules/remix/guides/`, `node_modules/vite-plus/docs/` (summarized in the Vite+ section below, maintained by `vp config --agent`), and the vendored Cloudflare Workers rule [`.agents/rules/cloudflare-workers.md`](.agents/rules/cloudflare-workers.md).
+- **Skills** in `.agents/skills/`:
+
+  | Skill                                                                      | Use for                                                    |
+  | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
+  | [`effect`](.agents/skills/effect/SKILL.md)                                 | Studio's Effect playbook (official docs and community)     |
+  | [`effect-ts`](.agents/skills/effect-ts/SKILL.md)                           | Official Effect setup guidance                             |
+  | [`remix`](.agents/skills/remix/SKILL.md)                                   | Official Remix 3 app development                           |
+  | [`cloudflare`](.agents/skills/cloudflare/SKILL.md)                         | Official Cloudflare platform reference (R2, bindings, ...) |
+  | [`workers-best-practices`](.agents/skills/workers-best-practices/SKILL.md) | Official Workers code review and production patterns       |
+  | [`workers-development`](.agents/skills/workers-development/SKILL.md)       | Official Workers development workflow                      |
+  | [`wrangler`](.agents/skills/wrangler/SKILL.md)                             | Official Wrangler and local Workers runtime configuration  |
+  | [`install-anti-slop`](.agents/skills/install-anti-slop/SKILL.md)           | Updating the vendored anti-slop lint rules                 |
+
+  Official skills are vendored verbatim with their licenses; [`.agents/VENDORED.md`](.agents/VENDORED.md) records their sources and pinned revisions. Refresh them from upstream instead of editing them. The ChatGPT Sites skill comes with the Sites plugin in ChatGPT and Codex and is not vendored.
+
+- **MCP servers** for current documentation, configured in [`.codex/config.toml`](.codex/config.toml) (Codex and ChatGPT agents) and [`.mcp.json`](.mcp.json) (Claude Code); keep both in sync, since the formats differ and cannot be symlinked: `openai-docs` (ChatGPT Sites, plugins, Codex), `cloudflare-docs` (Workers, R2, Wrangler) and `effect-docs` (Effect).
+
+<!--VITE PLUS START-->
+
+# Using Vite+, the Unified Toolchain for the Web
+
+This project is using Vite+, a unified toolchain built on top of Vite, Rolldown, Vitest, tsdown, Oxlint, Oxfmt, and Vite Task. Vite+ wraps runtime management, package management, and frontend tooling in a single global CLI called `vp`. Vite+ is distinct from Vite, and it invokes Vite through `vp dev` and `vp build`. Run `vp help` to print a list of commands and `vp <command> --help` for information about a specific command.
+
+Docs are local at `node_modules/vite-plus/docs` or online at https://viteplus.dev/guide/.
+
+## Built-in Commands vs Scripts
+
+`vp <name>` runs a built-in command. `vp run <name>` runs a `package.json` script or a `vite.config.ts` task. Scripts cannot overwrite built-ins, so `vp dev` and `vp run dev` may do different things. Check `package.json` and `vite.config.ts` first, and run `vp run <name>` when the project defines a script or task with that name.
+
+## Running Scripts
+
+Run TypeScript and JavaScript files with `vpx <file>`, for example `vpx ./scripts/seed.ts --dry-run`. It handles enums, decorators, JSX, and tsconfig `paths`, so do not add `tsx` or `ts-node` to run scripts. `vpx --watch <file>` reruns the file when a file it uses changes, in place of `tsx watch`. `vp node <file>` runs plain Node.js.
+
+## Tool Versions
+
+Run `vp toolchain` to show versions and relationships in the active Vite+
+release. Add a tool name to select part of the graph. For example, run
+`vp toolchain vite`. Use `--global` to ignore the local `vite-plus` package. Use
+`vp why <package>` to show the package-manager dependency graph.
+
+## Review Checklist
+
+- [ ] Run `vp install` after pulling remote changes and before getting started.
+- [ ] Run `vp check` and `vp test` to format, lint, type check and test changes.
+- [ ] Check if there are `vite.config.ts` tasks or `package.json` scripts necessary for validation, run via `vp run <script>`.
+- [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
+
+<!--VITE PLUS END-->

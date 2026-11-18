@@ -1,8 +1,8 @@
 import { crc32, deflateSync } from 'node:zlib';
 
-import { Array, Bytes } from 'effect';
+import { Array, Bytes, type Types } from 'effect';
 
-import type { LayoutRow, NativeFile } from '@/shared/model/types';
+import type { LayoutRow } from '@/shared/model/schemas';
 
 import type { WireArguments } from './wire.ts';
 
@@ -10,11 +10,11 @@ import type { WireArguments } from './wire.ts';
  * Pixel and encoding parameters of a generated PNG.
  */
 interface PngOptions {
-  alpha?: number;
-  color?: number;
-  compression?: number;
-  height?: number;
-  width?: number;
+  readonly alpha?: number;
+  readonly color?: number;
+  readonly compression?: number;
+  readonly height?: number;
+  readonly width?: number;
 }
 
 /**
@@ -81,7 +81,7 @@ export const png = ({ alpha, color = 96, compression = 6, height = 384, width = 
 /**
  * Native chat attachment pointing at the fixture image for one role.
  */
-export const imageFile = (role = 'scene'): Required<Pick<NativeFile, 'download_url' | 'file_id'>> => {
+export const imageFile = (role = 'scene') => {
   return {
     download_url: `https://files.oaiusercontent.com/${role}.png?signature=test-private`,
     file_id: `file-${role}`,
@@ -90,8 +90,9 @@ export const imageFile = (role = 'scene'): Required<Pick<NativeFile, 'download_u
 
 /**
  * Valid replacement layout for the default scene and person references.
+ * It is typed mutable because the draft operations under test still accept `LayoutRow[]`.
  */
-export const layout = (): LayoutWireRow[] => {
+export const layout = (): Types.Mutable<readonly LayoutWireRow[]> => {
   return [
     {
       desc: 'The reference person wearing a blue jacket',

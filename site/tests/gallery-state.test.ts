@@ -15,16 +15,16 @@ const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
  * Generation record of the shared test draft; it is pending unless a status is given.
  */
 interface SavedGeneration {
-  created: string;
-  id: string;
-  status?: string;
+  readonly created: string;
+  readonly id: string;
+  readonly status?: string;
 }
 
 /**
  * Stores a generation record of the shared test draft.
  */
 const save = async (fixture: Studio, { created, id, status = 'Pending' }: SavedGeneration) => {
-  await fixture.bucket.put(jobKey({ draft_id: 'draft', request_id: id }), encodeJson({ created, draft_id: 'draft', id, status }));
+  await fixture.bucket.put(jobKey({ draft_id: 'draft', request_id: id }), encodeJson({ created, draft_id: 'draft', id, resolution: '2k', status }));
 };
 
 /**

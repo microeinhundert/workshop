@@ -52,13 +52,11 @@ const BYTES_PER_MEGABYTE = 1_048_576;
 const FORMAT_NAMES: Record.ReadonlyRecord<string, string> = { 'image/jpeg': 'JPEG', 'image/png': 'PNG', 'image/webp': 'WebP' };
 
 /**
- * Explains where the shown prompt comes from, since older versions did not store the submitted text.
+ * Explains where the shown prompt comes from; a deleted version no longer has one.
  */
 const PROMPT_NOTES: Record.ReadonlyRecord<PromptDetails['source'], string> = {
-  reconstructed: 'Reconstructed from this version’s saved prompt and layout. Older versions did not store the final submitted text.',
-  saved: 'Saved prompt for this version. The final submitted text is unavailable for this older version.',
   submitted: 'The exact prompt submitted for this version, including Studio’s reference labels and layout instructions.',
-  unavailable: 'This older version does not include a saved generation prompt.',
+  unavailable: 'This version does not include a saved generation prompt.',
 };
 
 /**

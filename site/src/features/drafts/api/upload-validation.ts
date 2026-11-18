@@ -5,7 +5,7 @@ import { pngCodec } from 'purejsimage/codecs/png';
 
 import { imageDimensions, requireImageDimensions } from '@/features/drafts/model/image-guards';
 import { codecPermit } from '@/shared/api/image-codec-runtime';
-import { AttachmentError } from '@/shared/model/errors';
+import { AttachmentError, AttachmentImageInvalid } from '@/shared/model/errors';
 
 type ImageCodec = typeof pngCodec;
 
@@ -32,7 +32,7 @@ const DECODE_OPTIONS = { tolerantDecoding: false };
  * Failure for an image that does not decode completely as a single still frame.
  */
 const invalidImage = () => {
-  return new AttachmentError('ATTACHMENT_IMAGE_INVALID', 'Use a complete, valid JPEG or PNG still photo.', { stage: 'image_validation' });
+  return new AttachmentError({ message: 'Use a complete, valid JPEG or PNG still photo.', reason: new AttachmentImageInvalid() });
 };
 
 /**

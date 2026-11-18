@@ -12,7 +12,7 @@ export const resultDescriptor = (generation: Generation, asset: AssetMetadata) =
     resolution: generation.resolution,
     result: {
       available: true,
-      fetch_url: textOr(generation.sourceUrl, null),
+      fetch_url: textOr(generation.result_source_url, null),
       mime: asset.mime,
       size_bytes: asset.size,
     },

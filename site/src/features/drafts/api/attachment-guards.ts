@@ -1,13 +1,22 @@
-import { Array, Bytes, flow, HashSet, Number, Option, Result, Schema, String } from 'effect';
+import { Array, Bytes, ByteSize, flow, HashSet, Number, Option, Result, Schema, String } from 'effect';
 import { Headers, HttpClientResponse } from 'effect/http';
 
 import { hasPngSignature } from '@/features/drafts/model/image-guards';
-import { AttachmentError } from '@/shared/model/errors';
+import {
+  AttachmentDownloadFailed,
+  AttachmentError,
+  AttachmentFileInputMissing,
+  AttachmentFormatUnsupported,
+  AttachmentHttpFailure,
+  AttachmentTooLarge,
+  AttachmentUrlInvalid,
+  AttachmentUrlRejected,
+} from '@/shared/model/errors';
 
 /**
  * Largest attachment Studio downloads from ChatGPT.
  */
-const MAX_BYTES = 9 * 1024 * 1024;
+const MAX_ATTACHMENT_SIZE = ByteSize.mebibytes(9);
 
 /**
  * Longest download URL accepted from a file binding.
@@ -62,20 +71,20 @@ type FileBinding = typeof FileBindingSchema.Type;
  * Retryable failure for an attachment download that could not complete.
  */
 export const downloadFailed = () => {
-  return new AttachmentError('ATTACHMENT_DOWNLOAD_FAILED', 'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.', { retryable: true });
+  return new AttachmentError({
+    message: 'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.',
+    reason: new AttachmentDownloadFailed(),
+  });
 };
 
 /**
  * Failure for a tool call that did not receive a usable native file input.
  */
 const fileInputRequired = () => {
-  return new AttachmentError(
-    'ATTACHMENT_FILE_INPUT_REQUIRED',
-    'ChatGPT did not supply a usable native file input. Refresh the plugin tools and select the existing attachment; a path or file ID alone cannot attach it.',
-    {
-      stage: 'file_binding',
-    },
-  );
+  return new AttachmentError({
+    message: 'ChatGPT did not supply a usable native file input. Refresh the plugin tools and select the existing attachment; a path or file ID alone cannot attach it.',
+    reason: new AttachmentFileInputMissing(),
+  });
 };
 
 /**
@@ -90,7 +99,7 @@ export const decodeFileBinding = flow(Schema.decodeUnknownResult(FileBindingSche
 const parseDownloadUrl = (downloadUrl: string) => {
   return Result.try({
     catch: () => {
-      return new AttachmentError('ATTACHMENT_URL_INVALID', 'Invalid chat image download URL', { stage: 'file_binding' });
+      return new AttachmentError({ message: 'Invalid chat image download URL', reason: new AttachmentUrlInvalid() });
     },
     try: () => {
       return new URL(downloadUrl);
@@ -190,11 +199,10 @@ const hostNote = (host: Option.Option<string>) => {
 const unsupportedUrl = (url: URL, rejection: string) => {
   const host = diagnosticHost(url);
 
-  return new AttachmentError(
-    'ATTACHMENT_URL_UNSUPPORTED',
-    `Studio rejected the attachment URL: ${rejection}${hostNote(host)}. Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.`,
-    { stage: 'file_binding', urlHost: Option.getOrNull(host), urlRejection: rejection },
-  );
+  return new AttachmentError({
+    message: `Studio rejected the attachment URL: ${rejection}${hostNote(host)}. Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.`,
+    reason: new AttachmentUrlRejected({ host: Option.getOrNull(host), rejection }),
+  });
 };
 
 /**
@@ -252,7 +260,7 @@ const httpErrorMessage = (status: number) => {
  */
 const requireSuccessStatus = (status: number): Result.Result<void, AttachmentError> => {
   if (status < 200 || status >= 300) {
-    return Result.fail(new AttachmentError('ATTACHMENT_HTTP_ERROR', httpErrorMessage(status), { httpStatus: status, retryable: !isRedirect(status) }));
+    return Result.fail(new AttachmentError({ message: httpErrorMessage(status), reason: new AttachmentHttpFailure({ isRetryable: !isRedirect(status), status }) }));
   }
 
   return Result.void;
@@ -262,8 +270,8 @@ const requireSuccessStatus = (status: number): Result.Result<void, AttachmentErr
  * Fails when an attachment exceeds the upload limit.
  */
 export const requireAttachmentSize = (size: number): Result.Result<void, AttachmentError> => {
-  if (size > MAX_BYTES) {
-    return Result.fail(new AttachmentError('ATTACHMENT_TOO_LARGE', 'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.'));
+  if (ByteSize.isGreaterThan(ByteSize.bytes(size), MAX_ATTACHMENT_SIZE)) {
+    return Result.fail(new AttachmentError({ message: 'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.', reason: new AttachmentTooLarge() }));
   }
 
   return Result.void;
@@ -323,7 +331,7 @@ export const requireAttachmentMime = (data: Uint8Array): Result.Result<string, A
   const mime = detectMime(data);
 
   if (Option.isNone(mime)) {
-    return Result.fail(new AttachmentError('ATTACHMENT_FORMAT_UNSUPPORTED', 'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.', { stage: 'image_validation' }));
+    return Result.fail(new AttachmentError({ message: 'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.', reason: new AttachmentFormatUnsupported() }));
   }
 
   return Result.succeed(mime.value);

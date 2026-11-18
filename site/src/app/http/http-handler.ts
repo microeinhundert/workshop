@@ -11,7 +11,7 @@ import { invokeTool } from '@/app/mcp/tool-router';
 import { CompositionService, type Studio, type StudioLayer } from '@/app/studio-service';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
-import { GenerationRef } from '@/shared/model/identity';
+import { requireGenerationRef } from '@/shared/model/identity';
 
 /**
  * Body of `POST /api/connect`: the user's BFL API key.
@@ -47,7 +47,7 @@ type RouteAction = (
 const readBody = <Body>(schema: Schema.Decoder<Body>) => {
   return HttpServerRequest.schemaBodyJson(schema).pipe(
     Effect.mapError(() => {
-      return new ValidationError('Invalid JSON request');
+      return new ValidationError({ message: 'Invalid JSON request' });
     }),
   );
 };
@@ -76,15 +76,14 @@ const searchParam = (url: URL, name: string) => {
 const generationRef = Effect.fnUntraced(function* (url: URL) {
   const parts = yield* Effect.fromResult(requireDownloadPath(String.split(url.pathname, '/')));
 
-  return yield* Effect.fromResult(GenerationRef.make(parts[2], parts[3]));
+  return yield* Effect.fromResult(requireGenerationRef(parts[2], parts[3]));
 });
 
 /**
  * Answers one JSON-RPC message; notifications are acknowledged without a body.
  */
 const handleMcpRequest = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest, url: URL, provide: ProvideStudio) {
-  const rejectionBody = request.method === 'GET' ? 'Method not allowed' : null;
-  yield* Effect.fromResult(requireRequestMethod(request, 'POST', rejectionBody));
+  yield* Effect.fromResult(requireRequestMethod(request, 'POST'));
   const message = yield* readBody(McpMessageSchema);
 
   if (String.startsWith('notifications/')(message.method)) {

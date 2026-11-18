@@ -9,7 +9,7 @@ import type { PreviewSpec } from '@/features/results/model/preview-policy';
 import { codecPermit } from '@/shared/api/image-codec-runtime';
 import { PreviewUnavailableError } from '@/shared/model/errors';
 import type { RangeImageSource } from '@/shared/model/ports';
-import type { Dimensions } from '@/shared/model/types';
+import type { Dimensions } from '@/shared/model/schemas';
 
 /**
  * The codec library, limited to the formats the generator and uploads produce.
@@ -52,7 +52,7 @@ const SWAPPED_ORIENTATIONS = HashSet.make(5, 6, 7, 8);
  * The typed failure for any decode or encode problem; the original stays downloadable.
  */
 const previewUnavailable = (cause: unknown) => {
-  return new PreviewUnavailableError('Preview unavailable. The original image can still be downloaded.', { cause });
+  return new PreviewUnavailableError({ cause, message: 'Preview unavailable. The original image can still be downloaded.' });
 };
 
 /**

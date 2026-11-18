@@ -1,7 +1,7 @@
-import { Array, Context, Effect, Layer, Record, Ref, Result } from 'effect';
+import { Array, Context, Effect, Layer, Record, Ref, Result, Schema } from 'effect';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
-import { Composition } from '@/features/drafts/model/composition';
+import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
 import { requireImageRole } from '@/features/drafts/model/guards';
 import { ImageUpload } from '@/features/drafts/model/image-upload';
 import { Compositions } from '@/features/drafts/model/ports';
@@ -10,7 +10,7 @@ import type { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { domain } from '@/shared/lib/effects';
 import { textOr } from '@/shared/lib/text';
 import { Attachments, Credentials, Ids, Images, Time } from '@/shared/model/ports';
-import type { AttachmentFileInput, CompositionRecord, ImageReference, ImageRole } from '@/shared/model/types';
+import type { AttachmentFileInput, ImageReference, ImageRole } from '@/shared/model/schemas';
 
 interface AttachImageInput {
   file?: AttachmentFileInput;
@@ -47,6 +47,11 @@ const DRAFT_DEPENDENCIES = Effect.gen(function* () {
 });
 
 type DraftDependencies = Effect.Success<typeof DRAFT_DEPENDENCIES>;
+
+/**
+ * The wire form of a draft: its stored fields as plain data.
+ */
+const encodeComposition = Schema.encodeSync(Composition);
 
 /**
  * Converts the wire-format attach input into an attachment request whose reference key
@@ -93,7 +98,7 @@ const placeImage = (composition: Composition, request: AttachmentRequest, image:
     return composition.attachReference(request.referenceKey, request.purpose, image);
   }
 
-  return composition.attach(request.role, image);
+  return Result.succeed(composition.attach(request.role, image));
 };
 
 /**
@@ -110,7 +115,7 @@ const loadStoredAsset = Effect.fnUntraced(function* (images: DraftDependencies['
  * Adds the stored sizes of the given references to an initial size, which lets an upload
  * be checked against the combined reference budget before it is stored.
  */
-const storedSize = (images: DraftDependencies['images'], entries: readonly [string, ImageReference][], initialSize: number) => {
+const storedSize = (images: DraftDependencies['images'], entries: readonly (readonly [string, ImageReference])[], initialSize: number) => {
   return Effect.reduce(
     entries,
     () => {
@@ -185,11 +190,10 @@ const loadDraftReferences = (images: DraftDependencies['images']) => {
  */
 const saveDraft = (dependencies: DraftDependencies) => {
   return Effect.fn('Drafts.save')(function* (composition: Composition) {
-    const now = yield* dependencies.time.timestamp;
-    composition.touch(now);
-    yield* dependencies.compositions.save(composition);
+    const touched = composition.touch(yield* dependencies.time.timestamp);
+    yield* dependencies.compositions.save(touched);
 
-    return { ...composition.toJSON(), reference_map: composition.references.mapping() };
+    return { ...encodeComposition(touched), reference_map: touched.referenceImages.mapping() };
   });
 };
 
@@ -235,10 +239,10 @@ const readDraft = (dependencies: DraftDependencies) => {
 
   return Effect.fn('Drafts.read')(function* (id: string) {
     const composition = yield* dependencies.access.composition(id);
-    const referenceMap = composition.references.mapping();
-    const loadedImages = yield* loadReferences(composition.references);
+    const referenceMap = composition.referenceImages.mapping();
+    const loadedImages = yield* loadReferences(composition.referenceImages);
 
-    return { ...composition.toJSON(), images: loadedImages, reference_map: referenceMap };
+    return { ...encodeComposition(composition), images: loadedImages, reference_map: referenceMap };
   });
 };
 
@@ -256,14 +260,15 @@ const attachDraftImage = (dependencies: DraftDependencies) => {
       return requireAttachableImage(composition, request);
     });
     const image = yield* downloadImage(dependencies.attachments, request);
-    const totalSize = yield* storedSize(dependencies.images, retainedReferences(composition.references, request), image.data.length);
+    const totalSize = yield* storedSize(dependencies.images, retainedReferences(composition.referenceImages, request), image.data.length);
     yield* Effect.fromResult(requireReferenceBudget(totalSize));
     const reference = yield* storeImage(dependencies, image);
-    yield* domain(() => {
+
+    const placed = yield* domain(() => {
       return placeImage(composition, request, reference);
     });
 
-    return yield* save(composition);
+    return yield* save(placed);
   });
 };
 
@@ -275,11 +280,12 @@ const removeDraftReference = (dependencies: DraftDependencies) => {
 
   return Effect.fn('Drafts.removeReference')(function* (id: string, key: string) {
     const composition = yield* dependencies.access.composition(id);
-    yield* domain(() => {
+
+    const revised = yield* domain(() => {
       return composition.removeReference(key);
     });
 
-    return yield* save(composition);
+    return yield* save(revised);
   });
 };
 
@@ -290,13 +296,14 @@ const removeDraftReference = (dependencies: DraftDependencies) => {
 const updateDraft = (dependencies: DraftDependencies) => {
   const save = saveDraft(dependencies);
 
-  return Effect.fn('Drafts.update')(function* (id: string, changes: Partial<CompositionRecord>) {
+  return Effect.fn('Drafts.update')(function* (id: string, changes: CompositionChanges) {
     const composition = yield* dependencies.access.composition(id);
-    yield* domain(() => {
+
+    const revised = yield* domain(() => {
       return composition.revise(changes);
     });
 
-    return yield* save(composition);
+    return yield* save(revised);
   });
 };
 

@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from 'effect';
+import { Context, type Duration, Effect, Layer } from 'effect';
 
 import { ConnectionService } from '@/features/connections/lib/connection-service';
 import { DraftService } from '@/features/drafts/lib/draft-service';
@@ -20,7 +20,7 @@ const makeGroupAwarePolling = Effect.gen(function* () {
   /**
    * Polls the provider once for a generation, then refreshes its group summary.
    */
-  const poll = Effect.fn('Studio.poll')(function* (ref: GenerationRef, timeout?: number) {
+  const poll = Effect.fn('Studio.poll')(function* (ref: GenerationRef, timeout?: Duration.Duration) {
     const value = yield* generations.poll(ref, timeout);
     yield* bulk.refreshMember(ref);
 

@@ -1,3 +1,5 @@
+import { GenerationRef, IdentifierSchema } from '@/shared/model/identity';
+
 import type { WireArguments } from './wire.ts';
 
 /**
@@ -5,8 +7,8 @@ import type { WireArguments } from './wire.ts';
  * It is a JSON object, so it can be sent as tool arguments as is.
  */
 export interface WireRef extends WireArguments {
-  draft_id: string;
-  request_id: string;
+  readonly draft_id: string;
+  readonly request_id: string;
 }
 
 /**
@@ -73,4 +75,11 @@ export const deletionPath = (ref: WireRef) => {
  */
 export const viewUrl = (ref: WireRef) => {
   return ORIGIN + generationPath('results', ref);
+};
+
+/**
+ * Validated reference to a generation of the fixture user, from known-good test identifiers.
+ */
+export const generationRef = (draftId: string, requestId: string) => {
+  return new GenerationRef({ draftId: IdentifierSchema.make(draftId), requestId: IdentifierSchema.make(requestId) });
 };

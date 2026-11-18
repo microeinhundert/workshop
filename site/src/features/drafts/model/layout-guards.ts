@@ -2,7 +2,7 @@ import { Array, HashSet, Number, Option, pipe, Predicate, Result, Schema, String
 
 import { requirePromptReferences } from '@/features/drafts/model/reference-guards';
 import { ValidationError } from '@/shared/model/domain-errors';
-import type { BoundingBox, LayoutRow } from '@/shared/model/types';
+import type { BoundingBox, LayoutRow } from '@/shared/model/schemas';
 
 /**
  * Shortest prompt accepted; shorter text cannot describe a complete composition.
@@ -50,7 +50,7 @@ const SOURCE_REFERENCE_PATTERN = /^ref_image_[0-9]$/u;
  * Fails with a ValidationError carrying the given message.
  */
 const invalid = (message: string) => {
-  return Result.fail(new ValidationError(message));
+  return Result.fail(new ValidationError({ message }));
 };
 
 /**
@@ -214,17 +214,16 @@ const requireRowsInOrder = (rows: readonly LayoutRow[], count: number) => {
 };
 
 /**
- * Validates every layout row in order and returns a deep copy of the rows, so later
- * changes to the input cannot alter the saved layout.
+ * Validates every layout row in order and returns the rows.
  */
-export const requireLayoutRows = (rows: LayoutRow[] | undefined, count = 2) => {
+export const requireLayoutRows = (rows: readonly LayoutRow[] | undefined, count = 2) => {
   return Result.gen(function* () {
-    if (Predicate.isUndefined(rows) || !Array.isArrayNonEmpty(rows) || Array.length(rows) > MAX_ROWS) {
+    if (Predicate.isUndefined(rows) || !Array.isReadonlyArrayNonEmpty(rows) || Array.length(rows) > MAX_ROWS) {
       return yield* invalid('Save 1–64 measured bounding-box rows before generating');
     }
 
     yield* requireRowsInOrder(rows, count);
 
-    return structuredClone(rows);
+    return rows;
   });
 };

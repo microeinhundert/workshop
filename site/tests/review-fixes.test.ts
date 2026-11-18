@@ -13,7 +13,7 @@ import { storageAdapters } from '@/app/r2-storage';
 import { createStudioModuleLoader } from '@/app/ui/module-loader';
 import { createApplication } from '@/app/worker';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
-import { BflError, CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/errors';
+import { BflError, BflRequestFailed, CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/errors';
 
 import { draftKey } from './helpers/addresses.ts';
 import { beforeFirstPut, type PutCall, reviseJson } from './helpers/bucket.ts';
@@ -71,9 +71,8 @@ const corruptPixelData = () => {
   const bytes = png();
   // Latin-1 decodes one character per byte, so string offsets are byte offsets.
   const chunkType = Option.getOrThrow(String.indexOf('IDAT')(new TextDecoder('latin1').decode(bytes)));
-  bytes[chunkType + 4] ^= 255;
 
-  return bytes;
+  return bytes.with(chunkType + 4, bytes[chunkType + 4] ^ 255);
 };
 
 /**
@@ -159,7 +158,7 @@ describe('Reviewed submission and upload regressions', () => {
     const key = draftKey(draft.id);
     beforeFirstPut(fixture.bucket, isConditionalWriteTo(key), async () => {
       return await reviseJson(fixture.bucket, key, (record) => {
-        record.resolution = '4k';
+        return { ...record, resolution: '4k' };
       });
     });
     await Effect.runPromise(storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', '2026-11-18T00:00:00.000Z'));
@@ -217,12 +216,12 @@ describe('Version-aware client module loading', () => {
 
 describe('HTTP failure classification and diagnostics', () => {
   it.each([
-    { failure: new AuthenticationError('Sign in'), status: 401 },
-    { failure: new NotFoundError('Missing'), status: 404 },
-    { failure: new StorageConflictError('Conflict'), status: 409 },
-    { failure: new BflError('Provider unavailable'), status: 502 },
-    { failure: new OperationError('Storage unavailable'), status: 503 },
-    { failure: new CredentialConfigurationError('Configuration unavailable'), status: 500 },
+    { failure: new AuthenticationError({ message: 'Sign in' }), status: 401 },
+    { failure: new NotFoundError({ message: 'Missing' }), status: 404 },
+    { failure: new StorageConflictError({ message: 'Conflict' }), status: 409 },
+    { failure: new BflError({ message: 'Provider unavailable', reason: new BflRequestFailed() }), status: 502 },
+    { failure: new OperationError({ message: 'Storage unavailable' }), status: 503 },
+    { failure: new CredentialConfigurationError({ message: 'Configuration unavailable' }), status: 500 },
   ])('classifies $failure._tag as HTTP $status', ({ failure, status }) => {
     expect(errorResponse(failure).status).toBe(status);
   });

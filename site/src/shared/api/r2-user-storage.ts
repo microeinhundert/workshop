@@ -1,11 +1,10 @@
 import { Array, Effect, Option, Predicate, Schema } from 'effect';
 
-import type { ObjectBody, ObjectBucket, ObjectListOptions, ObjectReadOptions, ObjectWriteOptions } from '@/shared/api/object-bucket';
+import type { ObjectBody, ObjectBucket, ObjectListOptions, ObjectReadOptions, ObjectWriteCondition } from '@/shared/api/object-bucket';
 import { io } from '@/shared/lib/effects';
-import { encodeJson } from '@/shared/lib/json-text';
 import { OperationError } from '@/shared/model/errors';
 import type { Operation } from '@/shared/model/ports';
-import type { ImageBytes, StoredRecord } from '@/shared/model/types';
+import type { ImageBytes } from '@/shared/model/schemas';
 
 /**
  * Keys listed per page while removing a prefix, bounding how many deletions run per round.
@@ -24,6 +23,17 @@ const STORAGE_CONCURRENCY = 6;
 interface ListOptions {
   cursor?: string;
   limit?: number;
+}
+
+/**
+ * One JSON record to store: its user-relative path, the schema that encodes it, the value and an optional R2
+ * precondition.
+ */
+interface RecordWrite<Value> {
+  readonly onlyIf?: ObjectWriteCondition;
+  readonly path: string;
+  readonly schema: Schema.Codec<Value, unknown>;
+  readonly value: Value;
 }
 
 /**
@@ -73,7 +83,7 @@ export class UserStorage {
    * Parses an object's JSON body with a schema.
    * Unreadable or invalid data fails as an OperationError instead of leaking the parse error.
    */
-  decode<Value>(object: ObjectBody, schema: Schema.Decoder<Value>) {
+  decode<Value>(object: ObjectBody, schema: Schema.Codec<Value, unknown>) {
     return Effect.gen(function* () {
       const json = yield* io(async () => {
         return await object.json();
@@ -82,7 +92,7 @@ export class UserStorage {
       return yield* Schema.decodeUnknownEffect(schema)(json);
     }).pipe(
       Effect.mapError((cause) => {
-        return new OperationError('Saved Studio data is invalid', { cause });
+        return new OperationError({ cause, message: 'Saved Studio data is invalid' });
       }),
     );
   }
@@ -98,7 +108,7 @@ export class UserStorage {
    * Reads one page of JSON records under a path, in key order.
    * Records deleted between listing and reading are skipped; `cursor` is null on the last page.
    */
-  list<Value>(path: string, schema: Schema.Decoder<Value>, options: ListOptions = {}) {
+  list<Value>(path: string, schema: Schema.Codec<Value, unknown>, options: ListOptions = {}) {
     return Effect.gen({ self: this }, function* () {
       const page = yield* this.#listPage({ ...options, prefix: this.key(path) });
 
@@ -138,7 +148,7 @@ export class UserStorage {
   /**
    * Reads and decodes one JSON record, or null when it does not exist.
    */
-  read<Value>(path: string, schema: Schema.Decoder<Value>) {
+  read<Value>(path: string, schema: Schema.Codec<Value, unknown>) {
     return this.#readObject(this.key(path), schema);
   }
 
@@ -157,12 +167,20 @@ export class UserStorage {
   }
 
   /**
-   * Stores a value as a JSON record and resolves the written object, or null when a conditional write fails.
-   * `options` can add R2 preconditions or override the JSON content type.
+   * Encodes a value with its schema as a JSON record and resolves the written object, or null when the
+   * optional R2 precondition fails.
    */
-  write(path: string, value: StoredRecord, options?: ObjectWriteOptions) {
-    return io(async () => {
-      return await this.#bucket.put(this.key(path), encodeJson(value), { httpMetadata: { contentType: 'application/json' }, ...options });
+  write<Value>({ onlyIf, path, schema, value }: RecordWrite<Value>) {
+    return Effect.gen({ self: this }, function* () {
+      const text = yield* Schema.encodeEffect(Schema.fromJsonString(schema))(value).pipe(
+        Effect.mapError((cause) => {
+          return new OperationError({ cause, message: 'Studio data could not be saved' });
+        }),
+      );
+
+      return yield* io(async () => {
+        return await this.#bucket.put(this.key(path), text, { httpMetadata: { contentType: 'application/json' }, onlyIf });
+      });
     });
   }
 
@@ -196,7 +214,7 @@ export class UserStorage {
   /**
    * Reads and decodes the JSON record at a full bucket key, or null when it does not exist.
    */
-  #readObject<Value>(key: string, schema: Schema.Decoder<Value>) {
+  #readObject<Value>(key: string, schema: Schema.Codec<Value, unknown>) {
     return Effect.gen({ self: this }, function* () {
       const object = yield* this.#getObject(key);
 

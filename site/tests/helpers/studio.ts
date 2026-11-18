@@ -13,7 +13,7 @@ import { createGet, createSend } from './transport.ts';
  * Per-test replacements for the fixture's defaults.
  */
 export interface StudioOptions extends HandlerOptions {
-  result?: Uint8Array<ArrayBuffer>;
+  readonly result?: Uint8Array<ArrayBuffer>;
 }
 
 /**

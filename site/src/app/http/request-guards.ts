@@ -21,7 +21,7 @@ const AUTHENTICATED_USER_HEADER = 'oai-authenticated-user-id';
  */
 export const requireRequestUrl = (href: string) => {
   return Result.mapError(Url.fromString(href), () => {
-    return new ValidationError('Invalid request URL');
+    return new ValidationError({ message: 'Invalid request URL' });
   });
 };
 
@@ -32,7 +32,7 @@ export const requireAuthenticatedUser = (request: GuardedRequest): Result.Result
   const userId = Option.flatMap(Headers.get(request.headers, AUTHENTICATED_USER_HEADER), presentText);
 
   if (Option.isNone(userId)) {
-    return Result.fail(new AuthenticationError('Sign in to your private Studio to continue'));
+    return Result.fail(new AuthenticationError({ message: 'Sign in to your private Studio to continue' }));
   }
 
   return requireIdentifier(userId.value);
@@ -56,18 +56,18 @@ export const requireApiWrite = (request: GuardedRequest, url: URL) => {
  */
 export const requireSupportedResourceMethod = (method: string) => {
   if (method === 'resources/read') {
-    return Result.fail(new UnsupportedResourceError('This plugin uses conversational chat; custom UI is disabled'));
+    return Result.fail(new UnsupportedResourceError({ message: 'This plugin uses conversational chat; custom UI is disabled' }));
   }
 
   return Result.succeed(undefined);
 };
 
 /**
- * Requires the given HTTP method; the optional body becomes the plain-text 405 response.
+ * Requires the given HTTP method, answering any other one with a plain-text 405.
  */
-export const requireRequestMethod = (request: GuardedRequest, method: string, body: null | string = null) => {
+export const requireRequestMethod = (request: GuardedRequest, method: string) => {
   if (request.method !== method) {
-    return Result.fail(new MethodNotAllowedError(body));
+    return Result.fail(new MethodNotAllowedError());
   }
 
   return Result.succeed(undefined);
@@ -78,7 +78,7 @@ export const requireRequestMethod = (request: GuardedRequest, method: string, bo
  */
 export const requireDownloadPath = (parts: readonly string[]) => {
   if (!Predicate.isTupleOf(parts, 4)) {
-    return Result.fail(new DownloadNotFoundError('Not found'));
+    return Result.fail(new DownloadNotFoundError({ message: 'Not found' }));
   }
 
   return Result.succeed(parts);
@@ -89,7 +89,7 @@ export const requireDownloadPath = (parts: readonly string[]) => {
  */
 export const requireDownloadAsset = <Asset>(asset: Asset | null) => {
   if (asset === null) {
-    return Result.fail(new DownloadNotFoundError('Result not stored'));
+    return Result.fail(new DownloadNotFoundError({ message: 'Result not stored' }));
   }
 
   return Result.succeed(asset);

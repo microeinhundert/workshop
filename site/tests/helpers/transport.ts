@@ -12,11 +12,11 @@ export type RequestBody = FormData | URLSearchParams | WireValue;
  * How a fixture request is sent.
  */
 export interface RequestOptions {
-  body?: RequestBody;
-  headers?: Record.ReadonlyRecord<string, string>;
-  method?: string;
-  requestOrigin?: string;
-  user?: null | string;
+  readonly body?: RequestBody;
+  readonly headers?: Record.ReadonlyRecord<string, string>;
+  readonly method?: string;
+  readonly requestOrigin?: string;
+  readonly user?: null | string;
 }
 
 /**

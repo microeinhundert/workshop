@@ -4,7 +4,7 @@ import { Array, Effect, Record } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
-import { AttachmentError } from '@/shared/model/errors';
+import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '@/shared/model/errors';
 
 import { imageFile, png } from './helpers/images.ts';
 import { respondWith } from './helpers/provider.ts';
@@ -36,7 +36,7 @@ const downloadFrom = (source: ChatImageSource, url: string) => {
 /**
  * Response whose body streams the given chunks and reports cancellation.
  */
-const streamedFile = (chunks: Uint8Array[], cancel?: () => void) => {
+const streamedFile = (chunks: readonly Uint8Array[], cancel?: () => void) => {
   return () => {
     return new Response(
       new ReadableStream<Uint8Array>({
@@ -122,7 +122,7 @@ describe('Chat image downloads', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
       assertInstanceOf(failure, AttachmentError);
-      deepStrictEqual({ code: failure.code, httpStatus: failure.httpStatus }, { code: 'ATTACHMENT_HTTP_ERROR', httpStatus: status });
+      deepStrictEqual(failure.reason, new AttachmentHttpFailure({ isRetryable: status !== 302, status }));
     });
   });
 
@@ -146,7 +146,7 @@ describe('Chat image downloads', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(downloadFrom(new ChatImageSource(vi.fn<typeof fetch>()), 'https://untrusted.test/image.png'));
       assertInstanceOf(failure, AttachmentError);
-      deepStrictEqual({ code: failure.code, retryable: failure.retryable }, { code: 'ATTACHMENT_URL_UNSUPPORTED', retryable: false });
+      deepStrictEqual(failure.reason, new AttachmentUrlRejected({ host: 'untrusted.test', rejection: 'untrusted_host' }));
     });
   });
 

@@ -1,24 +1,33 @@
-import { Effect } from 'effect';
-import { defineConfig, type Plugin } from 'vite-plus';
+import { cloudflare } from '@cloudflare/vite-plugin';
+import { strict as effectStrictPreset } from '@effect/tsgo/oxlint-presets';
+import { defineConfig } from 'vite-plus';
 
-import { BUILD_SERVICES } from './scripts/lib/build-services.ts';
-import { compileFrontend } from './scripts/lib/compile-frontend.ts';
-import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './scripts/lib/studio-assets.ts';
-
-/**
- * Build outputs that are generated, never edited or checked by hand.
- */
-const GENERATED_PATHS = ['dist/**', 'worker/index.js'];
+import hosting from './.openai/hosting.json' with { type: 'json' };
+import { studioAssets } from './scripts/vite/studio-assets.ts';
+import { sites } from './tooling/vite/sites/sites-vite-plugin.ts';
 
 /**
- * Third-party lint rules copied into the repository; they keep their upstream style.
+ * Build outputs and local runtime state that are generated, never edited or checked by hand.
  */
-const VENDORED_PATHS = ['tooling/lint/anti-slop/**'];
+const GENERATED_PATHS = ['dist/**', '.wrangler/**'];
 
 /**
- * Absolute path of the project root.
+ * Third-party files copied verbatim into the repository (lint rules, the Sites Vite plugin, agent skills and rules) and the `.claude` symlink mirror of `.agents`; they keep their upstream form.
  */
-const PROJECT_ROOT = import.meta.dirname;
+const VENDORED_PATHS = [
+  '.agents/VENDORED.md',
+  '.agents/rules/**',
+  '.agents/skills/cloudflare/**',
+  '.agents/skills/effect-ts/**',
+  '.agents/skills/install-anti-slop/**',
+  '.agents/skills/remix/**',
+  '.agents/skills/workers-best-practices/**',
+  '.agents/skills/workers-development/**',
+  '.agents/skills/wrangler/**',
+  '.claude/**',
+  'tooling/lint/anti-slop/**',
+  'tooling/vite/sites/**',
+];
 
 /**
  * Import pattern that bans relative paths in favor of the `@/` alias.
@@ -26,37 +35,29 @@ const PROJECT_ROOT = import.meta.dirname;
 const RELATIVE_IMPORT_PATTERN = { group: ['./*', '../*'], message: 'Import through the @/ alias instead of a relative path.' };
 
 /**
- * Vite-internal id of the virtual `studio:assets` module.
+ * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
+ * The R2 bucket name only names the local bucket that `vp dev` persists under `.wrangler/`.
  */
-const RESOLVED_STUDIO_ASSETS_MODULE = `\0${STUDIO_ASSETS_MODULE}`;
-
-/**
- * Serves the compiled browser assets to tests that import the Worker from source.
- */
-const studioAssets = (): Plugin => {
-  return {
-    load: async (id) => {
-      if (id !== RESOLVED_STUDIO_ASSETS_MODULE) {
-        return null;
-      }
-
-      const frontend = await Effect.runPromise(compileFrontend(PROJECT_ROOT).pipe(Effect.provide(BUILD_SERVICES)));
-
-      return renderStudioAssetsModule(frontend);
-    },
-    name: 'studio-assets',
-    resolveId: (id) => {
-      if (id !== STUDIO_ASSETS_MODULE) {
-        return null;
-      }
-
-      return RESOLVED_STUDIO_ASSETS_MODULE;
-    },
-  };
+const WORKER = {
+  compatibility_date: '2026-11-01',
+  main: './src/app/worker.ts',
+  name: 'studio',
+  r2_buckets: [{ binding: hosting.r2, bucket_name: 'studio-local' }],
 };
 
+/**
+ * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`
+ * with the hosting manifest in `dist/.openai`. Vitest imports the Worker from source in Node instead, so it skips both.
+ */
+const SITE_PLUGINS = process.env.VITEST === undefined ? [sites(), cloudflare({ config: WORKER, inspectorPort: false, viteEnvironment: { name: 'server' } })] : [];
+
 export default defineConfig({
+  build: {
+    license: true,
+  },
   fmt: {
+    // Effect's strict preset: the `effecttsgo` plugin with every Effect language-service rule as an error.
+    extends: [effectStrictPreset],
     ignorePatterns: [...GENERATED_PATHS, ...VENDORED_PATHS, 'package-lock.json'],
     printWidth: 220,
     singleQuote: true,
@@ -125,7 +126,7 @@ export default defineConfig({
         },
       },
       {
-        files: ['src/app/worker.ts', 'worker/index.d.ts'],
+        files: ['src/app/worker.ts'],
         rules: {
           'import/no-default-export': 'off',
         },
@@ -156,6 +157,11 @@ export default defineConfig({
       'anti-slop/no-widen-then-assert': 'error',
       'anti-slop/require-readable-spacing': 'error',
       'anti-slop/require-safety-comment-for-type-assertion': 'error',
+      // effect/http, effect/rpc and effect/ai are adopted deliberately and pinned exactly.
+      'effecttsgo/api-stability-leak': 'off',
+      // Contradicts the convention that every arrow function has a block body with an explicit return.
+      'effecttsgo/unnecessary-arrow-block': 'off',
+      'effecttsgo/unstable-api-usage': 'off',
       'eslint/arrow-body-style': ['error', 'always'],
       'eslint/capitalized-comments': 'off',
       'eslint/class-methods-use-this': 'off',
@@ -176,6 +182,7 @@ export default defineConfig({
       'eslint/no-bitwise': 'off',
       'eslint/no-continue': 'off',
       'eslint/no-magic-numbers': 'off',
+      'eslint/no-param-reassign': ['error', { props: true }],
       'eslint/no-plusplus': 'off',
       'eslint/no-restricted-imports': ['error', { patterns: [RELATIVE_IMPORT_PATTERN] }],
       'eslint/no-ternary': 'off',
@@ -225,8 +232,11 @@ export default defineConfig({
       'perfectionist/sort-variable-declarations': 'error',
       'promise/avoid-new': 'off',
       'studio/hexagonal-architecture': 'error',
+      'studio/no-mutation': 'error',
       'studio/no-return-ternary': 'error',
+      'studio/readonly-types': 'error',
       'studio/require-block-comments': 'error',
+      'typescript/array-type': ['error', { default: 'array', readonly: 'array' }],
       'typescript/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
       'typescript/explicit-function-return-type': 'off',
       'typescript/explicit-member-accessibility': 'off',
@@ -238,10 +248,15 @@ export default defineConfig({
       'unicorn/max-nested-calls': 'off',
       'unicorn/no-array-callback-reference': 'off',
       'unicorn/no-array-method-this-argument': 'off',
+      'unicorn/no-array-reverse': ['error', { allowExpressionStatement: false }],
+      'unicorn/no-array-sort': ['error', { allowExpressionStatement: false }],
       'unicorn/no-await-expression-member': 'off',
       'unicorn/no-null': 'off',
       'unicorn/no-useless-undefined': ['error', { checkArguments: false }],
       'unicorn/number-literal-case': 'off',
+      // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
+      'unicorn/throw-new-error': 'off',
+      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectRule'] }],
       'vitest/no-importing-vitest-globals': 'off',
       'vitest/no-standalone-expect': ['error', { additionalTestBlockFunctions: ['it.effect', 'it.live', 'it.scoped', 'it.effect.each'] }],
       'vitest/prefer-called-once': 'off',
@@ -256,7 +271,7 @@ export default defineConfig({
       perfectionist: { ignoreCase: true, order: 'asc', type: 'natural' },
     },
   },
-  plugins: [studioAssets()],
+  plugins: [studioAssets(), ...SITE_PLUGINS],
   resolve: {
     tsconfigPaths: true,
   },

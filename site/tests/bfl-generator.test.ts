@@ -3,7 +3,7 @@ import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils'
 import { Array, Effect, Option, Record, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 
-import { ReplacementLayout } from '@/features/drafts/model/layout';
+import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 
 import { CAPTION, layout } from './helpers/images.ts';
@@ -103,7 +103,7 @@ const submission = Effect.gen(function* () {
         ['scene', storedReference('scene', SCENE)],
         ['person', storedReference('person', PERSON)],
       ]),
-      prompt: Result.getOrThrow(ReplacementLayout.make({ boxes: layout(), prompt: CAPTION })).toPrompt(),
+      prompt: Result.getOrThrow(requireReplacementLayout({ boxes: layout(), prompt: CAPTION, references: [] })).toPrompt(),
     },
     'test-key',
   );

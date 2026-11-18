@@ -9,6 +9,6 @@ import { CredentialConfigurationError } from '@/shared/model/errors';
  */
 export const requireEncryptionKey = (key: string | undefined): Result.Result<string, CredentialConfigurationError> => {
   return Result.fromOption(presentText(key), () => {
-    return new CredentialConfigurationError('Credential storage needs configuration');
+    return new CredentialConfigurationError({ message: 'Credential storage needs configuration' });
   });
 };

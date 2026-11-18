@@ -8,7 +8,7 @@ import type { StudioData } from '@/app/transport-data';
 import { domain } from '@/shared/lib/effects';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
-import { GenerationRef } from '@/shared/model/identity';
+import { type GenerationRef, requireGenerationRef } from '@/shared/model/identity';
 import type { Operation } from '@/shared/model/ports';
 
 /**
@@ -37,7 +37,7 @@ const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio
   return Effect.fn('Mcp.dispatch')(function* (name: ToolName, input: ToolArguments) {
     const decoded = yield* Schema.decodeUnknownEffect(schema)(input).pipe(
       Effect.mapError(() => {
-        return new ValidationError(invalidArgumentsMessage(name));
+        return new ValidationError({ message: invalidArgumentsMessage(name) });
       }),
     );
 
@@ -54,7 +54,7 @@ const referenceTool = <Input extends { draft_id: string; request_id: string }>(s
   return inputTool(schema, (studio, input) => {
     return Effect.gen(function* () {
       const ref = yield* domain(() => {
-        return GenerationRef.make(input.draft_id, input.request_id);
+        return requireGenerationRef(input.draft_id, input.request_id);
       });
 
       return yield* action(studio, ref, input);
@@ -84,7 +84,7 @@ const TOOL_HANDLERS = {
   compose_edit: inputTool(toolSchemas.compose_edit, (studio, input) => {
     return Effect.gen(function* () {
       const ref = yield* domain(() => {
-        return GenerationRef.make(input.draft_id, input.source_request_id);
+        return requireGenerationRef(input.draft_id, input.source_request_id);
       });
 
       return yield* studio.edit(ref, input.instruction);
@@ -141,7 +141,7 @@ const isToolName = Schema.is(Schema.Literals(TOOL_NAMES));
  */
 export const invokeTool = Effect.fn('Mcp.invoke')(function* (name: string, input: ToolArguments = {}) {
   if (!isToolName(name)) {
-    return yield* new UnknownToolError('Unknown tool');
+    return yield* new UnknownToolError({ message: 'Unknown tool' });
   }
 
   return yield* TOOL_HANDLERS[name](name, input);

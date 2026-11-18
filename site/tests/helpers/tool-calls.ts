@@ -6,8 +6,8 @@ import { encodeJson, type WireArguments } from './wire.ts';
  * Status and parsed body of a JSON tool call.
  */
 export interface ToolResponse {
-  body: any;
-  status: number;
+  readonly body: any;
+  readonly status: number;
 }
 
 /**

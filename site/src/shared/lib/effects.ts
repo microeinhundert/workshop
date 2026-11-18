@@ -1,39 +1,18 @@
-import { Effect, HashSet, Predicate, type Result } from 'effect';
+import { Effect, type Result, Schema } from 'effect';
 
-import { OperationError, type StudioFailure } from '@/shared/model/errors';
-
-/**
- * Tags of every error in {@link StudioFailure}.
- * Must list each member of the union, so errors crossing a foreign boundary keep their classification.
- */
-const STUDIO_FAILURE_TAGS = HashSet.make(
-  'AttachmentError',
-  'BflError',
-  'ConnectionRequiredError',
-  'CredentialConfigurationError',
-  'GenerationNotReadyError',
-  'MissingReferenceError',
-  'NotFoundError',
-  'OperationError',
-  'PreviewUnavailableError',
-  'ResultUnavailableError',
-  'StorageConflictError',
-  'ValidationError',
-);
+import { OperationError, type StudioFailure, StudioFailureSchema } from '@/shared/model/errors';
 
 /**
  * Recognizes the first-party failures Studio already classifies.
  */
-export const isStudioFailure = (cause: unknown): cause is StudioFailure => {
-  return Predicate.isError(cause) && Predicate.hasProperty(cause, '_tag') && Predicate.isString(cause._tag) && HashSet.has(STUDIO_FAILURE_TAGS, cause._tag);
-};
+const isStudioFailure = Schema.is(StudioFailureSchema);
 
 /**
  * Keeps a Studio failure as-is and wraps anything else in an OperationError.
  */
 export const failure = (cause: unknown): StudioFailure => {
   if (!isStudioFailure(cause)) {
-    return new OperationError('Studio could not complete this operation', { cause });
+    return new OperationError({ cause, message: 'Studio could not complete this operation' });
   }
 
   return cause;

@@ -1,3 +1,4 @@
+import { Effect } from 'effect';
 import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 'studio:assets';
 
 import { createStudioFrontend } from '@/app/http/frontend';
@@ -11,6 +12,7 @@ import { ImagePreviewRenderer } from '@/features/results/api/image-preview-rende
 import type { ObjectBucket } from '@/shared/api/object-bucket';
 import { systemTime } from '@/shared/api/system-time';
 import { randomUuid } from '@/shared/lib/random-id';
+import { IdentifierSchema } from '@/shared/model/identity';
 
 export interface Environment {
   BUCKET: ObjectBucket;
@@ -27,7 +29,11 @@ const API_PATH_PATTERN = /^\/(?:mcp(?:\/|$)|api\/|image\/|download\/)/u;
 /**
  * Production id source: random UUIDs, replaceable in tests for deterministic ids.
  */
-const RANDOM_IDS: Dependencies['ids'] = { next: randomUuid };
+const RANDOM_IDS: Dependencies['ids'] = {
+  next: Effect.map(randomUuid, (uuid) => {
+    return IdentifierSchema.make(uuid);
+  }),
+};
 
 /**
  * Selects the platform adapters for this environment once and returns a factory that

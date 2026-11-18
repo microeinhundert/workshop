@@ -22,7 +22,7 @@ export interface BulkMember {
  * Pairs each member reference with its position and loaded generation.
  */
 const bulkMembers = (batch: BulkGeneration, jobs: BulkMembers): BulkMember[] => {
-  return Array.map(batch.members, (ref, index) => {
+  return Array.map(batch.memberRefs, (ref, index) => {
     return { index, job: Option.flatten(Array.get(jobs, index)), ref };
   });
 };
@@ -48,7 +48,7 @@ export const pendingSlice = (batch: BulkGeneration, jobs: BulkMembers, cursor: n
     Array.rotate(bulkMembers(batch, jobs), -cursor),
     Array.filter((member) => {
       return Option.exists(member.job, (job) => {
-        return isGenerationPending(job.toJSON().status);
+        return isGenerationPending(job.status);
       });
     }),
     Array.take(BULK_WORK_PER_CALL),

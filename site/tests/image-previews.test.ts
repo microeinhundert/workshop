@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertTrue, deepStrictEqual } from '@effect/vitest/utils';
-import { Bytes, Effect, Match, Option, Result, String } from 'effect';
+import { Bytes, Effect, Match, Option, Result, String, Struct } from 'effect';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -189,7 +189,7 @@ describe('Resized private image previews', () => {
   it('resizes older stored generations without requiring a new job', async () => {
     const { fixture, ref } = await completed();
     await reviseJson(fixture.bucket, jobKey(ref), (record) => {
-      delete record.input;
+      return Struct.omit(record, ['input']);
     });
     expect((await fixture.get(previewPath(ref, '?width=320'))).status).toBe(200);
   });

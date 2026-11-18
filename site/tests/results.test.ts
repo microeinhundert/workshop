@@ -10,8 +10,8 @@ import { type Studio, studio } from './helpers/studio.ts';
  * One block of MCP tool content.
  */
 interface ContentBlock {
-  type: string;
-  uri?: string;
+  readonly type: string;
+  readonly uri?: string;
 }
 
 /**
@@ -41,7 +41,7 @@ const largeResult = () => {
 /**
  * Content blocks of one type.
  */
-const blocksOf = (content: ContentBlock[], type: string) => {
+const blocksOf = (content: readonly ContentBlock[], type: string) => {
   return Array.filter(content, (block) => {
     return block.type === type;
   });
@@ -58,20 +58,24 @@ const completedPage = async (route: string, user?: null | string) => {
 };
 
 /**
+ * Reads the stored result from an offset to its end through successive MCP chunk calls.
+ */
+const readChunks = async (fixture: Studio, ref: WireRef, offset: number): Promise<readonly Uint8Array[]> => {
+  if (offset >= fixture.state.result.length) {
+    return [];
+  }
+
+  const part = (await fixture.call('compose_result_chunk', { ...ref, offset })).structuredContent;
+  expect(part.next_offset, 'Recovery must advance to the next chunk').toBeGreaterThan(offset);
+
+  return [Result.getOrThrow(Base64.decode(part.data)), ...(await readChunks(fixture, ref, part.next_offset))];
+};
+
+/**
  * Reads a large stored result back through successive MCP chunk calls.
  */
 const recoverInChunks = async (fixture: Studio, ref: WireRef) => {
-  const recovered: Uint8Array[] = [];
-  let offset = 0;
-
-  while (offset < fixture.state.result.length) {
-    const part = (await fixture.call('compose_result_chunk', { ...ref, offset })).structuredContent;
-    expect(part.next_offset, 'Recovery must advance to the next chunk').toBeGreaterThan(offset);
-    recovered.push(Result.getOrThrow(Base64.decode(part.data)));
-    offset = part.next_offset;
-  }
-
-  return Bytes.concat(recovered);
+  return Bytes.concat(await readChunks(fixture, ref, 0));
 };
 
 describe('Result delivery', () => {

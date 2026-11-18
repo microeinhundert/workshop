@@ -1,4 +1,4 @@
-import { Array, Context, Effect, Layer, Option, Predicate, Result } from 'effect';
+import { Array, Context, type Duration, Effect, Layer, Option, Predicate, Result } from 'effect';
 
 import { requireBflConnection } from '@/features/connections/lib/guards';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
@@ -9,13 +9,14 @@ import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
 import { requireGalleryCursor, requireGeneration, requireStoredResult, requireVisibleGeneration } from '@/features/generations/lib/guards';
 import { resultDescriptor } from '@/features/generations/lib/result-descriptor';
-import { requireSingleGeneration, requireUnreservedRequestId } from '@/features/generations/model/bulk-generation';
+import { requireUnreservedRequestId } from '@/features/generations/model/bulk-generation';
 import { Generation } from '@/features/generations/model/generation';
-import { POLL_REQUEST_TIMEOUT_MS } from '@/features/generations/model/polling-policy';
-import { type GenerationRecord, Generations } from '@/features/generations/model/ports';
+import { type GenerationRecord, isSingleGeneration, requireSingleGeneration } from '@/features/generations/model/generation-record';
+import { POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
+import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import { isPresentText } from '@/shared/lib/text';
-import { GenerationRef } from '@/shared/model/identity';
+import { GenerationRef, type Identifier } from '@/shared/model/identity';
 import { Credentials, type GenerationImages, Generator, Results, Time } from '@/shared/model/ports';
 
 /**
@@ -33,7 +34,7 @@ const RECONNECT_BFL = 'Reconnect BFL to resume';
  */
 interface BulkSubmission {
   composition: Composition;
-  id: string;
+  id: Identifier;
   index: number;
 }
 
@@ -52,7 +53,7 @@ interface SubmissionRequest {
  */
 interface ProviderCheck {
   pollingUrl: string;
-  timeout: number;
+  timeout: Duration.Duration;
 }
 
 /**
@@ -77,9 +78,8 @@ const requireDeletableGeneration = (found: GenerationRecord | null, now: string)
   return Result.gen(function* () {
     const record = yield* requireGeneration(found);
     const generation = yield* requireSingleGeneration(record);
-    generation.delete(now);
 
-    return generation;
+    return generation.delete(now);
   });
 };
 
@@ -201,7 +201,7 @@ const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (
     return composition.generationInput();
   });
 
-  const images = yield* dependencies.drafts.loadReferences(composition.references);
+  const images = yield* dependencies.drafts.loadReferences(composition.referenceImages);
   const key = yield* requireBflKey(dependencies, CONNECT_BFL);
   const now = yield* dependencies.time.timestamp;
 
@@ -225,18 +225,16 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (de
   if (!isSaved) {
     const saved = yield* dependencies.jobs.get(ref);
 
-    const record = yield* domain(() => {
-      return requireGeneration(saved);
+    return yield* domain(() => {
+      return Result.flatMap(requireGeneration(saved), requireSingleGeneration);
     });
-
-    return record.toJSON();
   }
 
   if (Predicate.isUndefined(bulk)) {
     yield* dependencies.compositions.markSubmitted(ref.draftId, ref.requestId, yield* dependencies.time.timestamp);
   }
 
-  return generation.toJSON();
+  return generation;
 });
 
 /**
@@ -244,7 +242,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (de
  * a removed group.
  */
 const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (dependencies: GenerationDependencies, ref: GenerationRef, bulk: BulkSubmission) {
-  const parent = yield* dependencies.jobs.get(new GenerationRef(ref.draftId, bulk.id));
+  const parent = yield* dependencies.jobs.get(new GenerationRef({ draftId: ref.draftId, requestId: bulk.id }));
   yield* domain(() => {
     return requireVisibleParent(parent);
   });
@@ -259,29 +257,29 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependen
   const isClaimed = yield* dependencies.jobs.claim(generation);
 
   if (!isClaimed) {
-    const claimed = Option.fromNullOr(yield* dependencies.jobs.get(generation.ref));
+    const claimed = Option.filter(Option.fromNullOr(yield* dependencies.jobs.get(generation.ref)), isSingleGeneration);
 
     return Option.getOrElse(claimed, () => {
       return generation;
-    }).toJSON();
+    });
   }
 
   if (Predicate.isNotUndefined(bulk)) {
     yield* requireLiveGroup(dependencies, generation.ref, bulk);
   }
 
-  yield* restore(dependencies.generator.submit(submission, key)).pipe(
+  const outcome = yield* restore(dependencies.generator.submit(submission, key)).pipe(
     Effect.matchCause({
       onFailure: () => {
-        generation.uncertain();
+        return generation.uncertain();
       },
       onSuccess: (result) => {
-        generation.submitted(result);
+        return generation.submitted(result);
       },
     }),
   );
 
-  return yield* recordSubmission(dependencies, generation, bulk);
+  return yield* recordSubmission(dependencies, outcome, bulk);
 });
 
 /**
@@ -294,11 +292,9 @@ const submitOperation = (dependencies: GenerationDependencies) => {
     const existing = Option.fromNullOr(yield* dependencies.jobs.get(ref));
 
     if (Option.isSome(existing)) {
-      const generation = yield* domain(() => {
+      return yield* domain(() => {
         return requireSingleGeneration(existing.value);
       });
-
-      return generation.toJSON();
     }
 
     const prepared = yield* prepareSubmission(dependencies, { bulk, composition: bulk?.composition ?? current, ref });
@@ -316,7 +312,8 @@ const submitOperation = (dependencies: GenerationDependencies) => {
 const storeResult = Effect.fn('Generations.storeResult')(function* (dependencies: GenerationDependencies, generation: Generation, sample: string | undefined) {
   const image = yield* dependencies.generator.download(sample);
   yield* dependencies.results.put(generation.ref, image);
-  generation.downloaded(sample ?? '');
+
+  return generation.downloaded(sample ?? '');
 });
 
 /**
@@ -354,11 +351,13 @@ const storedReadyResult = Effect.fn('Generations.storedReadyResult')(function* (
 const observeProvider = Effect.fn('Generations.observeProvider')(function* (dependencies: GenerationDependencies, generation: Generation, { pollingUrl, timeout }: ProviderCheck) {
   const key = yield* requireBflKey(dependencies, RECONNECT_BFL);
   const observation = yield* dependencies.generator.poll(pollingUrl, key, timeout);
-  generation.observe(observation);
+  const observed = generation.observe(observation);
 
-  if (generation.isReady) {
-    yield* storeResult(dependencies, generation, observation.result?.sample);
+  if (!observed.isReady) {
+    return observed;
   }
+
+  return yield* storeResult(dependencies, observed, observation.result?.sample);
 });
 
 /**
@@ -383,21 +382,21 @@ const saveObservation = Effect.fn('Generations.saveObservation')(function* (depe
  * Polls BFL for a generation without a stored result and saves the outcome, returning the stored result
  * once it is ready.
  */
-const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(function* (dependencies: GenerationDependencies, generation: Generation, timeout: number) {
-  const { pollingUrl } = generation;
+const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(function* (dependencies: GenerationDependencies, generation: Generation, timeout: Duration.Duration) {
+  const { polling_url: pollingUrl } = generation;
 
   if (!isPresentText(pollingUrl)) {
-    return generation.toJSON();
+    return generation;
   }
 
-  yield* observeProvider(dependencies, generation, { pollingUrl, timeout });
-  yield* saveObservation(dependencies, generation);
+  const observed = yield* observeProvider(dependencies, generation, { pollingUrl, timeout });
+  yield* saveObservation(dependencies, observed);
 
-  if (!generation.isReady) {
-    return generation.toJSON();
+  if (!observed.isReady) {
+    return observed;
   }
 
-  return yield* storedResultDescriptor(dependencies, generation);
+  return yield* storedResultDescriptor(dependencies, observed);
 });
 
 /**
@@ -405,7 +404,7 @@ const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(functio
  * polled and the outcome saved.
  */
 const pollOperation = (dependencies: GenerationDependencies) => {
-  return Effect.fn('Generations.poll')(function* (ref: GenerationRef, requestedTimeout?: number) {
+  return Effect.fn('Generations.poll')(function* (ref: GenerationRef, requestedTimeout?: Duration.Duration) {
     const generation = yield* dependencies.generationAccess.generation(ref);
     const stored = yield* storedReadyResult(dependencies, generation);
 
@@ -413,7 +412,7 @@ const pollOperation = (dependencies: GenerationDependencies) => {
       return stored.value;
     }
 
-    return yield* refreshFromProvider(dependencies, generation, requestedTimeout ?? POLL_REQUEST_TIMEOUT_MS);
+    return yield* refreshFromProvider(dependencies, generation, requestedTimeout ?? POLL_REQUEST_TIMEOUT);
   });
 };
 

@@ -5,8 +5,8 @@ import type { Composition } from '@/features/drafts/model/composition';
 import { unsubmittedSlice } from '@/features/generations/lib/bulk-members';
 import { type BulkDependencies, loadBatch, loadMembers, project } from '@/features/generations/lib/bulk-records';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
-import { BulkGeneration, requireBulkCount, requireBulkGeneration, requireMatchingBulkCount, requireUnreservedRequestId } from '@/features/generations/model/bulk-generation';
-import type { GenerationRecord } from '@/features/generations/model/ports';
+import { BulkGeneration, requireBulkCount, requireMatchingBulkCount, requireUnreservedRequestId } from '@/features/generations/model/bulk-generation';
+import { type GenerationRecord, requireBulkGeneration } from '@/features/generations/model/generation-record';
 import { domain } from '@/shared/lib/effects';
 import type { GenerationRef } from '@/shared/model/identity';
 
@@ -56,7 +56,7 @@ const claim = Effect.fn('Bulk.claim')(function* (dependencies: BulkDependencies,
   yield* domain(() => {
     return composition.generationInput();
   });
-  yield* dependencies.drafts.loadReferences(composition.references);
+  yield* dependencies.drafts.loadReferences(composition.referenceImages);
   const key = yield* dependencies.credentials.get();
   yield* domain(() => {
     return requireBflConnection(key, CONNECT_BFL);
@@ -94,12 +94,16 @@ const findOrClaim = Effect.fn('Bulk.findOrClaim')(function* (dependencies: BulkD
 const submitNextMembers = Effect.fn('Bulk.submitNextMembers')(function* (dependencies: BulkDependencies, batch: BulkGeneration) {
   const jobs = yield* loadMembers(dependencies, batch);
 
+  const composition = yield* domain(() => {
+    return batch.requireSnapshot();
+  });
+
   yield* Effect.forEach(
     unsubmittedSlice(batch, jobs),
     Effect.fnUntraced(function* (member) {
       yield* loadBatch(dependencies, batch.ref);
       yield* dependencies.generations.generate(member.ref, {
-        composition: batch.composition,
+        composition,
         id: batch.ref.requestId,
         index: member.index + 1,
       });

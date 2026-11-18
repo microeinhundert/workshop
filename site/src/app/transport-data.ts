@@ -1,5 +1,6 @@
 import type { StoredAsset } from '@/shared/model/ports';
-import type { BulkCounts, ImageReference, PromptDetails } from '@/shared/model/types';
+import type { ImageReference } from '@/shared/model/schemas';
+import type { BulkCounts, PromptDetails } from '@/shared/model/view-models';
 
 export interface GenerationCard {
   count?: number;

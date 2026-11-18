@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "cloudflare-docs": { "type": "http", "url": "https://docs.mcp.cloudflare.com/mcp" },
+    "effect-docs": { "args": ["-y", "effect-mcp@0.1.16"], "command": "npx" },
+    "openai-docs": { "type": "http", "url": "https://developers.openai.com/mcp" }
+  }
+}

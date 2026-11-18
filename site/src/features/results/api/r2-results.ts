@@ -1,13 +1,12 @@
-import { Array, Effect, Option, Predicate } from 'effect';
+import { Effect, Option } from 'effect';
 
 import type { ObjectMetadata } from '@/shared/api/object-bucket';
 import { asset } from '@/shared/api/r2-asset';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { presentText } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
-import type { AssetMetadata, ByteRange, Operation, ResultStore } from '@/shared/model/ports';
-import { DimensionsSchema, JobSchema } from '@/shared/model/schemas';
-import type { Dimensions, ImageBytes } from '@/shared/model/types';
+import type { AssetMetadata, ByteRange, ResultStore } from '@/shared/model/ports';
+import { type Dimensions, DimensionsSchema, type ImageBytes } from '@/shared/model/schemas';
 
 /**
  * Content type reported for a stored object that has none.
@@ -15,52 +14,11 @@ import type { Dimensions, ImageBytes } from '@/shared/model/types';
 const DEFAULT_MIME = 'application/octet-stream';
 
 /**
- * Jobs read per page while checking who still owns a legacy result.
- */
-const JOB_PAGE_SIZE = 100;
-
-/**
- * Results written before draft-scoped paths existed live under their request id alone.
- */
-const legacyPath = (ref: GenerationRef) => {
-  return `results/${ref.requestId}`;
-};
-
-/**
  * The stored content type, or the generic binary type when it is missing.
  */
 const contentType = (value: string | undefined) => {
   return Option.getOrElse(presentText(value), () => {
     return DEFAULT_MIME;
-  });
-};
-
-/**
- * Job listing options for one page, continuing from the cursor when there is one.
- */
-const jobPageOptions = (cursor: Option.Option<string>) => {
-  return Option.match(cursor, {
-    onNone: () => {
-      return { limit: JOB_PAGE_SIZE };
-    },
-    onSome: (next) => {
-      return { cursor: next, limit: JOB_PAGE_SIZE };
-    },
-  });
-};
-
-/**
- * Reads an object from its draft-scoped path, falling back to the legacy request-id path when it is missing.
- */
-const primaryOrLegacy = <Found>(primaryPath: string, ref: GenerationRef, read: (path: string) => Operation<Found | null>) => {
-  return Effect.gen(function* () {
-    const primary = yield* read(primaryPath);
-
-    if (Predicate.isNotNull(primary)) {
-      return primary;
-    }
-
-    return yield* read(legacyPath(ref));
   });
 };
 
@@ -83,36 +41,8 @@ const assetMetadata = (object: ObjectMetadata): AssetMetadata => {
 };
 
 /**
- * Whether a live job of another draft still references the same request id, and therefore its legacy result.
+ * Stores generation originals, cached previews and their dimensions under draft-scoped keys.
  */
-const hasOtherLiveOwner = (jobs: readonly (typeof JobSchema.Type)[], ref: GenerationRef) => {
-  return Array.some(jobs, (job) => {
-    return job.status !== 'Deleted' && job.id === ref.requestId && job.draft_id !== ref.draftId;
-  });
-};
-
-/**
- * Whether another live draft still owns the shared legacy result of this request id, scanning job pages from
- * the cursor onwards.
- */
-const isLegacyResultShared = (storage: UserStorage, ref: GenerationRef, cursor: Option.Option<string>): Operation<boolean> => {
-  return Effect.gen(function* () {
-    const page = yield* storage.list('jobs/', JobSchema, jobPageOptions(cursor));
-
-    if (hasOtherLiveOwner(page.items, ref)) {
-      return true;
-    }
-
-    const next = presentText(page.cursor);
-
-    if (Option.isNone(next)) {
-      return false;
-    }
-
-    return yield* isLegacyResultShared(storage, ref, next);
-  });
-};
-
 export class R2Results implements ResultStore {
   readonly storage: UserStorage;
 
@@ -124,17 +54,11 @@ export class R2Results implements ResultStore {
   }
 
   /**
-   * Reads the original, or a byte range of it, falling back to the legacy request-id path.
+   * Reads the original, or a byte range of it.
    */
   get(ref: GenerationRef, range?: ByteRange) {
-    const { storage } = this;
-    const primaryPath = this.path(ref);
-    const options = rangeOptions(range);
-
-    return Effect.gen(function* () {
-      const found = yield* primaryOrLegacy(primaryPath, ref, (path) => {
-        return storage.blob(path, options);
-      });
+    return Effect.gen({ self: this }, function* () {
+      const found = yield* this.storage.blob(this.path(ref), rangeOptions(range));
 
       return yield* asset(found);
     });
@@ -155,16 +79,11 @@ export class R2Results implements ResultStore {
   }
 
   /**
-   * Reads the original's size and type without its body, falling back to the legacy path.
+   * Reads the original's size and type without its body.
    */
   head(ref: GenerationRef) {
-    const { storage } = this;
-    const primaryPath = this.path(ref);
-
-    return Effect.gen(function* () {
-      const found = yield* primaryOrLegacy(primaryPath, ref, (path) => {
-        return storage.metadata(path);
-      });
+    return Effect.gen({ self: this }, function* () {
+      const found = yield* this.storage.metadata(this.path(ref));
 
       return Option.fromNullOr(found).pipe(Option.map(assetMetadata), Option.getOrNull);
     });
@@ -206,23 +125,12 @@ export class R2Results implements ResultStore {
   }
 
   /**
-   * Deletes the original and its previews; the legacy copy is kept while another draft still uses it.
+   * Deletes the original and its previews.
    */
-  remove(ref: GenerationRef): Operation<void> {
-    const { storage } = this;
-    const primaryPath = this.path(ref);
-    const removePreviews = this.removePreviews(ref);
-
-    return Effect.gen(function* () {
-      yield* removePreviews;
-      yield* storage.remove(primaryPath);
-      const legacy = yield* storage.metadata(legacyPath(ref));
-
-      if (Predicate.isNull(legacy) || (yield* isLegacyResultShared(storage, ref, Option.none()))) {
-        return;
-      }
-
-      yield* storage.remove(legacyPath(ref));
+  remove(ref: GenerationRef) {
+    return Effect.gen({ self: this }, function* () {
+      yield* this.removePreviews(ref);
+      yield* this.storage.remove(this.path(ref));
     });
   }
 
@@ -237,6 +145,6 @@ export class R2Results implements ResultStore {
    * Caches the dimensions of an original for one preview version.
    */
   savePreviewInfo(ref: GenerationRef, version: string, value: Dimensions) {
-    return this.storage.write(`${this.previewPrefix(ref)}${version}/info`, value).pipe(Effect.asVoid);
+    return this.storage.write({ path: `${this.previewPrefix(ref)}${version}/info`, schema: DimensionsSchema, value }).pipe(Effect.asVoid);
   }
 }

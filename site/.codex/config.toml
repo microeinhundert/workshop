@@ -1,0 +1,14 @@
+# Project-scoped MCP servers for Codex and ChatGPT agents. Keep in sync with .mcp.json (Claude Code).
+
+# OpenAI developer documentation: ChatGPT Sites, plugins, apps, Codex and the OpenAI API.
+[mcp_servers.openai-docs]
+url = "https://developers.openai.com/mcp"
+
+# Cloudflare documentation: Workers runtime, R2, Wrangler and the Vite plugin.
+[mcp_servers.cloudflare-docs]
+url = "https://docs.mcp.cloudflare.com/mcp"
+
+# Effect documentation server by Effect core maintainer Tim Smart.
+[mcp_servers.effect-docs]
+command = "npx"
+args = ["-y", "effect-mcp@0.1.16"]

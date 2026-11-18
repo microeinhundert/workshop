@@ -1,11 +1,12 @@
 import { describe, it } from '@effect/vitest';
 import { strictEqual } from '@effect/vitest/utils';
-import { Effect, Ref } from 'effect';
+import { Duration, Effect, Ref } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
-import { GenerationRef } from '@/shared/model/identity';
 import type { TimeSource } from '@/shared/model/ports';
+
+import { generationRef } from './helpers/addresses.ts';
 
 /**
  * Provider status check the polling loop calls.
@@ -25,7 +26,7 @@ const PENDING = {
 /**
  * Generation the polling loop waits for.
  */
-const REF = new GenerationRef('draft', 'request');
+const REF = generationRef('draft', 'request');
 
 /**
  * Time port whose every sleep wakes at the given elapsed millisecond.
@@ -50,7 +51,7 @@ describe('Polling deadline boundaries', () => {
     return Effect.gen(function* () {
       const elapsed = yield* Ref.make(0);
       yield* waitForGeneration(REF, 20, { check, time: wakingAt(elapsed, 19_999.9) });
-      strictEqual(check.mock.calls[1][1], 1);
+      strictEqual(Duration.toMillis(check.mock.calls[1][1]), 1);
     });
   });
 
