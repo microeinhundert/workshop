@@ -11,9 +11,21 @@ import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './scripts/lib/st
 const GENERATED_PATHS = ['dist/**', 'worker/index.js'];
 
 /**
- * Third-party lint rules copied into the repository; they keep their upstream style.
+ * Third-party files copied verbatim into the repository (lint rules, agent skills and rules) and the `.claude` symlink mirror of `.agents`; they keep their upstream form.
  */
-const VENDORED_PATHS = ['tooling/lint/anti-slop/**'];
+const VENDORED_PATHS = [
+  '.claude/**',
+  '.agents/VENDORED.md',
+  '.agents/rules/**',
+  '.agents/skills/cloudflare/**',
+  '.agents/skills/effect-ts/**',
+  '.agents/skills/install-anti-slop/**',
+  '.agents/skills/remix/**',
+  '.agents/skills/workers-best-practices/**',
+  '.agents/skills/workers-development/**',
+  '.agents/skills/wrangler/**',
+  'tooling/lint/anti-slop/**',
+];
 
 /**
  * Absolute path of the project root.
