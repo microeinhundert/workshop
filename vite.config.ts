@@ -158,6 +158,8 @@ export default defineConfig({
       'anti-slop/require-safety-comment-for-type-assertion': 'error',
       // effect/http, effect/rpc and effect/ai are adopted deliberately and pinned exactly.
       'effecttsgo/api-stability-leak': 'off',
+      // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
+      'effecttsgo/missing-pipeable-signature': 'off',
       // Contradicts the convention that every arrow function has a block body with an explicit return.
       'effecttsgo/unnecessary-arrow-block': 'off',
       'effecttsgo/unstable-api-usage': 'off',
