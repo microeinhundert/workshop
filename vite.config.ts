@@ -164,6 +164,7 @@ export default defineConfig({
       'unicorn/no-useless-undefined': ['error', { checkArguments: false }],
       'unicorn/number-literal-case': 'off',
       'vitest/no-importing-vitest-globals': 'off',
+      'vitest/prefer-called-once': 'off',
       'vitest/prefer-expect-assertions': 'off',
       'vitest/prefer-lowercase-title': 'off',
       'vitest/prefer-to-be-falsy': 'off',
