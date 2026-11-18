@@ -13,7 +13,7 @@ import { randomUuid } from '@/shared/lib/random-id';
 import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
-import { GenerationRef } from '@/shared/model/identity';
+import { requireGenerationRef } from '@/shared/model/identity';
 import { StudioDocument } from '@/shared/ui/page-layout';
 import { studioRoutes } from '@/shared/ui/routes';
 
@@ -82,7 +82,7 @@ export const formBody = (request: Request) => {
  * Validates the draft and request ids of a page route.
  */
 export const refFrom = (params: RefParams) => {
-  return Effect.fromResult(GenerationRef.make(params.draftId, params.requestId));
+  return Effect.fromResult(requireGenerationRef(params.draftId, params.requestId));
 };
 
 /**

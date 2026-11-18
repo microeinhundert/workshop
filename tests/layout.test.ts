@@ -2,7 +2,7 @@ import { Result } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { requireLayoutRows } from '@/features/drafts/model/layout-guards';
-import type { LayoutRow } from '@/shared/model/types';
+import type { LayoutRow } from '@/shared/model/schemas';
 
 import { layout } from './helpers/images.ts';
 import { studio } from './helpers/studio.ts';

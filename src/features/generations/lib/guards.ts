@@ -1,21 +1,14 @@
-import { HashSet, Option, Predicate, Result, Schema, String } from 'effect';
+import { Option, Predicate, Result, Schema, String } from 'effect';
 
+import type { GenerationRecord } from '@/features/generations/model/generation-record';
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
-import type { GenerationRecord } from '@/features/generations/model/ports';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError, ResultUnavailableError } from '@/shared/model/errors';
-import type { GenerationRef } from '@/shared/model/identity';
 
 /**
  * Longest gallery cursor accepted, rejecting oversized values before they reach storage listing.
  */
 const MAX_GALLERY_CURSOR_LENGTH = 4096;
-
-/**
- * Most follow-up revisions walked back when restoring original references, bounding the walk on corrupt
- * or very long histories.
- */
-const MAX_REVISION_DEPTH = 100;
 
 /**
  * Whether a download range offset is a non-negative safe integer.
@@ -91,19 +84,4 @@ export const requirePollWait = (seconds: number): Result.Result<void, Validation
   }
 
   return Result.void;
-};
-
-/**
- * Adds a revision to the set visited while walking a follow-up chain, failing on a cycle or when the chain
- * grows too deep.
- */
-export const requireUnvisitedRevision = (ref: GenerationRef, visited: HashSet.HashSet<string>): Result.Result<HashSet.HashSet<string>, ValidationError> => {
-  // Identifiers never contain a slash, so the joined key is unambiguous.
-  const key = `${ref.draftId}/${ref.requestId}`;
-
-  if (HashSet.has(visited, key) || HashSet.size(visited) >= MAX_REVISION_DEPTH) {
-    return Result.fail(new ValidationError({ message: 'Original reference history is invalid or too deep' }));
-  }
-
-  return Result.succeed(HashSet.add(visited, key));
 };

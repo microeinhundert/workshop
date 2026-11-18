@@ -1,137 +1,92 @@
-import { assertTrue } from '@effect/vitest/utils';
-import { Array, Option, Result, Schema } from 'effect';
+import { Array, Equal, Result } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { Composition } from '@/features/drafts/model/composition';
-import { ReplacementLayout } from '@/features/drafts/model/layout';
-import { ReferenceImages } from '@/features/drafts/model/reference-images';
+import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
+import { requireReplacementLayout } from '@/features/drafts/model/layout';
+import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { Generation } from '@/features/generations/model/generation';
 import { ValidationError } from '@/shared/model/domain-errors';
-import type { CompositionRecord, Outfit } from '@/shared/model/types';
+import { IdentifierSchema } from '@/shared/model/identity';
 
 import { CAPTION, layout } from './helpers/images.ts';
 
 /**
  * Metadata of a stored reference image.
  */
-const image = () => {
-  return { height: 256, id: 'scene-image', mime: 'image/png', width: 256 };
+const image = (id: string) => {
+  return { height: 256, id, mime: 'image/png', width: 256 };
 };
 
 /**
- * Complete draft record with layout, choices and both references.
+ * Complete draft with layout, choices and both references.
  */
-const record = () => {
-  return {
+const draft = () => {
+  return new Composition({
     boxes: layout(),
     choices: { pose: { id: 'seated' } },
-    id: 'draft',
-    person: { ...image(), id: 'person-image' },
+    id: IdentifierSchema.make('draft'),
+    outfits: [],
+    parent: null,
+    person: image('person-image'),
     prompt: CAPTION,
-    scene: image(),
-  };
+    references: [],
+    resolution: '2k',
+    revision_pending: false,
+    scene: image('scene-image'),
+    updated: '2026-01-01T00:00:00.000Z',
+  });
 };
 
 /**
- * Reads the pose choice out of a draft's free-form choices.
+ * Replacement layout compiled from the complete draft.
  */
-const decodePose = Schema.decodeUnknownSync(Schema.Struct({ pose: Schema.Struct({ id: Schema.String }) }));
-
-/**
- * Reads the provider details message out of a stored generation record.
- */
-const decodeDetails = Schema.decodeUnknownSync(Schema.Struct({ details: Schema.Struct({ message: Schema.String }) }));
-
-/**
- * Pose id currently saved on a draft.
- */
-const savedPose = (draftRecord: CompositionRecord) => {
-  return decodePose(draftRecord.choices).pose.id;
+const replacementLayout = () => {
+  return Result.getOrThrow(requireReplacementLayout(draft()));
 };
 
 /**
- * Ready generation whose input descends from another draft.
+ * Generation submitted from the complete draft.
  */
-const job = () => {
+const generation = () => {
+  const { snapshot } = Result.getOrThrow(draft().generationInput());
+
   return new Generation({
-    draft_id: 'draft',
-    id: 'request',
-    input: { ...record(), parent: { draft_id: 'parent', request_id: 'source' } },
-    status: 'Ready',
+    created: '2026-01-01T00:00:00.000Z',
+    draft_id: IdentifierSchema.make('draft'),
+    id: IdentifierSchema.make('request'),
+    input: snapshot,
+    resolution: '2k',
+    status: 'Pending',
   });
 };
 
-describe('Domain state ownership', () => {
-  it('owns the constructor input independently', () => {
-    const input = record();
-    const draft = new Composition(input);
-    input.choices.pose.id = 'changed';
-    expect(savedPose(draft.toJSON())).toBe('seated');
+describe('Immutable domain state', () => {
+  it('leaves the original draft unchanged when a revision succeeds', () => {
+    const original = draft();
+    const revised = Result.getOrThrow(original.revise({ choices: { pose: { id: 'standing' } } }));
+    expect([original.choices, revised.choices]).toStrictEqual([{ pose: { id: 'seated' } }, { pose: { id: 'standing' } }]);
   });
 
-  it('owns attached image metadata independently', () => {
-    const draft = new Composition(record());
-    const attachment = image();
-    draft.attach('scene', attachment);
-    attachment.id = 'changed';
-    expect(draft.toJSON().scene?.id).toBe('scene-image');
+  it('leaves the original draft unchanged when an image is attached', () => {
+    const original = draft();
+    original.attach('scene', image('changed'));
+    expect(original.scene?.id).toBe('scene-image');
   });
 
-  it('does not expose live state through reference access', () => {
-    const draft = new Composition(record());
-    const { scene } = draft.references;
-    assertTrue(scene !== undefined);
-    expect(() => {
-      Object.assign(scene, { id: 'changed' });
-    }).toThrow(TypeError);
+  it('compares drafts with the same fields as equal', () => {
+    expect(Equal.equals(draft(), draft())).toBe(true);
   });
 
-  it('keeps a previously read snapshot stable across a revision', () => {
-    const draft = new Composition(record());
-    const before = draft.toJSON();
-    draft.revise({ choices: { pose: { id: 'standing' } } });
-    expect(savedPose(before)).toBe('seated');
+  it('leaves the original generation unchanged when the provider answers', () => {
+    const original = generation();
+    const observed = original.observe({ progress: 0.5, status: 'Ready' });
+    expect([original.status, observed.status]).toStrictEqual(['Pending', 'Ready']);
   });
 
-  it('owns revised choices independently', () => {
-    const draft = new Composition(record());
-    const choices = { pose: { id: 'standing' } };
-    draft.revise({ choices });
-    choices.pose.id = 'changed';
-    expect(savedPose(draft.toJSON())).toBe('standing');
-  });
+  it('orders the scene and person ahead of optional references', () => {
+    const { person, scene } = draft();
+    const references = referenceImagesOf({ person, references: [{ ...image('outfit-image'), key: 'outfit', purpose: 'outfit' }], scene });
 
-  it('returns independent generation history boxes', () => {
-    const generation = job();
-    const target = Option.getOrThrow(Option.fromNullishOr(generation.summary().boxes?.[0]?.tgt_bbox));
-    target[0] = 0;
-    expect(generation.summary().boxes).toStrictEqual(layout());
-  });
-
-  it('returns independent generation history ancestry', () => {
-    const generation = job();
-    const { parent } = generation.summary();
-    assertTrue(parent !== null);
-    parent.draft_id = 'changed';
-    expect(generation.inputSnapshot.parent?.draft_id).toBe('parent');
-  });
-
-  it('owns provider submission results independently', () => {
-    const generation = job();
-    const response = { details: { message: 'submitted' }, status: 'Pending' };
-    generation.submitted(response);
-    response.details.message = 'changed';
-    expect(decodeDetails(generation.toJSON()).details.message).toBe('submitted');
-  });
-
-  it('keeps reference ordering stable if the input array changes', () => {
-    const input = {
-      ...record(),
-      references: [{ ...image(), key: 'outfit', purpose: 'outfit' }],
-    };
-
-    const references = new ReferenceImages(input);
-    input.references.length = 0;
     expect(
       Array.map(references.mapping(), ({ tag }) => {
         return tag;
@@ -139,36 +94,17 @@ describe('Domain state ownership', () => {
     ).toStrictEqual(['ref_image_0', 'ref_image_1', 'ref_image_2']);
   });
 
-  it('returns independent reference entries', () => {
-    const references = new ReferenceImages(record());
-    references.entries()[0][1].id = 'changed';
-    expect(references.entries()[0][1].id).toBe('scene-image');
-  });
-
-  it('keeps compiled layout references stable when source metadata changes', () => {
-    const input = {
-      ...record(),
-      references: [{ ...image(), key: 'outfit', purpose: 'Use the navy coat' }],
-    };
-
-    const replacement = Result.getOrThrow(ReplacementLayout.make(input));
-    const before = replacement.toPrompt();
-    input.references[0].purpose = 'Use the red shirt';
-    expect(replacement.toPrompt()).toBe(before);
+  it('renders the same provider prompt from the saved layout every time', () => {
+    expect(replacementLayout().toPrompt()).toBe(replacementLayout().toPrompt());
   });
 });
 
 describe('Atomic draft revisions', () => {
-  it.each<[string, Partial<CompositionRecord>]>([
+  it.each<[string, CompositionChanges]>([
     ['prompt', { prompt: 'short' }],
     ['layout', { boxes: [] }],
     ['choices', { choices: { description: 'x'.repeat(10_001) } }],
-    // SAFETY: the object deliberately violates the outfit list type to exercise runtime validation of untrusted updates.
-    ['outfits', { outfits: {} as Outfit[] }],
-  ])('retains the entire saved state when %s validation fails', (_name, invalid) => {
-    const draft = new Composition(record());
-    const before = draft.toJSON();
-    expect(draft.revise({ resolution: '4k', ...invalid })).toMatchObject({ failure: expect.any(ValidationError) });
-    expect(draft.toJSON()).toStrictEqual(before);
+  ])('rejects the whole revision when %s validation fails', (_name, invalid) => {
+    expect(draft().revise({ resolution: '4k', ...invalid })).toMatchObject({ failure: expect.any(ValidationError) });
   });
 });

@@ -1,8 +1,8 @@
-import { Context, type Effect } from 'effect';
+import { Context, type Duration, type Effect } from 'effect';
 
 import type { StudioFailure } from '@/shared/model/errors';
-import type { GenerationRef } from '@/shared/model/identity';
-import type { AttachmentFileInput, Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission } from '@/shared/model/types';
+import type { GenerationRef, Identifier } from '@/shared/model/identity';
+import type { AttachmentFileInput, Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission } from '@/shared/model/schemas';
 
 export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
 
@@ -60,8 +60,7 @@ export interface CredentialVault {
 
 export interface ImageGenerator {
   download: (url: string | undefined) => Operation<ImageBytes>;
-  poll: (url: string, key: string, timeout?: number) => Operation<ProviderObservation>;
-  recoverUrl: (url: string, key: string) => Operation<null | string>;
+  poll: (url: string, key: string, timeout?: Duration.Duration) => Operation<ProviderObservation>;
   submit: (input: { images: GenerationImages; prompt: string; resolution: string }, key: string) => Operation<ProviderSubmission>;
   verify: (key: string) => Operation<void>;
 }
@@ -88,4 +87,4 @@ export class Attachments extends Context.Service<Attachments, ChatImages>()('Stu
 
 export class Time extends Context.Service<Time, TimeSource>()('Studio/Time') {}
 
-export class Ids extends Context.Service<Ids, { next: Effect.Effect<string> }>()('Studio/Ids') {}
+export class Ids extends Context.Service<Ids, { next: Effect.Effect<Identifier> }>()('Studio/Ids') {}

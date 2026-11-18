@@ -3,13 +3,14 @@ import { assertInstanceOf, strictEqual } from '@effect/vitest/utils';
 import { Deferred, Effect, Fiber, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { generationRef } from '#tests/helpers/addresses.ts';
 import { application } from '#tests/helpers/application.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
 import { systemTime } from '@/shared/api/system-time';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { BflError, BflRequestFailed } from '@/shared/model/errors';
-import { GenerationRef } from '@/shared/model/identity';
+import { type GenerationRef, requireGenerationRef } from '@/shared/model/identity';
 
 /**
  * Provider status of a generation that is still running.
@@ -24,7 +25,7 @@ const PENDING = {
 /**
  * Generation the polling tests wait for.
  */
-const REF = new GenerationRef('draft', 'request');
+const REF = generationRef('draft', 'request');
 
 /**
  * Native chat file the attachment tests download.
@@ -106,7 +107,7 @@ const hangingProvider = (entered: Deferred.Deferred<void>, cancelled: Deferred.D
  */
 const storedStatus = (fixture: ReturnType<typeof application>, ref: GenerationRef) => {
   return Effect.gen(function* () {
-    return (yield* fixture.ports.generations.get(ref))?.toJSON().status;
+    return (yield* fixture.ports.generations.get(ref))?.status;
   });
 };
 
@@ -220,7 +221,7 @@ describe('Paid submission lifecycle', () => {
 
   it.effect('rejects invalid identifiers as a typed Result without throwing', () => {
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(Effect.fromResult(GenerationRef.make('../other', 'request'))), ValidationError);
+      assertInstanceOf(yield* Effect.flip(Effect.fromResult(requireGenerationRef('../other', 'request'))), ValidationError);
     });
   });
 });

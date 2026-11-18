@@ -1,12 +1,15 @@
-import { Array, Option, Record, Result, Schema, String } from 'effect';
+import { Array, Option, type Record, Result, Schema, String } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
-import { type Generation, isGenerationPending } from '@/features/generations/model/generation';
-import { immutableSnapshot } from '@/shared/lib/snapshot';
+import { DEFAULT_RESOLUTION } from '@/features/drafts/model/resolution';
+import type { Generation } from '@/features/generations/model/generation';
+import { replaceFields } from '@/shared/lib/schema-fields';
 import { presentText, textOr } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
-import { GenerationRef } from '@/shared/model/identity';
-import type { BulkCounts, BulkRecord, BulkSummary, GenerationRecord } from '@/shared/model/types';
+import { NotFoundError } from '@/shared/model/errors';
+import { GenerationRef, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
+import type { GenerationStatus } from '@/shared/model/schemas';
+import { type BulkCounts, BulkCountsSchema } from '@/shared/model/view-models';
 
 /**
  * Largest group a single request may ask for, bounding paid BFL submissions per request ID.
@@ -24,15 +27,34 @@ const BULK_MEMBER_PREFIX = 'bgi_';
 const BULK_RETRY_AFTER_SECONDS = 2;
 
 /**
- * Member statuses that map directly to a summary count; every other status is either active or failed.
+ * The summary count each member status contributes to; members not submitted yet are queued.
  */
-const COUNTED_STATUSES: Record.ReadonlyRecord<string, keyof BulkCounts> = {
+const COUNT_CATEGORIES: Record.ReadonlyRecord<MemberStatus, keyof BulkCounts> = {
+  'Content Moderated': 'failed',
   Deleted: 'deleted',
+  Error: 'failed',
+  Failed: 'failed',
+  Generating: 'active',
+  Pending: 'active',
   Queued: 'queued',
   Ready: 'ready',
+  Reasoning: 'active',
+  Rejected: 'failed',
+  'Request Moderated': 'failed',
   Submitting: 'unknown',
+  'Task not found': 'failed',
   Unknown: 'unknown',
 };
+
+/**
+ * Overall statuses of a generation group.
+ */
+const BulkStatusSchema = Schema.Literals(['Queued', 'Generating', 'Needs attention', 'Partial', 'Failed', 'Ready', 'Empty', 'Deleted']);
+
+/**
+ * Overall status of a generation group.
+ */
+type BulkStatus = typeof BulkStatusSchema.Type;
 
 /**
  * Whether a requested group size is a whole number within the allowed range.
@@ -45,28 +67,16 @@ const isBulkCount = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_B
 export type BulkMembers = readonly Option.Option<Generation>[];
 
 /**
- * The summary count a member status contributes to.
+ * The status a group member shows: its generation's status, or queued before it is submitted.
  */
-const countCategory = (status: string): keyof BulkCounts => {
-  const counted = Record.get(COUNTED_STATUSES, status);
-
-  if (Option.isSome(counted)) {
-    return counted.value;
-  }
-
-  if (isGenerationPending(status)) {
-    return 'active';
-  }
-
-  return 'failed';
-};
+type MemberStatus = 'Queued' | GenerationStatus;
 
 /**
  * Tallies member statuses into the summary counts shown for a group.
  */
-const countStatuses = (items: readonly { status: string }[]): BulkCounts => {
+const countStatuses = (items: readonly { status: MemberStatus }[]): BulkCounts => {
   const categories = Array.map(items, (item) => {
-    return countCategory(item.status);
+    return COUNT_CATEGORIES[item.status];
   });
 
   /**
@@ -84,7 +94,7 @@ const countStatuses = (items: readonly { status: string }[]): BulkCounts => {
 /**
  * Status of a group whose members have all settled, judged by how many succeeded and failed.
  */
-const settledBulkStatus = (counts: BulkCounts) => {
+const settledBulkStatus = (counts: BulkCounts): BulkStatus => {
   if (counts.failed > 0 && counts.ready > 0) {
     return 'Partial';
   }
@@ -103,30 +113,25 @@ const settledBulkStatus = (counts: BulkCounts) => {
 /**
  * The first ready member, whose image represents the group in the gallery, or `null` while none is ready.
  */
-const firstReadyRequestId = (items: readonly { request_id: string; status: string }[]) => {
-  return Option.match(
-    Array.findFirst(items, (item) => {
-      return item.status === 'Ready';
+const firstReadyRequestId = (items: readonly { request_id: string; status: MemberStatus }[]) => {
+  return Array.findFirst(items, (item) => {
+    return item.status === 'Ready';
+  }).pipe(
+    Option.map((item) => {
+      return item.request_id;
     }),
-    {
-      onNone: () => {
-        return null;
-      },
-      onSome: (item) => {
-        return textOr(item.request_id, null);
-      },
-    },
+    Option.getOrNull,
   );
 };
 
 /**
  * The error a member shows: its provider error, else its status message, else `null`.
  */
-const memberError = (job: Option.Option<GenerationRecord>) => {
+const memberError = (job: Option.Option<Generation>) => {
   return job.pipe(
-    Option.flatMap((record) => {
-      return Option.orElse(presentText(record.error), () => {
-        return presentText(record.message);
+    Option.flatMap((generation) => {
+      return Option.orElse(presentText(generation.error), () => {
+        return presentText(generation.message);
       });
     }),
     Option.getOrNull,
@@ -136,21 +141,21 @@ const memberError = (job: Option.Option<GenerationRecord>) => {
 /**
  * The status a member shows; members not submitted yet are queued.
  */
-const memberStatus = (job: Option.Option<GenerationRecord>) => {
-  return job.pipe(
-    Option.flatMap((record) => {
-      return presentText(record.status);
-    }),
-    Option.getOrElse(() => {
+const memberStatus = (job: Option.Option<Generation>): MemberStatus => {
+  return Option.match(job, {
+    onNone: () => {
       return 'Queued';
-    }),
-  );
+    },
+    onSome: (generation) => {
+      return generation.status;
+    },
+  });
 };
 
 /**
  * Overall group status: work still in progress or needing attention wins over the settled outcome.
  */
-const bulkStatus = (counts: BulkCounts) => {
+const bulkStatus = (counts: BulkCounts): BulkStatus => {
   if (counts.active > 0) {
     return 'Generating';
   }
@@ -175,28 +180,6 @@ export const requireBulkCount = (count: number): Result.Result<number, Validatio
   }
 
   return Result.succeed(count);
-};
-
-/**
- * Fails unless the record is an individual generation, so group records stay behind the bulk tools.
- */
-export const requireSingleGeneration = (record: BulkGeneration | Generation): Result.Result<Generation, ValidationError> => {
-  if (record.isBulk) {
-    return Result.fail(new ValidationError({ message: 'Use the bulk tools for this generation group' }));
-  }
-
-  return Result.succeed(record);
-};
-
-/**
- * Fails unless the record is a generation group, so individual records stay behind the single-image tools.
- */
-export const requireBulkGeneration = (record: BulkGeneration | Generation): Result.Result<BulkGeneration, ValidationError> => {
-  if (!record.isBulk) {
-    return Result.fail(new ValidationError({ message: 'This request ID belongs to an individual generation' }));
-  }
-
-  return Result.succeed(record);
 };
 
 /**
@@ -236,38 +219,38 @@ export interface BulkCreation {
  * Immutable membership and source snapshot for one explicitly requested group, plus the last projected
  * summary of its members.
  */
-export class BulkGeneration {
-  readonly isBulk = true;
-
-  /**
-   * The draft composition snapshot every member of the group is generated from.
-   */
-  get composition() {
-    return new Composition(this.#record.snapshot ?? { id: this.#record.id });
-  }
-
+export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration')({
+  created: Schema.String,
+  deleted_at: Schema.optional(Schema.String),
+  draft_id: IdentifierSchema,
+  id: IdentifierSchema,
+  kind: Schema.tag('bulk'),
+  members: Schema.Array(IdentifierSchema),
+  projection: Schema.optional(Schema.Struct({ counts: BulkCountsSchema, cover_request_id: Schema.NullOr(Schema.String), status: BulkStatusSchema })),
+  snapshot: Schema.optional(Composition),
+  status: BulkStatusSchema,
+  submitted_prompt: Schema.optional(Schema.String),
+}) {
   /**
    * Number of members in the group.
    */
   get count() {
-    return this.#record.members.length;
+    return Array.length(this.members);
   }
 
   /**
    * Whether the group was deleted.
    */
   get isDeleted() {
-    return this.#record.status === 'Deleted';
+    return this.status === 'Deleted';
   }
 
   /**
    * Identities of the group members in submission order.
    */
-  get members() {
-    const draftId = this.#record.draft_id;
-
-    return Array.map(this.#record.members, (id) => {
-      return new GenerationRef(draftId, id);
+  get memberRefs() {
+    return Array.map(this.members, (requestId) => {
+      return new GenerationRef({ draftId: this.draft_id, requestId });
     });
   }
 
@@ -275,16 +258,7 @@ export class BulkGeneration {
    * The draft and request identity of the group itself.
    */
   get ref() {
-    return new GenerationRef(this.#record.draft_id, this.#record.id);
-  }
-
-  #record: BulkRecord;
-
-  /**
-   * Wraps a stored record in an immutable snapshot so outside code cannot mutate it.
-   */
-  constructor(record: BulkRecord) {
-    this.#record = immutableSnapshot(record);
+    return new GenerationRef({ draftId: this.draft_id, requestId: this.id });
   }
 
   /**
@@ -297,19 +271,18 @@ export class BulkGeneration {
 
       const memberRefs = yield* Result.all(
         Array.map(memberIds, (memberId) => {
-          return GenerationRef.make(ref.draftId, `${BULK_MEMBER_PREFIX}${memberId}`);
+          return requireGenerationRef(ref.draftId, `${BULK_MEMBER_PREFIX}${memberId}`);
         }),
       );
 
       return new BulkGeneration({
-        ...ref.toJSON(),
         created: now,
+        draft_id: ref.draftId,
         id: ref.requestId,
-        kind: 'bulk',
         members: Array.map(memberRefs, (member) => {
           return member.requestId;
         }),
-        snapshot: composition.toJSON(),
+        snapshot: composition,
         status: 'Queued',
         submitted_prompt: input.prompt,
       });
@@ -317,18 +290,13 @@ export class BulkGeneration {
   }
 
   /**
-   * Replaces the record with a tombstone that keeps only identity and membership, so members can still be
-   * cleaned up.
+   * The tombstone of this group: identity and membership remain so members can still be cleaned up, while
+   * its prompt and composition snapshot are purged.
    */
   delete(now: string) {
-    this.#record = immutableSnapshot({
-      ...this.ref.toJSON(),
-      deleted_at: now,
-      id: this.ref.requestId,
-      kind: 'bulk',
-      members: this.#record.members,
-      status: 'Deleted',
-    });
+    const { created, draft_id: draftId, id, members } = this;
+
+    return new BulkGeneration({ created, deleted_at: now, draft_id: draftId, id, members, status: 'Deleted' });
   }
 
   /**
@@ -347,7 +315,7 @@ export class BulkGeneration {
       },
       prompt_details: {
         source: 'submitted' as const,
-        text: this.#record.submitted_prompt ?? '',
+        text: this.submitted_prompt ?? '',
       },
       submission_remaining: !this.isDeleted && summary.counts.queued > 0,
     };
@@ -364,10 +332,8 @@ export class BulkGeneration {
    * One entry per member with its position, status and any error; unsubmitted members show as queued.
    */
   items(jobs: BulkMembers) {
-    return Array.map(this.members, (ref, index) => {
-      const job = Option.map(Option.flatten(Array.get(jobs, index)), (member) => {
-        return member.toJSON();
-      });
+    return Array.map(this.memberRefs, (ref, index) => {
+      const job = Option.flatten(Array.get(jobs, index));
 
       return {
         ...ref.toJSON(),
@@ -379,28 +345,42 @@ export class BulkGeneration {
   }
 
   /**
-   * Stores the summary projected from the current members, unless the group is already deleted.
+   * The group with the summary projected from the current members, unless it is already deleted.
    */
   observe(jobs: BulkMembers) {
     if (this.isDeleted) {
-      return;
+      return this;
     }
 
     const { counts, cover_request_id: coverRequestId, status } = this.summary(jobs);
-    this.#record = immutableSnapshot({
-      ...this.#record,
-      projection: { counts, cover_request_id: coverRequestId, status },
+
+    return replaceFields(BulkGeneration, this, { projection: { counts, cover_request_id: coverRequestId, status } });
+  }
+
+  /**
+   * The composition snapshot every member is generated from; a deleted group no longer has one.
+   */
+  requireSnapshot() {
+    return Result.fromNullishOr(this.snapshot, () => {
+      return new NotFoundError({ message: 'Generation group deleted' });
     });
   }
 
   /**
    * Summarises the group from the given members, or from the last projection when none are given.
    */
-  summary(jobs?: BulkMembers): BulkSummary {
+  summary(jobs?: BulkMembers) {
     if (jobs === undefined) {
-      return { ...this.summary([]), ...this.#record.projection };
+      return { ...this.memberSummary([]), ...this.projection };
     }
 
+    return this.memberSummary(jobs);
+  }
+
+  /**
+   * Summarises the group from the given members.
+   */
+  private memberSummary(jobs: BulkMembers) {
     const items = this.items(jobs);
     const counts = countStatuses(items);
 
@@ -409,18 +389,11 @@ export class BulkGeneration {
       count: this.count,
       counts,
       cover_request_id: firstReadyRequestId(items),
-      created: textOr(this.#record.created, null),
-      kind: 'bulk',
-      prompt: this.#record.snapshot?.prompt ?? '',
-      resolution: textOr(this.#record.snapshot?.resolution, '2k'),
+      created: textOr(this.created, null),
+      kind: 'bulk' as const,
+      prompt: this.snapshot?.prompt ?? '',
+      resolution: this.snapshot?.resolution ?? DEFAULT_RESOLUTION,
       status: this.isDeleted ? 'Deleted' : bulkStatus(counts),
     };
-  }
-
-  /**
-   * A detached copy of the stored record for persistence and responses.
-   */
-  toJSON() {
-    return structuredClone(this.#record);
   }
 }

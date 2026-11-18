@@ -26,7 +26,7 @@ export type BulkCounts = typeof BulkCountsSchema.Type;
  * The prompt shown for a generation and where it came from.
  */
 export const PromptDetailsSchema = Schema.Struct({
-  source: Schema.Literals(['submitted', 'reconstructed', 'saved', 'unavailable']),
+  source: Schema.Literals(['submitted', 'unavailable']),
   text: Schema.String,
 });
 

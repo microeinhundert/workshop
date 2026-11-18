@@ -5,7 +5,7 @@ import type { StudioData } from '@/app/transport-data';
 import { encodeJson } from '@/shared/lib/json-text';
 import { isPresentText, textOr } from '@/shared/lib/text';
 import { type AttachmentReason, AttachmentReasonSchema, type StudioFailure } from '@/shared/model/errors';
-import type { AttachmentFileInput } from '@/shared/model/types';
+import type { AttachmentFileInput } from '@/shared/model/schemas';
 
 /**
  * The tool whose failures carry a machine-readable attachment error.

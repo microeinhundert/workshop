@@ -9,7 +9,7 @@ import type { PreviewSpec } from '@/features/results/model/preview-policy';
 import { codecPermit } from '@/shared/api/image-codec-runtime';
 import { PreviewUnavailableError } from '@/shared/model/errors';
 import type { RangeImageSource } from '@/shared/model/ports';
-import type { Dimensions } from '@/shared/model/types';
+import type { Dimensions } from '@/shared/model/schemas';
 
 /**
  * The codec library, limited to the formats the generator and uploads produce.

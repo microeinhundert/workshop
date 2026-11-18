@@ -1,7 +1,7 @@
-import { Array, HashSet, Iterable, Number, Option, pipe, Result, String } from 'effect';
+import { Array, ByteSize, HashSet, Iterable, Number, Option, pipe, Result, String } from 'effect';
 
 import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
-import type { OptionalReference } from '@/shared/model/types';
+import type { OptionalReference } from '@/shared/model/schemas';
 
 /**
  * Most optional references a draft may carry next to the scene and person.
@@ -11,7 +11,7 @@ export const MAX_ADDITIONAL_REFERENCES = 8;
 /**
  * Combined size limit of all reference images sent with one generation.
  */
-export const MAX_REFERENCE_BYTES = 20 * 1024 * 1024;
+const MAX_REFERENCE_BYTES = ByteSize.mebibytes(20);
 
 /**
  * Longest description of what to use from a reference.
@@ -96,7 +96,7 @@ export const requireReferenceExists = (references: readonly OptionalReference[],
  * Fails when the combined size of the reference images exceeds the budget.
  */
 export const requireReferenceBudget = (bytes: number): Result.Result<void, ValidationError> => {
-  if (bytes > MAX_REFERENCE_BYTES) {
+  if (ByteSize.isGreaterThan(ByteSize.bytes(bytes), MAX_REFERENCE_BYTES)) {
     return Result.fail(new ValidationError({ message: 'Combined reference images must be at most 20 MiB; use smaller images or remove an optional reference' }));
   }
 

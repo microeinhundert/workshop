@@ -37,12 +37,12 @@ const displayedPrompt = async (fixture: Studio, ref: WireRef) => {
 };
 
 /**
- * Turns a stored generation into a legacy record without its submitted prompt, applying further changes.
+ * Removes the submitted prompt and saved input from a stored generation.
  */
-const legacy = async (fixture: Studio, ref: WireRef, modify?: (record: any) => void) => {
+const withoutSavedPrompt = async (fixture: Studio, ref: WireRef) => {
   return await reviseJson(fixture.bucket, jobKey(ref), (record) => {
     delete record.submitted_prompt;
-    modify?.(record);
+    delete record.input;
   });
 };
 
@@ -92,37 +92,10 @@ describe('Version generation prompts', () => {
     await expect(displayedPrompt(fixture, ref)).resolves.toBe(prompt);
   });
 
-  it('reconstructs a legacy version from its saved prompt and layout', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await legacy(fixture, ref);
-    await expect(displayedPrompt(fixture, ref)).resolves.toBe(fixture.submissions()[0].prompt);
-  });
-
-  it('identifies reconstructed legacy text instead of claiming an exact submission', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await legacy(fixture, ref);
-    await expect(page(fixture, ref)).resolves.toMatch(/Reconstructed from this version/u);
-  });
-
-  it('falls back to the saved caption when legacy layout data is incomplete', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    const caption = 'Historical saved caption with missing layout information.';
-    await legacy(fixture, ref, (record) => {
-      record.input.prompt = caption;
-      delete record.input.boxes;
-    });
-    await expect(page(fixture, ref)).resolves.toContain(caption);
-  });
-
   it('shows a clear unavailable state for versions with no saved prompt', async () => {
     const fixture = studio();
     const { ref } = await fixture.completed();
-    await legacy(fixture, ref, (record) => {
-      delete record.input;
-    });
+    await withoutSavedPrompt(fixture, ref);
     await expect(page(fixture, ref)).resolves.toMatch(/does not include a saved generation prompt/u);
   });
 

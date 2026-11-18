@@ -6,7 +6,6 @@ import { requireEncryptionKey } from '@/features/connections/api/credential-guar
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain, failure } from '@/shared/lib/effects';
 import type { CredentialVault } from '@/shared/model/ports';
-import { CredentialSchema } from '@/shared/model/schemas';
 
 /**
  * Storage path of the encrypted BFL key inside the user's private storage.
@@ -30,7 +29,7 @@ const AES_128_KEY_BYTES = 16;
 const CRYPTO_LAYER = Aead.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto));
 
 /**
- * The stored credential with its Base64 ciphertext and IV decoded to bytes.
+ * The stored credential: AES-GCM ciphertext and IV, kept as Base64 text at rest.
  */
 const EncryptedCredential = Schema.Struct({
   data: Schema.Uint8ArrayFromBase64,
@@ -106,7 +105,7 @@ export class EncryptedCredentialVault implements CredentialVault {
    */
   configured() {
     return Effect.gen({ self: this }, function* () {
-      const saved = yield* this.storage.read(CREDENTIAL_PATH, CredentialSchema);
+      const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential);
 
       return saved !== null;
     });
@@ -160,8 +159,7 @@ export class EncryptedCredentialVault implements CredentialVault {
     return Effect.gen({ self: this }, function* () {
       const key = yield* this.key();
       const sealed = yield* seal(key, new TextEncoder().encode(value), this.additionalData());
-      const stored = yield* Schema.encodeEffect(EncryptedCredential)(sealed).pipe(Effect.mapError(failure));
-      yield* this.storage.write(CREDENTIAL_PATH, stored);
+      yield* this.storage.write({ path: CREDENTIAL_PATH, schema: EncryptedCredential, value: sealed });
     });
   }
 }

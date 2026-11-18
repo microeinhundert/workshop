@@ -3,16 +3,14 @@ import { Array, String } from 'effect';
 /**
  * Every width, in pixels, at which a preview rendition of an image can be requested.
  */
-export const PREVIEW_WIDTHS = Object.freeze([320, 384, 480, 640, 768, 800, 960, 1120, 1280, 1536, 1600, 1792, 1920, 2048]);
+export const PREVIEW_WIDTHS: readonly number[] = [320, 384, 480, 640, 768, 800, 960, 1120, 1280, 1536, 1600, 1792, 1920, 2048];
 
 /**
  * Preview widths offered in the gallery, capped at 1280 pixels because gallery cards are smaller than detail views.
  */
-export const GALLERY_PREVIEW_WIDTHS = Object.freeze(
-  Array.filter(PREVIEW_WIDTHS, (width) => {
-    return width <= 1280;
-  }),
-);
+export const GALLERY_PREVIEW_WIDTHS: readonly number[] = Array.filter(PREVIEW_WIDTHS, (width) => {
+  return width <= 1280;
+});
 
 /**
  * Version prefix of stored previews and their saved dimensions.

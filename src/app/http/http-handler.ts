@@ -11,7 +11,7 @@ import { invokeTool } from '@/app/mcp/tool-router';
 import { CompositionService, type Studio, type StudioLayer } from '@/app/studio-service';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
-import { GenerationRef } from '@/shared/model/identity';
+import { requireGenerationRef } from '@/shared/model/identity';
 
 /**
  * Body of `POST /api/connect`: the user's BFL API key.
@@ -76,7 +76,7 @@ const searchParam = (url: URL, name: string) => {
 const generationRef = Effect.fnUntraced(function* (url: URL) {
   const parts = yield* Effect.fromResult(requireDownloadPath(String.split(url.pathname, '/')));
 
-  return yield* Effect.fromResult(GenerationRef.make(parts[2], parts[3]));
+  return yield* Effect.fromResult(requireGenerationRef(parts[2], parts[3]));
 });
 
 /**

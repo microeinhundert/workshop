@@ -1,4 +1,4 @@
-import { Result } from 'effect';
+import { flow, Result, Schema } from 'effect';
 
 import { ValidationError } from '@/shared/model/domain-errors';
 
@@ -9,42 +9,34 @@ import { ValidationError } from '@/shared/model/domain-errors';
 const IDENTIFIER_PATTERN = /^[a-zA-Z0-9_-]{1,80}$/u;
 
 /**
- * Accepts a short URL-safe identifier.
+ * A validated identifier of a user, draft, generation or image.
  */
-export const requireIdentifier = (value: string): Result.Result<string, ValidationError> => {
-  if (!IDENTIFIER_PATTERN.test(value)) {
-    return Result.fail(new ValidationError({ message: 'Invalid identifier' }));
-  }
+export const IdentifierSchema = Schema.String.check(Schema.isPattern(IDENTIFIER_PATTERN)).pipe(Schema.brand('Identifier'));
 
-  return Result.succeed(value);
+/**
+ * A validated identifier of a user, draft, generation or image.
+ */
+export type Identifier = typeof IdentifierSchema.Type;
+
+/**
+ * The failure for untrusted text that is not an identifier.
+ */
+const invalidIdentifier = () => {
+  return new ValidationError({ message: 'Invalid identifier' });
 };
 
 /**
- * Identifies one generation request within a draft.
- * Construction is pure; all untrusted input enters through make's Result.
+ * Accepts a short URL-safe identifier.
  */
-export class GenerationRef {
-  readonly draftId: string;
-  readonly requestId: string;
+export const requireIdentifier: (value: string) => Result.Result<Identifier, ValidationError> = flow(Schema.decodeResult(IdentifierSchema), Result.mapError(invalidIdentifier));
 
-  /**
-   * Creates a frozen reference from already validated identifiers; use {@link GenerationRef.make} for untrusted input.
-   */
-  constructor(draftId: string, requestId: string) {
-    this.draftId = draftId;
-    this.requestId = requestId;
-    Object.freeze(this);
-  }
-
-  /**
-   * Validates both identifiers and creates the reference, failing with a ValidationError on invalid input.
-   */
-  static make(draftId: string, requestId: string) {
-    return Result.gen(function* () {
-      return new GenerationRef(yield* requireIdentifier(draftId), yield* requireIdentifier(requestId));
-    });
-  }
-
+/**
+ * Identifies one generation request within a draft; two references to the same request are equal.
+ */
+export class GenerationRef extends Schema.Class<GenerationRef>('GenerationRef')({
+  draftId: IdentifierSchema,
+  requestId: IdentifierSchema,
+}) {
   /**
    * Serializes the reference in the snake_case wire format of the API and stored records.
    */
@@ -52,3 +44,12 @@ export class GenerationRef {
     return { draft_id: this.draftId, request_id: this.requestId };
   }
 }
+
+/**
+ * Validates both identifiers of untrusted input and creates the reference.
+ */
+export const requireGenerationRef = (draftId: string, requestId: string) => {
+  return Result.gen(function* () {
+    return new GenerationRef({ draftId: yield* requireIdentifier(draftId), requestId: yield* requireIdentifier(requestId) });
+  });
+};

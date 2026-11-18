@@ -1,4 +1,4 @@
-import { type Duration, Effect, Option, Predicate, Record } from 'effect';
+import { Duration, Effect, Option, Predicate, Record, Schema } from 'effect';
 import { HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { requireResolution } from '@/features/drafts/model/resolution';
@@ -17,11 +17,9 @@ import { readBounded } from '@/shared/api/byte-stream';
 import { execute, type Fetcher } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import { encodeBase64 } from '@/shared/lib/encoding';
-import { presentText } from '@/shared/lib/text';
 import { BflError, BflRequestFailed, BflResponseInvalid, BflTimedOut } from '@/shared/model/errors';
 import type { GenerationImages, ImageGenerator } from '@/shared/model/ports';
-import { ProviderObservationSchema, ProviderSubmissionSchema } from '@/shared/model/schemas';
-import type { ProviderObservation } from '@/shared/model/types';
+import { ProviderObservationSchema } from '@/shared/model/schemas';
 
 /**
  * BFL endpoint used to verify a key without spending credits.
@@ -34,14 +32,18 @@ const CREDITS_URL = 'https://api.bfl.ai/v1/credits';
 const SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
 
 /**
- * Provider timeout when recovering a result URL for a previously finished job.
- */
-const RECOVERY_POLL_TIMEOUT_MS = 10_000;
-
-/**
  * Provider timeout for a status poll when the caller gives none.
  */
-const DEFAULT_POLL_TIMEOUT_MS = 15_000;
+const DEFAULT_POLL_TIMEOUT = Duration.seconds(15);
+
+/**
+ * BFL's answer to an accepted submission.
+ */
+const BflSubmissionResponseSchema = Schema.Struct({
+  cost: Schema.optional(Schema.Unknown),
+  id: Schema.String,
+  polling_url: Schema.String,
+});
 
 /**
  * Shown when a result download breaks off; the job itself stays resumable.
@@ -114,17 +116,6 @@ const hasNoBody = (response: HttpClientResponse.HttpClientResponse) => {
 };
 
 /**
- * The sample URL of a finished observation, absent while the job is not ready or has no sample.
- */
-const readySample = (observation: ProviderObservation) => {
-  if (observation.status !== 'Ready') {
-    return Option.none<string>();
-  }
-
-  return presentText(observation.result?.sample);
-};
-
-/**
  * Runs a scoped BFL call and fails with a `BflError` when it exceeds its deadline, so a hanging provider
  * cannot hold a request open.
  */
@@ -160,7 +151,7 @@ const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolut
  * Reads the response of an accepted submission into a pending provider submission.
  */
 const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-  const accepted = yield* HttpIncomingMessage.schemaBodyJson(ProviderSubmissionSchema)(response).pipe(
+  const accepted = yield* HttpIncomingMessage.schemaBodyJson(BflSubmissionResponseSchema)(response).pipe(
     Effect.mapError((cause) => {
       return new BflError({ cause, message: 'Invalid BFL submission response', reason: new BflResponseInvalid() });
     }),
@@ -170,7 +161,7 @@ const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResp
     return requirePollingUrl(accepted.polling_url);
   });
 
-  return { bfl_id: accepted.id, cost: accepted.cost ?? null, polling_url: pollingUrl, status: 'Pending' };
+  return { bfl_id: accepted.id, cost: accepted.cost ?? null, polling_url: pollingUrl, status: 'Pending' as const };
 });
 
 /**
@@ -224,7 +215,7 @@ export class BflImageGenerator implements ImageGenerator {
   /**
    * Fetches the current status of a submitted job from its validated polling URL.
    */
-  poll(url: string, key: string, timeout = DEFAULT_POLL_TIMEOUT_MS) {
+  poll(url: string, key: string, timeout: Duration.Duration = DEFAULT_POLL_TIMEOUT) {
     return withDeadline(
       Effect.gen({ self: this }, function* () {
         const pollingUrl = yield* domain(() => {
@@ -244,26 +235,6 @@ export class BflImageGenerator implements ImageGenerator {
       }),
       { duration: timeout, message: 'Polling failed; resume the same job later' },
     );
-  }
-
-  /**
-   * Looks up the result URL of a finished job, or `null` when it is not ready.
-   */
-  recoverUrl(url: string, key: string) {
-    return Effect.gen({ self: this }, function* () {
-      const observation = yield* this.poll(url, key, RECOVERY_POLL_TIMEOUT_MS);
-      const sample = readySample(observation);
-
-      if (Option.isNone(sample)) {
-        return null;
-      }
-
-      const resultUrl = yield* domain(() => {
-        return requireResultUrl(sample.value);
-      });
-
-      return resultUrl.href;
-    });
   }
 
   /**
@@ -298,7 +269,7 @@ export class BflImageGenerator implements ImageGenerator {
         if (!isSuccessfulStatus(response.status)) {
           return {
             message: `BFL returned HTTP ${response.status}. Check the connection, credits or request.`,
-            status: 'Rejected',
+            status: 'Rejected' as const,
           };
         }
 

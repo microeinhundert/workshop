@@ -1,11 +1,8 @@
 import { Context } from 'effect';
 
-import type { BulkGeneration } from '@/features/generations/model/bulk-generation';
-import type { Generation } from '@/features/generations/model/generation';
+import type { GenerationRecord } from '@/features/generations/model/generation-record';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { Operation, Page } from '@/shared/model/ports';
-
-export type GenerationRecord = BulkGeneration | Generation;
 
 export interface GenerationRepository {
   claim: (value: GenerationRecord) => Operation<boolean>;

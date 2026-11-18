@@ -5,7 +5,7 @@ import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/effects';
 import { requireIdentifier } from '@/shared/model/identity';
 import type { ImageStore } from '@/shared/model/ports';
-import type { ImageBytes } from '@/shared/model/types';
+import type { ImageBytes } from '@/shared/model/schemas';
 
 /**
  * Storage path of an uploaded image.

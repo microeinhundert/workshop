@@ -1,16 +1,14 @@
-import { Array, Effect, Option, pipe, Predicate, Result, Schema } from 'effect';
+import { Array, Effect, Option, Predicate, Result } from 'effect';
 
-import { BulkGeneration } from '@/features/generations/model/bulk-generation';
-import { Generation } from '@/features/generations/model/generation';
-import type { GenerationRecord, GenerationRepository } from '@/features/generations/model/ports';
+import { type GenerationRecord, GenerationRecordSchema, isBulkGeneration } from '@/features/generations/model/generation-record';
+import type { GenerationRepository } from '@/features/generations/model/ports';
 import type { ObjectBody, ObjectVersion, ObjectWriteCondition } from '@/shared/api/object-bucket';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/effects';
-import { isPresentText, presentText } from '@/shared/lib/text';
+import { presentText } from '@/shared/lib/text';
 import { StorageConflictError } from '@/shared/model/errors';
 import { type GenerationRef, requireIdentifier } from '@/shared/model/identity';
 import type { Operation } from '@/shared/model/ports';
-import { BulkSchema, JobSchema } from '@/shared/model/schemas';
 
 /**
  * Records listed per page, matching the gallery and history page size.
@@ -23,43 +21,15 @@ const PAGE_LIMIT = 50;
 const SAVE_RETRIES = 3;
 
 /**
- * A generation or group record as decoded from storage.
- */
-type StoredJob = typeof JobSchema.Type;
-
-/**
- * Whether a decoded record is a generation group rather than an individual generation.
- */
-const isStoredGroup = Schema.is(BulkSchema);
-
-/**
- * Wraps a stored record in its domain class, telling groups and individual generations apart by kind.
- */
-const toGenerationRecord = (record: StoredJob): GenerationRecord => {
-  if (isStoredGroup(record)) {
-    return new BulkGeneration(record);
-  }
-
-  return new Generation(record);
-};
-
-/**
  * Whether a record belongs in listings: deleted records and group members are hidden, since members show
  * through their group.
  */
-const isListedJob = (record: StoredJob) => {
-  if (record.status === 'Deleted') {
+const isListedJob = (record: GenerationRecord) => {
+  if (record.isDeleted) {
     return false;
   }
 
-  return isStoredGroup(record) || !isPresentText(record.batch_id);
-};
-
-/**
- * Wraps the listed records in their domain classes, skipping deleted records and group members.
- */
-const listedRecords = (records: readonly StoredJob[]) => {
-  return pipe(records, Array.filter(isListedJob), Array.map(toGenerationRecord));
+  return isBulkGeneration(record) || Predicate.isUndefined(record.batch_id);
 };
 
 /**
@@ -119,7 +89,7 @@ export class R2Generations implements GenerationRepository {
    */
   claim(generation: GenerationRecord) {
     return Effect.gen({ self: this }, function* () {
-      const written = yield* this.storage.write(this.path(generation.ref), generation.toJSON(), { onlyIf: { etagDoesNotMatch: '*' } });
+      const written = yield* this.storage.write({ onlyIf: { etagDoesNotMatch: '*' }, path: this.path(generation.ref), schema: GenerationRecordSchema, value: generation });
 
       return Predicate.isNotNull(written);
     });
@@ -130,9 +100,7 @@ export class R2Generations implements GenerationRepository {
    */
   get(ref: GenerationRef) {
     return Effect.gen({ self: this }, function* () {
-      const record = yield* this.storage.read(this.path(ref), JobSchema);
-
-      return Option.fromNullOr(record).pipe(Option.map(toGenerationRecord), Option.getOrNull);
+      return yield* this.storage.read(this.path(ref), GenerationRecordSchema);
     });
   }
 
@@ -145,9 +113,9 @@ export class R2Generations implements GenerationRepository {
         return false;
       }
 
-      const current = yield* this.storage.decode(object.value, JobSchema);
+      const current = yield* this.storage.decode(object.value, GenerationRecordSchema);
 
-      return current.status === 'Deleted';
+      return current.isDeleted;
     });
   }
 
@@ -176,12 +144,9 @@ export class R2Generations implements GenerationRepository {
    */
   page(prefix: string, cursor?: string) {
     return Effect.gen({ self: this }, function* () {
-      const page = yield* this.storage.list(prefix, JobSchema, listOptions(cursor));
+      const page = yield* this.storage.list(prefix, GenerationRecordSchema, listOptions(cursor));
 
-      return {
-        cursor: page.cursor,
-        items: listedRecords(page.items),
-      };
+      return { cursor: page.cursor, items: Array.filter(page.items, isListedJob) };
     });
   }
 
@@ -207,7 +172,7 @@ export class R2Generations implements GenerationRepository {
         return false;
       }
 
-      const written = yield* this.storage.write(path, generation.toJSON(), { onlyIf: writeCondition(object) });
+      const written = yield* this.storage.write({ onlyIf: writeCondition(object), path, schema: GenerationRecordSchema, value: generation });
 
       if (Predicate.isNull(written)) {
         return yield* Effect.fail(new StorageConflictError({ message: 'Generation changed concurrently; retry the same operation' }));

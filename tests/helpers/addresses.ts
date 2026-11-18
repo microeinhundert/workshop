@@ -1,3 +1,5 @@
+import { GenerationRef, IdentifierSchema } from '@/shared/model/identity';
+
 import type { WireArguments } from './wire.ts';
 
 /**
@@ -73,4 +75,11 @@ export const deletionPath = (ref: WireRef) => {
  */
 export const viewUrl = (ref: WireRef) => {
   return ORIGIN + generationPath('results', ref);
+};
+
+/**
+ * Validated reference to a generation of the fixture user, from known-good test identifiers.
+ */
+export const generationRef = (draftId: string, requestId: string) => {
+  return new GenerationRef({ draftId: IdentifierSchema.make(draftId), requestId: IdentifierSchema.make(requestId) });
 };

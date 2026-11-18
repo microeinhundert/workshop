@@ -1,23 +1,19 @@
-import { HashSet, Option, Predicate, Result, String } from 'effect';
+import { Option, Predicate, Result, Schema, String } from 'effect';
 
-import { ReplacementLayout } from '@/features/drafts/model/layout';
-import { ReferenceImages } from '@/features/drafts/model/reference-images';
-import { DEFAULT_RESOLUTION, requireResolution } from '@/features/drafts/model/resolution';
+import { referenceImagesOf } from '@/features/drafts/model/reference-images';
+import { requireResolution } from '@/features/drafts/model/resolution';
 import { requireGenerationReady } from '@/features/generations/model/guards';
-import { immutableSnapshot } from '@/shared/lib/snapshot';
-import { isPresentText, presentText, textOr } from '@/shared/lib/text';
-import { GenerationRef } from '@/shared/model/identity';
-import type { GenerationInput, GenerationRecord, PromptDetails, ProviderObservation, ProviderSubmission } from '@/shared/model/types';
+import { replaceFields } from '@/shared/lib/schema-fields';
+import { textOr } from '@/shared/lib/text';
+import { GenerationNotReadyError } from '@/shared/model/domain-errors';
+import { GenerationRef, type Identifier, IdentifierSchema } from '@/shared/model/identity';
+import { type GenerationInput, GenerationInputSchema, GenerationStatusSchema, type ProviderObservation, type ProviderSubmission } from '@/shared/model/schemas';
+import type { PromptDetails } from '@/shared/model/view-models';
 
 /**
  * Longest provider error message kept on a record, so a verbose BFL failure cannot bloat stored jobs.
  */
 const MAX_ERROR_LENGTH = 2000;
-
-/**
- * Provider statuses that still progress on their own, without a new paid submission.
- */
-const PENDING_STATUSES = HashSet.make('Pending', 'Reasoning', 'Generating');
 
 /**
  * Message stored when a submission failed in a way that leaves its outcome unknown, warning against a paid
@@ -29,37 +25,9 @@ const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit aga
  * Position of a generation inside an explicitly requested group.
  */
 interface BatchMembership {
-  id: string;
+  id: Identifier;
   index: number;
 }
-
-/**
- * Record fields that link a generation to its group; individual generations carry none.
- */
-const batchFields = (membership: BatchMembership | undefined) => {
-  return Option.match(Option.fromUndefinedOr(membership), {
-    onNone: () => {
-      return {};
-    },
-    onSome: (group) => {
-      return { batch_id: group.id, batch_index: group.index };
-    },
-  });
-};
-
-/**
- * Record field holding the exact prompt sent to BFL, omitted when no prompt was submitted yet.
- */
-const submittedPromptFields = (submittedPrompt: string | undefined) => {
-  return Option.match(Option.fromUndefinedOr(submittedPrompt), {
-    onNone: () => {
-      return {};
-    },
-    onSome: (prompt) => {
-      return { submitted_prompt: prompt };
-    },
-  });
-};
 
 /**
  * The provider's error value, preferring the top-level error over the nested details error.
@@ -80,22 +48,6 @@ const observedError = (result: ProviderObservation) => {
 };
 
 /**
- * The tombstone of a deleted generation: its identity, plus its group membership when it belonged to one.
- */
-const tombstone = (record: GenerationRecord, now: string): GenerationRecord => {
-  const identity = { deleted_at: now, draft_id: record.draft_id, id: record.id, status: 'Deleted' };
-
-  return Option.match(presentText(record.batch_id), {
-    onNone: () => {
-      return identity;
-    },
-    onSome: (batchId) => {
-      return { ...identity, batch_id: batchId, batch_index: record.batch_index };
-    },
-  });
-};
-
-/**
  * Options for starting a new individual generation record.
  */
 export interface GenerationStart {
@@ -103,88 +55,58 @@ export interface GenerationStart {
   input: GenerationInput;
   now: string;
   ref: GenerationRef;
-  submittedPrompt?: string;
+  submittedPrompt: string;
 }
 
 /**
  * One individual generation: its saved input, provider progress and stored result, with the state
- * transitions the application may apply to it.
+ * transitions the application may apply to it. Every transition returns a new generation.
  */
-export class Generation {
-  readonly isBulk = false;
-
-  /**
-   * A detached copy of the saved generation input with every optional field normalised, used to branch
-   * follow-up drafts.
-   */
-  get inputSnapshot(): GenerationInput {
-    const input = this.#record.input;
-
-    return {
-      ...structuredClone(input ?? {}),
-      outfits: input?.outfits ?? [],
-      parent: input?.parent ?? null,
-      reference_mode: textOr(input?.reference_mode, null),
-      resolution: this.resolution,
-    };
-  }
-
+export class Generation extends Schema.Class<Generation>('Generation')({
+  batch_id: Schema.optional(IdentifierSchema),
+  batch_index: Schema.optional(Schema.Int),
+  bfl_id: Schema.optional(Schema.String),
+  cost: Schema.optional(Schema.Unknown),
+  created: Schema.String,
+  deleted_at: Schema.optional(Schema.String),
+  draft_id: IdentifierSchema,
+  error: Schema.optional(Schema.NullOr(Schema.String)),
+  id: IdentifierSchema,
+  input: Schema.optional(GenerationInputSchema),
+  message: Schema.optional(Schema.String),
+  polling_url: Schema.optional(Schema.String),
+  progress: Schema.optional(Schema.Unknown),
+  resolution: Schema.String,
+  result_source_url: Schema.optional(Schema.String),
+  status: GenerationStatusSchema,
+  submitted_prompt: Schema.optional(Schema.String),
+}) {
   /**
    * Whether the generation was deleted and only a tombstone remains.
    */
   get isDeleted() {
-    return this.#record.status === 'Deleted';
+    return this.status === 'Deleted';
   }
 
   /**
    * Whether BFL finished the image and its result was stored.
    */
   get isReady() {
-    return this.#record.status === 'Ready';
-  }
-
-  /**
-   * The BFL URL to poll for progress, present once the submission was accepted.
-   */
-  get pollingUrl() {
-    return this.#record.polling_url;
+    return this.status === 'Ready';
   }
 
   /**
    * The draft and request identity of this generation.
    */
   get ref() {
-    return new GenerationRef(this.#record.draft_id, this.#record.id);
+    return new GenerationRef({ draftId: this.draft_id, requestId: this.id });
   }
 
   /**
-   * The reference images this generation was submitted with.
+   * The reference images this generation was submitted with; a tombstone has none.
    */
-  get references() {
-    return new ReferenceImages(this.#record.input ?? {});
-  }
-
-  /**
-   * The output resolution, falling back to the input's or the studio default for older records.
-   */
-  get resolution() {
-    return this.#record.resolution ?? this.#record.input?.resolution ?? DEFAULT_RESOLUTION;
-  }
-
-  /**
-   * The BFL delivery URL the stored result was downloaded from.
-   */
-  get sourceUrl() {
-    return this.#record.result_source_url;
-  }
-
-  #record: GenerationRecord;
-
-  /**
-   * Wraps a stored record in an immutable snapshot so outside code cannot mutate it.
-   */
-  constructor(record: GenerationRecord) {
-    this.#record = immutableSnapshot(record);
+  get referenceImages() {
+    return referenceImagesOf(this.input ?? { references: [] });
   }
 
   /**
@@ -195,51 +117,51 @@ export class Generation {
       const resolution = yield* requireResolution(input.resolution);
 
       return new Generation({
+        batch_id: bulk?.id,
+        batch_index: bulk?.index,
+        created: now,
         draft_id: ref.draftId,
         id: ref.requestId,
-        status: 'Submitting',
-        ...batchFields(bulk),
-        created: now,
         input,
-        ...submittedPromptFields(submittedPrompt),
-        aspect_ratio: 'auto',
         resolution,
+        status: 'Submitting',
+        submitted_prompt: submittedPrompt,
       });
     });
   }
 
   /**
-   * Replaces the record with a tombstone that keeps only identity and group membership, so the generation
-   * stays deleted even if a late poll tries to save it.
+   * The tombstone of this generation: identity, creation, resolution and group membership remain, so it stays
+   * deleted even if a late poll tries to save it, while its prompt, input and provider details are purged.
    */
   delete(now: string) {
     if (this.isDeleted) {
-      return;
+      return this;
     }
 
-    this.#record = immutableSnapshot(tombstone(this.#record, now));
+    const { batch_id: batchId, batch_index: batchIndex, created, draft_id: draftId, id, resolution } = this;
+
+    return new Generation({ batch_id: batchId, batch_index: batchIndex, created, deleted_at: now, draft_id: draftId, id, resolution, status: 'Deleted' });
   }
 
   /**
    * Records the BFL URL the result was downloaded from after it was stored.
    */
   downloaded(sourceUrl: string) {
-    this.#record = immutableSnapshot({ ...this.#record, result_source_url: sourceUrl });
+    return replaceFields(Generation, this, { result_source_url: sourceUrl });
   }
 
   /**
    * The card data the gallery shows for this generation.
    */
   gallerySummary() {
-    const record = this.#record;
-
     return {
-      created: textOr(record.created, null),
-      draft_id: record.draft_id,
-      prompt: record.input?.prompt ?? '',
-      request_id: record.id,
+      created: textOr(this.created, null),
+      draft_id: this.draft_id,
+      prompt: this.input?.prompt ?? '',
+      request_id: this.id,
       resolution: this.resolution,
-      status: record.status,
+      status: this.status,
     };
   }
 
@@ -247,37 +169,19 @@ export class Generation {
    * Applies a provider status observation: its status, progress and any error message.
    */
   observe(result: ProviderObservation) {
-    this.#record = immutableSnapshot({
-      ...this.#record,
-      error: observedError(result),
-      progress: result.progress ?? null,
-      status: result.status,
-    });
+    return replaceFields(Generation, this, { error: observedError(result), progress: result.progress ?? null, status: result.status });
   }
 
   /**
-   * The best available prompt text: the submitted prompt, else one reconstructed from the saved layout, else
-   * the saved caption.
+   * The exact prompt sent to BFL; only a tombstone has none.
    */
   promptDetails(): PromptDetails {
-    const { input, submitted_prompt: submittedPrompt } = this.#record;
-
-    if (isPresentText(submittedPrompt)) {
-      return { source: 'submitted', text: submittedPrompt };
-    }
-
-    const caption = input?.prompt;
-
-    if (!isPresentText(caption)) {
-      return { source: 'unavailable', text: '' };
-    }
-
-    return Result.match(ReplacementLayout.make(input ?? {}), {
-      onFailure: (): PromptDetails => {
-        return { source: 'saved', text: caption };
+    return Option.match(Option.fromUndefinedOr(this.submitted_prompt), {
+      onNone: (): PromptDetails => {
+        return { source: 'unavailable', text: '' };
       },
-      onSuccess: (layout): PromptDetails => {
-        return { source: 'reconstructed', text: layout.toPrompt() };
+      onSome: (text): PromptDetails => {
+        return { source: 'submitted', text };
       },
     });
   }
@@ -290,49 +194,49 @@ export class Generation {
   }
 
   /**
-   * Records BFL's acceptance of the submission, including its polling URL and cost.
+   * The saved input of a finished generation, failing with a not-ready error until the result is stored.
+   */
+  requireReadyInput(message: string) {
+    return Result.gen(this, function* () {
+      yield* this.requireReady(message);
+
+      return yield* Result.fromNullishOr(this.input, () => {
+        return new GenerationNotReadyError({ message });
+      });
+    });
+  }
+
+  /**
+   * Records BFL's answer to the submission: its polling URL and cost, or the rejection message.
    */
   submitted(result: ProviderSubmission) {
-    this.#record = immutableSnapshot({ ...this.#record, ...result });
+    return replaceFields(Generation, this, result);
   }
 
   /**
    * The history entry the draft view shows for this generation.
    */
   summary() {
-    const record = this.#record;
-
     return {
-      boxes: structuredClone(record.input?.boxes ?? null),
-      created: record.created,
-      parent: structuredClone(record.input?.parent ?? null),
-      prompt: textOr(record.input?.prompt, null),
-      request_id: record.id,
+      boxes: this.input?.boxes ?? null,
+      created: this.created,
+      parent: this.input?.parent ?? null,
+      prompt: textOr(this.input?.prompt, null),
+      request_id: this.id,
       resolution: this.resolution,
-      status: record.status,
+      status: this.status,
     };
-  }
-
-  /**
-   * A detached copy of the stored record for persistence and responses.
-   */
-  toJSON() {
-    return structuredClone(this.#record);
   }
 
   /**
    * Marks the submission outcome as unknown after a failure, so nobody pays for a duplicate by resubmitting.
    */
   uncertain() {
-    this.#record = immutableSnapshot({ ...this.#record, message: UNCERTAIN_SUBMISSION, status: 'Unknown' });
+    return replaceFields(Generation, this, { message: UNCERTAIN_SUBMISSION, status: 'Unknown' });
   }
 }
 
 /**
- * Whether a provider status can still progress without a new paid submission.
+ * Whether a status can still progress on its own, without a new paid submission.
  */
-export const isGenerationPending = (status: string | undefined) => {
-  return Option.exists(Option.fromUndefinedOr(status), (value) => {
-    return HashSet.has(PENDING_STATUSES, value);
-  });
-};
+export const isGenerationPending = Schema.is(Schema.Literals(['Pending', 'Reasoning', 'Generating']));

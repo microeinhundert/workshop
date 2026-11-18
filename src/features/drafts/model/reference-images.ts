@@ -1,9 +1,8 @@
-import { Array, Option, Result } from 'effect';
+import { Array, Option, Schema } from 'effect';
 
 import { requireReferencePair } from '@/features/drafts/model/guards';
-import { immutableSnapshot } from '@/shared/lib/snapshot';
 import { textOr } from '@/shared/lib/text';
-import type { ImageReference, OptionalReference, ReferenceSet } from '@/shared/model/types';
+import { type ImageReference, ImageReferenceSchema, type OptionalReference, OptionalReferenceSchema, type ReferenceSet } from '@/shared/model/schemas';
 
 /**
  * Primary roles in generation order: the scene is image 1, the person image 2.
@@ -31,7 +30,7 @@ interface SlottedImage {
 const primaryImages = (images: Pick<ReferenceSet, 'person' | 'scene'>) => {
   return Array.flatMap(PRIMARY_ROLES, (role, index) => {
     const attached = Option.map(Option.fromNullishOr(images[role]), (image): SlottedImage => {
-      return { image: structuredClone(image), index, slot: role };
+      return { image, index, slot: role };
     });
 
     return Array.fromOption(attached);
@@ -46,35 +45,25 @@ const additionalImages = (references: readonly OptionalReference[]) => {
   return Array.map(references, (reference, position): SlottedImage => {
     const index = position + PRIMARY_IMAGE_COUNT;
 
-    return { image: structuredClone(reference), index, slot: `ref_image_${index}` };
+    return { image: reference, index, slot: `ref_image_${index}` };
   });
 };
 
 /**
  * Owns deterministic ordering of primary and optional generation references.
  */
-export class ReferenceImages {
-  readonly additional: readonly OptionalReference[];
-  readonly person?: ImageReference;
-  readonly scene?: ImageReference;
-
-  /**
-   * Snapshots the draft's images so the collection cannot change afterwards.
-   */
-  constructor({ person, references = [], scene }: ReferenceSet) {
-    this.additional = immutableSnapshot(references);
-    this.person = immutableSnapshot(person);
-    this.scene = immutableSnapshot(scene);
-    Object.freeze(this);
-  }
-
+export class ReferenceImages extends Schema.Class<ReferenceImages>('ReferenceImages')({
+  person: Schema.optional(ImageReferenceSchema),
+  references: Schema.Array(OptionalReferenceSchema),
+  scene: Schema.optional(ImageReferenceSchema),
+}) {
   /**
    * Images in generation order as `[slot, image]` pairs: scene, person, then optional
    * references as `ref_image_2` onwards.
    */
-  entries(): [string, ImageReference][] {
-    return Array.map(this.slottedImages(), ({ image, slot }): [string, ImageReference] => {
-      return [slot, image];
+  entries(): (readonly [string, ImageReference])[] {
+    return Array.map(this.slottedImages(), ({ image, slot }) => {
+      return [slot, image] as const;
     });
   }
 
@@ -96,20 +85,23 @@ export class ReferenceImages {
   }
 
   /**
-   * Fails until both the scene and the person image are attached.
+   * The scene and person images, failing until both are attached.
    */
   requirePair() {
-    return Result.gen(this, function* () {
-      yield* requireReferencePair(this);
-
-      return this;
-    });
+    return requireReferencePair(this);
   }
 
   /**
    * Attached images in generation order with their slot names and positions.
    */
   slottedImages() {
-    return Array.appendAll(primaryImages(this), additionalImages(this.additional));
+    return Array.appendAll(primaryImages(this), additionalImages(this.references));
   }
 }
+
+/**
+ * The attached images of a draft or generation input, in generation order.
+ */
+export const referenceImagesOf = ({ person, references, scene }: ReferenceSet) => {
+  return new ReferenceImages({ person, references, scene });
+};

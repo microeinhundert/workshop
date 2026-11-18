@@ -15,15 +15,16 @@ import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { UserStorage } from '@/shared/api/r2-user-storage';
 import { GenerationNotReadyError, MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
 import { AttachmentError, AttachmentTooLarge, BflError, ConnectionRequiredError, CredentialConfigurationError, NotFoundError, ResultUnavailableError, StudioFailureSchema } from '@/shared/model/errors';
-import { GenerationRef } from '@/shared/model/identity';
+import { requireGenerationRef } from '@/shared/model/identity';
 
+import { generationRef } from './helpers/addresses.ts';
 import { application } from './helpers/application.ts';
 import { imageFile, png } from './helpers/images.ts';
 
 describe('Typed Studio failures', () => {
   it.effect('identifies an invalid generation reference as validation failure', () => {
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(Effect.fromResult(GenerationRef.make('../other', 'request'))), ValidationError);
+      assertInstanceOf(yield* Effect.flip(Effect.fromResult(requireGenerationRef('../other', 'request'))), ValidationError);
     });
   });
 
@@ -45,7 +46,7 @@ describe('Typed Studio failures', () => {
     return Effect.gen(function* () {
       const app = yield* application().studio;
       const draft = yield* app.create();
-      assertInstanceOf(yield* Effect.flip(app.generate(new GenerationRef(draft.id, 'request'))), MissingReferenceError);
+      assertInstanceOf(yield* Effect.flip(app.generate(generationRef(draft.id, 'request'))), MissingReferenceError);
     });
   });
 

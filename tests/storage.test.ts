@@ -8,15 +8,14 @@ import { storageAdapters } from '@/app/r2-storage';
 import { Generation } from '@/features/generations/model/generation';
 import { asset } from '@/shared/api/r2-asset';
 import { OperationError, StorageConflictError } from '@/shared/model/errors';
-import { GenerationRef } from '@/shared/model/identity';
 
-import { previewPrefix, resultKey } from './helpers/addresses.ts';
+import { generationRef, previewPrefix, resultKey } from './helpers/addresses.ts';
 import { storedKeys } from './helpers/bucket.ts';
 
 /**
  * Generation whose storage the tests manage.
  */
-const REF = new GenerationRef('draft', 'request');
+const REF = generationRef('draft', 'request');
 
 /**
  * Wire form of the managed generation.
@@ -27,7 +26,7 @@ const WIRE_REF = { draft_id: 'draft', request_id: 'request' };
  * Pending generation record the conditional-write tests save.
  */
 const job = () => {
-  return new Generation({ draft_id: 'draft', id: 'request', status: 'Pending' });
+  return new Generation({ created: '2026-01-01T00:00:00.000Z', draft_id: REF.draftId, id: REF.requestId, resolution: '2k', status: 'Pending' });
 };
 
 /**
@@ -65,7 +64,7 @@ const losingToDeletion = (bucket: MemoryBucket) => {
   const write = bucket.put.bind(bucket);
 
   return vi.spyOn(bucket, 'put').mockImplementation(async (key) => {
-    await write(key, encodeJson({ draft_id: 'draft', id: 'request', status: 'Deleted' }));
+    await write(key, encodeJson({ created: '2026-01-01T00:00:00.000Z', draft_id: 'draft', id: 'request', resolution: '2k', status: 'Deleted' }));
 
     return null;
   });

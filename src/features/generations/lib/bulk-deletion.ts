@@ -1,8 +1,8 @@
-import { Effect, Option, Predicate } from 'effect';
+import { Effect, Predicate } from 'effect';
 
 import { type BulkDependencies, loadBatch, project } from '@/features/generations/lib/bulk-records';
 import { Generation } from '@/features/generations/model/generation';
-import { presentText } from '@/shared/lib/text';
+import { isBulkGeneration } from '@/features/generations/model/generation-record';
 import { GenerationRef } from '@/shared/model/identity';
 
 /**
@@ -12,6 +12,7 @@ interface MemberRemoval {
   batchRef: GenerationRef;
   index: number;
   member: GenerationRef;
+  resolution: string;
 }
 
 /**
@@ -21,17 +22,11 @@ interface MemberRemoval {
 export const refreshMember = Effect.fn('Bulk.refreshMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
   const job = yield* dependencies.records.get(ref);
 
-  if (Predicate.isNull(job) || job.isBulk) {
+  if (Predicate.isNull(job) || isBulkGeneration(job) || Predicate.isUndefined(job.batch_id)) {
     return;
   }
 
-  const batchId = presentText(job.toJSON().batch_id);
-
-  if (Option.isNone(batchId)) {
-    return;
-  }
-
-  const batch = yield* loadBatch(dependencies, new GenerationRef(ref.draftId, batchId.value), true);
+  const batch = yield* loadBatch(dependencies, new GenerationRef({ draftId: ref.draftId, requestId: job.batch_id }), true);
 
   if (batch.isDeleted) {
     return;
@@ -56,7 +51,7 @@ export const deleteItemOperation = (dependencies: BulkDependencies) => {
  * Deletes one member of a deleted group. Members never submitted get a tombstone so a late resume cannot
  * submit them.
  */
-const removeMember = Effect.fn('Bulk.removeMember')(function* (dependencies: BulkDependencies, { batchRef, index, member }: MemberRemoval) {
+const removeMember = Effect.fn('Bulk.removeMember')(function* (dependencies: BulkDependencies, { batchRef, index, member, resolution }: MemberRemoval) {
   const job = yield* dependencies.records.get(member);
 
   if (Predicate.isNotNull(job)) {
@@ -70,9 +65,11 @@ const removeMember = Effect.fn('Bulk.removeMember')(function* (dependencies: Bul
     new Generation({
       batch_id: batchRef.requestId,
       batch_index: index + 1,
+      created: deletedAt,
       deleted_at: deletedAt,
       draft_id: member.draftId,
       id: member.requestId,
+      resolution,
       status: 'Deleted',
     }),
   );
@@ -84,13 +81,13 @@ const removeMember = Effect.fn('Bulk.removeMember')(function* (dependencies: Bul
 export const deleteOperation = (dependencies: BulkDependencies) => {
   return Effect.fn('Bulk.delete')(function* (ref: GenerationRef) {
     const batch = yield* loadBatch(dependencies, ref, true);
-    batch.delete(yield* dependencies.time.timestamp);
-    yield* dependencies.records.save(batch);
+    const { resolution } = batch.summary();
+    yield* dependencies.records.save(batch.delete(yield* dependencies.time.timestamp));
 
     yield* Effect.forEach(
-      batch.members,
+      batch.memberRefs,
       (member, index) => {
-        return removeMember(dependencies, { batchRef: ref, index, member });
+        return removeMember(dependencies, { batchRef: ref, index, member, resolution });
       },
       { discard: true },
     );

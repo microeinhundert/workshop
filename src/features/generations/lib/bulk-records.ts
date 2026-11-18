@@ -4,9 +4,10 @@ import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { DraftService } from '@/features/drafts/lib/draft-service';
 import { GenerationService } from '@/features/generations/lib/generation-service';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
-import { type BulkGeneration, requireBulkGeneration, requireSingleGeneration } from '@/features/generations/model/bulk-generation';
+import type { BulkGeneration } from '@/features/generations/model/bulk-generation';
 import type { Generation } from '@/features/generations/model/generation';
-import { type GenerationRecord, Generations } from '@/features/generations/model/ports';
+import { type GenerationRecord, requireBulkGeneration, requireSingleGeneration } from '@/features/generations/model/generation-record';
+import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import type { GenerationRef } from '@/shared/model/identity';
 import { Credentials, Ids, Time } from '@/shared/model/ports';
@@ -86,7 +87,7 @@ const loadMember = Effect.fn('Bulk.loadMember')(function* (dependencies: BulkDep
  */
 export const loadMembers = (dependencies: BulkDependencies, batch: BulkGeneration) => {
   return Effect.forEach(
-    batch.members,
+    batch.memberRefs,
     (ref) => {
       return loadMember(dependencies, ref);
     },
@@ -99,8 +100,8 @@ export const loadMembers = (dependencies: BulkDependencies, batch: BulkGeneratio
  */
 export const project = Effect.fn('Bulk.project')(function* (dependencies: BulkDependencies, batch: BulkGeneration) {
   const jobs = yield* loadMembers(dependencies, batch);
-  batch.observe(jobs);
-  const isSaved = yield* dependencies.records.save(batch);
+  const observed = batch.observe(jobs);
+  const isSaved = yield* dependencies.records.save(observed);
 
   if (!isSaved) {
     const saved = yield* loadBatch(dependencies, batch.ref, true);
@@ -109,5 +110,5 @@ export const project = Effect.fn('Bulk.project')(function* (dependencies: BulkDe
     });
   }
 
-  return batch.detail(jobs);
+  return observed.detail(jobs);
 });
