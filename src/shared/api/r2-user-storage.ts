@@ -6,29 +6,59 @@ import { OperationError } from '@/shared/model/errors';
 import type { Operation } from '@/shared/model/ports';
 import type { ImageBytes } from '@/shared/model/types';
 
+/**
+ * Keys listed per page while removing a prefix, bounding how many deletions run per round.
+ */
 const REMOVE_PAGE_SIZE = 100;
 
+/**
+ * Maximum number of R2 calls one storage operation runs in parallel.
+ * Matches the six simultaneous connections a Worker invocation may hold open.
+ */
 const STORAGE_CONCURRENCY = 6;
 
+/**
+ * Pagination options of {@link UserStorage.list}.
+ */
 interface ListOptions {
   cursor?: string;
   limit?: number;
 }
 
-/** One user's slice of the R2 bucket, addressed by paths relative to that user's root. */
+/**
+ * One user's slice of the R2 bucket, addressed by paths relative to that user's root.
+ * Every key is prefixed with `users/<userId>/`, so one user can never address another user's data.
+ */
 export class UserStorage {
+  /**
+   * The shared bucket that holds every user's data.
+   */
   readonly #bucket: R2Bucket;
+
+  /**
+   * Key prefix of this user's slice, ending in a slash.
+   */
   readonly #root: string;
 
+  /**
+   * Scopes the shared bucket to the authenticated user's key prefix.
+   */
   constructor(bucket: R2Bucket, userId: string) {
     this.#bucket = bucket;
     this.#root = `users/${userId}/`;
   }
 
+  /**
+   * Reads a stored binary object, optionally a byte range of it, or null when it does not exist.
+   */
   blob(path: string, options?: Omit<R2GetOptions, 'onlyIf'>) {
     return this.#getObject(this.key(path), options);
   }
 
+  /**
+   * Parses an object's JSON body with a schema.
+   * Unreadable or invalid data fails as an OperationError instead of leaking the parse error.
+   */
   decode<Value>(object: R2ObjectBody, schema: Schema.Decoder<Value>) {
     return Effect.gen(function* () {
       const json = yield* io(async () => {
@@ -42,10 +72,17 @@ export class UserStorage {
     );
   }
 
+  /**
+   * The full bucket key of a user-relative path.
+   */
   key(path: string) {
     return this.#root + path;
   }
 
+  /**
+   * Reads one page of JSON records under a path, in key order.
+   * Records deleted between listing and reading are skipped; `cursor` is null on the last page.
+   */
   list<Value>(path: string, schema: Schema.Decoder<Value>, options: ListOptions = {}) {
     return Effect.gen({ self: this }, function* () {
       const page = yield* this.#listPage({ ...options, prefix: this.key(path) });
@@ -65,54 +102,85 @@ export class UserStorage {
     });
   }
 
+  /**
+   * Reads an object's size and HTTP metadata without its body, or null when it does not exist.
+   */
   metadata(path: string) {
     return io(async () => {
       return await this.#bucket.head(this.key(path));
     });
   }
 
+  /**
+   * Stores image bytes with their MIME type as the object's content type.
+   */
   putBlob(path: string, image: ImageBytes) {
     return io(async () => {
       return await this.#bucket.put(this.key(path), image.data, { httpMetadata: { contentType: image.mime } });
     }).pipe(Effect.asVoid);
   }
 
+  /**
+   * Reads and decodes one JSON record, or null when it does not exist.
+   */
   read<Value>(path: string, schema: Schema.Decoder<Value>) {
     return this.#readObject(this.key(path), schema);
   }
 
+  /**
+   * Deletes one object; deleting a missing object succeeds.
+   */
   remove(path: string) {
     return this.#deleteObject(this.key(path));
   }
 
+  /**
+   * Deletes every object under a path, page by page.
+   */
   removePrefix(path: string) {
     return this.#removePages(this.key(path), undefined);
   }
 
+  /**
+   * Stores a value as a JSON record and resolves the written object, or null when a conditional write fails.
+   * `options` can add R2 preconditions or override the JSON content type.
+   */
   write(path: string, value: unknown, options?: R2PutOptions) {
     return io(async () => {
       return await this.#bucket.put(this.key(path), JSON.stringify(value), { httpMetadata: { contentType: 'application/json' }, ...options });
     });
   }
 
+  /**
+   * Deletes the object at a full bucket key.
+   */
   #deleteObject(key: string) {
     return io(async () => {
       await this.#bucket.delete(key);
     });
   }
 
+  /**
+   * Reads the object at a full bucket key, or null when it does not exist.
+   */
   #getObject(key: string, options?: Omit<R2GetOptions, 'onlyIf'>) {
     return io(async () => {
       return await this.#bucket.get(key, options);
     });
   }
 
+  /**
+   * Lists one page of keys under a full bucket key prefix.
+   */
   #listPage(options: ListOptions & { prefix: string }) {
     return io(async () => {
       return await this.#bucket.list(options);
     });
   }
 
+  /**
+   * Reads and decodes the JSON record at a full bucket key, or null when it does not exist.
+   */
   #readObject<Value>(key: string, schema: Schema.Decoder<Value>) {
     return Effect.gen({ self: this }, function* () {
       const object = yield* this.#getObject(key);
@@ -123,6 +191,10 @@ export class UserStorage {
     });
   }
 
+  /**
+   * Deletes the listed page of keys, then continues with the next page until the listing is complete.
+   * R2 lists at most a page per call, so large prefixes are removed in several rounds.
+   */
   #removePages(prefix: string, cursor: string | undefined): Operation<void> {
     return Effect.gen({ self: this }, function* () {
       const page = yield* this.#listPage({ limit: REMOVE_PAGE_SIZE, prefix, ...(cursor === undefined ? {} : { cursor }) });

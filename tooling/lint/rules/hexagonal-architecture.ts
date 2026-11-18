@@ -1,8 +1,13 @@
 import { relative } from 'node:path';
 
-import { defineRule } from 'vite-plus/lint/plugins';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { dependencyViolation } from '../../architecture.ts';
+
+/**
+ * Statements and expressions that load another module through a `source` specifier.
+ */
+type ModuleReference = ESTree.ExportAllDeclaration | ESTree.ExportNamedDeclaration | ESTree.ImportDeclaration | ESTree.ImportExpression;
 
 /**
  * Enforces the layer order and hexagonal role boundaries declared in `tooling/architecture.ts`.
@@ -12,18 +17,18 @@ export const hexagonalArchitecture = defineRule({
     const sourcePath = relative(context.cwd, context.filename);
 
     /**
-     * Reports an import source that breaks the architecture.
+     * Reports a module specifier that breaks the architecture.
+     * Local re-exports (`export { x }`) and computed dynamic imports have no static specifier and are skipped.
      */
-    const check = (node: { source?: null | { type: string; value?: unknown } }) => {
-      const specifier = node.source?.value;
-      if (typeof specifier !== 'string') {
+    const check = ({ source }: ModuleReference) => {
+      if (source?.type !== 'Literal' || typeof source.value !== 'string') {
         return;
       }
-      const violation = dependencyViolation(sourcePath, specifier);
+      const violation = dependencyViolation(sourcePath, source.value);
       if (violation === null) {
         return;
       }
-      context.report({ data: { violation }, messageId: 'violation', node: node.source as never });
+      context.report({ data: { violation }, messageId: 'violation', node: source });
     };
 
     return {

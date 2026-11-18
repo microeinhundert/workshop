@@ -2,6 +2,10 @@ import { Effect, HashSet, Predicate, type Result } from 'effect';
 
 import { OperationError, type StudioFailure } from '@/shared/model/errors';
 
+/**
+ * Tags of every error in {@link StudioFailure}.
+ * Must list each member of the union, so errors crossing a foreign boundary keep their classification.
+ */
 const STUDIO_FAILURE_TAGS = HashSet.make(
   'AttachmentError',
   'BflError',
@@ -17,12 +21,16 @@ const STUDIO_FAILURE_TAGS = HashSet.make(
   'ValidationError',
 );
 
-/** Recognizes the first-party failures Studio already classifies. */
+/**
+ * Recognizes the first-party failures Studio already classifies.
+ */
 export const isStudioFailure = (cause: unknown): cause is StudioFailure => {
   return cause instanceof Error && Predicate.hasProperty(cause, '_tag') && HashSet.has(STUDIO_FAILURE_TAGS, String(cause._tag));
 };
 
-/** Keeps a Studio failure as-is and wraps anything else in an OperationError. */
+/**
+ * Keeps a Studio failure as-is and wraps anything else in an OperationError.
+ */
 export const failure = (cause: unknown): StudioFailure => {
   if (!isStudioFailure(cause)) {
     return new OperationError('Studio could not complete this operation', { cause });
@@ -30,14 +38,20 @@ export const failure = (cause: unknown): StudioFailure => {
   return cause;
 };
 
-/** Evaluate a pure Result lazily in the typed effect failure channel. */
+/**
+ * Lifts pure, fallible domain logic into an Effect, evaluating it lazily on each run.
+ * Its `Result` failure lands in the typed failure channel.
+ */
 export const domain = <Success, Failure>(operation: () => Result.Result<Success, Failure>): Effect.Effect<Success, Failure> => {
   return Effect.suspend(() => {
     return Effect.fromResult(operation());
   });
 };
 
-/** Runs a foreign asynchronous operation, classifying its rejection as a Studio failure. */
+/**
+ * Runs a foreign asynchronous operation, classifying its rejection as a Studio failure.
+ * The operation receives an AbortSignal that fires when the fiber is interrupted.
+ */
 export const io = <Success>(operation: (signal: AbortSignal) => PromiseLike<Success>): Effect.Effect<Success, StudioFailure> => {
   return Effect.tryPromise({ catch: failure, try: operation });
 };

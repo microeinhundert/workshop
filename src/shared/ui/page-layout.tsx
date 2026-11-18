@@ -2,8 +2,14 @@ import { type Handle, type RemixNode, unsafeHTML } from 'remix/component';
 
 import { studioRoutes } from '@/shared/ui/routes';
 
+/**
+ * Sidebar entry highlighted as the current page.
+ */
 type ActivePage = 'connection' | 'library';
 
+/**
+ * Props of {@link StudioDocument}.
+ */
 interface StudioDocumentProps {
   active: ActivePage;
   assetHref: string;
@@ -13,7 +19,60 @@ interface StudioDocumentProps {
   title: string;
 }
 
-/** The skip link and sidebar shared by every Studio page. */
+/**
+ * The FLUX wordmark linking to the generations library.
+ */
+const StudioBrand = () => {
+  return () => {
+    return (
+      <a aria-label="FLUX Person Compose Studio home" class="brand" href={studioRoutes.generations.href()}>
+        <span class="brand-word">
+          FLUX
+          <span aria-hidden="true" class="brand-dot">
+            ↗
+          </span>
+        </span>
+        <span class="brand-caption">Person Compose Studio</span>
+      </a>
+    );
+  };
+};
+
+/**
+ * Four-tile grid icon of the generations library link.
+ */
+const GenerationsIcon = () => {
+  return () => {
+    return (
+      <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <rect height="6" rx="1.5" width="6" x="3.5" y="3.5" />
+        <rect height="6" rx="1.5" width="6" x="14.5" y="3.5" />
+        <rect height="6" rx="1.5" width="6" x="3.5" y="14.5" />
+        <rect height="6" rx="1.5" width="6" x="14.5" y="14.5" />
+      </svg>
+    );
+  };
+};
+
+/**
+ * Slider icon of the connection settings link.
+ */
+const ConnectionIcon = () => {
+  return () => {
+    return (
+      <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />
+        <circle cx="12" cy="7" r="2.5" />
+        <circle cx="16" cy="17" r="2.5" />
+      </svg>
+    );
+  };
+};
+
+/**
+ * The skip link and sidebar shared by every Studio page.
+ * The link of the `active` page is marked with `aria-current="page"`.
+ */
 export const StudioNavigation = (handle: Handle<{ active: ActivePage }>) => {
   return () => {
     return (
@@ -22,31 +81,14 @@ export const StudioNavigation = (handle: Handle<{ active: ActivePage }>) => {
           Skip to content
         </a>
         <aside aria-label="Studio navigation" class="sidebar">
-          <a aria-label="FLUX Person Compose Studio home" class="brand" href={studioRoutes.generations.href()}>
-            <span class="brand-word">
-              FLUX
-              <span aria-hidden="true" class="brand-dot">
-                ↗
-              </span>
-            </span>
-            <span class="brand-caption">Person Compose Studio</span>
-          </a>
+          <StudioBrand />
           <nav aria-label="Studio">
             <a aria-current={handle.props.active === 'library' ? 'page' : undefined} class="nav-link" href={studioRoutes.generations.href()}>
-              <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                <rect height="6" rx="1.5" width="6" x="3.5" y="3.5" />
-                <rect height="6" rx="1.5" width="6" x="14.5" y="3.5" />
-                <rect height="6" rx="1.5" width="6" x="3.5" y="14.5" />
-                <rect height="6" rx="1.5" width="6" x="14.5" y="14.5" />
-              </svg>
+              <GenerationsIcon />
               Generations
             </a>
             <a aria-current={handle.props.active === 'connection' ? 'page' : undefined} class="nav-link" href={studioRoutes.connection.href()}>
-              <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />
-                <circle cx="12" cy="7" r="2.5" />
-                <circle cx="16" cy="17" r="2.5" />
-              </svg>
+              <ConnectionIcon />
               Connection
             </a>
           </nav>
@@ -60,7 +102,10 @@ export const StudioNavigation = (handle: Handle<{ active: ActivePage }>) => {
   };
 };
 
-/** The HTML document around a server-rendered Studio page. */
+/**
+ * The HTML document around a server-rendered Studio page.
+ * Inline styles and the module script carry the request's CSP nonce.
+ */
 export const StudioDocument = (handle: Handle<StudioDocumentProps>) => {
   return () => {
     return (
@@ -81,7 +126,9 @@ export const StudioDocument = (handle: Handle<StudioDocumentProps>) => {
   };
 };
 
-/** The footer linking back to the collection. */
+/**
+ * The footer linking back to the generations collection.
+ */
 export const PageFooter = () => {
   return () => {
     return (

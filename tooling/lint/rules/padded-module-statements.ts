@@ -1,18 +1,15 @@
-import { defineRule } from 'vite-plus/lint/plugins';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
- * Minimal structural view of a top-level statement.
+ * Smallest line distance between two statements that leaves one empty line between them.
  */
-interface Statement {
-  readonly loc: { readonly end: { readonly line: number }; readonly start: { readonly line: number } };
-  readonly range: [number, number];
-  readonly type: string;
-}
+const PADDED_LINE_DISTANCE = 2;
 
 /**
- * Whether two adjacent statements may stay together without a blank line.
+ * Whether two adjacent top-level statements may stay together without an empty line.
+ * Only consecutive imports form a group.
  */
-const mayTouch = (previous: Statement, next: Statement): boolean => {
+const mayTouch = (previous: ESTree.Node, next: ESTree.Node): boolean => {
   return previous.type === 'ImportDeclaration' && next.type === 'ImportDeclaration';
 };
 
@@ -21,25 +18,36 @@ const mayTouch = (previous: Statement, next: Statement): boolean => {
  */
 export const paddedModuleStatements = defineRule({
   create: (context) => {
+    /**
+     * First line of a statement including its leading comments, which belong to the statement they document.
+     */
+    const firstLineOf = (statement: ESTree.Node): number => {
+      return context.sourceCode.getCommentsBefore(statement).at(0)?.loc.start.line ?? statement.loc.start.line;
+    };
+
+    /**
+     * Reports `next` when it directly follows `previous` without an empty line, with a fix that inserts one.
+     */
+    const requirePadding = (previous: ESTree.Node, next: ESTree.Node) => {
+      if (mayTouch(previous, next) || firstLineOf(next) - previous.loc.end.line >= PADDED_LINE_DISTANCE) {
+        return;
+      }
+      context.report({
+        fix: (fixer) => {
+          return fixer.insertTextAfterRange(previous.range, '\n');
+        },
+        messageId: 'missing',
+        node: next,
+      });
+    };
+
     return {
       Program: (program) => {
-        const statements = program.body as unknown as readonly Statement[];
-        for (const [index, next] of statements.entries()) {
-          const previous = statements[index - 1];
-          if (previous === undefined || mayTouch(previous, next)) {
-            continue;
+        for (const [index, next] of program.body.entries()) {
+          const previous = program.body[index - 1];
+          if (previous !== undefined) {
+            requirePadding(previous, next);
           }
-          const firstLineOfNext = context.sourceCode.getCommentsBefore(next as never).at(0)?.loc.start.line ?? next.loc.start.line;
-          if (firstLineOfNext - previous.loc.end.line >= 2) {
-            continue;
-          }
-          context.report({
-            fix: (fixer) => {
-              return fixer.insertTextAfterRange(previous.range, '\n');
-            },
-            messageId: 'missing',
-            node: next as never,
-          });
         }
       },
     };
