@@ -1,4 +1,4 @@
-import { Array, Data, Effect, Option, Predicate, Record, Schema, String } from 'effect';
+import { Array, Effect, Option, Predicate, Record, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
 import { build, type Plugin, type Rolldown, type ViteDevServer } from 'vite-plus';
 
@@ -36,12 +36,12 @@ const VERSION_LENGTH = 16;
 /**
  * Encodes one value as a JSON literal, which is also valid JavaScript source.
  */
-const encodeText = Schema.encodeSync(Schema.fromJsonString(Schema.String));
+const encodeText = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 
 /**
  * Encodes named file contents as a JSON object literal.
  */
-const encodeFiles = Schema.encodeSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)));
+const encodeFiles = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)));
 
 /**
  * Compiled JavaScript of one chunk.
@@ -51,11 +51,14 @@ const codeOf = (chunk: Rolldown.OutputChunk) => {
 };
 
 /**
+ * Result of a Vite build: its output, or a watcher in watch mode.
+ */
+type BrowserBuild = Awaited<ReturnType<typeof build>>;
+
+/**
  * Vite failed to bundle the browser entries; `cause` carries its diagnostics or the unexpected build result.
  */
-class BrowserBundleError extends Data.TaggedError('BrowserBundleError')<{
-  readonly cause: unknown;
-}> {}
+class BrowserBundleError extends Schema.TaggedError<BrowserBundleError, { readonly brand: unique symbol }>()('BrowserBundleError', { cause: Schema.Defect() }) {}
 
 /**
  * Runs one in-memory Vite build of the browser entries: minified ES modules, stable entry names and content-hashed shared chunks.
@@ -64,10 +67,10 @@ class BrowserBundleError extends Data.TaggedError('BrowserBundleError')<{
 const buildBrowserEntries = (root: string) => {
   return Effect.tryPromise({
     catch: (cause) => {
-      return new BrowserBundleError({ cause });
+      return BrowserBundleError.make({ cause });
     },
-    try: async () => {
-      return await build({
+    try: (): PromiseLike<BrowserBuild> => {
+      return build({
         build: {
           rolldownOptions: { input: BROWSER_ENTRIES, output: { chunkFileNames: 'shared-[hash].js', entryFileNames: '[name].js' } },
           target: 'es2022',
@@ -89,7 +92,7 @@ const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* (root: 
   const result = yield* buildBrowserEntries(root);
 
   if (!Predicate.hasProperty(result, 'output') || Array.isArray(result)) {
-    return yield* new BrowserBundleError({ cause: result });
+    return yield* BrowserBundleError.make({ cause: result });
   }
 
   return Array.filter(result.output, (file): file is Rolldown.OutputChunk => {
@@ -143,9 +146,15 @@ const sharedChunks = (chunks: readonly Rolldown.OutputChunk[]) => {
  * Import statements that load each stylesheet as a processed CSS string through Vite's `?inline` query.
  */
 const styleImports = (root: string) => {
-  return Array.map(Record.toEntries(STYLE_SOURCES), ([name, source]) => {
-    return `import ${name} from ${encodeText(`${root}/${source}?inline`)};`;
-  });
+  return Effect.forEach(
+    Record.toEntries(STYLE_SOURCES),
+    ([name, source]) => {
+      return Effect.map(encodeText(`${root}/${source}?inline`), (specifier) => {
+        return `import ${name} from ${specifier};`;
+      });
+    },
+    { concurrency: 'unbounded' },
+  );
 };
 
 /**
@@ -153,14 +162,21 @@ const styleImports = (root: string) => {
  */
 const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (root: string) {
   const chunks = yield* bundleBrowserEntries(root);
+  const version = yield* hashChunks(chunks);
+  const imports = yield* styleImports(root);
+
+  const [assetVersion, browserBoot, browserChunks, browserScript] = yield* Effect.all(
+    [encodeText(version), encodeText(entryCode(chunks, 'boot')), encodeFiles(sharedChunks(chunks)), encodeText(entryCode(chunks, 'studio'))],
+    { concurrency: 'unbounded' },
+  );
 
   return Array.join(
     [
-      ...styleImports(root),
-      `export const assetVersion = ${encodeText(yield* hashChunks(chunks))};`,
-      `export const browserBoot = ${encodeText(entryCode(chunks, 'boot'))};`,
-      `export const browserChunks = ${encodeFiles(sharedChunks(chunks))};`,
-      `export const browserScript = ${encodeText(entryCode(chunks, 'studio'))};`,
+      ...imports,
+      `export const assetVersion = ${assetVersion};`,
+      `export const browserBoot = ${browserBoot};`,
+      `export const browserChunks = ${browserChunks};`,
+      `export const browserScript = ${browserScript};`,
       `export const styles = { ${Array.join(Record.keys(STYLE_SOURCES), ', ')} };`,
     ],
     '\n',
@@ -199,12 +215,12 @@ export const studioAssets = (): Plugin => {
         }
       });
     },
-    load: async (id) => {
+    load: (id): null | Promise<string> => {
       if (id !== RESOLVED_STUDIO_ASSETS_MODULE) {
         return null;
       }
 
-      return await Effect.runPromise(compileStudioAssets(root).pipe(Effect.provide(Digest.layerWebCrypto)));
+      return Effect.runPromise(compileStudioAssets(root).pipe(Effect.provide(Digest.layerWebCrypto)));
     },
     name: 'studio-assets',
     resolveId: (id) => {
