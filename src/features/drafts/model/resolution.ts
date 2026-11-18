@@ -1,4 +1,4 @@
-import { Result } from 'effect';
+import { Array, Result } from 'effect';
 
 import { ValidationError } from '@/shared/model/domain-errors';
 
@@ -16,7 +16,7 @@ export const RESOLUTIONS = Object.freeze(['768sq', '1k', '1.5k', '2k', '4k', 'ma
  * Validates an output resolution, defaulting a missing one.
  */
 export const requireResolution = (value = DEFAULT_RESOLUTION): Result.Result<string, ValidationError> => {
-  if (!RESOLUTIONS.includes(value)) {
+  if (!Array.contains(RESOLUTIONS, value)) {
     return Result.fail(new ValidationError('Choose an output resolution: 768sq, 1k, 1.5k, 2k, 4k or match_input'));
   }
 

@@ -1,4 +1,4 @@
-import { Effect, Predicate, Result } from 'effect';
+import { Array, Effect, Option, Predicate, Result } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import type { CompositionRepository } from '@/features/drafts/model/ports';
@@ -43,23 +43,19 @@ const requireDraftPath = (id: string) => {
 /**
  * Fails with NotFoundError when the draft object is missing.
  */
-const requireStoredDraft = <Stored>(stored: null | Stored): Result.Result<Stored, NotFoundError> => {
-  if (stored === null) {
-    return Result.fail(new NotFoundError('Composition not found'));
-  }
-
-  return Result.succeed(stored);
+const requireStoredDraft = <Stored>(stored: null | Stored): Result.Result<NonNullable<Stored>, NotFoundError> => {
+  return Result.fromNullishOr(stored, () => {
+    return new NotFoundError('Composition not found');
+  });
 };
 
 /**
  * Fails with StorageConflictError when a conditional write lost to a concurrent change.
  */
-const requireConditionalWrite = (written: unknown): Result.Result<void, StorageConflictError> => {
-  if (written === null) {
-    return Result.fail(new StorageConflictError('Draft changed concurrently; retry the same operation'));
-  }
-
-  return Result.void;
+const requireConditionalWrite = <Written>(written: null | Written): Result.Result<NonNullable<Written>, StorageConflictError> => {
+  return Result.fromNullishOr(written, () => {
+    return new StorageConflictError('Draft changed concurrently; retry the same operation');
+  });
 };
 
 /**
@@ -83,11 +79,11 @@ export class R2Compositions implements CompositionRepository {
       const path = yield* requireDraftPath(id);
       const record = yield* this.storage.read(path, CompositionSchema);
 
-      if (record === null) {
-        return null;
-      }
-
-      return new Composition(record);
+      return Option.getOrNull(
+        Option.map(Option.fromNullOr(record), (stored) => {
+          return new Composition(stored);
+        }),
+      );
     });
   }
 
@@ -98,7 +94,7 @@ export class R2Compositions implements CompositionRepository {
     return Effect.gen({ self: this }, function* () {
       const page = yield* this.storage.list(DRAFTS_PREFIX, CompositionSchema, { limit: LISTED_DRAFTS_LIMIT });
 
-      return page.items.map((record) => {
+      return Array.map(page.items, (record) => {
         return new Composition(record);
       });
     });

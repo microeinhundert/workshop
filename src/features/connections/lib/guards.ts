@@ -1,5 +1,6 @@
-import { Result } from 'effect';
+import { Result, String } from 'effect';
 
+import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { ConnectionRequiredError } from '@/shared/model/errors';
 
@@ -18,11 +19,9 @@ const MAX_KEY_LENGTH = 4096;
  * to explain which action needs the connection.
  */
 export const requireBflConnection = (key: null | string, message: string): Result.Result<string, ConnectionRequiredError> => {
-  if (key === null || key === '') {
-    return Result.fail(new ConnectionRequiredError(message));
-  }
-
-  return Result.succeed(key);
+  return Result.fromOption(presentText(key), () => {
+    return new ConnectionRequiredError(message);
+  });
 };
 
 /**
@@ -30,11 +29,11 @@ export const requireBflConnection = (key: null | string, message: string): Resul
  * from pasting never reaches the provider.
  */
 export const requireBflKey = (key: string): Result.Result<string, ValidationError> => {
-  const isValidKey = typeof key === 'string' && key.trim().length >= MIN_KEY_LENGTH && key.length <= MAX_KEY_LENGTH;
+  const trimmed = String.trim(key);
 
-  if (!isValidKey) {
+  if (String.length(trimmed) < MIN_KEY_LENGTH || String.length(key) > MAX_KEY_LENGTH) {
     return Result.fail(new ValidationError('Enter a valid BFL key'));
   }
 
-  return Result.succeed(key.trim());
+  return Result.succeed(trimmed);
 };

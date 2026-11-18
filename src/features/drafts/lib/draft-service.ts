@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Record, Result } from 'effect';
+import { Array, Context, Effect, Layer, Record, Ref, Result } from 'effect';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { Composition } from '@/features/drafts/model/composition';
@@ -8,6 +8,7 @@ import { Compositions } from '@/features/drafts/model/ports';
 import { requireReferenceBudget, requireStoredReference } from '@/features/drafts/model/reference-guards';
 import type { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { domain } from '@/shared/lib/effects';
+import { textOr } from '@/shared/lib/text';
 import { Attachments, Credentials, Ids, Images, Time } from '@/shared/model/ports';
 import type { CompositionRecord, ImageReference, ImageRole } from '@/shared/model/types';
 
@@ -48,18 +49,6 @@ const DRAFT_DEPENDENCIES = Effect.gen(function* () {
 type DraftDependencies = Effect.Success<typeof DRAFT_DEPENDENCIES>;
 
 /**
- * Normalizes an empty or missing draft id to `null`, which is how the status response
- * tells the client that no particular draft was requested.
- */
-const requestedDraftId = (draftId: string | undefined) => {
-  if (draftId === undefined || draftId === '') {
-    return null;
-  }
-
-  return draftId;
-};
-
-/**
  * Converts the wire-format attach input into an attachment request whose reference key
  * and purpose default to empty strings, matching what the domain guards expect.
  */
@@ -88,7 +77,7 @@ const requireAttachableImage = (composition: Composition, request: AttachmentReq
  * the same primary slot or under the same optional reference key.
  */
 const retainedReferences = (references: ReferenceImages, request: AttachmentRequest) => {
-  return references.entries().filter(([slot, reference]) => {
+  return Array.filter(references.entries(), ([slot, reference]) => {
     const isReplaced = slot === request.role || (request.role === 'reference' && reference.key === request.referenceKey);
 
     return !isReplaced;
@@ -164,13 +153,17 @@ const storeImage = Effect.fnUntraced(function* (dependencies: DraftDependencies,
  */
 const loadDraftReferences = (images: DraftDependencies['images']) => {
   return Effect.fn('Drafts.loadReferences')(function* (references: ReferenceImages) {
-    let totalSize = 0;
+    const totalSize = yield* Ref.make(0);
 
     const loadedEntries = yield* Effect.forEach(references.entries(), ([role, reference]) => {
       return Effect.gen(function* () {
         const asset = yield* loadStoredAsset(images, reference);
-        totalSize += asset.size;
-        yield* Effect.fromResult(requireReferenceBudget(totalSize));
+
+        const loadedSize = yield* Ref.updateAndGet(totalSize, (size) => {
+          return size + asset.size;
+        });
+
+        yield* Effect.fromResult(requireReferenceBudget(loadedSize));
 
         return [role, { ...reference, asset }] as const;
       });
@@ -196,7 +189,8 @@ const saveDraft = (dependencies: DraftDependencies) => {
 
 /**
  * Builds the operation that reports whether a BFL key is connected together with the
- * user's recent drafts and the draft the caller asked about.
+ * user's recent drafts and the draft the caller asked about; an empty or missing draft id
+ * reports `null`, telling the client that no particular draft was requested.
  */
 const draftStatus = (dependencies: DraftDependencies) => {
   return Effect.fn('Drafts.status')(function* (draftId?: string) {
@@ -205,8 +199,8 @@ const draftStatus = (dependencies: DraftDependencies) => {
 
     return {
       connected,
-      draft_id: requestedDraftId(draftId),
-      drafts: drafts.map((draft) => {
+      draft_id: textOr(draftId, null),
+      drafts: Array.map(drafts, (draft) => {
         return draft.summary();
       }),
     };

@@ -1,4 +1,4 @@
-import { Result } from 'effect';
+import { Array, Predicate, Result, String, Struct } from 'effect';
 
 import { requireChoices, requireEditInstruction, requireOriginalRevisionReferences, requireOutfits, requireReferencePair, requireRevisedPrompt } from '@/features/drafts/model/guards';
 import { ReplacementLayout, requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout';
@@ -8,7 +8,7 @@ import { DEFAULT_RESOLUTION, requireResolution } from '@/features/drafts/model/r
 import { immutableSnapshot } from '@/shared/lib/snapshot';
 import { textOr } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
-import type { CompositionRecord, GenerationInput, ImageReference, ImageRole, OptionalReference, Outfit, ReferenceSet } from '@/shared/model/types';
+import type { Choices, CompositionRecord, GenerationInput, ImageReference, ImageRole, LayoutRow, OptionalReference, Outfit, ReferenceSet } from '@/shared/model/types';
 
 /**
  * Scene and person always occupy the first two image slots, ahead of optional references.
@@ -47,14 +47,12 @@ const hasKey = (key: string) => {
  * Adds an optional reference, or replaces the one with the same key in place so the
  * reference keeps its image number.
  */
-const upsertReference = (references: readonly OptionalReference[], entry: OptionalReference) => {
-  const isReplacement = references.some(hasKey(entry.key));
-
-  if (!isReplacement) {
-    return [...references, entry];
+const upsertReference = (references: readonly OptionalReference[], entry: OptionalReference): OptionalReference[] => {
+  if (!Array.some(references, hasKey(entry.key))) {
+    return Array.append(references, entry);
   }
 
-  return references.map((reference) => {
+  return Array.map(references, (reference) => {
     if (reference.key === entry.key) {
       return entry;
     }
@@ -64,10 +62,10 @@ const upsertReference = (references: readonly OptionalReference[], entry: Option
 };
 
 /**
- * Stringifies a value and cuts it to the given length.
+ * Cuts text to the given length.
  */
-const clipText = (value: unknown, maxLength: number) => {
-  return String(value).slice(0, maxLength);
+const clipText = (value: string, maxLength: number) => {
+  return String.takeLeft(value, maxLength);
 };
 
 /**
@@ -85,7 +83,7 @@ const clipOutfit = (outfit: Outfit): Outfit => {
  * match the original references, so only original-mode sources pass theirs on.
  */
 const inheritedBoxes = (source: GenerationInput) => {
-  if (source.parent && source.reference_mode !== 'original') {
+  if (Predicate.isNotNullish(source.parent) && source.reference_mode !== 'original') {
     return [];
   }
 
@@ -93,49 +91,96 @@ const inheritedBoxes = (source: GenerationInput) => {
 };
 
 /**
- * Applies a requested output resolution to the draft copy after validating it.
+ * Applies a requested output resolution to the draft after validating it.
  */
 const reviseResolution = (draft: CompositionRecord, changes: Partial<CompositionRecord>) => {
   return Result.gen(function* () {
-    if (changes.resolution !== undefined) {
-      draft.resolution = yield* requireResolution(changes.resolution);
+    if (changes.resolution === undefined) {
+      return draft;
     }
+
+    return { ...draft, resolution: yield* requireResolution(changes.resolution) };
   });
 };
 
 /**
- * Applies requested layout boxes and prompt to the draft copy, validated against the
- * number of attached images. Saving a prompt also completes a pending revision.
+ * Applies requested layout boxes to the draft, validated against the number of attached images.
+ */
+const reviseBoxes = (draft: CompositionRecord, boxes: LayoutRow[] | undefined, imageCount: number) => {
+  return Result.gen(function* () {
+    if (boxes === undefined) {
+      return draft;
+    }
+
+    return { ...draft, boxes: yield* requireLayoutRows(boxes, imageCount) };
+  });
+};
+
+/**
+ * Applies a requested prompt to the draft, validated against the number of attached images.
+ * Saving a prompt also completes a pending revision.
+ */
+const revisePrompt = (draft: CompositionRecord, prompt: string | undefined, imageCount: number) => {
+  return Result.gen(function* () {
+    if (prompt === undefined) {
+      return draft;
+    }
+
+    const validated = yield* requirePrompt(prompt, imageCount);
+
+    return { ...Struct.omit(draft, ['revision_pending']), prompt: validated };
+  });
+};
+
+/**
+ * Applies requested layout boxes and prompt to the draft, validated against the
+ * number of attached images.
  */
 const reviseLayout = (draft: CompositionRecord, changes: Partial<CompositionRecord>) => {
   return Result.gen(function* () {
-    const imageCount = PRIMARY_IMAGE_COUNT + (draft.references ?? []).length;
+    const imageCount = PRIMARY_IMAGE_COUNT + Array.length(draft.references ?? []);
+    const withBoxes = yield* reviseBoxes(draft, changes.boxes, imageCount);
 
-    if (changes.boxes !== undefined) {
-      draft.boxes = yield* requireLayoutRows(changes.boxes, imageCount);
-    }
-
-    if (changes.prompt !== undefined) {
-      draft.prompt = yield* requirePrompt(changes.prompt, imageCount);
-      delete draft.revision_pending;
-    }
+    return yield* revisePrompt(withBoxes, changes.prompt, imageCount);
   });
 };
 
 /**
- * Applies requested styling choices and outfits to the draft copy, clipping outfit text
- * to its storage limits.
+ * Applies requested styling choices to the draft.
+ */
+const reviseChoices = (draft: CompositionRecord, choices: Choices | undefined) => {
+  return Result.gen(function* () {
+    if (choices === undefined) {
+      return draft;
+    }
+
+    return { ...draft, choices: yield* requireChoices(choices) };
+  });
+};
+
+/**
+ * Applies requested outfits to the draft, clipping outfit text to its storage limits.
+ */
+const reviseOutfits = (draft: CompositionRecord, outfits: Outfit[] | undefined) => {
+  return Result.gen(function* () {
+    if (outfits === undefined) {
+      return draft;
+    }
+
+    yield* requireOutfits(outfits);
+
+    return { ...draft, outfits: Array.map(outfits, clipOutfit) };
+  });
+};
+
+/**
+ * Applies requested styling choices and outfits to the draft.
  */
 const reviseStyling = (draft: CompositionRecord, changes: Partial<CompositionRecord>) => {
   return Result.gen(function* () {
-    if (changes.choices) {
-      draft.choices = structuredClone(yield* requireChoices(changes.choices));
-    }
+    const withChoices = yield* reviseChoices(draft, changes.choices);
 
-    if (changes.outfits) {
-      yield* requireOutfits(changes.outfits);
-      draft.outfits = changes.outfits.map(clipOutfit);
-    }
+    return yield* reviseOutfits(withChoices, changes.outfits);
   });
 };
 
@@ -241,7 +286,7 @@ export class Composition {
         prompt: source.prompt ?? '',
         reference_mode: 'original',
         resolution: yield* requireResolution(source.resolution),
-        revision_instruction: instruction.trim(),
+        revision_instruction: String.trim(instruction),
         revision_pending: true,
         updated: now,
       });
@@ -297,7 +342,7 @@ export class Composition {
       this.#record = immutableSnapshot({
         ...this.#record,
         boxes: [],
-        references: references.filter((reference) => {
+        references: Array.filter(references, (reference) => {
           return reference.key !== key;
         }),
         revision_pending: true,
@@ -311,11 +356,9 @@ export class Composition {
    */
   revise(changes: Partial<CompositionRecord>) {
     return Result.gen(this, function* () {
-      const next = structuredClone(this.#record);
-      yield* reviseResolution(next, changes);
-      yield* reviseLayout(next, changes);
-      yield* reviseStyling(next, changes);
-      this.#record = immutableSnapshot(next);
+      const withResolution = yield* reviseResolution(this.#record, changes);
+      const withLayout = yield* reviseLayout(withResolution, changes);
+      this.#record = immutableSnapshot(yield* reviseStyling(withLayout, changes));
     });
   }
 
@@ -324,8 +367,8 @@ export class Composition {
    */
   summary() {
     return {
-      hasPerson: Boolean(this.#record.person),
-      hasScene: Boolean(this.#record.scene),
+      hasPerson: Predicate.isNotNullish(this.#record.person),
+      hasScene: Predicate.isNotNullish(this.#record.scene),
       id: this.id,
       updated: this.#record.updated,
     };

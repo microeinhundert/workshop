@@ -1,4 +1,4 @@
-import { Result, Schema } from 'effect';
+import { Array, Predicate, Result, Schema, String } from 'effect';
 
 import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
 import type { Choices, ImageReference, ImageRole, Outfit, ParentRef, ReferenceSet } from '@/shared/model/types';
@@ -24,9 +24,14 @@ const MAX_EDIT_INSTRUCTION_LENGTH = 20_000;
 const isImageRole = Schema.is(Schema.Literals(['scene', 'person', 'reference']));
 
 /**
- * Validates an image role coming from untrusted input.
+ * Serializes styling choices to JSON text, failing when they cannot be represented as JSON.
  */
-export const requireImageRole = (role: unknown): Result.Result<ImageRole, ValidationError> => {
+const encodeChoices = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown));
+
+/**
+ * Validates a requested image role.
+ */
+export const requireImageRole = (role: string): Result.Result<ImageRole, ValidationError> => {
   if (!isImageRole(role)) {
     return Result.fail(new ValidationError('Invalid image role'));
   }
@@ -38,7 +43,7 @@ export const requireImageRole = (role: unknown): Result.Result<ImageRole, Valida
  * Fails with MissingReferenceError until both the scene and the person image are attached.
  */
 export const requireReferencePair = ({ person, scene }: ReferenceSet): Result.Result<{ person: ImageReference; scene: ImageReference }, MissingReferenceError> => {
-  if (!scene || !person) {
+  if (Predicate.isNullish(scene) || Predicate.isNullish(person)) {
     return Result.fail(new MissingReferenceError('Add scene and person images first'));
   }
 
@@ -61,16 +66,11 @@ export const requireRevisedPrompt = (pending: boolean | undefined): Result.Resul
  */
 export const requireChoices = (choices: Choices) => {
   return Result.gen(function* () {
-    const serialized = yield* Result.try({
-      catch: () => {
-        return new ValidationError('Invalid choices');
-      },
-      try: () => {
-        return JSON.stringify(choices);
-      },
+    const serialized = yield* Result.mapError(encodeChoices(choices), () => {
+      return new ValidationError('Invalid choices');
     });
 
-    if (serialized.length > MAX_CHOICES_LENGTH) {
+    if (String.length(serialized) > MAX_CHOICES_LENGTH) {
       return yield* Result.fail(new ValidationError('Choices too long'));
     }
 
@@ -82,7 +82,7 @@ export const requireChoices = (choices: Choices) => {
  * Validates that outfits are a list within the outfit limit.
  */
 export const requireOutfits = (outfits: Outfit[]): Result.Result<Outfit[], ValidationError> => {
-  if (!Array.isArray(outfits) || outfits.length > MAX_OUTFITS) {
+  if (!Array.isArray(outfits) || Array.length(outfits) > MAX_OUTFITS) {
     return Result.fail(new ValidationError('Invalid outfits'));
   }
 
@@ -93,13 +93,13 @@ export const requireOutfits = (outfits: Outfit[]): Result.Result<Outfit[], Valid
  * Validates a follow-up edit instruction and returns it trimmed.
  */
 export const requireEditInstruction = (instruction: string): Result.Result<string, ValidationError> => {
-  const isValidInstruction = typeof instruction === 'string' && instruction.trim() !== '' && instruction.length <= MAX_EDIT_INSTRUCTION_LENGTH;
+  const trimmed = String.trim(instruction);
 
-  if (!isValidInstruction) {
+  if (String.isEmpty(trimmed) || String.length(instruction) > MAX_EDIT_INSTRUCTION_LENGTH) {
     return Result.fail(new ValidationError('Provide the follow-up edit instruction'));
   }
 
-  return Result.succeed(instruction.trim());
+  return Result.succeed(trimmed);
 };
 
 /**
@@ -107,7 +107,7 @@ export const requireEditInstruction = (instruction: string): Result.Result<strin
  * original references, since they can no longer generate.
  */
 export const requireOriginalRevisionReferences = (parent: null | ParentRef | undefined, mode: null | string | undefined): Result.Result<void, ValidationError> => {
-  if (parent && mode !== 'original') {
+  if (Predicate.isNotNullish(parent) && mode !== 'original') {
     return Result.fail(new ValidationError('This older draft uses a generated base. Create a fresh prompt revision with compose_edit from its completed source version.'));
   }
 

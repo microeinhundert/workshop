@@ -1,9 +1,10 @@
-import { Effect } from 'effect';
+import { Effect, Layer, Match, Option, Schema } from 'effect';
+import { Aead, SecureRandom } from 'effect/crypto';
+import { Hex } from 'effect/encoding';
 
 import { requireEncryptionKey } from '@/features/connections/api/credential-guards';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
-import { domain, io } from '@/shared/lib/effects';
-import { decodeBase64, encodeBase64 } from '@/shared/lib/encoding';
+import { domain, failure } from '@/shared/lib/effects';
 import type { CredentialVault } from '@/shared/model/ports';
 import { CredentialSchema } from '@/shared/model/schemas';
 
@@ -13,32 +14,66 @@ import { CredentialSchema } from '@/shared/model/schemas';
 const CREDENTIAL_PATH = 'credential';
 
 /**
- * Authenticated cipher used for the stored key; it detects tampering on decryption.
- */
-const CIPHER = 'AES-GCM';
-
-/**
- * Initialization vector length recommended for AES-GCM.
+ * Nonce length of AES-GCM; the stored IV has exactly this many bytes.
  */
 const IV_BYTES = 12;
 
 /**
- * Decodes the configured hex encryption key into raw key bytes for Web Crypto.
+ * Raw length of an AES-128 key; any other configured key is used as AES-256.
  */
-const parseHexKey = (hexKey: string) => {
-  const bytePairs = hexKey.match(/../gu) ?? [];
+const AES_128_KEY_BYTES = 16;
 
-  return Uint8Array.from(bytePairs, (bytePair) => {
-    return Number.parseInt(bytePair, 16);
-  });
+/**
+ * Authenticated encryption on Web Crypto with secure random nonces. AES-GCM output is
+ * `ciphertext‖tag`, the layout stored keys have always used.
+ */
+const CRYPTO_LAYER = Aead.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto));
+
+/**
+ * The stored credential with its Base64 ciphertext and IV decoded to bytes.
+ */
+const EncryptedCredential = Schema.Struct({
+  data: Schema.Uint8ArrayFromBase64,
+  iv: Schema.Uint8ArrayFromBase64,
+});
+
+/**
+ * Picks the AES-GCM variant matching the length of the configured key bytes.
+ */
+const aesAlgorithm = (keyBytes: Uint8Array) => {
+  return Match.value(keyBytes.length).pipe(
+    Match.when(AES_128_KEY_BYTES, () => {
+      return Aead.aes128Gcm;
+    }),
+    Match.orElse(() => {
+      return Aead.aes256Gcm;
+    }),
+  );
 };
 
 /**
- * Copies bytes into a standalone ArrayBuffer, because Web Crypto rejects views that
- * share a larger or resizable buffer.
+ * Encrypts text with the key under a fresh random IV and returns the ciphertext with that IV.
  */
-const copyBuffer = (bytes: Uint8Array) => {
-  return new Uint8Array(bytes).buffer;
+const seal = (key: Aead.Key, plaintext: Uint8Array, additionalData: Uint8Array) => {
+  return Effect.gen(function* () {
+    const aead = yield* Aead.Aead;
+    const random = yield* SecureRandom.SecureRandom;
+    const iv = yield* random.randomBytes(IV_BYTES);
+    const data = yield* aead.encrypt(key, plaintext, { aad: additionalData, nonce: iv });
+
+    return { data, iv };
+  }).pipe(Effect.provide(CRYPTO_LAYER), Effect.mapError(failure));
+};
+
+/**
+ * Decrypts a stored credential, failing when the ciphertext, IV or bound user do not match.
+ */
+const open = (key: Aead.Key, sealed: typeof EncryptedCredential.Type, additionalData: Uint8Array) => {
+  return Effect.gen(function* () {
+    const aead = yield* Aead.Aead;
+
+    return yield* aead.decrypt(key, sealed.data, { aad: additionalData, nonce: sealed.iv });
+  }).pipe(Effect.provide(CRYPTO_LAYER), Effect.mapError(failure));
 };
 
 /**
@@ -82,27 +117,21 @@ export class EncryptedCredentialVault implements CredentialVault {
    */
   get() {
     return Effect.gen({ self: this }, function* () {
-      const saved = yield* this.storage.read(CREDENTIAL_PATH, CredentialSchema);
+      const saved = Option.fromNullOr(yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential));
 
-      if (saved === null) {
+      if (Option.isNone(saved)) {
         return null;
       }
 
       const key = yield* this.key();
-      const algorithm = { additionalData: this.additionalData(), iv: copyBuffer(decodeBase64(saved.iv)), name: CIPHER };
-
-      const plaintext = yield* io(async () => {
-        const decrypted = await crypto.subtle.decrypt(algorithm, key, copyBuffer(decodeBase64(saved.data)));
-
-        return decrypted;
-      });
+      const plaintext = yield* open(key, saved.value, this.additionalData());
 
       return new TextDecoder().decode(plaintext);
     });
   }
 
   /**
-   * Imports the configured encryption key, failing with a configuration error when the
+   * Imports the configured hex encryption key, failing with a configuration error when the
    * worker has none.
    */
   key() {
@@ -111,11 +140,9 @@ export class EncryptedCredentialVault implements CredentialVault {
         return requireEncryptionKey(this.encryptionKey);
       });
 
-      return yield* io(async () => {
-        const cryptoKey = await crypto.subtle.importKey('raw', parseHexKey(hexKey), CIPHER, false, ['encrypt', 'decrypt']);
+      const keyBytes = yield* Effect.fromResult(Hex.decode(hexKey)).pipe(Effect.mapError(failure));
 
-        return cryptoKey;
-      });
+      return yield* Aead.key(aesAlgorithm(keyBytes), keyBytes).pipe(Effect.mapError(failure));
     });
   }
 
@@ -127,24 +154,14 @@ export class EncryptedCredentialVault implements CredentialVault {
   }
 
   /**
-   * Encrypts the key with a fresh random IV and saves the ciphertext with that IV.
+   * Encrypts the key with a fresh random IV and saves the Base64 ciphertext with that IV.
    */
   save(value: string) {
     return Effect.gen({ self: this }, function* () {
-      const iv = yield* Effect.sync(() => {
-        return crypto.getRandomValues(new Uint8Array(IV_BYTES));
-      });
-
       const key = yield* this.key();
-      const algorithm = { additionalData: this.additionalData(), iv, name: CIPHER };
-
-      const ciphertext = yield* io(async () => {
-        const encrypted = await crypto.subtle.encrypt(algorithm, key, new TextEncoder().encode(value));
-
-        return encrypted;
-      });
-
-      yield* this.storage.write(CREDENTIAL_PATH, { data: encodeBase64(new Uint8Array(ciphertext)), iv: encodeBase64(iv) });
+      const sealed = yield* seal(key, new TextEncoder().encode(value), this.additionalData());
+      const stored = yield* Schema.encodeEffect(EncryptedCredential)(sealed).pipe(Effect.mapError(failure));
+      yield* this.storage.write(CREDENTIAL_PATH, stored);
     });
   }
 }
