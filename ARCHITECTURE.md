@@ -3,10 +3,36 @@
 The composition domain and application use cases are independent of HTTP, MCP,
 BFL and Cloudflare. The composition root wires adapters into explicit ports.
 
+## Effect runtime
+
+The runtime uses Effect 4.1.4 and strict TypeScript 7. Application services are
+`Context.Service` values constructed with `Layer.effect`; `studioLayer` checks the
+complete per-user dependency graph at compile time. Ports return typed Effects,
+and use cases use `Effect.fn` and `Effect.gen`. Pure fallible domain operations
+return `Result`, lifted with `Effect.fromResult` at the application boundary.
+Expected errors are tagged unions; defects remain distinct from typed failures.
+
+First-party `effect/http` provides routing, Fetch clients, response streams and
+Schema body decoding. `Schema` owns MCP input contracts, persisted record decoding
+and shared browser response models. `Result` represents pure validation and
+recoverable per-item polling outcomes. No asynchronous legacy application is
+wrapped behind a Promise facade.
+
+Effects run only at the native Worker/DOM entry points. The foreign image codec
+requires Promise callbacks, so that adapter has an explicit bridge. Its
+per-isolate `Semaphore` owns codec concurrency until work finishes. A request's
+claimed paid submission is uninterruptible through persistence; typed provider
+failures and defects become `Unknown`, never an automatic paid retry.
+
+Browser controllers use `Ref`, scoped listeners and fibers. A page scope owns
+requests, polling and dialog handlers, and is closed on pagehide. Bounded HTTP
+response streams release on success, failure, timeout and interruption. Native R2
+result streams remain usable by the HTTP response and original download route.
+
 ## Dependency boundaries
 
-- Domain imports domain modules and platform-neutral shared utilities.
-- Application imports domain types and application contracts, never adapters.
+- Domain imports Effect, domain modules and platform-neutral shared utilities.
+- Application imports Effect, domain types and application contracts, never adapters.
 - Inbound adapters own HTTP/MCP parsing, authorization, CSRF and serialization.
 - Outbound adapters own R2 paths, encryption, external requests and provider limits.
 - Browser modules import browser modules under `worker/ui/` and platform-neutral shared utilities.
@@ -18,23 +44,23 @@ browser entry points and nested adapter modules. It rejects direct infrastructur
 
 | Area                 | Source                                                                      | Responsibility                                                                 |
 | -------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Composition root     | `worker/core.js`                                                            | Dependency injection and Worker entry point                                    |
+| Composition root     | `worker/core.ts`                                                            | Dependency injection and Worker entry point                                    |
 | Domain               | `worker/domain/`                                                            | Draft and generation state, reference ordering, image invariants, layout rules |
-| Application facade   | `application/composition-service.js`                                        | Stable entry point for the existing tool operations                            |
-| Draft use cases      | `application/draft-service.js`                                              | Draft revisions, reference uploads and follow-up branching                     |
-| Generation use cases | `application/generation-service.js`                                         | Submission, history, deletion and status checks                                |
-| Result use cases     | `application/result-service.js`                                             | Original downloads, chunk recovery and URL recovery                            |
-| Preview use cases    | `application/preview-service.js`                                            | Derived-image policy, caching and deletion-race cleanup                        |
-| Record access        | `application/record-access.js`                                              | Shared draft ownership and visible-generation read guards                      |
-| Connection use cases | `application/connection-service.js`                                         | Credential validation, verification, saving and removal                        |
-| Polling              | `application/generation-polling.js`, `polling-policy.js`                    | Bounded wait coordination and shared timing limits                             |
-| Ports                | `application/ports.js`                                                      | Repository, asset, credential, generator and clock contracts                   |
-| HTTP                 | `adapters/inbound/http.js`, `responses.js`, `views.js`                      | Routing, response policy and page presentation                                 |
-| MCP                  | `adapters/inbound/mcp.js`, `mcp-responses.js`                               | Protocol dispatch, native result blocks and safe diagnostics                   |
-| Tools                | `adapters/inbound/tool-contracts.js`, `tool-router.js`, `tool-presenter.js` | Schemas, application dispatch and wire DTOs                                    |
-| Storage              | `adapters/outbound/r2-storage.js`, `adapters/outbound/r2/`                  | User-scoped repositories and existing storage layouts                          |
-| Credentials          | `adapters/outbound/credential-vault.js`                                     | Compatible per-user encrypted API keys                                         |
-| Providers            | `adapters/outbound/bfl-generator.js`, `chat-image-source.js`                | BFL access and bounded native attachment downloads                             |
+| Application facade   | `application/composition-service.ts`                                        | Stable entry point for the existing tool operations                            |
+| Draft use cases      | `application/draft-service.ts`                                              | Draft revisions, reference uploads and follow-up branching                     |
+| Generation use cases | `application/generation-service.ts`                                         | Submission, history, deletion and status checks                                |
+| Result use cases     | `application/result-service.ts`                                             | Original downloads, chunk recovery and URL recovery                            |
+| Preview use cases    | `application/preview-service.ts`                                            | Derived-image policy, caching and deletion-race cleanup                        |
+| Record access        | `application/record-access.ts`                                              | Shared draft ownership and visible-generation read guards                      |
+| Connection use cases | `application/connection-service.ts`                                         | Credential validation, verification, saving and removal                        |
+| Polling              | `application/generation-polling.ts`, `polling-policy.ts`                    | Bounded wait coordination and shared timing limits                             |
+| Ports                | `application/ports.ts`                                                      | Repository, asset, credential, generator and clock contracts                   |
+| HTTP                 | `adapters/inbound/http.ts`, `responses.ts`, `views.ts`                      | Routing, response policy and page presentation                                 |
+| MCP                  | `adapters/inbound/mcp.ts`, `mcp-responses.ts`                               | Protocol dispatch, native result blocks and safe diagnostics                   |
+| Tools                | `adapters/inbound/tool-contracts.ts`, `tool-router.ts`, `tool-presenter.ts` | Schemas, application dispatch and wire DTOs                                    |
+| Storage              | `adapters/outbound/r2-storage.ts`, `adapters/outbound/r2/`                  | User-scoped repositories and existing storage layouts                          |
+| Credentials          | `adapters/outbound/credential-vault.ts`                                     | Compatible per-user encrypted API keys                                         |
+| Providers            | `adapters/outbound/bfl-generator.ts`, `chat-image-source.ts`                | BFL access and bounded native attachment downloads                             |
 | Browser              | `worker/ui/`, `worker/*.html`                                               | Scripts, styles and markup templates                                           |
 | Build                | `scripts/build.mjs`, `scripts/lib/compile-pages.mjs`                        | Self-contained pages and Worker deployment bundle                              |
 
@@ -46,13 +72,13 @@ Application and adapter paths in the table are relative to `worker/`.
 owns lifecycle transitions, input snapshots and history/gallery summaries. Their
 records are private, deeply frozen snapshots. Commands replace the owned snapshot; all revision fields must validate before committing any change. Persistence and public summaries receive defensive copies, including nested history boxes and ancestry. Gallery summaries
 read only the required primitive fields instead of copying full input snapshots.
-`shared/snapshot.js` centralizes defensive cloning/freezing for JSON-like records; binary streams and uploaded bytes stay at their resource/transport boundaries rather than passing through this helper.
+`shared/snapshot.ts` centralizes defensive cloning/freezing for JSON-like records; binary streams and uploaded bytes stay at their resource/transport boundaries rather than passing through this helper.
 `GenerationRef` groups validated draft/request IDs; `ReferenceImages` is an immutable collection that fixes scene
 and person ordering; `ImageUpload` owns upload bytes and dimensions. Replacement
 regions own the measured box instructions appended to a caption.
 
 Named guard helpers live with their layer. Custom application-owned errors extend
-`StudioError`; attachment errors retain their diagnostic codes, stage, HTTP status
+`Data.TaggedError`; attachment errors retain their diagnostic codes, stage, HTTP status
 and retry guidance. Browser requests share `StudioRequestError` and a JSON client.
 They preserve server messages and provide safe network/unreadable-response errors.
 
@@ -84,18 +110,21 @@ historical generated-base ancestry is resolved back to its original references.
 
 ## Browser build and response policy
 
-HTML files contain markup. CSS and browser JavaScript are maintained under
+HTML files contain markup. CSS and browser TypeScript are maintained under
 `worker/ui/`; the build compiles scripts into IIFEs and embeds scripts/styles before
 bundling the Worker. This preserves one deployment artifact with no extra runtime
 asset routes or packages. The gallery's per-response script nonce remains enforced.
 Response helpers centralize private caching, content disposition, CSP and error
-mapping. Tool serialization stays outside application use cases. The gallery controller coordinates transport and dialog state; `gallery-state.js` owns immutable page merging, ordering and deletion, and `gallery-view.js` owns card markup and DOM events.
+mapping. Tool serialization stays outside application use cases. The gallery controller coordinates transport and dialog state; `gallery-state.ts` owns immutable page merging, ordering and deletion, and `gallery-view.ts` owns card markup and DOM events.
 
 ## Verification
 
 `npm test` builds first, then runs domain/application, HTTP/MCP, provider, storage,
 browser-client, dependency-boundary and deployment-artifact checks. Tests use
 isolated mocked providers and real image fixtures without buying generations.
+`npm run typecheck` checks strict contracts and unused declarations.
+`npm run test:effects` uses first-party `@effect/vitest` and `TestClock` to verify
+interruption, deadlines, transport cleanup and paid-submission persistence.
 `npm run format:check` checks source formatting. Browser checks exercise the compiled
 pages; editing a browser module requires rebuilding before preview. Never hand-edit
 `worker/index.js` or deployed build output.
@@ -129,6 +158,6 @@ R2 adapters each own one repository/store concern. `UserStorage` alone accesses 
 
 Group records use the existing user/draft `jobs/` namespace with `kind: bulk`. Members retain `batch_id` and `batch_index`; repository pages filter members and project the group as one library/history entry. The group caches only its latest progress projection for listings, avoiding a fan-out over every member of every group. Detail/status reads compute current member state. Sparse pages preserve cursors. Existing single records and result paths stay compatible.
 
-`compose_generate_bulk` submits bounded work and returns `submission_remaining`. Only repeating that paid operation with the same IDs and count starts the remaining slots. `compose_bulk_status` reads saved state; `compose_poll_bulk` polls existing jobs using a rotating cursor and never starts queued items. The group page uses these read/poll operations for automatic progress updates, with optimized responsive previews and individual original downloads. Leaving the page stops its timer. No hidden server background process or automatic re-submission is implied.
+`compose_generate_bulk` submits bounded work and returns `submission_remaining`. Only repeating that paid operation with the same IDs and count starts the remaining slots. `compose_bulk_status` reads saved state; `compose_poll_bulk` polls existing jobs using a rotating cursor and never starts queued items. The group page uses these read/poll operations for automatic progress updates, with optimized responsive previews and individual original downloads. Leaving the page closes its Effect scope, interrupting polling and in-flight requests; browser back/forward restoration starts a fresh scope. No hidden server background process or automatic re-submission is implied.
 
 Group deletion first tombstones the group, then deletes/tombstones every member, including unsubmitted slots. The retained group marker contains membership IDs for purge retries but no saved prompt or references. Individual member deletion preserves the group and updates its progress/cover. Conditional writes prevent late polling/preview work from resurrecting deleted data. Shared deletion-dialog markup/controller serves both library and group pages.

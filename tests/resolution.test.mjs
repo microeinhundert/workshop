@@ -1,11 +1,12 @@
+import { run } from './helpers/effects.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { studio } from './helpers/studio.mjs';
 import { caption } from './helpers/images.mjs';
-import { BflImageGenerator } from '../worker/adapters/outbound/bfl-generator.js';
-import { BflError } from '../worker/adapters/outbound/errors.js';
-import { ValidationError } from '../worker/domain/errors.js';
-import { toolList } from '../worker/adapters/inbound/tool-contracts.js';
+import { BflImageGenerator } from '../worker/adapters/outbound/bfl-generator.ts';
+import { BflError } from '../worker/adapters/outbound/errors.ts';
+import { ValidationError } from '../worker/domain/errors.ts';
+import { toolList } from '../worker/adapters/inbound/tool-contracts.ts';
 
 const classes = ['768sq', '1k', '1.5k', '2k', '4k', 'match_input'];
 async function submitted(t, resolution = '4k') {
@@ -164,9 +165,11 @@ describe('Resolution overrides', () => {
   it('rejects an invalid adapter request with a custom validation error', async (t) => {
     const fetch = t.mock.fn();
     await assert.rejects(
-      new BflImageGenerator(fetch).submit(
-        { prompt: caption, images: {}, resolution: '8k' },
-        'test-key',
+      run(
+        new BflImageGenerator(fetch).submit(
+          { prompt: caption, images: {}, resolution: '8k' },
+          'test-key',
+        ),
       ),
       ValidationError,
     );
@@ -175,9 +178,11 @@ describe('Resolution overrides', () => {
   it('rejects an invalid adapter resolution before a paid request', async (t) => {
     const fetch = t.mock.fn();
     await assert.rejects(
-      new BflImageGenerator(fetch).submit(
-        { prompt: caption, images: {}, resolution: '8k' },
-        'test-key',
+      run(
+        new BflImageGenerator(fetch).submit(
+          { prompt: caption, images: {}, resolution: '8k' },
+          'test-key',
+        ),
       ),
     );
     assert.equal(fetch.mock.callCount(), 0);
@@ -200,7 +205,7 @@ describe('Bounded high-resolution result downloads', () => {
       async () => new Response(null, { headers: { 'content-type': 'image/png' } }),
     );
     await assert.rejects(
-      new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'),
+      run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png')),
       BflError,
     );
   });
@@ -218,7 +223,7 @@ describe('Bounded high-resolution result downloads', () => {
     t.mock.method(response.body, 'getReader', read);
     const fetch = t.mock.fn(async () => response);
     await assert.rejects(
-      new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'),
+      run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png')),
       /Result too large/,
     );
   });
@@ -240,7 +245,7 @@ describe('Bounded high-resolution result downloads', () => {
         }),
     );
     await assert.rejects(
-      new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'),
+      run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png')),
     );
     assert.equal(cancel.mock.callCount(), 1);
   });
@@ -251,8 +256,8 @@ describe('Bounded high-resolution result downloads', () => {
     const fetch = t.mock.fn(
       async () => new Response(chunk, { headers: { 'content-type': 'image/png' } }),
     );
-    const image = await new BflImageGenerator(fetch).download(
-      'https://delivery.bfl.ai/result.png',
+    const image = await run(
+      new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'),
     );
     assert.equal(image.data.at(-1), 99);
   });

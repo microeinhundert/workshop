@@ -1,7 +1,7 @@
 # FLUX Person Compose
 
 Private BFL backend for the conversational ChatGPT plugin. The creative workflow
-runs in chat; the website only configures the user's API key.
+runs in chat; the private website manages the connection, generation library, group details and original downloads.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the complete source map.
 
@@ -9,7 +9,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the compl
 
 | File                            | Purpose                                                          |
 | ------------------------------- | ---------------------------------------------------------------- |
-| `worker/core.js`                | Dependency injection and Worker entry point                      |
+| `worker/core.ts`                | Dependency injection and Worker entry point                      |
 | `worker/studio.html`            | Private API-key setup markup template                            |
 | `scripts/build.mjs`             | Builds one readable, self-contained Worker module                |
 | `worker/ui/`                    | Browser scripts, styles and shared JSON request client           |
@@ -19,20 +19,30 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the compl
 | `.openai/hosting.json`          | Hosting identity and storage bindings; no secret values          |
 
 `worker/index.js` and `dist/` are generated build outputs. Edit the modules under
-`worker/domain`, `worker/application`, `worker/adapters`, `worker/ui` or the page templates, then rebuild. The production Worker has no package dependencies.
+`worker/domain`, `worker/application`, `worker/adapters`, `worker/ui` or the page templates, then rebuild. Effect and the image codecs are bundled into the Worker; deployment needs no runtime package installation.
+
+The runtime uses Effect 4.1.4, first-party `effect/http`, `Schema`, `Result`,
+`Context.Service` and `Layer`, with strict TypeScript 7. Browser work runs in
+scopes; domain validation returns typed Results. See the architecture document
+for execution boundaries and cancellation guarantees.
 
 ## Development
+
+Use Node.js 24.0+ or 26.0+ for the test toolchain. Worker and browser runtime
+contracts are typechecked separately to keep their platform globals accurate.
 
 ```sh
 npm install
 npm run format
 npm run format:check
+npm run typecheck
 npm run build
 npm test
+npm run test:effects
 npm run validate
 ```
 
-JavaScript, HTML, CSS and JSON use Prettier with the checked-in configuration.
+TypeScript, JavaScript, HTML, CSS and JSON use Prettier with the checked-in configuration.
 Formatting tools are development-only dependencies.
 
 ## Tests
@@ -161,14 +171,14 @@ and supports keyboard form submission without exposing or retaining the key inpu
 
 Output resolution is a saved draft setting, not prompt prose. User requests such as
 "generate in 4K" are routed by the plugin to `compose_update({draft_id,
-resolution:"4k"})`, then the normal explicit-generation flow. New and legacy drafts
+resolution:"4k"})`, then the normal generation flow without an extra confirmation. New and legacy drafts
 still default to `2k`. Supported BFL classes are `768sq`, `1k`, `1.5k`, `2k`, `4k`
 and `match_input` (see https://docs.bfl.ai/api-reference/utility/generate-an-image-with-flux-3).
 Exact pixel dimensions vary with aspect ratio; width/height overrides are not exposed.
 Resolution is snapshotted with each submission, reported in job/history/result
 metadata and inherited from the selected version by a fresh prompt-revision draft.
 Changing a draft setting does not mutate previous jobs or bypass request idempotency,
-reference checks or generation consent. Resolution-like wording in a caption alone
+reference checks or the user-requested workflow. Resolution-like wording in a caption alone
 does not override the structured setting. Grounding remains false and aspect ratio
 automatic.
 

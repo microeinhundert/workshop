@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { validateRows } from '../worker/domain/layout.js';
+import { validateRows } from '../worker/domain/layout.ts';
 import { layout } from './helpers/images.mjs';
 import { studio } from './helpers/studio.mjs';
 
@@ -36,7 +36,7 @@ describe('Bounding-box validation', () => {
     ],
   ]) {
     it(`rejects ${name}`, () => {
-      assert.throws(() => validateRows(invalid()));
+      assert.equal(validateRows(invalid())._tag, 'Failure');
     });
   }
 

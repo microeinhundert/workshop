@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { studio } from './helpers/studio.mjs';
-import { StorageConflictError } from '../worker/adapters/outbound/errors.js';
+import { StorageConflictError } from '../worker/adapters/outbound/errors.ts';
 
 const resultKey = (ref) => `users/alice/results/${ref.draft_id}/${ref.request_id}`;
 const jobKey = (ref) => `users/alice/jobs/${ref.draft_id}/${ref.request_id}`;

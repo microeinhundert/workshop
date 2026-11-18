@@ -33,11 +33,12 @@ function sourceModules(directory) {
     const path = `${directory}/${entry.name}`;
     return entry.isDirectory()
       ? sourceModules(path)
-      : entry.name.endsWith('.js')
+      : entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts')
         ? [path]
         : [];
   });
 }
+for (const [, allowed] of layers) allowed.push('node_modules/effect/');
 const modules = layers.flatMap(([directory, allowed]) =>
   sourceModules(directory).map((file) => ({ file, allowed })),
 );
@@ -47,7 +48,7 @@ describe('Architectural boundaries', () => {
   before(async () => {
     const { metafile } = await build({
       // Include type-only contract modules that the runtime bundle does not import.
-      entryPoints: ['worker/core.js', ...modules.map(({ file }) => file)],
+      entryPoints: ['worker/core.ts', ...modules.map(({ file }) => file)],
       outdir: 'architecture-check',
       bundle: true,
       write: false,
@@ -85,6 +86,26 @@ describe('Architectural boundaries', () => {
       });
     }
   }
+  it('keeps inner application programs native to Effect and Result', () => {
+    for (const { file } of modules.filter(({ file }) =>
+      /^worker\/(domain|application)\//.test(file),
+    )) {
+      assert.doesNotMatch(
+        readFileSync(file, 'utf8'),
+        /\basync\s|\bPromise\b|\bthrow\s|Effect\.run(?:Promise|Sync|Fork)/,
+        file,
+      );
+    }
+  });
+  it('does not bypass production TypeScript contracts', () => {
+    for (const { file } of modules) {
+      assert.doesNotMatch(
+        readFileSync(file, 'utf8'),
+        /@ts-(?:ignore|nocheck)|(?:as|:)\s+any\b|as\s+unknown\s+as/,
+        file,
+      );
+    }
+  });
   it('has no circular dependencies between production modules', () => {
     const visited = new Set();
     function visit(file, ancestors = []) {

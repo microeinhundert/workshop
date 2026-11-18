@@ -1,6 +1,7 @@
+import { run } from './helpers/effects.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ChatImageSource } from '../worker/adapters/outbound/chat-image-source.js';
+import { ChatImageSource } from '../worker/adapters/outbound/chat-image-source.ts';
 import { imageFile, png } from './helpers/images.mjs';
 
 describe('Chat image downloads', () => {
@@ -34,7 +35,7 @@ describe('Chat image downloads', () => {
       const fetch = t.mock.fn();
       const source = new ChatImageSource(fetch);
       await assert.rejects(
-        source.download({ ...imageFile(), download_url: url }),
+        run(source.download({ ...imageFile(), download_url: url })),
         /ChatGPT file/,
       );
       assert.equal(fetch.mock.callCount(), 0);
@@ -46,7 +47,7 @@ describe('Chat image downloads', () => {
       const file = imageFile();
       delete file[missing];
       await assert.rejects(
-        new ChatImageSource(t.mock.fn()).download(file),
+        run(new ChatImageSource(t.mock.fn()).download(file)),
         /file input/,
       );
     });
@@ -54,14 +55,14 @@ describe('Chat image downloads', () => {
 
   it('uses manual redirects when fetching a chat file', async (t) => {
     const fetch = t.mock.fn(async () => new Response(png()));
-    await new ChatImageSource(fetch).download(imageFile());
+    await run(new ChatImageSource(fetch).download(imageFile()));
     assert.equal(fetch.mock.calls[0].arguments[1].redirect, 'manual');
   });
 
   it('does not forward application credentials to the file host', async (t) => {
     const fetch = t.mock.fn(async () => new Response(png()));
-    await new ChatImageSource(fetch).download(imageFile());
-    assert.equal(fetch.mock.calls[0].arguments[1].headers, undefined);
+    await run(new ChatImageSource(fetch).download(imageFile()));
+    assert.deepEqual(Object.keys(fetch.mock.calls[0].arguments[1].headers || {}), []);
   });
 
   it('detects PNG content when the MIME header is generic', async (t) => {
@@ -73,7 +74,7 @@ describe('Chat image downloads', () => {
           }),
       ),
     );
-    assert.equal((await source.download(imageFile())).mime, 'image/png');
+    assert.equal((await run(source.download(imageFile()))).mime, 'image/png');
   });
 
   for (const status of [302, 403, 404, 429]) {
@@ -81,7 +82,7 @@ describe('Chat image downloads', () => {
       const source = new ChatImageSource(
         t.mock.fn(async () => new Response(null, { status })),
       );
-      await assert.rejects(source.download(imageFile()), {
+      await assert.rejects(run(source.download(imageFile())), {
         code: 'ATTACHMENT_HTTP_ERROR',
         httpStatus: status,
       });
@@ -96,7 +97,7 @@ describe('Chat image downloads', () => {
           headers: { location: 'https://untrusted.example' },
         }),
     );
-    await assert.rejects(new ChatImageSource(fetch).download(imageFile()));
+    await assert.rejects(run(new ChatImageSource(fetch).download(imageFile())));
     assert.equal(fetch.mock.callCount(), 1);
   });
 
@@ -106,7 +107,7 @@ describe('Chat image downloads', () => {
         throw new TypeError('private network detail');
       }),
     );
-    await assert.rejects(source.download(imageFile()), {
+    await assert.rejects(run(source.download(imageFile())), {
       message:
         'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.',
     });
@@ -115,10 +116,12 @@ describe('Chat image downloads', () => {
   it('marks a rejected URL as requiring a configuration fix', async (t) => {
     const source = new ChatImageSource(t.mock.fn());
     await assert.rejects(
-      source.download({
-        ...imageFile(),
-        download_url: 'https://untrusted.test/image.png',
-      }),
+      run(
+        source.download({
+          ...imageFile(),
+          download_url: 'https://untrusted.test/image.png',
+        }),
+      ),
       {
         code: 'ATTACHMENT_URL_UNSUPPORTED',
         retryable: false,
@@ -135,7 +138,7 @@ describe('Chat image downloads', () => {
           }),
       ),
     );
-    await assert.rejects(source.download(imageFile()), /JPEG or PNG/);
+    await assert.rejects(run(source.download(imageFile())), /JPEG or PNG/);
   });
 
   it('rejects a file whose declared size exceeds the upload limit', async (t) => {
@@ -147,7 +150,7 @@ describe('Chat image downloads', () => {
           }),
       ),
     );
-    await assert.rejects(source.download(imageFile()), /9 MiB/);
+    await assert.rejects(run(source.download(imageFile())), /9 MiB/);
   });
 
   it('rejects an oversized stream without a content-length header', async (t) => {
@@ -164,7 +167,7 @@ describe('Chat image downloads', () => {
           ),
       ),
     );
-    await assert.rejects(source.download(imageFile()), /9 MiB/);
+    await assert.rejects(run(source.download(imageFile())), /9 MiB/);
   });
 
   it('cancels an oversized download stream', async (t) => {
@@ -182,7 +185,7 @@ describe('Chat image downloads', () => {
           ),
       ),
     );
-    await assert.rejects(source.download(imageFile()));
+    await assert.rejects(run(source.download(imageFile())));
     assert.equal(cancel.mock.callCount(), 1);
   });
 });
@@ -191,11 +194,13 @@ describe('Azure Blob attachment hosts', () => {
   it('downloads image bytes from the exact observed host', async (t) => {
     const bytes = png();
     const fetch = t.mock.fn(async () => new Response(bytes));
-    const image = await new ChatImageSource(fetch).download({
-      ...imageFile(),
-      download_url:
-        'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private',
-    });
+    const image = await run(
+      new ChatImageSource(fetch).download({
+        ...imageFile(),
+        download_url:
+          'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private',
+      }),
+    );
     assert.deepEqual(image.data, bytes);
   });
 
@@ -203,8 +208,8 @@ describe('Azure Blob attachment hosts', () => {
     const fetch = t.mock.fn(async () => new Response(png()));
     const download_url =
       'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private';
-    await new ChatImageSource(fetch).download({ ...imageFile(), download_url });
-    assert.equal(fetch.mock.calls[0].arguments[0], download_url);
+    await run(new ChatImageSource(fetch).download({ ...imageFile(), download_url }));
+    assert.equal(String(fetch.mock.calls[0].arguments[0]), download_url);
   });
 });
 
@@ -218,10 +223,12 @@ describe('Azure Blob regional compatibility', () => {
       const source = new ChatImageSource(t.mock.fn(async () => new Response(png())));
       assert.equal(
         (
-          await source.download({
-            ...imageFile(),
-            download_url: `https://${host}/photo?sig=test`,
-          })
+          await run(
+            source.download({
+              ...imageFile(),
+              download_url: `https://${host}/photo?sig=test`,
+            }),
+          )
         ).mime,
         'image/png',
       );

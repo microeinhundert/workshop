@@ -1,3 +1,4 @@
+import { Effect } from 'effect';
 import assert from 'node:assert/strict';
 import worker, { createApplication } from '../../worker/index.js';
 import { MemoryBucket } from '../../scripts/lib/memory-bucket.mjs';
@@ -11,7 +12,15 @@ export function studio(t, options = {}) {
   const bucket = new MemoryBucket();
   const environment = { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: 'ab'.repeat(32) };
   const overrides = {
-    ...(options.pollingClock ? { pollingClock: options.pollingClock } : {}),
+    ...(options.pollingClock
+      ? {
+          time: {
+            millis: Effect.sync(() => options.pollingClock.now()),
+            timestamp: Effect.sync(() => new Date().toISOString()),
+            sleep: (ms) => Effect.promise(() => options.pollingClock.sleep(ms)),
+          },
+        }
+      : {}),
     ...(options.previewRenderer ? { previewRenderer: options.previewRenderer } : {}),
   };
   const handler = Object.keys(overrides).length

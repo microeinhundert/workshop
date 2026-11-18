@@ -1,7 +1,9 @@
+import { Effect } from 'effect';
+import { run, value } from './helpers/effects.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { BflImageGenerator } from '../worker/adapters/outbound/bfl-generator.js';
-import { ReplacementLayout } from '../worker/domain/layout.js';
+import { BflImageGenerator } from '../worker/adapters/outbound/bfl-generator.ts';
+import { ReplacementLayout } from '../worker/domain/layout.ts';
 import { caption, layout } from './helpers/images.mjs';
 
 async function submission(t) {
@@ -13,18 +15,28 @@ async function submission(t) {
   );
   const scene = new Uint8Array([1, 2, 3]),
     person = new Uint8Array([4, 5, 6]);
-  await new BflImageGenerator(fetch).submit(
-    {
-      prompt: new ReplacementLayout({ prompt: caption, boxes: layout() }).toPrompt(),
-      images: {
-        scene: { asset: { readBytes: async () => scene } },
-        person: { asset: { readBytes: async () => person } },
+  await run(
+    new BflImageGenerator(fetch).submit(
+      {
+        prompt: value(
+          ReplacementLayout.make({ prompt: caption, boxes: layout() }),
+        ).toPrompt(),
+        images: {
+          scene: { asset: { readBytes: () => Effect.succeed(scene) } },
+          person: { asset: { readBytes: () => Effect.succeed(person) } },
+        },
       },
-    },
-    'test-key',
+      'test-key',
+    ),
   );
   const [url, options] = fetch.mock.calls[0].arguments;
-  return { url, options, payload: JSON.parse(options.body), scene, person };
+  return {
+    url: String(url),
+    options,
+    payload: JSON.parse(options.body),
+    scene,
+    person,
+  };
 }
 
 describe('BFL request contract', () => {
@@ -79,7 +91,7 @@ describe('BFL download security', () => {
         }),
     );
     await assert.rejects(
-      new BflImageGenerator(fetch).verify('test-key'),
+      run(new BflImageGenerator(fetch).verify('test-key')),
       /unexpected redirect/,
     );
   });
@@ -92,7 +104,7 @@ describe('BFL download security', () => {
           headers: { location: 'https://untrusted.example/steal' },
         }),
     );
-    await assert.rejects(new BflImageGenerator(fetch).verify('test-key'));
+    await assert.rejects(run(new BflImageGenerator(fetch).verify('test-key')));
     assert.equal(fetch.mock.callCount(), 1);
   });
 
@@ -103,8 +115,10 @@ describe('BFL download security', () => {
           headers: { 'content-type': 'image/png' },
         }),
     );
-    await new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png');
-    assert.equal(fetch.mock.calls[0].arguments[1].headers, undefined);
+    await run(
+      new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'),
+    );
+    assert.deepEqual(Object.keys(fetch.mock.calls[0].arguments[1].headers || {}), []);
   });
 
   it('uses manual redirects for image downloads', async (t) => {
@@ -114,7 +128,9 @@ describe('BFL download security', () => {
           headers: { 'content-type': 'image/png' },
         }),
     );
-    await new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png');
+    await run(
+      new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'),
+    );
     assert.equal(fetch.mock.calls[0].arguments[1].redirect, 'manual');
   });
 });

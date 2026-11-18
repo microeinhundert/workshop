@@ -42,12 +42,16 @@ export async function compilePages(root) {
         .replace('__DELETE_DIALOG__', () => deletionDialog);
       if (script) {
         const bundle = await build({
-          entryPoints: [resolve(root, 'worker/ui', `${name}.js`)],
+          entryPoints: [resolve(root, 'worker/ui', `${name}.ts`)],
           bundle: true,
           write: false,
           format: 'iife',
           platform: 'browser',
+          minify: true,
           target: 'es2022',
+          banner: {
+            js: `/*!\n${await readFile(resolve(root, 'node_modules/effect/LICENSE'), 'utf8')}\n*/`,
+          },
         });
         html = html.replace('__PAGE_SCRIPT__', () =>
           bundle.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'),

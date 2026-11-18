@@ -1,0 +1,90 @@
+import { Effect, Match } from 'effect';
+import type { StudioFailure } from '../../application/errors.ts';
+import type { InboundFailure } from './errors.ts';
+import type { StoredAsset } from '../../application/ports.ts';
+export function jsonResponse(value: unknown, status = 200) {
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+  });
+}
+export function htmlResponse(
+  html: string,
+  { cache = 'no-store', policy }: { cache?: string; policy?: string } = {},
+) {
+  return new Response(html, {
+    headers: {
+      'content-type': 'text/html;charset=utf-8',
+      'cache-control': cache,
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+      ...(policy ? { 'content-security-policy': policy } : {}),
+    },
+  });
+}
+export function privatePage(html: string, { nonce }: { nonce?: string } = {}) {
+  const policy = [
+    "default-src 'none'",
+    "img-src 'self'",
+    "style-src 'unsafe-inline'",
+    ...(nonce ? [`script-src 'nonce-${nonce}'`, "connect-src 'self'"] : []),
+    "base-uri 'none'",
+    "frame-ancestors 'self'",
+  ].join('; ');
+  return htmlResponse(html, { cache: 'private, no-store', policy });
+}
+const extension = (mime: string) =>
+  mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+const body = (asset: StoredAsset): BodyInit =>
+  asset.body instanceof Uint8Array ? asset.body.slice().buffer : asset.body;
+export function imageResponse(asset: StoredAsset) {
+  return new Response(body(asset), {
+    headers: {
+      'content-type': asset.mime,
+      'content-disposition': `attachment; filename="flux-composition.${extension(asset.mime)}"`,
+      'cache-control': 'private, no-store',
+      'x-content-type-options': 'nosniff',
+    },
+  });
+}
+export function previewImageResponse(asset: StoredAsset, conditional: string | null) {
+  return Effect.gen(function* () {
+    const etag = asset.etag ? `"${asset.etag}"` : undefined;
+    const headers = {
+      'content-type': asset.mime,
+      'cache-control': 'private, no-cache',
+      'content-disposition': `inline; filename="flux-preview.${extension(asset.mime)}"`,
+      'x-content-type-options': 'nosniff',
+      ...(etag ? { etag } : {}),
+    };
+    if (
+      etag &&
+      conditional
+        ?.split(',')
+        .some((value) => ['*', etag].includes(value.trim().replace(/^W\//, '')))
+    ) {
+      if (!(asset.body instanceof Uint8Array)) {
+        const stream = asset.body;
+        yield* Effect.tryPromise(() => stream.cancel()).pipe(Effect.ignore);
+      }
+      return new Response(null, { status: 304, headers });
+    }
+    return new Response(body(asset), {
+      headers: { ...headers, 'content-length': String(asset.size) },
+    });
+  });
+}
+export function errorResponse(error: StudioFailure | InboundFailure) {
+  return Match.value(error).pipe(
+    Match.tag('PreviewUnavailableError', (value) =>
+      jsonResponse({ error: value.message }, 503),
+    ),
+    Match.tag(
+      'MethodNotAllowedError',
+      'DownloadNotFoundError',
+      (value) => new Response(value.body, { status: value.httpStatus }),
+    ),
+    Match.tag('ForbiddenError', (value) => jsonResponse({ error: value.message }, 403)),
+    Match.orElse((value) => jsonResponse({ error: value.message }, 400)),
+  );
+}

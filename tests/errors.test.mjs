@@ -1,45 +1,47 @@
+import { Effect } from 'effect';
+import { run } from './helpers/effects.mjs';
+import { isStudioFailure } from '../worker/application/effects.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GenerationRef } from '../worker/domain/identity.js';
-import { ImageUpload } from '../worker/domain/image.js';
+import { GenerationRef } from '../worker/domain/identity.ts';
+import { ImageUpload } from '../worker/domain/image.ts';
 import {
   ValidationError,
   MissingReferenceError,
   GenerationNotReadyError,
-  StudioError,
-} from '../worker/domain/errors.js';
+} from '../worker/domain/errors.ts';
 import {
   NotFoundError,
   ConnectionRequiredError,
   ResultUnavailableError,
-} from '../worker/application/errors.js';
+} from '../worker/application/errors.ts';
 import {
   AttachmentError,
   BflError,
   CredentialConfigurationError,
-} from '../worker/adapters/outbound/errors.js';
-import { UnknownToolError } from '../worker/adapters/inbound/errors.js';
-import { ChatImageSource } from '../worker/adapters/outbound/chat-image-source.js';
-import { BflImageGenerator } from '../worker/adapters/outbound/bfl-generator.js';
-import { EncryptedCredentialVault } from '../worker/adapters/outbound/credential-vault.js';
-import { invokeTool } from '../worker/adapters/inbound/tool-router.js';
+} from '../worker/adapters/outbound/errors.ts';
+import { UnknownToolError } from '../worker/adapters/inbound/errors.ts';
+import { ChatImageSource } from '../worker/adapters/outbound/chat-image-source.ts';
+import { BflImageGenerator } from '../worker/adapters/outbound/bfl-generator.ts';
+import { EncryptedCredentialVault } from '../worker/adapters/outbound/credential-vault.ts';
+import { invokeTool } from '../worker/adapters/inbound/tool-router.ts';
 import { application } from './helpers/application.mjs';
 import { imageFile, png } from './helpers/images.mjs';
 
 describe('Typed Studio failures', () => {
   it('identifies an invalid generation reference as validation failure', () => {
-    assert.throws(() => new GenerationRef('../other', 'request'), ValidationError);
+    assert.ok(
+      GenerationRef.make('../other', 'request').failure instanceof ValidationError,
+    );
   });
 
   it('identifies an undersized image as validation failure', () => {
-    assert.throws(
-      () =>
-        new ImageUpload({
-          role: 'scene',
-          mime: 'image/png',
-          data: png({ width: 128 }),
-        }),
-      ValidationError,
+    assert.ok(
+      ImageUpload.make({
+        role: 'scene',
+        mime: 'image/png',
+        data: png({ width: 128 }),
+      }).failure instanceof ValidationError,
     );
   });
 
@@ -66,20 +68,20 @@ describe('Typed Studio failures', () => {
   it('identifies a missing BFL connection before submission', async (t) => {
     const f = application(t);
     const { ref } = await f.prepared();
-    t.mock.method(f.ports.credentials, 'get', async () => null);
+    t.mock.method(f.ports.credentials, 'get', () => Effect.succeed(null));
     await assert.rejects(f.app.generate(ref), ConnectionRequiredError);
   });
 
   it('identifies a missing stored result separately from generation state', async (t) => {
     const f = application(t);
     const { ref } = await f.completed();
-    t.mock.method(f.ports.results, 'head', async () => null);
+    t.mock.method(f.ports.results, 'head', () => Effect.succeed(null));
     await assert.rejects(f.app.result(ref), ResultUnavailableError);
   });
 
   it('identifies an invalid native file binding as an attachment failure', async (t) => {
     await assert.rejects(
-      new ChatImageSource(t.mock.fn()).download({}),
+      run(new ChatImageSource(t.mock.fn()).download({})),
       AttachmentError,
     );
   });
@@ -88,32 +90,32 @@ describe('Typed Studio failures', () => {
     const source = new ChatImageSource(
       t.mock.fn(async () => new Response(null, { status: 302 })),
     );
-    await assert.rejects(source.download(imageFile()), AttachmentError);
+    await assert.rejects(run(source.download(imageFile())), AttachmentError);
   });
 
   it('identifies a malformed BFL result URL as a provider failure', async (t) => {
     await assert.rejects(
-      new BflImageGenerator(t.mock.fn()).download('invalid'),
+      run(new BflImageGenerator(t.mock.fn()).download('invalid')),
       BflError,
     );
   });
 
   it('identifies a missing encryption key as a configuration failure', async () => {
     await assert.rejects(
-      new EncryptedCredentialVault({}, {}).key(),
+      run(new EncryptedCredentialVault({}, {}).key()),
       CredentialConfigurationError,
     );
   });
 
   for (const name of ['missing', 'toString', '__proto__']) {
     it(`rejects the unregistered tool ${name} with a typed routing failure`, async () => {
-      await assert.rejects(invokeTool({}, name), UnknownToolError);
+      await assert.rejects(run(invokeTool(name)), UnknownToolError);
     });
   }
 
   it('retains a provider URL parsing cause for server-side diagnosis', async (t) => {
     await assert.rejects(
-      new BflImageGenerator(t.mock.fn()).download('invalid'),
+      run(new BflImageGenerator(t.mock.fn()).download('invalid')),
       (error) => error.cause instanceof TypeError,
     );
   });
@@ -122,7 +124,7 @@ describe('Typed Studio failures', () => {
     assert.equal(new NotFoundError('missing').name, 'NotFoundError');
   });
 
-  it('supports one base type for application-owned failures', () => {
-    assert.ok(new AttachmentError('ATTACHMENT_TEST', 'test') instanceof StudioError);
+  it('recognizes tagged application-owned failures', () => {
+    assert.ok(isStudioFailure(new AttachmentError('ATTACHMENT_TEST', 'test')));
   });
 });

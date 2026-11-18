@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GalleryState } from '../worker/ui/gallery-state.js';
+import { GalleryState } from '../worker/ui/gallery-state.ts';
 
 const item = (id = 'first') => ({ draft_id: 'draft', request_id: id, status: 'Ready' });
 const page = (generations, next_cursor = null) => ({ generations, next_cursor });

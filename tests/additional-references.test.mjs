@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { studio } from './helpers/studio.mjs';
 import { imageFile, caption, layout, png } from './helpers/images.mjs';
-import { toolList } from '../worker/adapters/inbound/tool-contracts.js';
+import { toolList } from '../worker/adapters/inbound/tool-contracts.ts';
 
 const upload = (id, changes = {}) => ({
   draft_id: id,

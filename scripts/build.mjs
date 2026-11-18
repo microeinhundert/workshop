@@ -12,7 +12,7 @@ const pages = await compilePages(projectRoot);
 
 // Bundle module boundaries for Workers; keep the deployed artifact readable.
 await build({
-  entryPoints: [resolve(projectRoot, 'worker/core.js')],
+  entryPoints: [resolve(projectRoot, 'worker/core.ts')],
   outfile: workerPath,
   bundle: true,
   format: 'esm',
@@ -32,7 +32,7 @@ await build({
   ],
   minify: false,
   banner: {
-    js: `/*!\n${readFileSync(resolve(projectRoot, 'node_modules/purejsimage/LICENSE'), 'utf8')}\n*/`,
+    js: `/*!\n${readFileSync(resolve(projectRoot, 'node_modules/purejsimage/LICENSE'), 'utf8')}\n${readFileSync(resolve(projectRoot, 'node_modules/effect/LICENSE'), 'utf8')}\n*/`,
   },
 });
 mkdirSync(resolve(outputDirectory, 'server'), { recursive: true });

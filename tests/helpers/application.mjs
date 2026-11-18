@@ -1,5 +1,11 @@
-import { CompositionService } from '../../worker/application/composition-service.js';
-import { GenerationRef } from '../../worker/domain/identity.js';
+import { Effect } from 'effect';
+import { run } from './effects.mjs';
+import { studioLayer } from '../../worker/application/layers.ts';
+import { CompositionService } from '../../worker/application/composition-service.ts';
+import { Composition } from '../../worker/domain/composition.ts';
+import { Generation } from '../../worker/domain/generation.ts';
+import { BulkGeneration } from '../../worker/domain/bulk-generation.ts';
+import { GenerationRef } from '../../worker/domain/identity.ts';
 import { png, caption, layout } from './images.mjs';
 
 export function application(t) {
@@ -11,81 +17,152 @@ export function application(t) {
   let sequence = 0,
     tick = 0;
   const key = (ref) => JSON.stringify(ref);
+  const copy = (job) =>
+    !job
+      ? null
+      : job.isBulk
+        ? new BulkGeneration(job.toJSON())
+        : new Generation(job.toJSON());
   const asset = (image) => ({
     mime: image.mime,
     size: image.data.length,
     body: image.data,
-    readBytes: async () => image.data,
+    readBytes: () => Effect.succeed(image.data),
   });
   const generator = {
-    submit: t.mock.fn(async () => ({ status: 'Pending', polling_url: 'test-poll' })),
-    poll: t.mock.fn(async () => ({
-      status: 'Ready',
-      result: { sample: 'test-result' },
-    })),
-    download: t.mock.fn(async () => ({ mime: 'image/png', data: bytes })),
+    verify: () => Effect.void,
+    submit: t.mock.fn(() =>
+      Effect.succeed({ status: 'Pending', polling_url: 'test-poll' }),
+    ),
+    poll: t.mock.fn(() =>
+      Effect.succeed({ status: 'Ready', result: { sample: 'test-result' } }),
+    ),
+    download: t.mock.fn(() => Effect.succeed({ mime: 'image/png', data: bytes })),
+    recoverUrl: () => Effect.succeed(null),
   };
   const ports = {
-    ids: () => 'id-' + ++sequence,
-    now: () => '2026-11-15T00:00:00.000Z',
+    ids: { next: Effect.sync(() => 'id-' + ++sequence) },
+    time: {
+      millis: Effect.sync(() => tick),
+      timestamp: Effect.succeed('2026-11-15T00:00:00.000Z'),
+      sleep: (ms) =>
+        Effect.sync(() => {
+          tick += ms;
+        }),
+    },
     compositions: {
-      get: async (id) => drafts.get(id) || null,
-      save: async (draft) => {
-        drafts.set(draft.id, draft);
-      },
-      list: async () => [...drafts.values()],
+      get: (id) =>
+        Effect.sync(() => (drafts.has(id) ? new Composition(drafts.get(id)) : null)),
+      save: (draft) =>
+        Effect.sync(() => {
+          drafts.set(draft.id, draft.toJSON());
+        }),
+      list: () =>
+        Effect.sync(() =>
+          [...drafts.values()].map((record) => new Composition(record)),
+        ),
     },
     generations: {
-      get: async (ref) => jobs.get(key(ref)) || null,
-      save: async (job) => {
-        if (jobs.get(key(job.ref))?.deleted && !job.deleted) return false;
-        jobs.set(key(job.ref), job);
-        return true;
-      },
-      listAll: async () => ({
-        items: [...jobs.values()].filter((job) => !job.deleted),
-        cursor: null,
-      }),
-      claim: async (job) => {
-        if (jobs.has(key(job.ref))) return false;
-        jobs.set(key(job.ref), job);
-        return true;
-      },
-      list: async (id) => ({
-        items: [...jobs.values()].filter(
-          (job) => job.ref.draftId === id && !job.deleted,
-        ),
-        cursor: null,
-      }),
+      get: (ref) => Effect.sync(() => copy(jobs.get(key(ref)))),
+      save: (job) =>
+        Effect.sync(() => {
+          if (jobs.get(key(job.ref))?.deleted && !job.deleted) return false;
+          jobs.set(key(job.ref), copy(job));
+          return true;
+        }),
+      claim: (job) =>
+        Effect.sync(() => {
+          if (jobs.has(key(job.ref))) return false;
+          jobs.set(key(job.ref), copy(job));
+          return true;
+        }),
+      listAll: () =>
+        Effect.sync(() => ({
+          items: [...jobs.values()].filter((job) => !job.deleted).map(copy),
+          cursor: null,
+        })),
+      list: (id) =>
+        Effect.sync(() => ({
+          items: [...jobs.values()]
+            .filter((job) => job.ref.draftId === id && !job.deleted)
+            .map(copy),
+          cursor: null,
+        })),
     },
     images: {
-      get: async (id) => (images.has(id) ? asset(images.get(id)) : null),
-      put: async (id, image) => {
-        images.set(id, image);
-      },
+      get: (id) => Effect.sync(() => (images.has(id) ? asset(images.get(id)) : null)),
+      put: (id, image) =>
+        Effect.sync(() => {
+          images.set(id, image);
+        }),
     },
     results: {
-      remove: async (ref) => {
-        results.delete(key(ref));
-      },
-      head: async (ref) =>
-        results.has(key(ref)) ? { mime: 'image/png', size: bytes.length } : null,
-      get: async (ref) => (results.has(key(ref)) ? asset(results.get(key(ref))) : null),
-      put: async (ref, image) => {
-        results.set(key(ref), image);
-      },
+      remove: (ref) =>
+        Effect.sync(() => {
+          results.delete(key(ref));
+        }),
+      head: (ref) =>
+        Effect.sync(() =>
+          results.has(key(ref)) ? { mime: 'image/png', size: bytes.length } : null,
+        ),
+      get: (ref) =>
+        Effect.sync(() =>
+          results.has(key(ref)) ? asset(results.get(key(ref))) : null,
+        ),
+      put: (ref, image) =>
+        Effect.sync(() => {
+          results.set(key(ref), image);
+        }),
     },
-    credentials: { get: async () => 'test-key', configured: async () => true },
-    chatImages: { download: async () => ({ mime: 'image/png', data: bytes }) },
+    credentials: {
+      get: () => Effect.succeed('test-key'),
+      configured: () => Effect.succeed(true),
+    },
+    chatImages: { download: () => Effect.succeed({ mime: 'image/png', data: bytes }) },
+    previewRenderer: {
+      inspect: () => Effect.die('Unexpected preview'),
+      render: () => Effect.die('Unexpected preview'),
+    },
     generator,
-    pollingClock: {
-      now: () => tick,
-      sleep: async (milliseconds) => {
-        tick += milliseconds;
-      },
-    },
   };
-  const app = new CompositionService(ports);
+  const layer = studioLayer(ports);
+  const operations = [
+    'status',
+    'create',
+    'read',
+    'attachImage',
+    'removeReference',
+    'update',
+    'edit',
+    'history',
+    'listGenerations',
+    'deleteGeneration',
+    'generate',
+    'generateBulk',
+    'bulkStatus',
+    'pollBulk',
+    'deleteBulk',
+    'result',
+    'resultChunk',
+    'download',
+    'preview',
+    'image',
+    'connect',
+    'disconnect',
+    'poll',
+    'waitForGeneration',
+  ];
+  const app = Object.fromEntries(
+    operations.map((name) => [
+      name,
+      (...args) =>
+        run(
+          Effect.flatMap(CompositionService, (service) => service[name](...args)).pipe(
+            Effect.provide(layer),
+          ),
+        ),
+    ]),
+  );
   async function prepared() {
     const draft = await app.create();
     for (const role of ['scene', 'person'])

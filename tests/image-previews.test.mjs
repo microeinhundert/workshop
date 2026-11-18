@@ -1,11 +1,13 @@
+import { Effect } from 'effect';
+import { run, value } from './helpers/effects.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createImageLibrary } from 'purejsimage/browser';
 import { pngCodec } from 'purejsimage/codecs/png';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { webpCodec } from 'purejsimage/codecs/webp';
-import { ImagePreviewRenderer } from '../worker/adapters/outbound/image-preview-renderer.js';
-import { imageDimensions } from '../worker/domain/image.js';
+import { ImagePreviewRenderer } from '../worker/adapters/outbound/image-preview-renderer.ts';
+import { imageDimensions } from '../worker/domain/image.ts';
 import { studio } from './helpers/studio.mjs';
 import { png } from './helpers/images.mjs';
 
@@ -16,7 +18,7 @@ const previewPrefix = (ref) =>
 const responseBytes = async (response) => new Uint8Array(await response.arrayBuffer());
 const source = (data) => ({
   size: data.length,
-  read: async (offset, length) => data.subarray(offset, offset + length),
+  read: (offset, length) => Effect.succeed(data.subarray(offset, offset + length)),
 });
 async function completed(t, options = {}) {
   const renderer = new ImagePreviewRenderer();
@@ -38,7 +40,7 @@ describe('Resized private image previews', () => {
       method: 'GET',
     });
     assert.deepEqual(
-      imageDimensions(await responseBytes(response), 'image/jpeg'),
+      value(imageDimensions(await responseBytes(response), 'image/jpeg')),
       [320, 400],
     );
   });
@@ -49,7 +51,7 @@ describe('Resized private image previews', () => {
       method: 'GET',
     });
     assert.deepEqual(
-      imageDimensions(await responseBytes(response), 'image/jpeg'),
+      value(imageDimensions(await responseBytes(response), 'image/jpeg')),
       [640, 480],
     );
   });
@@ -275,22 +277,26 @@ describe('Portable hosted image processing', () => {
           : format === 'jpeg'
             ? await input.jpeg({ quality: 95 }).toBuffer()
             : await input.webp({ lossless: true }).toBuffer();
-      const result = await new ImagePreviewRenderer().render(source(bytes), {
-        width: 320,
-        view: 'detail',
-        quality: 80,
-      });
-      assert.deepEqual(imageDimensions(result.data, 'image/jpeg'), [320, 240]);
+      const result = await run(
+        new ImagePreviewRenderer().render(source(bytes), {
+          width: 320,
+          view: 'detail',
+          quality: 80,
+        }),
+      );
+      assert.deepEqual(value(imageDimensions(result.data, 'image/jpeg')), [320, 240]);
     });
   }
 
   it('preserves transparent pixels using an alpha-capable preview format', async () => {
     const bytes = png({ width: 800, height: 600, alpha: 96 });
-    const result = await new ImagePreviewRenderer().render(source(bytes), {
-      width: 320,
-      view: 'detail',
-      quality: 80,
-    });
+    const result = await run(
+      new ImagePreviewRenderer().render(source(bytes), {
+        width: 320,
+        view: 'detail',
+        quality: 80,
+      }),
+    );
     assert.equal((await (await codecs.open(result.data)).metadata()).hasAlpha, true);
   });
 
@@ -306,21 +312,25 @@ describe('Portable hosted image processing', () => {
     bytes.set(jpeg.subarray(0, 2));
     bytes.set(exif, 2);
     bytes.set(jpeg.subarray(2), exif.length + 2);
-    const result = await new ImagePreviewRenderer().render(source(bytes), {
-      width: 320,
-      view: 'detail',
-      quality: 80,
-    });
-    assert.deepEqual(imageDimensions(result.data, 'image/jpeg'), [320, 640]);
+    const result = await run(
+      new ImagePreviewRenderer().render(source(bytes), {
+        width: 320,
+        view: 'detail',
+        quality: 80,
+      }),
+    );
+    assert.deepEqual(value(imageDimensions(result.data, 'image/jpeg')), [320, 640]);
   });
 
   it('handles a 4K source without sending its full pixel dimensions', async () => {
     const bytes = png({ width: 4096, height: 4096 });
-    const result = await new ImagePreviewRenderer().render(source(bytes), {
-      width: 640,
-      view: 'detail',
-      quality: 80,
-    });
-    assert.deepEqual(imageDimensions(result.data, 'image/jpeg'), [640, 640]);
+    const result = await run(
+      new ImagePreviewRenderer().render(source(bytes), {
+        width: 640,
+        view: 'detail',
+        quality: 80,
+      }),
+    );
+    assert.deepEqual(value(imageDimensions(result.data, 'image/jpeg')), [640, 640]);
   });
 });

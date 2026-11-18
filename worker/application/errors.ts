@@ -1,0 +1,45 @@
+import type { DomainError } from '../domain/errors.ts';
+import { taggedError } from '../shared/tagged-error.ts';
+
+export class NotFoundError extends taggedError('NotFoundError') {}
+export class ConnectionRequiredError extends taggedError('ConnectionRequiredError') {}
+export class ResultUnavailableError extends taggedError('ResultUnavailableError') {}
+export class PreviewUnavailableError extends taggedError('PreviewUnavailableError') {
+  override readonly code = 'PREVIEW_UNAVAILABLE';
+}
+export class StorageConflictError extends taggedError('StorageConflictError') {}
+export class BflError extends taggedError('BflError') {}
+export class CredentialConfigurationError extends taggedError(
+  'CredentialConfigurationError',
+) {}
+export class OperationError extends taggedError('OperationError') {}
+export interface AttachmentDiagnostics {
+  retryable?: boolean;
+  httpStatus?: number;
+  stage?: string;
+  urlHost?: string | null;
+  urlRejection?: string;
+}
+export class AttachmentError extends taggedError('AttachmentError') {
+  override readonly code: string;
+  override readonly retryable: boolean;
+  override readonly stage: string;
+  constructor(code: string, message: string, options: AttachmentDiagnostics = {}) {
+    super(message);
+    this.code = code;
+    this.retryable = options.retryable ?? false;
+    this.stage = options.stage ?? 'download';
+    Object.assign(this, options);
+  }
+}
+export type StudioFailure =
+  | DomainError
+  | NotFoundError
+  | ConnectionRequiredError
+  | ResultUnavailableError
+  | PreviewUnavailableError
+  | StorageConflictError
+  | BflError
+  | CredentialConfigurationError
+  | AttachmentError
+  | OperationError;
