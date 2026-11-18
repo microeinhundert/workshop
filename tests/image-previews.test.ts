@@ -10,6 +10,7 @@ import { expect, vi } from 'vite-plus/test';
 import { imageDimensions } from '@/features/drafts/model/image-upload';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import type { PreviewSpec } from '@/features/results/model/preview-policy';
+import type { RangeImageSource } from '@/shared/model/ports';
 
 import { generationPath, jobKey, ORIGIN, previewPrefix, type WireRef } from './helpers/addresses.ts';
 import { beforeFirstPut, keysUnder, reviseJson } from './helpers/bucket.ts';
@@ -403,6 +404,16 @@ describe('Portable hosted image processing', () => {
   it.effect('handles a 4K source without sending its full pixel dimensions', () => {
     return Effect.gen(function* () {
       deepStrictEqual(dimensionsOf((yield* renderDetail(png({ height: 4096, width: 4096 }), 640)).data), [640, 640]);
+    });
+  });
+
+  it.effect('reads a source within one storage block only once', () => {
+    const bytes = png();
+    const read = vi.fn<RangeImageSource['read']>(source(bytes).read);
+
+    return Effect.gen(function* () {
+      yield* new ImagePreviewRenderer().inspect({ read, size: bytes.length });
+      expect(read).toHaveBeenCalledTimes(1);
     });
   });
 });

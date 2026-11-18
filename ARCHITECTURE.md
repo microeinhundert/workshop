@@ -30,7 +30,9 @@ request-scoped ports per call (`perCall`) instead of capturing them when built.
 Time comes from `Clock`/`DateTime`, ids from `SecureRandom`.
 
 Effects run only at the native Worker/DOM entry points. The foreign image codec
-requires Promise callbacks, so that adapter has an explicit bridge. Its
+requires Promise callbacks, so that adapter bridges its reads with
+`Effect.runPromiseWith` on the calling fiber's services (no separate runtime) and
+buffers range reads in a per-source LRU `Cache` of storage blocks. Its
 per-isolate `Semaphore` owns codec concurrency until work finishes. A request's
 claim and finalization are masked against interruption. The provider operation
 is interruptible and bounded to 30 seconds, including response decoding. Timeout

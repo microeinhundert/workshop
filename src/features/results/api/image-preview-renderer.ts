@@ -1,4 +1,4 @@
-import { Array, Effect, HashSet, MutableRef, Number, Option } from 'effect';
+import { Cache, Effect, HashSet, Number } from 'effect';
 import { createImageLibrary, type Image, type ImageMetadata, type ImageSource } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -7,7 +7,7 @@ import { webpCodec } from 'purejsimage/codecs/webp';
 import type { PreviewRenderer } from '@/features/results/model/ports';
 import type { PreviewSpec } from '@/features/results/model/preview-policy';
 import { codecPermit } from '@/shared/api/image-codec-runtime';
-import { PreviewUnavailableError } from '@/shared/model/errors';
+import { PreviewUnavailableError, type StudioFailure } from '@/shared/model/errors';
 import type { RangeImageSource } from '@/shared/model/ports';
 import type { Dimensions } from '@/shared/model/schemas';
 
@@ -29,7 +29,7 @@ const LIMITS = {
 };
 
 /**
- * Read blocks kept per source; codecs mostly read forward, so two blocks absorb small look-backs.
+ * Read blocks cached per source; codecs mostly read forward, so two blocks absorb small look-backs.
  */
 const MAX_CACHED_BLOCKS = 2;
 
@@ -56,81 +56,61 @@ const previewUnavailable = (cause: unknown) => {
 };
 
 /**
- * One buffered range read: the offset it starts at and its bytes.
+ * A source together with the cache of its blocks, keyed by block start offset.
  */
-interface CachedBlock {
-  readonly bytes: Uint8Array;
-  readonly start: number;
+interface BlockedSource {
+  readonly blocks: Cache.Cache<number, Uint8Array, StudioFailure>;
+  readonly source: RangeImageSource;
 }
 
 /**
- * The cached block starting at `start`, if it is still buffered.
+ * Serves one codec read. A read inside one block comes from the block cache; a read that spans blocks goes straight
+ * to storage.
  */
-const findBlock = (cache: readonly CachedBlock[], start: number) => {
-  return Option.map(
-    Array.findFirst(cache, (block) => {
-      return block.start === start;
-    }),
-    (block) => {
-      return block.bytes;
-    },
-  );
-};
+const readRange = Effect.fnUntraced(function* ({ blocks, source }: BlockedSource, offset: number, length: number) {
+  const amount = Number.min(length, source.size - offset);
 
-/**
- * The block starting at `start`, read from storage only when it is not cached. Blocks are kept in insertion
- * order and the oldest is evicted first.
- */
-const cachedBlock = Effect.fnUntraced(function* (source: RangeImageSource, cache: MutableRef.MutableRef<readonly CachedBlock[]>, start: number) {
-  const cached = findBlock(MutableRef.get(cache), start);
-
-  if (Option.isSome(cached)) {
-    return cached.value;
+  if (amount <= 0) {
+    return new Uint8Array();
   }
 
-  const bytes = yield* source.read(start, Number.min(READ_BLOCK_BYTES, source.size - start));
-  MutableRef.update(cache, (blocks) => {
-    return Array.takeRight(Array.append(blocks, { bytes, start }), MAX_CACHED_BLOCKS);
-  });
+  const start = Math.floor(offset / READ_BLOCK_BYTES) * READ_BLOCK_BYTES;
 
-  return bytes;
+  if (offset + amount > start + READ_BLOCK_BYTES) {
+    return yield* source.read(offset, amount);
+  }
+
+  const block = yield* Cache.get(blocks, start);
+
+  return block.subarray(offset - start, offset - start + amount);
 });
 
 /**
- * Buffers R2 range reads in bounded blocks, avoiding a request for every codec read.
+ * Adapts a range-readable source to the codec's reader. Blocks of {@link READ_BLOCK_BYTES} are kept in a small
+ * least-recently-used `Cache`, avoiding a storage request for every codec read; concurrent reads of one block share
+ * its lookup. The foreign codec requires Promise callbacks, so reads run on the calling fiber's services (scheduler,
+ * clock, tracer) rather than a separate runtime.
  */
-const bufferedSource = (source: RangeImageSource): ImageSource => {
-  const cache = MutableRef.make<readonly CachedBlock[]>([]);
-
-  /**
-   * Serves a codec read from one cached block, or straight from storage when it spans blocks.
-   */
-  const readRange = Effect.fnUntraced(function* (offset: number, length: number) {
-    const amount = Number.min(length, source.size - offset);
-
-    if (amount <= 0) {
-      return new Uint8Array();
-    }
-
-    const start = Math.floor(offset / READ_BLOCK_BYTES) * READ_BLOCK_BYTES;
-
-    if (amount > READ_BLOCK_BYTES || offset + amount > start + READ_BLOCK_BYTES) {
-      return yield* source.read(offset, amount);
-    }
-
-    const block = yield* cachedBlock(source, cache, start);
-
-    return block.subarray(offset - start, offset - start + amount);
+const bufferedSource = Effect.fnUntraced(function* (source: RangeImageSource) {
+  const blocks = yield* Cache.make({
+    capacity: MAX_CACHED_BLOCKS,
+    lookup: (start: number) => {
+      return source.read(start, Number.min(READ_BLOCK_BYTES, source.size - start));
+    },
   });
 
-  return {
-    // The foreign codec API requires a Promise-returning reader.
+  const services = yield* Effect.context();
+  const runPromise = Effect.runPromiseWith(services);
+
+  const reader: ImageSource = {
     read: (offset: number, length: number) => {
-      return Effect.runPromise(readRange(offset, length));
+      return runPromise(readRange({ blocks, source }, offset, length));
     },
     size: source.size,
   };
-};
+
+  return reader;
+});
 
 /**
  * The displayed dimensions of an image, after applying its EXIF orientation.
@@ -147,10 +127,12 @@ const orientedDimensions = (metadata: ImageMetadata): Dimensions => {
  * Opens an original and reads its metadata and displayed size.
  */
 const openImage = Effect.fnUntraced(function* (source: RangeImageSource) {
+  const reader = yield* bufferedSource(source);
+
   const image = yield* Effect.tryPromise({
     catch: previewUnavailable,
     try: () => {
-      return IMAGES.open(bufferedSource(source), { limits: LIMITS });
+      return IMAGES.open(reader, { limits: LIMITS });
     },
   });
 
