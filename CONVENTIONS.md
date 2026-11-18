@@ -24,7 +24,20 @@
 
 - Function declarations are not used: every function is an arrow function expression bound to a `const` (`eslint/func-style: expression`). Exceptions: class methods and the generator functions passed to `Effect.gen` and `Effect.fn`.
 - Arrow functions always have a block body with an explicit `return` statement (`eslint/arrow-body-style: always`).
-- Size limits per function: cyclomatic complexity ≤ 10 (`eslint/complexity`), ≤ 40 lines excluding blank lines and comments (`eslint/max-lines-per-function`), ≤ 12 statements (`eslint/max-statements`), ≤ 4 parameters (`eslint/max-params`), block nesting depth ≤ 3 (`eslint/max-depth`) and callback nesting ≤ 4 (`eslint/max-nested-callbacks`). Exceeding a limit is resolved by extracting a named function, not by suppression.
+- Size limits, enforced as errors:
+
+  | Limit                                           | Maximum | Rule                            |
+  | ----------------------------------------------- | ------- | ------------------------------- |
+  | Cyclomatic complexity per function              | 10      | `eslint/complexity`             |
+  | Lines per function (excluding blanks, comments) | 30      | `eslint/max-lines-per-function` |
+  | Statements per function                         | 10      | `eslint/max-statements`         |
+  | Parameters per function                         | 3       | `eslint/max-params`             |
+  | Block nesting depth                             | 2       | `eslint/max-depth`              |
+  | Nested callbacks                                | 3       | `eslint/max-nested-callbacks`   |
+  | Lines per module (excluding blanks, comments)   | 300     | `eslint/max-lines`              |
+
+  A function or module that exceeds a limit is split into named functions or modules; suppression is not permitted. More than three inputs are passed as one options object. Test files (`*.test.ts`) are exempt from the line and statement limits because a suite groups its cases in one `describe` callback; test helpers are not.
+
 - Exceptional cases return early through guard clauses; the normal result is returned last. A `return` statement never returns a conditional expression (`studio/no-return-ternary`). Conditional expressions are limited to inline values such as JSX attributes or object properties and are never nested (`eslint/no-nested-ternary`).
 - Each `const`/`let` statement declares exactly one binding (`eslint/one-var: never`). Bindings are `const` unless reassignment is required; parameters are never reassigned.
 - Top-level statements are separated by one blank line; consecutive imports and undocumented single-line bindings may stay grouped (`anti-slop/require-readable-spacing`).

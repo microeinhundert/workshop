@@ -89,11 +89,17 @@ export default defineConfig({
         },
       },
       {
-        files: ['tests/**'],
+        files: ['tests/**/*.test.ts'],
         rules: {
-          // Suites group many cases in one describe callback.
+          // A suite groups its cases in one describe callback; each case stays bounded by complexity and depth.
+          'eslint/max-lines': 'off',
           'eslint/max-lines-per-function': 'off',
           'eslint/max-statements': 'off',
+        },
+      },
+      {
+        files: ['tests/**'],
+        rules: {
           'eslint/no-restricted-imports': ['error', { patterns: [{ group: ['../**'], message: 'Import source through @/ and tests, scripts or tooling through #tests/, #scripts/ or #tooling/.' }] }],
           // Tests assert on untyped JSON wire responses.
           'typescript/no-explicit-any': 'off',

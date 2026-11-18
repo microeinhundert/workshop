@@ -18,7 +18,7 @@ Standing requirements from the repository owner. They apply to every change. [CO
 
 - Tooling: Vite+ (`vp`) runs formatting (Oxfmt), linting (Oxlint, type-aware), type checking and tests (Vitest). Lint rules are errors; do not disable or downgrade them to make a change pass.
 - Architecture: strict hexagonal (ports and adapters) layering, enforced by the custom Oxlint rule `studio/hexagonal-architecture`.
-- Functions: arrow function expressions only, each with a block body and an explicit `return`; cyclomatic complexity of at most 10; small, single-purpose functions within the size limits in CONVENTIONS.md.
+- Functions: arrow function expressions only, each with a block body and an explicit `return`. Every function is single-purpose and within the lint-enforced size limits: cyclomatic complexity ≤ 10, ≤ 30 lines, ≤ 10 statements, ≤ 3 parameters, nesting depth ≤ 2; modules ≤ 300 lines. Code over a limit is split, never suppressed.
 - Control flow: guard clauses with early returns handle exceptional cases, and the normal result is returned last. Do not return conditional expressions; never nest them.
 - Effects: write effectful code with `Effect.gen` and `Effect.fn`. Every failure is a typed, tagged error value in the error channel.
 - Documentation: every function and every module-scope constant, exported or not, has a multi-line JSDoc block comment (`/** … */`).
