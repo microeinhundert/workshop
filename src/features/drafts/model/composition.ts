@@ -6,7 +6,7 @@ import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout
 import { requireReferenceCapacity, requireReferenceExists, requireReferenceKey, requireReferencePurpose } from '@/features/drafts/model/reference-guards';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { replaceFields } from '@/shared/lib/schema-fields';
-import { type GenerationRef, type Identifier, IdentifierSchema } from '@/shared/model/identity';
+import { type Identifier, IdentifierSchema } from '@/shared/model/identity';
 import {
   type Choices,
   ChoicesSchema,
@@ -21,6 +21,7 @@ import {
   OptionalReferenceSchema,
   type Outfit,
   OutfitSchema,
+  type ParentRef,
   ParentSchema,
   ResolutionSchema,
 } from '@/shared/model/schemas';
@@ -77,7 +78,7 @@ interface BranchInput {
   readonly id: Identifier;
   readonly instruction: string;
   readonly now: string;
-  readonly parent: GenerationRef;
+  readonly parent: ParentRef;
   readonly source: GenerationInput;
 }
 
@@ -238,7 +239,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       return Composition.make({
         ...source,
         id,
-        parent: parent.toJSON(),
+        parent,
         revision_instruction: yield* requireEditInstruction(instruction),
         revision_pending: true,
         updated: now,

@@ -16,7 +16,7 @@ import { POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-polic
 import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import { isPresentText } from '@/shared/lib/text';
-import { GenerationRef, type Identifier } from '@/shared/model/identity';
+import { encodeGenerationRef, GenerationRef, type Identifier } from '@/shared/model/identity';
 import { Credentials, type GenerationImages, Generator, Results, Time } from '@/shared/model/ports';
 import type { Resolution } from '@/shared/model/schemas';
 
@@ -182,8 +182,9 @@ const deleteOperation = (dependencies: GenerationDependencies) => {
 
     yield* dependencies.jobs.save(generation);
     yield* dependencies.results.remove(ref);
+    const wire = yield* encodeGenerationRef(ref);
 
-    return { ...ref.toJSON(), deleted: true, status: 'Deleted' };
+    return { ...wire, deleted: true, status: 'Deleted' };
   });
 };
 

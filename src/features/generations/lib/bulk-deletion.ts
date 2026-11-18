@@ -3,7 +3,7 @@ import { Effect, Predicate } from 'effect';
 import { type BulkDependencies, loadBatch, project } from '@/features/generations/lib/bulk-records';
 import { Generation } from '@/features/generations/model/generation';
 import { isBulkGeneration } from '@/features/generations/model/generation-record';
-import { GenerationRef } from '@/shared/model/identity';
+import { encodeGenerationRef, GenerationRef } from '@/shared/model/identity';
 import type { Resolution } from '@/shared/model/schemas';
 
 /**
@@ -93,6 +93,8 @@ export const deleteOperation = (dependencies: BulkDependencies) => {
       { concurrency: 1, discard: true },
     );
 
-    return { ...ref.toJSON(), count: batch.count, deleted: true, kind: 'bulk', status: 'Deleted' };
+    const wire = yield* encodeGenerationRef(ref);
+
+    return { ...wire, count: batch.count, deleted: true, kind: 'bulk', status: 'Deleted' };
   });
 };

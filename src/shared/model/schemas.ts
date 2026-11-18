@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { IdentifierSchema } from '@/shared/model/identity';
+import { GenerationRefWire } from '@/shared/model/identity';
 
 /**
  * Output resolutions the provider supports.
@@ -43,12 +43,9 @@ export const ChoicesSchema = Schema.JsonObject;
 export type Choices = typeof ChoicesSchema.Type;
 
 /**
- * Reference to the generation a composition was derived from.
+ * Reference to the generation a composition was derived from, in the wire form of its generation reference.
  */
-export const ParentSchema = Schema.Struct({
-  draft_id: IdentifierSchema,
-  request_id: IdentifierSchema,
-});
+export const ParentSchema = Schema.toEncoded(GenerationRefWire);
 
 /**
  * Reference to the generation a composition was derived from.

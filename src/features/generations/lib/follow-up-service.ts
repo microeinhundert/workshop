@@ -5,7 +5,7 @@ import { DraftService } from '@/features/drafts/lib/draft-service';
 import { Composition } from '@/features/drafts/model/composition';
 import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { domain } from '@/shared/lib/effects';
-import type { GenerationRef } from '@/shared/model/identity';
+import { encodeGenerationRef, type GenerationRef } from '@/shared/model/identity';
 import { Ids, Time } from '@/shared/model/ports';
 
 /**
@@ -38,9 +38,10 @@ const make = Effect.gen(function* () {
 
     const id = yield* ids.next;
     const now = yield* time.timestamp;
+    const parent = yield* encodeGenerationRef(generation.ref);
 
     const child = yield* domain(() => {
-      return Composition.branch({ id, instruction, now, parent: generation.ref, source });
+      return Composition.branch({ id, instruction, now, parent, source });
     });
 
     return yield* drafts.save(child);

@@ -1,6 +1,7 @@
-import { flow, Result, Schema } from 'effect';
+import { Effect, flow, Result, Schema } from 'effect';
 
 import { ValidationError } from '@/shared/model/domain-errors';
+import { OperationError } from '@/shared/model/errors';
 
 /**
  * Short URL-safe identifier: 1 to 80 letters, digits, underscores or hyphens.
@@ -36,14 +37,23 @@ export const requireIdentifier: (value: string) => Result.Result<Identifier, Val
 export class GenerationRef extends Schema.Class<GenerationRef, { readonly brand: unique symbol }>('GenerationRef')({
   draftId: IdentifierSchema,
   requestId: IdentifierSchema,
-}) {
-  /**
-   * Serializes the reference in the snake_case wire format of the API and stored records.
-   */
-  toJSON() {
-    return { draft_id: this.draftId, request_id: this.requestId };
-  }
-}
+}) {}
+
+/**
+ * A generation reference in the snake_case wire form of API responses and stored records.
+ */
+export const GenerationRefWire = GenerationRef.pipe(Schema.encodeKeys({ draftId: 'draft_id', requestId: 'request_id' }));
+
+/**
+ * Encodes a generation reference into its wire form.
+ */
+export const encodeGenerationRef = (ref: GenerationRef) => {
+  return Schema.encodeEffect(GenerationRefWire)(ref).pipe(
+    Effect.mapError((cause) => {
+      return OperationError.make({ cause, message: 'Studio could not present the generation reference' });
+    }),
+  );
+};
 
 /**
  * Validates both identifiers of untrusted input and creates the reference.

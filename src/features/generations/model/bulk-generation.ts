@@ -335,9 +335,10 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
       const job = Option.flatten(Array.get(jobs, index));
 
       return {
-        ...ref.toJSON(),
+        draft_id: ref.draftId,
         error: memberError(job),
         index: index + 1,
+        request_id: ref.requestId,
         status: memberStatus(job),
       };
     });
@@ -384,13 +385,14 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
     const counts = countStatuses(items);
 
     return {
-      ...this.ref.toJSON(),
       count: this.count,
       counts,
       cover_request_id: firstReadyRequestId(items),
       created: this.created,
+      draft_id: this.draft_id,
       kind: 'bulk' as const,
       prompt: this.snapshot?.prompt ?? '',
+      request_id: this.id,
       resolution: this.snapshot?.resolution ?? DEFAULT_RESOLUTION,
       status: this.isDeleted ? 'Deleted' : bulkStatus(counts),
     };
