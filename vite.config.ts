@@ -213,6 +213,8 @@ export default defineConfig({
       'import/no-nodejs-modules': 'off',
       'import/no-relative-parent-imports': 'off',
       'import/prefer-default-export': 'off',
+      // Effect's language service reads `@effect-leakable-service` on services that intentionally pass request-scoped requirements through.
+      'jsdoc/check-tag-names': ['error', { definedTags: ['effect-leakable-service'] }],
       'jsdoc/require-param': 'off',
       'jsdoc/require-returns': 'off',
       'oxc/no-accumulating-spread': 'error',
