@@ -1,49 +1,108 @@
-import { clientEntry, on } from 'remix/component';
-import type { Handle } from 'remix/component';
+import { Option } from 'effect';
+import { clientEntry, on, type Handle } from 'remix/component';
 
+import { isPresentText, presentText, textOr } from '@/features/generations/model/text';
 import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
 import { GALLERY_PREVIEW_SIZES, previewSourceSet } from '@/shared/lib/preview-images';
 import type { GalleryPage, GenerationCard } from '@/shared/model/view-models';
 import { PageFooter } from '@/shared/ui/page-layout';
 import { pluginUrl, studioRoutes } from '@/shared/ui/routes';
-export function GenerationCardView(handle: Handle<{ item: GenerationCard; onDelete: (item: GenerationCard) => void }>) {
+
+interface GenerationCardProps {
+  item: GenerationCard;
+  onDelete: (item: GenerationCard) => void;
+}
+
+interface GalleryProps {
+  message?: string;
+  page: GalleryPage;
+  requestCursor?: string;
+}
+
+const PROMPT_PREVIEW_LENGTH = 180;
+const PENDING_CARD_STATUSES = new Set(['Pending', 'Reasoning', 'Generating', 'Submitting']);
+const CREATED_DATE_FORMAT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZone: 'UTC', year: 'numeric' };
+
+const createdDate = (created: string | null | undefined) => {
+  if (!isPresentText(created)) {
+    return '';
+  }
+  return new Date(created).toLocaleDateString('en-GB', CREATED_DATE_FORMAT);
+};
+
+const cardState = (status: string) => {
+  if (status === 'Ready') {
+    return 'ready';
+  }
+  if (PENDING_CARD_STATUSES.has(status)) {
+    return 'pending';
+  }
+  return 'error';
+};
+
+const cardImage = (item: GenerationCard, unavailable: boolean, onError: () => void) => {
+  if (unavailable) {
+    return <span class="preview-fallback">Preview unavailable</span>;
+  }
+  if (!isPresentText(item.image_url)) {
+    return <span class="preview-fallback">{item.status}</span>;
+  }
+  return <img alt="Generated person composition" loading="lazy" decoding="async" sizes={GALLERY_PREVIEW_SIZES} srcset={previewSourceSet(item.image_url, 'gallery')} src={item.image_url} mix={on('error', onError)} />;
+};
+
+const deleteLabel = (isGroup: boolean, date: string) => {
+  const subject = isGroup ? 'group' : 'generation';
+  if (date === '') {
+    return `Delete ${subject}`;
+  }
+  return `Delete ${subject} from ${date}`;
+};
+
+const promptPreview = (prompt: string | null | undefined) => {
+  if (!isPresentText(prompt)) {
+    return 'No caption saved';
+  }
+  return prompt.slice(0, PROMPT_PREVIEW_LENGTH);
+};
+
+const newestFirst = (generations: readonly GenerationCard[]) => {
+  return generations.toSorted((first, second) => {
+    return textOr(second.created, '').localeCompare(textOr(first.created, ''));
+  });
+};
+
+const nextPageUrl = (nextCursor: string | null) => {
+  return Option.map(presentText(nextCursor), (cursor) => {
+    return `${studioRoutes.generations.href()}?cursor=${encodeURIComponent(cursor)}`;
+  });
+};
+
+const collectionNotice = (count: number, hasMore: boolean) => {
+  const plural = count === 1 ? '' : 's';
+  const more = hasMore ? ' · more available' : '';
+  return `${count} generation${plural} shown${more}`;
+};
+
+export const GenerationCardView = (handle: Handle<GenerationCardProps>) => {
   let unavailable = false;
+  const markUnavailable = () => {
+    unavailable = true;
+    void handle.update();
+  };
   return () => {
-    const item = handle.props.item,
-      group = item.kind === 'bulk';
-    const date = item.created
-      ? new Date(item.created).toLocaleDateString('en-GB', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-          timeZone: 'UTC',
-        })
-      : '';
+    const { item } = handle.props;
+    const isGroup = item.kind === 'bulk';
+    const date = createdDate(item.created);
     const preview = (
       <>
-        {item.image_url && !unavailable ? (
-          <img
-            alt="Generated person composition"
-            loading="lazy"
-            decoding="async"
-            sizes={GALLERY_PREVIEW_SIZES}
-            srcset={previewSourceSet(item.image_url, 'gallery')}
-            src={item.image_url}
-            mix={on('error', () => {
-              unavailable = true;
-              void handle.update();
-            })}
-          />
-        ) : (
-          <span class="preview-fallback">{unavailable ? 'Preview unavailable' : item.status}</span>
-        )}
-        {group && <span class="group-count">{item.count} images</span>}
+        {cardImage(item, unavailable, markUnavailable)}
+        {isGroup && <span class="group-count">{item.count} images</span>}
       </>
     );
     return (
       <article>
         <>
-          {item.view_url ? (
+          {isPresentText(item.view_url) ? (
             <a class="preview" href={item.view_url} aria-label="View composition">
               {preview}
             </a>
@@ -53,25 +112,33 @@ export function GenerationCardView(handle: Handle<{ item: GenerationCard; onDele
         </>
         <div class="body">
           <div class="card-heading">
-            <h2>{group ? 'Generation group' : 'Person composition'}</h2>
-            <span class="state-pill" data-state={item.status === 'Ready' ? 'ready' : ['Pending', 'Reasoning', 'Generating', 'Submitting'].includes(item.status) ? 'pending' : 'error'}>
+            <h2>{isGroup ? 'Generation group' : 'Person composition'}</h2>
+            <span class="state-pill" data-state={cardState(item.status)}>
               {item.status}
             </span>
           </div>
-          <time dateTime={item.created || undefined}>{date}</time>
-          {group && (
+          <time dateTime={Option.getOrUndefined(presentText(item.created))}>{date}</time>
+          {isGroup && (
             <p class="group-progress">
               {item.counts.ready} of {item.count} ready
             </p>
           )}
-          <p class="prompt">{item.prompt ? item.prompt.slice(0, 180) : 'No caption saved'}</p>
+          <p class="prompt">{promptPreview(item.prompt)}</p>
           <div class="actions">
-            {item.view_url && (
+            {isPresentText(item.view_url) && (
               <a class="view" href={item.view_url}>
-                {group ? 'View group' : 'View composition'}
+                {isGroup ? 'View group' : 'View composition'}
               </a>
             )}
-            <button type="button" class="delete" aria-label={`Delete ${group ? 'group' : 'generation'}${date ? ' from ' + date : ''}`} title="Delete generation" mix={on('click', () => handle.props.onDelete(item))}>
+            <button
+              type="button"
+              class="delete"
+              aria-label={deleteLabel(isGroup, date)}
+              title="Delete generation"
+              mix={on('click', () => {
+                handle.props.onDelete(item);
+              })}
+            >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                 <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7" />
               </svg>
@@ -81,22 +148,27 @@ export function GenerationCardView(handle: Handle<{ item: GenerationCard; onDele
       </article>
     );
   };
-}
-export const Gallery = clientEntry('/assets/studio.js#Gallery', function Gallery(handle: Handle<{ page: GalleryPage; requestCursor?: string; message?: string }>) {
-  let selected: DeletionTarget | null = null,
-    previous = handle.props.page;
+};
+
+const GalleryView = (handle: Handle<GalleryProps>) => {
+  let selected: DeletionTarget | null = null;
+  let previous = handle.props.page;
   const select = (item: GenerationCard) => {
     selected = item;
     void handle.update();
   };
+  const closeDialog = () => {
+    selected = null;
+    void handle.update();
+  };
   return () => {
-    const { page, message } = handle.props;
+    const { message, page } = handle.props;
     if (previous !== page) {
       previous = page;
       selected = null;
     }
-    const items = [...page.generations].sort((a, b) => (b.created || '').localeCompare(a.created || ''));
-    const more = page.next_cursor ? `${studioRoutes.generations.href()}?cursor=${encodeURIComponent(page.next_cursor)}` : undefined;
+    const items = newestFirst(page.generations);
+    const more = nextPageUrl(page.next_cursor);
     return (
       <main id="main" class="workspace">
         <div class="page">
@@ -122,15 +194,15 @@ export const Gallery = clientEntry('/assets/studio.js#Gallery', function Gallery
           <div class="collection-toolbar">
             <span class="section-label">ALL GENERATIONS</span>
             <p id="notice" role="status" aria-live="polite">
-              {message || `${items.length} generation${items.length === 1 ? '' : 's'} shown${more ? ' · more available' : ''}`}
+              {textOr(message, collectionNotice(items.length, Option.isSome(more)))}
             </p>
           </div>
           <div id="grid" aria-label="Saved generations" aria-busy="false">
-            {items.map((item) => (
-              <GenerationCardView key={`${item.draft_id}/${item.request_id}`} item={item} onDelete={select} />
-            ))}
+            {items.map((item) => {
+              return <GenerationCardView key={`${item.draft_id}/${item.request_id}`} item={item} onDelete={select} />;
+            })}
           </div>
-          {!items.length && (
+          {items.length === 0 && (
             <section id="empty-state" class="empty-state">
               <span class="empty-symbol" aria-hidden="true">
                 ✳
@@ -141,28 +213,23 @@ export const Gallery = clientEntry('/assets/studio.js#Gallery', function Gallery
             </section>
           )}
           <div class="pagination">
-            {handle.props.requestCursor && (
+            {isPresentText(handle.props.requestCursor) && (
               <a class="button button-secondary" href={studioRoutes.generations.href()}>
                 Back to newest
               </a>
             )}
-            {more && (
-              <a id="more" class="button button-secondary" href={more}>
+            {Option.isSome(more) && (
+              <a id="more" class="button button-secondary" href={more.value}>
                 Next generations <span aria-hidden="true">→</span>
               </a>
             )}
           </div>
           <PageFooter />
         </div>
-        <DeleteDialog
-          selected={selected}
-          onClose={() => {
-            selected = null;
-            void handle.update();
-          }}
-          returnTo={studioRoutes.generations.href()}
-        />
+        <DeleteDialog selected={selected} onClose={closeDialog} returnTo={studioRoutes.generations.href()} />
       </main>
     );
   };
-});
+};
+
+export const Gallery = clientEntry('/assets/studio.js#Gallery', GalleryView);
