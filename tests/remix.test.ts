@@ -1,9 +1,10 @@
-import { Option, Predicate, String } from 'effect';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { describe, it } from '@effect/vitest';
+import { Effect, Option, Predicate, String } from 'effect';
+import { expect, vi } from 'vite-plus/test';
 
 import { deletionPath, generationPath, ORIGIN, type WireRef } from './helpers/addresses.ts';
 import { type Studio, studio } from './helpers/studio.ts';
-import type { RequestOptions } from './helpers/transport.ts';
+import { type RequestOptions, responseText } from './helpers/transport.ts';
 
 /**
  * Origin of a site that must not be able to drive Studio forms.
@@ -39,20 +40,20 @@ const nonceOf = (policy: null | string, directive: string): Option.Option<string
 /**
  * Completes a generation, then submits its native deletion form with the given request options.
  */
-const deletionAttempt = async (options: RequestOptions = {}) => {
-  const fixture = studio();
-  const { draft, ref } = await fixture.completed();
-  const response = await fixture.request(deletionPath(ref), { body: new URLSearchParams(), ...options });
+const deletionAttempt = Effect.fn('deletionAttempt')(function* (options: RequestOptions = {}) {
+  const fixture = yield* studio();
+  const { draft, ref } = yield* fixture.completed;
+  const response = yield* fixture.request(deletionPath(ref), { body: new URLSearchParams(), ...options });
 
   return { draft, fixture, ref, response };
-};
+});
 
 /**
  * Whether a generation still has an available result.
  */
-const isAvailable = async (fixture: Studio, ref: WireRef) => {
-  return (await fixture.tool('compose_result', ref)).result.available;
-};
+const isAvailable = Effect.fn('isAvailable')(function* (fixture: Studio, ref: WireRef) {
+  return (yield* fixture.tool('compose_result', ref)).result.available;
+});
 
 /**
  * Makes `addEventListener` reject a `signal` option that is not a real AbortSignal, as workerd's native
@@ -70,89 +71,129 @@ const rejectForeignSignals = () => {
 };
 
 describe('Server rendering on the Workers runtime', () => {
-  it('renders the connection page without registering listeners on the server-rendering signal', async () => {
-    const listeners = rejectForeignSignals();
-    const response = await studio().get('/connect');
-    listeners.mockRestore();
-    expect([response.status, await response.text()]).toStrictEqual([200, expect.stringContaining('connection-page')]);
+  it.effect('renders the connection page without registering listeners on the server-rendering signal', () => {
+    return Effect.gen(function* () {
+      const listeners = rejectForeignSignals();
+      const fixture = yield* studio();
+      const response = yield* fixture.get('/connect');
+      listeners.mockRestore();
+      const text = yield* responseText(response);
+      expect([response.status, text]).toStrictEqual([200, expect.stringContaining('connection-page')]);
+    });
   });
 });
 
 describe('Remix page and action boundaries', () => {
-  it('server-renders saved generations before browser hydration', async () => {
-    const fixture = studio();
-    await fixture.completed();
-    await expect((await fixture.get('/generations')).text()).resolves.toMatch(/Person composition/u);
+  it.effect('server-renders saved generations before browser hydration', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.completed;
+      const page = yield* fixture.get('/generations');
+      const text = yield* responseText(page);
+      expect(text).toMatch(/Person composition/u);
+    });
   });
 
-  it('serves a standards-mode HTML document', async () => {
-    await expect((await studio().get('/generations')).text()).resolves.toMatch(/^<!doctype html>/iu);
+  it.effect('serves a standards-mode HTML document', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const page = yield* fixture.get('/generations');
+      const text = yield* responseText(page);
+      expect(text).toMatch(/^<!doctype html>/iu);
+    });
   });
 
-  it('shares its CSP nonce between scripts and styles for frame navigation', async () => {
-    const policy = (await studio().get('/generations')).headers.get('content-security-policy');
-    const script = nonceOf(policy, 'script-src');
-    expect(Option.isSome(script)).toBe(true);
-    expect(nonceOf(policy, 'style-src')).toStrictEqual(script);
+  it.effect('shares its CSP nonce between scripts and styles for frame navigation', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const policy = (yield* fixture.get('/generations')).headers.get('content-security-policy');
+      const script = nonceOf(policy, 'script-src');
+      expect(Option.isSome(script)).toBe(true);
+      expect(nonceOf(policy, 'style-src')).toStrictEqual(script);
+    });
   });
 
-  it('rejects a cross-origin deletion form', async () => {
-    const { response } = await deletionAttempt({ requestOrigin: UNTRUSTED_ORIGIN });
-    expect(response.status).toBe(403);
+  it.effect('rejects a cross-origin deletion form', () => {
+    return Effect.gen(function* () {
+      const { response } = yield* deletionAttempt({ requestOrigin: UNTRUSTED_ORIGIN });
+      expect(response.status).toBe(403);
+    });
   });
 
-  it('preserves a generation after a cross-origin deletion attempt', async () => {
-    const { fixture, ref } = await deletionAttempt({ requestOrigin: UNTRUSTED_ORIGIN });
-    await expect(isAvailable(fixture, ref)).resolves.toBe(true);
+  it.effect('preserves a generation after a cross-origin deletion attempt', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* deletionAttempt({ requestOrigin: UNTRUSTED_ORIGIN });
+      const available = yield* isAvailable(fixture, ref);
+      expect(available).toBe(true);
+    });
   });
 
-  it('requires authentication for a deletion form', async () => {
-    const { response } = await deletionAttempt({ user: null });
-    expect(response.status).not.toBe(200);
+  it.effect('requires authentication for a deletion form', () => {
+    return Effect.gen(function* () {
+      const { response } = yield* deletionAttempt({ user: null });
+      expect(response.status).not.toBe(200);
+    });
   });
 
-  it('does not delete another owner’s generation through a form', async () => {
-    const { fixture, ref } = await deletionAttempt({ user: 'bob' });
-    await expect(isAvailable(fixture, ref)).resolves.toBe(true);
+  it.effect('does not delete another owner’s generation through a form', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* deletionAttempt({ user: 'bob' });
+      const available = yield* isAvailable(fixture, ref);
+      expect(available).toBe(true);
+    });
   });
 
-  it('never mutates a generation through GET', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await fixture.get(deletionPath(ref));
-    await expect(isAvailable(fixture, ref)).resolves.toBe(true);
+  it.effect('never mutates a generation through GET', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      yield* fixture.get(deletionPath(ref));
+      const available = yield* isAvailable(fixture, ref);
+      expect(available).toBe(true);
+    });
   });
 
-  it('deletes the selected generation through its native form action', async () => {
-    const { fixture, ref } = await deletionAttempt({ body: new URLSearchParams({ returnTo: '/generations' }) });
-    expect((await fixture.api('compose_result', ref)).status).toBe(404);
+  it.effect('deletes the selected generation through its native form action', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* deletionAttempt({ body: new URLSearchParams({ returnTo: '/generations' }) });
+      expect((yield* fixture.api('compose_result', ref)).status).toBe(404);
+    });
   });
 
-  it('preserves the draft when a native form deletes a generation', async () => {
-    const { draft, fixture } = await deletionAttempt({ body: new URLSearchParams({ returnTo: '/generations' }) });
-    expect((await fixture.tool('compose_read', { draft_id: draft.id })).id).toBe(draft.id);
+  it.effect('preserves the draft when a native form deletes a generation', () => {
+    return Effect.gen(function* () {
+      const { draft, fixture } = yield* deletionAttempt({ body: new URLSearchParams({ returnTo: '/generations' }) });
+      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).id).toBe(draft.id);
+    });
   });
 
-  it('returns to the parent group after deleting one of its images', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.prepared();
-    const group = await fixture.tool('compose_generate_bulk', { ...ref, count: 2 });
-    const returnTo = generationPath('batches', ref);
-    const response = await fixture.request(deletionPath(group.items[0]), { body: new URLSearchParams({ returnTo }) });
-    expect(response.headers.get('location')).toBe(returnTo);
+  it.effect('returns to the parent group after deleting one of its images', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.prepared;
+      const group = yield* fixture.tool('compose_generate_bulk', { ...ref, count: 2 });
+      const returnTo = generationPath('batches', ref);
+      const response = yield* fixture.request(deletionPath(group.items[0]), { body: new URLSearchParams({ returnTo }) });
+      expect(response.headers.get('location')).toBe(returnTo);
+    });
   });
 
-  it('does not allow a deletion return URL to redirect to another site', async () => {
-    const { response } = await deletionAttempt({ body: new URLSearchParams({ returnTo: `${UNTRUSTED_ORIGIN}/` }) });
-    expect(isSameSite(response.headers.get('location'))).toBe(true);
+  it.effect('does not allow a deletion return URL to redirect to another site', () => {
+    return Effect.gen(function* () {
+      const { response } = yield* deletionAttempt({ body: new URLSearchParams({ returnTo: `${UNTRUSTED_ORIGIN}/` }) });
+      expect(isSameSite(response.headers.get('location'))).toBe(true);
+    });
   });
 
-  it('does not submit queued paid work from the group polling action', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.prepared();
-    await fixture.tool('compose_generate_bulk', { ...ref, count: 4 });
-    const submitted = fixture.submissions().length;
-    await fixture.request(generationPath('batches', ref), { body: new URLSearchParams({ poll_cursor: '0' }) });
-    expect(fixture.submissions()).toHaveLength(submitted);
+  it.effect('does not submit queued paid work from the group polling action', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.prepared;
+      yield* fixture.tool('compose_generate_bulk', { ...ref, count: 4 });
+      const submitted = (yield* fixture.submissions).length;
+      yield* fixture.request(generationPath('batches', ref), { body: new URLSearchParams({ poll_cursor: '0' }) });
+      const submissions = yield* fixture.submissions;
+      expect(submissions).toHaveLength(submitted);
+    });
   });
 });

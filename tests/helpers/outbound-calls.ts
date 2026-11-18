@@ -1,4 +1,4 @@
-import { Array, String } from 'effect';
+import { Array, Effect, type Schema, String } from 'effect';
 import type { MockInstance } from 'vite-plus/test';
 
 import { BFL_SUBMIT_URL, bodyText } from './provider.ts';
@@ -33,12 +33,16 @@ export const createRequests = (fetch: MockInstance<typeof globalThis.fetch>): Re
 };
 
 /**
- * Lists the parsed bodies of every paid BFL submission, oldest first.
+ * Parses the bodies of every paid BFL submission so far, oldest first.
  */
-export const createSubmissions = (requests: RequestsMatching) => {
-  return (): readonly any[] => {
-    return Array.map(requests(BFL_SUBMIT_URL), (captured) => {
-      return decodeJson(bodyText(captured.init?.body));
-    });
-  };
+export const createSubmissions = (requests: RequestsMatching): Effect.Effect<readonly any[], Schema.SchemaError> => {
+  return Effect.suspend(() => {
+    return Effect.forEach(
+      requests(BFL_SUBMIT_URL),
+      (captured) => {
+        return decodeJson(bodyText(captured.init?.body));
+      },
+      { concurrency: 1 },
+    );
+  });
 };

@@ -2,71 +2,77 @@ import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { resultKey, type WireRef } from './helpers/addresses.ts';
-import { isStored } from './helpers/bucket.ts';
-import { type Studio, studio } from './helpers/studio.ts';
-
-/**
- * Requests a generation through the JSON tool API as an Effect.
- */
-const requestGeneration = (fixture: Studio, ref: WireRef) => {
-  return Effect.promise(async () => {
-    return await fixture.tool('compose_generate', ref);
-  });
-};
+import { resultKey } from './helpers/addresses.ts';
+import { isStored, removeStored } from './helpers/bucket.ts';
+import { studio } from './helpers/studio.ts';
 
 describe('Generation submission', () => {
   it.effect('claims concurrent requests with the same ID only once', () => {
-    const fixture = studio();
-
     return Effect.gen(function* () {
-      const { ref } = yield* Effect.promise(fixture.prepared);
-      yield* Effect.all([requestGeneration(fixture, ref), requestGeneration(fixture, ref)], { concurrency: 'unbounded' });
-      expect(fixture.submissions()).toHaveLength(1);
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.prepared;
+      yield* Effect.all([fixture.tool('compose_generate', ref), fixture.tool('compose_generate', ref)], { concurrency: 'unbounded' });
+      const submissions = yield* fixture.submissions;
+      expect(submissions).toHaveLength(1);
     });
   });
 
-  it('does not resubmit a stored request', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.submitted();
-    await fixture.tool('compose_generate', ref);
-    expect(fixture.submissions()).toHaveLength(1);
+  it.effect('does not resubmit a stored request', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.submitted;
+      yield* fixture.tool('compose_generate', ref);
+      const submissions = yield* fixture.submissions;
+      expect(submissions).toHaveLength(1);
+    });
   });
 
-  it('returns the provider’s pending status when polling', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.submitted();
-    expect((await fixture.tool('compose_poll', ref)).status).toBe('Pending');
+  it.effect('returns the provider’s pending status when polling', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.submitted;
+      expect((yield* fixture.tool('compose_poll', ref)).status).toBe('Pending');
+    });
   });
 
-  it('does not submit a new job while polling', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.submitted();
-    await fixture.tool('compose_poll', ref);
-    expect(fixture.submissions()).toHaveLength(1);
+  it.effect('does not submit a new job while polling', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.submitted;
+      yield* fixture.tool('compose_poll', ref);
+      const submissions = yield* fixture.submissions;
+      expect(submissions).toHaveLength(1);
+    });
   });
 
-  it('reuses the descriptor of an already cached result', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    const first = await fixture.tool('compose_poll', ref);
-    const second = await fixture.tool('compose_poll', ref);
-    expect(second.result).toStrictEqual(first.result);
+  it.effect('reuses the descriptor of an already cached result', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const first = yield* fixture.tool('compose_poll', ref);
+      const second = yield* fixture.tool('compose_poll', ref);
+      expect(second.result).toStrictEqual(first.result);
+    });
   });
 
-  it('recovers a ready generation whose stored result is missing', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await fixture.bucket.delete(resultKey(ref));
-    await fixture.tool('compose_poll', ref);
-    expect(isStored(fixture.bucket, resultKey(ref))).toBe(true);
+  it.effect('recovers a ready generation whose stored result is missing', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      yield* removeStored(fixture.bucket, resultKey(ref));
+      yield* fixture.tool('compose_poll', ref);
+      expect(isStored(fixture.bucket, resultKey(ref))).toBe(true);
+    });
   });
 
-  it('does not resubmit while repairing a missing result', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await fixture.bucket.delete(resultKey(ref));
-    await fixture.tool('compose_poll', ref);
-    expect(fixture.submissions()).toHaveLength(1);
+  it.effect('does not resubmit while repairing a missing result', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      yield* removeStored(fixture.bucket, resultKey(ref));
+      yield* fixture.tool('compose_poll', ref);
+      const submissions = yield* fixture.submissions;
+      expect(submissions).toHaveLength(1);
+    });
   });
 });

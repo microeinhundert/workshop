@@ -1,17 +1,13 @@
-import { Array, MutableRef, Record, Schema, String } from 'effect';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { describe, it } from '@effect/vitest';
+import { Array, Effect, MutableRef, Record, String } from 'effect';
+import { expect, vi } from 'vite-plus/test';
 
 import { StorageConflictError } from '@/shared/model/errors';
 
 import { generationPath, jobKey, resultKey, viewUrl, type WireRef } from './helpers/addresses.ts';
-import { beforeFirstPut, isStored, storedJson, writtenJson } from './helpers/bucket.ts';
+import { beforeFirstPut, isStored, storedJson, storeJson, writtenJson } from './helpers/bucket.ts';
 import { readyAfter } from './helpers/provider.ts';
 import { type Studio, studio } from './helpers/studio.ts';
-
-/**
- * Encodes a stored job record as the JSON text Studio writes.
- */
-const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
 
 /**
  * Number of jobs the pagination test stores, more than one gallery page holds.
@@ -35,21 +31,22 @@ const distinctDraftIds = (items: readonly any[]) => {
 /**
  * Stores a pending job record for one numbered draft.
  */
-const storePendingJob = async (fixture: Studio, index: number) => {
+const storePendingJob = (fixture: Studio, index: number) => {
   const draftId = `draft-${index}`;
-  await fixture.bucket.put(jobKey({ draft_id: draftId, request_id: 'request' }), encodeJson({ created: '2026-01-01T00:00:00.000Z', draft_id: draftId, id: 'request', resolution: '2k', status: 'Pending' }));
+
+  return storeJson(fixture.bucket, jobKey({ draft_id: draftId, request_id: 'request' }), { created: '2026-01-01T00:00:00.000Z', draft_id: draftId, id: 'request', resolution: '2k', status: 'Pending' });
 };
 
 /**
  * Completes a generation and deletes it.
  */
-const deletedCompletion = async () => {
-  const fixture = studio();
-  const { ref } = await fixture.completed();
-  await fixture.tool('compose_delete_generation', ref);
+const deletedCompletion = Effect.gen(function* () {
+  const fixture = yield* studio();
+  const { ref } = yield* fixture.completed;
+  yield* fixture.tool('compose_delete_generation', ref);
 
   return { fixture, ref };
-};
+});
 
 /**
  * Fails the first deletion with a storage conflict and lets later deletions through.
@@ -57,7 +54,7 @@ const deletedCompletion = async () => {
 const failFirstDeletion = (fixture: Studio) => {
   const remove = fixture.bucket.delete.bind(fixture.bucket);
   vi.spyOn(fixture.bucket, 'delete')
-    .mockRejectedValueOnce(new StorageConflictError({ message: 'Temporary storage failure' }))
+    .mockRejectedValueOnce(StorageConflictError.make({ message: 'Temporary storage failure' }))
     .mockImplementation(remove);
 };
 
@@ -68,179 +65,235 @@ const deleteBeforeReadySave = (fixture: Studio, ref: WireRef) => {
   beforeFirstPut(
     fixture.bucket,
     (write) => {
-      return write.key === jobKey(ref) && writtenJson(write).status === 'Ready';
+      if (write.key !== jobKey(ref)) {
+        return Effect.succeed(false);
+      }
+
+      return Effect.map(writtenJson(write), (record) => {
+        return record.status === 'Ready';
+      });
     },
-    async () => {
-      return await fixture.tool('compose_delete_generation', ref);
-    },
+    fixture.tool('compose_delete_generation', ref),
   );
 };
 
 describe('Generation gallery', () => {
-  it('lists generations from multiple drafts', async () => {
-    const fixture = studio();
-    const first = await fixture.completed();
-    const second = await fixture.completed();
-    const page = await fixture.tool('compose_generations');
-    expect(distinctDraftIds(page.generations)).toStrictEqual(Array.sort([first.ref.draft_id, second.ref.draft_id], String.Order));
+  it.effect('lists generations from multiple drafts', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const first = yield* fixture.completed;
+      const second = yield* fixture.completed;
+      const page = yield* fixture.tool('compose_generations');
+      expect(distinctDraftIds(page.generations)).toStrictEqual(Array.sort([first.ref.draft_id, second.ref.draft_id], String.Order));
+    });
   });
 
-  it('paginates beyond the draft-list limit', async () => {
-    const fixture = studio();
+  it.effect('paginates beyond the draft-list limit', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
 
-    for (const index of Array.range(0, PAGINATED_JOBS - 1)) {
-      await storePendingJob(fixture, index);
-    }
+      yield* Effect.forEach(
+        Array.range(0, PAGINATED_JOBS - 1),
+        (index) => {
+          return storePendingJob(fixture, index);
+        },
+        { concurrency: 1, discard: true },
+      );
 
-    const first = await fixture.tool('compose_generations');
-    const second = await fixture.tool('compose_generations', { cursor: first.next_cursor });
-    expect(distinctDraftIds(Array.appendAll(first.generations, second.generations))).toHaveLength(PAGINATED_JOBS);
+      const first = yield* fixture.tool('compose_generations');
+      const second = yield* fixture.tool('compose_generations', { cursor: first.next_cursor });
+      expect(distinctDraftIds(Array.appendAll(first.generations, second.generations))).toHaveLength(PAGINATED_JOBS);
+    });
   });
 
-  it('isolates gallery entries by signed-in owner', async () => {
-    const fixture = studio();
-    await fixture.completed();
-    expect((await fixture.tool('compose_generations', {}, 'bob')).generations).toStrictEqual([]);
+  it.effect('isolates gallery entries by signed-in owner', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.completed;
+      expect((yield* fixture.tool('compose_generations', {}, 'bob')).generations).toStrictEqual([]);
+    });
   });
 
-  it('serves the gallery as a private HTML page', async () => {
-    expect((await studio().get('/generations')).headers.get('cache-control')).toBe('private, no-store');
+  it.effect('serves the gallery as a private HTML page', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      expect((yield* fixture.get('/generations')).headers.get('cache-control')).toBe('private, no-store');
+    });
   });
 
-  it('requires sign-in for the gallery page', async () => {
-    expect((await studio().get('/generations', { user: null })).status).toBe(401);
+  it.effect('requires sign-in for the gallery page', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      expect((yield* fixture.get('/generations', { user: null })).status).toBe(401);
+    });
   });
 
-  it('links ready generations to their detail pages', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    expect((await fixture.tool('compose_generations')).generations[0].view_url).toBe(viewUrl(ref));
+  it.effect('links ready generations to their detail pages', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      expect((yield* fixture.tool('compose_generations')).generations[0].view_url).toBe(viewUrl(ref));
+    });
   });
 
-  it('does not expose a preview link for unfinished jobs', async () => {
-    const fixture = studio();
-    await fixture.submitted();
-    expect((await fixture.tool('compose_generations')).generations[0].image_url).toBeUndefined();
+  it.effect('does not expose a preview link for unfinished jobs', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.submitted;
+      expect((yield* fixture.tool('compose_generations')).generations[0].image_url).toBeUndefined();
+    });
   });
 
-  it('does not contact BFL while listing saved generations', async () => {
-    const fixture = studio();
-    await fixture.completed();
-    fixture.fetch.mockClear();
-    await fixture.tool('compose_generations');
-    expect(fixture.fetch).toHaveBeenCalledTimes(0);
+  it.effect('does not contact BFL while listing saved generations', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.completed;
+      fixture.fetch.mockClear();
+      yield* fixture.tool('compose_generations');
+      expect(fixture.fetch).toHaveBeenCalledTimes(0);
+    });
   });
 });
 
 describe('Individual generation deletion', () => {
-  it('removes stored image bytes', async () => {
-    const { fixture, ref } = await deletedCompletion();
-    expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
+  it.effect('removes stored image bytes', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* deletedCompletion;
+      expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
+    });
   });
 
-  it('purges saved prompts from the retained deletion marker', async () => {
-    const { fixture, ref } = await deletedCompletion();
-    expect(Array.sort(Record.keys(await storedJson(fixture.bucket, jobKey(ref))), String.Order)).toStrictEqual(['created', 'deleted_at', 'draft_id', 'id', 'resolution', 'status']);
+  it.effect('purges saved prompts from the retained deletion marker', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* deletedCompletion;
+      const marker = yield* storedJson(fixture.bucket, jobKey(ref));
+      expect(Array.sort(Record.keys(marker), String.Order)).toStrictEqual(['created', 'deleted_at', 'draft_id', 'id', 'resolution', 'status']);
+    });
   });
 
-  it('removes the generation from gallery listings', async () => {
-    const { fixture } = await deletedCompletion();
-    expect((await fixture.tool('compose_generations')).generations).toStrictEqual([]);
+  it.effect('removes the generation from gallery listings', () => {
+    return Effect.gen(function* () {
+      const { fixture } = yield* deletedCompletion;
+      expect((yield* fixture.tool('compose_generations')).generations).toStrictEqual([]);
+    });
   });
 
-  it('removes the generation from draft history', async () => {
-    const { fixture, ref } = await deletedCompletion();
-    expect((await fixture.tool('compose_history', { draft_id: ref.draft_id })).generations).toStrictEqual([]);
+  it.effect('removes the generation from draft history', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* deletedCompletion;
+      expect((yield* fixture.tool('compose_history', { draft_id: ref.draft_id })).generations).toStrictEqual([]);
+    });
   });
 
-  it('prevents a reused deleted request ID from submitting another paid job', async () => {
-    const { fixture, ref } = await deletedCompletion();
-    fixture.fetch.mockClear();
-    await fixture.tool('compose_generate', ref);
-    expect(fixture.fetch).toHaveBeenCalledTimes(0);
+  it.effect('prevents a reused deleted request ID from submitting another paid job', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* deletedCompletion;
+      fixture.fetch.mockClear();
+      yield* fixture.tool('compose_generate', ref);
+      expect(fixture.fetch).toHaveBeenCalledTimes(0);
+    });
   });
 
-  it('preserves draft reference images', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    const before = await fixture.tool('compose_read', { draft_id: ref.draft_id });
-    await fixture.tool('compose_delete_generation', ref);
-    expect((await fixture.tool('compose_read', { draft_id: ref.draft_id })).images).toStrictEqual(before.images);
+  it.effect('preserves draft reference images', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const before = yield* fixture.tool('compose_read', { draft_id: ref.draft_id });
+      yield* fixture.tool('compose_delete_generation', ref);
+      expect((yield* fixture.tool('compose_read', { draft_id: ref.draft_id })).images).toStrictEqual(before.images);
+    });
   });
 
-  it('preserves an existing follow-up draft', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    const child = await fixture.tool('compose_edit', { draft_id: ref.draft_id, instruction: 'Extend the hair', source_request_id: ref.request_id });
-    await fixture.tool('compose_delete_generation', ref);
-    expect((await fixture.tool('compose_read', { draft_id: child.id })).images.scene.id).toMatch(/./u);
+  it.effect('preserves an existing follow-up draft', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const child = yield* fixture.tool('compose_edit', { draft_id: ref.draft_id, instruction: 'Extend the hair', source_request_id: ref.request_id });
+      yield* fixture.tool('compose_delete_generation', ref);
+      expect((yield* fixture.tool('compose_read', { draft_id: child.id })).images.scene.id).toMatch(/./u);
+    });
   });
 
-  it('does not delete another user’s generation', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await fixture.api('compose_delete_generation', ref, 'bob');
-    expect(isStored(fixture.bucket, resultKey(ref))).toBe(true);
+  it.effect('does not delete another user’s generation', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      yield* fixture.api('compose_delete_generation', ref, 'bob');
+      expect(isStored(fixture.bucket, resultKey(ref))).toBe(true);
+    });
   });
 
-  it('is safe to retry the same deletion', async () => {
-    const { fixture, ref } = await deletedCompletion();
-    expect((await fixture.tool('compose_delete_generation', ref)).deleted).toBe(true);
+  it.effect('is safe to retry the same deletion', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* deletedCompletion;
+      expect((yield* fixture.tool('compose_delete_generation', ref)).deleted).toBe(true);
+    });
   });
 
-  it('can resume a deletion after a failed image purge', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    failFirstDeletion(fixture);
-    await fixture.api('compose_delete_generation', ref);
-    await fixture.tool('compose_delete_generation', ref);
-    expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
+  it.effect('can resume a deletion after a failed image purge', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      failFirstDeletion(fixture);
+      yield* fixture.api('compose_delete_generation', ref);
+      yield* fixture.tool('compose_delete_generation', ref);
+      expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
+    });
   });
 
-  it.each(['results', 'image', 'download'])('blocks the deleted generation’s /%s URL', async (route) => {
-    const { fixture, ref } = await deletedCompletion();
-    expect((await fixture.get(generationPath(route, ref))).status).toBe(404);
+  it.effect.each(['results', 'image', 'download'])('blocks the deleted generation’s /%s URL', (route) => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* deletedCompletion;
+      expect((yield* fixture.get(generationPath(route, ref))).status).toBe(404);
+    });
   });
 
-  it('prevents an in-flight poll from restoring a deleted image', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.submitted();
-    fixture.fetch.mockImplementation(
-      readyAfter(async () => {
-        return await fixture.tool('compose_delete_generation', ref);
-      }, fixture.state.result),
-    );
-    await fixture.api('compose_poll', ref);
-    expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
+  it.effect('prevents an in-flight poll from restoring a deleted image', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.submitted;
+      fixture.fetch.mockImplementation(readyAfter(fixture.tool('compose_delete_generation', ref), fixture.state.result));
+      yield* fixture.api('compose_poll', ref);
+      expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
+    });
   });
 
-  it('prevents a concurrent conditional save from overwriting deletion', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.submitted();
-    deleteBeforeReadySave(fixture, ref);
-    MutableRef.set(fixture.state.ready, true);
-    await fixture.api('compose_poll', ref);
-    expect((await storedJson(fixture.bucket, jobKey(ref))).status).toBe('Deleted');
+  it.effect('prevents a concurrent conditional save from overwriting deletion', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.submitted;
+      deleteBeforeReadySave(fixture, ref);
+      MutableRef.set(fixture.state.ready, true);
+      yield* fixture.api('compose_poll', ref);
+      expect((yield* storedJson(fixture.bucket, jobKey(ref))).status).toBe('Deleted');
+    });
   });
 
-  it('does not contact BFL during deletion', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    fixture.fetch.mockClear();
-    await fixture.tool('compose_delete_generation', ref);
-    expect(fixture.fetch).toHaveBeenCalledTimes(0);
+  it.effect('does not contact BFL during deletion', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      fixture.fetch.mockClear();
+      yield* fixture.tool('compose_delete_generation', ref);
+      expect(fixture.fetch).toHaveBeenCalledTimes(0);
+    });
   });
 
-  it('marks the deletion MCP tool as destructive', async () => {
-    const { tools } = (await studio().rpc('tools/list')).result;
-    expect(tools).toContainEqual(expect.objectContaining({ annotations: expect.objectContaining({ destructiveHint: true }), name: 'compose_delete_generation' }));
+  it.effect('marks the deletion MCP tool as destructive', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { tools } = (yield* fixture.rpc('tools/list')).result;
+      expect(tools).toContainEqual(expect.objectContaining({ annotations: expect.objectContaining({ destructiveHint: true }), name: 'compose_delete_generation' }));
+    });
   });
 });
 
 describe('Generation history preview links', () => {
-  it('uses the owning draft in history image links', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    expect((await fixture.tool('compose_history', { draft_id: ref.draft_id })).generations[0].view_url).toBe(viewUrl(ref));
+  it.effect('uses the owning draft in history image links', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      expect((yield* fixture.tool('compose_history', { draft_id: ref.draft_id })).generations[0].view_url).toBe(viewUrl(ref));
+    });
   });
 });

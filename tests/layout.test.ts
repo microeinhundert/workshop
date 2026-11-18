@@ -1,5 +1,6 @@
-import { Result } from 'effect';
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, it } from '@effect/vitest';
+import { Effect, Result } from 'effect';
+import { expect } from 'vite-plus/test';
 
 import { requireLayoutRows } from '@/features/drafts/model/layout-guards';
 import type { LayoutRow } from '@/shared/model/schemas';
@@ -26,12 +27,14 @@ describe('Bounding-box validation', () => {
     expect(Result.isFailure(requireLayoutRows(invalid))).toBe(true);
   });
 
-  it('rejects invalid layout updates before contacting BFL', async () => {
-    const fixture = studio();
-    const { draft } = await fixture.prepared();
-    fixture.fetch.mockClear();
-    const response = await fixture.api('compose_update', { boxes: [], draft_id: draft.id });
-    expect(response.status).toBe(400);
-    expect(fixture.requests('bfl.ai')).toHaveLength(0);
+  it.effect('rejects invalid layout updates before contacting BFL', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { draft } = yield* fixture.prepared;
+      fixture.fetch.mockClear();
+      const response = yield* fixture.api('compose_update', { boxes: [], draft_id: draft.id });
+      expect(response.status).toBe(400);
+      expect(fixture.requests('bfl.ai')).toHaveLength(0);
+    });
   });
 });

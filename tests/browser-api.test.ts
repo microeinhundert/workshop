@@ -7,6 +7,7 @@ import { expect, vi } from 'vite-plus/test';
 import { refreshFrame, ViewRequestError } from '@/shared/ui/effects';
 
 import { studio } from './helpers/studio.ts';
+import { responseText } from './helpers/transport.ts';
 
 /**
  * Remix frame handle the request boundary drives.
@@ -30,18 +31,24 @@ describe('Remix browser request boundary', () => {
     const { signal } = new AbortController();
 
     return Effect.gen(function* () {
-      strictEqual(yield* refreshFrame(frame(vi.fn<Reload>().mockResolvedValue(signal))), signal);
+      const transition = yield* refreshFrame(frame(vi.fn<Reload>().mockResolvedValue(signal)));
+      strictEqual(transition, signal);
     });
   });
 
-  it('preserves actionable connection errors in the server-rendered form', async () => {
-    const response = await studio().request('/actions/connection', { body: new URLSearchParams({ key: 'short' }) });
-    await expect(response.text()).resolves.toMatch(/id="status"[^>]*[\s\S]*API key/u);
+  it.effect('preserves actionable connection errors in the server-rendered form', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'short' }) });
+      const page = yield* responseText(response);
+      expect(page).toMatch(/id="status"[^>]*[\s\S]*API key/u);
+    });
   });
 
   it.effect('wraps unreachable frame failures in a custom request error', () => {
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(refreshFrame(frame(vi.fn<Reload>().mockRejectedValue(new TypeError('Network failure'))))), ViewRequestError);
+      const failure = yield* Effect.flip(refreshFrame(frame(vi.fn<Reload>().mockRejectedValue(new TypeError('Network failure')))));
+      assertInstanceOf(failure, ViewRequestError);
     });
   });
 

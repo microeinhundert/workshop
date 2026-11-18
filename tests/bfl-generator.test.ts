@@ -28,12 +28,12 @@ const RESULT_URL = 'https://delivery.bfl.ai/result.png';
 /**
  * Bounding box of a layout row as the prompt carries it.
  */
-const BoundingBoxJson = Schema.NullOr(Schema.Tuple([Schema.Number, Schema.Number, Schema.Number, Schema.Number]));
+const BoundingBoxJson = Schema.NullOr(Schema.Tuple([Schema.Finite, Schema.Finite, Schema.Finite, Schema.Finite]));
 
 /**
  * Structured layout rows on the last line of the submitted prompt.
  */
-const decodeLayoutRows = Schema.decodeUnknownSync(
+const decodeLayoutRows = Schema.decodeUnknownEffect(
   Schema.fromJsonString(
     Schema.Array(
       Schema.Struct({
@@ -50,7 +50,7 @@ const decodeLayoutRows = Schema.decodeUnknownSync(
 /**
  * The JSON body of a BFL submission, with the fields the contract tests check.
  */
-const decodeSubmission = Schema.decodeUnknownSync(
+const decodeSubmission = Schema.decodeUnknownEffect(
   Schema.fromJsonString(
     Schema.Struct({
       aspect_ratio: Schema.String,
@@ -108,8 +108,9 @@ const submission = Effect.gen(function* () {
     'test-key',
   );
   const [url, options] = Option.getOrThrow(Array.head(fetch.mock.calls));
+  const payload = yield* decodeSubmission(bodyText(options?.body));
 
-  return { options, payload: decodeSubmission(bodyText(options?.body)), url: new Request(url).url };
+  return { options, payload, url: new Request(url).url };
 });
 
 /**
@@ -157,7 +158,8 @@ describe('BFL request contract', () => {
 
   it.effect('includes structured bounding-box rows in the prompt', () => {
     return Effect.gen(function* () {
-      deepStrictEqual(decodeLayoutRows(lastLine((yield* submission).payload.prompt)), layout());
+      const rows = yield* decodeLayoutRows(lastLine((yield* submission).payload.prompt));
+      deepStrictEqual(rows, layout());
     });
   });
 

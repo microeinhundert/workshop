@@ -1,8 +1,10 @@
-import { Array, MutableHashMap, MutableRef, Option, Predicate, Schema, String } from 'effect';
+import { Array, Effect, MutableHashMap, MutableRef, Option, Predicate, type Schema, String } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type { ObjectValue } from '@/shared/api/object-bucket';
+
+import { decodeJson, encodeJson, type WireValue } from './wire.ts';
 
 /**
  * Arguments of one `MemoryBucket.put` call.
@@ -16,17 +18,7 @@ export interface PutCall {
 /**
  * Decides whether a write is the one a test intercepts.
  */
-type PutMatcher = (call: PutCall) => boolean | Promise<boolean>;
-
-/**
- * Parses JSON text into an untyped record that tests probe field by field.
- */
-const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
-
-/**
- * Encodes a record as the JSON text Studio stores.
- */
-const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
+type PutMatcher = (call: PutCall) => Effect.Effect<boolean, Schema.SchemaError>;
 
 /**
  * Text of a written value; bytes are decoded as UTF-8.
@@ -65,15 +57,21 @@ export const storedKeys = (bucket: MemoryBucket) => {
 /**
  * Reads a stored JSON object, failing the test when it is missing.
  */
-export const storedJson = async (bucket: MemoryBucket, key: string): Promise<any> => {
-  const stored = await bucket.get(key);
+export const storedJson = Effect.fn('storedJson')(function* (bucket: MemoryBucket, key: string) {
+  const stored = yield* Effect.promise(() => {
+    return bucket.get(key);
+  });
 
   if (stored === null) {
-    throw new Error(`Missing stored object: ${key}`);
+    return yield* Effect.die(`Missing stored object: ${key}`);
   }
 
-  return await stored.json();
-};
+  const record: any = yield* Effect.promise(() => {
+    return stored.json();
+  });
+
+  return record;
+});
 
 /**
  * Decodes stored bytes as text; an absent object reads as empty.
@@ -90,14 +88,35 @@ export const storedText = (bucket: MemoryBucket, key: string) => {
 };
 
 /**
+ * Stores a JSON record under a key, as Studio stores its records.
+ */
+export const storeJson = Effect.fn('storeJson')(function* (bucket: MemoryBucket, key: string, record: WireValue) {
+  const text = yield* encodeJson(record);
+
+  yield* Effect.promise(() => {
+    return bucket.put(key, text);
+  });
+});
+
+/**
+ * Deletes whatever is stored under a key.
+ */
+export const removeStored = (bucket: MemoryBucket, key: string) => {
+  return Effect.promise(() => {
+    return bucket.delete(key);
+  });
+};
+
+/**
  * Replaces a stored JSON object with a revised copy, for example to simulate a legacy or concurrent record.
  */
-export const reviseJson = async (bucket: MemoryBucket, key: string, revise: (record: any) => any): Promise<any> => {
-  const record = revise(await storedJson(bucket, key));
-  await bucket.put(key, encodeJson(record));
+export const reviseJson = Effect.fn('reviseJson')(function* (bucket: MemoryBucket, key: string, revise: (record: any) => any) {
+  const stored = yield* storedJson(bucket, key);
+  const record = revise(stored);
+  yield* storeJson(bucket, key, record);
 
   return record;
-};
+});
 
 /**
  * Every stored key under a prefix.
@@ -109,7 +128,7 @@ export const keysUnder = (bucket: MemoryBucket, prefix: string) => {
 /**
  * Parses the JSON body of an intercepted write.
  */
-export const writtenJson = (call: PutCall): any => {
+export const writtenJson = (call: PutCall): Effect.Effect<any, Schema.SchemaError> => {
   return decodeJson(writtenText(call.value));
 };
 
@@ -119,8 +138,8 @@ export const writtenJson = (call: PutCall): any => {
 const firstMatch = (matches: PutMatcher) => {
   const isSpent = MutableRef.make(false);
 
-  return async (call: PutCall) => {
-    const isMatch = await matches(call);
+  return Effect.fn('firstMatch')(function* (call: PutCall) {
+    const isMatch = yield* matches(call);
 
     if (MutableRef.get(isSpent) || !isMatch) {
       return false;
@@ -129,39 +148,51 @@ const firstMatch = (matches: PutMatcher) => {
     MutableRef.set(isSpent, true);
 
     return true;
-  };
+  });
 };
 
 /**
  * Runs an action just before the first matching write lands; later writes, including the action's own, pass through.
  */
-export const beforeFirstPut = <Result>(bucket: MemoryBucket, matches: PutMatcher, action: () => Promise<Result>) => {
+export const beforeFirstPut = <Result, Failure>(bucket: MemoryBucket, matches: PutMatcher, action: Effect.Effect<Result, Failure>) => {
   const put = bucket.put.bind(bucket);
   const isFirst = firstMatch(matches);
 
-  return vi.spyOn(bucket, 'put').mockImplementation(async (key, value, options) => {
-    if (await isFirst({ key, options, value })) {
-      await action();
-    }
+  return vi.spyOn(bucket, 'put').mockImplementation((key, value, options) => {
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        if (yield* isFirst({ key, options, value })) {
+          yield* action;
+        }
 
-    return await put(key, value, options);
+        return yield* Effect.promise(() => {
+          return put(key, value, options);
+        });
+      }),
+    );
   });
 };
 
 /**
  * Runs an action right after the first matching write lands; later writes, including the action's own, pass through.
  */
-export const afterFirstPut = <Result>(bucket: MemoryBucket, matches: PutMatcher, action: () => Promise<Result>) => {
+export const afterFirstPut = <Result, Failure>(bucket: MemoryBucket, matches: PutMatcher, action: Effect.Effect<Result, Failure>) => {
   const put = bucket.put.bind(bucket);
   const isFirst = firstMatch(matches);
 
-  return vi.spyOn(bucket, 'put').mockImplementation(async (key, value, options) => {
-    const written = await put(key, value, options);
+  return vi.spyOn(bucket, 'put').mockImplementation((key, value, options) => {
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        const written = yield* Effect.promise(() => {
+          return put(key, value, options);
+        });
 
-    if (await isFirst({ key, options, value })) {
-      await action();
-    }
+        if (yield* isFirst({ key, options, value })) {
+          yield* action;
+        }
 
-    return written;
+        return written;
+      }),
+    );
   });
 };

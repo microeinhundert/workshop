@@ -1,9 +1,9 @@
-import { MutableRef } from 'effect';
+import { Effect, MutableRef } from 'effect';
 
 import type { WireRef } from './addresses.ts';
 import { CAPTION, imageFile, layout } from './images.ts';
 import type { ProviderState } from './provider-stub.ts';
-import type { Tool } from './tool-calls.ts';
+import type { Tool, ToolCalls } from './tool-calls.ts';
 
 /**
  * Named reference image to attach; each part defaults to the fixture's outfit.
@@ -17,18 +17,16 @@ export interface ReferenceOptions {
 /**
  * What the scenario builders need from the fixture.
  */
-interface ScenarioContext {
-  readonly connect: () => Promise<void>;
+interface ScenarioContext extends Pick<ToolCalls, 'connect' | 'tool'> {
   readonly state: ProviderState;
-  readonly tool: Tool;
 }
 
 /**
  * Attaches the fixture image of a role to a draft.
  */
 const createAttach = (tool: Tool) => {
-  return async (id: string, role: string): Promise<any> => {
-    return await tool('compose_attach_image', { draft_id: id, file: imageFile(role), role });
+  return (id: string, role: string) => {
+    return tool('compose_attach_image', { draft_id: id, file: imageFile(role), role });
   };
 };
 
@@ -36,8 +34,8 @@ const createAttach = (tool: Tool) => {
  * Attaches an optional named reference image to a draft.
  */
 const createAttachReference = (tool: Tool) => {
-  return async (id: string, { fileRole = 'outfit', key = 'outfit', purpose = 'Use the clothing cut and fabric' }: ReferenceOptions = {}): Promise<any> => {
-    return await tool('compose_attach_image', { draft_id: id, file: imageFile(fileRole), purpose, reference_key: key, role: 'reference' });
+  return (id: string, { fileRole = 'outfit', key = 'outfit', purpose = 'Use the clothing cut and fabric' }: ReferenceOptions = {}) => {
+    return tool('compose_attach_image', { draft_id: id, file: imageFile(fileRole), purpose, reference_key: key, role: 'reference' });
   };
 };
 
@@ -47,12 +45,12 @@ const createAttachReference = (tool: Tool) => {
 const createDraftWithImages = (tool: Tool) => {
   const attach = createAttach(tool);
 
-  return async (): Promise<any> => {
-    const draft = await tool('compose_create');
-    await attach(draft.id, 'scene');
+  return Effect.gen(function* () {
+    const draft = yield* tool('compose_create');
+    yield* attach(draft.id, 'scene');
 
-    return await attach(draft.id, 'person');
-  };
+    return yield* attach(draft.id, 'person');
+  });
 };
 
 /**
@@ -61,14 +59,14 @@ const createDraftWithImages = (tool: Tool) => {
 const createPrepared = ({ connect, tool }: ScenarioContext) => {
   const draftWithImages = createDraftWithImages(tool);
 
-  return async () => {
-    await connect();
-    const draft = await draftWithImages();
-    await tool('compose_update', { boxes: layout(), draft_id: draft.id, prompt: CAPTION });
+  return Effect.gen(function* () {
+    yield* connect;
+    const draft = yield* draftWithImages;
+    yield* tool('compose_update', { boxes: layout(), draft_id: draft.id, prompt: CAPTION });
     const ref: WireRef = { draft_id: draft.id, request_id: 'request-1' };
 
     return { draft, ref };
-  };
+  });
 };
 
 /**
@@ -77,12 +75,12 @@ const createPrepared = ({ connect, tool }: ScenarioContext) => {
 const createSubmitted = (context: ScenarioContext) => {
   const prepared = createPrepared(context);
 
-  return async () => {
-    const setup = await prepared();
-    await context.tool('compose_generate', setup.ref);
+  return Effect.gen(function* () {
+    const setup = yield* prepared;
+    yield* context.tool('compose_generate', setup.ref);
 
     return setup;
-  };
+  });
 };
 
 /**
@@ -91,13 +89,13 @@ const createSubmitted = (context: ScenarioContext) => {
 const createCompleted = (context: ScenarioContext) => {
   const submitted = createSubmitted(context);
 
-  return async () => {
-    const setup = await submitted();
+  return Effect.gen(function* () {
+    const setup = yield* submitted;
     MutableRef.set(context.state.ready, true);
-    await context.tool('compose_poll', setup.ref);
+    yield* context.tool('compose_poll', setup.ref);
 
     return setup;
-  };
+  });
 };
 
 /**

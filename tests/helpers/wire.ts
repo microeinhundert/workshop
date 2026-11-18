@@ -15,9 +15,9 @@ export interface WireArguments {
 /**
  * Encodes a test value as JSON text, dropping undefined members as `JSON.stringify` does.
  */
-export const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+export const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /**
  * Parses a captured JSON request body, which must be text.
  */
-export const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
+export const decodeJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json));
