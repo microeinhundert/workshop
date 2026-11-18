@@ -16,6 +16,7 @@ import { POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-polic
 import { Generations } from '@/features/generations/model/ports';
 import { domain, perCall } from '@/shared/lib/effects';
 import { isPresentText } from '@/shared/lib/text';
+import { DomainEvents, DomainEventSchema } from '@/shared/model/domain-events';
 import { encodeGenerationRef, GenerationRef, type Identifier } from '@/shared/model/identity';
 import { Credentials, type GenerationImages, Generator, Results } from '@/shared/model/ports';
 import type { Resolution } from '@/shared/model/schemas';
@@ -102,6 +103,7 @@ const GENERATION_SERVICES = Effect.gen(function* () {
   return {
     draftAccess: yield* DraftAccess,
     drafts: yield* DraftService,
+    events: yield* DomainEvents,
     generationAccess: yield* GenerationAccess,
     generator: yield* Generator,
   };
@@ -189,6 +191,7 @@ const deleteOperation = (dependencies: GenerationDependencies) => {
 
     yield* dependencies.jobs.save(generation);
     yield* dependencies.results.remove(ref);
+    yield* dependencies.events.publish(DomainEventSchema.cases.GenerationDeleted.make({ ref }));
     const wire = yield* encodeGenerationRef(ref);
 
     return { ...wire, deleted: true as const, status: 'Deleted' as const };
@@ -222,8 +225,8 @@ const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (
 });
 
 /**
- * Saves the submitted generation, or returns the stored record when a concurrent writer got there first.
- * Individual submissions also mark their draft as submitted.
+ * Saves the submitted generation and announces it, or returns the stored record when a concurrent writer got there
+ * first. Individual submissions also mark their draft as submitted.
  */
 const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (dependencies: GenerationDependencies, generation: Generation, bulk: BulkSubmission | undefined) {
   const { ref } = generation;
@@ -241,6 +244,8 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (de
     const now = yield* DateTime.now;
     yield* dependencies.compositions.markSubmitted(ref.draftId, ref.requestId, now);
   }
+
+  yield* dependencies.events.publish(DomainEventSchema.cases.GenerationSubmitted.make({ ref, status: generation.status }));
 
   return generation;
 });
@@ -388,8 +393,8 @@ const saveObservation = Effect.fn('Generations.saveObservation')(function* (depe
 });
 
 /**
- * Polls BFL for a generation without a stored result and saves the outcome, returning the stored result
- * once it is ready.
+ * Polls BFL for a generation without a stored result and saves the outcome, announcing and returning the stored
+ * result once it is ready.
  */
 const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(function* (dependencies: GenerationDependencies, generation: Generation, timeout: Duration.Duration) {
   const { polling_url: pollingUrl } = generation;
@@ -404,6 +409,8 @@ const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(functio
   if (!observed.isReady) {
     return observed;
   }
+
+  yield* dependencies.events.publish(DomainEventSchema.cases.GenerationCompleted.make({ ref: observed.ref }));
 
   return yield* storedResultDescriptor(dependencies, observed);
 });

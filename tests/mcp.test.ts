@@ -7,9 +7,9 @@ import { studio } from './helpers/studio.ts';
 import { encodeJson, type WireArguments } from './helpers/wire.ts';
 
 /**
- * Parses one structured log line into its JSON fields.
+ * Parses one JSON log line into its message and annotations.
  */
-const decodeLog = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)));
+const decodeLog = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Struct({ annotations: Schema.Record(Schema.String, Schema.Json), message: Schema.String })));
 
 /**
  * Reads the calls captured by the fixture's console spy; spying again returns that same spy.
@@ -51,9 +51,9 @@ const forbiddenAttachment = Effect.gen(function* () {
  */
 const rejectedUrl = Effect.fn('rejectedUrl')(function* (downloadUrl: string) {
   const attempt = yield* attachThroughMcp({ ...imageFile(), download_url: downloadUrl });
-  const log = yield* firstWarning;
+  const warning = yield* firstWarning;
 
-  return { ...attempt, log };
+  return { ...attempt, log: warning.annotations };
 });
 
 describe('MCP transport', () => {
@@ -106,7 +106,8 @@ describe('MCP transport', () => {
     return Effect.gen(function* () {
       yield* forbiddenAttachment;
       const warning = yield* firstWarning;
-      expect(warning).toStrictEqual({ code: 'ATTACHMENT_HTTP_ERROR', event: 'compose_attachment_failed', http_status: 403, stage: 'download' });
+      expect(warning.message).toBe('compose_attachment_failed');
+      expect(warning.annotations).toMatchObject({ code: 'ATTACHMENT_HTTP_ERROR', http_status: 403, stage: 'download', tool: 'compose_attach_image' });
     });
   });
 

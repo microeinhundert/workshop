@@ -74,9 +74,9 @@ export const encodeToolResult = (result: McpSchema.CallToolResult) => {
 };
 
 /**
- * Structured log event for a completed tool call.
+ * Log annotations of a completed tool call: the sizes of its response and result, and its status.
  */
-export const toolCompletedEvent = Effect.fnUntraced(function* (name: string, result: McpSchema.CallToolResult, response: Effect.Success<ReturnType<typeof encodeToolResult>>) {
+export const toolCompletedAnnotations = Effect.fnUntraced(function* (result: McpSchema.CallToolResult, response: Effect.Success<ReturnType<typeof encodeToolResult>>) {
   const responseText = yield* encodeJson(response);
 
   const fields = Option.getOrElse(decodeCompletionFields(result.structuredContent), () => {
@@ -84,11 +84,9 @@ export const toolCompletedEvent = Effect.fnUntraced(function* (name: string, res
   });
 
   return {
-    event: 'compose_tool_completed',
     response_bytes: responseText.length,
     result_bytes: positiveOrNull(Option.fromNullishOr(fields.result?.size_bytes)),
     status: textOr(fields.status, 'ok'),
-    tool: name,
   };
 });
 
@@ -100,11 +98,10 @@ const hasFileField = (file: AttachmentFileInput, field: 'download_url' | 'file_i
 };
 
 /**
- * Structured log event for the start of an attachment; it records only which inputs are present.
+ * Log annotations of the start of an attachment; they record only which inputs are present.
  */
-export const attachmentStarted = (file: AttachmentFileInput) => {
+export const attachmentStartedAnnotations = (file: AttachmentFileInput) => {
   return {
-    event: 'compose_attachment_started',
     has_download_url: hasFileField(file, 'download_url'),
     has_file_id: hasFileField(file, 'file_id'),
     has_file_input: Predicate.isObjectOrArray(file),
@@ -188,12 +185,11 @@ const downloadStatus = (error: ToolError) => {
 };
 
 /**
- * Structured log event for a failed attachment, without URLs, payloads or secrets.
+ * Log annotations of a failed attachment, without URLs, payloads or secrets.
  */
-export const attachmentFailedEvent = (error: ToolError) => {
+export const attachmentFailedAnnotations = (error: ToolError) => {
   return {
     code: attachmentCode(error),
-    event: 'compose_attachment_failed',
     http_status: downloadStatus(error),
     stage: attachmentStage(error),
     ...urlDiagnostic(error),

@@ -10,6 +10,7 @@ import type { Generation } from '@/features/generations/model/generation';
 import { type GenerationRecord, requireBulkGeneration, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
+import { DomainEvents, DomainEventSchema } from '@/shared/model/domain-events';
 import type { GenerationRef } from '@/shared/model/identity';
 import { Credentials } from '@/shared/model/ports';
 
@@ -41,6 +42,7 @@ export const BULK_SERVICES = Effect.gen(function* () {
   return {
     draftAccess: yield* DraftAccess,
     drafts: yield* DraftService,
+    events: yield* DomainEvents,
     generations: yield* GenerationService,
     random: yield* SecureRandom.SecureRandom,
   };
@@ -104,7 +106,7 @@ export const loadMembers = (dependencies: BulkDependencies, batch: BulkGeneratio
 };
 
 /**
- * Recomputes and saves the group summary from its members, failing when the group was deleted meanwhile.
+ * Recomputes, saves and announces the group summary from its members, failing when the group was deleted meanwhile.
  */
 export const project = Effect.fn('Bulk.project')(function* (dependencies: BulkDependencies, batch: BulkGeneration) {
   const jobs = yield* loadMembers(dependencies, batch);
@@ -118,5 +120,8 @@ export const project = Effect.fn('Bulk.project')(function* (dependencies: BulkDe
     });
   }
 
-  return observed.detail(jobs);
+  const detail = observed.detail(jobs);
+  yield* dependencies.events.publish(DomainEventSchema.cases.BulkProgressed.make({ counts: detail.counts, ref: batch.ref }));
+
+  return detail;
 });
