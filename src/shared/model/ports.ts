@@ -1,4 +1,4 @@
-import { Context, type Duration, type Effect } from 'effect';
+import { Context, type Duration, type Effect, type Redacted } from 'effect';
 
 import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
@@ -53,16 +53,16 @@ export interface ResultStore {
 
 export interface CredentialVault {
   readonly configured: Operation<boolean>;
-  readonly get: Operation<null | string>;
+  readonly get: Operation<null | Redacted.Redacted>;
   readonly remove: Operation<void>;
-  readonly save: (value: string) => Operation<void>;
+  readonly save: (value: Redacted.Redacted) => Operation<void>;
 }
 
 export interface ImageGenerator {
   readonly download: (url: string | undefined) => Operation<ImageBytes>;
-  readonly poll: (url: string, key: string, timeout?: Duration.Duration) => Operation<ProviderObservation>;
-  readonly submit: (input: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: Resolution }, key: string) => Operation<ProviderSubmission>;
-  readonly verify: (key: string) => Operation<void>;
+  readonly poll: (url: string, key: Redacted.Redacted, timeout?: Duration.Duration) => Operation<ProviderObservation>;
+  readonly submit: (input: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: Resolution }, key: Redacted.Redacted) => Operation<ProviderSubmission>;
+  readonly verify: (key: Redacted.Redacted) => Operation<void>;
 }
 
 export interface ChatImages {

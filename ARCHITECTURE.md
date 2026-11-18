@@ -29,6 +29,10 @@ repositories and credential vault from it (`asUser`). Use cases resolve these
 request-scoped ports per call (`perCall`) instead of capturing them when built.
 Time comes from `Clock`/`DateTime`, ids from `SecureRandom`.
 
+BFL keys are `Redacted` from validation (`requireBflKey`) and the credential vault through
+the generator port; the adapter unwraps a key only to set the `x-key` header, which the
+outbound client adds to `Headers.CurrentRedactedNames` so traces never record it.
+
 Effects run only at the native Worker/DOM entry points. The foreign image codec
 requires Promise callbacks, so that adapter bridges its reads with
 `Effect.runPromiseWith` on the calling fiber's services (no separate runtime) and

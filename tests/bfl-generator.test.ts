@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Array, Effect, Option, Record, Result, Schema, String } from 'effect';
+import { Array, Effect, Option, Record, Redacted, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
@@ -19,6 +19,11 @@ const SCENE = new Uint8Array([1, 2, 3]);
  * Identity bytes of the submitted composition.
  */
 const PERSON = new Uint8Array([4, 5, 6]);
+
+/**
+ * BFL key the generator authenticates with, redacted as the credential vault returns it.
+ */
+const TEST_KEY = Redacted.make('test-key');
 
 /**
  * Delivery URL the download tests fetch.
@@ -105,7 +110,7 @@ const submission = Effect.gen(function* () {
       prompt: Result.getOrThrow(requireReplacementLayout({ boxes: layout(), prompt: CAPTION, references: [] })).toPrompt(),
       resolution: '2k',
     },
-    'test-key',
+    TEST_KEY,
   );
   const [url, options] = Option.getOrThrow(Array.head(fetch.mock.calls));
   const payload = yield* decodeSubmission(bodyText(options?.body));
@@ -150,6 +155,12 @@ describe('BFL request contract', () => {
     });
   });
 
+  it.effect('sends the redacted key value in the x-key header', () => {
+    return Effect.gen(function* () {
+      strictEqual(new Headers((yield* submission).options?.headers).get('x-key'), 'test-key');
+    });
+  });
+
   it.effect('uses manual redirects for paid submissions', () => {
     return Effect.gen(function* () {
       strictEqual((yield* submission).options?.redirect, 'manual');
@@ -179,7 +190,7 @@ describe('BFL request contract', () => {
 describe('BFL download security', () => {
   it.effect('rejects a credential-verification redirect', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(respondWith(untrustedRedirect))).verify('test-key'));
+      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(respondWith(untrustedRedirect))).verify(TEST_KEY));
       assertMatch(failure.message, /unexpected redirect/u);
     });
   });
@@ -188,7 +199,7 @@ describe('BFL download security', () => {
     const fetch = respondWith(untrustedRedirect);
 
     return Effect.gen(function* () {
-      yield* Effect.flip(new BflImageGenerator(stubClient(fetch)).verify('test-key'));
+      yield* Effect.flip(new BflImageGenerator(stubClient(fetch)).verify(TEST_KEY));
       strictEqual(fetch.mock.calls.length, 1);
     });
   });

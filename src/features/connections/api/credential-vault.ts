@@ -1,4 +1,4 @@
-import { Effect, Match, Option, Schema } from 'effect';
+import { Effect, Match, Option, Redacted, Schema } from 'effect';
 import { Aead, type SecureRandom } from 'effect/crypto';
 import { Hex } from 'effect/encoding';
 
@@ -84,7 +84,8 @@ export class EncryptedCredentialVault implements CredentialVault {
   }
 
   /**
-   * Reads and decrypts the saved key, or returns null when the user has none.
+   * Reads and decrypts the saved key, or returns null when the user has none. The key stays redacted until it is
+   * placed in a provider request header.
    */
   get get() {
     return Effect.gen({ self: this }, function* () {
@@ -97,7 +98,7 @@ export class EncryptedCredentialVault implements CredentialVault {
       const key = yield* this.key();
       const plaintext = yield* this.open(key, saved.value);
 
-      return new TextDecoder().decode(plaintext);
+      return Redacted.make(new TextDecoder().decode(plaintext));
     });
   }
 
@@ -151,10 +152,10 @@ export class EncryptedCredentialVault implements CredentialVault {
   /**
    * Encrypts the key with a fresh random IV and saves the Base64 ciphertext with that IV.
    */
-  save(value: string) {
+  save(value: Redacted.Redacted) {
     return Effect.gen({ self: this }, function* () {
       const key = yield* this.key();
-      const sealed = yield* this.seal(key, new TextEncoder().encode(value));
+      const sealed = yield* this.seal(key, new TextEncoder().encode(Redacted.value(value)));
       yield* this.storage.write({ path: CREDENTIAL_PATH, schema: EncryptedCredential, value: sealed });
     });
   }

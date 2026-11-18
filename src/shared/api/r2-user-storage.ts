@@ -250,5 +250,4 @@ export class UserStorage {
       return yield* this.decode(object, schema);
     });
   }
-
 }

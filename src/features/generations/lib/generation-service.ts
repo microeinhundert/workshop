@@ -1,4 +1,4 @@
-import { Array, Context, DateTime, type Duration, Effect, Layer, Option, Predicate, Result } from 'effect';
+import { Array, Context, DateTime, type Duration, Effect, Layer, Option, Predicate, type Redacted, Result } from 'effect';
 
 import { requireBflConnection } from '@/features/connections/lib/guards';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
@@ -63,7 +63,7 @@ interface ProviderCheck {
 interface PreparedSubmission {
   readonly bulk: BulkSubmission | undefined;
   readonly generation: Generation;
-  readonly key: string;
+  readonly key: Redacted.Redacted;
   readonly submission: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: Resolution };
 }
 

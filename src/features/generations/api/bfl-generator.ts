@@ -1,4 +1,4 @@
-import { Duration, Effect, Layer, Option, Predicate, Record, Schema } from 'effect';
+import { Duration, Effect, Layer, Option, Predicate, Record, Redacted, Schema } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import {
@@ -123,10 +123,10 @@ const withDeadline = <Success, Failure, Requirements>(call: Effect.Effect<Succes
 /**
  * Encodes the reference images and builds the authenticated submission request.
  */
-const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolution }: SubmissionInput, key: string) {
+const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolution }: SubmissionInput, key: Redacted.Redacted) {
   const encoded = yield* Effect.forEach(Record.values(images), encodeImage, { concurrency: 1 });
 
-  return yield* HttpClientRequest.post(SUBMIT_URL, { headers: { 'content-type': 'application/json', 'x-key': key } }).pipe(
+  return yield* HttpClientRequest.post(SUBMIT_URL, { headers: { 'content-type': 'application/json', 'x-key': Redacted.value(key) } }).pipe(
     HttpClientRequest.bodyJson({ aspect_ratio: 'auto', grounding: false, images: encoded, prompt, resolution }),
     Effect.mapError((cause) => {
       return BflError.make({ cause, message: 'Could not encode BFL submission', reason: BflRequestFailed.make() });
@@ -214,14 +214,14 @@ export class BflImageGenerator implements ImageGenerator {
   /**
    * Fetches the current status of a submitted job from its validated polling URL.
    */
-  poll(url: string, key: string, timeout: Duration.Duration = DEFAULT_POLL_TIMEOUT) {
+  poll(url: string, key: Redacted.Redacted, timeout: Duration.Duration = DEFAULT_POLL_TIMEOUT) {
     return withDeadline(
       Effect.gen({ self: this }, function* () {
         const pollingUrl = yield* domain(() => {
           return requirePollingUrl(url);
         });
 
-        const response = yield* this.request(HttpClientRequest.get(pollingUrl, { headers: { 'x-key': key } }));
+        const response = yield* this.request(HttpClientRequest.get(pollingUrl, { headers: { 'x-key': Redacted.value(key) } }));
         yield* domain(() => {
           return requireSuccessfulPoll(response);
         });
@@ -259,7 +259,7 @@ export class BflImageGenerator implements ImageGenerator {
    * Submits a generation. HTTP rejections become a `Rejected` status rather than a failure, because BFL
    * accepted no paid work.
    */
-  submit({ images, prompt, resolution }: SubmissionInput, key: string) {
+  submit({ images, prompt, resolution }: SubmissionInput, key: Redacted.Redacted) {
     return withDeadline(
       Effect.gen({ self: this }, function* () {
         const request = yield* submissionRequest({ images, prompt, resolution }, key);
@@ -281,10 +281,10 @@ export class BflImageGenerator implements ImageGenerator {
   /**
    * Confirms BFL accepts the key by reading the account's credits.
    */
-  verify(key: string) {
+  verify(key: Redacted.Redacted) {
     return withDeadline(
       Effect.gen({ self: this }, function* () {
-        const response = yield* this.request(HttpClientRequest.get(CREDITS_URL, { headers: { 'x-key': key } }));
+        const response = yield* this.request(HttpClientRequest.get(CREDITS_URL, { headers: { 'x-key': Redacted.value(key) } }));
         yield* domain(() => {
           return requireAcceptedBflKey(response);
         });
