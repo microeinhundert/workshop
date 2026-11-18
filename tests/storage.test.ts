@@ -76,20 +76,38 @@ const losingToDeletion = (bucket: MemoryBucket) => {
   });
 };
 
+/**
+ * Stores preview variants spanning three storage listing pages.
+ */
+const storeThreePagesOfPreviews = (bucket: MemoryBucket) => {
+  return Effect.forEach(
+    Array.range(0, 204),
+    (index) => {
+      return storeObject(bucket, previewPrefix(WIRE_REF) + index, 'preview');
+    },
+    { concurrency: 1, discard: true },
+  );
+};
+
 describe('Scoped preview storage cleanup', () => {
   it.effect('removes variants beyond the first storage page', () => {
     const bucket = new MemoryBucket();
 
     return Effect.gen(function* () {
-      yield* Effect.forEach(
-        Array.range(0, 204),
-        (index) => {
-          return storeObject(bucket, previewPrefix(WIRE_REF) + index, 'preview');
-        },
-        { concurrency: 1, discard: true },
-      );
+      yield* storeThreePagesOfPreviews(bucket);
       yield* adapters(bucket).results.removePreviews(REF);
       expect(storedKeys(bucket)).toStrictEqual([]);
+    });
+  });
+
+  it.effect('deletes each listed page in one batched call', () => {
+    const bucket = new MemoryBucket();
+    const deletion = vi.spyOn(bucket, 'delete');
+
+    return Effect.gen(function* () {
+      yield* storeThreePagesOfPreviews(bucket);
+      yield* adapters(bucket).results.removePreviews(REF);
+      expect(deletion).toHaveBeenCalledTimes(3);
     });
   });
 

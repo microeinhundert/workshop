@@ -88,10 +88,11 @@ export type ObjectValue = string | Uint8Array;
 
 /**
  * The R2 bucket binding as Studio uses it: only the operations Studio calls, typed with Web-standard types.
+ * `delete` takes one key or a batch of up to 1000 keys, as R2 does.
  * The Workers R2 binding provides them at runtime; tests provide an in-memory implementation.
  */
 export interface ObjectBucket {
-  readonly delete: (key: string) => Promise<void>;
+  readonly delete: (keys: readonly string[] | string) => Promise<void>;
   readonly get: (key: string, options?: ObjectReadOptions) => Promise<null | ObjectBody>;
   readonly head: (key: string) => Promise<null | ObjectMetadata>;
   readonly list: (options: ObjectListOptions) => Promise<ObjectListing>;

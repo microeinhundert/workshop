@@ -219,7 +219,7 @@ purged on deletion, including cache writes that finish after a deletion marker.
 The HTTP adapter revalidates authorization before conditional preview responses.
 Original files are never overwritten or re-encoded for downloads.
 
-R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Existing object keys, conditional claims and deletion tombstones stay compatible. No new persistence schema or migration is introduced.
+R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Prefix removal streams the listing with `Stream.paginate` (one page requested as the previous is consumed) and deletes each page of keys in one batched R2 `delete` call. Existing object keys, conditional claims and deletion tombstones stay compatible. No new persistence schema or migration is introduced.
 
 ## Bulk generations
 

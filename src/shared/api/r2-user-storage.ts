@@ -1,13 +1,12 @@
-import { Array, Effect, Option, Predicate, Schema } from 'effect';
+import { Array, Effect, Option, Predicate, Schema, Stream } from 'effect';
 
-import type { ObjectBody, ObjectBucket, ObjectListOptions, ObjectReadOptions, ObjectWriteCondition } from '@/shared/api/object-bucket';
+import type { ObjectBody, ObjectBucket, ObjectListing, ObjectListOptions, ObjectReadOptions, ObjectWriteCondition } from '@/shared/api/object-bucket';
 import { io } from '@/shared/lib/effects';
 import { OperationError } from '@/shared/model/errors';
-import type { Operation } from '@/shared/model/ports';
 import type { ImageBytes } from '@/shared/model/schemas';
 
 /**
- * Keys listed per page while removing a prefix, bounding how many deletions run per round.
+ * Keys listed per page while removing a prefix, and deleted per batched R2 call (R2 accepts up to 1000).
  */
 const REMOVE_PAGE_SIZE = 100;
 
@@ -37,16 +36,23 @@ interface RecordWrite<Value> {
 }
 
 /**
- * Listing options of one removal round: a bounded page under the prefix, continuing after the cursor when there is one.
+ * The listing options that continue after a page, or none when the page completed the listing.
  */
-const removalPageOptions = (prefix: string, cursor: Option.Option<string>): ObjectListOptions => {
-  const firstPage = { limit: REMOVE_PAGE_SIZE, prefix };
-
-  if (Option.isNone(cursor)) {
-    return firstPage;
+const nextPageOptions = (options: ObjectListOptions, page: ObjectListing): Option.Option<ObjectListOptions> => {
+  if (!page.truncated || page.cursor === '') {
+    return Option.none();
   }
 
-  return { ...firstPage, cursor: cursor.value };
+  return Option.some({ ...options, cursor: page.cursor });
+};
+
+/**
+ * The keys listed on one page.
+ */
+const listedKeys = (page: ObjectListing) => {
+  return Array.map(page.objects, (object) => {
+    return object.key;
+  });
 };
 
 /**
@@ -156,14 +162,19 @@ export class UserStorage {
    * Deletes one object; deleting a missing object succeeds.
    */
   remove(path: string) {
-    return this.#deleteObject(this.key(path));
+    return this.#deleteObjects(this.key(path));
   }
 
   /**
-   * Deletes every object under a path, page by page.
+   * Deletes every object under a path, one batched R2 delete per page of listed keys.
    */
   removePrefix(path: string) {
-    return this.#removePages(this.key(path), Option.none());
+    return this.#keysUnder(this.key(path)).pipe(
+      Stream.grouped(REMOVE_PAGE_SIZE),
+      Stream.runForEach((keys) => {
+        return this.#deleteObjects(keys);
+      }),
+    );
   }
 
   /**
@@ -185,11 +196,11 @@ export class UserStorage {
   }
 
   /**
-   * Deletes the object at a full bucket key.
+   * Deletes the objects at one or more full bucket keys in a single R2 call.
    */
-  #deleteObject(key: string) {
+  #deleteObjects(keys: readonly string[] | string) {
     return io(() => {
-      return this.#bucket.delete(key);
+      return this.#bucket.delete(keys);
     });
   }
 
@@ -199,6 +210,20 @@ export class UserStorage {
   #getObject(key: string, options?: ObjectReadOptions) {
     return io(() => {
       return this.#bucket.get(key, options);
+    });
+  }
+
+  /**
+   * Every key under a full bucket key prefix, listed page by page as the stream is consumed.
+   * R2 lists at most a page per call, so large prefixes take several listing calls.
+   */
+  #keysUnder(prefix: string) {
+    const firstPage: ObjectListOptions = { limit: REMOVE_PAGE_SIZE, prefix };
+
+    return Stream.paginate(firstPage, (options) => {
+      return Effect.map(this.#listPage(options), (page) => {
+        return [listedKeys(page), nextPageOptions(options, page)] as const;
+      });
     });
   }
 
@@ -226,26 +251,4 @@ export class UserStorage {
     });
   }
 
-  /**
-   * Deletes the listed page of keys, then continues with the next page until the listing is complete.
-   * R2 lists at most a page per call, so large prefixes are removed in several rounds.
-   */
-  #removePages(prefix: string, cursor: Option.Option<string>): Operation<void> {
-    return Effect.gen({ self: this }, function* () {
-      const page = yield* this.#listPage(removalPageOptions(prefix, cursor));
-      yield* Effect.forEach(
-        page.objects,
-        (object) => {
-          return this.#deleteObject(object.key);
-        },
-        { concurrency: STORAGE_CONCURRENCY, discard: true },
-      );
-
-      if (!page.truncated || page.cursor === '') {
-        return;
-      }
-
-      yield* this.#removePages(prefix, Option.some(page.cursor));
-    });
-  }
 }
