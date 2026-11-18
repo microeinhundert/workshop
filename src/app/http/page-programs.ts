@@ -5,16 +5,16 @@ import { createAction } from 'remix/router';
 
 import { type FrontendOptions, type PageRequest, refFrom, type RefParams, renderDocument, runPage } from '@/app/http/page-runtime';
 import { nonEmptySearchParam } from '@/app/http/script-assets';
-import { present } from '@/app/mcp/tool-presenter';
+import { presentGallery, presentGroup } from '@/app/mcp/tool-presenter';
 import { CompositionService, type Studio } from '@/app/studio-service';
-import type { StudioData } from '@/app/transport-data';
 import { Connection } from '@/features/connections/ui/connection';
+import { GalleryPageSchema } from '@/features/generations/model/gallery-views';
+import { GroupStateSchema } from '@/features/generations/model/group-views';
 import { Gallery } from '@/features/generations/ui/gallery';
 import { Group } from '@/features/generations/ui/group';
 import { ResultView } from '@/features/results/ui/result';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { GenerationRef } from '@/shared/model/identity';
-import { GalleryPageSchema, GroupStateSchema } from '@/shared/model/view-models';
 import { studioRoutes } from '@/shared/ui/routes';
 
 /**
@@ -46,12 +46,12 @@ const refreshGroup = (studio: Studio, ref: GenerationRef, pollCursor: number | u
 };
 
 /**
- * Presents group data and decodes it into the state the group component renders.
+ * Presents a group and encodes it into the state the group component renders.
  */
-const decodeGroupState = Effect.fnUntraced(function* (data: StudioData, origin: string) {
-  const presented = yield* present(data, origin);
+const encodeGroupState = Effect.fnUntraced(function* (group: Effect.Success<ReturnType<Studio['bulkStatus']>>, origin: string) {
+  const presented = yield* presentGroup(group, origin);
 
-  return yield* Schema.decodeUnknownEffect(GroupStateSchema)(presented);
+  return yield* Schema.encodeEffect(GroupStateSchema)(presented);
 });
 
 /**
@@ -61,9 +61,9 @@ export const galleryPage = Effect.fnUntraced(function* (page: PageRequest, messa
   const studio = yield* CompositionService;
   const cursor = Option.getOrUndefined(nonEmptySearchParam(page.url, 'cursor'));
   const generations = yield* studio.listGenerations(cursor);
-  const data = yield* present(generations, page.url.origin);
+  const presented = yield* presentGallery(generations, page.url.origin);
 
-  const gallery = yield* Schema.decodeUnknownEffect(GalleryPageSchema)(data).pipe(
+  const gallery = yield* Schema.encodeEffect(GalleryPageSchema)(presented).pipe(
     Effect.mapError(() => {
       return ValidationError.make({ message: 'Saved gallery data is invalid' });
     }),
@@ -88,10 +88,10 @@ export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, me
 });
 
 /**
- * Renders a generation group from its transport data.
+ * Renders a generation group from its saved state.
  */
-const renderGroup = Effect.fnUntraced(function* (page: PageRequest, data: StudioData, message: string | undefined) {
-  const state = yield* decodeGroupState(data, page.url.origin).pipe(
+const renderGroup = Effect.fnUntraced(function* (page: PageRequest, group: Effect.Success<ReturnType<Studio['bulkStatus']>>, message: string | undefined) {
+  const state = yield* encodeGroupState(group, page.url.origin).pipe(
     Effect.mapError(() => {
       return ValidationError.make({ message: 'Saved group data is invalid' });
     }),

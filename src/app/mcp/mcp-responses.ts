@@ -1,10 +1,10 @@
-import { Effect, Option, Predicate, Record } from 'effect';
+import { Effect, Option, Predicate, type Record, Schema } from 'effect';
+import { McpSchema } from 'effect/ai';
 
 import type { InboundFailure } from '@/app/http/errors';
-import type { StudioData } from '@/app/transport-data';
 import { encodeJson } from '@/shared/lib/json-text';
 import { isPresentText, textOr } from '@/shared/lib/text';
-import { type AttachmentReason, AttachmentReasonSchema, type StudioFailure } from '@/shared/model/errors';
+import { type AttachmentReason, AttachmentReasonSchema, OperationError, type StudioFailure } from '@/shared/model/errors';
 import type { AttachmentFileInput } from '@/shared/model/schemas';
 
 /**
@@ -36,26 +36,6 @@ const DEFAULT_ATTACHMENT_CODE = 'ATTACHMENT_DRAFT_OR_IMAGE_INVALID';
  */
 const DEFAULT_ATTACHMENT_STAGE = 'draft_or_image_validation';
 
-/**
- * The draft read tool, whose response inlines the draft's reference images.
- */
-const READ_TOOL = 'compose_read';
-
-/**
- * The chunked download tool, whose base64 data is kept out of the text summary.
- */
-const RESULT_CHUNK_TOOL = 'compose_result_chunk';
-
-/**
- * The result tool, whose response links to the private detail page.
- */
-const RESULT_TOOL = 'compose_result';
-
-export type ContentBlock =
-  | { readonly data?: string; readonly mimeType?: string; readonly type: 'image' }
-  | { readonly description: string; readonly mimeType: string; readonly name: string; readonly type: 'resource_link'; readonly uri: string }
-  | { readonly text: string; readonly type: 'text' };
-
 type ToolError = InboundFailure | StudioFailure;
 
 /**
@@ -70,115 +50,44 @@ const positiveOrNull = (value: Option.Option<number>) => {
 };
 
 /**
- * Reference images without their inline bytes, which the text summary never repeats.
+ * The fields of a tool's structured content its completion log reports.
  */
-const withoutImageData = (images: NonNullable<StudioData['images']>) => {
-  return Record.map(images, (image) => {
-    return { ...image, data: undefined };
-  });
-};
+const CompletionFieldsSchema = Schema.Struct({
+  result: Schema.optionalKey(Schema.Struct({ size_bytes: Schema.optionalKey(Schema.Finite) })),
+  status: Schema.optionalKey(Schema.String),
+});
 
 /**
- * A summary field: the original value, or nothing when the summary drops it.
+ * Reads the logged fields of a tool's structured content; content without them logs as an `ok` status.
  */
-const unlessDropped = <Value>(dropped: boolean, value: Value) => {
-  return Option.getOrUndefined(
-    Option.liftPredicate(value, () => {
-      return !dropped;
+const decodeCompletionFields = Schema.decodeUnknownOption(CompletionFieldsSchema);
+
+/**
+ * Encodes an MCP tool result for the JSON-RPC response.
+ */
+export const encodeToolResult = (result: McpSchema.CallToolResult) => {
+  return Schema.encodeEffect(McpSchema.CallToolResult)(result).pipe(
+    Effect.mapError((cause) => {
+      return OperationError.make({ cause, message: 'Studio could not present the tool result' });
     }),
   );
 };
 
 /**
- * The text summary of tool data: inline image bytes, internal polling URLs, bulk prompts
- * and chunk data are dropped so the model sees a compact JSON payload.
- */
-const summarize = (name: string, data: StudioData): StudioData => {
-  return {
-    ...data,
-    data: unlessDropped(name === RESULT_CHUNK_TOOL, data.data),
-    images: Option.getOrUndefined(Option.map(Option.fromUndefinedOr(data.images), withoutImageData)),
-    polling_url: undefined,
-    prompt_details: unlessDropped(data.kind === 'bulk', data.prompt_details),
-  };
-};
-
-/**
- * Inline image content for the draft read tool, so the model can see the saved references.
- */
-const imageBlocks = (name: string, data: StudioData): readonly ContentBlock[] => {
-  if (name !== READ_TOOL || data.images === undefined) {
-    return [];
-  }
-
-  return Record.collect(data.images, (_role, image): ContentBlock => {
-    return { data: image.data, mimeType: image.mime, type: 'image' };
-  });
-};
-
-/**
- * A resource link to the private detail page of a finished result.
- */
-const resultLink = (name: string, data: StudioData): readonly ContentBlock[] => {
-  if (name !== RESULT_TOOL || data.result?.view_url === undefined) {
-    return [];
-  }
-
-  return [
-    {
-      description: 'Open the private Studio detail page to preview and download the completed image.',
-      mimeType: 'text/html',
-      name: 'flux-composition',
-      type: 'resource_link',
-      uri: data.result.view_url,
-    },
-  ];
-};
-
-/**
- * A resource link to the private page of a generation group that still exists.
- */
-const groupLink = (data: StudioData): readonly ContentBlock[] => {
-  if (data.kind !== 'bulk' || !isPresentText(data.view_url) || data.deleted === true) {
-    return [];
-  }
-
-  return [
-    {
-      description: 'Open this private generation group to preview and download each original image.',
-      mimeType: 'text/html',
-      name: 'flux-generation-group',
-      type: 'resource_link',
-      uri: data.view_url,
-    },
-  ];
-};
-
-/**
- * Builds the MCP tool result: a JSON text summary plus inline images and resource links.
- */
-export const toolResponse = Effect.fnUntraced(function* (name: string, data: StudioData) {
-  const summary = summarize(name, data);
-  const text = yield* encodeJson(summary);
-  const content: readonly ContentBlock[] = [{ text, type: 'text' }, ...imageBlocks(name, data), ...resultLink(name, data), ...groupLink(data)];
-
-  return {
-    content,
-    structuredContent: name === RESULT_CHUNK_TOOL ? { ...data, polling_url: undefined } : summary,
-  };
-});
-
-/**
  * Structured log event for a completed tool call.
  */
-export const toolCompletedEvent = Effect.fnUntraced(function* (name: string, data: StudioData, response: Effect.Success<ReturnType<typeof toolResponse>>) {
+export const toolCompletedEvent = Effect.fnUntraced(function* (name: string, result: McpSchema.CallToolResult, response: Effect.Success<ReturnType<typeof encodeToolResult>>) {
   const responseText = yield* encodeJson(response);
+
+  const fields = Option.getOrElse(decodeCompletionFields(result.structuredContent), () => {
+    return CompletionFieldsSchema.make({});
+  });
 
   return {
     event: 'compose_tool_completed',
     response_bytes: responseText.length,
-    result_bytes: positiveOrNull(Option.fromNullishOr(data.result?.size_bytes)),
-    status: textOr(data.status, 'ok'),
+    result_bytes: positiveOrNull(Option.fromNullishOr(fields.result?.size_bytes)),
+    status: textOr(fields.status, 'ok'),
     tool: name,
   };
 });
@@ -295,13 +204,13 @@ export const attachmentFailedEvent = (error: ToolError) => {
  * Builds the MCP error result; attachment failures also carry a machine-readable error code.
  */
 export const toolFailure = (name: string, error: ToolError) => {
-  const content = [{ text: error.message, type: 'text' }];
+  const content = [McpSchema.TextContent.make({ text: error.message })];
 
   if (name !== ATTACH_IMAGE_TOOL) {
-    return { content, isError: true };
+    return McpSchema.CallToolResult.make({ content, isError: true });
   }
 
-  return {
+  return McpSchema.CallToolResult.make({
     content,
     isError: true,
     structuredContent: {
@@ -312,5 +221,5 @@ export const toolFailure = (name: string, error: ToolError) => {
         ...urlDiagnostic(error),
       },
     },
-  };
+  });
 };

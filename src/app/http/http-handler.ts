@@ -6,7 +6,6 @@ import type { InboundFailure } from '@/app/http/errors';
 import { requireApiWrite, requireAuthenticatedUser, requireDownloadAsset, requireDownloadPath, requireRequestMethod, requireRequestUrl } from '@/app/http/request-guards';
 import { errorResponse, imageResponse, JSON_RESPONSE_OPTIONS, previewImageResponse } from '@/app/http/responses';
 import { handleMcp, McpMessageSchema, type ProvideStudio } from '@/app/mcp/mcp-handler';
-import { present } from '@/app/mcp/tool-presenter';
 import { invokeTool } from '@/app/mcp/tool-router';
 import { asUser, CompositionService, type RequestServices, type Studio, type UserPorts } from '@/app/studio-service';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -158,15 +157,14 @@ const disconnect = Effect.fnUntraced(function* (provide: ProvideStudio) {
 });
 
 /**
- * Invokes a tool by name and answers with its presented transport data.
+ * Invokes a tool by name and answers with its presented result as JSON.
  */
 const callTool = Effect.fnUntraced(function* (url: URL, provide: ProvideStudio) {
   const body = yield* readBody(ToolRequestSchema);
-  const data = yield* provide(invokeTool(body.name, body.arguments));
+  const present = yield* provide(invokeTool(body.name, body.arguments));
+  const reply = yield* present(url.origin);
 
-  const presented = yield* present(data, url.origin);
-
-  return HttpServerResponse.jsonUnsafe(presented, JSON_RESPONSE_OPTIONS);
+  return HttpServerResponse.text(reply.json, { ...JSON_RESPONSE_OPTIONS, contentType: 'application/json' });
 });
 
 /**

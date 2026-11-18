@@ -7,15 +7,15 @@
 - Source code lives in `src/` and is partitioned into layers, ordered from lowest to highest: `shared`, `features/connections`, `features/drafts`, `features/generations`, `features/results`, `app`. A module may import only from its own layer and from lower layers.
 - Every source module has a hexagonal role, derived from its path by `tooling/architecture.ts`. The rule `studio/hexagonal-architecture` rejects imports that violate the role's allowed dependencies or the layer order:
 
-  | Role         | Location                                                     | May import                                                            |
-  | ------------ | ------------------------------------------------------------ | --------------------------------------------------------------------- |
-  | domain       | `*/model/`                                                   | domain, kernel; package `effect`                                      |
-  | kernel       | `src/shared/lib/`                                            | domain, kernel; package `effect`                                      |
-  | application  | `features/*/lib/`, `src/app/studio-service.ts`               | application, domain, kernel; package `effect`                         |
-  | outbound     | `*/api/`                                                     | domain, kernel, outbound; `effect`, `purejsimage`, Workers types      |
-  | inbound      | `src/app/http/`, `src/app/mcp/`, `src/app/transport-data.ts` | application, domain, inbound, kernel, presentation; `effect`, `remix` |
-  | presentation | `*/ui/`, `src/app/ui/`                                       | domain, kernel, presentation; `effect`, `remix`                       |
-  | composition  | `src/app/worker.ts`, `studio-layer.ts`, `r2-storage.ts`      | any                                                                   |
+  | Role         | Location                                                | May import                                                            |
+  | ------------ | ------------------------------------------------------- | --------------------------------------------------------------------- |
+  | domain       | `*/model/`                                              | domain, kernel; package `effect`                                      |
+  | kernel       | `src/shared/lib/`                                       | domain, kernel; package `effect`                                      |
+  | application  | `features/*/lib/`, `src/app/studio-service.ts`          | application, domain, kernel; package `effect`                         |
+  | outbound     | `*/api/`                                                | domain, kernel, outbound; `effect`, `purejsimage`, Workers types      |
+  | inbound      | `src/app/http/`, `src/app/mcp/`                         | application, domain, inbound, kernel, presentation; `effect`, `remix` |
+  | presentation | `*/ui/`, `src/app/ui/`                                  | domain, kernel, presentation; `effect`, `remix`                       |
+  | composition  | `src/app/worker.ts`, `studio-layer.ts`, `r2-storage.ts` | any                                                                   |
 
 - Import source modules through the `@/` path alias without file extensions. Tests, scripts and tooling import each other through the package subpath imports `#tests/*`, `#scripts/*` and `#tooling/*`; parent-relative specifiers (`../`) are rejected by `eslint/no-restricted-imports`.
 - No re-export modules (barrels). Each module has one primary responsibility, and its kebab-case file name names that responsibility (_review_).

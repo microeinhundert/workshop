@@ -96,6 +96,6 @@ export const deleteOperation = (dependencies: BulkDependencies) => {
 
     const wire = yield* encodeGenerationRef(ref);
 
-    return { ...wire, count: batch.count, deleted: true, kind: 'bulk', status: 'Deleted' };
+    return { ...wire, count: batch.count, deleted: true as const, kind: 'bulk' as const, status: 'Deleted' as const };
   });
 };
