@@ -98,6 +98,8 @@ export default defineConfig({
           // A suite groups its cases in one describe callback; each case stays bounded by complexity and depth.
           'eslint/max-lines': 'off',
           'eslint/max-lines-per-function': 'off',
+          // describe and it add two structural levels; each case keeps the general limit of three.
+          'eslint/max-nested-callbacks': ['error', 5],
           'eslint/max-statements': 'off',
         },
       },
