@@ -156,7 +156,7 @@ export class Generation extends Schema.Class<Generation>('Generation')({
    */
   gallerySummary() {
     return {
-      created: textOr(this.created, null),
+      created: this.created,
       draft_id: this.draft_id,
       prompt: this.input?.prompt ?? '',
       request_id: this.id,

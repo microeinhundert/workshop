@@ -19,7 +19,7 @@ const PROMPT_PREAMBLE = 'Edit <ref_image_0> (image 1) directly. Use <ref_image_1
 /**
  * Serializes the validated layout rows to the JSON text embedded in the prompt.
  */
-const encodeLayoutRows = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown));
+const encodeLayoutRows = Schema.encodeResult(Schema.fromJsonString(Schema.Array(LayoutRowSchema)));
 
 /**
  * Prompt line telling the model what to use from the optional reference at the given

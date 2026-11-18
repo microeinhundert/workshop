@@ -11,7 +11,7 @@ export const MAX_ADDITIONAL_REFERENCES = 8;
 /**
  * Combined size limit of all reference images sent with one generation.
  */
-const MAX_REFERENCE_BYTES = ByteSize.mebibytes(20);
+const MAX_REFERENCE_SIZE = ByteSize.mebibytes(20);
 
 /**
  * Longest description of what to use from a reference.
@@ -96,7 +96,7 @@ export const requireReferenceExists = (references: readonly OptionalReference[],
  * Fails when the combined size of the reference images exceeds the budget.
  */
 export const requireReferenceBudget = (bytes: number): Result.Result<void, ValidationError> => {
-  if (ByteSize.isGreaterThan(ByteSize.bytes(bytes), MAX_REFERENCE_BYTES)) {
+  if (ByteSize.isGreaterThan(ByteSize.bytes(bytes), MAX_REFERENCE_SIZE)) {
     return Result.fail(new ValidationError({ message: 'Combined reference images must be at most 20 MiB; use smaller images or remove an optional reference' }));
   }
 

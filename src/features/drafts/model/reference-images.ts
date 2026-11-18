@@ -2,7 +2,7 @@ import { Array, Option, Schema } from 'effect';
 
 import { requireReferencePair } from '@/features/drafts/model/guards';
 import { textOr } from '@/shared/lib/text';
-import { type ImageReference, ImageReferenceSchema, type OptionalReference, OptionalReferenceSchema, type ReferenceSet } from '@/shared/model/schemas';
+import { type ImageReference, type OptionalReference, type ReferenceSet, ReferenceSetSchema } from '@/shared/model/schemas';
 
 /**
  * Primary roles in generation order: the scene is image 1, the person image 2.
@@ -52,11 +52,7 @@ const additionalImages = (references: readonly OptionalReference[]) => {
 /**
  * Owns deterministic ordering of primary and optional generation references.
  */
-export class ReferenceImages extends Schema.Class<ReferenceImages>('ReferenceImages')({
-  person: Schema.optional(ImageReferenceSchema),
-  references: Schema.Array(OptionalReferenceSchema),
-  scene: Schema.optional(ImageReferenceSchema),
-}) {
+export class ReferenceImages extends Schema.Class<ReferenceImages>('ReferenceImages')(ReferenceSetSchema) {
   /**
    * Images in generation order as `[slot, image]` pairs: scene, person, then optional
    * references as `ref_image_2` onwards.

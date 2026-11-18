@@ -109,11 +109,16 @@ export type Outfit = typeof OutfitSchema.Type;
 /**
  * The attached images of a draft or generation input: scene, person and optional references.
  */
-export interface ReferenceSet {
-  readonly person?: ImageReference | undefined;
-  readonly references: readonly OptionalReference[];
-  readonly scene?: ImageReference | undefined;
-}
+export const ReferenceSetSchema = Schema.Struct({
+  person: Schema.optional(ImageReferenceSchema),
+  references: Schema.Array(OptionalReferenceSchema),
+  scene: Schema.optional(ImageReferenceSchema),
+});
+
+/**
+ * The attached images of a draft or generation input: scene, person and optional references.
+ */
+export type ReferenceSet = typeof ReferenceSetSchema.Type;
 
 /**
  * The complete composition a generation was submitted with, kept so follow-up drafts can branch from it.
