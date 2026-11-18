@@ -1,4 +1,4 @@
-import { ruleTester } from '#tests/lint/rule-tester.ts';
+import { ruleTester } from '#tests/helpers/rule-tester.ts';
 import { noWidenThenAssert } from '#tooling/lint/anti-slop/rules/no-widen-then-assert.ts';
 
 /**

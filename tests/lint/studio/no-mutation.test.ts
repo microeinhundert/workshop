@@ -1,11 +1,11 @@
-import { describe, it } from 'vite-plus/test';
+import { describe } from 'vite-plus/test';
 
-import { expectRule } from '#tests/helpers/rule-tester.ts';
+import { ruleTester } from '#tests/helpers/rule-tester.ts';
 import { noMutation } from '#tooling/lint/rules/no-mutation.ts';
 
 describe('studio/no-mutation', () => {
-  it('accepts derived values and Effect containers', () => {
-    expectRule('no-mutation', noMutation, {
+  describe('accepts derived values and Effect containers', () => {
+    ruleTester.run('studio/no-mutation', noMutation, {
       invalid: [],
       valid: [
         'const next = { ...point, x: 1 };',
@@ -19,15 +19,15 @@ describe('studio/no-mutation', () => {
     });
   });
 
-  it('allows a constructor to initialize its instance', () => {
-    expectRule('no-mutation', noMutation, {
+  describe('allows a constructor to initialize its instance', () => {
+    ruleTester.run('studio/no-mutation', noMutation, {
       invalid: [],
       valid: ['class Point { constructor(x) { this.x = x; this.count = 0; this.count++; } }', 'class Point { constructor(x) { const set = () => { this.x = x; }; set(); } }'],
     });
   });
 
-  it('reports writes to object members', () => {
-    expectRule('no-mutation', noMutation, {
+  describe('reports writes to object members', () => {
+    ruleTester.run('studio/no-mutation', noMutation, {
       invalid: [
         { code: 'point.x = 1;', errors: [{ messageId: 'memberWrite' }] },
         { code: 'items[0] = 1;', errors: [{ messageId: 'memberWrite' }] },
@@ -40,8 +40,8 @@ describe('studio/no-mutation', () => {
     });
   });
 
-  it('reports deletes and writes through global functions', () => {
-    expectRule('no-mutation', noMutation, {
+  describe('reports deletes and writes through global functions', () => {
+    ruleTester.run('studio/no-mutation', noMutation, {
       invalid: [
         { code: 'delete record.key;', errors: [{ messageId: 'delete' }] },
         { code: 'Object.assign(target, { key: 1 });', errors: [{ messageId: 'mutatingFunction' }] },
@@ -51,8 +51,8 @@ describe('studio/no-mutation', () => {
     });
   });
 
-  it('reports in-place array methods on values', () => {
-    expectRule('no-mutation', noMutation, {
+  describe('reports in-place array methods on values', () => {
+    ruleTester.run('studio/no-mutation', noMutation, {
       invalid: [
         { code: 'items.push(1);', errors: [{ data: { method: 'push' }, messageId: 'mutatingMethod' }] },
         { code: 'const sorted = items.sort();', errors: [{ data: { method: 'sort' }, messageId: 'mutatingMethod' }] },

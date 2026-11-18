@@ -1,4 +1,4 @@
-import { scriptRuleTester } from '#tests/lint/rule-tester.ts';
+import { scriptRuleTester } from '#tests/helpers/rule-tester.ts';
 import { noManualEffectErrorTag } from '#tooling/lint/anti-slop/effect/rules/no-manual-effect-error-tag.ts';
 
 scriptRuleTester.run('no-manual-effect-error-tag', noManualEffectErrorTag, {

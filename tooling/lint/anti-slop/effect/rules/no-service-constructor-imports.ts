@@ -32,7 +32,7 @@ const importedName = (specifier: ESTree.ImportSpecifier): string => {
 /**
  * Named imports of an import declaration that bring in a service constructor.
  */
-const serviceConstructorImports = (declaration: ESTree.ImportDeclaration): ESTree.ImportSpecifier[] => {
+const serviceConstructorImports = (declaration: ESTree.ImportDeclaration): readonly ESTree.ImportSpecifier[] => {
   return Array.filter(declaration.specifiers, (specifier): specifier is ESTree.ImportSpecifier => {
     return specifier.type === 'ImportSpecifier' && SERVICE_CONSTRUCTOR_NAME.test(importedName(specifier));
   });

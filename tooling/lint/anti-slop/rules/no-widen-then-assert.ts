@@ -114,7 +114,7 @@ const variableDeclarator = (variable: Variable): Option.Option<ESTree.VariableDe
 /**
  * Whether a declarator binds a `const` with an initializer that is never reassigned.
  */
-const isStableConst = (declarator: ESTree.VariableDeclarator, variable: Variable): declarator is ESTree.VariableDeclarator & { init: ESTree.Expression } => {
+const isStableConst = (declarator: ESTree.VariableDeclarator, variable: Variable): declarator is ESTree.VariableDeclarator & { readonly init: ESTree.Expression } => {
   return (
     declarator.parent.type === 'VariableDeclaration' &&
     declarator.parent.kind === 'const' &&

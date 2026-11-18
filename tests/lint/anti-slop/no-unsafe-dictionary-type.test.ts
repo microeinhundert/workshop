@@ -1,4 +1,4 @@
-import { ruleTester } from '#tests/lint/rule-tester.ts';
+import { ruleTester } from '#tests/helpers/rule-tester.ts';
 import { noUnsafeDictionaryType } from '#tooling/lint/anti-slop/rules/no-unsafe-dictionary-type.ts';
 
 /**

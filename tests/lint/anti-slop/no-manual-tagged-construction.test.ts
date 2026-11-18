@@ -1,4 +1,4 @@
-import { scriptRuleTester } from '#tests/lint/rule-tester.ts';
+import { scriptRuleTester } from '#tests/helpers/rule-tester.ts';
 import { noManualTaggedConstruction } from '#tooling/lint/anti-slop/effect/rules/no-manual-tagged-construction.ts';
 
 scriptRuleTester.run('no-manual-tagged-construction', noManualTaggedConstruction, {

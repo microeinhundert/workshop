@@ -1,4 +1,4 @@
-import { ruleTester } from '#tests/lint/rule-tester.ts';
+import { ruleTester } from '#tests/helpers/rule-tester.ts';
 import { noKnownValueWidening } from '#tooling/lint/anti-slop/rules/no-known-value-widening.ts';
 
 /**

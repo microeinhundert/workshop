@@ -1,4 +1,4 @@
-import { scriptRuleTester } from '#tests/lint/rule-tester.ts';
+import { scriptRuleTester } from '#tests/helpers/rule-tester.ts';
 import { noServiceConstructorImports } from '#tooling/lint/anti-slop/effect/rules/no-service-constructor-imports.ts';
 
 scriptRuleTester.run('no-service-constructor-imports', noServiceConstructorImports, {

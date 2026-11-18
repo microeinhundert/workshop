@@ -1,4 +1,4 @@
-import { scriptRuleTester } from '#tests/lint/rule-tester.ts';
+import { scriptRuleTester } from '#tests/helpers/rule-tester.ts';
 import { preferEffectMatch } from '#tooling/lint/anti-slop/effect/rules/prefer-effect-match.ts';
 
 scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {

@@ -1,4 +1,4 @@
-import { scriptRuleTester } from '#tests/lint/rule-tester.ts';
+import { scriptRuleTester } from '#tests/helpers/rule-tester.ts';
 import { noManualTagComparison } from '#tooling/lint/anti-slop/effect/rules/no-manual-tag-comparison.ts';
 
 scriptRuleTester.run('no-manual-tag-comparison', noManualTagComparison, {

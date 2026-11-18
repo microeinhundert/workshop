@@ -1,4 +1,4 @@
-import { Array, HashSet, Option } from 'effect';
+import { Array, HashSet, MutableRef, Option } from 'effect';
 import type { ESTree, Visitor } from 'vite-plus/lint/plugins';
 
 /**
@@ -13,7 +13,7 @@ export interface AdjacentStatements {
  * Statement list being visited, with the last statement seen in it.
  */
 interface StatementList {
-  previous: Option.Option<ESTree.Node>;
+  readonly previous: Option.Option<ESTree.Node>;
 }
 
 /**
@@ -40,14 +40,32 @@ const isListed = (statement: ESTree.Node): boolean => {
 };
 
 /**
- * Appends a statement to a list, recording it as the successor of the list's previous statement.
+ * Open statement lists, innermost last, each with the last statement seen in it.
  */
-const append = (list: StatementList, statement: ESTree.Node, adjacentStatements: AdjacentStatements[]) => {
-  if (Option.isSome(list.previous)) {
-    adjacentStatements.push({ next: statement, previous: list.previous.value });
+type OpenLists = MutableRef.MutableRef<readonly StatementList[]>;
+
+/**
+ * Pairs of adjacent statements collected so far.
+ */
+type CollectedPairs = MutableRef.MutableRef<readonly AdjacentStatements[]>;
+
+/**
+ * Records a statement as the successor of the previous statement in the innermost open list, which it then becomes.
+ */
+const recordStatement = (openLists: OpenLists, pairs: CollectedPairs, statement: ESTree.Node) => {
+  const lists = MutableRef.get(openLists);
+
+  if (!Array.isReadonlyArrayNonEmpty(lists) || !isListed(statement)) {
+    return;
   }
 
-  list.previous = Option.some(statement);
+  const { previous } = Array.lastNonEmpty(lists);
+
+  if (Option.isSome(previous)) {
+    MutableRef.update(pairs, Array.append({ next: statement, previous: previous.value }));
+  }
+
+  MutableRef.set(openLists, Array.append(Array.initNonEmpty(lists), { previous: Option.some(statement) }));
 };
 
 /**
@@ -86,37 +104,36 @@ const listListeners = (handlers: ListHandlers): Visitor => {
  * Visitor that collects every pair of adjacent statements in a program and hands them over when the program ends.
  */
 export const collectAdjacentStatements = (onProgramEnd: (adjacentStatements: readonly AdjacentStatements[]) => void): Visitor => {
-  const openLists: StatementList[] = [];
-  const adjacentStatements: AdjacentStatements[] = [];
+  const openLists: OpenLists = MutableRef.make<readonly StatementList[]>([]);
+  const pairs: CollectedPairs = MutableRef.make<readonly AdjacentStatements[]>([]);
 
   /**
    * Opens the statement list of a block-like node.
    */
   const enter = () => {
-    openLists.push({ previous: Option.none() });
+    MutableRef.update(openLists, Array.append<StatementList>({ previous: Option.none() }));
   };
 
   /**
-   * Records a listed statement as the successor of the previous statement in the innermost list.
+   * Closes the innermost statement list.
+   */
+  const exit = () => {
+    MutableRef.update(openLists, Array.dropRight(1));
+  };
+
+  /**
+   * Records a listed statement in the innermost list.
    */
   const visit = (statement: ESTree.Node) => {
-    const list = Option.getOrUndefined(Array.last(openLists));
-
-    if (list === undefined || !isListed(statement)) {
-      return;
-    }
-
-    append(list, statement, adjacentStatements);
+    recordStatement(openLists, pairs, statement);
   };
 
   return listListeners({
     enter,
-    exit: () => {
-      openLists.pop();
-    },
+    exit,
     finish: () => {
-      onProgramEnd(adjacentStatements);
-      openLists.pop();
+      onProgramEnd(MutableRef.get(pairs));
+      exit();
     },
     visit,
     visitAndEnter: (statement) => {

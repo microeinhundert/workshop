@@ -22,8 +22,8 @@ export interface ArrayMethodTarget {
  * Bindings visited on the way to a source end the search, which breaks cycles between aliases.
  */
 type ArrayEvidence = Data.TaggedEnum<{
-  Decided: { readonly isArray: boolean };
-  DerivedFrom: { readonly source: ESTree.Argument; readonly visited: readonly Variable[] };
+  readonly Decided: { readonly isArray: boolean };
+  readonly DerivedFrom: { readonly source: ESTree.Argument; readonly visited: readonly Variable[] };
 }>;
 
 /**

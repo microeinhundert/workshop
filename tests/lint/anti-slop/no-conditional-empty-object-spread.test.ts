@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { ruleTester } from '#tests/lint/rule-tester.ts';
+import { ruleTester } from '#tests/helpers/rule-tester.ts';
 import { noConditionalEmptyObjectSpread } from '#tooling/lint/anti-slop/rules/no-conditional-empty-object-spread.ts';
 
 /**

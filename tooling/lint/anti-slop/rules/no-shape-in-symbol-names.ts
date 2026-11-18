@@ -9,7 +9,7 @@ const FORBIDDEN_SYMBOL_NAME = 'shape';
 /**
  * Identifier-like nodes whose `name` is a symbol name.
  */
-type NamedNode = ESTree.Node & { name: string };
+type NamedNode = ESTree.Node & { readonly name: string };
 
 /**
  * Whether a symbol name contains the forbidden term in any letter case.
