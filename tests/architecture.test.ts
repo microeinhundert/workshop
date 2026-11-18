@@ -5,7 +5,7 @@ import { build, type Metafile } from 'esbuild';
 import { parseSync } from 'oxc-parser';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { classifySource, dependencyViolation, type SourceRole } from '../tooling/architecture.ts';
+import { classifySource, dependencyViolation, type SourceRole } from '#tooling/architecture.ts';
 
 /**
  * Absolute path of the project root, with a trailing slash.

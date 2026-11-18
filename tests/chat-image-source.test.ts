@@ -1,9 +1,10 @@
 import { describe, it } from '@effect/vitest';
-import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
+import { assertInstanceOf, assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
+import { AttachmentError } from '@/shared/model/errors';
 
 import { imageFile, png } from './helpers/images.ts';
 import { respondWith } from './helpers/provider.ts';
@@ -140,6 +141,7 @@ describe('Chat image downloads', () => {
   it.effect('marks a rejected URL as requiring a configuration fix', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(downloadFrom(new ChatImageSource(vi.fn<typeof fetch>()), 'https://untrusted.test/image.png'));
+      assertInstanceOf(failure, AttachmentError);
       deepStrictEqual({ code: failure.code, retryable: failure.retryable }, { code: 'ATTACHMENT_URL_UNSUPPORTED', retryable: false });
     });
   });

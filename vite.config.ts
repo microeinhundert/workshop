@@ -82,7 +82,7 @@ export default defineConfig({
           // Suites group many cases in one describe callback.
           'eslint/max-lines-per-function': 'off',
           'eslint/max-statements': 'off',
-          'eslint/no-restricted-imports': ['error', { patterns: [{ group: ['../*'], message: 'Import source modules through the @/ alias.' }] }],
+          'eslint/no-restricted-imports': ['error', { patterns: [{ group: ['../**'], message: 'Import source through @/ and tests, scripts or tooling through #tests/, #scripts/ or #tooling/.' }] }],
           // Tests assert on untyped JSON wire responses.
           'typescript/no-explicit-any': 'off',
           'typescript/no-unsafe-argument': 'off',
@@ -196,6 +196,7 @@ export default defineConfig({
       'unicorn/no-useless-undefined': ['error', { checkArguments: false }],
       'unicorn/number-literal-case': 'off',
       'vitest/no-importing-vitest-globals': 'off',
+      'vitest/no-standalone-expect': ['error', { additionalTestBlockFunctions: ['it.effect', 'it.live', 'it.scoped', 'it.effect.each'] }],
       'vitest/prefer-called-once': 'off',
       'vitest/prefer-expect-assertions': 'off',
       'vitest/prefer-lowercase-title': 'off',

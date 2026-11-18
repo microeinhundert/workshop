@@ -6,6 +6,7 @@ import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
 import { expect, vi } from 'vite-plus/test';
 
+import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { AuthenticationError } from '@/app/http/errors';
 import { errorResponse } from '@/app/http/responses';
 import { storageAdapters } from '@/app/r2-storage';
@@ -14,7 +15,6 @@ import { createApplication } from '@/app/worker';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflError, CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/errors';
 
-import { MemoryBucket } from '../scripts/lib/memory-bucket.ts';
 import { draftKey } from './helpers/addresses.ts';
 import { beforeFirstPut, type PutCall, reviseJson } from './helpers/bucket.ts';
 import { imageFile, png } from './helpers/images.ts';

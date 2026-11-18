@@ -4,10 +4,9 @@ import { Deferred, Effect, Fiber, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 import { vi } from 'vite-plus/test';
 
+import { application } from '#tests/helpers/application.ts';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import type { Fetcher } from '@/shared/api/http-client';
-
-import { application } from '../helpers/application.ts';
 
 /**
  * Provider request whose headers never arrive; it signals the call and rejects only when aborted.

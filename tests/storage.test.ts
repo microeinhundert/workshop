@@ -1,13 +1,13 @@
 import { Effect } from 'effect';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
+import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { storageAdapters } from '@/app/r2-storage';
 import { Generation } from '@/features/generations/model/generation';
 import { asset } from '@/shared/api/r2-asset';
 import { OperationError, StorageConflictError } from '@/shared/model/errors';
 import { GenerationRef } from '@/shared/model/identity';
 
-import { MemoryBucket } from '../scripts/lib/memory-bucket.ts';
 import { previewPrefix, resultKey } from './helpers/addresses.ts';
 
 /**

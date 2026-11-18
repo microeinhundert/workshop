@@ -1,6 +1,6 @@
 import { vi } from 'vite-plus/test';
 
-import type { MemoryBucket } from '../../scripts/lib/memory-bucket.ts';
+import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 
 /**
  * Arguments of one `MemoryBucket.put` call.

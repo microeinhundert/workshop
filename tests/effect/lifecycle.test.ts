@@ -3,14 +3,13 @@ import { assertInstanceOf, strictEqual } from '@effect/vitest/utils';
 import { Deferred, Effect, Fiber, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { application } from '#tests/helpers/application.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
 import { systemTime } from '@/shared/api/system-time';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { BflError } from '@/shared/model/errors';
 import { GenerationRef } from '@/shared/model/identity';
-
-import { application } from '../helpers/application.ts';
 
 /**
  * Provider status of a generation that is still running.

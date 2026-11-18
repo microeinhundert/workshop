@@ -2,9 +2,9 @@ import { readFile } from 'node:fs/promises';
 
 import { describe, expect, it } from 'vite-plus/test';
 
+import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type worker from '@/app/worker';
 
-import { MemoryBucket } from '../scripts/lib/memory-bucket.ts';
 import { ORIGIN, OWNER } from './helpers/addresses.ts';
 
 /**

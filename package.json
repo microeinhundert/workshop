@@ -2,6 +2,11 @@
   "name": "flux-person-compose-studio",
   "private": true,
   "type": "module",
+  "imports": {
+    "#scripts/*": "./scripts/*",
+    "#tests/*": "./tests/*",
+    "#tooling/*": "./tooling/*"
+  },
   "scripts": {
     "build": "bash scripts/build.sh",
     "check": "vp check && npm test",
@@ -24,6 +29,7 @@
     "@types/node": "26.6.6",
     "esbuild": "0.28.2",
     "eslint-plugin-perfectionist": "5.13.0",
+    "oxc-parser": "0.121.0",
     "typescript": "7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
     "vite-plus": "1.6.0"

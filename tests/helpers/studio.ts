@@ -1,11 +1,11 @@
 import { Effect } from 'effect';
 import { vi } from 'vite-plus/test';
 
+import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import worker, { createApplication, type Environment, type Overrides } from '@/app/worker';
 import type { PreviewRenderer } from '@/features/results/model/ports';
 import type { TimeSource } from '@/shared/model/ports';
 
-import { MemoryBucket } from '../../scripts/lib/memory-bucket.ts';
 import { ORIGIN, OWNER, type WireRef } from './addresses.ts';
 import { CAPTION, imageFile, layout, png } from './images.ts';
 import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from './provider.ts';
