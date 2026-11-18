@@ -1,6 +1,6 @@
 import { type Effect, Layer } from 'effect';
 
-import { CompositionService } from '@/app/studio-service';
+import { CompositionService, type StudioLayer } from '@/app/studio-service';
 import { ConnectionService } from '@/features/connections/lib/connection-service';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { DraftService } from '@/features/drafts/lib/draft-service';
@@ -28,6 +28,9 @@ export interface Dependencies {
   time: TimeSource;
 }
 
+/**
+ * Turns the selected adapter instances into the layers that satisfy each domain port.
+ */
 const portsLayer = (ports: Dependencies) => {
   return Layer.mergeAll(
     Layer.succeed(Compositions, ports.compositions),
@@ -43,8 +46,11 @@ const portsLayer = (ports: Dependencies) => {
   );
 };
 
-/** Compile-time checked graph; no mutable service locator or unmanaged user runtime. */
-export const studioLayer = (ports: Dependencies) => {
+/**
+ * Wires the use-case services on top of the given adapters into one compile-time checked graph,
+ * without a mutable service locator or an unmanaged per-user runtime.
+ */
+export const studioLayer = (ports: Dependencies): StudioLayer => {
   const live = portsLayer(ports);
   const draftAccess = DraftAccess.layer.pipe(Layer.provideMerge(live));
   const generationAccess = GenerationAccess.layer.pipe(Layer.provideMerge(draftAccess));
@@ -57,5 +63,3 @@ export const studioLayer = (ports: Dependencies) => {
   const connection = ConnectionService.layer.pipe(Layer.provide(live));
   return CompositionService.layer.pipe(Layer.provide(Layer.mergeAll(bulk, results, previews, connection)));
 };
-
-export type StudioLayer = ReturnType<typeof studioLayer>;

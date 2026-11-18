@@ -3,93 +3,130 @@ import { Context, Effect, Layer } from 'effect';
 import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { requireStoredResult } from '@/features/generations/lib/guards';
 import { resultDescriptor } from '@/features/generations/lib/result-descriptor';
-import { PreviewImages } from '@/features/results/model/ports';
-import { previewSpec } from '@/features/results/model/preview-policy';
+import { storedResultMetadata } from '@/features/results/lib/stored-result';
+import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
+import { type PreviewSpec, previewSpec } from '@/features/results/model/preview-policy';
 import { domain } from '@/shared/lib/effects';
 import { PREVIEW_VERSION } from '@/shared/lib/preview-images';
 import type { GenerationRef } from '@/shared/model/identity';
-import { type AssetMetadata, type RangeImageSource, Results } from '@/shared/model/ports';
+import { type AssetMetadata, type RangeImageSource, Results, type ResultStore } from '@/shared/model/ports';
 
-const make = Effect.gen(function* () {
-  const generationAccess = yield* GenerationAccess;
-  const renderer = yield* PreviewImages;
-  const results = yield* Results;
+/**
+ * The services the preview use cases work with.
+ */
+interface PreviewDependencies {
+  generationAccess: Context.Service.Shape<typeof GenerationAccess>;
+  renderer: PreviewRenderer;
+  results: ResultStore;
+}
 
-  const imageSource = (ref: GenerationRef, asset: AssetMetadata): RangeImageSource => {
-    const read = Effect.fnUntraced(function* (offset: number, length: number) {
-      if (offset >= asset.size || length === 0) {
-        return new Uint8Array();
-      }
-      const found = yield* results.get(ref, { length: Math.min(length, asset.size - offset), offset });
-      const part = yield* domain(() => {
-        return requireStoredResult(found);
-      });
-      return yield* part.readBytes();
-    });
-    return { read, size: asset.size };
-  };
-
-  const storedAsset = Effect.fnUntraced(function* (ref: GenerationRef) {
-    const found = yield* results.head(ref);
-    return yield* domain(() => {
+/**
+ * Exposes a stored original as a ranged byte source, so codecs read only the parts they need.
+ */
+const rangeImageSource = (results: ResultStore, ref: GenerationRef, asset: AssetMetadata): RangeImageSource => {
+  /**
+   * Reads up to `length` bytes from `offset`, clamped to the end of the original.
+   */
+  const read = Effect.fnUntraced(function* (offset: number, length: number) {
+    if (offset >= asset.size || length === 0) {
+      return new Uint8Array();
+    }
+    const found = yield* results.get(ref, { length: Math.min(length, asset.size - offset), offset });
+    const part = yield* domain(() => {
       return requireStoredResult(found);
     });
+    return yield* part.readBytes();
   });
+  return { read, size: asset.size };
+};
 
-  const readyGeneration = Effect.fnUntraced(function* (ref: GenerationRef) {
-    const generation = yield* generationAccess.generation(ref);
-    yield* domain(() => {
-      return generation.requireReady();
-    });
-    return generation;
+/**
+ * Loads a generation the user may access and requires it to be finished.
+ */
+const readyGeneration = Effect.fnUntraced(function* (dependencies: PreviewDependencies, ref: GenerationRef) {
+  const generation = yield* dependencies.generationAccess.generation(ref);
+  yield* domain(() => {
+    return generation.requireReady();
   });
+  return generation;
+});
 
-  /** Re-checks access after a cache write and drops the cache when the generation vanished meanwhile. */
-  const confirmPreviewWrite = (ref: GenerationRef) => {
-    return generationAccess.generation(ref).pipe(
-      Effect.tapError(() => {
-        return results.removePreviews(ref);
-      }),
-    );
+/**
+ * Re-checks access after a cache write and drops the cache when the generation vanished meanwhile.
+ */
+const confirmPreviewWrite = (dependencies: PreviewDependencies, ref: GenerationRef) => {
+  return dependencies.generationAccess.generation(ref).pipe(
+    Effect.tapError(() => {
+      return dependencies.results.removePreviews(ref);
+    }),
+  );
+};
+
+/**
+ * The oriented dimensions of an original, inspected once and then cached next to its previews.
+ */
+const imageInfo = Effect.fn('Previews.info')(function* (dependencies: PreviewDependencies, ref: GenerationRef, asset: AssetMetadata) {
+  const { generationAccess, renderer, results } = dependencies;
+  const saved = yield* results.previewInfo(ref, PREVIEW_VERSION);
+  if (saved) {
+    return saved;
+  }
+  const dimensions = yield* renderer.inspect(rangeImageSource(results, ref, asset));
+  yield* generationAccess.generation(ref);
+  yield* results.savePreviewInfo(ref, PREVIEW_VERSION, dimensions);
+  yield* confirmPreviewWrite(dependencies, ref);
+  return dimensions;
+});
+
+/**
+ * Renders a preview from the stored original and caches it, unless the generation was deleted while rendering.
+ */
+const renderAndCachePreview = Effect.fnUntraced(function* (dependencies: PreviewDependencies, ref: GenerationRef, spec: PreviewSpec) {
+  const { generationAccess, renderer, results } = dependencies;
+  const asset = yield* storedResultMetadata(results, ref);
+  const rendered = yield* renderer.render(rangeImageSource(results, ref, asset), spec);
+  yield* generationAccess.generation(ref);
+  yield* results.putPreview(ref, spec.key, rendered);
+  yield* confirmPreviewWrite(dependencies, ref);
+});
+
+/**
+ * Builds the preview use cases: the detail page description and the cached preview images.
+ */
+const make = Effect.gen(function* () {
+  const dependencies: PreviewDependencies = {
+    generationAccess: yield* GenerationAccess,
+    renderer: yield* PreviewImages,
+    results: yield* Results,
   };
 
-  const imageInfo = Effect.fn('Previews.info')(function* (ref: GenerationRef, asset: AssetMetadata) {
-    const saved = yield* results.previewInfo(ref, PREVIEW_VERSION);
-    if (saved) {
-      return saved;
-    }
-    const dimensions = yield* renderer.inspect(imageSource(ref, asset));
-    yield* generationAccess.generation(ref);
-    yield* results.savePreviewInfo(ref, PREVIEW_VERSION, dimensions);
-    yield* confirmPreviewWrite(ref);
-    return dimensions;
-  });
-
+  /**
+   * Describes a finished generation for its detail page: result metadata, image dimensions and prompt.
+   */
   const preview = Effect.fn('Previews.describe')(function* (ref: GenerationRef) {
-    const generation = yield* readyGeneration(ref);
-    const asset = yield* storedAsset(ref);
+    const generation = yield* readyGeneration(dependencies, ref);
+    const asset = yield* storedResultMetadata(dependencies.results, ref);
     return {
       ...resultDescriptor(generation, asset),
-      image_dimensions: yield* imageInfo(ref, asset),
+      image_dimensions: yield* imageInfo(dependencies, ref, asset),
       prompt_details: generation.promptDetails(),
     };
   });
 
+  /**
+   * Returns the cached preview for a view and width, rendering and caching it on first request.
+   */
   const image = Effect.fn('Previews.image')(function* (ref: GenerationRef, width?: number | string, view?: string) {
     const spec = yield* domain(() => {
       return previewSpec(width, view);
     });
-    yield* readyGeneration(ref);
-    const saved = yield* results.getPreview(ref, spec.key);
+    yield* readyGeneration(dependencies, ref);
+    const saved = yield* dependencies.results.getPreview(ref, spec.key);
     if (saved) {
       return saved;
     }
-    const asset = yield* storedAsset(ref);
-    const rendered = yield* renderer.render(imageSource(ref, asset), spec);
-    yield* generationAccess.generation(ref);
-    yield* results.putPreview(ref, spec.key, rendered);
-    yield* confirmPreviewWrite(ref);
-    const cached = yield* results.getPreview(ref, spec.key);
+    yield* renderAndCachePreview(dependencies, ref, spec);
+    const cached = yield* dependencies.results.getPreview(ref, spec.key);
     return yield* domain(() => {
       return requireStoredResult(cached);
     });

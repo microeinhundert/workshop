@@ -12,6 +12,10 @@ import type { Operation } from '@/shared/model/ports';
 
 type ToolHandler = (name: ToolName, input: unknown) => Effect.Effect<StudioData, StudioFailure, CompositionService>;
 
+/**
+ * The validation message for undecodable tool input; attachments list every field
+ * because clients most often get those arguments wrong.
+ */
 const invalidArgumentsMessage = (name: ToolName) => {
   if (name === 'compose_attach_image') {
     return 'Invalid draft_id, role, file, reference_key, or purpose for compose_attach_image';
@@ -19,7 +23,9 @@ const invalidArgumentsMessage = (name: ToolName) => {
   return `Invalid arguments for ${name}`;
 };
 
-/** Decode once at the boundary, then execute an operation with narrowed input. */
+/**
+ * Decode once at the boundary, then execute an operation with narrowed input.
+ */
 const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio, input: Input) => Operation<StudioData>): ToolHandler => {
   return Effect.fn('Mcp.dispatch')(function* (name: ToolName, input: unknown) {
     const decoded = yield* Schema.decodeUnknownEffect(schema)(input).pipe(
@@ -32,7 +38,9 @@ const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio
   });
 };
 
-/** Like `inputTool`, for tools addressing one generation by `draft_id` and `request_id`. */
+/**
+ * Like `inputTool`, for tools addressing one generation by `draft_id` and `request_id`.
+ */
 const referenceTool = <Input extends { draft_id: string; request_id: string }>(schema: Schema.Decoder<Input>, action: (studio: Studio, ref: GenerationRef, input: Input) => Operation<StudioData>): ToolHandler => {
   return inputTool(schema, (studio, input) => {
     return Effect.gen(function* () {
@@ -44,7 +52,9 @@ const referenceTool = <Input extends { draft_id: string; request_id: string }>(s
   });
 };
 
-/** Exhaustive registration: adding a public tool requires its typed implementation. */
+/**
+ * Exhaustive registration: adding a public tool requires its typed implementation.
+ */
 const TOOL_HANDLERS = {
   compose_attach_image: inputTool(toolSchemas.compose_attach_image, (studio, input) => {
     return studio.attachImage(input.draft_id, input);
@@ -110,11 +120,16 @@ const TOOL_HANDLERS = {
   }),
 } satisfies Record<ToolName, ToolHandler>;
 
+/**
+ * Whether a requested name is one of the registered public tools.
+ */
 const isToolName = (name: string): name is ToolName => {
   return Object.hasOwn(TOOL_HANDLERS, name);
 };
 
-/** Dispatches a tool call by name; unknown names fail with `UnknownToolError`. */
+/**
+ * Dispatches a tool call by name; unknown names fail with `UnknownToolError`.
+ */
 export const invokeTool = Effect.fn('Mcp.invoke')(function* (name: string, input: unknown = {}) {
   if (!isToolName(name)) {
     return yield* Effect.fail(new UnknownToolError('Unknown tool'));
