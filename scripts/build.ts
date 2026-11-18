@@ -1,16 +1,32 @@
 import { copyFile, mkdir } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 
-import { build } from 'esbuild';
+import { build, type Plugin } from 'esbuild';
 
-import { compileFrontend } from './lib/compile-frontend.ts';
+import { compileFrontend, type CompiledFrontend } from './lib/compile-frontend.ts';
 import { readLicenses } from './lib/licenses.ts';
 import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './lib/studio-assets.ts';
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const PROJECT_ROOT = resolve(import.meta.dirname, '..');
 const OUTPUT_DIRECTORY = resolve(PROJECT_ROOT, 'dist');
 const WORKER_PATH = resolve(PROJECT_ROOT, 'worker/index.js');
+
+/** Serves the compiled browser assets to the Worker bundle as the `studio:assets` module. */
+const studioAssets = (frontend: CompiledFrontend): Plugin => {
+  return {
+    name: 'studio-assets',
+    setup: (builder) => {
+      // oxlint-disable-next-line eslint/require-unicode-regexp -- esbuild filters use Go regular expressions, which reject the u flag.
+      builder.onResolve({ filter: /^studio:assets$/ }, () => {
+        return { namespace: 'studio-assets', path: STUDIO_ASSETS_MODULE };
+      });
+      // oxlint-disable-next-line eslint/require-unicode-regexp -- esbuild filters use Go regular expressions, which reject the u flag.
+      builder.onLoad({ filter: /.*/, namespace: 'studio-assets' }, () => {
+        return { contents: renderStudioAssetsModule(frontend), loader: 'js' };
+      });
+    },
+  };
+};
 
 const frontend = await compileFrontend(PROJECT_ROOT);
 
@@ -25,21 +41,7 @@ await build({
   minify: false,
   outfile: WORKER_PATH,
   platform: 'neutral',
-  plugins: [
-    {
-      name: 'studio-assets',
-      setup(builder) {
-        // oxlint-disable-next-line eslint/require-unicode-regexp -- esbuild filters use Go regular expressions, which reject the u flag.
-        builder.onResolve({ filter: /^studio:assets$/ }, () => {
-          return { namespace: 'studio-assets', path: STUDIO_ASSETS_MODULE };
-        });
-        // oxlint-disable-next-line eslint/require-unicode-regexp -- esbuild filters use Go regular expressions, which reject the u flag.
-        builder.onLoad({ filter: /.*/, namespace: 'studio-assets' }, () => {
-          return { contents: renderStudioAssetsModule(frontend), loader: 'js' };
-        });
-      },
-    },
-  ],
+  plugins: [studioAssets(frontend)],
   target: 'es2022',
   tsconfig: resolve(PROJECT_ROOT, 'tsconfig.app.json'),
 });

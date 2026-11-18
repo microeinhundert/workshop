@@ -11,33 +11,37 @@ export class StorageConflictError extends taggedError('StorageConflictError') {}
 export class BflError extends taggedError('BflError') {}
 export class CredentialConfigurationError extends taggedError('CredentialConfigurationError') {}
 export class OperationError extends taggedError('OperationError') {}
+
 export interface AttachmentDiagnostics {
-  retryable?: boolean;
   httpStatus?: number;
+  retryable?: boolean;
   stage?: string;
   urlHost?: string | null;
   urlRejection?: string;
 }
+
 export class AttachmentError extends taggedError('AttachmentError') {
   override readonly code: string;
   override readonly retryable: boolean;
   override readonly stage: string;
-  constructor(code: string, message: string, options: AttachmentDiagnostics = {}) {
+
+  constructor(code: string, message: string, diagnostics: AttachmentDiagnostics = {}) {
     super(message);
     this.code = code;
-    this.retryable = options.retryable ?? false;
-    this.stage = options.stage ?? 'download';
-    Object.assign(this, options);
+    this.retryable = diagnostics.retryable ?? false;
+    this.stage = diagnostics.stage ?? 'download';
+    Object.assign(this, diagnostics);
   }
 }
+
 export type StudioFailure =
+  | AttachmentError
+  | BflError
+  | ConnectionRequiredError
+  | CredentialConfigurationError
   | DomainError
   | NotFoundError
-  | ConnectionRequiredError
-  | ResultUnavailableError
+  | OperationError
   | PreviewUnavailableError
-  | StorageConflictError
-  | BflError
-  | CredentialConfigurationError
-  | AttachmentError
-  | OperationError;
+  | ResultUnavailableError
+  | StorageConflictError;

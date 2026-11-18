@@ -1,12 +1,16 @@
-/** Freeze owned JSON-like state; callers receive independent copies at boundaries. */
-export function immutableSnapshot<A>(value: A): A {
-  return freeze(structuredClone(value));
-}
+import { Predicate } from 'effect';
 
-function freeze<A>(value: A): A {
-  if (value && typeof value === 'object') {
-    for (const child of Object.values(value)) freeze(child);
-    Object.freeze(value);
+const deepFreeze = <Value>(value: Value): Value => {
+  if (!Predicate.isObjectOrArray(value)) {
+    return value;
   }
-  return value;
-}
+  for (const child of Object.values(value)) {
+    deepFreeze(child);
+  }
+  return Object.freeze(value);
+};
+
+/** Freeze owned JSON-like state; callers receive independent copies at boundaries. */
+export const immutableSnapshot = <Value>(value: Value): Value => {
+  return deepFreeze(structuredClone(value));
+};

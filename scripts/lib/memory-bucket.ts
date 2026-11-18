@@ -1,18 +1,27 @@
 import type { R2Bucket } from '@cloudflare/workers-types';
 
+interface HttpMetadata {
+  contentType?: string;
+}
+
 interface StoredObject {
   data: Uint8Array<ArrayBuffer>;
   etag: string;
-  httpMetadata?: { contentType?: string };
+  httpMetadata?: HttpMetadata;
 }
 
 interface GetOptions {
   range?: { length: number; offset: number };
 }
 
+interface PutConditions {
+  etagDoesNotMatch?: string;
+  etagMatches?: string;
+}
+
 interface PutOptions {
-  httpMetadata?: { contentType?: string };
-  onlyIf?: { etagDoesNotMatch?: string; etagMatches?: string };
+  httpMetadata?: HttpMetadata;
+  onlyIf?: PutConditions;
 }
 
 interface ListOptions {
@@ -20,6 +29,27 @@ interface ListOptions {
   limit?: number;
   prefix: string;
 }
+
+const DEFAULT_LIST_LIMIT = 1000;
+
+/** Resolves on a later microtask, as a real R2 call would. */
+const settle = async <Value>(value: Value): Promise<Value> => {
+  return await Promise.resolve(value);
+};
+
+const toBytes = (value: string | ArrayBuffer | Uint8Array) => {
+  if (typeof value === 'string') {
+    return new TextEncoder().encode(value);
+  }
+  return new Uint8Array(value);
+};
+
+const selectRange = (data: Uint8Array<ArrayBuffer>, range: GetOptions['range']) => {
+  if (range === undefined) {
+    return data;
+  }
+  return data.subarray(range.offset, range.offset + range.length);
+};
 
 /** In-memory R2 stand-in for local previews and tests; supports the subset Studio uses. */
 export class MemoryBucket {
@@ -29,11 +59,10 @@ export class MemoryBucket {
   async get(key: string, options: GetOptions = {}) {
     const stored = this.objects.get(key);
     if (stored === undefined) {
-      return await Promise.resolve(null);
+      return await settle(null);
     }
-    const selected = options.range === undefined ? stored.data : stored.data.subarray(options.range.offset, options.range.offset + options.range.length);
-    const response = new Response(selected);
-    return {
+    const response = new Response(selectRange(stored.data, options.range));
+    return await settle({
       arrayBuffer: async () => {
         return await response.arrayBuffer();
       },
@@ -41,47 +70,50 @@ export class MemoryBucket {
       etag: stored.etag,
       httpMetadata: stored.httpMetadata,
       json: async () => {
-        return (await response.json()) as unknown;
+        const parsed: unknown = await response.json();
+        return parsed;
       },
       size: stored.data.length,
-    };
+    });
   }
 
   async head(key: string) {
     const stored = this.objects.get(key);
-    return await Promise.resolve(stored === undefined ? null : { httpMetadata: stored.httpMetadata, size: stored.data.length });
+    if (stored === undefined) {
+      return await settle(null);
+    }
+    return await settle({ httpMetadata: stored.httpMetadata, size: stored.data.length });
   }
 
   async put(key: string, value: string | ArrayBuffer | Uint8Array, options: PutOptions = {}) {
-    if (options.onlyIf?.etagDoesNotMatch === '*' && this.objects.has(key)) {
-      return await Promise.resolve(null);
-    }
-    if (options.onlyIf?.etagMatches !== undefined && this.objects.get(key)?.etag !== options.onlyIf.etagMatches) {
-      return await Promise.resolve(null);
+    if (!this.#satisfies(key, options.onlyIf)) {
+      return await settle(null);
     }
     this.#sequence += 1;
     const etag = String(this.#sequence);
-    const data = typeof value === 'string' ? new TextEncoder().encode(value) : new Uint8Array(value);
-    this.objects.set(key, { data, etag, httpMetadata: options.httpMetadata });
-    return await Promise.resolve({ etag });
+    this.objects.set(key, { data: toBytes(value), etag, httpMetadata: options.httpMetadata });
+    return await settle({ etag });
   }
 
   async delete(key: string) {
     this.objects.delete(key);
-    await Promise.resolve();
+    await settle(undefined);
   }
 
-  async list({ cursor, limit = 1000, prefix }: ListOptions) {
-    const keys = [...this.objects.keys()].filter((key) => key.startsWith(prefix)).toSorted();
-    const remaining = cursor === undefined ? keys : keys.filter((key) => key > cursor);
-    const selected = remaining.slice(0, limit);
-    const truncated = remaining.length > selected.length;
-    return await Promise.resolve({
+  async list({ cursor, limit = DEFAULT_LIST_LIMIT, prefix }: ListOptions) {
+    const keys = [...this.objects.keys()]
+      .filter((key) => {
+        return key.startsWith(prefix) && (cursor === undefined || key > cursor);
+      })
+      .toSorted();
+    const selected = keys.slice(0, limit);
+    const isTruncated = keys.length > selected.length;
+    return await settle({
       objects: selected.map((key) => {
         return { key };
       }),
-      truncated,
-      ...(truncated ? { cursor: selected.at(-1) } : {}),
+      truncated: isTruncated,
+      ...(isTruncated ? { cursor: selected.at(-1) } : {}),
     });
   }
 
@@ -89,5 +121,15 @@ export class MemoryBucket {
   asR2Bucket(): R2Bucket {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The stand-in implements only the R2 subset Studio calls.
     return this as unknown as R2Bucket;
+  }
+
+  #satisfies(key: string, conditions: PutConditions = {}) {
+    if (conditions.etagDoesNotMatch === '*' && this.objects.has(key)) {
+      return false;
+    }
+    if (conditions.etagMatches === undefined) {
+      return true;
+    }
+    return this.objects.get(key)?.etag === conditions.etagMatches;
   }
 }

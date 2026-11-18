@@ -1,126 +1,145 @@
 import type { BulkCounts } from '@/shared/model/view-models';
+
 export type { BulkCounts, PromptDetails } from '@/shared/model/view-models';
+
 /** Persisted records remain wire-compatible with the existing R2 data. */
 export type Choices = Record<string, unknown>;
-export type ImageRole = 'scene' | 'person' | 'reference';
+export type ImageRole = 'person' | 'reference' | 'scene';
+
 export interface ImageReference {
-  id: string;
-  mime?: string;
-  width?: number;
   height?: number;
-  size_bytes?: number;
+  id: string;
   key?: string;
+  mime?: string;
   purpose?: string;
+  size_bytes?: number;
+  width?: number;
 }
+
 export interface OptionalReference extends ImageReference {
   key: string;
   purpose: string;
 }
+
 export interface ReferenceSet {
-  scene?: ImageReference;
   person?: ImageReference;
   references?: OptionalReference[];
+  scene?: ImageReference;
 }
+
 export interface ParentRef {
   draft_id: string;
   request_id: string;
 }
+
 export type BoundingBox = [number, number, number, number];
+
 export interface LayoutRow {
-  id: string;
+  desc: string;
   from: string | null;
+  id: string;
   src_bbox: BoundingBox | null;
   tgt_bbox: BoundingBox | null;
-  desc: string;
 }
+
 export interface Outfit {
-  title: string;
   description: string;
+  title: string;
 }
+
 export interface CompositionRecord extends ReferenceSet {
-  id: string;
-  resolution?: string;
-  choices?: Choices;
-  prompt?: string;
   boxes?: LayoutRow[];
+  choices?: Choices;
+  id: string;
+  lastJob?: string;
   outfits?: Outfit[];
   parent?: ParentRef | null;
-  reference_mode?: string | null;
-  revision_pending?: boolean;
-  revision_instruction?: string;
-  updated?: string;
-  lastJob?: string;
-}
-export interface GenerationInput extends ReferenceSet {
-  resolution: string;
   prompt?: string;
+  reference_mode?: string | null;
+  resolution?: string;
+  revision_instruction?: string;
+  revision_pending?: boolean;
+  updated?: string;
+}
+
+export interface GenerationInput extends ReferenceSet {
   boxes?: LayoutRow[];
-  parent: ParentRef | null;
   choices?: Choices;
   outfits: Outfit[];
+  parent: ParentRef | null;
+  prompt?: string;
   reference_mode: string | null;
+  resolution: string;
 }
+
 export interface ProviderSubmission {
-  status: string;
   bfl_id?: string;
-  polling_url?: string;
   cost?: unknown;
   message?: string;
-}
-export interface ProviderObservation {
+  polling_url?: string;
   status: string;
-  progress?: unknown;
-  error?: unknown;
-  details?: { error?: unknown };
-  result?: { sample?: string };
 }
-export interface GenerationRecord extends ProviderSubmission {
-  id: string;
-  draft_id: string;
-  created?: string;
-  input?: Partial<GenerationInput>;
-  submitted_prompt?: string;
-  resolution?: string;
-  aspect_ratio?: string;
-  result_source_url?: string;
+
+export interface ProviderObservation {
+  details?: { error?: unknown };
+  error?: unknown;
   progress?: unknown;
-  error?: string | null;
-  deleted_at?: string;
+  result?: { sample?: string };
+  status: string;
+}
+
+export interface GenerationRecord extends ProviderSubmission {
+  aspect_ratio?: string;
   batch_id?: string;
   batch_index?: number;
+  created?: string;
+  deleted_at?: string;
+  draft_id: string;
+  error?: string | null;
+  id: string;
+  input?: Partial<GenerationInput>;
+  progress?: unknown;
+  resolution?: string;
+  result_source_url?: string;
+  submitted_prompt?: string;
 }
+
 export interface BulkSummary extends ParentRef {
-  kind: 'bulk';
   count: number;
   counts: BulkCounts;
-  status: string;
+  cover_request_id: string | null;
   created: string | null;
+  kind: 'bulk';
   prompt: string;
   resolution: string;
-  cover_request_id: string | null;
+  status: string;
 }
+
 export interface BulkRecord extends ParentRef {
+  created?: string;
+  deleted_at?: string;
   id: string;
   kind: 'bulk';
-  status: string;
-  created?: string;
   members: string[];
+  projection?: Pick<BulkSummary, 'counts' | 'cover_request_id' | 'status'>;
   snapshot?: CompositionRecord;
+  status: string;
   submitted_prompt?: string;
-  deleted_at?: string;
-  projection?: Pick<BulkSummary, 'counts' | 'status' | 'cover_request_id'>;
 }
+
 export interface ImageBytes {
-  mime: string;
   data: Uint8Array;
+  mime: string;
 }
+
 export interface Dimensions {
-  width: number;
   height: number;
+  width: number;
 }
+
 export interface NativeFile {
-  file_id?: string;
   download_url?: string;
-  mime_type?: string;
+  file_id?: string;
   file_name?: string;
+  mime_type?: string;
 }

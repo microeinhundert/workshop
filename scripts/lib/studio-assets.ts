@@ -4,7 +4,7 @@ import type { CompiledFrontend } from './compile-frontend.ts';
 export const STUDIO_ASSETS_MODULE = 'studio:assets';
 
 /** Renders the compiled frontend as the source of the `studio:assets` module. */
-export function renderStudioAssetsModule(frontend: CompiledFrontend): string {
+export const renderStudioAssetsModule = (frontend: CompiledFrontend): string => {
   return [
     `export const assetVersion = ${JSON.stringify(frontend.version)};`,
     `export const browserBoot = ${JSON.stringify(frontend.boot)};`,
@@ -12,4 +12,4 @@ export function renderStudioAssetsModule(frontend: CompiledFrontend): string {
     `export const browserScript = ${JSON.stringify(frontend.script)};`,
     `export const styles = ${JSON.stringify(frontend.styles)};`,
   ].join('\n');
-}
+};

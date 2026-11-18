@@ -1,68 +1,81 @@
-import { Context, Effect } from 'effect';
+import { Context, type Effect } from 'effect';
 
 import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission } from '@/shared/model/types';
 
-export type Operation<A> = Effect.Effect<A, StudioFailure>;
-export interface Page<A> {
-  items: A[];
+export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
+
+export interface Page<Item> {
   cursor: string | null;
+  items: Item[];
 }
+
 export interface AssetMetadata {
+  etag?: string;
   mime: string;
   size: number;
-  etag?: string;
 }
+
 export interface StoredAsset extends AssetMetadata {
   body: ReadableStream<Uint8Array> | Uint8Array;
   readBytes: () => Operation<Uint8Array>;
 }
+
 export interface ByteRange {
-  offset: number;
   length: number;
+  offset: number;
 }
+
 export interface RangeImageSource {
-  size: number;
   read: (offset: number, length: number) => Operation<Uint8Array>;
+  size: number;
 }
+
 export type GenerationImages = Record<string, ImageReference & { asset: StoredAsset }>;
+
 export interface ImageStore {
   get: (id: string) => Operation<StoredAsset | null>;
   put: (id: string, value: ImageBytes) => Operation<void>;
 }
+
 export interface ResultStore {
   get: (ref: GenerationRef, range?: ByteRange) => Operation<StoredAsset | null>;
-  head: (ref: GenerationRef) => Operation<AssetMetadata | null>;
-  put: (ref: GenerationRef, value: ImageBytes) => Operation<void>;
-  remove: (ref: GenerationRef) => Operation<void>;
   getPreview: (ref: GenerationRef, key: string) => Operation<StoredAsset | null>;
-  putPreview: (ref: GenerationRef, key: string, value: ImageBytes) => Operation<void>;
+  head: (ref: GenerationRef) => Operation<AssetMetadata | null>;
   previewInfo: (ref: GenerationRef, version: string) => Operation<Dimensions | null>;
-  savePreviewInfo: (ref: GenerationRef, version: string, value: Dimensions) => Operation<void>;
+  put: (ref: GenerationRef, value: ImageBytes) => Operation<void>;
+  putPreview: (ref: GenerationRef, key: string, value: ImageBytes) => Operation<void>;
+  remove: (ref: GenerationRef) => Operation<void>;
   removePreviews: (ref: GenerationRef) => Operation<void>;
+  savePreviewInfo: (ref: GenerationRef, version: string, value: Dimensions) => Operation<void>;
 }
+
 export interface CredentialVault {
   configured: () => Operation<boolean>;
   get: () => Operation<string | null>;
-  save: (value: string) => Operation<void>;
   remove: () => Operation<void>;
+  save: (value: string) => Operation<void>;
 }
+
 export interface ImageGenerator {
-  verify: (key: string) => Operation<void>;
-  submit: (input: { prompt: string; images: GenerationImages; resolution: string }, key: string) => Operation<ProviderSubmission>;
-  poll: (url: string, key: string, timeout?: number) => Operation<ProviderObservation>;
   download: (url: string | undefined) => Operation<ImageBytes>;
+  poll: (url: string, key: string, timeout?: number) => Operation<ProviderObservation>;
   recoverUrl: (url: string, key: string) => Operation<string | null>;
+  submit: (input: { images: GenerationImages; prompt: string; resolution: string }, key: string) => Operation<ProviderSubmission>;
+  verify: (key: string) => Operation<void>;
 }
+
 export interface ChatImages {
   download: (file: unknown) => Operation<ImageBytes>;
 }
+
 export interface TimeSource {
   millis: Effect.Effect<number>;
+  sleep: (milliseconds: number) => Effect.Effect<void>;
   timestamp: Effect.Effect<string>;
-  sleep: (ms: number) => Effect.Effect<void>;
 }
+
 export class Images extends Context.Service<Images, ImageStore>()('Studio/Images') {}
 export class Results extends Context.Service<Results, ResultStore>()('Studio/Results') {}
 export class Credentials extends Context.Service<Credentials, CredentialVault>()('Studio/Credentials') {}
