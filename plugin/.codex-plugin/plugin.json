@@ -1,0 +1,21 @@
+{
+  "apps": "./.app.json",
+  "interface": {
+    "capabilities": [],
+    "category": "Other",
+    "defaultPrompt": null,
+    "developerName": "App developer",
+    "displayName": "FLUX Person Compose Studio",
+    "longDescription": "Guided person composition with scene/reference uploads and FLUX 3 Image generation.",
+    "shortDescription": "Guided person composition with scene/reference uploads and FLUX 3 Image generation.",
+    "websiteURL": "https://flux-person-compose-studio.freecoast8.chatgpt.site"
+  },
+  "name": "dev-b692168177b881918f6176d47a06e9e5",
+  "version": "1.0.30",
+  "description": "Guided person composition with scene/reference uploads and FLUX 3 Image generation.",
+  "author": {
+    "name": "App developer"
+  },
+  "keywords": [],
+  "skills": "./skills"
+}
