@@ -2,10 +2,11 @@ import { expect, it } from '@effect/vitest';
 import { Clock, Deferred, Effect, Fiber, Ref, Result } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { ChatImageSource } from '../../worker/adapters/outbound/chat-image-source.ts';
-import { BflError } from '../../worker/application/errors.ts';
-import { waitForGeneration } from '../../worker/application/generation-polling.ts';
-import { GenerationRef } from '../../worker/domain/identity.ts';
+import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
+import { waitForGeneration } from '@/features/generations/lib/generation-polling';
+import { BflError } from '@/shared/model/errors';
+import { GenerationRef } from '@/shared/model/identity';
+
 import { generationFixture } from './fixture.ts';
 const pending = {
   id: 'request',

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { ChatImageSource } from '../worker/adapters/outbound/chat-image-source.ts';
+import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
+
 import { run } from './helpers/effects.mjs';
 import { imageFile, png } from './helpers/images.mjs';
 

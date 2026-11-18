@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { storageAdapters } from '@/app/r2-storage';
+import { Generation } from '@/features/generations/model/generation';
+import { asset } from '@/shared/api/r2-asset';
+import { StorageConflictError, OperationError } from '@/shared/model/errors';
+import { GenerationRef } from '@/shared/model/identity';
+
 import { MemoryBucket } from '../scripts/lib/memory-bucket.mjs';
-import { storageAdapters } from '../worker/adapters/outbound/r2-storage.ts';
-import { asset } from '../worker/adapters/outbound/r2/asset.ts';
-import { StorageConflictError, OperationError } from '../worker/application/errors.ts';
-import { Generation } from '../worker/domain/generation.ts';
-import { GenerationRef } from '../worker/domain/identity.ts';
 import { run } from './helpers/effects.mjs';
 
 const ref = new GenerationRef('draft', 'request');

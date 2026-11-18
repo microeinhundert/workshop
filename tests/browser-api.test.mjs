@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { refreshFrame, ViewRequestError } from '../worker/ui/effects.ts';
+import { refreshFrame, ViewRequestError } from '@/shared/ui/effects';
+
 import { run } from './helpers/effects.mjs';
 import { studio } from './helpers/studio.mjs';
 

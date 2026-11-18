@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { StorageConflictError } from '../worker/adapters/outbound/errors.ts';
+import { StorageConflictError } from '@/shared/model/errors';
+
 import { studio } from './helpers/studio.mjs';
 
 const resultKey = (ref) => `users/alice/results/${ref.draft_id}/${ref.request_id}`;

@@ -1,10 +1,10 @@
 import { expect, it } from '@effect/vitest';
 import { Effect, HashSet, Result, Stream } from 'effect';
 
-import { readBounded } from '../../worker/adapters/outbound/byte-stream.ts';
-import { OperationError } from '../../worker/application/errors.ts';
-import { requireUnvisitedRevision } from '../../worker/application/guards.ts';
-import { GenerationRef } from '../../worker/domain/identity.ts';
+import { requireUnvisitedRevision } from '@/features/generations/lib/guards';
+import { readBounded } from '@/shared/api/byte-stream';
+import { OperationError } from '@/shared/model/errors';
+import { GenerationRef } from '@/shared/model/identity';
 
 const transportFailure = (cause: unknown) => new OperationError('Transfer failed', { cause });
 

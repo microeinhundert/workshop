@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { toolList } from '../worker/adapters/inbound/tool-contracts.ts';
-import { BflImageGenerator } from '../worker/adapters/outbound/bfl-generator.ts';
-import { BflError } from '../worker/adapters/outbound/errors.ts';
-import { ValidationError } from '../worker/domain/errors.ts';
+import { toolList } from '@/app/mcp/tool-contracts';
+import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
+import { ValidationError } from '@/shared/model/domain-errors';
+import { BflError } from '@/shared/model/errors';
+
 import { run } from './helpers/effects.mjs';
 import { caption } from './helpers/images.mjs';
 import { studio } from './helpers/studio.mjs';

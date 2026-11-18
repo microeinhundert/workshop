@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { Composition } from '../worker/domain/composition.ts';
-import { ValidationError } from '../worker/domain/errors.ts';
-import { Generation } from '../worker/domain/generation.ts';
-import { ReplacementLayout } from '../worker/domain/layout.ts';
-import { ReferenceImages } from '../worker/domain/reference-images.ts';
+import { Composition } from '@/features/drafts/model/composition';
+import { ReplacementLayout } from '@/features/drafts/model/layout';
+import { ReferenceImages } from '@/features/drafts/model/reference-images';
+import { Generation } from '@/features/generations/model/generation';
+import { ValidationError } from '@/shared/model/domain-errors';
+
 import { value } from './helpers/effects.mjs';
 import { caption, layout } from './helpers/images.mjs';
 

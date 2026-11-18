@@ -7,8 +7,9 @@ import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
 import { webpCodec } from 'purejsimage/codecs/webp';
 
-import { ImagePreviewRenderer } from '../worker/adapters/outbound/image-preview-renderer.ts';
-import { imageDimensions } from '../worker/domain/image.ts';
+import { imageDimensions } from '@/features/drafts/model/image-upload';
+import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
+
 import { run, value } from './helpers/effects.mjs';
 import { png } from './helpers/images.mjs';
 import { studio } from './helpers/studio.mjs';

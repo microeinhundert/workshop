@@ -6,14 +6,15 @@ import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
 
+import { AuthenticationError } from '@/app/http/errors';
+import { errorResponse } from '@/app/http/responses';
+import { storageAdapters } from '@/app/r2-storage';
+import { createStudioModuleLoader } from '@/app/ui/module-loader';
+import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
+import { NotFoundError, StorageConflictError, BflError, OperationError, CredentialConfigurationError } from '@/shared/model/errors';
+
 import { MemoryBucket } from '../scripts/lib/memory-bucket.mjs';
-import { AuthenticationError } from '../worker/adapters/inbound/errors.ts';
-import { errorResponse } from '../worker/adapters/inbound/responses.ts';
-import { ChatImageSource } from '../worker/adapters/outbound/chat-image-source.ts';
-import { storageAdapters } from '../worker/adapters/outbound/r2-storage.ts';
-import { NotFoundError, StorageConflictError, BflError, OperationError, CredentialConfigurationError } from '../worker/application/errors.ts';
 import { createApplication } from '../worker/index.js';
-import { createStudioModuleLoader } from '../worker/ui/module-loader.ts';
 import { run } from './helpers/effects.mjs';
 import { png } from './helpers/images.mjs';
 import { studio } from './helpers/studio.mjs';

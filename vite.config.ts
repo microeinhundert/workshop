@@ -1,6 +1,46 @@
-import { defineConfig } from 'vite-plus';
+import { fileURLToPath } from 'node:url';
+
+import { defineConfig, type Plugin } from 'vite-plus';
+
+import { compileFrontend } from './scripts/lib/compile-frontend.ts';
+import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './scripts/lib/studio-assets.ts';
 
 const GENERATED_PATHS = ['dist/**', 'worker/index.js'];
+const PROJECT_ROOT = fileURLToPath(new URL('.', import.meta.url));
+// Source layers from lowest to highest; a layer may import only itself and the layers before it.
+const SOURCE_LAYERS = ['shared', 'features/connections', 'features/drafts', 'features/generations', 'features/results', 'app'];
+const RELATIVE_IMPORT_PATTERN = { group: ['./*', '../*'], message: 'Import through the @/ alias instead of a relative path.' };
+const RESOLVED_STUDIO_ASSETS_MODULE = `\0${STUDIO_ASSETS_MODULE}`;
+
+/** Forbids each source layer from importing a layer above it. */
+const createLayerBoundaries = () => {
+  return SOURCE_LAYERS.map((layer, index) => {
+    const higherLayers = SOURCE_LAYERS.slice(index + 1).map((higher) => {
+      return `@/${higher}/**`;
+    });
+    const patterns = [RELATIVE_IMPORT_PATTERN];
+    if (higherLayers.length > 0) {
+      patterns.push({ group: higherLayers, message: `src/${layer} may not depend on a higher layer.` });
+    }
+    return { files: [`src/${layer}/**`], rules: { 'eslint/no-restricted-imports': ['error', { patterns }] } };
+  });
+};
+
+/** Serves the compiled browser assets to tests that import the Worker from source. */
+function studioAssets(): Plugin {
+  return {
+    async load(id) {
+      if (id !== RESOLVED_STUDIO_ASSETS_MODULE) {
+        return null;
+      }
+      return renderStudioAssetsModule(await compileFrontend(PROJECT_ROOT));
+    },
+    name: 'studio-assets',
+    resolveId(id) {
+      return id === STUDIO_ASSETS_MODULE ? RESOLVED_STUDIO_ASSETS_MODULE : null;
+    },
+  };
+}
 
 export default defineConfig({
   fmt: {
@@ -20,20 +60,37 @@ export default defineConfig({
       suspicious: 'error',
     },
     ignorePatterns: GENERATED_PATHS,
+    jsPlugins: ['./tooling/lint/studio-plugin.ts'],
     options: {
       typeAware: true,
       typeCheck: true,
     },
     overrides: [
+      ...createLayerBoundaries(),
       {
-        files: ['scripts/**', 'vite.config.ts'],
+        files: ['scripts/**', 'tooling/**', 'vite.config.ts'],
         rules: {
           'eslint/no-console': 'off',
+          'eslint/no-restricted-imports': 'off',
           'import/no-default-export': 'off',
         },
       },
       {
-        files: ['src/app/worker.ts'],
+        files: ['tests/**'],
+        rules: {
+          'eslint/no-restricted-imports': ['error', { patterns: [{ group: ['../*'], message: 'Import source modules through the @/ alias.' }] }],
+          // Tests assert on untyped JSON wire responses.
+          'typescript/no-explicit-any': 'off',
+          'typescript/no-unsafe-argument': 'off',
+          'typescript/no-unsafe-assignment': 'off',
+          'typescript/no-unsafe-call': 'off',
+          'typescript/no-unsafe-member-access': 'off',
+          'typescript/no-unsafe-return': 'off',
+          'typescript/no-unsafe-type-assertion': 'off',
+        },
+      },
+      {
+        files: ['src/app/worker.ts', 'worker/index.d.ts'],
         rules: {
           'import/no-default-export': 'off',
         },
@@ -41,11 +98,12 @@ export default defineConfig({
     ],
     plugins: ['eslint', 'import', 'jsdoc', 'oxc', 'promise', 'typescript', 'unicorn', 'vitest'],
     rules: {
+      'eslint/arrow-body-style': ['error', 'always'],
       'eslint/capitalized-comments': 'off',
       'eslint/class-methods-use-this': 'off',
-      'eslint/complexity': 'off',
+      'eslint/complexity': ['error', 10],
       'eslint/func-names': 'off',
-      'eslint/func-style': ['error', 'declaration', { allowArrowFunctions: true }],
+      'eslint/func-style': ['error', 'expression'],
       'eslint/id-length': ['error', { exceptions: ['_'], min: 2 }],
       'eslint/init-declarations': 'off',
       'eslint/max-classes-per-file': 'off',
@@ -59,22 +117,14 @@ export default defineConfig({
       'eslint/no-continue': 'off',
       'eslint/no-magic-numbers': 'off',
       'eslint/no-plusplus': 'off',
-      'eslint/no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['./*', '../*'],
-              message: 'Import through the @/ alias instead of a relative path.',
-            },
-          ],
-        },
-      ],
+      'eslint/no-restricted-imports': ['error', { patterns: [RELATIVE_IMPORT_PATTERN] }],
       'eslint/no-ternary': 'off',
       'eslint/no-undefined': 'off',
       'eslint/no-underscore-dangle': 'off',
-      'eslint/no-use-before-define': ['error', { classes: true, functions: false, variables: true }],
+      'eslint/no-use-before-define': ['error', { classes: true, functions: true, variables: true }],
       'eslint/no-void': ['error', { allowAsStatement: true }],
+      'eslint/one-var': ['error', 'never'],
+      'eslint/prefer-arrow-callback': 'error',
       'eslint/prefer-destructuring': 'off',
       'eslint/prefer-named-capture-group': 'off',
       'eslint/sort-imports': 'off',
@@ -93,6 +143,7 @@ export default defineConfig({
       'oxc/no-optional-chaining': 'off',
       'oxc/no-rest-spread-properties': 'off',
       'promise/avoid-new': 'off',
+      'studio/no-return-ternary': 'error',
       'typescript/explicit-function-return-type': 'off',
       'typescript/explicit-member-accessibility': 'off',
       'typescript/explicit-module-boundary-types': 'off',
@@ -104,13 +155,21 @@ export default defineConfig({
       'unicorn/no-array-method-this-argument': 'off',
       'unicorn/no-await-expression-member': 'off',
       'unicorn/no-null': 'off',
+      'unicorn/number-literal-case': 'off',
+      'vitest/no-importing-vitest-globals': 'off',
+      'vitest/prefer-expect-assertions': 'off',
+      'vitest/prefer-lowercase-title': 'off',
       'vitest/require-hook': 'off',
+      'vitest/require-test-timeout': 'off',
     },
   },
+  plugins: [studioAssets()],
   resolve: {
     tsconfigPaths: true,
   },
   test: {
     include: ['tests/**/*.test.ts'],
+    restoreMocks: true,
+    unstubGlobals: true,
   },
 });

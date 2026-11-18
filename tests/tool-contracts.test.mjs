@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { toolList } from '../worker/adapters/inbound/tool-contracts.ts';
+import { toolList } from '@/app/mcp/tool-contracts';
 
 const attachment = () => toolList().find((tool) => tool.name === 'compose_attach_image');
 

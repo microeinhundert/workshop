@@ -3,17 +3,18 @@ import { describe, it } from 'node:test';
 
 import { Effect } from 'effect';
 
-import { UnknownToolError } from '../worker/adapters/inbound/errors.ts';
-import { invokeTool } from '../worker/adapters/inbound/tool-router.ts';
-import { BflImageGenerator } from '../worker/adapters/outbound/bfl-generator.ts';
-import { ChatImageSource } from '../worker/adapters/outbound/chat-image-source.ts';
-import { EncryptedCredentialVault } from '../worker/adapters/outbound/credential-vault.ts';
-import { AttachmentError, BflError, CredentialConfigurationError } from '../worker/adapters/outbound/errors.ts';
-import { isStudioFailure } from '../worker/application/effects.ts';
-import { NotFoundError, ConnectionRequiredError, ResultUnavailableError } from '../worker/application/errors.ts';
-import { ValidationError, MissingReferenceError, GenerationNotReadyError } from '../worker/domain/errors.ts';
-import { GenerationRef } from '../worker/domain/identity.ts';
-import { ImageUpload } from '../worker/domain/image.ts';
+import { UnknownToolError } from '@/app/http/errors';
+import { invokeTool } from '@/app/mcp/tool-router';
+import { EncryptedCredentialVault } from '@/features/connections/api/credential-vault';
+import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
+import { ImageUpload } from '@/features/drafts/model/image-upload';
+import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
+import { isStudioFailure } from '@/shared/lib/effects';
+import { ValidationError, MissingReferenceError, GenerationNotReadyError } from '@/shared/model/domain-errors';
+import { AttachmentError, BflError, CredentialConfigurationError } from '@/shared/model/errors';
+import { NotFoundError, ConnectionRequiredError, ResultUnavailableError } from '@/shared/model/errors';
+import { GenerationRef } from '@/shared/model/identity';
+
 import { application } from './helpers/application.mjs';
 import { run } from './helpers/effects.mjs';
 import { imageFile, png } from './helpers/images.mjs';

@@ -3,7 +3,8 @@ import { describe, it } from 'node:test';
 
 import { Effect } from 'effect';
 
-import { waitForGeneration } from '../worker/application/generation-polling.ts';
+import { waitForGeneration } from '@/features/generations/lib/generation-polling';
+
 import { run } from './helpers/effects.mjs';
 
 const pending = {

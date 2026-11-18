@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { toolList } from '../worker/adapters/inbound/tool-contracts.ts';
+import { toolList } from '@/app/mcp/tool-contracts';
+
 import { imageFile, caption, layout, png } from './helpers/images.mjs';
 import { studio } from './helpers/studio.mjs';
 

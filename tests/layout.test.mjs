@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { validateRows } from '../worker/domain/layout.ts';
+import { validateRows } from '@/features/drafts/model/layout';
+
 import { layout } from './helpers/images.mjs';
 import { studio } from './helpers/studio.mjs';
 

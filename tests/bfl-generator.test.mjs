@@ -3,8 +3,9 @@ import { describe, it } from 'node:test';
 
 import { Effect } from 'effect';
 
-import { BflImageGenerator } from '../worker/adapters/outbound/bfl-generator.ts';
-import { ReplacementLayout } from '../worker/domain/layout.ts';
+import { ReplacementLayout } from '@/features/drafts/model/layout';
+import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
+
 import { run, value } from './helpers/effects.mjs';
 import { caption, layout } from './helpers/images.mjs';
 

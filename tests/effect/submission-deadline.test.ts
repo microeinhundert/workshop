@@ -2,7 +2,8 @@ import { expect, it } from '@effect/vitest';
 import { Deferred, Effect, Fiber, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { BflImageGenerator } from '../../worker/adapters/outbound/bfl-generator.ts';
+import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
+
 import { generationFixture } from './fixture.ts';
 
 it.effect('bounds the response-header wait and records an uncertain paid outcome', () =>

@@ -1,13 +1,14 @@
 import { Effect } from 'effect';
 
-import { systemTime } from '../../worker/adapters/outbound/polling-clock.ts';
-import { CompositionService } from '../../worker/application/composition-service.ts';
-import { studioLayer, type Dependencies } from '../../worker/application/layers.ts';
-import type { GenerationRecord, ImageGenerator } from '../../worker/application/ports.ts';
-import { BulkGeneration } from '../../worker/domain/bulk-generation.ts';
-import { Composition } from '../../worker/domain/composition.ts';
-import { Generation } from '../../worker/domain/generation.ts';
-import { GenerationRef } from '../../worker/domain/identity.ts';
+import { studioLayer, type Dependencies } from '@/app/studio-layer';
+import { CompositionService } from '@/app/studio-service';
+import { Composition } from '@/features/drafts/model/composition';
+import { BulkGeneration } from '@/features/generations/model/bulk-generation';
+import { Generation } from '@/features/generations/model/generation';
+import type { GenerationRecord } from '@/features/generations/model/ports';
+import { systemTime } from '@/shared/api/system-time';
+import { GenerationRef } from '@/shared/model/identity';
+import type { ImageGenerator } from '@/shared/model/ports';
 const unexpected = () => Effect.die('Unexpected test port operation');
 export function generationFixture(submit: ImageGenerator['submit']) {
   const reference = { id: 'image', mime: 'image/png', width: 256, height: 256 };
