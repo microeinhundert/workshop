@@ -51,7 +51,7 @@ export const requireDownloadOffset = (offset: number): Result.Result<void, Valid
  * Fails with a not-found error when the record is missing or deleted, so tombstones never leak to callers.
  */
 export const requireVisibleGeneration = (value: GenerationRecord | null): Result.Result<GenerationRecord, NotFoundError> => {
-  if (value === null || value.deleted) {
+  if (value === null || value.isDeleted) {
     return Result.fail(new NotFoundError('Generation deleted'));
   }
   return Result.succeed(value);

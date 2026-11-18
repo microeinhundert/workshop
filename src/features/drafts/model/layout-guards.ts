@@ -167,7 +167,7 @@ const requireRow = (row: LayoutRow, count: number, seenIds: HashSet.HashSet<stri
  * Validates a composition prompt and returns it, checking its length, rejecting
  * `@mentions` and ensuring it cites only attached images.
  */
-export const validPrompt = (value: string | undefined, count = 2) => {
+export const requirePrompt = (value: string | undefined, count = 2) => {
   return Result.gen(function* () {
     if (typeof value !== 'string' || value.trim().length < MIN_PROMPT_LENGTH || value.length > MAX_PROMPT_LENGTH) {
       return yield* invalid('Provide a complete composition prompt');
@@ -184,7 +184,7 @@ export const validPrompt = (value: string | undefined, count = 2) => {
  * Validates every layout row in order and returns a deep copy of the rows, so later
  * changes to the input cannot alter the saved layout.
  */
-export const validateRows = (rows: LayoutRow[] | undefined, count = 2) => {
+export const requireLayoutRows = (rows: LayoutRow[] | undefined, count = 2) => {
   return Result.gen(function* () {
     if (!Array.isArray(rows) || rows.length === 0 || rows.length > MAX_ROWS) {
       return yield* invalid('Save 1–64 measured bounding-box rows before generating');

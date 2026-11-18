@@ -3,8 +3,8 @@ import { Effect, Option } from 'effect';
 import { requirePollWait } from '@/features/generations/lib/guards';
 import { isGenerationPending } from '@/features/generations/model/generation';
 import { POLL_CHECK_INTERVAL_MS, POLL_REQUEST_TIMEOUT_MS } from '@/features/generations/model/polling-policy';
-import { isPresentText } from '@/features/generations/model/text';
 import { domain } from '@/shared/lib/effects';
+import { isPresentText } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { Operation, TimeSource } from '@/shared/model/ports';
 

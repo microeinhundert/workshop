@@ -1,5 +1,5 @@
 import type { Generation } from '@/features/generations/model/generation';
-import { textOr } from '@/features/generations/model/text';
+import { textOr } from '@/shared/lib/text';
 import type { AssetMetadata } from '@/shared/model/ports';
 
 /**

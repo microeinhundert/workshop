@@ -4,9 +4,9 @@ import { Effect, Predicate, Result } from 'effect';
 import { BulkGeneration } from '@/features/generations/model/bulk-generation';
 import { Generation } from '@/features/generations/model/generation';
 import type { GenerationRecord, GenerationRepository } from '@/features/generations/model/ports';
-import { isPresentText } from '@/features/generations/model/text';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/effects';
+import { isPresentText } from '@/shared/lib/text';
 import { StorageConflictError } from '@/shared/model/errors';
 import { type GenerationRef, requireIdentifier } from '@/shared/model/identity';
 import type { Operation } from '@/shared/model/ports';
@@ -163,7 +163,7 @@ export class R2Generations implements GenerationRepository {
       const object = yield* this.storage.blob(path);
       if (object !== null) {
         const current = yield* this.storage.decode(object, JobSchema);
-        if (current.status === 'Deleted' && !generation.deleted) {
+        if (current.status === 'Deleted' && !generation.isDeleted) {
           return false;
         }
       }

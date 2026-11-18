@@ -1,9 +1,9 @@
 import { Option } from 'effect';
 import { clientEntry, type Handle, on } from 'remix/component';
 
-import { isPresentText, presentText, textOr } from '@/features/generations/model/text';
 import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
 import { GALLERY_PREVIEW_SIZES, previewSourceSet } from '@/shared/lib/preview-images';
+import { isPresentText, presentText, textOr } from '@/shared/lib/text';
 import type { GalleryPage, GenerationCard } from '@/shared/model/view-models';
 import { PageFooter } from '@/shared/ui/page-layout';
 import { PLUGIN_URL, studioRoutes } from '@/shared/ui/routes';

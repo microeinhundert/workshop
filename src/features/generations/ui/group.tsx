@@ -1,9 +1,9 @@
 import { Effect, Option, Record } from 'effect';
 import { clientEntry, type Handle, on } from 'remix/component';
 
-import { isPresentText, textOr } from '@/features/generations/model/text';
 import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
 import { previewSourceSet } from '@/shared/lib/preview-images';
+import { isPresentText, textOr } from '@/shared/lib/text';
 import type { BulkCounts, GroupItem, GroupState } from '@/shared/model/view-models';
 import { refreshFrame, startPolling, updateView } from '@/shared/ui/effects';
 import { PageFooter } from '@/shared/ui/page-layout';

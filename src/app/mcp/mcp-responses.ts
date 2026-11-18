@@ -2,6 +2,7 @@ import { Record, Result, Schema } from 'effect';
 
 import type { InboundFailure } from '@/app/http/errors';
 import type { StudioData } from '@/app/transport-data';
+import { isPresentText, textOr } from '@/shared/lib/text';
 import type { AttachmentError, StudioFailure } from '@/shared/model/errors';
 import { UnknownRecord } from '@/shared/model/schemas';
 
@@ -43,23 +44,6 @@ const RESULT_TOOL = 'compose_result';
 export type ContentBlock = { data?: string; mimeType?: string; type: 'image' } | { description: string; mimeType: string; name: string; type: 'resource_link'; uri: string } | { text: string; type: 'text' };
 
 type ToolError = InboundFailure | StudioFailure;
-
-/**
- * Whether a value is a string with at least one character.
- */
-const isNonEmptyString = (value: unknown): value is string => {
-  return typeof value === 'string' && value !== '';
-};
-
-/**
- * The value when it is a non-empty string, otherwise the fallback.
- */
-const nonEmptyOr = <Fallback>(value: null | string | undefined, fallback: Fallback) => {
-  if (isNonEmptyString(value)) {
-    return value;
-  }
-  return fallback;
-};
 
 /**
  * A byte count or status code for logging, with absent and zero values reported as null.
@@ -123,7 +107,7 @@ const resultLink = (name: string, data: StudioData): ContentBlock[] => {
  * A resource link to the private page of a generation group that still exists.
  */
 const groupLink = (data: StudioData): ContentBlock[] => {
-  if (data.kind !== 'bulk' || !isNonEmptyString(data.view_url) || data.deleted === true) {
+  if (data.kind !== 'bulk' || !isPresentText(data.view_url) || data.deleted === true) {
     return [];
   }
   return [
@@ -157,7 +141,7 @@ export const toolCompletedEvent = (name: string, data: StudioData, response: Ret
     event: 'compose_tool_completed',
     response_bytes: JSON.stringify(response).length,
     result_bytes: positiveOrNull(data.result?.size_bytes),
-    status: nonEmptyOr(data.status, 'ok'),
+    status: textOr(data.status, 'ok'),
     tool: name,
   };
 };
@@ -180,8 +164,8 @@ export const attachmentStarted = (file: unknown) => {
   const fileReference = fileReferenceFields(file);
   return {
     event: 'compose_attachment_started',
-    has_download_url: isNonEmptyString(fileReference.download_url),
-    has_file_id: isNonEmptyString(fileReference.file_id),
+    has_download_url: isPresentText(fileReference.download_url),
+    has_file_id: isPresentText(fileReference.file_id),
     has_file_input: typeof file === 'object' && file !== null,
   };
 };
@@ -212,10 +196,10 @@ const attachmentCode = (error: ToolError) => {
  */
 const urlDiagnostic = (error: ToolError) => {
   const failure = attachmentFailure(error);
-  if (failure === undefined || !isNonEmptyString(failure.urlRejection)) {
+  if (failure === undefined || !isPresentText(failure.urlRejection)) {
     return {};
   }
-  return { download_host: nonEmptyOr(failure.urlHost, null), url_rejection: failure.urlRejection };
+  return { download_host: textOr(failure.urlHost, null), url_rejection: failure.urlRejection };
 };
 
 /**
@@ -226,7 +210,7 @@ export const attachmentFailedEvent = (error: ToolError) => {
     code: attachmentCode(error),
     event: 'compose_attachment_failed',
     http_status: positiveOrNull(attachmentFailure(error)?.httpStatus),
-    stage: nonEmptyOr(attachmentFailure(error)?.stage, DEFAULT_ATTACHMENT_STAGE),
+    stage: textOr(attachmentFailure(error)?.stage, DEFAULT_ATTACHMENT_STAGE),
     ...urlDiagnostic(error),
   };
 };

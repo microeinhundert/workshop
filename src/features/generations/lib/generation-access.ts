@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Result } from 'effect';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
-import { requireGenerationKind } from '@/features/generations/model/bulk-generation';
+import { requireSingleGeneration } from '@/features/generations/model/bulk-generation';
 import { type GenerationRecord, Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import type { GenerationRef } from '@/shared/model/identity';
@@ -14,7 +14,7 @@ const requireVisibleSingleGeneration = (found: GenerationRecord | null, message?
   return Result.gen(function* () {
     const record = yield* requireGeneration(found, message);
     yield* requireVisibleGeneration(record);
-    return yield* requireGenerationKind(record, false);
+    return yield* requireSingleGeneration(record);
   });
 };
 

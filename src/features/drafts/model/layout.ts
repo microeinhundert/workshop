@@ -1,11 +1,11 @@
 import { Result } from 'effect';
 
-import { validateRows, validPrompt } from '@/features/drafts/model/layout-guards';
+import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
 import { requirePromptReferences } from '@/features/drafts/model/reference-guards';
 import { immutableSnapshot } from '@/shared/lib/snapshot';
 import type { CompositionRecord, LayoutRow, OptionalReference } from '@/shared/model/types';
 
-export { validateRows, validPrompt } from '@/features/drafts/model/layout-guards';
+export { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
 
 /**
  * Scene and person always occupy the first two image slots, ahead of optional references.
@@ -104,11 +104,11 @@ export class ReplacementLayout {
   static make({ boxes, prompt, references = [] }: Pick<CompositionRecord, 'boxes' | 'prompt' | 'references'>) {
     return Result.gen(function* () {
       const imageCount = PRIMARY_IMAGE_COUNT + references.length;
-      const caption = yield* validPrompt(prompt, imageCount);
+      const caption = yield* requirePrompt(prompt, imageCount);
       for (const reference of references) {
         yield* requirePromptReferences(reference.purpose, imageCount);
       }
-      const rows = yield* validateRows(boxes, imageCount);
+      const rows = yield* requireLayoutRows(boxes, imageCount);
       return new ReplacementLayout(caption, references, rows);
     });
   }

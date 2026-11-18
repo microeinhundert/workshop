@@ -6,11 +6,11 @@ import { DraftService } from '@/features/drafts/lib/draft-service';
 import type { Composition } from '@/features/drafts/model/composition';
 import { GenerationService } from '@/features/generations/lib/generation-service';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
-import { BulkGeneration, MAX_BULK_COUNT, requireBulkCount, requireGenerationKind, requireMatchingBulkCount, requireSubmissionScope } from '@/features/generations/model/bulk-generation';
+import { BulkGeneration, MAX_BULK_COUNT, requireBulkCount, requireBulkGeneration, requireMatchingBulkCount, requireSingleGeneration, requireUnreservedRequestId } from '@/features/generations/model/bulk-generation';
 import { Generation, isGenerationPending } from '@/features/generations/model/generation';
 import { type GenerationRecord, Generations } from '@/features/generations/model/ports';
-import { isPresentText } from '@/features/generations/model/text';
 import { domain } from '@/shared/lib/effects';
+import { isPresentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { GenerationRef } from '@/shared/model/identity';
 import { Credentials, Ids, Time } from '@/shared/model/ports';
@@ -69,7 +69,7 @@ const requirePollCursor = (cursor: number): Result.Result<number, ValidationErro
 const requireBulkRequest = (ref: GenerationRef, count: number) => {
   return Result.gen(function* () {
     yield* requireBulkCount(count);
-    yield* requireSubmissionScope(ref);
+    yield* requireUnreservedRequestId(ref);
   });
 };
 
@@ -79,7 +79,7 @@ const requireBulkRequest = (ref: GenerationRef, count: number) => {
 const requireBatch = (found: GenerationRecord | null, includeDeleted: boolean) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found, 'Generation group not found');
-    const batch = yield* requireGenerationKind(record, true);
+    const batch = yield* requireBulkGeneration(record);
     if (!includeDeleted) {
       yield* requireVisibleGeneration(batch);
     }
@@ -93,7 +93,7 @@ const requireBatch = (found: GenerationRecord | null, includeDeleted: boolean) =
 const requireResumableBatch = (found: GenerationRecord | null, count: number) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found);
-    const batch = yield* requireGenerationKind(record, true);
+    const batch = yield* requireBulkGeneration(record);
     yield* requireMatchingBulkCount(batch, count);
     yield* requireVisibleGeneration(batch);
     return batch;
@@ -164,7 +164,7 @@ const loadMember = Effect.fn('Bulk.loadMember')(function* (dependencies: BulkDep
     return null;
   }
   return yield* domain(() => {
-    return requireGenerationKind(record, false);
+    return requireSingleGeneration(record);
   });
 });
 
@@ -359,7 +359,7 @@ const refreshMember = Effect.fn('Bulk.refreshMember')(function* (dependencies: B
     return;
   }
   const batch = yield* loadBatch(dependencies, new GenerationRef(ref.draftId, batchId), true);
-  if (batch.deleted) {
+  if (batch.isDeleted) {
     return;
   }
   yield* project(dependencies, batch);

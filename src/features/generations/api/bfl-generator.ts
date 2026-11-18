@@ -12,11 +12,11 @@ import {
   requireResultUrl,
   requireSuccessfulPoll,
 } from '@/features/generations/api/bfl-guards';
-import { isPresentText } from '@/features/generations/model/text';
 import { readBounded } from '@/shared/api/byte-stream';
 import { execute, type Fetcher } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import { encodeBase64 } from '@/shared/lib/encoding';
+import { isPresentText } from '@/shared/lib/text';
 import { BflError } from '@/shared/model/errors';
 import type { GenerationImages, ImageGenerator } from '@/shared/model/ports';
 import { ProviderObservationSchema, ProviderSubmissionSchema } from '@/shared/model/schemas';

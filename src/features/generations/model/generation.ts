@@ -4,8 +4,8 @@ import { ReplacementLayout } from '@/features/drafts/model/layout';
 import { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { DEFAULT_RESOLUTION, requireResolution } from '@/features/drafts/model/resolution';
 import { requireGenerationReady } from '@/features/generations/model/guards';
-import { isPresentText, textOr } from '@/features/generations/model/text';
 import { immutableSnapshot } from '@/shared/lib/snapshot';
+import { isPresentText, textOr } from '@/shared/lib/text';
 import { GenerationRef } from '@/shared/model/identity';
 import type { GenerationInput, GenerationRecord, PromptDetails, ProviderObservation, ProviderSubmission } from '@/shared/model/types';
 
@@ -93,13 +93,6 @@ export class Generation {
   readonly isBulk = false;
 
   /**
-   * Whether the generation was deleted and only a tombstone remains.
-   */
-  get deleted() {
-    return this.#record.status === 'Deleted';
-  }
-
-  /**
    * A detached copy of the saved generation input with every optional field normalised, used to branch
    * follow-up drafts.
    */
@@ -115,17 +108,24 @@ export class Generation {
   }
 
   /**
-   * The BFL URL to poll for progress, present once the submission was accepted.
+   * Whether the generation was deleted and only a tombstone remains.
    */
-  get pollingUrl() {
-    return this.#record.polling_url;
+  get isDeleted() {
+    return this.#record.status === 'Deleted';
   }
 
   /**
    * Whether BFL finished the image and its result was stored.
    */
-  get ready() {
+  get isReady() {
     return this.#record.status === 'Ready';
+  }
+
+  /**
+   * The BFL URL to poll for progress, present once the submission was accepted.
+   */
+  get pollingUrl() {
+    return this.#record.polling_url;
   }
 
   /**
@@ -190,7 +190,7 @@ export class Generation {
    * stays deleted even if a late poll tries to save it.
    */
   delete(now: string) {
-    if (this.deleted) {
+    if (this.isDeleted) {
       return;
     }
     const { batch_id: batchId, batch_index: batchIndex } = this.#record;
@@ -264,7 +264,7 @@ export class Generation {
    * Fails with a not-ready error unless the result is stored.
    */
   requireReady(message = 'The result is not ready; poll the existing job first') {
-    return requireGenerationReady(this.ready, message);
+    return requireGenerationReady(this.isReady, message);
   }
 
   /**

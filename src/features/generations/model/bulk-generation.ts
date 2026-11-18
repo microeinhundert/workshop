@@ -2,8 +2,8 @@ import { Array, Option, Record, Result } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import { type Generation, isGenerationPending } from '@/features/generations/model/generation';
-import { textOr } from '@/features/generations/model/text';
 import { immutableSnapshot } from '@/shared/lib/snapshot';
+import { textOr } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { GenerationRef } from '@/shared/model/identity';
 import type { BulkCounts, BulkRecord, BulkSummary } from '@/shared/model/types';
@@ -35,31 +35,9 @@ const COUNTED_STATUSES: Record.ReadonlyRecord<string, keyof BulkCounts> = {
 };
 
 /**
- * The record class matching the requested kind: groups for `true`, individual generations for `false`.
- */
-type GenerationKind<Bulk extends boolean> = Bulk extends true ? BulkGeneration : Generation;
-
-/**
  * Loaded member generations in group order, with `null` for members not submitted yet.
  */
 type BulkMembers = readonly (Generation | null)[];
-
-/**
- * Whether a record is the requested kind of generation.
- */
-const isGenerationKind = <Bulk extends boolean>(generation: BulkGeneration | Generation, bulk: Bulk): generation is GenerationKind<Bulk> => {
-  return generation.isBulk === bulk;
-};
-
-/**
- * Explains which tools to use when a request ID belongs to the other kind of generation.
- */
-const kindMismatchMessage = (bulk: boolean) => {
-  if (bulk) {
-    return 'This request ID belongs to an individual generation';
-  }
-  return 'Use the bulk tools for this generation group';
-};
 
 /**
  * The summary count a member status contributes to.
@@ -148,14 +126,23 @@ export const requireBulkCount = (count: number): Result.Result<number, Validatio
 };
 
 /**
- * Fails unless the record is the requested kind, keeping group and individual tools from acting on each
- * other's records.
+ * Fails unless the record is an individual generation, so group records stay behind the bulk tools.
  */
-export const requireGenerationKind = <Bulk extends boolean>(generation: BulkGeneration | Generation, bulk: Bulk): Result.Result<GenerationKind<Bulk>, ValidationError> => {
-  if (!isGenerationKind(generation, bulk)) {
-    return Result.fail(new ValidationError(kindMismatchMessage(bulk)));
+export const requireSingleGeneration = (record: BulkGeneration | Generation): Result.Result<Generation, ValidationError> => {
+  if (record.isBulk) {
+    return Result.fail(new ValidationError('Use the bulk tools for this generation group'));
   }
-  return Result.succeed(generation);
+  return Result.succeed(record);
+};
+
+/**
+ * Fails unless the record is a generation group, so individual records stay behind the single-image tools.
+ */
+export const requireBulkGeneration = (record: BulkGeneration | Generation): Result.Result<BulkGeneration, ValidationError> => {
+  if (!record.isBulk) {
+    return Result.fail(new ValidationError('This request ID belongs to an individual generation'));
+  }
+  return Result.succeed(record);
 };
 
 /**
@@ -169,10 +156,10 @@ export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): 
 };
 
 /**
- * Fails when an individual submission uses a request ID reserved for group members.
+ * Fails when a request ID outside a group uses the prefix reserved for group members.
  */
-export const requireSubmissionScope = (ref: GenerationRef, bulk = false): Result.Result<void, ValidationError> => {
-  if (ref.requestId.startsWith(BULK_MEMBER_PREFIX) && !bulk) {
+export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<void, ValidationError> => {
+  if (ref.requestId.startsWith(BULK_MEMBER_PREFIX)) {
     return Result.fail(new ValidationError('Bulk member IDs are reserved; resume submission through the original group'));
   }
   return Result.void;
@@ -213,7 +200,7 @@ export class BulkGeneration {
   /**
    * Whether the group was deleted.
    */
-  get deleted() {
+  get isDeleted() {
     return this.#record.status === 'Deleted';
   }
 
@@ -295,14 +282,14 @@ export class BulkGeneration {
       ...summary,
       items: this.items(jobs),
       polling: {
-        continue_polling: !this.deleted && summary.counts.active > 0,
+        continue_polling: !this.isDeleted && summary.counts.active > 0,
         retry_after_seconds: BULK_RETRY_AFTER_SECONDS,
       },
       prompt_details: {
         source: 'submitted' as const,
         text: this.#record.submitted_prompt ?? '',
       },
-      submission_remaining: !this.deleted && summary.counts.queued > 0,
+      submission_remaining: !this.isDeleted && summary.counts.queued > 0,
     };
   }
 
@@ -332,7 +319,7 @@ export class BulkGeneration {
    * Stores the summary projected from the current members, unless the group is already deleted.
    */
   observe(jobs: BulkMembers) {
-    if (this.deleted) {
+    if (this.isDeleted) {
       return;
     }
     const { counts, cover_request_id: coverRequestId, status } = this.summary(jobs);
@@ -360,7 +347,7 @@ export class BulkGeneration {
       kind: 'bulk',
       prompt: this.#record.snapshot?.prompt ?? '',
       resolution: textOr(this.#record.snapshot?.resolution, '2k'),
-      status: this.deleted ? 'Deleted' : bulkStatus(counts),
+      status: this.isDeleted ? 'Deleted' : bulkStatus(counts),
     };
   }
 

@@ -128,7 +128,7 @@ const createCompositions = (drafts: Map<string, CompositionRecord>): Dependencie
 const visibleCopies = (jobs: Map<string, GenerationRecord>, include: (job: GenerationRecord) => boolean) => {
   return [...jobs.values()]
     .filter((job) => {
-      return include(job) && !job.deleted;
+      return include(job) && !job.isDeleted;
     })
     .map(copyRecord);
 };
@@ -178,7 +178,7 @@ const createGenerations = (jobs: Map<string, GenerationRecord>): Dependencies['g
     },
     save: (job) => {
       return Effect.sync(() => {
-        const isRevivingDeleted = jobs.get(recordKey(job.ref))?.deleted === true && !job.deleted;
+        const isRevivingDeleted = jobs.get(recordKey(job.ref))?.isDeleted === true && !job.isDeleted;
         if (isRevivingDeleted) {
           return false;
         }

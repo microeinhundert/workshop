@@ -112,7 +112,7 @@ const make = Effect.gen(function* () {
    */
   const download = Effect.fn('Results.download')(function* (ref: GenerationRef) {
     const generation = yield* generationAccess.generation(ref);
-    if (!generation.ready) {
+    if (!generation.isReady) {
       return null;
     }
     return yield* results.get(ref);

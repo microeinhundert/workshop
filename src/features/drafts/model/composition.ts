@@ -1,11 +1,12 @@
 import { Result } from 'effect';
 
 import { requireChoices, requireEditInstruction, requireOriginalRevisionReferences, requireOutfits, requireReferencePair, requireRevisedPrompt } from '@/features/drafts/model/guards';
-import { ReplacementLayout, validateRows, validPrompt } from '@/features/drafts/model/layout';
+import { ReplacementLayout, requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout';
 import { requireReferenceCapacity, requireReferenceExists, requireReferenceKey, requireReferencePurpose } from '@/features/drafts/model/reference-guards';
 import { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { DEFAULT_RESOLUTION, requireResolution } from '@/features/drafts/model/resolution';
 import { immutableSnapshot } from '@/shared/lib/snapshot';
+import { textOr } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { CompositionRecord, GenerationInput, ImageReference, ImageRole, OptionalReference, Outfit, ReferenceSet } from '@/shared/model/types';
 
@@ -77,16 +78,6 @@ const clipOutfit = (outfit: Outfit): Outfit => {
 };
 
 /**
- * Normalizes a missing or empty string to `null` for the generation snapshot.
- */
-const nonEmptyOrNull = (value: null | string | undefined) => {
-  if (value === undefined || value === null || value === '') {
-    return null;
-  }
-  return value;
-};
-
-/**
  * Layout boxes a branched draft inherits: boxes drawn against a generated base do not
  * match the original references, so only original-mode sources pass theirs on.
  */
@@ -116,10 +107,10 @@ const reviseLayout = (draft: CompositionRecord, changes: Partial<CompositionReco
   return Result.gen(function* () {
     const imageCount = PRIMARY_IMAGE_COUNT + (draft.references ?? []).length;
     if (changes.boxes !== undefined) {
-      draft.boxes = yield* validateRows(changes.boxes, imageCount);
+      draft.boxes = yield* requireLayoutRows(changes.boxes, imageCount);
     }
     if (changes.prompt !== undefined) {
-      draft.prompt = yield* validPrompt(changes.prompt, imageCount);
+      draft.prompt = yield* requirePrompt(changes.prompt, imageCount);
       delete draft.revision_pending;
     }
   });
@@ -267,7 +258,7 @@ export class Composition {
         parent: record.parent ?? null,
         person: record.person,
         prompt: record.prompt,
-        reference_mode: nonEmptyOrNull(record.reference_mode),
+        reference_mode: textOr(record.reference_mode, null),
         references: record.references ?? [],
         resolution,
         scene: record.scene,
