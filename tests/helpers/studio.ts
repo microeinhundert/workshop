@@ -1,4 +1,5 @@
-import { Effect } from 'effect';
+import { Array, Effect, Option, Record, Schema, String } from 'effect';
+import { Base64 } from 'effect/encoding';
 import { vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
@@ -28,11 +29,28 @@ export interface StudioOptions {
 }
 
 /**
+ * Value a test sends as JSON; like `JSON.stringify`, encoding drops object members that are undefined.
+ */
+export type WireValue = boolean | null | number | readonly WireValue[] | string | undefined | WireArguments;
+
+/**
+ * JSON arguments of a tool call or JSON-RPC message.
+ */
+export interface WireArguments {
+  readonly [key: string]: WireValue;
+}
+
+/**
+ * Body of a fixture request: a native form, or any JSON value.
+ */
+export type RequestBody = FormData | URLSearchParams | WireValue;
+
+/**
  * How a fixture request is sent.
  */
 export interface RequestOptions {
-  body?: unknown;
-  headers?: Record<string, string>;
+  body?: RequestBody;
+  headers?: Record.ReadonlyRecord<string, string>;
   method?: string;
   requestOrigin?: string;
   user?: null | string;
@@ -70,33 +88,75 @@ export const TEST_KEY = 'bfl-test-private-key';
 const ENCRYPTION_KEY = 'ab'.repeat(32);
 
 /**
- * Content type header matching a request body's encoding.
+ * Encodes a test value as JSON text, dropping undefined members as `JSON.stringify` does.
  */
-const contentHeaders = (body: unknown): Record<string, string> => {
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+
+/**
+ * Parses a captured JSON request body, which must be text.
+ */
+const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
+
+/**
+ * Text of a captured request body; the provider client sends JSON as UTF-8 bytes.
+ */
+const bodyText = (body: BodyInit | null | undefined) => {
+  if (body instanceof Uint8Array) {
+    return new TextDecoder().decode(body);
+  }
+
+  return body;
+};
+
+/**
+ * Content type matching a request body's encoding; multipart forms set their own boundary type.
+ */
+const contentType = (body: RequestBody): Option.Option<string> => {
   if (body instanceof FormData) {
-    return {};
+    return Option.none();
   }
 
   if (body instanceof URLSearchParams) {
-    return { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+    return Option.some('application/x-www-form-urlencoded;charset=UTF-8');
   }
 
-  return { 'content-type': 'application/json' };
+  return Option.some('application/json');
 };
 
 /**
  * Encodes a request body; forms pass through and everything else is sent as JSON.
  */
-const encodeBody = (body: unknown): BodyInit | undefined => {
-  if (body === undefined) {
-    return undefined;
-  }
-
+const encodeBody = (body: RequestBody): BodyInit => {
   if (body instanceof URLSearchParams || body instanceof FormData) {
     return body;
   }
 
-  return JSON.stringify(body);
+  return encodeJson(body);
+};
+
+/**
+ * Headers of a fixture request: content type, origin, extra headers and the signed-in user, later entries winning.
+ */
+const requestHeaders = (body: RequestBody | undefined, requestOrigin: string, extraHeaders: Record.ReadonlyRecord<string, string>, user: null | string) => {
+  const headers = new Headers();
+
+  if (body !== undefined) {
+    Option.map(contentType(body), (type) => {
+      headers.set('content-type', type);
+    });
+  }
+
+  headers.set('origin', requestOrigin);
+
+  for (const [name, value] of Record.toEntries(extraHeaders)) {
+    headers.set(name, value);
+  }
+
+  if (user !== null) {
+    headers.set('oai-authenticated-user-id', user);
+  }
+
+  return headers;
 };
 
 /**
@@ -122,18 +182,25 @@ const pollingTime = (clock: PollingClock): TimeSource => {
  * Port overrides for the options a test set.
  */
 const createOverrides = (options: StudioOptions): Overrides => {
-  return {
-    ...(options.pollingClock === undefined ? {} : { time: pollingTime(options.pollingClock) }),
-    ...(options.previewRenderer === undefined ? {} : { previewRenderer: options.previewRenderer }),
-  };
+  const overrides: Overrides = {};
+
+  if (options.pollingClock !== undefined) {
+    overrides.time = pollingTime(options.pollingClock);
+  }
+
+  if (options.previewRenderer !== undefined) {
+    overrides.previewRenderer = options.previewRenderer;
+  }
+
+  return overrides;
 };
 
 /**
  * The deployed Worker handler, or an application with the requested port overrides.
  */
-const createHandler = (environment: Environment, overrides: Overrides) => {
-  if (Object.keys(overrides).length > 0) {
-    return createApplication(environment, overrides);
+const createHandler = (environment: Environment, options: StudioOptions) => {
+  if (options.pollingClock !== undefined || options.previewRenderer !== undefined) {
+    return createApplication(environment, createOverrides(options));
   }
 
   return async (incoming: Request) => {
@@ -159,7 +226,7 @@ const ATTACHMENT_ROLES = ['accessory', 'outfit', 'person', 'scene'] as const;
  * Fixture file role whose chat attachment URL was requested, if any.
  */
 const attachmentRole = (url: string) => {
-  return ATTACHMENT_ROLES.find((role) => {
+  return Array.findFirst(ATTACHMENT_ROLES, (role) => {
     return imageFile(role).download_url === url;
   });
 };
@@ -181,7 +248,7 @@ const attachmentImages = () => {
  */
 export const studio = (options: StudioOptions = {}) => {
   const bucket = new MemoryBucket();
-  const handler = createHandler({ BUCKET: bucket.asR2Bucket(), CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY }, createOverrides(options));
+  const handler = createHandler({ BUCKET: bucket.asR2Bucket(), CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY }, options);
   const images = attachmentImages();
   const state = { ready: false, result: options.result ?? png({ color: 32, width: 640 }) };
 
@@ -223,11 +290,11 @@ export const studio = (options: StudioOptions = {}) => {
     const { url } = new Request(input);
     const role = attachmentRole(url);
 
-    if (role === undefined) {
+    if (Option.isNone(role)) {
       return await Promise.resolve(providerResponse(url));
     }
 
-    return new Response(images[role]);
+    return new Response(images[role.value]);
   };
 
   silenceConsole();
@@ -237,28 +304,28 @@ export const studio = (options: StudioOptions = {}) => {
    * Base64 of a fixture attachment, as BFL submissions and draft reads carry it.
    */
   const encodedImage = (role: keyof typeof images) => {
-    return Buffer.from(images[role]).toString('base64');
+    return Base64.encode(images[role]);
   };
 
   /**
    * Outbound calls whose URL contains the given fragment.
    */
   const requests = (fragment: string): CapturedRequest[] => {
-    return fetch.mock.calls
-      .map(([input, init]) => {
-        return { init, url: new Request(input).url };
-      })
-      .filter((captured) => {
-        return captured.url.includes(fragment);
-      });
+    const captured = Array.map(fetch.mock.calls, ([input, init]): CapturedRequest => {
+      return { init, url: new Request(input).url };
+    });
+
+    return Array.filter(captured, (call) => {
+      return String.includes(fragment)(call.url);
+    });
   };
 
   /**
    * Parsed bodies of every paid BFL submission, oldest first.
    */
   const submissions = (): any[] => {
-    return requests(BFL_SUBMIT_URL).map((captured) => {
-      return JSON.parse(captured.init?.body as string);
+    return Array.map(requests(BFL_SUBMIT_URL), (captured) => {
+      return decodeJson(bodyText(captured.init?.body));
     });
   };
 
@@ -266,15 +333,13 @@ export const studio = (options: StudioOptions = {}) => {
    * Sends a request to the Studio as a signed-in user from the Studio origin.
    */
   const request = async (path: string, { body, headers: extraHeaders = {}, method = 'POST', requestOrigin = ORIGIN, user = OWNER }: RequestOptions = {}): Promise<Response> => {
-    const headers: Record<string, string> = { ...contentHeaders(body), origin: requestOrigin, ...extraHeaders };
+    const headers = requestHeaders(body, requestOrigin, extraHeaders, user);
 
-    if (user !== null) {
-      headers['oai-authenticated-user-id'] = user;
+    if (body === undefined) {
+      return await handler(new Request(ORIGIN + path, { headers, method }));
     }
 
-    const encoded = encodeBody(body);
-
-    return await handler(new Request(ORIGIN + path, { headers, method, ...(encoded === undefined ? {} : { body: encoded }) }));
+    return await handler(new Request(ORIGIN + path, { body: encodeBody(body), headers, method }));
   };
 
   /**
@@ -287,7 +352,7 @@ export const studio = (options: StudioOptions = {}) => {
   /**
    * Calls a JSON tool and returns its status and body, whatever the outcome.
    */
-  const api = async (name: string, args: object = {}, user: null | string = OWNER): Promise<ToolResponse> => {
+  const api = async (name: string, args: WireArguments = {}, user: null | string = OWNER): Promise<ToolResponse> => {
     const response = await request('/api/tool', { body: { arguments: args, name }, user });
 
     return { body: await response.json(), status: response.status };
@@ -296,30 +361,30 @@ export const studio = (options: StudioOptions = {}) => {
   /**
    * Calls a tool that must succeed; the fixture fails loudly when setup is wrong.
    */
-  const tool = async <Body = any>(name: string, args: object = {}, user = OWNER): Promise<Body> => {
+  const tool = async (name: string, args: WireArguments = {}, user = OWNER): Promise<any> => {
     const response = await api(name, args, user);
 
     if (response.status !== 200) {
-      throw new Error(`Fixture setup failed: ${JSON.stringify(response)}`);
+      throw new Error(`Fixture setup failed: ${response.status} ${encodeJson(response.body)}`);
     }
 
-    return response.body as Body;
+    return response.body;
   };
 
   /**
    * Sends one JSON-RPC message to the MCP endpoint.
    */
-  const rpc = async <Body = any>(method: string, params: object = {}, user: null | string = OWNER): Promise<Body> => {
+  const rpc = async (method: string, params: WireArguments = {}, user: null | string = OWNER): Promise<any> => {
     const response = await request('/mcp', { body: { id: 1, jsonrpc: '2.0', method, params }, user });
 
-    return (await response.json()) as Body;
+    return await response.json();
   };
 
   /**
    * Calls a tool through MCP and returns its result.
    */
-  const call = async <Body = any>(name: string, args: object = {}, user: null | string = OWNER): Promise<Body> => {
-    const response = await rpc<{ result: Body }>('tools/call', { arguments: args, name }, user);
+  const call = async (name: string, args: WireArguments = {}, user: null | string = OWNER): Promise<any> => {
+    const response = await rpc('tools/call', { arguments: args, name }, user);
 
     return response.result;
   };
@@ -353,7 +418,7 @@ export const studio = (options: StudioOptions = {}) => {
    * Creates a draft with its scene and person attached.
    */
   const draftWithImages = async (): Promise<any> => {
-    const draft = await tool<{ id: string }>('compose_create');
+    const draft = await tool('compose_create');
     await attach(draft.id, 'scene');
 
     return await attach(draft.id, 'person');

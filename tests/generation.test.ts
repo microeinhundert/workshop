@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { resultKey } from './helpers/addresses.ts';
+import { isStored } from './helpers/bucket.ts';
 import { studio } from './helpers/studio.ts';
 
 describe('Generation submission', () => {
@@ -44,7 +45,7 @@ describe('Generation submission', () => {
     const { ref } = await fixture.completed();
     await fixture.bucket.delete(resultKey(ref));
     await fixture.tool('compose_poll', ref);
-    expect(fixture.bucket.objects.has(resultKey(ref))).toBe(true);
+    expect(isStored(fixture.bucket, resultKey(ref))).toBe(true);
   });
 
   it('does not resubmit while repairing a missing result', async () => {

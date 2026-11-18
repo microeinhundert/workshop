@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { Array, Option } from 'effect';
 import { build, type Metafile } from 'esbuild';
 import { parseSync } from 'oxc-parser';
 import { describe, expect, it } from 'vite-plus/test';
@@ -103,9 +104,9 @@ const GRAPH = await buildGraph(MODULES);
  */
 const modulesIn = (roles: readonly SourceRole[]) => {
   return MODULES.filter((file) => {
-    const role = classifySource(file)?.role;
-
-    return role !== undefined && roles.includes(role);
+    return Option.exists(classifySource(file), (source) => {
+      return roles.includes(source.role);
+    });
   });
 };
 
@@ -144,13 +145,11 @@ const sourceDependenciesOf = (file: string) => {
  * Layer and role violations of a module's direct imports, as `tooling/architecture.ts` explains them.
  */
 const violationsOf = (file: string) => {
-  return dependenciesOf(file)
-    .map((path) => {
+  return Array.getSomes(
+    Array.map(dependenciesOf(file), (path) => {
       return dependencyViolation(file, specifierOf(path));
-    })
-    .filter((violation) => {
-      return violation !== null;
-    });
+    }),
+  );
 };
 
 /**
@@ -255,7 +254,7 @@ const modulesWithCheckerDirectives = () => {
 describe('Architectural boundaries', () => {
   it.each(MODULES)('%s has a layer and hexagonal role', (file) => {
     expect(GRAPH[file], 'The module must be included in the application graph').toBeDefined();
-    expect(classifySource(file)).not.toBeNull();
+    expect(Option.isSome(classifySource(file))).toBe(true);
   });
 
   it.each(MODULES)('%s imports only the layers, roles and packages its role allows', (file) => {

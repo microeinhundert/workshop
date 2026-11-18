@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { imageFile } from './helpers/images.ts';
-import { studio } from './helpers/studio.ts';
+import { studio, type WireArguments } from './helpers/studio.ts';
 
 /**
  * Reads the calls captured by the fixture's console spy; spying again returns that same spy.
@@ -20,7 +20,7 @@ const firstWarning = () => {
 /**
  * Attaches a scene through MCP from the given native file fields, and returns the fixture and response.
  */
-const attachThroughMcp = async (file?: object) => {
+const attachThroughMcp = async (file?: WireArguments) => {
   const fixture = studio();
   const draft = await fixture.tool('compose_create');
   const response = await fixture.call('compose_attach_image', { draft_id: draft.id, file, role: 'scene' });

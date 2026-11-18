@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { deletionPath, generationPath, ORIGIN } from './helpers/addresses.ts';
+import { deletionPath, generationPath, ORIGIN, type WireRef } from './helpers/addresses.ts';
 import { type RequestOptions, type Studio, studio } from './helpers/studio.ts';
 
 /**
@@ -40,7 +40,7 @@ const deletionAttempt = async (options: RequestOptions = {}) => {
 /**
  * Whether a generation still has an available result.
  */
-const isAvailable = async (fixture: Studio, ref: object) => {
+const isAvailable = async (fixture: Studio, ref: WireRef) => {
   return (await fixture.tool('compose_result', ref)).result.available;
 };
 

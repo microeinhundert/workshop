@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { storedText } from './helpers/bucket.ts';
+import { isStored, storedText } from './helpers/bucket.ts';
 import { respondWith, untrustedRedirect } from './helpers/provider.ts';
 import { studio, TEST_KEY } from './helpers/studio.ts';
 
@@ -49,7 +49,7 @@ describe('BFL credentials', () => {
     const fixture = studio();
     fixture.fetch.mockImplementation(respondWith(untrustedRedirect));
     await fixture.request('/api/connect', { body: { key: TEST_KEY } });
-    expect(fixture.bucket.objects.has(CREDENTIAL_KEY)).toBe(false);
+    expect(isStored(fixture.bucket, CREDENTIAL_KEY)).toBe(false);
   });
 });
 

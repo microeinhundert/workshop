@@ -1,6 +1,8 @@
+import { Option } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { generationPath, imageKey, jobKey } from './helpers/addresses.ts';
+import { storedBytes } from './helpers/bucket.ts';
 import { CAPTION, imageFile, layout, png } from './helpers/images.ts';
 import { type Studio, studio } from './helpers/studio.ts';
 import { toolContract } from './helpers/tool-contracts.ts';
@@ -83,7 +85,7 @@ describe('Optional reference image attachments', () => {
   it('stores the actual outfit bytes', async () => {
     const fixture = studio();
     const saved = await fixture.attachReference((await fixture.draftWithImages()).id);
-    expect(fixture.bucket.objects.get(imageKey(saved.references[0].id))?.data).toStrictEqual(fixture.images.outfit);
+    expect(storedBytes(fixture.bucket, imageKey(saved.references[0].id))).toStrictEqual(Option.some(fixture.images.outfit));
   });
 
   it('keeps the scene and person slots while attaching an outfit', async () => {

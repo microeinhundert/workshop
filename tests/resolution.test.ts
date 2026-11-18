@@ -12,7 +12,7 @@ import { draftKey, jobKey } from './helpers/addresses.ts';
 import { reviseJson, storedJson } from './helpers/bucket.ts';
 import { CAPTION } from './helpers/images.ts';
 import { imageResponse, respondWith } from './helpers/provider.ts';
-import { studio } from './helpers/studio.ts';
+import { studio, type WireValue } from './helpers/studio.ts';
 import { toolContract } from './helpers/tool-contracts.ts';
 
 /**
@@ -123,7 +123,7 @@ describe('Resolution overrides', () => {
     expect(fixture.submissions()[0].resolution).toBe(resolution);
   });
 
-  it.each<unknown>(['8k', '', null, 4096, { width: 4096 }])('rejects the unsupported resolution %j', async (resolution) => {
+  it.each<WireValue>(['8k', '', null, 4096, { width: 4096 }])('rejects the unsupported resolution %j', async (resolution) => {
     const fixture = studio();
     const { draft } = await fixture.prepared();
     expect((await fixture.api('compose_update', { draft_id: draft.id, resolution })).status).toBe(400);

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 import { StorageConflictError } from '@/shared/model/errors';
 
 import { generationPath, jobKey, resultKey, viewUrl, type WireRef } from './helpers/addresses.ts';
-import { beforeFirstPut, storedJson, writtenJson } from './helpers/bucket.ts';
+import { beforeFirstPut, isStored, storedJson, writtenJson } from './helpers/bucket.ts';
 import { readyAfter } from './helpers/provider.ts';
 import { type Studio, studio } from './helpers/studio.ts';
 
@@ -114,7 +114,7 @@ describe('Generation gallery', () => {
 describe('Individual generation deletion', () => {
   it('removes stored image bytes', async () => {
     const { fixture, ref } = await deletedCompletion();
-    expect(fixture.bucket.objects.has(resultKey(ref))).toBe(false);
+    expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
   });
 
   it('purges saved prompts from the retained deletion marker', async () => {
@@ -159,7 +159,7 @@ describe('Individual generation deletion', () => {
     const fixture = studio();
     const { ref } = await fixture.completed();
     await fixture.api('compose_delete_generation', ref, 'bob');
-    expect(fixture.bucket.objects.has(resultKey(ref))).toBe(true);
+    expect(isStored(fixture.bucket, resultKey(ref))).toBe(true);
   });
 
   it('is safe to retry the same deletion', async () => {
@@ -173,7 +173,7 @@ describe('Individual generation deletion', () => {
     failFirstDeletion(fixture);
     await fixture.api('compose_delete_generation', ref);
     await fixture.tool('compose_delete_generation', ref);
-    expect(fixture.bucket.objects.has(resultKey(ref))).toBe(false);
+    expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
   });
 
   it.each(['results', 'image', 'download'])('blocks the deleted generation’s /%s URL', async (route) => {
@@ -186,7 +186,7 @@ describe('Individual generation deletion', () => {
     const { ref } = await fixture.completed();
     await storeLegacyResult(fixture, ref.request_id);
     await fixture.tool('compose_delete_generation', ref);
-    expect(fixture.bucket.objects.has(`users/alice/results/${ref.request_id}`)).toBe(false);
+    expect(isStored(fixture.bucket, `users/alice/results/${ref.request_id}`)).toBe(false);
   });
 
   it('preserves a legacy file still referenced by another generation', async () => {
@@ -209,7 +209,7 @@ describe('Individual generation deletion', () => {
       }, fixture.state.result),
     );
     await fixture.api('compose_poll', ref);
-    expect(fixture.bucket.objects.has(resultKey(ref))).toBe(false);
+    expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
   });
 
   it('prevents a concurrent conditional save from overwriting deletion', async () => {

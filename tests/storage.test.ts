@@ -9,6 +9,7 @@ import { OperationError, StorageConflictError } from '@/shared/model/errors';
 import { GenerationRef } from '@/shared/model/identity';
 
 import { previewPrefix, resultKey } from './helpers/addresses.ts';
+import { storedKeys } from './helpers/bucket.ts';
 
 /**
  * Generation whose storage the tests manage.
@@ -63,7 +64,7 @@ describe('Scoped preview storage cleanup', () => {
     }
 
     await Effect.runPromise(adapters(bucket).results.removePreviews(REF));
-    expect(bucket.objects.size).toBe(0);
+    expect(storedKeys(bucket)).toStrictEqual([]);
   });
 
   it('preserves another owner’s variants', async () => {
@@ -71,7 +72,7 @@ describe('Scoped preview storage cleanup', () => {
     const other = `${previewPrefix(WIRE_REF, 'bob')}v1/gallery-480`;
     await bucket.put(other, 'preview');
     await Effect.runPromise(adapters(bucket).results.removePreviews(REF));
-    expect([...bucket.objects.keys()]).toContain(other);
+    expect(storedKeys(bucket)).toContain(other);
   });
 
   it('preserves the original result during preview-only cleanup', async () => {
@@ -79,7 +80,7 @@ describe('Scoped preview storage cleanup', () => {
     await bucket.put(resultKey(WIRE_REF), 'original');
     await bucket.put(`${previewPrefix(WIRE_REF)}v1/gallery-480`, 'preview');
     await Effect.runPromise(adapters(bucket).results.removePreviews(REF));
-    expect([...bucket.objects.keys()]).toContain(resultKey(WIRE_REF));
+    expect(storedKeys(bucket)).toContain(resultKey(WIRE_REF));
   });
 });
 
