@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, deepStrictEqual } from '@effect/vitest/utils';
-import { DateTime, Deferred, Effect, Option, Schema, String } from 'effect';
+import { DateTime, Deferred, Effect, Fiber, Option, Predicate, Schema, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
@@ -22,16 +22,7 @@ import { stubClient } from './helpers/http-client.ts';
 import { imageFile, png } from './helpers/images.ts';
 import { respondWith } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
-
-/**
- * Parses JSON text into a JSON value, keeping every member.
- */
-const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
-
-/**
- * Encodes a JSON value as text.
- */
-const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
+import { decodeJson, encodeJson } from './helpers/wire.ts';
 
 /**
  * Fields of the structured error log the diagnostics test inspects.
@@ -80,13 +71,32 @@ const corruptPixelData = () => {
 /**
  * Module importer that serves a stale or fresh Gallery export depending on the version query.
  */
-const importGalleryVersion = async (url: string) => {
+const importGalleryVersion = (url: string) => {
   const version = new URL(url).searchParams.get('v');
 
-  return await Promise.resolve({
-    Gallery: () => {
-      return version;
-    },
+  return Effect.runPromise(
+    Effect.succeed({
+      Gallery: () => {
+        return version;
+      },
+    }),
+  );
+};
+
+/**
+ * Loads the Gallery export of a module URL through a Studio module loader, which may answer synchronously or with a Promise.
+ */
+const loadGallery = (loader: ReturnType<typeof createStudioModuleLoader>, moduleUrl: string) => {
+  return Effect.suspend(() => {
+    const loaded = loader(moduleUrl, 'Gallery');
+
+    if (Predicate.isPromise(loaded)) {
+      return Effect.promise(() => {
+        return loaded;
+      });
+    }
+
+    return Effect.succeed(loaded);
   });
 };
 
@@ -94,10 +104,14 @@ const importGalleryVersion = async (url: string) => {
  * Provider submission that signals its start and answers only once the test releases it.
  */
 const heldSubmission = (entered: Deferred.Deferred<void>, released: Deferred.Deferred<Response>) => {
-  return async () => {
-    Effect.runSync(Deferred.succeed(entered, undefined));
+  return () => {
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        yield* Deferred.succeed(entered, undefined);
 
-    return await Effect.runPromise(Deferred.await(released));
+        return yield* Deferred.await(released);
+      }),
+    );
   };
 };
 
@@ -106,7 +120,7 @@ const heldSubmission = (entered: Deferred.Deferred<void>, released: Deferred.Def
  */
 const isConditionalWriteTo = (key: string) => {
   return (write: PutCall) => {
-    return write.key === key && write.options?.onlyIf !== undefined;
+    return Effect.succeed(write.key === key && write.options?.onlyIf !== undefined);
   };
 };
 
@@ -120,59 +134,71 @@ const failingRandomBytes = () => {
 /**
  * Tool request that crashes on an id generator defect whose message carries private data.
  */
-const crashingToolRequest = async () => {
+const crashingToolRequest = Effect.gen(function* () {
   const handler = createApplication({ random: SecureRandom.make(failingRandomBytes) });
+  const body = yield* encodeJson({ arguments: {}, name: 'compose_create' });
 
-  return await handler(
-    new Request('https://studio.example/api/tool', {
-      body: encodeJson({ arguments: {}, name: 'compose_create' }),
-      headers: { 'content-type': 'application/json', 'oai-authenticated-user-id': 'alice', origin: 'https://studio.example' },
-      method: 'POST',
-    }),
-    { BUCKET: new MemoryBucket() },
-  );
-};
+  const request = new Request('https://studio.example/api/tool', {
+    body,
+    headers: { 'content-type': 'application/json', 'oai-authenticated-user-id': 'alice', origin: 'https://studio.example' },
+    method: 'POST',
+  });
+
+  return yield* Effect.promise(() => {
+    return handler(request, { BUCKET: new MemoryBucket() });
+  });
+});
 
 describe('Reviewed submission and upload regressions', () => {
-  it('preserves a draft revision made while submission is in flight', async () => {
-    const fixture = studio();
-    const { draft, ref } = await fixture.prepared();
-    const entered = Deferred.makeUnsafe<void>();
-    const released = Deferred.makeUnsafe<Response>();
-    fixture.fetch.mockImplementation(heldSubmission(entered, released));
-    const submission = fixture.tool('compose_generate', ref);
-    await Effect.runPromise(Deferred.await(entered));
-    await fixture.tool('compose_update', { draft_id: draft.id, resolution: '4k' });
-    Deferred.doneUnsafe(released, Effect.succeed(Response.json({ id: 'mock', polling_url: 'https://api.bfl.ai/result' })));
-    await submission;
-    expect((await fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
+  it.effect('preserves a draft revision made while submission is in flight', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { draft, ref } = yield* fixture.prepared;
+      const entered = yield* Deferred.make<void>();
+      const released = yield* Deferred.make<Response>();
+      fixture.fetch.mockImplementation(heldSubmission(entered, released));
+      const submission = yield* Effect.forkChild(fixture.tool('compose_generate', ref));
+      yield* Deferred.await(entered);
+      yield* fixture.tool('compose_update', { draft_id: draft.id, resolution: '4k' });
+      yield* Deferred.succeed(released, Response.json({ id: 'mock', polling_url: 'https://api.bfl.ai/result' }));
+      yield* Fiber.join(submission);
+      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
+    });
   });
 
-  it.each([
+  it.effect.each([
     ['truncated PNG', truncatedPng],
     ['corrupt pixel data', corruptPixelData],
-  ])('rejects %s before attaching an image', async (_name, data) => {
-    const fixture = studio();
-    const draft = await fixture.tool('compose_create');
-    fixture.fetch.mockImplementation(
-      respondWith(() => {
-        return new Response(data());
-      }),
-    );
-    expect((await fixture.api('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' })).status).toBe(400);
+  ] as const)('rejects %s before attaching an image', ([, data]) => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const draft = yield* fixture.tool('compose_create');
+      fixture.fetch.mockImplementation(
+        respondWith(() => {
+          return new Response(data());
+        }),
+      );
+      expect((yield* fixture.api('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' })).status).toBe(400);
+    });
   });
 
-  it('retries submission metadata against a concurrently revised storage object', async () => {
-    const fixture = studio();
-    const { draft } = await fixture.prepared();
-    const key = draftKey(draft.id);
-    beforeFirstPut(fixture.bucket, isConditionalWriteTo(key), async () => {
-      return await reviseJson(fixture.bucket, key, (record) => {
-        return { ...record, resolution: '4k' };
-      });
+  it.effect('retries submission metadata against a concurrently revised storage object', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { draft } = yield* fixture.prepared;
+      const key = draftKey(draft.id);
+
+      beforeFirstPut(
+        fixture.bucket,
+        isConditionalWriteTo(key),
+        reviseJson(fixture.bucket, key, (record) => {
+          return { ...record, resolution: '4k' };
+        }),
+      );
+
+      yield* storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', DateTime.makeUnsafe('2026-11-18T00:00:00.000Z'));
+      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
     });
-    await Effect.runPromise(storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', DateTime.makeUnsafe('2026-11-18T00:00:00.000Z')));
-    expect((await fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
   });
 
   it.effect('keeps original uploaded bytes after successful decoding', () => {
@@ -187,12 +213,12 @@ describe('Reviewed submission and upload regressions', () => {
 describe('Uploaded JPEG decoding', () => {
   it.effect('accepts a fully decoded JPEG without re-encoding its uploaded bytes', () => {
     return Effect.gen(function* () {
-      const image = yield* Effect.promise(async () => {
-        return await createImageLibrary({ codecs: [pngCodec, jpegCodec] }).open(png());
+      const image = yield* Effect.promise(() => {
+        return createImageLibrary({ codecs: [pngCodec, jpegCodec] }).open(png());
       });
 
-      const bytes = yield* Effect.promise(async () => {
-        return await image.jpeg().toBuffer();
+      const bytes = yield* Effect.promise(() => {
+        return image.jpeg().toBuffer();
       });
 
       deepStrictEqual((yield* downloadServing(bytes)).data, bytes);
@@ -204,52 +230,73 @@ describe('Uploaded JPEG decoding', () => {
     bytes.set([255, 216, 255, 192, 0, 17, 8, 1, 0, 1, 0]);
 
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(downloadServing(bytes)), Error);
+      const failure = yield* Effect.flip(downloadServing(bytes));
+      assertInstanceOf(failure, Error);
     });
   });
 });
 
 describe('Version-aware client module loading', () => {
-  it('imports the requested version instead of reusing stale component exports', async () => {
-    const loader = createStudioModuleLoader('https://studio.example', importGalleryVersion);
-    const stale = await loader('/assets/studio.js?v=old', 'Gallery');
-    await expect(loader('/assets/studio.js?v=new', 'Gallery')).resolves.not.toBe(stale);
+  it.effect('imports the requested version instead of reusing stale component exports', () => {
+    return Effect.gen(function* () {
+      const loader = createStudioModuleLoader('https://studio.example', importGalleryVersion);
+
+      const stale = yield* loadGallery(loader, '/assets/studio.js?v=old');
+
+      const fresh = yield* loadGallery(loader, '/assets/studio.js?v=new');
+
+      expect(fresh).not.toBe(stale);
+    });
   });
 
-  it('rejects another origin before importing a module', async () => {
-    const importing = vi.fn<ImportModule>();
-    const loader = createStudioModuleLoader('https://studio.example', importing);
-    await expect(loader('https://evil.example/assets/studio.js?v=new', 'Gallery')).rejects.toBeInstanceOf(Error);
-    expect(importing).not.toHaveBeenCalled();
+  it.effect('rejects another origin before importing a module', () => {
+    return Effect.gen(function* () {
+      const importing = vi.fn<ImportModule>();
+      const loader = createStudioModuleLoader('https://studio.example', importing);
+
+      const rejection = yield* loadGallery(loader, 'https://evil.example/assets/studio.js?v=new').pipe(
+        Effect.catchDefect((defect) => {
+          return Effect.succeed(defect);
+        }),
+      );
+
+      expect(rejection).toBeInstanceOf(Error);
+      expect(importing).not.toHaveBeenCalled();
+    });
   });
 });
 
 describe('HTTP failure classification and diagnostics', () => {
   it.each([
-    { failure: new AuthenticationError({ message: 'Sign in' }), status: 401 },
-    { failure: new NotFoundError({ message: 'Missing' }), status: 404 },
-    { failure: new StorageConflictError({ message: 'Conflict' }), status: 409 },
-    { failure: new BflError({ message: 'Provider unavailable', reason: new BflRequestFailed() }), status: 502 },
-    { failure: new OperationError({ message: 'Storage unavailable' }), status: 503 },
-    { failure: new CredentialConfigurationError({ message: 'Configuration unavailable' }), status: 500 },
+    { failure: AuthenticationError.make({ message: 'Sign in' }), status: 401 },
+    { failure: NotFoundError.make({ message: 'Missing' }), status: 404 },
+    { failure: StorageConflictError.make({ message: 'Conflict' }), status: 409 },
+    { failure: BflError.make({ message: 'Provider unavailable', reason: BflRequestFailed.make() }), status: 502 },
+    { failure: OperationError.make({ message: 'Storage unavailable' }), status: 503 },
+    { failure: CredentialConfigurationError.make({ message: 'Configuration unavailable' }), status: 500 },
   ])('classifies $failure._tag as HTTP $status', ({ failure, status }) => {
     expect(errorResponse(failure).status).toBe(status);
   });
 
-  it('keeps the upstream failure status on a server-rendered connection error', async () => {
-    const fixture = studio();
-    fixture.fetch.mockResolvedValue(new Response(null, { status: 503 }));
-    const response = await fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
-    expect(response.status).toBe(502);
+  it.effect('keeps the upstream failure status on a server-rendered connection error', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      fixture.fetch.mockResolvedValue(new Response(null, { status: 503 }));
+      const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
+      expect(response.status).toBe(502);
+    });
   });
 
-  it('logs a sanitized cause and correlates the safe 500 response', async () => {
-    const logs = vi.spyOn(console, 'error').mockReturnValue(undefined);
-    const response = await crashingToolRequest();
-    const logged = decodeJson(logs.mock.calls[0][0]);
-    const record = Schema.decodeUnknownSync(ErrorLog)(logged);
-    expect(record.request_id).toBe(response.headers.get('x-request-id'));
-    expect(record.reasons[0].type).toBe('TypeError');
-    expect(encodeJson(logged)).not.toMatch(/secret|private\.example|key/u);
+  it.effect('logs a sanitized cause and correlates the safe 500 response', () => {
+    return Effect.gen(function* () {
+      const logs = vi.spyOn(console, 'error').mockReturnValue(undefined);
+      const response = yield* crashingToolRequest;
+      const logged = yield* decodeJson(logs.mock.calls[0][0]);
+      const record = yield* Schema.decodeUnknownEffect(ErrorLog)(logged);
+      expect(record.request_id).toBe(response.headers.get('x-request-id'));
+      expect(record.reasons[0].type).toBe('TypeError');
+      const text = yield* encodeJson(logged);
+      expect(text).not.toMatch(/secret|private\.example|key/u);
+    });
   });
 });

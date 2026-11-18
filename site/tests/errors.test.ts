@@ -1,8 +1,8 @@
-import { describe, it } from '@effect/vitest';
-import { assertInstanceOf } from '@effect/vitest/utils';
+import { layer } from '@effect/vitest';
+import { assertInstanceOf, assertTrue, strictEqual } from '@effect/vitest/utils';
 import { Effect, Layer, Schema } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
-import { expect, vi } from 'vite-plus/test';
+import { vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { UnknownToolError } from '@/app/http/errors';
@@ -19,7 +19,7 @@ import { requireGenerationRef } from '@/shared/model/identity';
 import type { CredentialVault } from '@/shared/model/ports';
 
 import { generationRef } from './helpers/addresses.ts';
-import { application } from './helpers/application.ts';
+import { ApplicationFixture, applicationLayer, completed, prepared } from './helpers/application.ts';
 import { stubClient } from './helpers/http-client.ts';
 import { imageFile, png } from './helpers/images.ts';
 
@@ -32,67 +32,73 @@ const UNUSED_CRYPTO = Effect.runSync(
   }).pipe(Effect.provide(Aead.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto)))),
 );
 
-describe('Typed Studio failures', () => {
+layer(applicationLayer, { buildPerTest: true })('Typed Studio failures', (it) => {
   it.effect('identifies an invalid generation reference as validation failure', () => {
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(Effect.fromResult(requireGenerationRef('../other', 'request'))), ValidationError);
+      const failure = yield* Effect.flip(Effect.fromResult(requireGenerationRef('../other', 'request')));
+      assertInstanceOf(failure, ValidationError);
     });
   });
 
   it.effect('identifies an undersized image as validation failure', () => {
     return Effect.gen(function* () {
       const upload = ImageUpload.make({ data: png({ width: 128 }), mime: 'image/png', role: 'scene' });
-      assertInstanceOf(yield* Effect.flip(Effect.fromResult(upload)), ValidationError);
+      const failure = yield* Effect.flip(Effect.fromResult(upload));
+      assertInstanceOf(failure, ValidationError);
     });
   });
 
   it.effect('identifies a missing draft as a resource lookup failure', () => {
     return Effect.gen(function* () {
-      const app = yield* application().studio;
-      assertInstanceOf(yield* Effect.flip(app.read('missing')), NotFoundError);
+      const app = yield* CompositionService;
+      const failure = yield* Effect.flip(app.read('missing'));
+      assertInstanceOf(failure, NotFoundError);
     });
   });
 
   it.effect('identifies missing composition images as a reference failure', () => {
     return Effect.gen(function* () {
-      const app = yield* application().studio;
+      const app = yield* CompositionService;
       const draft = yield* app.create();
-      assertInstanceOf(yield* Effect.flip(app.generate(generationRef(draft.id, 'request'))), MissingReferenceError);
+      const failure = yield* Effect.flip(app.generate(generationRef(draft.id, 'request')));
+      assertInstanceOf(failure, MissingReferenceError);
     });
   });
 
   it.effect('identifies an unfinished generation as a state failure', () => {
     return Effect.gen(function* () {
-      const { app, ref } = yield* application().prepared;
+      const { app, ref } = yield* prepared;
       yield* app.generate(ref);
-      assertInstanceOf(yield* Effect.flip(app.result(ref)), GenerationNotReadyError);
+      const failure = yield* Effect.flip(app.result(ref));
+      assertInstanceOf(failure, GenerationNotReadyError);
     });
   });
 
   it.effect('identifies a missing BFL connection before submission', () => {
-    const fixture = application();
-    const credentials: CredentialVault = fixture.ports.credentials;
-    vi.spyOn(credentials, 'get', 'get').mockReturnValue(Effect.succeed(null));
-
     return Effect.gen(function* () {
-      const { app, ref } = yield* fixture.prepared;
-      assertInstanceOf(yield* Effect.flip(app.generate(ref)), ConnectionRequiredError);
+      const fixture = yield* ApplicationFixture;
+      const credentials: CredentialVault = fixture.ports.credentials;
+      vi.spyOn(credentials, 'get', 'get').mockReturnValue(Effect.succeed(null));
+      const { app, ref } = yield* prepared;
+      const failure = yield* Effect.flip(app.generate(ref));
+      assertInstanceOf(failure, ConnectionRequiredError);
     });
   });
 
   it.effect('identifies a missing stored result separately from generation state', () => {
-    const fixture = application();
-
     return Effect.gen(function* () {
-      const { app, ref } = yield* fixture.completed;
+      const fixture = yield* ApplicationFixture;
+      const { app, ref } = yield* completed;
       vi.spyOn(fixture.ports.results, 'head').mockReturnValue(Effect.succeed(null));
-      assertInstanceOf(yield* Effect.flip(app.result(ref)), ResultUnavailableError);
+      const failure = yield* Effect.flip(app.result(ref));
+      assertInstanceOf(failure, ResultUnavailableError);
     });
   });
 
   it.effect('identifies an invalid native file binding as an attachment failure', () => {
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(new ChatImageSource(stubClient(vi.fn<typeof fetch>())).download({})), AttachmentError);
+      const failure = yield* Effect.flip(new ChatImageSource(stubClient(vi.fn<typeof fetch>())).download({}));
+      assertInstanceOf(failure, AttachmentError);
     });
   });
 
@@ -100,29 +106,30 @@ describe('Typed Studio failures', () => {
     const source = new ChatImageSource(stubClient(vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 302 }))));
 
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(source.download(imageFile())), AttachmentError);
+      const failure = yield* Effect.flip(source.download(imageFile()));
+      assertInstanceOf(failure, AttachmentError);
     });
   });
 
   it.effect('identifies a malformed BFL result URL as a provider failure', () => {
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<typeof fetch>())).download('invalid')), BflError);
+      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<typeof fetch>())).download('invalid'));
+      assertInstanceOf(failure, BflError);
     });
   });
 
   it.effect('identifies a missing encryption key as a configuration failure', () => {
     return Effect.gen(function* () {
       const vault = new EncryptedCredentialVault(new UserStorage(new MemoryBucket(), 'alice'), { crypto: UNUSED_CRYPTO, userId: 'alice' });
-      assertInstanceOf(yield* Effect.flip(vault.key()), CredentialConfigurationError);
+      const failure = yield* Effect.flip(vault.key());
+      assertInstanceOf(failure, CredentialConfigurationError);
     });
   });
 
   it.effect.each(['missing', 'toString', '__proto__'])('rejects the unregistered tool %s with a typed routing failure', (name) => {
     return Effect.gen(function* () {
-      const fixture = application();
-      const studio = yield* fixture.studio;
-      const invocation = invokeTool(name).pipe(Effect.provideService(CompositionService, studio), Effect.provideContext(fixture.user));
-      assertInstanceOf(yield* Effect.flip(invocation), UnknownToolError);
+      const failure = yield* Effect.flip(invokeTool(name));
+      assertInstanceOf(failure, UnknownToolError);
     });
   });
 
@@ -134,10 +141,10 @@ describe('Typed Studio failures', () => {
   });
 
   it('gives custom failures their class name in diagnostics', () => {
-    expect(new NotFoundError({ message: 'missing' }).name).toBe('NotFoundError');
+    strictEqual(NotFoundError.make({ message: 'missing' }).name, 'NotFoundError');
   });
 
   it('recognizes tagged application-owned failures', () => {
-    expect(Schema.is(StudioFailureSchema)(new AttachmentError({ message: 'test', reason: new AttachmentTooLarge() }))).toBe(true);
+    assertTrue(AttachmentError.make({ message: 'test', reason: AttachmentTooLarge.make() }).pipe(Schema.is(StudioFailureSchema)));
   });
 });

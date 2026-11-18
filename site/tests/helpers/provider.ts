@@ -1,4 +1,4 @@
-import { String } from 'effect';
+import { Effect, String } from 'effect';
 import { vi } from 'vite-plus/test';
 
 /**
@@ -41,8 +41,12 @@ export const bodyText = (body: BodyInit | null | undefined) => {
  * Fetch stub that answers every call with a fresh response built from the request URL.
  */
 export const respondWith = (respond: Responder) => {
-  return vi.fn<typeof fetch>(async (input) => {
-    return await Promise.resolve(respond(new Request(input).url));
+  return vi.fn<typeof fetch>((input) => {
+    return Effect.runPromise(
+      Effect.sync(() => {
+        return respond(new Request(input).url);
+      }),
+    );
   });
 };
 
@@ -98,14 +102,18 @@ export const isSubmission = (url: string) => {
 /**
  * Provider that reports every job ready and runs an action before delivering the result image, to race the download.
  */
-export const readyAfter = <Result>(action: () => Promise<Result>, bytes: Uint8Array<ArrayBuffer>) => {
-  return async (input: RequestInfo | URL) => {
-    if (isStatusCheck(new Request(input).url)) {
-      return await Promise.resolve(readyStatus());
-    }
+export const readyAfter = <Result, Failure>(action: Effect.Effect<Result, Failure>, bytes: Uint8Array<ArrayBuffer>) => {
+  return (input: RequestInfo | URL) => {
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        if (isStatusCheck(new Request(input).url)) {
+          return readyStatus();
+        }
 
-    await action();
+        yield* action;
 
-    return imageResponse(bytes);
+        return imageResponse(bytes);
+      }),
+    );
   };
 };

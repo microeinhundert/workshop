@@ -1,4 +1,4 @@
-import { Array, MutableRef, Option } from 'effect';
+import { Array, Effect, MutableRef, Option } from 'effect';
 import { Base64 } from 'effect/encoding';
 import { vi } from 'vite-plus/test';
 
@@ -49,47 +49,53 @@ const attachmentRole = (url: string) => {
 /**
  * Answers BFL traffic from the provider state.
  */
-const providerResponse = (state: ProviderState, url: string): Response => {
+const providerResponse = (state: ProviderState, url: string): Effect.Effect<Response> => {
   switch (url) {
     case BFL_CREDITS_URL: {
-      return Response.json({ credits: 100 });
+      return Effect.succeed(Response.json({ credits: 100 }));
     }
 
     case BFL_POLL_URL: {
       if (!MutableRef.get(state.ready)) {
-        return pendingStatus();
+        return Effect.succeed(pendingStatus());
       }
 
-      return readyStatus();
+      return Effect.succeed(readyStatus());
     }
 
     case BFL_RESULT_URL: {
-      return imageResponse(state.result);
+      return Effect.succeed(imageResponse(state.result));
     }
 
     case BFL_SUBMIT_URL: {
-      return acceptedSubmission();
+      return Effect.succeed(acceptedSubmission());
     }
 
     default: {
-      throw new Error(`Unexpected test network request: ${url}`);
+      return Effect.die(`Unexpected test network request: ${url}`);
     }
   }
 };
 
 /**
- * Serves chat attachments by file URL and answers everything else as the BFL provider.
+ * Answers one outbound request: a chat attachment by file URL, everything else as the BFL provider.
+ */
+const serve = (state: ProviderState, served: MutableRef.MutableRef<AttachmentImages>, url: string) => {
+  const role = attachmentRole(url);
+
+  if (Option.isNone(role)) {
+    return providerResponse(state, url);
+  }
+
+  return Effect.succeed(new Response(MutableRef.get(served)[role.value]));
+};
+
+/**
+ * The `fetch` implementation of the stub: the network as chat attachments plus the BFL provider.
  */
 const createServe = (state: ProviderState, served: MutableRef.MutableRef<AttachmentImages>) => {
-  return async (input: RequestInfo | URL) => {
-    const { url } = new Request(input);
-    const role = attachmentRole(url);
-
-    if (Option.isNone(role)) {
-      return await Promise.resolve(providerResponse(state, url));
-    }
-
-    return new Response(MutableRef.get(served)[role.value]);
+  return (input: RequestInfo | URL) => {
+    return Effect.runPromise(serve(state, served, new Request(input).url));
   };
 };
 
@@ -114,13 +120,13 @@ const createReplaceImage = (served: MutableRef.MutableRef<AttachmentImages>) => 
 };
 
 /**
- * Replaces the network with chat attachments and a BFL provider that delivers the given result once ready.
+ * A `fetch` stub that serves chat attachments and a BFL provider that delivers the given result once ready.
  */
 export const stubProvider = (result: Uint8Array<ArrayBuffer>) => {
   const images = attachmentImages();
   const served = MutableRef.make(images);
   const state: ProviderState = { ready: MutableRef.make(false), result };
-  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(createServe(state, served));
+  const fetch = vi.fn<typeof globalThis.fetch>(createServe(state, served));
   const requests = createRequests(fetch);
 
   return { encodedImage: createEncodedImage(images), fetch, images, replaceImage: createReplaceImage(served), requests, state, submissions: createSubmissions(requests) };
