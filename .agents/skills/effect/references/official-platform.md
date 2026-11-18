@@ -34,10 +34,15 @@ const makeProviderClient = Effect.gen(function* () {
 ```
 
 - Requests: `client.get(url, { urlParams, headers })`, `client.post`, `client.execute(request)`; build with `HttpClientRequest.post(url)`, `HttpClientRequest.bodyJson(value)` (effect, typed `HttpBodyError`) or `bodyJsonUnsafe`, `schemaBodyJson(S)`, `bodyFormData`, `bodyUint8Array`, `bodyStream`, `setHeader`, `bearerToken`, `setUrlParams`.
-- Responses: `HttpClientResponse.schemaBodyJson(S)`, `schemaJson`, `schemaHeaders`, `matchStatus({ 200: …, orElse })`, `filterStatusOk`, `HttpClientResponse.stream(effect)`; response members `status`, `headers`, `json`, `text`, `arrayBuffer`, `formData` (effects typed with `HttpClientError`).
+- Responses (verified 4.1.4 exports): `HttpIncomingMessage.schemaBodyJson(S)(response)` and `HttpIncomingMessage.schemaHeaders(S)(response)` (there is no `HttpClientResponse.schemaBodyJson`), `HttpClientResponse.schemaJson` (decodes `{ status, headers, body }`), `schemaNoBody`, `matchStatus(response, { '2xx': …, 404: …, orElse })` (exact statuses before classes; the handlers' return types are unified), `filterStatus`, `filterStatusOk`, `HttpClientResponse.stream(effect)`; response members `status`, `headers`, `json`, `text`, `arrayBuffer`, `formData` (effects typed with `HttpClientError`).
 - Errors: `HttpClientError.HttpClientError` with reasons `TransportError`, `StatusCodeError`, `DecodeError`, `InvalidUrlError`, `EmptyBodyError`, `EncodeError`; `HttpClient.isTransientError`.
 - Extras: `HttpClient.timeout`, `HttpClient.withRateLimiter`, `HttpClient.withCircuitBreaker`, `HttpClient.followRedirects`, `HttpClient.withScope`, `HttpClient.tap`, `HttpClient.TracerPropagationEnabled` (Studio disables header propagation to third parties).
 - Map to domain errors right after decoding: `Effect.mapError((cause) => new ProviderError({ cause }))`.
+- Client-level policies (Studio `bfl-generator.ts`, `chat-image-source.ts`): `client.pipe(HttpClient.transformResponse(Effect.mapError(toDomainError)), HttpClient.filterOrFail(predicate, (response) => domainError))` turns transport failures and refused responses (redirects, non-2xx) into the adapter's error before any body is read. Type a stored client as `HttpClient.HttpClient.With<E, Scope.Scope>`; `ReturnType` of a generic client factory loses `E`/`R` to `unknown`.
+- `HttpClient.retryTransient({ schedule, times })` retries transient errors and responses (408, 429, 500, 502, 503, 504; `Retry-After` sets the minimum delay) and returns the last response when retries run out. Apply it before `transformResponse(mapError)` so it still sees `HttpClientError`s, and only to idempotent calls (never to paid POSTs). In `it.effect` its sleeps wait on `TestClock`; test it with `it.live` or by adjusting the clock.
+- `HttpClient.timeout` stops at response headers; body reads and decoding outside it are not covered, so deadlines that must bound the whole exchange stay `Effect.timeoutOrElse` around the scoped call.
+- Redaction: `Headers.CurrentRedactedNames` is a `Context.Reference` (defaults `authorization`, `cookie`, `set-cookie`, `x-api-key`; a custom list replaces them). Studio provides `[...Headers.CurrentRedactedNames.defaultValue(), 'x-key']` in `outboundClient`'s `transformResponse`, the fiber where the client records span header attributes. Header values are plain strings, so unwrap a `Redacted` with `Redacted.value` only when building the header.
+- Untrusted URLs: `Url.fromString(text)` (`effect/http`) returns `Result<URL, Cause.IllegalArgumentError>`; `Schema.URLFromString` is the schema form.
 
 ## effect/http: server pieces
 
@@ -131,7 +136,7 @@ Sources: `dist/encoding/*.d.ts`, `ai-docs/src/03_stream/30_encoding.ts`
 - `Base64.encode(bytesOrString)` → `string`; `Base64.decode(string)` → `Result<Uint8Array, EncodingError>`; `Base64.decodeString`. Same shape for `Base64Url` (+ `encodePadded`) and `Hex` (+ `Hex.random`).
 - Streams: `Ndjson.decodeString`, `Ndjson.decodeSchemaString(S)()`, `Ndjson.encodeSchemaString(S)()` via `Stream.pipeThroughChannel`; `Sse.decode`, `Sse.decodeSchema`, `Sse.encode` for server-sent events; `SchemaBinary` (MsgPack-like).
 - Also: `Csv`, `Yaml`, `Toml`, `Json5`, `Jsonc`, `Ini`, `Xml`, `Tar`, `Zip` modules.
-- In schemas prefer `Schema.Uint8ArrayFromBase64`, `Schema.StringFromBase64`, `Schema.Uint8ArrayFromHex`.
+- In schemas prefer `Schema.Uint8ArrayFromBase64`, `Schema.StringFromBase64`, `Schema.Uint8ArrayFromHex`. Request bodies that embed bytes encode through a body schema (`HttpClientRequest.schemaBodyJson(Body)(value)`, verified for BFL submissions) instead of calling `Base64.encode` by hand; never wrap `Base64.decode` in `Result.getOrThrow`.
 
 ## Testing
 
