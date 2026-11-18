@@ -24,10 +24,41 @@ The Worker composes the application layer once per isolate (`createApplication` 
 Effect's `Clock` and a microtask `Scheduler`. Pages run on a `ManagedRuntime` of that
 layer; API routes run on `HttpRouter.toWebHandler` sharing its memo map. Nothing
 request-bound lives in that graph: each request provides only a `UserData` opener
-bound to its Worker bindings, and inbound adapters open the signed-in user's R2
-repositories and credential vault from it (`asUser`). Use cases resolve these
-request-scoped ports per call (`perCall`) instead of capturing them when built.
-Time comes from `Clock`/`DateTime`, ids from `SecureRandom`.
+bound to its Worker bindings and a `ConfigProvider.fromUnknown` over those bindings,
+and inbound adapters open the signed-in user's R2 repositories and credential vault
+from it (`asUser`). Use cases resolve these request-scoped ports per call (`perCall`)
+instead of capturing them when built. Time comes from `Clock`/`DateTime`, ids from
+`SecureRandom`.
+
+Configuration is read through `Config` against the request's provider
+(`shared/lib/worker-config.ts`): `CREDENTIAL_ENCRYPTION_KEY` is a `Schema.Redacted`
+hex key of 32 or 64 digits. An absent key fails credential use with
+`CredentialConfigurationError`; a malformed key fails opening the user's data with
+the same typed error, whose `ConfigError` cause names the setting, never its value.
+The repositories are cheap objects over the request's bucket binding, so they are
+opened per request rather than cached per user: a `LayerMap` keyed by user id would
+keep request-derived bindings and the request's key in isolate state and needs idle
+timers that Workers does not run between requests, for no saved I/O.
+
+Observability: the runtime logs through `Logger.withLeveledConsole(Logger.formatJson)`,
+one JSON line per entry, which Workers Logs indexes. HTTP routes and pages annotate
+their logs with method and route (`Effect.annotateLogs`, `Effect.withLogSpan`), pages
+run in a `Page.run` span and API routes in the `HttpRouter` server span. Defects go to
+`ErrorReporter`; its reporter logs `studio_request_defect` with the request id and the
+allowlisted error type. `Metric` counters and timers (`shared/lib/observability.ts`)
+measure tool calls by tool and outcome, and BFL provider calls by operation and outcome,
+the latter by wrapping the `Generator` port at the composition root. Metrics live in the
+isolate's registry; no exporter runs, because periodic export needs a background timer.
+
+Domain events (`shared/model/domain-events.ts`) are a `Schema.TaggedUnion`:
+`GenerationSubmitted`, `GenerationCompleted`, `GenerationDeleted`, `BulkProgressed` and
+`ConnectionChanged`, carrying ids, statuses and counts only. Use cases publish them on
+the `DomainEvents` bus, an unbounded `PubSub` per application runtime
+(`shared/lib/domain-event-bus.ts`). The runtime starts one logging subscriber: it
+subscribes while the layer is built and consumes on a fiber scoped to the runtime. That
+fiber holds no timer or I/O object; a publish resumes it on a microtask of the
+publishing request (the runtime's `MixedScheduler('sync')` dispatches per fiber on
+microtasks), so its log line belongs to that request, as verified in workerd.
 
 Effects run only at the native Worker/DOM entry points. The foreign image codec
 requires Promise callbacks, so that adapter has an explicit bridge. Its
@@ -239,7 +270,8 @@ HTTP errors are exhaustively matched by tag: authentication 401, ownership/resou
 lookup 404, conflict/state/connection 409, validation 400, upstream 502, unavailable
 storage/previews 503 and credential configuration 500. Native form error pages
 preserve the same classification. MCP retains its protocol-level failure format.
-Defects log a generated request ID, fixed route category, cause kind, allowlisted
-error class and sanitized application source coordinates. Raw messages, stacks,
-URLs, payloads and credentials are excluded. The safe 500 includes the correlation
-ID. Pure interruption is propagated rather than reported as a defect.
+Defects are reported through `ErrorReporter` and log a generated request ID, the
+route and method annotations and the allowlisted error class. Raw messages, stacks
+(`Cause.pretty`), URLs, payloads and credentials are excluded. The safe 500 includes
+the correlation ID. Pure interruption (`Cause.hasInterruptsOnly`) is propagated rather
+than reported as a defect.
