@@ -3,72 +3,91 @@ import { Effect } from 'effect';
 import { requireEncryptionKey } from '@/features/connections/api/credential-guards';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain, io } from '@/shared/lib/effects';
-import { encodeBase64, decodeBase64 } from '@/shared/lib/encoding';
+import { decodeBase64, encodeBase64 } from '@/shared/lib/encoding';
 import type { CredentialVault } from '@/shared/model/ports';
 import { CredentialSchema } from '@/shared/model/schemas';
+
+const CREDENTIAL_PATH = 'credential';
+const CIPHER = 'AES-GCM';
+const IV_BYTES = 12;
+
+const parseHexKey = (hexKey: string) => {
+  const bytePairs = hexKey.match(/../gu) ?? [];
+  return Uint8Array.from(bytePairs, (bytePair) => {
+    return Number.parseInt(bytePair, 16);
+  });
+};
+
+const copyBuffer = (bytes: Uint8Array) => {
+  return new Uint8Array(bytes).buffer;
+};
+
 export class EncryptedCredentialVault implements CredentialVault {
+  readonly encryptionKey?: string;
   readonly storage: UserStorage;
   readonly userId: string;
-  readonly encryptionKey?: string;
-  constructor(storage: UserStorage, { userId, encryptionKey }: { userId: string; encryptionKey?: string }) {
+
+  constructor(storage: UserStorage, { encryptionKey, userId }: { encryptionKey?: string; userId: string }) {
+    this.encryptionKey = encryptionKey;
     this.storage = storage;
     this.userId = userId;
-    this.encryptionKey = encryptionKey;
   }
+
   key() {
-    return domain(() => requireEncryptionKey(this.encryptionKey)).pipe(
-      Effect.flatMap((key) =>
-        io(() =>
-          crypto.subtle.importKey(
-            'raw',
-            Uint8Array.from(key.match(/../g) || [], (value) => parseInt(value, 16)),
-            'AES-GCM',
-            false,
-            ['encrypt', 'decrypt'],
-          ),
-        ),
-      ),
-    );
-  }
-  additionalData() {
-    return new TextEncoder().encode(this.userId);
-  }
-  configured() {
-    return this.storage.read('credential', CredentialSchema).pipe(Effect.map(Boolean));
-  }
-  get() {
-    const self = this;
-    return Effect.gen(function* () {
-      const saved = yield* self.storage.read('credential', CredentialSchema);
-      if (!saved) return null;
-      const key = yield* self.key();
-      const raw = yield* io(() =>
-        crypto.subtle.decrypt(
-          {
-            name: 'AES-GCM',
-            iv: decodeBase64(saved.iv).slice().buffer,
-            additionalData: self.additionalData(),
-          },
-          key,
-          decodeBase64(saved.data).slice().buffer,
-        ),
-      );
-      return new TextDecoder().decode(raw);
-    });
-  }
-  save(value: string) {
-    const self = this;
-    return Effect.gen(function* () {
-      const iv = yield* Effect.sync(() => crypto.getRandomValues(new Uint8Array(12))),
-        key = yield* self.key();
-      const raw = yield* io(() => crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: self.additionalData() }, key, new TextEncoder().encode(value)));
-      yield* self.storage.write('credential', {
-        iv: encodeBase64(iv),
-        data: encodeBase64(new Uint8Array(raw)),
+    return Effect.gen({ self: this }, function* () {
+      const hexKey = yield* domain(() => {
+        return requireEncryptionKey(this.encryptionKey);
+      });
+      return yield* io(async () => {
+        const cryptoKey = await crypto.subtle.importKey('raw', parseHexKey(hexKey), CIPHER, false, ['encrypt', 'decrypt']);
+        return cryptoKey;
       });
     });
   }
+
+  additionalData() {
+    return new TextEncoder().encode(this.userId);
+  }
+
+  configured() {
+    return Effect.gen({ self: this }, function* () {
+      const saved = yield* this.storage.read(CREDENTIAL_PATH, CredentialSchema);
+      return saved !== null;
+    });
+  }
+
+  get() {
+    return Effect.gen({ self: this }, function* () {
+      const saved = yield* this.storage.read(CREDENTIAL_PATH, CredentialSchema);
+      if (saved === null) {
+        return null;
+      }
+      const key = yield* this.key();
+      const algorithm = { additionalData: this.additionalData(), iv: copyBuffer(decodeBase64(saved.iv)), name: CIPHER };
+      const plaintext = yield* io(async () => {
+        const decrypted = await crypto.subtle.decrypt(algorithm, key, copyBuffer(decodeBase64(saved.data)));
+        return decrypted;
+      });
+      return new TextDecoder().decode(plaintext);
+    });
+  }
+
+  save(value: string) {
+    return Effect.gen({ self: this }, function* () {
+      const iv = yield* Effect.sync(() => {
+        return crypto.getRandomValues(new Uint8Array(IV_BYTES));
+      });
+      const key = yield* this.key();
+      const algorithm = { additionalData: this.additionalData(), iv, name: CIPHER };
+      const ciphertext = yield* io(async () => {
+        const encrypted = await crypto.subtle.encrypt(algorithm, key, new TextEncoder().encode(value));
+        return encrypted;
+      });
+      yield* this.storage.write(CREDENTIAL_PATH, { data: encodeBase64(new Uint8Array(ciphertext)), iv: encodeBase64(iv) });
+    });
+  }
+
   remove() {
-    return this.storage.remove('credential');
+    return this.storage.remove(CREDENTIAL_PATH);
   }
 }

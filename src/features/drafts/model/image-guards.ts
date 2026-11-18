@@ -1,40 +1,111 @@
-import { Result } from 'effect';
+import { HashSet, Option, Result } from 'effect';
 
 import { requireImageRole } from '@/features/drafts/model/guards';
 import { ValidationError } from '@/shared/model/domain-errors';
 
-export function imageDimensions(data: Uint8Array, mime: string) {
-  if (
-    mime === 'image/png' &&
-    data.length >= 45 &&
-    [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => data[index] === byte) &&
-    new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(8) === 13 &&
-    String.fromCharCode(...data.subarray(12, 16)) === 'IHDR'
-  ) {
-    const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
-    return Result.succeed([v.getUint32(16), v.getUint32(20)] as const);
-  }
-  if (mime === 'image/jpeg' && data[0] === 255 && data[1] === 216) {
-    let i = 2;
-    while (i + 9 < data.length) {
-      if (data[i++] !== 255) continue;
-      const marker = data[i++];
-      if (marker === 217 || marker === 218) break;
-      if (marker === 216 || marker === 0) continue;
-      const len = data[i] * 256 + data[i + 1];
-      if ([192, 193, 194].includes(marker)) return Result.succeed([data[i + 5] * 256 + data[i + 6], data[i + 3] * 256 + data[i + 4]] as const);
-      if (len < 2) break;
-      i += len;
-    }
-  }
-  return Result.fail(new ValidationError('Use a valid JPEG or PNG image'));
-}
+export const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+const PNG_HEADER_LENGTH = 45;
+const PNG_IHDR_LENGTH = 13;
+const JPEG_MARKER_PREFIX = 255;
+const JPEG_START_OF_IMAGE = 216;
+const JPEG_FRAME_MARKERS = HashSet.make(192, 193, 194);
+const JPEG_SCAN_END_MARKERS = HashSet.make(217, 218);
+const JPEG_STANDALONE_MARKERS = HashSet.make(216, 0);
+const IMAGE_MIME_TYPES = HashSet.make('image/jpeg', 'image/png');
+const MIN_IMAGE_SIDE = 256;
+const MAX_IMAGE_PIXELS = 16_000_000;
 
-export function requireImageFormat(role: string, mime: string) {
+type ImageSize = readonly [width: number, height: number];
+
+const dataView = (data: Uint8Array) => {
+  return new DataView(data.buffer, data.byteOffset, data.byteLength);
+};
+
+const readUint16 = (data: Uint8Array, offset: number) => {
+  return data[offset] * 256 + data[offset + 1];
+};
+
+const hasPngSignature = (data: Uint8Array) => {
+  return PNG_SIGNATURE.every((byte, index) => {
+    return data[index] === byte;
+  });
+};
+
+const isPngHeader = (data: Uint8Array) => {
+  return data.length >= PNG_HEADER_LENGTH && hasPngSignature(data) && dataView(data).getUint32(8) === PNG_IHDR_LENGTH && String.fromCodePoint(...data.subarray(12, 16)) === 'IHDR';
+};
+
+const isJpegStart = (data: Uint8Array) => {
+  return data[0] === JPEG_MARKER_PREFIX && data[1] === JPEG_START_OF_IMAGE;
+};
+
+const pngSize = (data: Uint8Array): ImageSize => {
+  const view = dataView(data);
+  return [view.getUint32(16), view.getUint32(20)];
+};
+
+const scanJpegSize = (data: Uint8Array): Option.Option<ImageSize> => {
+  let offset = 2;
+  while (offset + 9 < data.length) {
+    if (data[offset] !== JPEG_MARKER_PREFIX) {
+      offset += 1;
+      continue;
+    }
+    const marker = data[offset + 1];
+    offset += 2;
+    if (HashSet.has(JPEG_SCAN_END_MARKERS, marker)) {
+      return Option.none();
+    }
+    if (HashSet.has(JPEG_STANDALONE_MARKERS, marker)) {
+      continue;
+    }
+    if (HashSet.has(JPEG_FRAME_MARKERS, marker)) {
+      return Option.some([readUint16(data, offset + 5), readUint16(data, offset + 3)]);
+    }
+    const segmentLength = readUint16(data, offset);
+    if (segmentLength < 2) {
+      return Option.none();
+    }
+    offset += segmentLength;
+  }
+  return Option.none();
+};
+
+const imageSize = (data: Uint8Array, mime: string): Option.Option<ImageSize> => {
+  if (mime === 'image/png' && isPngHeader(data)) {
+    return Option.some(pngSize(data));
+  }
+  if (mime === 'image/jpeg' && isJpegStart(data)) {
+    return scanJpegSize(data);
+  }
+  return Option.none();
+};
+
+export const imageDimensions = (data: Uint8Array, mime: string): Result.Result<ImageSize, ValidationError> => {
+  const size = imageSize(data, mime);
+  if (Option.isNone(size)) {
+    return Result.fail(new ValidationError('Use a valid JPEG or PNG image'));
+  }
+  return Result.succeed(size.value);
+};
+
+const requireImageMime = (mime: string): Result.Result<void, ValidationError> => {
+  if (!HashSet.has(IMAGE_MIME_TYPES, mime)) {
+    return Result.fail(new ValidationError('Invalid image format'));
+  }
+  return Result.void;
+};
+
+export const requireImageFormat = (role: string, mime: string) => {
   return Result.gen(function* () {
     yield* requireImageRole(role);
-    if (!['image/jpeg', 'image/png'].includes(mime)) return yield* Result.fail(new ValidationError('Invalid image format'));
+    yield* requireImageMime(mime);
   });
-}
-export const requireImageDimensions = (width: number, height: number) =>
-  width >= 256 && height >= 256 && width * height <= 16000000 ? Result.succeed(undefined) : Result.fail(new ValidationError('Images must be at least 256×256 and at most 16 megapixels'));
+};
+
+export const requireImageDimensions = (width: number, height: number): Result.Result<void, ValidationError> => {
+  if (width < MIN_IMAGE_SIDE || height < MIN_IMAGE_SIDE || width * height > MAX_IMAGE_PIXELS) {
+    return Result.fail(new ValidationError('Images must be at least 256×256 and at most 16 megapixels'));
+  }
+  return Result.void;
+};

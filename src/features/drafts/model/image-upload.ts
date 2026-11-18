@@ -1,21 +1,31 @@
 import { Result } from 'effect';
 
-import { imageDimensions, requireImageFormat, requireImageDimensions } from '@/features/drafts/model/image-guards';
+import { imageDimensions, requireImageDimensions, requireImageFormat } from '@/features/drafts/model/image-guards';
+
+export { imageDimensions } from '@/features/drafts/model/image-guards';
+
+interface ImageUploadInput {
+  data: Uint8Array;
+  mime: string;
+  role: string;
+}
 
 export class ImageUpload {
-  readonly role: string;
-  readonly mime: string;
   readonly data: Uint8Array;
-  readonly width: number;
   readonly height: number;
-  private constructor(input: { role: string; mime: string; data: Uint8Array }, width: number, height: number) {
-    this.role = input.role;
-    this.mime = input.mime;
+  readonly mime: string;
+  readonly role: string;
+  readonly width: number;
+
+  private constructor(input: ImageUploadInput, width: number, height: number) {
     this.data = input.data;
-    this.width = width;
     this.height = height;
+    this.mime = input.mime;
+    this.role = input.role;
+    this.width = width;
   }
-  static make(input: { role: string; mime: string; data: Uint8Array }) {
+
+  static make(input: ImageUploadInput) {
     return Result.gen(function* () {
       yield* requireImageFormat(input.role, input.mime);
       const [width, height] = yield* imageDimensions(input.data, input.mime);
@@ -23,14 +33,14 @@ export class ImageUpload {
       return new ImageUpload(input, width, height);
     });
   }
+
   reference(id: string) {
     return {
+      height: this.height,
       id,
       mime: this.mime,
-      width: this.width,
-      height: this.height,
       size_bytes: this.data.length,
+      width: this.width,
     };
   }
 }
-export { imageDimensions };

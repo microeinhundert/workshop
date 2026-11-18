@@ -2,40 +2,71 @@ import { Result } from 'effect';
 
 import { requireReferencePair } from '@/features/drafts/model/guards';
 import { immutableSnapshot } from '@/shared/lib/snapshot';
-import type { ReferenceSet, ImageReference, OptionalReference } from '@/shared/model/types';
+import type { ImageReference, OptionalReference, ReferenceSet } from '@/shared/model/types';
+
+const PRIMARY_ROLES = ['scene', 'person'] as const;
+
+const imageIndex = (role: string) => {
+  if (role === 'scene') {
+    return 0;
+  }
+  if (role === 'person') {
+    return 1;
+  }
+  return Number(role.slice(10));
+};
+
+const labelOrRole = (label: string | undefined, role: string) => {
+  if (label === undefined || label === '') {
+    return role;
+  }
+  return label;
+};
 
 /** Owns deterministic ordering of primary and optional generation references. */
 export class ReferenceImages {
-  readonly scene?: ImageReference;
-  readonly person?: ImageReference;
   readonly additional: readonly OptionalReference[];
-  constructor({ scene, person, references = [] }: ReferenceSet) {
-    this.scene = immutableSnapshot(scene);
-    this.person = immutableSnapshot(person);
+  readonly person?: ImageReference;
+  readonly scene?: ImageReference;
+
+  constructor({ person, references = [], scene }: ReferenceSet) {
     this.additional = immutableSnapshot(references);
+    this.person = immutableSnapshot(person);
+    this.scene = immutableSnapshot(scene);
     Object.freeze(this);
   }
 
   requirePair() {
-    return requireReferencePair(this).pipe(Result.map(() => this));
+    return Result.gen(this, function* () {
+      yield* requireReferencePair(this);
+      return this;
+    });
   }
 
-  entries(): Array<[string, ImageReference]> {
-    return [
-      ...(['scene', 'person'] as const).filter((role) => this[role]).map((role) => [role, structuredClone(this[role]!)] as [string, ImageReference]),
-      ...this.additional.map((reference, index) => [`ref_image_${index + 2}`, structuredClone(reference)] as [string, ImageReference]),
-    ];
+  entries(): [string, ImageReference][] {
+    const primary = PRIMARY_ROLES.flatMap((role): [string, ImageReference][] => {
+      const image = this[role];
+      if (!image) {
+        return [];
+      }
+      return [[role, structuredClone(image)]];
+    });
+    const additional = this.additional.map((reference, index): [string, ImageReference] => {
+      return [`ref_image_${index + 2}`, structuredClone(reference)];
+    });
+    return [...primary, ...additional];
   }
+
   mapping() {
     return this.entries().map(([role, reference]) => {
-      const index = role === 'scene' ? 0 : role === 'person' ? 1 : Number(role.slice(10));
+      const index = imageIndex(role);
       return {
-        role,
         id: reference.id,
-        key: reference.key || role,
-        purpose: reference.purpose || role,
-        tag: `ref_image_${index}`,
         image_number: index + 1,
+        key: labelOrRole(reference.key, role),
+        purpose: labelOrRole(reference.purpose, role),
+        role,
+        tag: `ref_image_${index}`,
       };
     });
   }
