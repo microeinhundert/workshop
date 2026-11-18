@@ -26,9 +26,9 @@ export const TOOL_NAMES = [
 export type ToolName = (typeof TOOL_NAMES)[number];
 
 interface ToolMetadata {
-  _meta?: Record<string, readonly string[]>;
-  annotations: Record<string, boolean>;
-  description: string;
+  readonly _meta?: Record<string, readonly string[]>;
+  readonly annotations: Record<string, boolean>;
+  readonly description: string;
 }
 
 /**

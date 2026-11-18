@@ -4,16 +4,16 @@ import { GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '@/share
 import { ValidationError } from '@/shared/model/domain-errors';
 
 export interface PreviewSpec {
-  key: string;
-  quality: number;
-  view: string;
-  width: number;
+  readonly key: string;
+  readonly quality: number;
+  readonly view: string;
+  readonly width: number;
 }
 
 interface ViewPolicy {
-  defaultWidth: number;
-  quality: number;
-  widths: readonly number[];
+  readonly defaultWidth: number;
+  readonly quality: number;
+  readonly widths: readonly number[];
 }
 
 /**

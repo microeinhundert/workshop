@@ -73,11 +73,11 @@ export type CompositionChanges = Partial<Pick<CompositionFields, 'boxes' | 'choi
  * What a follow-up draft branches from: the completed generation, its saved input and the edit instruction.
  */
 interface BranchInput {
-  id: Identifier;
-  instruction: string;
-  now: string;
-  parent: GenerationRef;
-  source: GenerationInput;
+  readonly id: Identifier;
+  readonly instruction: string;
+  readonly now: string;
+  readonly parent: GenerationRef;
+  readonly source: GenerationInput;
 }
 
 /**
@@ -93,7 +93,7 @@ const hasKey = (key: string) => {
  * Adds an optional reference, or replaces the one with the same key in place so the
  * reference keeps its image number.
  */
-const upsertReference = (references: readonly OptionalReference[], entry: OptionalReference): OptionalReference[] => {
+const upsertReference = (references: readonly OptionalReference[], entry: OptionalReference): readonly OptionalReference[] => {
   if (!Array.some(references, hasKey(entry.key))) {
     return Array.append(references, entry);
   }

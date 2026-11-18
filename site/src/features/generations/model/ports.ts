@@ -5,11 +5,11 @@ import type { GenerationRef } from '@/shared/model/identity';
 import type { Operation, Page } from '@/shared/model/ports';
 
 export interface GenerationRepository {
-  claim: (value: GenerationRecord) => Operation<boolean>;
-  get: (ref: GenerationRef) => Operation<GenerationRecord | null>;
-  list: (draft: string, cursor?: string) => Operation<Page<GenerationRecord>>;
-  listAll: (cursor?: string) => Operation<Page<GenerationRecord>>;
-  save: (value: GenerationRecord) => Operation<boolean>;
+  readonly claim: (value: GenerationRecord) => Operation<boolean>;
+  readonly get: (ref: GenerationRef) => Operation<GenerationRecord | null>;
+  readonly list: (draft: string, cursor?: string) => Operation<Page<GenerationRecord>>;
+  readonly listAll: (cursor?: string) => Operation<Page<GenerationRecord>>;
+  readonly save: (value: GenerationRecord) => Operation<boolean>;
 }
 
 export class Generations extends Context.Service<Generations, GenerationRepository>()('Studio/Generations') {}

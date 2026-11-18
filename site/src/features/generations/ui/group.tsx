@@ -1,4 +1,4 @@
-import { Array, Effect, HashSet, Option, Predicate, Record } from 'effect';
+import { Array, Effect, HashSet, MutableRef, Option, Predicate, Record } from 'effect';
 import { clientEntry, type Handle, on } from 'remix/component';
 
 import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
@@ -8,42 +8,43 @@ import type { BulkCounts, GroupItem, GroupState } from '@/shared/model/view-mode
 import { refreshFrame, startPolling, updateView } from '@/shared/ui/effects';
 import { PageFooter } from '@/shared/ui/page-layout';
 import { studioRoutes } from '@/shared/ui/routes';
+import { mergeState } from '@/shared/ui/state';
 
 /**
  * Props of one group member card: the member and the delete request handler.
  */
 interface GroupItemProps {
-  item: GroupItem;
-  onDelete: (item: GroupItem) => void;
+  readonly item: GroupItem;
+  readonly onDelete: (item: GroupItem) => void;
 }
 
 /**
  * Props of the group page: the group state and an optional notice from the last action.
  */
 interface GroupProps {
-  message?: string;
-  state: GroupState;
+  readonly message?: string;
+  readonly state: GroupState;
 }
 
 /**
- * Mutable page state shared by the refresh loop and the event handlers across renders.
+ * Page state shared by the refresh loop and the event handlers across renders.
  */
 interface GroupViewState {
-  busy: boolean;
-  error: string;
-  previous: GroupState;
-  selected: DeletionTarget | null;
+  readonly busy: boolean;
+  readonly error: string;
+  readonly previous: GroupState;
+  readonly selected: DeletionTarget | null;
 }
 
 /**
  * What the group page's render helpers need: the handle, its state, and the selection and refresh actions.
  */
 interface GroupPageView {
-  closeDialog: () => void;
-  handle: Handle<GroupProps>;
-  refresh: Effect.Effect<void>;
-  select: (item: DeletionTarget) => void;
-  view: GroupViewState;
+  readonly closeDialog: () => void;
+  readonly handle: Handle<GroupProps>;
+  readonly refresh: Effect.Effect<void>;
+  readonly select: (item: DeletionTarget) => void;
+  readonly view: MutableRef.MutableRef<GroupViewState>;
 }
 
 /**
@@ -218,23 +219,25 @@ const pollRequest = (state: GroupState) => {
  * Polls the group once and reloads the page frame. It is skipped while a refresh is running or the delete
  * dialog is open, and shows request errors in the notice.
  */
-const refreshGroup = (handle: Handle<GroupProps>, view: GroupViewState) => {
+const refreshGroup = (handle: Handle<GroupProps>, view: MutableRef.MutableRef<GroupViewState>) => {
   return Effect.gen(function* () {
-    if (view.busy || Predicate.isNotNull(view.selected)) {
+    const { busy, selected } = MutableRef.get(view);
+
+    if (busy || Predicate.isNotNull(selected)) {
       return;
     }
 
-    view.busy = true;
+    mergeState(view, { busy: true });
     yield* updateView(handle);
 
     const finish = Effect.sync(() => {
-      view.busy = false;
+      mergeState(view, { busy: false });
     }).pipe(Effect.andThen(updateView(handle)));
 
     yield* refreshFrame(handle.frame, pollRequest(handle.props.state)).pipe(
       Effect.catchTag('ViewRequestError', (failure) => {
         return Effect.sync(() => {
-          view.error = failure.message;
+          mergeState(view, { error: failure.message });
         });
       }),
       Effect.ensuring(finish),
@@ -301,15 +304,16 @@ const groupHeader = (state: GroupState, select: (item: DeletionTarget) => void) 
  */
 const groupToolbar = ({ handle, refresh, view }: GroupPageView) => {
   const { message, state } = handle.props;
+  const { busy, error } = MutableRef.get(view);
 
   return (
     <div class="group-toolbar">
       <p aria-live="polite" id="notice" role="status">
-        {textOr(view.error, textOr(message, progress(state)))}
+        {textOr(error, textOr(message, progress(state)))}
       </p>
       <button
         class="button button-secondary"
-        disabled={view.busy}
+        disabled={busy}
         id="refresh"
         mix={on('click', (_event, signal) => {
           Effect.runFork(refresh, { signal });
@@ -327,7 +331,7 @@ const groupToolbar = ({ handle, refresh, view }: GroupPageView) => {
  */
 const groupItems = ({ handle, select, view }: GroupPageView) => {
   return (
-    <div aria-busy={view.busy ? 'true' : 'false'} aria-label="Images in this generation group" id="group-items">
+    <div aria-busy={MutableRef.get(view).busy ? 'true' : 'false'} aria-label="Images in this generation group" id="group-items">
       {Array.map(handle.props.state.items, (item) => {
         return <GroupItemView item={item} key={item.request_id} onDelete={select} />;
       })}
@@ -369,7 +373,7 @@ const groupPage = (page: GroupPageView) => {
         <p class="save-note">Download saves the untouched full-resolution original. On iPhone or iPad, choose Save Image or Save to Files in the share sheet when available.</p>
         <PageFooter />
       </div>
-      <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.group.href({ draftId: state.draft_id, requestId: state.request_id })} selected={view.selected} />
+      <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.group.href({ draftId: state.draft_id, requestId: state.request_id })} selected={MutableRef.get(view).selected} />
     </main>
   );
 };
@@ -378,14 +382,14 @@ const groupPage = (page: GroupPageView) => {
  * The page for one generation group, refreshing member status automatically while generation runs.
  */
 const GroupView = (handle: Handle<GroupProps>) => {
-  const view: GroupViewState = { busy: false, error: '', previous: handle.props.state, selected: null };
+  const view = MutableRef.make<GroupViewState>({ busy: false, error: '', previous: handle.props.state, selected: null });
   const refresh = refreshGroup(handle, view);
 
   /**
    * Opens the delete confirmation for the group or one member.
    */
   const select = (item: DeletionTarget) => {
-    view.selected = item;
+    mergeState(view, { selected: item });
     void handle.update();
   };
 
@@ -393,7 +397,7 @@ const GroupView = (handle: Handle<GroupProps>) => {
    * Clears the selection after the delete dialog closed.
    */
   const closeDialog = () => {
-    view.selected = null;
+    mergeState(view, { selected: null });
     void handle.update();
   };
 
@@ -402,10 +406,8 @@ const GroupView = (handle: Handle<GroupProps>) => {
   });
 
   return () => {
-    if (handle.props.state !== view.previous) {
-      view.previous = handle.props.state;
-      view.selected = null;
-      view.error = '';
+    if (handle.props.state !== MutableRef.get(view).previous) {
+      mergeState(view, { error: '', previous: handle.props.state, selected: null });
     }
 
     return groupPage({ closeDialog, handle, refresh, select, view });

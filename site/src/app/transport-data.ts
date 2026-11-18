@@ -3,63 +3,63 @@ import type { ImageReference } from '@/shared/model/schemas';
 import type { BulkCounts, PromptDetails } from '@/shared/model/view-models';
 
 export interface GenerationCard {
-  count?: number;
-  counts?: BulkCounts;
-  cover_request_id?: null | string;
-  created?: null | string;
-  draft_id?: string;
-  image_url?: string;
-  kind?: string;
-  prompt?: null | string;
-  request_id: string;
-  resolution?: string;
-  status: string;
-  view_url?: string;
+  readonly count?: number;
+  readonly counts?: BulkCounts;
+  readonly cover_request_id?: null | string;
+  readonly created?: null | string;
+  readonly draft_id?: string;
+  readonly image_url?: string;
+  readonly kind?: string;
+  readonly prompt?: null | string;
+  readonly request_id: string;
+  readonly resolution?: string;
+  readonly status: string;
+  readonly view_url?: string;
 }
 
 export interface GroupItem extends GenerationCard {
-  download_url?: string;
-  draft_id: string;
-  error: null | string;
-  index: number;
+  readonly download_url?: string;
+  readonly draft_id: string;
+  readonly error: null | string;
+  readonly index: number;
 }
 
 export interface ResultData {
-  available: boolean;
-  download_url?: string;
-  fetch_url: null | string;
-  mime: string;
-  size_bytes: number;
-  view_url?: string;
+  readonly available: boolean;
+  readonly download_url?: string;
+  readonly fetch_url: null | string;
+  readonly mime: string;
+  readonly size_bytes: number;
+  readonly view_url?: string;
 }
 
 export interface TransportImage extends ImageReference {
-  asset?: StoredAsset;
-  data?: string;
+  readonly asset?: StoredAsset;
+  readonly data?: string;
 }
 
 /**
  * Internal transport DTO: bytes/resources are encoded only by the inbound presenter.
  */
 export interface StudioData {
-  bytes?: Uint8Array;
-  connected?: boolean;
-  data?: string;
-  deleted?: boolean;
-  draft_id?: null | string;
-  drafts?: unknown[];
-  gallery_url?: string;
-  generations?: GenerationCard[];
-  id?: string;
-  images?: Record<string, TransportImage>;
-  items?: GroupItem[];
-  kind?: string;
-  polling_url?: string;
-  prompt_details?: PromptDetails;
-  request_id?: string;
-  result?: ResultData;
-  setup_url?: string;
-  status?: string;
-  submitted_prompt?: string;
-  view_url?: string;
+  readonly bytes?: Uint8Array;
+  readonly connected?: boolean;
+  readonly data?: string;
+  readonly deleted?: boolean;
+  readonly draft_id?: null | string;
+  readonly drafts?: readonly unknown[];
+  readonly gallery_url?: string;
+  readonly generations?: readonly GenerationCard[];
+  readonly id?: string;
+  readonly images?: Record<string, TransportImage>;
+  readonly items?: readonly GroupItem[];
+  readonly kind?: string;
+  readonly polling_url?: string;
+  readonly prompt_details?: PromptDetails;
+  readonly request_id?: string;
+  readonly result?: ResultData;
+  readonly setup_url?: string;
+  readonly status?: string;
+  readonly submitted_prompt?: string;
+  readonly view_url?: string;
 }

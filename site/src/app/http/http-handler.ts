@@ -32,7 +32,7 @@ const ToolRequestSchema = Schema.Struct({
 const METHOD_NOT_FOUND_CODE = -32_601;
 
 export interface HttpOptions {
-  layerFor: (user: string) => StudioLayer;
+  readonly layerFor: (user: string) => StudioLayer;
 }
 
 type RouteAction = (

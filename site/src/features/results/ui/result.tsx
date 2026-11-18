@@ -11,29 +11,29 @@ import { studioRoutes } from '@/shared/ui/routes';
  * Props of the preview figure.
  */
 interface ResultFigureProps {
-  format: string;
-  height: number;
-  previewBase: string;
-  size: string;
-  width: number;
+  readonly format: string;
+  readonly height: number;
+  readonly previewBase: string;
+  readonly size: string;
+  readonly width: number;
 }
 
 /**
  * Props of the page heading with its download button.
  */
 interface ResultHeadingProps {
-  downloadHref: string;
-  format: string;
+  readonly downloadHref: string;
+  readonly format: string;
 }
 
 export interface ResultProps {
-  draftId: string;
-  height: number;
-  mime: string;
-  prompt: PromptDetails;
-  requestId: string;
-  sizeBytes: number;
-  width: number;
+  readonly draftId: string;
+  readonly height: number;
+  readonly mime: string;
+  readonly prompt: PromptDetails;
+  readonly requestId: string;
+  readonly sizeBytes: number;
+  readonly width: number;
 }
 
 /**
@@ -189,7 +189,7 @@ const ResultFigure = (handle: Handle<ResultFigureProps>) => {
 /**
  * The expandable generation prompt, with a note on where the shown text comes from.
  */
-const GenerationPrompt = (handle: Handle<{ prompt: PromptDetails }>) => {
+const GenerationPrompt = (handle: Handle<{ readonly prompt: PromptDetails }>) => {
   return () => {
     const { prompt } = handle.props;
 

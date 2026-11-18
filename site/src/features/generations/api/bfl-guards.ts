@@ -44,7 +44,7 @@ const resultTooLarge = () => {
  * The part of an HTTP response the status guards inspect.
  */
 interface StatusResponse {
-  status: number;
+  readonly status: number;
 }
 
 /**

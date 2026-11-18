@@ -25,8 +25,8 @@ const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit aga
  * Position of a generation inside an explicitly requested group.
  */
 interface BatchMembership {
-  id: Identifier;
-  index: number;
+  readonly id: Identifier;
+  readonly index: number;
 }
 
 /**
@@ -51,11 +51,11 @@ const observedError = (result: ProviderObservation) => {
  * Options for starting a new individual generation record.
  */
 export interface GenerationStart {
-  bulk?: BatchMembership;
-  input: GenerationInput;
-  now: string;
-  ref: GenerationRef;
-  submittedPrompt: string;
+  readonly bulk?: BatchMembership;
+  readonly input: GenerationInput;
+  readonly now: string;
+  readonly ref: GenerationRef;
+  readonly submittedPrompt: string;
 }
 
 /**

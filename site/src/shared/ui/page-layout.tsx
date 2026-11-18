@@ -11,12 +11,12 @@ type ActivePage = 'connection' | 'library';
  * Props of {@link StudioDocument}.
  */
 interface StudioDocumentProps {
-  active: ActivePage;
-  assetHref: string;
-  children?: RemixNode;
-  nonce: string;
-  styles: string;
-  title: string;
+  readonly active: ActivePage;
+  readonly assetHref: string;
+  readonly children?: RemixNode;
+  readonly nonce: string;
+  readonly styles: string;
+  readonly title: string;
 }
 
 /**
@@ -73,7 +73,7 @@ const ConnectionIcon = () => {
  * The skip link and sidebar shared by every Studio page.
  * The link of the `active` page is marked with `aria-current="page"`.
  */
-export const StudioNavigation = (handle: Handle<{ active: ActivePage }>) => {
+export const StudioNavigation = (handle: Handle<{ readonly active: ActivePage }>) => {
   return () => {
     return (
       <>

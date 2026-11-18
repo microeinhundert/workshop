@@ -87,7 +87,7 @@ export class EncryptedCredentialVault implements CredentialVault {
   /**
    * Creates a vault over the user's storage with the worker's encryption key.
    */
-  constructor(storage: UserStorage, { encryptionKey, userId }: { encryptionKey?: string; userId: string }) {
+  constructor(storage: UserStorage, { encryptionKey, userId }: { readonly encryptionKey?: string; readonly userId: string }) {
     this.encryptionKey = encryptionKey;
     this.storage = storage;
     this.userId = userId;

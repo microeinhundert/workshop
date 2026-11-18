@@ -19,9 +19,9 @@ const CONNECT_BFL = 'Connect BFL on the private setup page first';
  * A new group to claim: its reference, the composition its members render and how many members it has.
  */
 interface GroupClaim {
-  composition: Composition;
-  count: number;
-  ref: GenerationRef;
+  readonly composition: Composition;
+  readonly count: number;
+  readonly ref: GenerationRef;
 }
 
 /**

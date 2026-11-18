@@ -18,8 +18,8 @@ const CHUNK_BYTES = 49_152;
  * Where a chunk starts within a stored result, together with the result's metadata.
  */
 interface ChunkPosition {
-  asset: AssetMetadata;
-  offset: number;
+  readonly asset: AssetMetadata;
+  readonly offset: number;
 }
 
 /**

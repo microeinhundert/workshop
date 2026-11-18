@@ -50,7 +50,10 @@ const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio
 /**
  * Like `inputTool`, for tools addressing one generation by `draft_id` and `request_id`.
  */
-const referenceTool = <Input extends { draft_id: string; request_id: string }>(schema: Schema.Decoder<Input>, action: (studio: Studio, ref: GenerationRef, input: Input) => Operation<StudioData>): ToolHandler => {
+const referenceTool = <Input extends { readonly draft_id: string; readonly request_id: string }>(
+  schema: Schema.Decoder<Input>,
+  action: (studio: Studio, ref: GenerationRef, input: Input) => Operation<StudioData>,
+): ToolHandler => {
   return inputTool(schema, (studio, input) => {
     return Effect.gen(function* () {
       const ref = yield* domain(() => {

@@ -9,10 +9,10 @@ import { GenerationRef } from '@/shared/model/identity';
  * A member slot to remove while deleting its group.
  */
 interface MemberRemoval {
-  batchRef: GenerationRef;
-  index: number;
-  member: GenerationRef;
-  resolution: string;
+  readonly batchRef: GenerationRef;
+  readonly index: number;
+  readonly member: GenerationRef;
+  readonly resolution: string;
 }
 
 /**

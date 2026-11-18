@@ -42,7 +42,7 @@ export const requireImageRole = (role: string): Result.Result<ImageRole, Validat
 /**
  * Fails with MissingReferenceError until both the scene and the person image are attached.
  */
-export const requireReferencePair = ({ person, scene }: Pick<ReferenceSet, 'person' | 'scene'>): Result.Result<{ person: ImageReference; scene: ImageReference }, MissingReferenceError> => {
+export const requireReferencePair = ({ person, scene }: Pick<ReferenceSet, 'person' | 'scene'>): Result.Result<{ readonly person: ImageReference; readonly scene: ImageReference }, MissingReferenceError> => {
   if (Predicate.isNullish(scene) || Predicate.isNullish(person)) {
     return Result.fail(new MissingReferenceError({ message: 'Add scene and person images first' }));
   }

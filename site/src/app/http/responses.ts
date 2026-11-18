@@ -63,7 +63,7 @@ const contentSecurityPolicy = (nonce: string) => {
  * Wraps rendered HTML in the private, uncached and locked-down headers every Studio page uses.
  * Remix builds the streaming HTML response, which is passed through unchanged.
  */
-export const privatePage = (body: Parameters<typeof createHtmlResponse>[0], { nonce, status = 200 }: { nonce: string; status?: number }) => {
+export const privatePage = (body: Parameters<typeof createHtmlResponse>[0], { nonce, status = 200 }: { readonly nonce: string; readonly status?: number }) => {
   const page = createHtmlResponse(body, {
     headers: {
       'cache-control': 'private, no-store',

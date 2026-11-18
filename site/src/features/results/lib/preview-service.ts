@@ -15,9 +15,9 @@ import { type AssetMetadata, type RangeImageSource, Results, type ResultStore } 
  * The services the preview use cases work with.
  */
 interface PreviewDependencies {
-  generationAccess: (typeof GenerationAccess)['Service'];
-  renderer: PreviewRenderer;
-  results: ResultStore;
+  readonly generationAccess: (typeof GenerationAccess)['Service'];
+  readonly renderer: PreviewRenderer;
+  readonly results: ResultStore;
 }
 
 /**

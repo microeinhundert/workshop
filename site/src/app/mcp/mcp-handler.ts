@@ -129,7 +129,7 @@ const describeServer = (params: McpParams) => {
 /**
  * The JSON-RPC `result` of every supported method.
  */
-type McpResult = Effect.Success<ReturnType<typeof callTool>> | ReturnType<typeof describeServer> | typeof DISCOVERY | typeof RESOURCE_LIST | { tools: ReturnType<typeof toolList> };
+type McpResult = Effect.Success<ReturnType<typeof callTool>> | ReturnType<typeof describeServer> | typeof DISCOVERY | typeof RESOURCE_LIST | { readonly tools: ReturnType<typeof toolList> };
 
 /**
  * Answers the discovery and listing methods, which need neither a user nor Studio data.

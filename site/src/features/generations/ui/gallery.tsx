@@ -1,4 +1,4 @@
-import { Array, DateTime, HashSet, Option, Order, String } from 'effect';
+import { Array, DateTime, HashSet, MutableRef, Option, Order, String } from 'effect';
 import { clientEntry, type Handle, on } from 'remix/component';
 
 import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
@@ -7,30 +7,31 @@ import { isPresentText, presentText, textOr } from '@/shared/lib/text';
 import type { GalleryPage, GenerationCard } from '@/shared/model/view-models';
 import { PageFooter } from '@/shared/ui/page-layout';
 import { PLUGIN_URL, studioRoutes } from '@/shared/ui/routes';
+import { mergeState } from '@/shared/ui/state';
 
 /**
  * Props of one gallery card: the generation or group it shows and the delete request handler.
  */
 interface GenerationCardProps {
-  item: GenerationCard;
-  onDelete: (item: GenerationCard) => void;
+  readonly item: GenerationCard;
+  readonly onDelete: (item: GenerationCard) => void;
 }
 
 /**
  * Props of the gallery page: one page of cards, an optional notice and the cursor it was requested with.
  */
 interface GalleryProps {
-  message?: string;
-  page: GalleryPage;
-  requestCursor?: string;
+  readonly message?: string;
+  readonly page: GalleryPage;
+  readonly requestCursor?: string;
 }
 
 /**
- * Mutable gallery state: the card awaiting delete confirmation and the page it was selected on.
+ * Gallery state: the card awaiting delete confirmation and the page it was selected on.
  */
 interface GalleryState {
-  previous: GalleryPage;
-  selected: DeletionTarget | null;
+  readonly previous: GalleryPage;
+  readonly selected: DeletionTarget | null;
 }
 
 /**
@@ -46,7 +47,7 @@ const PENDING_CARD_STATUSES = HashSet.make('Pending', 'Reasoning', 'Generating',
 /**
  * Date format for card timestamps; formatted in UTC so server and browser render the same text.
  */
-const CREATED_DATE_FORMAT = { day: 'numeric', locale: 'en-GB', month: 'short', year: 'numeric' } satisfies Intl.DateTimeFormatOptions & { locale: string };
+const CREATED_DATE_FORMAT = { day: 'numeric', locale: 'en-GB', month: 'short', year: 'numeric' } satisfies Intl.DateTimeFormatOptions & { readonly locale: string };
 
 /**
  * Cards ordered by creation time, newest first; cards without a date sort last.
@@ -389,13 +390,13 @@ const galleryPage = ({ message, page, requestCursor }: GalleryProps, onDelete: (
  * The library page listing saved generations newest first, with paging and delete confirmation.
  */
 const GalleryView = (handle: Handle<GalleryProps>) => {
-  const state: GalleryState = { previous: handle.props.page, selected: null };
+  const state = MutableRef.make<GalleryState>({ previous: handle.props.page, selected: null });
 
   /**
    * Opens the delete confirmation for a card.
    */
   const select = (item: GenerationCard) => {
-    state.selected = item;
+    mergeState(state, { selected: item });
     void handle.update();
   };
 
@@ -403,22 +404,21 @@ const GalleryView = (handle: Handle<GalleryProps>) => {
    * Clears the selection after the delete dialog closed.
    */
   const closeDialog = () => {
-    state.selected = null;
+    mergeState(state, { selected: null });
     void handle.update();
   };
 
   return () => {
     const { page } = handle.props;
 
-    if (state.previous !== page) {
-      state.previous = page;
-      state.selected = null;
+    if (MutableRef.get(state).previous !== page) {
+      mergeState(state, { previous: page, selected: null });
     }
 
     return (
       <main class="workspace" id="main">
         {galleryPage(handle.props, select)}
-        <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.generations.href()} selected={state.selected} />
+        <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.generations.href()} selected={MutableRef.get(state).selected} />
       </main>
     );
   };

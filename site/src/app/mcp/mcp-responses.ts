@@ -15,7 +15,7 @@ const ATTACH_IMAGE_TOOL = 'compose_attach_image';
 /**
  * Machine-readable code and failure stage the attachment tool reports for each attachment failure reason.
  */
-const ATTACHMENT_DIAGNOSTICS: Record.ReadonlyRecord<AttachmentReason['_tag'], { code: string; stage: string }> = {
+const ATTACHMENT_DIAGNOSTICS: Record.ReadonlyRecord<AttachmentReason['_tag'], { readonly code: string; readonly stage: string }> = {
   AttachmentDownloadFailed: { code: 'ATTACHMENT_DOWNLOAD_FAILED', stage: 'download' },
   AttachmentFileInputMissing: { code: 'ATTACHMENT_FILE_INPUT_REQUIRED', stage: 'file_binding' },
   AttachmentFormatUnsupported: { code: 'ATTACHMENT_FORMAT_UNSUPPORTED', stage: 'image_validation' },
@@ -51,7 +51,10 @@ const RESULT_CHUNK_TOOL = 'compose_result_chunk';
  */
 const RESULT_TOOL = 'compose_result';
 
-export type ContentBlock = { data?: string; mimeType?: string; type: 'image' } | { description: string; mimeType: string; name: string; type: 'resource_link'; uri: string } | { text: string; type: 'text' };
+export type ContentBlock =
+  | { readonly data?: string; readonly mimeType?: string; readonly type: 'image' }
+  | { readonly description: string; readonly mimeType: string; readonly name: string; readonly type: 'resource_link'; readonly uri: string }
+  | { readonly text: string; readonly type: 'text' };
 
 type ToolError = InboundFailure | StudioFailure;
 
@@ -76,31 +79,34 @@ const withoutImageData = (images: NonNullable<StudioData['images']>) => {
 };
 
 /**
+ * A summary field: the original value, or nothing when the summary drops it.
+ */
+const unlessDropped = <Value>(dropped: boolean, value: Value) => {
+  return Option.getOrUndefined(
+    Option.liftPredicate(value, () => {
+      return !dropped;
+    }),
+  );
+};
+
+/**
  * The text summary of tool data: inline image bytes, internal polling URLs, bulk prompts
  * and chunk data are dropped so the model sees a compact JSON payload.
  */
 const summarize = (name: string, data: StudioData): StudioData => {
-  const summary: StudioData = { ...data, polling_url: undefined };
-
-  if (data.images !== undefined) {
-    summary.images = withoutImageData(data.images);
-  }
-
-  if (data.kind === 'bulk') {
-    summary.prompt_details = undefined;
-  }
-
-  if (name === RESULT_CHUNK_TOOL) {
-    summary.data = undefined;
-  }
-
-  return summary;
+  return {
+    ...data,
+    data: unlessDropped(name === RESULT_CHUNK_TOOL, data.data),
+    images: Option.getOrUndefined(Option.map(Option.fromUndefinedOr(data.images), withoutImageData)),
+    polling_url: undefined,
+    prompt_details: unlessDropped(data.kind === 'bulk', data.prompt_details),
+  };
 };
 
 /**
  * Inline image content for the draft read tool, so the model can see the saved references.
  */
-const imageBlocks = (name: string, data: StudioData): ContentBlock[] => {
+const imageBlocks = (name: string, data: StudioData): readonly ContentBlock[] => {
   if (name !== READ_TOOL || data.images === undefined) {
     return [];
   }
@@ -113,7 +119,7 @@ const imageBlocks = (name: string, data: StudioData): ContentBlock[] => {
 /**
  * A resource link to the private detail page of a finished result.
  */
-const resultLink = (name: string, data: StudioData): ContentBlock[] => {
+const resultLink = (name: string, data: StudioData): readonly ContentBlock[] => {
   if (name !== RESULT_TOOL || data.result?.view_url === undefined) {
     return [];
   }
@@ -132,7 +138,7 @@ const resultLink = (name: string, data: StudioData): ContentBlock[] => {
 /**
  * A resource link to the private page of a generation group that still exists.
  */
-const groupLink = (data: StudioData): ContentBlock[] => {
+const groupLink = (data: StudioData): readonly ContentBlock[] => {
   if (data.kind !== 'bulk' || !isPresentText(data.view_url) || data.deleted === true) {
     return [];
   }
@@ -153,7 +159,7 @@ const groupLink = (data: StudioData): ContentBlock[] => {
  */
 export const toolResponse = (name: string, data: StudioData) => {
   const summary = summarize(name, data);
-  const content: ContentBlock[] = [{ text: encodeJson(summary), type: 'text' }, ...imageBlocks(name, data), ...resultLink(name, data), ...groupLink(data)];
+  const content: readonly ContentBlock[] = [{ text: encodeJson(summary), type: 'text' }, ...imageBlocks(name, data), ...resultLink(name, data), ...groupLink(data)];
 
   return {
     content,

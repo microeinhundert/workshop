@@ -13,10 +13,10 @@ import { Attachments, Credentials, Ids, Images, Time } from '@/shared/model/port
 import type { AttachmentFileInput, ImageReference, ImageRole } from '@/shared/model/schemas';
 
 interface AttachImageInput {
-  file?: AttachmentFileInput;
-  purpose?: string;
-  reference_key?: string;
-  role: ImageRole;
+  readonly file?: AttachmentFileInput;
+  readonly purpose?: string;
+  readonly reference_key?: string;
+  readonly role: ImageRole;
 }
 
 /**

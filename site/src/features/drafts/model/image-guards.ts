@@ -118,8 +118,8 @@ const pngSize = (data: Uint8Array): ImageSize => {
  * final scan result.
  */
 type JpegScanStep = Data.TaggedEnum<{
-  Continue: { readonly next: number };
-  Done: { readonly size: Option.Option<ImageSize> };
+  readonly Continue: { readonly next: number };
+  readonly Done: { readonly size: Option.Option<ImageSize> };
 }>;
 
 /**

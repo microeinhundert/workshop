@@ -21,7 +21,7 @@ import { studioRoutes } from '@/shared/ui/routes';
  * The browser bundle together with the per-user Studio layer the pages run on.
  */
 export interface FrontendOptions extends FrontendAssets {
-  layerFor: (user: string) => StudioLayer;
+  readonly layerFor: (user: string) => StudioLayer;
 }
 
 /**
@@ -38,8 +38,8 @@ export type PageProgram = Effect.Effect<HttpServerResponse.HttpServerResponse, I
  * The draft and request ids of a generation route.
  */
 export interface RefParams {
-  draftId: string;
-  requestId: string;
+  readonly draftId: string;
+  readonly requestId: string;
 }
 
 /**
@@ -47,20 +47,20 @@ export interface RefParams {
  * Remix renders from the native request; the guards read its Effect view and its parsed URL.
  */
 export interface PageRequest {
-  assets: FrontendAssets;
-  guarded: GuardedRequest;
-  request: Request;
-  url: URL;
+  readonly assets: FrontendAssets;
+  readonly guarded: GuardedRequest;
+  readonly request: Request;
+  readonly url: URL;
 }
 
 /**
  * What a page renders inside the shared Studio document.
  */
 interface PageView {
-  kind: PageKind;
-  node: RemixNode;
-  status?: number;
-  title: string;
+  readonly kind: PageKind;
+  readonly node: RemixNode;
+  readonly status?: number;
+  readonly title: string;
 }
 
 /**

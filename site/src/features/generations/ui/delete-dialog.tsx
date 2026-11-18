@@ -1,57 +1,58 @@
-import { Effect, Equal, Option, Predicate } from 'effect';
+import { Effect, Equal, MutableRef, Option, Predicate } from 'effect';
 import { type Handle, on, ref } from 'remix/component';
 
 import { refreshFrame, updateView } from '@/shared/ui/effects';
 import { studioRoutes } from '@/shared/ui/routes';
+import { mergeState } from '@/shared/ui/state';
 
 /**
  * The generation or group a deletion is confirmed for; groups carry `kind: 'bulk'` and their size.
  */
 export interface DeletionTarget {
-  count?: number;
-  draft_id: string;
-  kind?: string;
-  request_id: string;
+  readonly count?: number;
+  readonly draft_id: string;
+  readonly kind?: string;
+  readonly request_id: string;
 }
 
 /**
  * Props of the deletion dialog: the selected target, where to return after deleting, and how to close.
  */
 interface DeleteDialogProps {
-  onClose: () => void;
-  returnTo: string;
-  selected: DeletionTarget | null;
+  readonly onClose: () => void;
+  readonly returnTo: string;
+  readonly selected: DeletionTarget | null;
 }
 
 /**
- * Mutable dialog state shared by the event handlers across renders.
+ * Dialog state shared by the event handlers across renders, replaced as a whole on every change.
  */
 interface DialogState {
-  busy: boolean;
-  cancel: HTMLButtonElement | undefined;
-  dialog: HTMLDialogElement | undefined;
-  error: string;
-  shown: Option.Option<string>;
+  readonly busy: boolean;
+  readonly cancel: HTMLButtonElement | undefined;
+  readonly dialog: HTMLDialogElement | undefined;
+  readonly error: string;
+  readonly shown: Option.Option<string>;
 }
 
 /**
  * What the dialog's render helpers need: the component handle, its state and the close handler.
  */
 interface DialogView {
-  close: () => void;
-  handle: Handle<DeleteDialogProps>;
-  state: DialogState;
+  readonly close: () => void;
+  readonly handle: Handle<DeleteDialogProps>;
+  readonly state: MutableRef.MutableRef<DialogState>;
 }
 
 /**
  * Everything needed to post one confirmed deletion.
  */
 interface DeletionSubmit {
-  action: string | undefined;
-  form: HTMLFormElement;
-  handle: Handle<DeleteDialogProps>;
-  signal: AbortSignal;
-  state: DialogState;
+  readonly action: string | undefined;
+  readonly form: HTMLFormElement;
+  readonly handle: Handle<DeleteDialogProps>;
+  readonly signal: AbortSignal;
+  readonly state: MutableRef.MutableRef<DialogState>;
 }
 
 /**
@@ -96,13 +97,15 @@ const dialogTitle = (target: DeletionTarget | null) => {
 /**
  * Closes the dialog and tells the parent, unless a deletion is still in flight.
  */
-const closeDialog = (handle: Handle<DeleteDialogProps>, state: DialogState) => {
-  if (state.busy) {
+const closeDialog = (handle: Handle<DeleteDialogProps>, state: MutableRef.MutableRef<DialogState>) => {
+  const { busy, dialog } = MutableRef.get(state);
+
+  if (busy) {
     return;
   }
 
-  state.dialog?.close();
-  state.shown = Option.none();
+  dialog?.close();
+  mergeState(state, { shown: Option.none() });
   handle.props.onClose();
 };
 
@@ -110,22 +113,23 @@ const closeDialog = (handle: Handle<DeleteDialogProps>, state: DialogState) => {
  * Opens the modal for a newly selected target, or closes it once the selection was cleared. Both happen
  * after rendering, when the dialog element exists.
  */
-const syncVisibility = (handle: Handle<DeleteDialogProps>, state: DialogState) => {
+const syncVisibility = (handle: Handle<DeleteDialogProps>, state: MutableRef.MutableRef<DialogState>) => {
   const key = targetKey(handle.props.selected);
+  const { shown } = MutableRef.get(state);
 
-  if (Option.isSome(key) && !Equal.equals(key, state.shown)) {
+  if (Option.isSome(key) && !Equal.equals(key, shown)) {
     handle.queueTask(() => {
-      state.shown = key;
-      state.error = '';
-      state.dialog?.showModal();
-      state.cancel?.focus();
+      mergeState(state, { error: '', shown: key });
+      const { cancel, dialog } = MutableRef.get(state);
+      dialog?.showModal();
+      cancel?.focus();
     });
   }
 
-  if (Option.isNone(key) && Option.isSome(state.shown)) {
+  if (Option.isNone(key) && Option.isSome(shown)) {
     handle.queueTask(() => {
-      state.dialog?.close();
-      state.shown = Option.none();
+      MutableRef.get(state).dialog?.close();
+      mergeState(state, { shown: Option.none() });
     });
   }
 };
@@ -134,20 +138,19 @@ const syncVisibility = (handle: Handle<DeleteDialogProps>, state: DialogState) =
  * Posts the deletion and refreshes the page frame, showing any request error inside the dialog.
  */
 const submitDeletion = ({ action, form, handle, signal, state }: DeletionSubmit) => {
-  state.busy = true;
-  state.error = '';
+  mergeState(state, { busy: true, error: '' });
   const body = new FormData(form);
   void handle.update();
 
   const finish = Effect.sync(() => {
-    state.busy = false;
+    mergeState(state, { busy: false });
   }).pipe(Effect.andThen(updateView(handle)));
 
   Effect.runFork(
     refreshFrame(handle.frame, { body, method: 'POST', src: action }).pipe(
       Effect.catchTag('ViewRequestError', (failure) => {
         return Effect.sync(() => {
-          state.error = failure.message;
+          mergeState(state, { error: failure.message });
         });
       }),
       Effect.ensuring(finish),
@@ -161,16 +164,17 @@ const submitDeletion = ({ action, form, handle, signal, state }: DeletionSubmit)
  */
 const dialogActions = ({ close, handle, state }: DialogView) => {
   const isGroup = handle.props.selected?.kind === 'bulk';
+  const { busy } = MutableRef.get(state);
 
   return (
     <div class="actions">
       <button
         class="button button-secondary"
-        disabled={state.busy}
+        disabled={busy}
         id="cancel"
         mix={[
           ref((node) => {
-            state.cancel = node;
+            mergeState(state, { cancel: node });
           }),
           on('click', close),
         ]}
@@ -178,7 +182,7 @@ const dialogActions = ({ close, handle, state }: DialogView) => {
       >
         {isGroup ? 'Keep group' : 'Keep generation'}
       </button>
-      <button class="button button-danger" disabled={state.busy} id="confirm" type="submit">
+      <button class="button button-danger" disabled={busy} id="confirm" type="submit">
         {isGroup ? 'Delete group' : 'Delete generation'}
       </button>
     </div>
@@ -200,7 +204,7 @@ const deletionForm = (view: DialogView) => {
       mix={on('submit', (event, signal) => {
         event.preventDefault();
 
-        if (state.busy || Predicate.isNull(item)) {
+        if (MutableRef.get(state).busy || Predicate.isNull(item)) {
           return;
         }
 
@@ -219,7 +223,7 @@ const deletionForm = (view: DialogView) => {
 const dialogMixins = ({ close, state }: DialogView) => {
   return [
     ref<HTMLDialogElement>((node) => {
-      state.dialog = node;
+      mergeState(state, { dialog: node });
     }),
     on<HTMLDialogElement>('cancel', (event) => {
       event.preventDefault();
@@ -244,7 +248,7 @@ const dialogView = (view: DialogView) => {
       <h2 id="delete-title">{dialogTitle(item)}</h2>
       <p id="delete-description">{item?.kind === 'bulk' ? GROUP_DESCRIPTION : GENERATION_DESCRIPTION}</p>
       <p id="delete-error" role="alert">
-        {state.error}
+        {MutableRef.get(state).error}
       </p>
       {deletionForm(view)}
     </dialog>
@@ -256,7 +260,7 @@ const dialogView = (view: DialogView) => {
  * when the request fails.
  */
 export const DeleteDialog = (handle: Handle<DeleteDialogProps>) => {
-  const state: DialogState = { busy: false, cancel: undefined, dialog: undefined, error: '', shown: Option.none() };
+  const state = MutableRef.make<DialogState>({ busy: false, cancel: undefined, dialog: undefined, error: '', shown: Option.none() });
 
   /**
    * Closes the dialog from the cancel button or the Escape key.

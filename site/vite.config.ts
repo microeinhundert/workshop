@@ -56,8 +56,6 @@ export default defineConfig({
     license: true,
   },
   fmt: {
-    // Effect's strict preset: the `effecttsgo` plugin with every Effect language-service rule as an error.
-    extends: [effectStrictPreset],
     ignorePatterns: [...GENERATED_PATHS, ...VENDORED_PATHS, 'package-lock.json'],
     printWidth: 220,
     singleQuote: true,
@@ -73,6 +71,8 @@ export default defineConfig({
       style: 'error',
       suspicious: 'error',
     },
+    // Effect's strict preset: the `effecttsgo` plugin with every Effect language-service rule as an error.
+    extends: [effectStrictPreset],
     ignorePatterns: [...GENERATED_PATHS, ...VENDORED_PATHS],
     jsPlugins: [
       'eslint-plugin-perfectionist',
