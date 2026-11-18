@@ -1,4 +1,4 @@
-import { Array, Effect, MutableHashMap, MutableRef, Option, Order, Predicate, Schema, String } from 'effect';
+import { Array, Effect, flow, MutableHashMap, MutableRef, Option, Order, Predicate, Schema, String } from 'effect';
 
 import type { ObjectBody, ObjectBucket, ObjectHttpMetadata, ObjectListing, ObjectMetadata, ObjectValue } from '@/shared/api/object-bucket';
 
@@ -64,7 +64,18 @@ const isAfterCursor = Order.isGreaterThan(String.Order);
 /**
  * Parses a stored object's text as JSON, as R2's `json()` does.
  */
-const decodeJson = Schema.decodeUnknownPromise(Schema.fromJsonString(Schema.Json));
+const decodeJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json));
+
+/**
+ * Reads a response body as text and parses it as JSON.
+ */
+const readJson = Effect.fn('readJson')(function* (response: Response) {
+  const text = yield* Effect.promise((): PromiseLike<string> => {
+    return response.text();
+  });
+
+  return yield* decodeJson(text);
+});
 
 /**
  * Copies a written value into owned bytes, encoding strings as UTF-8 like R2 does.
@@ -95,15 +106,13 @@ const objectBody = (stored: StoredObject, range: ByteRange | undefined): ObjectB
   const response = new Response(selectRange(stored.data, range));
 
   return {
-    arrayBuffer: async () => {
-      return await response.arrayBuffer();
-    },
+    arrayBuffer: response.arrayBuffer.bind(response),
     body: response.body,
     etag: stored.etag,
     httpMetadata: stored.httpMetadata,
-    json: async () => {
-      return await decodeJson(await response.text());
-    },
+    json: flow(() => {
+      return readJson(response);
+    }, Effect.runPromise),
     size: stored.data.length,
   };
 };
@@ -139,90 +148,80 @@ export class MemoryBucket implements ObjectBucket {
   readonly objects = MutableHashMap.empty<string, StoredObject>();
 
   /**
-   * Counter behind the etags, so every write gets a new one.
-   */
-  readonly #sequence = MutableRef.make(0);
-
-  /**
    * Deletes an object; deleting a missing key succeeds, as in R2.
    */
-  async delete(key: string) {
-    await Effect.runPromise(
-      Effect.sync(() => {
-        MutableHashMap.remove(this.objects, key);
-      }),
-    );
-  }
+  readonly delete = flow((key: string) => {
+    return Effect.sync(() => {
+      MutableHashMap.remove(this.objects, key);
+    });
+  }, Effect.runPromise);
 
   /**
    * Reads an object, optionally a byte range of it, or resolves null when the key is missing.
    */
-  async get(key: string, options: GetOptions = {}) {
-    return await Effect.runPromise(
-      Effect.sync(() => {
-        return Option.match(MutableHashMap.get(this.objects, key), {
-          onNone: () => {
-            return null;
-          },
-          onSome: (stored) => {
-            return objectBody(stored, options.range);
-          },
-        });
-      }),
-    );
-  }
+  readonly get = flow((key: string, options: GetOptions = {}) => {
+    return Effect.sync(() => {
+      return Option.match(MutableHashMap.get(this.objects, key), {
+        onNone: () => {
+          return null;
+        },
+        onSome: (stored) => {
+          return objectBody(stored, options.range);
+        },
+      });
+    });
+  }, Effect.runPromise);
 
   /**
    * Reads an object's metadata without its body, or resolves null when the key is missing.
    */
-  async head(key: string) {
-    return await Effect.runPromise(
-      Effect.sync(() => {
-        return Option.match(MutableHashMap.get(this.objects, key), {
-          onNone: () => {
-            return null;
-          },
-          onSome: (stored): ObjectMetadata => {
-            return { httpMetadata: stored.httpMetadata, size: stored.data.length };
-          },
-        });
-      }),
-    );
-  }
+  readonly head = flow((key: string) => {
+    return Effect.sync(() => {
+      return Option.match(MutableHashMap.get(this.objects, key), {
+        onNone: () => {
+          return null;
+        },
+        onSome: (stored): ObjectMetadata => {
+          return { httpMetadata: stored.httpMetadata, size: stored.data.length };
+        },
+      });
+    });
+  }, Effect.runPromise);
 
   /**
    * Lists keys under a prefix in lexicographic order, one page at a time.
    * The returned cursor is the last key of a truncated page; the next page starts after it.
    */
-  async list({ cursor, limit = DEFAULT_LIST_LIMIT, prefix }: ListOptions) {
-    return await Effect.runPromise(
-      Effect.sync(() => {
-        const keys = Array.filter(Array.fromIterable(MutableHashMap.keys(this.objects)), (key) => {
-          return String.startsWith(prefix)(key) && (cursor === undefined || isAfterCursor(key, cursor));
-        });
+  readonly list = flow(({ cursor, limit = DEFAULT_LIST_LIMIT, prefix }: ListOptions) => {
+    return Effect.sync(() => {
+      const keys = Array.filter(Array.fromIterable(MutableHashMap.keys(this.objects)), (key) => {
+        return String.startsWith(prefix)(key) && (cursor === undefined || isAfterCursor(key, cursor));
+      });
 
-        return listingPage(Array.sort(keys, String.Order), limit);
-      }),
-    );
-  }
+      return listingPage(Array.sort(keys, String.Order), limit);
+    });
+  }, Effect.runPromise);
+
+  /**
+   * Counter behind the etags, so every write gets a new one.
+   */
+  readonly #sequence = MutableRef.make(0);
 
   /**
    * Writes an object when its preconditions hold and resolves its new etag, or null when they fail.
    */
-  async put(key: string, value: ObjectValue, options: PutOptions = {}) {
-    return await Effect.runPromise(
-      Effect.sync(() => {
-        if (!this.#satisfies(key, options.onlyIf)) {
-          return null;
-        }
+  readonly put = flow((key: string, value: ObjectValue, options: PutOptions = {}) => {
+    return Effect.sync(() => {
+      if (!this.#satisfies(key, options.onlyIf)) {
+        return null;
+      }
 
-        const etag = `${MutableRef.incrementAndGet(this.#sequence)}`;
-        MutableHashMap.set(this.objects, key, { data: toBytes(value), etag, httpMetadata: options.httpMetadata });
+      const etag = `${MutableRef.incrementAndGet(this.#sequence)}`;
+      MutableHashMap.set(this.objects, key, { data: toBytes(value), etag, httpMetadata: options.httpMetadata });
 
-        return { etag };
-      }),
-    );
-  }
+      return { etag };
+    });
+  }, Effect.runPromise);
 
   /**
    * Whether a conditional write may proceed: `etagDoesNotMatch: '*'` requires a new key,
