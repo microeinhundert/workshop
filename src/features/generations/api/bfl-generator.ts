@@ -56,71 +56,35 @@ export class BflImageGenerator implements ImageGenerator {
     this.fetcher = fetcher;
   }
 
-  request(request: HttpClientRequest.HttpClientRequest) {
-    return Effect.gen({ self: this }, function* () {
-      const response = yield* execute(request, this.fetcher).pipe(
-        Effect.mapError((cause) => {
-          return new BflError('BFL request failed; resume the same request', { cause });
-        }),
-      );
-      yield* domain(() => {
-        return requireNoBflRedirect(response);
+  download(value: string | undefined) {
+    const image = Effect.gen({ self: this }, function* () {
+      const url = yield* domain(() => {
+        return requireResultUrl(value);
       });
-      return response;
-    });
-  }
-
-  verify(key: string) {
-    const verification = Effect.gen({ self: this }, function* () {
-      const response = yield* this.request(HttpClientRequest.get(CREDITS_URL, { headers: { 'x-key': key } }));
-      yield* domain(() => {
-        return requireAcceptedBflKey(response);
+      const response = yield* this.request(HttpClientRequest.get(url.href));
+      const mime = yield* domain(() => {
+        return requireResultResponse(response, contentMime(response.headers['content-type']));
       });
-    });
-    return Effect.scoped(verification).pipe(
-      Effect.timeoutOrElse({
-        duration: '10 seconds',
-        orElse: () => {
-          return Effect.fail(new BflError('BFL connection verification timed out'));
-        },
-      }),
-    );
-  }
-
-  submit({ images, prompt, resolution = '2k' }: SubmissionInput, key: string) {
-    const submission = Effect.gen({ self: this }, function* () {
-      yield* domain(() => {
-        return requireResolution(resolution);
-      });
-      const encoded = yield* Effect.forEach(Record.values(images), encodeImage, { concurrency: 1 });
-      const request = yield* HttpClientRequest.post(SUBMIT_URL, { headers: { 'content-type': 'application/json', 'x-key': key } }).pipe(
-        HttpClientRequest.bodyJson({ aspect_ratio: 'auto', grounding: false, images: encoded, prompt, resolution }),
-        Effect.mapError((cause) => {
-          return new BflError('Could not encode BFL submission', { cause });
-        }),
-      );
-      const response = yield* this.request(request);
-      if (!isSuccessfulStatus(response.status)) {
-        return {
-          message: `BFL returned HTTP ${response.status}. Check the connection, credits or request.`,
-          status: 'Rejected',
-        };
+      const native = HttpClientResponse.toWeb(response);
+      if (Option.isSome(native) && native.value.body === null) {
+        return yield* Effect.fail(new BflError(DOWNLOAD_FAILED));
       }
-      const accepted = yield* HttpIncomingMessage.schemaBodyJson(ProviderSubmissionSchema)(response).pipe(
-        Effect.mapError((cause) => {
-          return new BflError('Invalid BFL submission response', { cause });
-        }),
-      );
-      const pollingUrl = yield* domain(() => {
-        return requirePollingUrl(accepted.polling_url);
+      const length = response.headers['content-length'];
+      if (length !== undefined) {
+        yield* domain(() => {
+          return requireResultSize(Number(length));
+        });
+      }
+      const data = yield* readBounded(response.stream, requireResultSize, (cause) => {
+        return new BflError(DOWNLOAD_FAILED, { cause });
       });
-      return { bfl_id: accepted.id, cost: accepted.cost ?? null, polling_url: pollingUrl, status: 'Pending' };
+      return { data, mime };
     });
-    return Effect.scoped(submission).pipe(
+    return Effect.scoped(image).pipe(
       Effect.timeoutOrElse({
-        duration: '30 seconds',
+        duration: '20 seconds',
         orElse: () => {
-          return Effect.fail(new BflError('BFL submission timed out; outcome is uncertain. Resume the same request.'));
+          return Effect.fail(new BflError('Result download timed out; resume this job'));
         },
       }),
     );
@@ -165,35 +129,71 @@ export class BflImageGenerator implements ImageGenerator {
     });
   }
 
-  download(value: string | undefined) {
-    const image = Effect.gen({ self: this }, function* () {
-      const url = yield* domain(() => {
-        return requireResultUrl(value);
+  request(request: HttpClientRequest.HttpClientRequest) {
+    return Effect.gen({ self: this }, function* () {
+      const response = yield* execute(request, this.fetcher).pipe(
+        Effect.mapError((cause) => {
+          return new BflError('BFL request failed; resume the same request', { cause });
+        }),
+      );
+      yield* domain(() => {
+        return requireNoBflRedirect(response);
       });
-      const response = yield* this.request(HttpClientRequest.get(url.href));
-      const mime = yield* domain(() => {
-        return requireResultResponse(response, contentMime(response.headers['content-type']));
-      });
-      const native = HttpClientResponse.toWeb(response);
-      if (Option.isSome(native) && native.value.body === null) {
-        return yield* Effect.fail(new BflError(DOWNLOAD_FAILED));
-      }
-      const length = response.headers['content-length'];
-      if (length !== undefined) {
-        yield* domain(() => {
-          return requireResultSize(Number(length));
-        });
-      }
-      const data = yield* readBounded(response.stream, requireResultSize, (cause) => {
-        return new BflError(DOWNLOAD_FAILED, { cause });
-      });
-      return { data, mime };
+      return response;
     });
-    return Effect.scoped(image).pipe(
+  }
+
+  submit({ images, prompt, resolution = '2k' }: SubmissionInput, key: string) {
+    const submission = Effect.gen({ self: this }, function* () {
+      yield* domain(() => {
+        return requireResolution(resolution);
+      });
+      const encoded = yield* Effect.forEach(Record.values(images), encodeImage, { concurrency: 1 });
+      const request = yield* HttpClientRequest.post(SUBMIT_URL, { headers: { 'content-type': 'application/json', 'x-key': key } }).pipe(
+        HttpClientRequest.bodyJson({ aspect_ratio: 'auto', grounding: false, images: encoded, prompt, resolution }),
+        Effect.mapError((cause) => {
+          return new BflError('Could not encode BFL submission', { cause });
+        }),
+      );
+      const response = yield* this.request(request);
+      if (!isSuccessfulStatus(response.status)) {
+        return {
+          message: `BFL returned HTTP ${response.status}. Check the connection, credits or request.`,
+          status: 'Rejected',
+        };
+      }
+      const accepted = yield* HttpIncomingMessage.schemaBodyJson(ProviderSubmissionSchema)(response).pipe(
+        Effect.mapError((cause) => {
+          return new BflError('Invalid BFL submission response', { cause });
+        }),
+      );
+      const pollingUrl = yield* domain(() => {
+        return requirePollingUrl(accepted.polling_url);
+      });
+      return { bfl_id: accepted.id, cost: accepted.cost ?? null, polling_url: pollingUrl, status: 'Pending' };
+    });
+    return Effect.scoped(submission).pipe(
       Effect.timeoutOrElse({
-        duration: '20 seconds',
+        duration: '30 seconds',
         orElse: () => {
-          return Effect.fail(new BflError('Result download timed out; resume this job'));
+          return Effect.fail(new BflError('BFL submission timed out; outcome is uncertain. Resume the same request.'));
+        },
+      }),
+    );
+  }
+
+  verify(key: string) {
+    const verification = Effect.gen({ self: this }, function* () {
+      const response = yield* this.request(HttpClientRequest.get(CREDITS_URL, { headers: { 'x-key': key } }));
+      yield* domain(() => {
+        return requireAcceptedBflKey(response);
+      });
+    });
+    return Effect.scoped(verification).pipe(
+      Effect.timeoutOrElse({
+        duration: '10 seconds',
+        orElse: () => {
+          return Effect.fail(new BflError('BFL connection verification timed out'));
         },
       }),
     );

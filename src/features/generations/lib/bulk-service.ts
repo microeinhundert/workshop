@@ -8,7 +8,7 @@ import { GenerationService } from '@/features/generations/lib/generation-service
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
 import { BulkGeneration, MAX_BULK_COUNT, requireBulkCount, requireGenerationKind, requireMatchingBulkCount, requireSubmissionScope } from '@/features/generations/model/bulk-generation';
 import { Generation, isGenerationPending } from '@/features/generations/model/generation';
-import { Generations, type GenerationRecord } from '@/features/generations/model/ports';
+import { type GenerationRecord, Generations } from '@/features/generations/model/ports';
 import { isPresentText } from '@/features/generations/model/text';
 import { domain } from '@/shared/lib/effects';
 import { ValidationError } from '@/shared/model/domain-errors';

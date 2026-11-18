@@ -1,5 +1,5 @@
 import { Effect, Option } from 'effect';
-import { on, ref, type Handle } from 'remix/component';
+import { type Handle, on, ref } from 'remix/component';
 
 import { refreshFrame, updateView } from '@/shared/ui/effects';
 import { studioRoutes } from '@/shared/ui/routes';
@@ -37,7 +37,7 @@ export const DeleteDialog = (handle: Handle<Props>) => {
   let cancel: HTMLButtonElement | undefined;
   let busy = false;
   let error = '';
-  let shown: string | null = null;
+  let shown: null | string = null;
 
   const close = () => {
     if (busy) {
@@ -48,7 +48,7 @@ export const DeleteDialog = (handle: Handle<Props>) => {
     handle.props.onClose();
   };
 
-  const syncVisibility = (key: string | null) => {
+  const syncVisibility = (key: null | string) => {
     if (key !== null && key !== shown) {
       handle.queueTask(() => {
         shown = key;
@@ -93,9 +93,9 @@ export const DeleteDialog = (handle: Handle<Props>) => {
     syncVisibility(targetKey(item));
     return (
       <dialog
-        id="delete-dialog"
-        aria-labelledby="delete-title"
         aria-describedby="delete-description"
+        aria-labelledby="delete-title"
+        id="delete-dialog"
         mix={[
           ref((node) => {
             dialog = node;
@@ -106,7 +106,7 @@ export const DeleteDialog = (handle: Handle<Props>) => {
           }),
         ]}
       >
-        <span class="dialog-icon" aria-hidden="true">
+        <span aria-hidden="true" class="dialog-icon">
           −
         </span>
         <p class="eyebrow">MANAGE GENERATION</p>
@@ -126,23 +126,23 @@ export const DeleteDialog = (handle: Handle<Props>) => {
             submit(event.currentTarget, action, signal);
           })}
         >
-          <input type="hidden" name="returnTo" value={handle.props.returnTo} />
+          <input name="returnTo" type="hidden" value={handle.props.returnTo} />
           <div class="actions">
             <button
-              id="cancel"
-              type="button"
               class="button button-secondary"
               disabled={busy}
+              id="cancel"
               mix={[
                 ref((node) => {
                   cancel = node;
                 }),
                 on('click', close),
               ]}
+              type="button"
             >
               {isGroup ? 'Keep group' : 'Keep generation'}
             </button>
-            <button id="confirm" type="submit" class="button button-danger" disabled={busy}>
+            <button class="button button-danger" disabled={busy} id="confirm" type="submit">
               {isGroup ? 'Delete group' : 'Delete generation'}
             </button>
           </div>

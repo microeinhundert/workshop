@@ -10,7 +10,7 @@ import type { Operation, TimeSource } from '@/shared/model/ports';
 
 export interface PollState {
   draft_id: string;
-  error?: string | null;
+  error?: null | string;
   id: string;
   message?: string;
   polling_url?: string;
@@ -18,7 +18,7 @@ export interface PollState {
   resolution?: string;
   result?: {
     available: boolean;
-    fetch_url: string | null;
+    fetch_url: null | string;
     mime: string;
     size_bytes: number;
   };

@@ -1,5 +1,5 @@
 import { Option } from 'effect';
-import { clientEntry, on, type Handle } from 'remix/component';
+import { clientEntry, type Handle, on } from 'remix/component';
 
 import { isPresentText, presentText, textOr } from '@/features/generations/model/text';
 import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
@@ -23,7 +23,7 @@ const PROMPT_PREVIEW_LENGTH = 180;
 const PENDING_CARD_STATUSES = new Set(['Pending', 'Reasoning', 'Generating', 'Submitting']);
 const CREATED_DATE_FORMAT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZone: 'UTC', year: 'numeric' };
 
-const createdDate = (created: string | null | undefined) => {
+const createdDate = (created: null | string | undefined) => {
   if (!isPresentText(created)) {
     return '';
   }
@@ -47,7 +47,7 @@ const cardImage = (item: GenerationCard, unavailable: boolean, onError: () => vo
   if (!isPresentText(item.image_url)) {
     return <span class="preview-fallback">{item.status}</span>;
   }
-  return <img alt="Generated person composition" loading="lazy" decoding="async" sizes={GALLERY_PREVIEW_SIZES} srcset={previewSourceSet(item.image_url, 'gallery')} src={item.image_url} mix={on('error', onError)} />;
+  return <img alt="Generated person composition" decoding="async" loading="lazy" mix={on('error', onError)} sizes={GALLERY_PREVIEW_SIZES} src={item.image_url} srcset={previewSourceSet(item.image_url, 'gallery')} />;
 };
 
 const deleteLabel = (isGroup: boolean, date: string) => {
@@ -58,7 +58,7 @@ const deleteLabel = (isGroup: boolean, date: string) => {
   return `Delete ${subject} from ${date}`;
 };
 
-const promptPreview = (prompt: string | null | undefined) => {
+const promptPreview = (prompt: null | string | undefined) => {
   if (!isPresentText(prompt)) {
     return 'No caption saved';
   }
@@ -71,7 +71,7 @@ const newestFirst = (generations: readonly GenerationCard[]) => {
   });
 };
 
-const nextPageUrl = (nextCursor: string | null) => {
+const nextPageUrl = (nextCursor: null | string) => {
   return Option.map(presentText(nextCursor), (cursor) => {
     return `${studioRoutes.generations.href()}?cursor=${encodeURIComponent(cursor)}`;
   });
@@ -103,7 +103,7 @@ export const GenerationCardView = (handle: Handle<GenerationCardProps>) => {
       <article>
         <>
           {isPresentText(item.view_url) ? (
-            <a class="preview" href={item.view_url} aria-label="View composition">
+            <a aria-label="View composition" class="preview" href={item.view_url}>
               {preview}
             </a>
           ) : (
@@ -131,15 +131,15 @@ export const GenerationCardView = (handle: Handle<GenerationCardProps>) => {
               </a>
             )}
             <button
-              type="button"
-              class="delete"
               aria-label={deleteLabel(isGroup, date)}
-              title="Delete generation"
+              class="delete"
               mix={on('click', () => {
                 handle.props.onDelete(item);
               })}
+              title="Delete generation"
+              type="button"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                 <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7" />
               </svg>
             </button>
@@ -170,12 +170,12 @@ const GalleryView = (handle: Handle<GalleryProps>) => {
     const items = newestFirst(page.generations);
     const more = nextPageUrl(page.next_cursor);
     return (
-      <main id="main" class="workspace">
+      <main class="workspace" id="main">
         <div class="page">
           <div class="page-topline">
             <span>Studio / Library</span>
             <span class="private-label">
-              <span class="privacy-dot" aria-hidden="true" />
+              <span aria-hidden="true" class="privacy-dot" />
               Only visible to you
             </span>
           </div>
@@ -187,24 +187,24 @@ const GalleryView = (handle: Handle<GalleryProps>) => {
               </h1>
               <p class="intro">Compositions, versions, and the ideas behind them.</p>
             </div>
-            <a class="button button-primary" href={pluginUrl} target="_blank" rel="noopener">
+            <a class="button button-primary" href={pluginUrl} rel="noopener" target="_blank">
               Open in ChatGPT <span aria-hidden="true">↗</span>
             </a>
           </header>
           <div class="collection-toolbar">
             <span class="section-label">ALL GENERATIONS</span>
-            <p id="notice" role="status" aria-live="polite">
+            <p aria-live="polite" id="notice" role="status">
               {textOr(message, collectionNotice(items.length, Option.isSome(more)))}
             </p>
           </div>
-          <div id="grid" aria-label="Saved generations" aria-busy="false">
+          <div aria-busy="false" aria-label="Saved generations" id="grid">
             {items.map((item) => {
-              return <GenerationCardView key={`${item.draft_id}/${item.request_id}`} item={item} onDelete={select} />;
+              return <GenerationCardView item={item} key={`${item.draft_id}/${item.request_id}`} onDelete={select} />;
             })}
           </div>
           {items.length === 0 && (
-            <section id="empty-state" class="empty-state">
-              <span class="empty-symbol" aria-hidden="true">
+            <section class="empty-state" id="empty-state">
+              <span aria-hidden="true" class="empty-symbol">
                 ✳
               </span>
               <h2>Your collection starts here.</h2>
@@ -219,14 +219,14 @@ const GalleryView = (handle: Handle<GalleryProps>) => {
               </a>
             )}
             {Option.isSome(more) && (
-              <a id="more" class="button button-secondary" href={more.value}>
+              <a class="button button-secondary" href={more.value} id="more">
                 Next generations <span aria-hidden="true">→</span>
               </a>
             )}
           </div>
           <PageFooter />
         </div>
-        <DeleteDialog selected={selected} onClose={closeDialog} returnTo={studioRoutes.generations.href()} />
+        <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.generations.href()} selected={selected} />
       </main>
     );
   };

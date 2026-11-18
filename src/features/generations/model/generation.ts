@@ -48,6 +48,47 @@ const observedError = (result: ProviderObservation) => {
 };
 
 export class Generation {
+  readonly isBulk = false;
+
+  get deleted() {
+    return this.#record.status === 'Deleted';
+  }
+
+  get inputSnapshot(): GenerationInput {
+    const input = this.#record.input;
+    return {
+      ...structuredClone(input ?? {}),
+      outfits: input?.outfits ?? [],
+      parent: input?.parent ?? null,
+      reference_mode: textOr(input?.reference_mode, null),
+      resolution: this.resolution,
+    };
+  }
+
+  get pollingUrl() {
+    return this.#record.polling_url;
+  }
+
+  get ready() {
+    return this.#record.status === 'Ready';
+  }
+
+  get ref() {
+    return new GenerationRef(this.#record.draft_id, this.#record.id);
+  }
+
+  get references() {
+    return new ReferenceImages(this.#record.input ?? {});
+  }
+
+  get resolution() {
+    return this.#record.resolution ?? this.#record.input?.resolution ?? DEFAULT_RESOLUTION;
+  }
+
+  get sourceUrl() {
+    return this.#record.result_source_url;
+  }
+
   #record: GenerationRecord;
 
   constructor(record: GenerationRecord) {
@@ -71,47 +112,6 @@ export class Generation {
     });
   }
 
-  readonly isBulk = false;
-
-  get resolution() {
-    return this.#record.resolution ?? this.#record.input?.resolution ?? DEFAULT_RESOLUTION;
-  }
-
-  get ref() {
-    return new GenerationRef(this.#record.draft_id, this.#record.id);
-  }
-
-  get deleted() {
-    return this.#record.status === 'Deleted';
-  }
-
-  get ready() {
-    return this.#record.status === 'Ready';
-  }
-
-  get pollingUrl() {
-    return this.#record.polling_url;
-  }
-
-  get sourceUrl() {
-    return this.#record.result_source_url;
-  }
-
-  get references() {
-    return new ReferenceImages(this.#record.input ?? {});
-  }
-
-  get inputSnapshot(): GenerationInput {
-    const input = this.#record.input;
-    return {
-      ...structuredClone(input ?? {}),
-      outfits: input?.outfits ?? [],
-      parent: input?.parent ?? null,
-      reference_mode: textOr(input?.reference_mode, null),
-      resolution: this.resolution,
-    };
-  }
-
   delete(now: string) {
     if (this.deleted) {
       return;
@@ -126,16 +126,20 @@ export class Generation {
     });
   }
 
-  requireReady(message = 'The result is not ready; poll the existing job first') {
-    return requireGenerationReady(this.ready, message);
+  downloaded(sourceUrl: string) {
+    this.#record = immutableSnapshot({ ...this.#record, result_source_url: sourceUrl });
   }
 
-  submitted(result: ProviderSubmission) {
-    this.#record = immutableSnapshot({ ...this.#record, ...result });
-  }
-
-  uncertain() {
-    this.#record = immutableSnapshot({ ...this.#record, message: UNCERTAIN_SUBMISSION, status: 'Unknown' });
+  gallerySummary() {
+    const record = this.#record;
+    return {
+      created: textOr(record.created, null),
+      draft_id: record.draft_id,
+      prompt: record.input?.prompt ?? '',
+      request_id: record.id,
+      resolution: this.resolution,
+      status: record.status,
+    };
   }
 
   observe(result: ProviderObservation) {
@@ -145,14 +149,6 @@ export class Generation {
       progress: result.progress ?? null,
       status: result.status,
     });
-  }
-
-  downloaded(sourceUrl: string) {
-    this.#record = immutableSnapshot({ ...this.#record, result_source_url: sourceUrl });
-  }
-
-  toJSON() {
-    return structuredClone(this.#record);
   }
 
   promptDetails(): PromptDetails {
@@ -174,16 +170,12 @@ export class Generation {
     });
   }
 
-  gallerySummary() {
-    const record = this.#record;
-    return {
-      created: textOr(record.created, null),
-      draft_id: record.draft_id,
-      prompt: record.input?.prompt ?? '',
-      request_id: record.id,
-      resolution: this.resolution,
-      status: record.status,
-    };
+  requireReady(message = 'The result is not ready; poll the existing job first') {
+    return requireGenerationReady(this.ready, message);
+  }
+
+  submitted(result: ProviderSubmission) {
+    this.#record = immutableSnapshot({ ...this.#record, ...result });
   }
 
   summary() {
@@ -197,6 +189,14 @@ export class Generation {
       resolution: this.resolution,
       status: record.status,
     };
+  }
+
+  toJSON() {
+    return structuredClone(this.#record);
+  }
+
+  uncertain() {
+    this.#record = immutableSnapshot({ ...this.#record, message: UNCERTAIN_SUBMISSION, status: 'Unknown' });
   }
 }
 

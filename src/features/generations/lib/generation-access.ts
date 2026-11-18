@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Result } from 'effect';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
 import { requireGenerationKind } from '@/features/generations/model/bulk-generation';
-import { Generations, type GenerationRecord } from '@/features/generations/model/ports';
+import { type GenerationRecord, Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import type { GenerationRef } from '@/shared/model/identity';
 

@@ -1,7 +1,7 @@
 import { Array, Option, Record, Result } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
-import { isGenerationPending, type Generation } from '@/features/generations/model/generation';
+import { type Generation, isGenerationPending } from '@/features/generations/model/generation';
 import { textOr } from '@/features/generations/model/text';
 import { immutableSnapshot } from '@/shared/lib/snapshot';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -23,7 +23,7 @@ const COUNTED_STATUSES: Record.ReadonlyRecord<string, keyof BulkCounts> = {
 type GenerationKind<Bulk extends boolean> = Bulk extends true ? BulkGeneration : Generation;
 type BulkMembers = readonly (Generation | null)[];
 
-const isGenerationKind = <Bulk extends boolean>(generation: Generation | BulkGeneration, bulk: Bulk): generation is GenerationKind<Bulk> => {
+const isGenerationKind = <Bulk extends boolean>(generation: BulkGeneration | Generation, bulk: Bulk): generation is GenerationKind<Bulk> => {
   return generation.isBulk === bulk;
 };
 
@@ -82,7 +82,7 @@ export const requireBulkCount = (count: number): Result.Result<number, Validatio
   return Result.succeed(count);
 };
 
-export const requireGenerationKind = <Bulk extends boolean>(generation: Generation | BulkGeneration, bulk: Bulk): Result.Result<GenerationKind<Bulk>, ValidationError> => {
+export const requireGenerationKind = <Bulk extends boolean>(generation: BulkGeneration | Generation, bulk: Bulk): Result.Result<GenerationKind<Bulk>, ValidationError> => {
   if (!isGenerationKind(generation, bulk)) {
     return Result.fail(new ValidationError(kindMismatchMessage(bulk)));
   }
@@ -105,6 +105,31 @@ export const requireSubmissionScope = (ref: GenerationRef, bulk = false): Result
 
 /** Immutable membership and source snapshot for one explicitly requested group. */
 export class BulkGeneration {
+  readonly isBulk = true;
+
+  get composition() {
+    return new Composition(this.#record.snapshot ?? { id: this.#record.id });
+  }
+
+  get count() {
+    return this.#record.members.length;
+  }
+
+  get deleted() {
+    return this.#record.status === 'Deleted';
+  }
+
+  get members() {
+    const draftId = this.#record.draft_id;
+    return this.#record.members.map((id) => {
+      return new GenerationRef(draftId, id);
+    });
+  }
+
+  get ref() {
+    return new GenerationRef(this.#record.draft_id, this.#record.id);
+  }
+
   #record: BulkRecord;
 
   constructor(record: BulkRecord) {
@@ -133,31 +158,6 @@ export class BulkGeneration {
     });
   }
 
-  readonly isBulk = true;
-
-  get deleted() {
-    return this.#record.status === 'Deleted';
-  }
-
-  get ref() {
-    return new GenerationRef(this.#record.draft_id, this.#record.id);
-  }
-
-  get count() {
-    return this.#record.members.length;
-  }
-
-  get members() {
-    const draftId = this.#record.draft_id;
-    return this.#record.members.map((id) => {
-      return new GenerationRef(draftId, id);
-    });
-  }
-
-  get composition() {
-    return new Composition(this.#record.snapshot ?? { id: this.#record.id });
-  }
-
   delete(now: string) {
     this.#record = immutableSnapshot({
       ...this.ref.toJSON(),
@@ -169,8 +169,25 @@ export class BulkGeneration {
     });
   }
 
-  toJSON() {
-    return structuredClone(this.#record);
+  detail(jobs: BulkMembers) {
+    const summary = this.summary(jobs);
+    return {
+      ...summary,
+      items: this.items(jobs),
+      polling: {
+        continue_polling: !this.deleted && summary.counts.active > 0,
+        retry_after_seconds: BULK_RETRY_AFTER_SECONDS,
+      },
+      prompt_details: {
+        source: 'submitted' as const,
+        text: this.#record.submitted_prompt ?? '',
+      },
+      submission_remaining: !this.deleted && summary.counts.queued > 0,
+    };
+  }
+
+  gallerySummary() {
+    return this.summary();
   }
 
   items(jobs: BulkMembers) {
@@ -218,24 +235,7 @@ export class BulkGeneration {
     };
   }
 
-  gallerySummary() {
-    return this.summary();
-  }
-
-  detail(jobs: BulkMembers) {
-    const summary = this.summary(jobs);
-    return {
-      ...summary,
-      items: this.items(jobs),
-      polling: {
-        continue_polling: !this.deleted && summary.counts.active > 0,
-        retry_after_seconds: BULK_RETRY_AFTER_SECONDS,
-      },
-      prompt_details: {
-        source: 'submitted' as const,
-        text: this.#record.submitted_prompt ?? '',
-      },
-      submission_remaining: !this.deleted && summary.counts.queued > 0,
-    };
+  toJSON() {
+    return structuredClone(this.#record);
   }
 }

@@ -16,7 +16,7 @@ export const requireGeneration = (value: GenerationRecord | null, message = 'Job
   return Result.succeed(value);
 };
 
-export const requireStoredResult = <Value>(value: Value | null, message = 'Result not stored yet; poll the existing job'): Result.Result<Value, ResultUnavailableError> => {
+export const requireStoredResult = <Value>(value: null | Value, message = 'Result not stored yet; poll the existing job'): Result.Result<Value, ResultUnavailableError> => {
   if (value === null) {
     return Result.fail(new ResultUnavailableError(message));
   }

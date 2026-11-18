@@ -1,5 +1,5 @@
 import { Effect, Option, Record } from 'effect';
-import { clientEntry, on, type Handle } from 'remix/component';
+import { clientEntry, type Handle, on } from 'remix/component';
 
 import { isPresentText, textOr } from '@/features/generations/model/text';
 import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
@@ -45,7 +45,7 @@ const itemPreview = (item: GroupItem, unavailable: boolean, onError: () => void)
     return itemStatusNote(item);
   }
   return (
-    <img alt={`Generated composition ${item.index}`} loading="lazy" decoding="async" sizes={DETAIL_PREVIEW_SIZES} srcset={previewSourceSet(item.image_url, 'detail')} src={item.image_url} mix={on('error', onError)} />
+    <img alt={`Generated composition ${item.index}`} decoding="async" loading="lazy" mix={on('error', onError)} sizes={DETAIL_PREVIEW_SIZES} src={item.image_url} srcset={previewSourceSet(item.image_url, 'detail')} />
   );
 };
 
@@ -89,18 +89,18 @@ const GroupItemView = (handle: Handle<GroupItemProps>) => {
         <div class="item-preview">{itemPreview(item, unavailable, markUnavailable)}</div>
         <div class="item-actions">
           {isPresentText(item.download_url) && (
-            <a class="button button-primary" href={item.download_url} download>
+            <a class="button button-primary" download href={item.download_url}>
               Download original
             </a>
           )}
           {!UNDELETABLE_STATUSES.has(item.status) && (
             <button
-              type="button"
-              class="text-button"
               aria-label={`Delete image ${item.index}`}
+              class="text-button"
               mix={on('click', () => {
                 handle.props.onDelete(item);
               })}
+              type="button"
             >
               Delete image
             </button>
@@ -174,7 +174,7 @@ const GroupView = (handle: Handle<GroupProps>) => {
       error = '';
     }
     return (
-      <main id="main" class="workspace" data-draft={state.draft_id} data-request={state.request_id}>
+      <main class="workspace" data-draft={state.draft_id} data-request={state.request_id} id="main">
         <div class="page">
           <div class="page-topline">
             <a href={studioRoutes.generations.href()}>← Back to generations</a>
@@ -191,35 +191,35 @@ const GroupView = (handle: Handle<GroupProps>) => {
               </p>
             </div>
             <button
-              id="delete-group"
-              type="button"
               class="button button-secondary"
+              id="delete-group"
               mix={on('click', () => {
                 select(state);
               })}
+              type="button"
             >
               Delete group
             </button>
           </header>
           <div class="group-toolbar">
-            <p id="notice" role="status" aria-live="polite">
+            <p aria-live="polite" id="notice" role="status">
               {textOr(error, textOr(message, progress(state)))}
             </p>
             <button
-              id="refresh"
-              type="button"
               class="button button-secondary"
               disabled={busy}
+              id="refresh"
               mix={on('click', (_event, signal) => {
                 Effect.runFork(refresh, { signal });
               })}
+              type="button"
             >
               Refresh status
             </button>
           </div>
-          <div id="group-items" aria-label="Images in this generation group" aria-busy={busy ? 'true' : 'false'}>
+          <div aria-busy={busy ? 'true' : 'false'} aria-label="Images in this generation group" id="group-items">
             {state.items.map((item) => {
-              return <GroupItemView key={item.request_id} item={item} onDelete={select} />;
+              return <GroupItemView item={item} key={item.request_id} onDelete={select} />;
             })}
           </div>
           <details class="group-prompt">
@@ -230,7 +230,7 @@ const GroupView = (handle: Handle<GroupProps>) => {
           <p class="save-note">Download saves the untouched full-resolution original. On iPhone or iPad, choose Save Image or Save to Files in the share sheet when available.</p>
           <PageFooter />
         </div>
-        <DeleteDialog selected={selected} onClose={closeDialog} returnTo={studioRoutes.group.href({ draftId: state.draft_id, requestId: state.request_id })} />
+        <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.group.href({ draftId: state.draft_id, requestId: state.request_id })} selected={selected} />
       </main>
     );
   };

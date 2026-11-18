@@ -12,7 +12,7 @@ import { resultDescriptor } from '@/features/generations/lib/result-descriptor';
 import { requireGenerationKind, requireSubmissionScope } from '@/features/generations/model/bulk-generation';
 import { Generation } from '@/features/generations/model/generation';
 import { POLL_REQUEST_TIMEOUT_MS } from '@/features/generations/model/polling-policy';
-import { Generations, type GenerationRecord } from '@/features/generations/model/ports';
+import { type GenerationRecord, Generations } from '@/features/generations/model/ports';
 import { isPresentText } from '@/features/generations/model/text';
 import { domain } from '@/shared/lib/effects';
 import { GenerationRef } from '@/shared/model/identity';

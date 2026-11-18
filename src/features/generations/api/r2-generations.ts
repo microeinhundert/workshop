@@ -8,7 +8,7 @@ import { isPresentText } from '@/features/generations/model/text';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/effects';
 import { StorageConflictError } from '@/shared/model/errors';
-import { requireIdentifier, type GenerationRef } from '@/shared/model/identity';
+import { type GenerationRef, requireIdentifier } from '@/shared/model/identity';
 import type { Operation } from '@/shared/model/ports';
 import { JobSchema } from '@/shared/model/schemas';
 
@@ -31,7 +31,7 @@ const isListedJob = (record: StoredJob) => {
   return !('batch_id' in record && isPresentText(record.batch_id));
 };
 
-const writeCondition = (object: R2Object | null): R2Conditional => {
+const writeCondition = (object: null | R2Object): R2Conditional => {
   if (object === null) {
     return { etagDoesNotMatch: '*' };
   }
@@ -59,8 +59,11 @@ export class R2Generations implements GenerationRepository {
     this.storage = storage;
   }
 
-  path(ref: GenerationRef) {
-    return `jobs/${ref.draftId}/${ref.requestId}`;
+  claim(generation: GenerationRecord) {
+    return Effect.gen({ self: this }, function* () {
+      const written = yield* this.storage.write(this.path(generation.ref), generation.toJSON(), { onlyIf: { etagDoesNotMatch: '*' } });
+      return written !== null;
+    });
   }
 
   get(ref: GenerationRef) {
@@ -71,6 +74,33 @@ export class R2Generations implements GenerationRepository {
       }
       return toGenerationRecord(record);
     });
+  }
+
+  list(draft: string, cursor?: string) {
+    return Effect.gen({ self: this }, function* () {
+      const prefix = yield* domain(() => {
+        return draftPrefix(draft);
+      });
+      return yield* this.page(prefix, cursor);
+    });
+  }
+
+  listAll(cursor?: string) {
+    return this.page('jobs/', cursor);
+  }
+
+  page(prefix: string, cursor?: string) {
+    return Effect.gen({ self: this }, function* () {
+      const page = yield* this.storage.list(prefix, JobSchema, { limit: PAGE_LIMIT, ...cursorOption(cursor) });
+      return {
+        cursor: page.cursor,
+        items: page.items.filter(isListedJob).map(toGenerationRecord),
+      };
+    });
+  }
+
+  path(ref: GenerationRef) {
+    return `jobs/${ref.draftId}/${ref.requestId}`;
   }
 
   save(generation: GenerationRecord): Operation<boolean> {
@@ -89,35 +119,5 @@ export class R2Generations implements GenerationRepository {
       }
       return true;
     }).pipe(Effect.retry({ times: SAVE_RETRIES, while: Predicate.isTagged('StorageConflictError') }));
-  }
-
-  claim(generation: GenerationRecord) {
-    return Effect.gen({ self: this }, function* () {
-      const written = yield* this.storage.write(this.path(generation.ref), generation.toJSON(), { onlyIf: { etagDoesNotMatch: '*' } });
-      return written !== null;
-    });
-  }
-
-  page(prefix: string, cursor?: string) {
-    return Effect.gen({ self: this }, function* () {
-      const page = yield* this.storage.list(prefix, JobSchema, { limit: PAGE_LIMIT, ...cursorOption(cursor) });
-      return {
-        cursor: page.cursor,
-        items: page.items.filter(isListedJob).map(toGenerationRecord),
-      };
-    });
-  }
-
-  list(draft: string, cursor?: string) {
-    return Effect.gen({ self: this }, function* () {
-      const prefix = yield* domain(() => {
-        return draftPrefix(draft);
-      });
-      return yield* this.page(prefix, cursor);
-    });
-  }
-
-  listAll(cursor?: string) {
-    return this.page('jobs/', cursor);
   }
 }

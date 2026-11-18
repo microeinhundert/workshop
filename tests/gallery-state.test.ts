@@ -47,7 +47,8 @@ describe('Server-owned Remix library state', () => {
     for (let index = 0; index < 55; index++) {
       await save(fixture, `job-${index}`, '2026-11-18');
     }
-    await expect(html(fixture)).resolves.toMatch(/id="more"[^>]*href="\/generations\?cursor=/u);
+    const moreLink = /<a\b[^>]*\bid="more"[^>]*>/u.exec(await html(fixture))?.[0];
+    expect(moreLink).toMatch(/\bhref="\/generations\?cursor=/u);
   });
 
   it('renders the next saved page through its cursor URL', async () => {

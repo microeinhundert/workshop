@@ -5,7 +5,7 @@ import type { Generation } from '@/features/generations/model/generation';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { Operation, Page } from '@/shared/model/ports';
 
-export type GenerationRecord = Generation | BulkGeneration;
+export type GenerationRecord = BulkGeneration | Generation;
 
 export interface GenerationRepository {
   claim: (value: GenerationRecord) => Operation<boolean>;
