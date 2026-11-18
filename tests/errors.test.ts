@@ -1,6 +1,6 @@
 import { layer } from '@effect/vitest';
 import { assertInstanceOf, assertTrue, strictEqual } from '@effect/vitest/utils';
-import { Effect, Layer, Schema } from 'effect';
+import { Cause, Effect, Layer, Schema } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { vi } from 'vite-plus/test';
 
@@ -136,7 +136,7 @@ layer(applicationLayer, { buildPerTest: true })('Typed Studio failures', (it) =>
   it.effect('retains a provider URL parsing cause for server-side diagnosis', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<typeof fetch>())).download('invalid'));
-      assertInstanceOf(failure.cause, TypeError);
+      assertInstanceOf(failure.cause, Cause.IllegalArgumentError);
     });
   });
 

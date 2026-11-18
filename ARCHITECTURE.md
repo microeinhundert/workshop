@@ -29,6 +29,18 @@ repositories and credential vault from it (`asUser`). Use cases resolve these
 request-scoped ports per call (`perCall`) instead of capturing them when built.
 Time comes from `Clock`/`DateTime`, ids from `SecureRandom`.
 
+Outbound adapters compose their clients from `effect/http` combinators on the shared
+`outboundClient` (manual redirects, no trace propagation, redacted credential headers):
+`HttpClient.transformResponse` maps transport failures to the adapter's error,
+`HttpClient.filterOrFail` refuses redirects (BFL) or non-2xx statuses (attachments) before a
+body is read, `HttpClientResponse.matchStatus` branches on the status and
+`HttpIncomingMessage.schemaHeaders`/`schemaBodyJson` decode headers and bodies. Idempotent BFL
+reads (key verification, result downloads) retry transient failures with
+`HttpClient.retryTransient` on an exponential `Schedule`; paid submissions and status polls are
+sent once. Deadlines stay `Effect.timeoutOrElse` around the scoped call because they must also
+bound body reads, which `HttpClient.timeout` does not cover. Untrusted provider and attachment
+URLs are parsed with `Url.fromString`.
+
 BFL keys are `Redacted` from validation (`requireBflKey`) and the credential vault through
 the generator port; the adapter unwraps a key only to set the `x-key` header, which the
 outbound client adds to `Headers.CurrentRedactedNames` so traces never record it.

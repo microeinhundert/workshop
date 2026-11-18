@@ -2,11 +2,12 @@ import { describe, it } from '@effect/vitest';
 import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Option, Record, Redacted, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
+import { vi } from 'vite-plus/test';
 
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 
-import { stubClient } from './helpers/http-client.ts';
+import { type Fetcher, stubClient } from './helpers/http-client.ts';
 import { CAPTION, layout } from './helpers/images.ts';
 import { acceptedSubmission, BFL_SUBMIT_URL, bodyText, imageResponse, respondWith, untrustedRedirect } from './helpers/provider.ts';
 
@@ -24,6 +25,20 @@ const PERSON = new Uint8Array([4, 5, 6]);
  * BFL key the generator authenticates with, redacted as the credential vault returns it.
  */
 const TEST_KEY = Redacted.make('test-key');
+
+/**
+ * Provider answer to a request BFL could not serve right now.
+ */
+const unavailable = () => {
+  return new Response(null, { status: 503 });
+};
+
+/**
+ * Fetch stub that answers the first request as unavailable and the next one with the given response.
+ */
+const unavailableOnce = (response: Response) => {
+  return vi.fn<Fetcher>().mockResolvedValueOnce(unavailable()).mockResolvedValue(response);
+};
 
 /**
  * Delivery URL the download tests fetch.
@@ -213,6 +228,36 @@ describe('BFL download security', () => {
   it.effect('uses manual redirects for image downloads', () => {
     return Effect.gen(function* () {
       strictEqual((yield* downloadOptions).redirect, 'manual');
+    });
+  });
+});
+
+describe('BFL transient failures', () => {
+  it.live('retries an unavailable key verification', () => {
+    const fetch = unavailableOnce(Response.json({ credits: 1 }));
+
+    return Effect.gen(function* () {
+      yield* new BflImageGenerator(stubClient(fetch)).verify(TEST_KEY);
+      strictEqual(fetch.mock.calls.length, 2);
+    });
+  });
+
+  it.live('retries an unavailable result download', () => {
+    const fetch = unavailableOnce(tinyImage());
+
+    return Effect.gen(function* () {
+      yield* new BflImageGenerator(stubClient(fetch)).download(RESULT_URL);
+      strictEqual(fetch.mock.calls.length, 2);
+    });
+  });
+
+  it.effect('never retries a paid submission', () => {
+    const fetch = unavailableOnce(acceptedSubmission());
+
+    return Effect.gen(function* () {
+      const outcome = yield* new BflImageGenerator(stubClient(fetch)).submit({ images: {}, prompt: CAPTION, resolution: '2k' }, TEST_KEY);
+      strictEqual(outcome.status, 'Rejected');
+      strictEqual(fetch.mock.calls.length, 1);
     });
   });
 });
