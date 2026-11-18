@@ -22,7 +22,7 @@ const isPollCursor = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_
  */
 const requirePollCursor = (cursor: number): Result.Result<number, ValidationError> => {
   if (!isPollCursor(cursor)) {
-    return Result.fail(new ValidationError({ message: `Bulk poll cursor must be an integer from 0 to ${MAX_BULK_COUNT - 1}` }));
+    return Result.fail(ValidationError.make({ message: `Bulk poll cursor must be an integer from 0 to ${MAX_BULK_COUNT - 1}` }));
   }
 
   return Result.succeed(cursor);

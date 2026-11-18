@@ -22,7 +22,7 @@ export type Identifier = typeof IdentifierSchema.Type;
  * The failure for untrusted text that is not an identifier.
  */
 const invalidIdentifier = () => {
-  return new ValidationError({ message: 'Invalid identifier' });
+  return ValidationError.make({ message: 'Invalid identifier' });
 };
 
 /**
@@ -50,6 +50,6 @@ export class GenerationRef extends Schema.Class<GenerationRef>('GenerationRef')(
  */
 export const requireGenerationRef = (draftId: string, requestId: string) => {
   return Result.gen(function* () {
-    return new GenerationRef({ draftId: yield* requireIdentifier(draftId), requestId: yield* requireIdentifier(requestId) });
+    return GenerationRef.make({ draftId: yield* requireIdentifier(draftId), requestId: yield* requireIdentifier(requestId) });
   });
 };

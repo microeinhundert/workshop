@@ -25,7 +25,7 @@ const isPollWait = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_PO
  */
 export const requireGeneration = (value: GenerationRecord | null, message = 'Job not found'): Result.Result<GenerationRecord, NotFoundError> => {
   return Result.fromOption(Option.fromNullOr(value), () => {
-    return new NotFoundError({ message });
+    return NotFoundError.make({ message });
   });
 };
 
@@ -34,7 +34,7 @@ export const requireGeneration = (value: GenerationRecord | null, message = 'Job
  */
 export const requireStoredResult = <Value>(value: null | Value, message = 'Result not stored yet; poll the existing job'): Result.Result<Value, ResultUnavailableError> => {
   return Result.fromOption(Option.fromNullOr(value), () => {
-    return new ResultUnavailableError({ message });
+    return ResultUnavailableError.make({ message });
   });
 };
 
@@ -43,7 +43,7 @@ export const requireStoredResult = <Value>(value: null | Value, message = 'Resul
  */
 export const requireDownloadOffset = (offset: number): Result.Result<void, ValidationError> => {
   if (!isDownloadOffset(offset)) {
-    return Result.fail(new ValidationError({ message: 'Invalid download offset' }));
+    return Result.fail(ValidationError.make({ message: 'Invalid download offset' }));
   }
 
   return Result.void;
@@ -54,7 +54,7 @@ export const requireDownloadOffset = (offset: number): Result.Result<void, Valid
  */
 export const requireVisibleGeneration = (value: GenerationRecord | null): Result.Result<GenerationRecord, NotFoundError> => {
   if (Predicate.isNull(value) || value.isDeleted) {
-    return Result.fail(new NotFoundError({ message: 'Generation deleted' }));
+    return Result.fail(NotFoundError.make({ message: 'Generation deleted' }));
   }
 
   return Result.succeed(value);
@@ -69,7 +69,7 @@ export const requireGalleryCursor = (cursor: string | undefined): Result.Result<
   });
 
   if (isOversized) {
-    return Result.fail(new ValidationError({ message: 'Invalid generations cursor' }));
+    return Result.fail(ValidationError.make({ message: 'Invalid generations cursor' }));
   }
 
   return Result.void;
@@ -80,7 +80,7 @@ export const requireGalleryCursor = (cursor: string | undefined): Result.Result<
  */
 export const requirePollWait = (seconds: number): Result.Result<void, ValidationError> => {
   if (!isPollWait(seconds)) {
-    return Result.fail(new ValidationError({ message: `Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds` }));
+    return Result.fail(ValidationError.make({ message: `Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds` }));
   }
 
   return Result.void;

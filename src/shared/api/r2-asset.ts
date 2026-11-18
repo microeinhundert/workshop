@@ -41,7 +41,7 @@ export const asset = (object: null | ObjectBody): Operation<null | StoredAsset> 
     const { body } = object;
 
     if (!isReadableStream(body)) {
-      return yield* new OperationError({ message: 'Stored image body is not a readable stream' });
+      return yield* OperationError.make({ message: 'Stored image body is not a readable stream' });
     }
 
     return {

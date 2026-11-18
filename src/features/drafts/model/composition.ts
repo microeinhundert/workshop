@@ -236,7 +236,7 @@ export class Composition extends Schema.Class<Composition>('Composition')(COMPOS
    */
   static branch({ id, instruction, now, parent, source }: BranchInput) {
     return Result.gen(function* () {
-      return new Composition({
+      return Composition.make({
         ...source,
         id,
         parent: parent.toJSON(),
@@ -252,7 +252,7 @@ export class Composition extends Schema.Class<Composition>('Composition')(COMPOS
    * Starts an empty draft with the default replace-mode choices.
    */
   static create(id: Identifier, now: string) {
-    return new Composition({
+    return Composition.make({
       boxes: [],
       choices: { clothing: 'reference', mode: 'replace', pose: 'scene' },
       id,

@@ -47,7 +47,7 @@ type RouteAction = (
 const readBody = <Body>(schema: Schema.Decoder<Body>) => {
   return HttpServerRequest.schemaBodyJson(schema).pipe(
     Effect.mapError(() => {
-      return new ValidationError({ message: 'Invalid JSON request' });
+      return ValidationError.make({ message: 'Invalid JSON request' });
     }),
   );
 };

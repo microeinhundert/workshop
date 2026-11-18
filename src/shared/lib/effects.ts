@@ -12,7 +12,7 @@ const isStudioFailure = Schema.is(StudioFailureSchema);
  */
 export const failure = (cause: unknown): StudioFailure => {
   if (!isStudioFailure(cause)) {
-    return new OperationError({ cause, message: 'Studio could not complete this operation' });
+    return OperationError.make({ cause, message: 'Studio could not complete this operation' });
   }
 
   return cause;

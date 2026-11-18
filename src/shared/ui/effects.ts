@@ -20,7 +20,7 @@ export class ViewRequestError extends Schema.TaggedError<ViewRequestError>()('Vi
 export const refreshFrame = (frame: Handle['frame'], options?: FrameReloadOptions) => {
   return Effect.tryPromise({
     catch: (cause) => {
-      return new ViewRequestError({ cause, message: 'Could not update Studio. Check your connection and try again.' });
+      return ViewRequestError.make({ cause, message: 'Could not update Studio. Check your connection and try again.' });
     },
     try: async () => {
       return await frame.reload(options);

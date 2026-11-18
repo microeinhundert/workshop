@@ -70,7 +70,7 @@ interface PageView {
 export const formBody = (request: Request) => {
   return Effect.tryPromise({
     catch: () => {
-      return new ValidationError({ message: 'Invalid Studio form' });
+      return ValidationError.make({ message: 'Invalid Studio form' });
     },
     try: async () => {
       return await request.formData();

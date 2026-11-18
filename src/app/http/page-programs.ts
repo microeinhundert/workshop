@@ -64,7 +64,7 @@ export const galleryPage = Effect.fnUntraced(function* (page: PageRequest, messa
 
   const gallery = yield* Schema.decodeUnknownEffect(GalleryPageSchema)(data).pipe(
     Effect.mapError(() => {
-      return new ValidationError({ message: 'Saved gallery data is invalid' });
+      return ValidationError.make({ message: 'Saved gallery data is invalid' });
     }),
   );
 
@@ -92,7 +92,7 @@ export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, me
 const renderGroup = Effect.fnUntraced(function* (page: PageRequest, data: StudioData, message: string | undefined) {
   const state = yield* decodeGroupState(data, page.url.origin).pipe(
     Effect.mapError(() => {
-      return new ValidationError({ message: 'Saved group data is invalid' });
+      return ValidationError.make({ message: 'Saved group data is invalid' });
     }),
   );
 

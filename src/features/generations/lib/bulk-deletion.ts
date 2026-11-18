@@ -26,7 +26,7 @@ export const refreshMember = Effect.fn('Bulk.refreshMember')(function* (dependen
     return;
   }
 
-  const batch = yield* loadBatch(dependencies, new GenerationRef({ draftId: ref.draftId, requestId: job.batch_id }), true);
+  const batch = yield* loadBatch(dependencies, GenerationRef.make({ draftId: ref.draftId, requestId: job.batch_id }), true);
 
   if (batch.isDeleted) {
     return;
@@ -62,7 +62,7 @@ const removeMember = Effect.fn('Bulk.removeMember')(function* (dependencies: Bul
 
   const deletedAt = yield* dependencies.time.timestamp;
   yield* dependencies.records.save(
-    new Generation({
+    Generation.make({
       batch_id: batchRef.requestId,
       batch_index: index + 1,
       created: deletedAt,

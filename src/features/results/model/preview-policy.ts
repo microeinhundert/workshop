@@ -47,7 +47,7 @@ export const previewSpec = (width: number | string | undefined, view = 'detail')
   const policy = Record.get(VIEW_POLICIES, view);
 
   if (Option.isNone(policy)) {
-    return Result.fail(new ValidationError({ message: 'Use gallery or detail preview' }));
+    return Result.fail(ValidationError.make({ message: 'Use gallery or detail preview' }));
   }
 
   const value = Option.filter(requestedWidth(width, policy.value), (candidate) => {
@@ -55,7 +55,7 @@ export const previewSpec = (width: number | string | undefined, view = 'detail')
   });
 
   if (Option.isNone(value)) {
-    return Result.fail(new ValidationError({ message: 'Unsupported preview width' }));
+    return Result.fail(ValidationError.make({ message: 'Unsupported preview width' }));
   }
 
   return Result.succeed({

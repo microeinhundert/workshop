@@ -22,7 +22,7 @@ const isResolution = Schema.is(Schema.Literals(RESOLUTIONS));
  */
 export const requireResolution = (value: string = DEFAULT_RESOLUTION): Result.Result<string, ValidationError> => {
   if (!isResolution(value)) {
-    return Result.fail(new ValidationError({ message: 'Choose an output resolution: 768sq, 1k, 1.5k, 2k, 4k or match_input' }));
+    return Result.fail(ValidationError.make({ message: 'Choose an output resolution: 768sq, 1k, 1.5k, 2k, 4k or match_input' }));
   }
 
   return Result.succeed(value);

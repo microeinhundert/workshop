@@ -176,7 +176,7 @@ const bulkStatus = (counts: BulkCounts): BulkStatus => {
  */
 export const requireBulkCount = (count: number): Result.Result<number, ValidationError> => {
   if (!isBulkCount(count)) {
-    return Result.fail(new ValidationError({ message: `Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}` }));
+    return Result.fail(ValidationError.make({ message: `Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}` }));
   }
 
   return Result.succeed(count);
@@ -187,7 +187,7 @@ export const requireBulkCount = (count: number): Result.Result<number, Validatio
  */
 export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): Result.Result<void, ValidationError> => {
   if (batch.count !== count) {
-    return Result.fail(new ValidationError({ message: 'This bulk request ID already has a different count. Resume it with its original count; use a new request ID only for a new requested group.' }));
+    return Result.fail(ValidationError.make({ message: 'This bulk request ID already has a different count. Resume it with its original count; use a new request ID only for a new requested group.' }));
   }
 
   return Result.void;
@@ -198,7 +198,7 @@ export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): 
  */
 export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<void, ValidationError> => {
   if (String.startsWith(BULK_MEMBER_PREFIX)(ref.requestId)) {
-    return Result.fail(new ValidationError({ message: 'Bulk member IDs are reserved; resume submission through the original group' }));
+    return Result.fail(ValidationError.make({ message: 'Bulk member IDs are reserved; resume submission through the original group' }));
   }
 
   return Result.void;
@@ -250,7 +250,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
    */
   get memberRefs() {
     return Array.map(this.members, (requestId) => {
-      return new GenerationRef({ draftId: this.draft_id, requestId });
+      return GenerationRef.make({ draftId: this.draft_id, requestId });
     });
   }
 
@@ -258,7 +258,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
    * The draft and request identity of the group itself.
    */
   get ref() {
-    return new GenerationRef({ draftId: this.draft_id, requestId: this.id });
+    return GenerationRef.make({ draftId: this.draft_id, requestId: this.id });
   }
 
   /**
@@ -275,7 +275,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
         }),
       );
 
-      return new BulkGeneration({
+      return BulkGeneration.make({
         created: now,
         draft_id: ref.draftId,
         id: ref.requestId,
@@ -296,7 +296,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
   delete(now: string) {
     const { created, draft_id: draftId, id, members } = this;
 
-    return new BulkGeneration({ created, deleted_at: now, draft_id: draftId, id, members, status: 'Deleted' });
+    return BulkGeneration.make({ created, deleted_at: now, draft_id: draftId, id, members, status: 'Deleted' });
   }
 
   /**
@@ -362,7 +362,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
    */
   requireSnapshot() {
     return Result.fromNullishOr(this.snapshot, () => {
-      return new NotFoundError({ message: 'Generation group deleted' });
+      return NotFoundError.make({ message: 'Generation group deleted' });
     });
   }
 

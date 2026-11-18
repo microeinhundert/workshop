@@ -99,5 +99,5 @@ export class ReferenceImages extends Schema.Class<ReferenceImages>('ReferenceIma
  * The attached images of a draft or generation input, in generation order.
  */
 export const referenceImagesOf = ({ person, references, scene }: ReferenceSet) => {
-  return new ReferenceImages({ person, references, scene });
+  return ReferenceImages.make({ person, references, scene });
 };

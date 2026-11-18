@@ -242,7 +242,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (de
  * a removed group.
  */
 const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (dependencies: GenerationDependencies, ref: GenerationRef, bulk: BulkSubmission) {
-  const parent = yield* dependencies.jobs.get(new GenerationRef({ draftId: ref.draftId, requestId: bulk.id }));
+  const parent = yield* dependencies.jobs.get(GenerationRef.make({ draftId: ref.draftId, requestId: bulk.id }));
   yield* domain(() => {
     return requireVisibleParent(parent);
   });

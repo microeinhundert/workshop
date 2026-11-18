@@ -32,7 +32,7 @@ const DECODE_OPTIONS = { tolerantDecoding: false };
  * Failure for an image that does not decode completely as a single still frame.
  */
 const invalidImage = () => {
-  return new AttachmentError({ message: 'Use a complete, valid JPEG or PNG still photo.', reason: new AttachmentImageInvalid() });
+  return AttachmentError.make({ message: 'Use a complete, valid JPEG or PNG still photo.', reason: AttachmentImageInvalid.make() });
 };
 
 /**

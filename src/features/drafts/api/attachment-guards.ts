@@ -71,9 +71,9 @@ type FileBinding = typeof FileBindingSchema.Type;
  * Retryable failure for an attachment download that could not complete.
  */
 export const downloadFailed = () => {
-  return new AttachmentError({
+  return AttachmentError.make({
     message: 'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.',
-    reason: new AttachmentDownloadFailed(),
+    reason: AttachmentDownloadFailed.make(),
   });
 };
 
@@ -81,9 +81,9 @@ export const downloadFailed = () => {
  * Failure for a tool call that did not receive a usable native file input.
  */
 const fileInputRequired = () => {
-  return new AttachmentError({
+  return AttachmentError.make({
     message: 'ChatGPT did not supply a usable native file input. Refresh the plugin tools and select the existing attachment; a path or file ID alone cannot attach it.',
-    reason: new AttachmentFileInputMissing(),
+    reason: AttachmentFileInputMissing.make(),
   });
 };
 
@@ -99,7 +99,7 @@ export const decodeFileBinding = flow(Schema.decodeUnknownResult(FileBindingSche
 const parseDownloadUrl = (downloadUrl: string) => {
   return Result.try({
     catch: () => {
-      return new AttachmentError({ message: 'Invalid chat image download URL', reason: new AttachmentUrlInvalid() });
+      return AttachmentError.make({ message: 'Invalid chat image download URL', reason: AttachmentUrlInvalid.make() });
     },
     try: () => {
       return new URL(downloadUrl);
@@ -199,9 +199,9 @@ const hostNote = (host: Option.Option<string>) => {
 const unsupportedUrl = (url: URL, rejection: string) => {
   const host = diagnosticHost(url);
 
-  return new AttachmentError({
+  return AttachmentError.make({
     message: `Studio rejected the attachment URL: ${rejection}${hostNote(host)}. Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.`,
-    reason: new AttachmentUrlRejected({ host: Option.getOrNull(host), rejection }),
+    reason: AttachmentUrlRejected.make({ host: Option.getOrNull(host), rejection }),
   });
 };
 
@@ -260,7 +260,7 @@ const httpErrorMessage = (status: number) => {
  */
 const requireSuccessStatus = (status: number): Result.Result<void, AttachmentError> => {
   if (status < 200 || status >= 300) {
-    return Result.fail(new AttachmentError({ message: httpErrorMessage(status), reason: new AttachmentHttpFailure({ isRetryable: !isRedirect(status), status }) }));
+    return Result.fail(AttachmentError.make({ message: httpErrorMessage(status), reason: AttachmentHttpFailure.make({ isRetryable: !isRedirect(status), status }) }));
   }
 
   return Result.void;
@@ -271,7 +271,7 @@ const requireSuccessStatus = (status: number): Result.Result<void, AttachmentErr
  */
 export const requireAttachmentSize = (size: number): Result.Result<void, AttachmentError> => {
   if (ByteSize.isGreaterThan(ByteSize.bytes(size), MAX_ATTACHMENT_SIZE)) {
-    return Result.fail(new AttachmentError({ message: 'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.', reason: new AttachmentTooLarge() }));
+    return Result.fail(AttachmentError.make({ message: 'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.', reason: AttachmentTooLarge.make() }));
   }
 
   return Result.void;
@@ -331,7 +331,7 @@ export const requireAttachmentMime = (data: Uint8Array): Result.Result<string, A
   const mime = detectMime(data);
 
   if (Option.isNone(mime)) {
-    return Result.fail(new AttachmentError({ message: 'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.', reason: new AttachmentFormatUnsupported() }));
+    return Result.fail(AttachmentError.make({ message: 'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.', reason: AttachmentFormatUnsupported.make() }));
   }
 
   return Result.succeed(mime.value);

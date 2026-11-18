@@ -99,7 +99,7 @@ export class Generation extends Schema.Class<Generation>('Generation')({
    * The draft and request identity of this generation.
    */
   get ref() {
-    return new GenerationRef({ draftId: this.draft_id, requestId: this.id });
+    return GenerationRef.make({ draftId: this.draft_id, requestId: this.id });
   }
 
   /**
@@ -116,7 +116,7 @@ export class Generation extends Schema.Class<Generation>('Generation')({
     return Result.gen(function* () {
       const resolution = yield* requireResolution(input.resolution);
 
-      return new Generation({
+      return Generation.make({
         batch_id: bulk?.id,
         batch_index: bulk?.index,
         created: now,
@@ -141,7 +141,7 @@ export class Generation extends Schema.Class<Generation>('Generation')({
 
     const { batch_id: batchId, batch_index: batchIndex, created, draft_id: draftId, id, resolution } = this;
 
-    return new Generation({ batch_id: batchId, batch_index: batchIndex, created, deleted_at: now, draft_id: draftId, id, resolution, status: 'Deleted' });
+    return Generation.make({ batch_id: batchId, batch_index: batchIndex, created, deleted_at: now, draft_id: draftId, id, resolution, status: 'Deleted' });
   }
 
   /**
@@ -201,7 +201,7 @@ export class Generation extends Schema.Class<Generation>('Generation')({
       yield* this.requireReady(message);
 
       return yield* Result.fromNullishOr(this.input, () => {
-        return new GenerationNotReadyError({ message });
+        return GenerationNotReadyError.make({ message });
       });
     });
   }
