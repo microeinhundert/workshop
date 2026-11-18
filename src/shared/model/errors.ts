@@ -8,7 +8,7 @@ export class ConnectionRequiredError extends taggedError('ConnectionRequiredErro
 export class ResultUnavailableError extends taggedError('ResultUnavailableError') {}
 
 export class PreviewUnavailableError extends taggedError('PreviewUnavailableError') {
-  override readonly code = 'PREVIEW_UNAVAILABLE';
+  readonly code = 'PREVIEW_UNAVAILABLE';
 }
 
 export class StorageConflictError extends taggedError('StorageConflictError') {}
@@ -28,9 +28,12 @@ export interface AttachmentDiagnostics {
 }
 
 export class AttachmentError extends taggedError('AttachmentError') {
-  override readonly code: string;
-  override readonly retryable: boolean;
-  override readonly stage: string;
+  readonly code: string;
+  readonly httpStatus: number | undefined;
+  readonly retryable: boolean;
+  readonly stage: string;
+  readonly urlHost: null | string | undefined;
+  readonly urlRejection: string | undefined;
 
   /**
    * Creates an attachment failure with a machine-readable code and optional diagnostics.
@@ -39,9 +42,11 @@ export class AttachmentError extends taggedError('AttachmentError') {
   constructor(code: string, message: string, diagnostics: AttachmentDiagnostics = {}) {
     super(message);
     this.code = code;
+    this.httpStatus = diagnostics.httpStatus;
     this.retryable = diagnostics.retryable ?? false;
     this.stage = diagnostics.stage ?? 'download';
-    Object.assign(this, diagnostics);
+    this.urlHost = diagnostics.urlHost;
+    this.urlRejection = diagnostics.urlRejection;
   }
 }
 

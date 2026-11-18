@@ -7,7 +7,7 @@ export class UnknownToolError extends taggedError('UnknownToolError') {}
 export class UnsupportedResourceError extends taggedError('UnsupportedResourceError') {}
 
 export class ForbiddenError extends taggedError('ForbiddenError') {
-  override readonly httpStatus = 403;
+  readonly httpStatus = 403;
 
   /**
    * Rejects a cross-origin or non-POST write with the fixed message clients already rely on.
@@ -19,7 +19,7 @@ export class ForbiddenError extends taggedError('ForbiddenError') {
 
 export class MethodNotAllowedError extends taggedError('MethodNotAllowedError') {
   readonly body: null | string;
-  override readonly httpStatus = 405;
+  readonly httpStatus = 405;
 
   /**
    * Keeps the optional plain-text response body; without one the response has an empty body.
@@ -32,7 +32,7 @@ export class MethodNotAllowedError extends taggedError('MethodNotAllowedError') 
 
 export class DownloadNotFoundError extends taggedError('DownloadNotFoundError') {
   readonly body: string;
-  override readonly httpStatus = 404;
+  readonly httpStatus = 404;
 
   /**
    * Uses the message as the plain-text response body of the 404.

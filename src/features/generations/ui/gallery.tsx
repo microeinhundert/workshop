@@ -6,7 +6,7 @@ import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/del
 import { GALLERY_PREVIEW_SIZES, previewSourceSet } from '@/shared/lib/preview-images';
 import type { GalleryPage, GenerationCard } from '@/shared/model/view-models';
 import { PageFooter } from '@/shared/ui/page-layout';
-import { pluginUrl, studioRoutes } from '@/shared/ui/routes';
+import { PLUGIN_URL, studioRoutes } from '@/shared/ui/routes';
 
 /**
  * Props of one gallery card: the generation or group it shows and the delete request handler.
@@ -271,7 +271,7 @@ const galleryHeader = () => {
         </h1>
         <p class="intro">Compositions, versions, and the ideas behind them.</p>
       </div>
-      <a class="button button-primary" href={pluginUrl} rel="noopener" target="_blank">
+      <a class="button button-primary" href={PLUGIN_URL} rel="noopener" target="_blank">
         Open in ChatGPT <span aria-hidden="true">↗</span>
       </a>
     </header>

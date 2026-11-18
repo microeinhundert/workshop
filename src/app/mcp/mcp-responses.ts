@@ -2,7 +2,7 @@ import { Record, Result, Schema } from 'effect';
 
 import type { InboundFailure } from '@/app/http/errors';
 import type { StudioData } from '@/app/transport-data';
-import type { StudioFailure } from '@/shared/model/errors';
+import type { AttachmentError, StudioFailure } from '@/shared/model/errors';
 import { UnknownRecord } from '@/shared/model/schemas';
 
 /**
@@ -187,10 +187,20 @@ export const attachmentStarted = (file: unknown) => {
 };
 
 /**
+ * The failure as an attachment error, whose diagnostics are the only ones the attachment tool reports.
+ */
+const attachmentFailure = (error: ToolError): AttachmentError | undefined => {
+  if (error._tag !== 'AttachmentError') {
+    return undefined;
+  }
+  return error;
+};
+
+/**
  * The attachment code of a failure, replaced by the default when it is missing or not an attachment code.
  */
 const attachmentCode = (error: ToolError) => {
-  const code = error.code ?? '';
+  const code = attachmentFailure(error)?.code ?? '';
   if (!ATTACHMENT_CODE_PATTERN.test(code)) {
     return DEFAULT_ATTACHMENT_CODE;
   }
@@ -201,10 +211,11 @@ const attachmentCode = (error: ToolError) => {
  * Host and rejection reason of a refused download URL, never the URL itself.
  */
 const urlDiagnostic = (error: ToolError) => {
-  if (!isNonEmptyString(error.urlRejection)) {
+  const failure = attachmentFailure(error);
+  if (failure === undefined || !isNonEmptyString(failure.urlRejection)) {
     return {};
   }
-  return { download_host: nonEmptyOr(error.urlHost, null), url_rejection: error.urlRejection };
+  return { download_host: nonEmptyOr(failure.urlHost, null), url_rejection: failure.urlRejection };
 };
 
 /**
@@ -214,8 +225,8 @@ export const attachmentFailedEvent = (error: ToolError) => {
   return {
     code: attachmentCode(error),
     event: 'compose_attachment_failed',
-    http_status: positiveOrNull(error.httpStatus),
-    stage: nonEmptyOr(error.stage, DEFAULT_ATTACHMENT_STAGE),
+    http_status: positiveOrNull(attachmentFailure(error)?.httpStatus),
+    stage: nonEmptyOr(attachmentFailure(error)?.stage, DEFAULT_ATTACHMENT_STAGE),
     ...urlDiagnostic(error),
   };
 };
@@ -235,7 +246,7 @@ export const toolFailure = (name: string, error: ToolError) => {
       error: {
         code: attachmentCode(error),
         message: error.message,
-        retryable: error.retryable === true,
+        retryable: attachmentFailure(error)?.retryable === true,
         ...urlDiagnostic(error),
       },
     },
