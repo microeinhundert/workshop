@@ -43,27 +43,30 @@ export const origin = 'https://test.example';
 export const testKey = 'bfl-test-private-key';
 
 const BFL_CREDITS_URL = 'https://api.bfl.ai/v1/credits';
-const BFL_SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
 const BFL_POLL_URL = 'https://api.bfl.ai/v1/get_result?id=bfl-test';
 const BFL_RESULT_URL = 'https://delivery.bfl.ai/test.png';
+const BFL_SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
 const DEFAULT_USER = 'alice';
 const ENCRYPTION_KEY = 'ab'.repeat(32);
 
-function urlOf(input: RequestInfo | URL): string {
+const urlOf = (input: RequestInfo | URL): string => {
   if (input instanceof Request) {
     return input.url;
   }
   return String(input);
-}
+};
 
-function contentHeaders(body: unknown): Record<string, string> {
+const contentHeaders = (body: unknown): Record<string, string> => {
   if (body instanceof FormData) {
     return {};
   }
-  return { 'content-type': body instanceof URLSearchParams ? 'application/x-www-form-urlencoded;charset=UTF-8' : 'application/json' };
-}
+  if (body instanceof URLSearchParams) {
+    return { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+  }
+  return { 'content-type': 'application/json' };
+};
 
-function encodeBody(body: unknown): BodyInit | undefined {
+const encodeBody = (body: unknown): BodyInit | undefined => {
   if (body === undefined) {
     return undefined;
   }
@@ -71,9 +74,9 @@ function encodeBody(body: unknown): BodyInit | undefined {
     return body;
   }
   return JSON.stringify(body);
-}
+};
 
-function pollingTime(clock: PollingClock): TimeSource {
+const pollingTime = (clock: PollingClock): TimeSource => {
   return {
     millis: Effect.sync(() => {
       return clock.now();
@@ -87,22 +90,35 @@ function pollingTime(clock: PollingClock): TimeSource {
       return new Date().toISOString();
     }),
   };
-}
+};
 
-/** Each test owns its storage, provider state and automatically restored mocks. */
-export function studio(options: StudioOptions = {}) {
-  const bucket = new MemoryBucket();
-  const environment: Environment = { BUCKET: bucket.asR2Bucket(), CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY };
-  const overrides: Overrides = {
+const createOverrides = (options: StudioOptions): Overrides => {
+  return {
     ...(options.pollingClock === undefined ? {} : { time: pollingTime(options.pollingClock) }),
     ...(options.previewRenderer === undefined ? {} : { previewRenderer: options.previewRenderer }),
   };
-  const handler =
-    Object.keys(overrides).length > 0
-      ? createApplication(environment, overrides)
-      : async (request: Request) => {
-          return await worker.fetch(request, environment);
-        };
+};
+
+const createHandler = (environment: Environment, overrides: Overrides) => {
+  if (Object.keys(overrides).length > 0) {
+    return createApplication(environment, overrides);
+  }
+  return async (incoming: Request) => {
+    return await worker.fetch(incoming, environment);
+  };
+};
+
+const silenceConsole = () => {
+  for (const level of ['info', 'warn'] as const) {
+    vi.spyOn(console, level).mockReturnValue(undefined);
+  }
+};
+
+/** Each test owns its storage, provider state and automatically restored mocks. */
+export const studio = (options: StudioOptions = {}) => {
+  const bucket = new MemoryBucket();
+  const environment: Environment = { BUCKET: bucket.asR2Bucket(), CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY };
+  const handler = createHandler(environment, createOverrides(options));
   const images = {
     accessory: png({ color: 192 }),
     outfit: png({ color: 64 }),
@@ -113,16 +129,8 @@ export function studio(options: StudioOptions = {}) {
     ready: false,
     result: options.result ?? png({ color: 32, width: 640 }),
   };
-  vi.spyOn(console, 'info').mockImplementation(() => undefined);
-  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-    const url = urlOf(input);
-    const role = (Object.keys(images) as (keyof typeof images)[]).find((name) => {
-      return url === imageFile(name).download_url;
-    });
-    if (role !== undefined) {
-      return new Response(images[role]);
-    }
+
+  const providerResponse = (url: string): Response => {
     switch (url) {
       case BFL_CREDITS_URL: {
         return Response.json({ credits: 100 });
@@ -131,7 +139,10 @@ export function studio(options: StudioOptions = {}) {
         return Response.json({ id: 'bfl-test', polling_url: BFL_POLL_URL });
       }
       case BFL_POLL_URL: {
-        return Response.json(state.ready ? { result: { sample: BFL_RESULT_URL }, status: 'Ready' } : { status: 'Pending' });
+        if (!state.ready) {
+          return Response.json({ status: 'Pending' });
+        }
+        return Response.json({ result: { sample: BFL_RESULT_URL }, status: 'Ready' });
       }
       case BFL_RESULT_URL: {
         return new Response(state.result, { headers: { 'content-type': 'image/png' } });
@@ -140,91 +151,103 @@ export function studio(options: StudioOptions = {}) {
         throw new Error(`Unexpected test network request: ${url}`);
       }
     }
+  };
+
+  silenceConsole();
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = urlOf(input);
+    const role = (Object.keys(images) as (keyof typeof images)[]).find((name) => {
+      return url === imageFile(name).download_url;
+    });
+    if (role !== undefined) {
+      return await Promise.resolve(new Response(images[role]));
+    }
+    return await Promise.resolve(providerResponse(url));
   });
 
-  function requests(suffix: string): CapturedRequest[] {
+  const requests = (suffix: string): CapturedRequest[] => {
     return fetch.mock.calls
       .map(([input, init]) => {
         return { init, url: urlOf(input) };
       })
-      .filter((call) => {
-        return call.url.includes(suffix);
+      .filter((captured) => {
+        return captured.url.includes(suffix);
       });
-  }
+  };
 
-  async function request(path: string, { body, headers: extraHeaders = {}, method = 'POST', requestOrigin = origin, user = DEFAULT_USER }: RequestOptions = {}): Promise<Response> {
+  const request = async (path: string, { body, headers: extraHeaders = {}, method = 'POST', requestOrigin = origin, user = DEFAULT_USER }: RequestOptions = {}): Promise<Response> => {
     const headers: Record<string, string> = { ...contentHeaders(body), origin: requestOrigin, ...extraHeaders };
     if (user !== null) {
       headers['oai-authenticated-user-id'] = user;
     }
     const encoded = encodeBody(body);
     return await handler(new Request(origin + path, { headers, method, ...(encoded === undefined ? {} : { body: encoded }) }));
-  }
+  };
 
-  async function api(name: string, args: Record<string, unknown> = {}, user = DEFAULT_USER): Promise<ToolResponse> {
+  const api = async (name: string, args: Record<string, unknown> = {}, user = DEFAULT_USER): Promise<ToolResponse> => {
     const response = await request('/api/tool', { body: { arguments: args, name }, user });
-    return { body: (await response.json()) as unknown, status: response.status };
-  }
+    return { body: await response.json(), status: response.status };
+  };
 
   /** Calls a tool that must succeed; the fixture fails loudly when setup is wrong. */
-  async function tool<A = any>(name: string, args: Record<string, unknown> = {}, user = DEFAULT_USER): Promise<A> {
+  const tool = async <Body = any>(name: string, args: Record<string, unknown> = {}, user = DEFAULT_USER): Promise<Body> => {
     const response = await api(name, args, user);
     if (response.status !== 200) {
       throw new Error(`Fixture setup failed: ${JSON.stringify(response)}`);
     }
-    return response.body as A;
-  }
+    return response.body as Body;
+  };
 
-  async function rpc<A = any>(method: string, params: Record<string, unknown> = {}, user = DEFAULT_USER): Promise<A> {
+  const rpc = async <Body = any>(method: string, params: Record<string, unknown> = {}, user = DEFAULT_USER): Promise<Body> => {
     const response = await request('/mcp', { body: { id: 1, jsonrpc: '2.0', method, params }, user });
-    return (await response.json()) as A;
-  }
+    return (await response.json()) as Body;
+  };
 
-  async function call<A = any>(name: string, args: Record<string, unknown> = {}, user = DEFAULT_USER): Promise<A> {
-    const response = await rpc<{ result: A }>('tools/call', { arguments: args, name }, user);
+  const call = async <Body = any>(name: string, args: Record<string, unknown> = {}, user = DEFAULT_USER): Promise<Body> => {
+    const response = await rpc<{ result: Body }>('tools/call', { arguments: args, name }, user);
     return response.result;
-  }
+  };
 
-  async function connect(): Promise<void> {
+  const connect = async (): Promise<void> => {
     const response = await request('/api/connect', { body: { key: testKey } });
     if (!response.ok) {
       throw new Error('Could not configure fixture credentials');
     }
-  }
+  };
 
-  async function attach<A = any>(id: string, role: string): Promise<A> {
-    return await tool<A>('compose_attach_image', { draft_id: id, file: imageFile(role), role });
-  }
+  const attach = async <Body = any>(id: string, role: string): Promise<Body> => {
+    return await tool<Body>('compose_attach_image', { draft_id: id, file: imageFile(role), role });
+  };
 
-  async function attachReference<A = any>(id: string, key = 'outfit', purpose = 'Use the clothing cut and fabric', fileRole = 'outfit'): Promise<A> {
-    return await tool<A>('compose_attach_image', { draft_id: id, file: imageFile(fileRole), purpose, reference_key: key, role: 'reference' });
-  }
+  const attachReference = async <Body = any>(id: string, key = 'outfit', purpose = 'Use the clothing cut and fabric', fileRole = 'outfit'): Promise<Body> => {
+    return await tool<Body>('compose_attach_image', { draft_id: id, file: imageFile(fileRole), purpose, reference_key: key, role: 'reference' });
+  };
 
-  async function draftWithImages<A = any>(): Promise<A> {
+  const draftWithImages = async <Body = any>(): Promise<Body> => {
     const draft = await tool<{ id: string }>('compose_create');
     await attach(draft.id, 'scene');
-    return await attach<A>(draft.id, 'person');
-  }
+    return await attach<Body>(draft.id, 'person');
+  };
 
-  async function prepared() {
+  const prepared = async () => {
     await connect();
     const draft = await draftWithImages<{ id: string } & Record<string, any>>();
     await tool('compose_update', { boxes: layout(), draft_id: draft.id, prompt: caption });
     return { draft, ref: { draft_id: draft.id, request_id: 'request-1' } };
-  }
+  };
 
-  async function submitted() {
+  const submitted = async () => {
     const setup = await prepared();
     await tool('compose_generate', setup.ref);
     return setup;
-  }
+  };
 
-  async function completed() {
+  const completed = async () => {
     const setup = await submitted();
     state.ready = true;
     await tool('compose_poll', setup.ref);
     return setup;
-  }
+  };
 
   return { api, attach, attachReference, bucket, call, completed, connect, draftWithImages, fetch, images, prepared, request, requests, rpc, state, submitted, tool };
-}
+};
