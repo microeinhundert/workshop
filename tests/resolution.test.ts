@@ -4,12 +4,11 @@ import { Array, Bytes, Effect, MutableRef, Option } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
-import type { Fetcher } from '@/shared/api/http-client';
-import { ValidationError } from '@/shared/model/domain-errors';
 import { BflError } from '@/shared/model/errors';
 
 import { jobKey } from './helpers/addresses.ts';
 import { storedJson } from './helpers/bucket.ts';
+import { type Fetcher, stubClient } from './helpers/http-client.ts';
 import { CAPTION } from './helpers/images.ts';
 import { imageResponse, respondWith } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
@@ -65,14 +64,7 @@ const editOf = async (context: Awaited<ReturnType<typeof completed>>, instructio
  * Downloads a result through a stub provider and returns the typed failure.
  */
 const failedDownload = (fetch: Fetcher) => {
-  return Effect.flip(new BflImageGenerator(fetch).download(RESULT_URL));
-};
-
-/**
- * Submits an unsupported resolution through the adapter and returns the typed failure.
- */
-const unsupportedSubmission = (fetch: Fetcher) => {
-  return Effect.flip(new BflImageGenerator(fetch).submit({ images: {}, prompt: CAPTION, resolution: '8k' }, 'test-key'));
+  return Effect.flip(new BflImageGenerator(stubClient(fetch)).download(RESULT_URL));
 };
 
 /**
@@ -196,21 +188,6 @@ describe('Resolution overrides', () => {
     expect(Option.getOrThrow(Array.last(context.fixture.submissions())).resolution).toBe('1k');
   });
 
-  it.effect('rejects an invalid adapter request with a custom validation error', () => {
-    return Effect.gen(function* () {
-      assertInstanceOf(yield* unsupportedSubmission(vi.fn<Fetcher>()), ValidationError);
-    });
-  });
-
-  it.effect('rejects an invalid adapter resolution before a paid request', () => {
-    const fetch = vi.fn<Fetcher>();
-
-    return Effect.gen(function* () {
-      yield* unsupportedSubmission(fetch);
-      strictEqual(fetch.mock.calls.length, 0);
-    });
-  });
-
   it('exposes the supported resolution classes to MCP', () => {
     expect(toolContract('compose_update').inputSchema.properties.resolution.enum).toStrictEqual(CLASSES);
   });
@@ -246,7 +223,7 @@ describe('Bounded high-resolution result downloads', () => {
     const chunk = Bytes.concat([new Uint8Array(25 * 1024 * 1024 - 1), Uint8Array.of(99)]);
 
     return Effect.gen(function* () {
-      const image = yield* new BflImageGenerator(vi.fn<Fetcher>().mockResolvedValue(imageResponse(chunk))).download(RESULT_URL);
+      const image = yield* new BflImageGenerator(stubClient(vi.fn<Fetcher>().mockResolvedValue(imageResponse(chunk)))).download(RESULT_URL);
       strictEqual(image.data.at(-1), 99);
     });
   });

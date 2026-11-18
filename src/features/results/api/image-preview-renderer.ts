@@ -52,7 +52,7 @@ const SWAPPED_ORIENTATIONS = HashSet.make(5, 6, 7, 8);
  * The typed failure for any decode or encode problem; the original stays downloadable.
  */
 const previewUnavailable = (cause: unknown) => {
-  return new PreviewUnavailableError({ cause, message: 'Preview unavailable. The original image can still be downloaded.' });
+  return PreviewUnavailableError.make({ cause, message: 'Preview unavailable. The original image can still be downloaded.' });
 };
 
 /**
@@ -125,8 +125,8 @@ const bufferedSource = (source: RangeImageSource): ImageSource => {
 
   return {
     // The foreign codec API requires a Promise-returning reader.
-    read: async (offset: number, length: number) => {
-      return await Effect.runPromise(readRange(offset, length));
+    read: (offset: number, length: number) => {
+      return Effect.runPromise(readRange(offset, length));
     },
     size: source.size,
   };
@@ -149,15 +149,15 @@ const orientedDimensions = (metadata: ImageMetadata): Dimensions => {
 const openImage = Effect.fnUntraced(function* (source: RangeImageSource) {
   const image = yield* Effect.tryPromise({
     catch: previewUnavailable,
-    try: async () => {
-      return await IMAGES.open(bufferedSource(source), { limits: LIMITS });
+    try: () => {
+      return IMAGES.open(bufferedSource(source), { limits: LIMITS });
     },
   });
 
   const metadata = yield* Effect.tryPromise({
     catch: previewUnavailable,
-    try: async () => {
-      return await image.metadata();
+    try: () => {
+      return image.metadata();
     },
   });
 
@@ -227,8 +227,8 @@ const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spe
 
   const data = yield* Effect.tryPromise({
     catch: previewUnavailable,
-    try: async () => {
-      return await encoded.toBuffer();
+    try: () => {
+      return encoded.toBuffer();
     },
   });
 

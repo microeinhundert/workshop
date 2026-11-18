@@ -9,4 +9,4 @@ export interface PreviewRenderer {
   readonly render: (source: RangeImageSource, spec: PreviewSpec) => Operation<ImageBytes>;
 }
 
-export class PreviewImages extends Context.Service<PreviewImages, PreviewRenderer>()('Studio/PreviewImages') {}
+export class PreviewImages extends Context.Service<PreviewImages, PreviewRenderer>()('flux-person-compose-studio/features/results/model/ports/PreviewImages') {}

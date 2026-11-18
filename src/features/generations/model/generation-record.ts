@@ -29,7 +29,7 @@ export const isSingleGeneration = Schema.is(Generation);
  */
 export const requireSingleGeneration = (record: GenerationRecord): Result.Result<Generation, ValidationError> => {
   if (isBulkGeneration(record)) {
-    return Result.fail(new ValidationError({ message: 'Use the bulk tools for this generation group' }));
+    return Result.fail(ValidationError.make({ message: 'Use the bulk tools for this generation group' }));
   }
 
   return Result.succeed(record);
@@ -40,7 +40,7 @@ export const requireSingleGeneration = (record: GenerationRecord): Result.Result
  */
 export const requireBulkGeneration = (record: GenerationRecord): Result.Result<BulkGeneration, ValidationError> => {
   if (!isBulkGeneration(record)) {
-    return Result.fail(new ValidationError({ message: 'This request ID belongs to an individual generation' }));
+    return Result.fail(ValidationError.make({ message: 'This request ID belongs to an individual generation' }));
   }
 
   return Result.succeed(record);

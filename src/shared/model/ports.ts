@@ -1,8 +1,8 @@
 import { Context, type Duration, type Effect } from 'effect';
 
 import type { StudioFailure } from '@/shared/model/errors';
-import type { GenerationRef, Identifier } from '@/shared/model/identity';
-import type { AttachmentFileInput, Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission } from '@/shared/model/schemas';
+import type { GenerationRef } from '@/shared/model/identity';
+import type { AttachmentFileInput, Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission, Resolution } from '@/shared/model/schemas';
 
 export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
 
@@ -19,7 +19,7 @@ export interface AssetMetadata {
 
 export interface StoredAsset extends AssetMetadata {
   readonly body: ReadableStream<Uint8Array> | Uint8Array;
-  readonly readBytes: () => Operation<Uint8Array>;
+  readonly readBytes: Operation<Uint8Array>;
 }
 
 export interface ByteRange {
@@ -52,16 +52,16 @@ export interface ResultStore {
 }
 
 export interface CredentialVault {
-  readonly configured: () => Operation<boolean>;
-  readonly get: () => Operation<null | string>;
-  readonly remove: () => Operation<void>;
+  readonly configured: Operation<boolean>;
+  readonly get: Operation<null | string>;
+  readonly remove: Operation<void>;
   readonly save: (value: string) => Operation<void>;
 }
 
 export interface ImageGenerator {
   readonly download: (url: string | undefined) => Operation<ImageBytes>;
   readonly poll: (url: string, key: string, timeout?: Duration.Duration) => Operation<ProviderObservation>;
-  readonly submit: (input: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: string }, key: string) => Operation<ProviderSubmission>;
+  readonly submit: (input: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: Resolution }, key: string) => Operation<ProviderSubmission>;
   readonly verify: (key: string) => Operation<void>;
 }
 
@@ -69,22 +69,30 @@ export interface ChatImages {
   readonly download: (file: AttachmentFileInput) => Operation<ImageBytes>;
 }
 
-export interface TimeSource {
-  readonly millis: Effect.Effect<number>;
-  readonly sleep: (milliseconds: number) => Effect.Effect<void>;
-  readonly timestamp: Effect.Effect<string>;
-}
+/**
+ * The signed-in user's uploaded image store. Request-scoped: each request provides the one bound to its own user, so use cases
+ * resolve it per call instead of capturing it when they are built.
+ *
+ * @effect-leakable-service
+ */
+export class Images extends Context.Service<Images, ImageStore>()('flux-person-compose-studio/shared/model/ports/Images') {}
 
-export class Images extends Context.Service<Images, ImageStore>()('Studio/Images') {}
+/**
+ * The signed-in user's result image store. Request-scoped: each request provides the one bound to its own user, so use cases
+ * resolve it per call instead of capturing it when they are built.
+ *
+ * @effect-leakable-service
+ */
+export class Results extends Context.Service<Results, ResultStore>()('flux-person-compose-studio/shared/model/ports/Results') {}
 
-export class Results extends Context.Service<Results, ResultStore>()('Studio/Results') {}
+/**
+ * The signed-in user's credential vault. Request-scoped: each request provides the one bound to its own user, so use cases
+ * resolve it per call instead of capturing it when they are built.
+ *
+ * @effect-leakable-service
+ */
+export class Credentials extends Context.Service<Credentials, CredentialVault>()('flux-person-compose-studio/shared/model/ports/Credentials') {}
 
-export class Credentials extends Context.Service<Credentials, CredentialVault>()('Studio/Credentials') {}
+export class Generator extends Context.Service<Generator, ImageGenerator>()('flux-person-compose-studio/shared/model/ports/Generator') {}
 
-export class Generator extends Context.Service<Generator, ImageGenerator>()('Studio/Generator') {}
-
-export class Attachments extends Context.Service<Attachments, ChatImages>()('Studio/Attachments') {}
-
-export class Time extends Context.Service<Time, TimeSource>()('Studio/Time') {}
-
-export class Ids extends Context.Service<Ids, { readonly next: Effect.Effect<Identifier> }>()('Studio/Ids') {}
+export class Attachments extends Context.Service<Attachments, ChatImages>()('flux-person-compose-studio/shared/model/ports/Attachments') {}

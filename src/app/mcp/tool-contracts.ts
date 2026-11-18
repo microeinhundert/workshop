@@ -1,10 +1,9 @@
 import { Array, Schema } from 'effect';
 
 import { TOOL_NAMES, toolMetadata, type ToolName } from '@/app/mcp/tool-metadata';
-import { RESOLUTIONS } from '@/features/drafts/model/resolution';
 import { MAX_BULK_COUNT } from '@/features/generations/model/bulk-generation';
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
-import { LayoutRowSchema } from '@/shared/model/schemas';
+import { LayoutRowSchema, ResolutionSchema } from '@/shared/model/schemas';
 
 export type { ToolName } from '@/app/mcp/tool-metadata';
 
@@ -104,7 +103,7 @@ export const toolSchemas = {
     draft_id: Schema.String,
     outfits: optional(Schema.mutable(Schema.Array(OutfitSchema))),
     prompt: optional(Schema.String),
-    resolution: optional(Schema.Literals(RESOLUTIONS)),
+    resolution: optional(ResolutionSchema),
   }),
 } satisfies Record<ToolName, Schema.Constraint>;
 

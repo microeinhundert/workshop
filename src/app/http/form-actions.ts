@@ -5,7 +5,7 @@ import { createAction } from 'remix/router';
 import { connectionPage, galleryPage, refreshedGroupPage } from '@/app/http/page-programs';
 import { formBody, type FrontendOptions, type PageRequest, redirect, refFrom, type RefParams, requireWrite, runPage } from '@/app/http/page-runtime';
 import { errorResponse } from '@/app/http/responses';
-import { CompositionService, type Studio } from '@/app/studio-service';
+import { CompositionService, type UserPorts } from '@/app/studio-service';
 import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
 import { studioRoutes } from '@/shared/ui/routes';
@@ -18,7 +18,8 @@ const GROUP_MATCHER = createMatcher(studioRoutes.group.pattern);
 /**
  * Whether a generation belongs to a saved group; an unreadable group counts as not containing it.
  */
-const isGroupMember = Effect.fnUntraced(function* (studio: Studio, group: GenerationRef, member: GenerationRef) {
+const isGroupMember = Effect.fnUntraced(function* (group: GenerationRef, member: GenerationRef) {
+  const studio = yield* CompositionService;
   const saved = yield* Effect.result(studio.bulkStatus(group));
 
   if (Result.isFailure(saved) || group.draftId !== member.draftId) {
@@ -31,28 +32,37 @@ const isGroupMember = Effect.fnUntraced(function* (studio: Studio, group: Genera
 });
 
 /**
+ * The route parameters of the group page a delete form asks to return to, when it names one.
+ */
+const requestedGroup = (page: PageRequest, returnTo: FormDataEntryValue | null) => {
+  if (!Predicate.isString(returnTo) || !String.startsWith('/batches/')(returnTo)) {
+    return Option.none<RefParams>();
+  }
+
+  return Option.map(Option.fromNullishOr(GROUP_MATCHER.match(returnTo, { baseURL: page.request.url })), (match) => {
+    return match.params;
+  });
+};
+
+/**
  * Returns to the owning group page after deleting one of its members, when the form asked for it.
  * Only a group that really contains the member is accepted, so the form cannot redirect elsewhere.
  */
 const groupReturnTarget = Effect.fnUntraced(function* (page: PageRequest, ref: GenerationRef, returnTo: FormDataEntryValue | null) {
-  if (!Predicate.isString(returnTo) || !String.startsWith('/batches/')(returnTo)) {
+  const params = requestedGroup(page, returnTo);
+
+  if (Option.isNone(params)) {
     return Option.none<string>();
   }
 
-  const candidate = Option.fromNullishOr(GROUP_MATCHER.match(returnTo, { baseURL: page.request.url }));
+  const group = yield* refFrom(params.value);
+  const isMember = yield* isGroupMember(group, ref);
 
-  if (Option.isNone(candidate)) {
+  if (!isMember) {
     return Option.none<string>();
   }
 
-  const { params } = candidate.value;
-  const group = yield* refFrom(params);
-
-  if (!(yield* isGroupMember(yield* CompositionService, group, ref))) {
-    return Option.none<string>();
-  }
-
-  return Option.some(studioRoutes.group.href(params));
+  return Option.some(studioRoutes.group.href({ ...params.value }));
 });
 
 /**
@@ -85,7 +95,9 @@ const pollGroupPage = Effect.fnUntraced(function* (page: PageRequest, params: Re
   const body = yield* formBody(page.request);
   const pollCursor = pollCursorFrom(body.get('poll_cursor'));
 
-  return yield* refreshedGroupPage(page, yield* refFrom(params), pollCursor);
+  const ref = yield* refFrom(params);
+
+  return yield* refreshedGroupPage(page, ref, pollCursor);
 });
 
 /**
@@ -124,7 +136,7 @@ const disconnectKey = Effect.fnUntraced(function* (page: PageRequest) {
 /**
  * Runs a deletion and redirects to the return target or the gallery; a failure re-renders the gallery with the reason.
  */
-const deleteAndRedirect = Effect.fnUntraced(function* <Deleted>(page: PageRequest, deletion: Effect.Effect<Deleted, StudioFailure>, returnTarget: Option.Option<string>) {
+const deleteAndRedirect = Effect.fnUntraced(function* <Deleted>(page: PageRequest, deletion: Effect.Effect<Deleted, StudioFailure, UserPorts>, returnTarget: Option.Option<string>) {
   const outcome = yield* Effect.result(deletion);
 
   if (Result.isFailure(outcome)) {
@@ -169,24 +181,24 @@ const deleteGroup = Effect.fnUntraced(function* (page: PageRequest, params: RefP
  */
 export const formActions = (options: FrontendOptions) => {
   return {
-    connect: createAction(studioRoutes.connect, async ({ request }) => {
-      return await runPage(options, request, connectKey);
+    connect: createAction(studioRoutes.connect, ({ request }) => {
+      return runPage(options, request, connectKey);
     }),
-    deleteGeneration: createAction(studioRoutes.deleteGeneration, async ({ params, request }) => {
-      return await runPage(options, request, (page) => {
+    deleteGeneration: createAction(studioRoutes.deleteGeneration, ({ params, request }) => {
+      return runPage(options, request, (page) => {
         return deleteGeneration(page, params);
       });
     }),
-    deleteGroup: createAction(studioRoutes.deleteGroup, async ({ params, request }) => {
-      return await runPage(options, request, (page) => {
+    deleteGroup: createAction(studioRoutes.deleteGroup, ({ params, request }) => {
+      return runPage(options, request, (page) => {
         return deleteGroup(page, params);
       });
     }),
-    disconnect: createAction(studioRoutes.disconnect, async ({ request }) => {
-      return await runPage(options, request, disconnectKey);
+    disconnect: createAction(studioRoutes.disconnect, ({ request }) => {
+      return runPage(options, request, disconnectKey);
     }),
-    pollGroup: createAction(studioRoutes.pollGroup, async ({ params, request }) => {
-      return await runPage(options, request, (page) => {
+    pollGroup: createAction(studioRoutes.pollGroup, ({ params, request }) => {
+      return runPage(options, request, (page) => {
         return pollGroupPage(page, params);
       });
     }),

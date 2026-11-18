@@ -1,5 +1,5 @@
-import { Effect, Layer, Match, Option, Schema } from 'effect';
-import { Aead, SecureRandom } from 'effect/crypto';
+import { Effect, Match, Option, Schema } from 'effect';
+import { Aead, type SecureRandom } from 'effect/crypto';
 import { Hex } from 'effect/encoding';
 
 import { requireEncryptionKey } from '@/features/connections/api/credential-guards';
@@ -23,10 +23,22 @@ const IV_BYTES = 12;
 const AES_128_KEY_BYTES = 16;
 
 /**
- * Authenticated encryption on Web Crypto with secure random nonces. AES-GCM output is
- * `ciphertext‖tag`, the layout stored keys have always used.
+ * The crypto services a vault seals keys with: authenticated encryption and secure random nonces.
+ * AES-GCM output is `ciphertext‖tag`, the layout stored keys have always used.
  */
-const CRYPTO_LAYER = Aead.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto));
+export interface VaultCrypto {
+  readonly aead: Aead.Aead['Service'];
+  readonly random: SecureRandom.SecureRandom['Service'];
+}
+
+/**
+ * How a vault is bound: the crypto it seals with, the worker's encryption key and the owning user.
+ */
+export interface VaultOptions {
+  readonly crypto: VaultCrypto;
+  readonly encryptionKey?: string;
+  readonly userId: string;
+}
 
 /**
  * The stored credential: AES-GCM ciphertext and IV, kept as Base64 text at rest.
@@ -51,59 +63,19 @@ const aesAlgorithm = (keyBytes: Uint8Array) => {
 };
 
 /**
- * Encrypts text with the key under a fresh random IV and returns the ciphertext with that IV.
- */
-const seal = (key: Aead.Key, plaintext: Uint8Array, additionalData: Uint8Array) => {
-  return Effect.gen(function* () {
-    const aead = yield* Aead.Aead;
-    const random = yield* SecureRandom.SecureRandom;
-    const iv = yield* random.randomBytes(IV_BYTES);
-    const data = yield* aead.encrypt(key, plaintext, { aad: additionalData, nonce: iv });
-
-    return { data, iv };
-  }).pipe(Effect.provide(CRYPTO_LAYER), Effect.mapError(failure));
-};
-
-/**
- * Decrypts a stored credential, failing when the ciphertext, IV or bound user do not match.
- */
-const open = (key: Aead.Key, sealed: typeof EncryptedCredential.Type, additionalData: Uint8Array) => {
-  return Effect.gen(function* () {
-    const aead = yield* Aead.Aead;
-
-    return yield* aead.decrypt(key, sealed.data, { aad: additionalData, nonce: sealed.iv });
-  }).pipe(Effect.provide(CRYPTO_LAYER), Effect.mapError(failure));
-};
-
-/**
  * Credential vault that stores the user's BFL key AES-GCM encrypted in their storage,
  * bound to the user id so a ciphertext cannot be replayed for another user.
  */
 export class EncryptedCredentialVault implements CredentialVault {
+  readonly crypto: VaultCrypto;
   readonly encryptionKey?: string;
   readonly storage: UserStorage;
   readonly userId: string;
 
   /**
-   * Creates a vault over the user's storage with the worker's encryption key.
-   */
-  constructor(storage: UserStorage, { encryptionKey, userId }: { readonly encryptionKey?: string; readonly userId: string }) {
-    this.encryptionKey = encryptionKey;
-    this.storage = storage;
-    this.userId = userId;
-  }
-
-  /**
-   * Authenticated data that ties every ciphertext to the owning user.
-   */
-  additionalData() {
-    return new TextEncoder().encode(this.userId);
-  }
-
-  /**
    * Reports whether an encrypted key is saved, without decrypting it.
    */
-  configured() {
+  get configured() {
     return Effect.gen({ self: this }, function* () {
       const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential);
 
@@ -114,19 +86,43 @@ export class EncryptedCredentialVault implements CredentialVault {
   /**
    * Reads and decrypts the saved key, or returns null when the user has none.
    */
-  get() {
+  get get() {
     return Effect.gen({ self: this }, function* () {
-      const saved = Option.fromNullOr(yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential));
+      const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential).pipe(Effect.map(Option.fromNullOr));
 
       if (Option.isNone(saved)) {
         return null;
       }
 
       const key = yield* this.key();
-      const plaintext = yield* open(key, saved.value, this.additionalData());
+      const plaintext = yield* this.open(key, saved.value);
 
       return new TextDecoder().decode(plaintext);
     });
+  }
+
+  /**
+   * Deletes the saved key.
+   */
+  get remove() {
+    return this.storage.remove(CREDENTIAL_PATH);
+  }
+
+  /**
+   * Creates a vault over the user's storage with the worker's encryption key.
+   */
+  constructor(storage: UserStorage, { crypto, encryptionKey, userId }: VaultOptions) {
+    this.crypto = crypto;
+    this.encryptionKey = encryptionKey;
+    this.storage = storage;
+    this.userId = userId;
+  }
+
+  /**
+   * Authenticated data that ties every ciphertext to the owning user.
+   */
+  additionalData() {
+    return new TextEncoder().encode(this.userId);
   }
 
   /**
@@ -146,10 +142,10 @@ export class EncryptedCredentialVault implements CredentialVault {
   }
 
   /**
-   * Deletes the saved key.
+   * Decrypts a stored credential, failing when the ciphertext, IV or bound user do not match.
    */
-  remove() {
-    return this.storage.remove(CREDENTIAL_PATH);
+  open(key: Aead.Key, sealed: typeof EncryptedCredential.Type) {
+    return this.crypto.aead.decrypt(key, sealed.data, { aad: this.additionalData(), nonce: sealed.iv }).pipe(Effect.mapError(failure));
   }
 
   /**
@@ -158,8 +154,20 @@ export class EncryptedCredentialVault implements CredentialVault {
   save(value: string) {
     return Effect.gen({ self: this }, function* () {
       const key = yield* this.key();
-      const sealed = yield* seal(key, new TextEncoder().encode(value), this.additionalData());
+      const sealed = yield* this.seal(key, new TextEncoder().encode(value));
       yield* this.storage.write({ path: CREDENTIAL_PATH, schema: EncryptedCredential, value: sealed });
     });
+  }
+
+  /**
+   * Encrypts text with the key under a fresh random IV and returns the ciphertext with that IV.
+   */
+  seal(key: Aead.Key, plaintext: Uint8Array) {
+    return Effect.gen({ self: this }, function* () {
+      const iv = yield* this.crypto.random.randomBytes(IV_BYTES);
+      const data = yield* this.crypto.aead.encrypt(key, plaintext, { aad: this.additionalData(), nonce: iv });
+
+      return { data, iv };
+    }).pipe(Effect.mapError(failure));
   }
 }

@@ -5,8 +5,8 @@ import { TestClock } from 'effect/testing';
 import { vi } from 'vite-plus/test';
 
 import { application } from '#tests/helpers/application.ts';
+import { type Fetcher, stubClient } from '#tests/helpers/http-client.ts';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
-import type { Fetcher } from '@/shared/api/http-client';
 
 /**
  * Provider request whose headers never arrive; it signals the call and rejects only when aborted.
@@ -52,7 +52,7 @@ describe('Paid submission deadlines', () => {
   it.effect('bounds the response-header wait and records an uncertain paid outcome', () => {
     const started = Deferred.makeUnsafe<void>();
     const fetch = vi.fn<Fetcher>(awaitingHeaders(started));
-    const provider = new BflImageGenerator(fetch);
+    const provider = new BflImageGenerator(stubClient(fetch));
     const fixture = application(provider.submit.bind(provider));
 
     return Effect.gen(function* () {
@@ -71,7 +71,7 @@ describe('Paid submission deadlines', () => {
     return Effect.gen(function* () {
       const reading = yield* Deferred.make<void>();
       const aborted = yield* Ref.make(false);
-      const provider = new BflImageGenerator(stallingBody(reading, aborted));
+      const provider = new BflImageGenerator(stubClient(stallingBody(reading, aborted)));
       const fiber = yield* Effect.forkScoped(Effect.result(provider.submit({ images: {}, prompt: 'mock', resolution: '2k' }, 'mock')));
       yield* Deferred.await(reading);
       yield* TestClock.adjust('30 seconds');

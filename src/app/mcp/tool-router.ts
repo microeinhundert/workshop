@@ -3,20 +3,27 @@ import { Effect, Schema } from 'effect';
 import { UnknownToolError } from '@/app/http/errors';
 import { type ToolName, toolSchemas } from '@/app/mcp/tool-contracts';
 import { TOOL_NAMES } from '@/app/mcp/tool-metadata';
-import { CompositionService, type Studio } from '@/app/studio-service';
+import { CompositionService, type Studio, type StudioRequirements, type UserPorts } from '@/app/studio-service';
 import type { StudioData } from '@/app/transport-data';
 import { domain } from '@/shared/lib/effects';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
 import { type GenerationRef, requireGenerationRef } from '@/shared/model/identity';
-import type { Operation } from '@/shared/model/ports';
 
 /**
  * The arguments object of a tool call, decoded from the request's JSON body.
  */
 export type ToolArguments = Schema.JsonObject;
 
-type ToolHandler = (name: ToolName, input: ToolArguments) => Effect.Effect<StudioData, StudioFailure, CompositionService>;
+/**
+ * A tool's work on the facade, run on the signed-in user's repositories.
+ */
+type ToolOperation = Effect.Effect<StudioData, StudioFailure, UserPorts>;
+
+/**
+ * Runs one named tool with its raw arguments.
+ */
+type ToolHandler = (name: ToolName, input: ToolArguments) => Effect.Effect<StudioData, StudioFailure, StudioRequirements>;
 
 /**
  * The validation message for undecodable tool input; attachments list every field
@@ -33,11 +40,11 @@ const invalidArgumentsMessage = (name: ToolName) => {
 /**
  * Decode once at the boundary, then execute an operation with narrowed input.
  */
-const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio, input: Input) => Operation<StudioData>): ToolHandler => {
+const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio, input: Input) => ToolOperation): ToolHandler => {
   return Effect.fn('Mcp.dispatch')(function* (name: ToolName, input: ToolArguments) {
-    const decoded = yield* Schema.decodeUnknownEffect(schema)(input).pipe(
+    const decoded = yield* Schema.decodeEffect(schema)(input).pipe(
       Effect.mapError(() => {
-        return new ValidationError({ message: invalidArgumentsMessage(name) });
+        return ValidationError.make({ message: invalidArgumentsMessage(name) });
       }),
     );
 
@@ -52,7 +59,7 @@ const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio
  */
 const referenceTool = <Input extends { readonly draft_id: string; readonly request_id: string }>(
   schema: Schema.Decoder<Input>,
-  action: (studio: Studio, ref: GenerationRef, input: Input) => Operation<StudioData>,
+  action: (studio: Studio, ref: GenerationRef, input: Input) => ToolOperation,
 ): ToolHandler => {
   return inputTool(schema, (studio, input) => {
     return Effect.gen(function* () {
@@ -144,7 +151,7 @@ const isToolName = Schema.is(Schema.Literals(TOOL_NAMES));
  */
 export const invokeTool = Effect.fn('Mcp.invoke')(function* (name: string, input: ToolArguments = {}) {
   if (!isToolName(name)) {
-    return yield* new UnknownToolError({ message: 'Unknown tool' });
+    return yield* UnknownToolError.make({ message: 'Unknown tool' });
   }
 
   return yield* TOOL_HANDLERS[name](name, input);

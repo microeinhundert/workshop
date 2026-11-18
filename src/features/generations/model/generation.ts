@@ -1,13 +1,12 @@
-import { Option, Predicate, Result, Schema, String } from 'effect';
+import { DateTime, Option, Predicate, Result, Schema, String } from 'effect';
 
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
-import { requireResolution } from '@/features/drafts/model/resolution';
 import { requireGenerationReady } from '@/features/generations/model/guards';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { textOr } from '@/shared/lib/text';
 import { GenerationNotReadyError } from '@/shared/model/domain-errors';
 import { GenerationRef, type Identifier, IdentifierSchema } from '@/shared/model/identity';
-import { type GenerationInput, GenerationInputSchema, GenerationStatusSchema, type ProviderObservation, type ProviderSubmission } from '@/shared/model/schemas';
+import { type GenerationInput, GenerationInputSchema, GenerationStatusSchema, type ProviderObservation, type ProviderSubmission, ResolutionSchema } from '@/shared/model/schemas';
 import type { PromptDetails } from '@/shared/model/view-models';
 
 /**
@@ -53,7 +52,7 @@ const observedError = (result: ProviderObservation) => {
 export interface GenerationStart {
   readonly bulk?: BatchMembership;
   readonly input: GenerationInput;
-  readonly now: string;
+  readonly now: DateTime.Utc;
   readonly ref: GenerationRef;
   readonly submittedPrompt: string;
 }
@@ -62,13 +61,13 @@ export interface GenerationStart {
  * One individual generation: its saved input, provider progress and stored result, with the state
  * transitions the application may apply to it. Every transition returns a new generation.
  */
-export class Generation extends Schema.Class<Generation>('Generation')({
+export class Generation extends Schema.Class<Generation, { readonly brand: unique symbol }>('Generation')({
   batch_id: Schema.optional(IdentifierSchema),
   batch_index: Schema.optional(Schema.Int),
   bfl_id: Schema.optional(Schema.String),
   cost: Schema.optional(Schema.Unknown),
-  created: Schema.String,
-  deleted_at: Schema.optional(Schema.String),
+  created: Schema.DateTimeUtcFromString,
+  deleted_at: Schema.optional(Schema.DateTimeUtcFromString),
   draft_id: IdentifierSchema,
   error: Schema.optional(Schema.NullOr(Schema.String)),
   id: IdentifierSchema,
@@ -76,7 +75,7 @@ export class Generation extends Schema.Class<Generation>('Generation')({
   message: Schema.optional(Schema.String),
   polling_url: Schema.optional(Schema.String),
   progress: Schema.optional(Schema.Unknown),
-  resolution: Schema.String,
+  resolution: ResolutionSchema,
   result_source_url: Schema.optional(Schema.String),
   status: GenerationStatusSchema,
   submitted_prompt: Schema.optional(Schema.String),
@@ -99,7 +98,7 @@ export class Generation extends Schema.Class<Generation>('Generation')({
    * The draft and request identity of this generation.
    */
   get ref() {
-    return new GenerationRef({ draftId: this.draft_id, requestId: this.id });
+    return GenerationRef.make({ draftId: this.draft_id, requestId: this.id });
   }
 
   /**
@@ -110,23 +109,19 @@ export class Generation extends Schema.Class<Generation>('Generation')({
   }
 
   /**
-   * Creates the record for a generation about to be submitted, validating its resolution first.
+   * Creates the record for a generation about to be submitted.
    */
   static start({ bulk, input, now, ref, submittedPrompt }: GenerationStart) {
-    return Result.gen(function* () {
-      const resolution = yield* requireResolution(input.resolution);
-
-      return new Generation({
-        batch_id: bulk?.id,
-        batch_index: bulk?.index,
-        created: now,
-        draft_id: ref.draftId,
-        id: ref.requestId,
-        input,
-        resolution,
-        status: 'Submitting',
-        submitted_prompt: submittedPrompt,
-      });
+    return Generation.make({
+      batch_id: bulk?.id,
+      batch_index: bulk?.index,
+      created: now,
+      draft_id: ref.draftId,
+      id: ref.requestId,
+      input,
+      resolution: input.resolution,
+      status: 'Submitting',
+      submitted_prompt: submittedPrompt,
     });
   }
 
@@ -134,14 +129,14 @@ export class Generation extends Schema.Class<Generation>('Generation')({
    * The tombstone of this generation: identity, creation, resolution and group membership remain, so it stays
    * deleted even if a late poll tries to save it, while its prompt, input and provider details are purged.
    */
-  delete(now: string) {
+  delete(now: DateTime.Utc) {
     if (this.isDeleted) {
       return this;
     }
 
     const { batch_id: batchId, batch_index: batchIndex, created, draft_id: draftId, id, resolution } = this;
 
-    return new Generation({ batch_id: batchId, batch_index: batchIndex, created, deleted_at: now, draft_id: draftId, id, resolution, status: 'Deleted' });
+    return Generation.make({ batch_id: batchId, batch_index: batchIndex, created, deleted_at: now, draft_id: draftId, id, resolution, status: 'Deleted' });
   }
 
   /**
@@ -156,7 +151,7 @@ export class Generation extends Schema.Class<Generation>('Generation')({
    */
   gallerySummary() {
     return {
-      created: this.created,
+      created: DateTime.formatIso(this.created),
       draft_id: this.draft_id,
       prompt: this.input?.prompt ?? '',
       request_id: this.id,
@@ -201,7 +196,7 @@ export class Generation extends Schema.Class<Generation>('Generation')({
       yield* this.requireReady(message);
 
       return yield* Result.fromNullishOr(this.input, () => {
-        return new GenerationNotReadyError({ message });
+        return GenerationNotReadyError.make({ message });
       });
     });
   }
@@ -219,7 +214,7 @@ export class Generation extends Schema.Class<Generation>('Generation')({
   summary() {
     return {
       boxes: this.input?.boxes ?? null,
-      created: this.created,
+      created: DateTime.formatIso(this.created),
       parent: this.input?.parent ?? null,
       prompt: textOr(this.input?.prompt, null),
       request_id: this.id,

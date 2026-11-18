@@ -18,7 +18,7 @@ export const createStudioFrontend = (options: FrontendOptions) => {
     }),
   );
 
-  return async (request: Request) => {
-    return await router.fetch(request);
+  return (request: Request) => {
+    return router.fetch(request);
   };
 };

@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf } from '@effect/vitest/utils';
-import { Array, Effect, Schema } from 'effect';
+import { Array, DateTime, Effect, Schema } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
@@ -26,7 +26,7 @@ const WIRE_REF = { draft_id: 'draft', request_id: 'request' };
  * Pending generation record the conditional-write tests save.
  */
 const job = () => {
-  return new Generation({ created: '2026-01-01T00:00:00.000Z', draft_id: REF.draftId, id: REF.requestId, resolution: '2k', status: 'Pending' });
+  return new Generation({ created: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'), draft_id: REF.draftId, id: REF.requestId, resolution: '2k', status: 'Pending' });
 };
 
 /**

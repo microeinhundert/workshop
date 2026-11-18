@@ -1,7 +1,6 @@
-import { Duration, Effect, Option, Predicate, Record, Schema } from 'effect';
-import { HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
+import { Duration, Effect, Layer, Option, Predicate, Record, Schema } from 'effect';
+import { HttpClient, HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
-import { requireResolution } from '@/features/drafts/model/resolution';
 import {
   isSuccessfulStatus,
   requireAcceptedBflKey,
@@ -14,12 +13,12 @@ import {
   requireSuccessfulPoll,
 } from '@/features/generations/api/bfl-guards';
 import { readBounded } from '@/shared/api/byte-stream';
-import { execute, type Fetcher } from '@/shared/api/http-client';
+import { outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import { encodeBase64 } from '@/shared/lib/encoding';
 import { BflError, BflRequestFailed, BflResponseInvalid, BflTimedOut } from '@/shared/model/errors';
-import type { GenerationImages, ImageGenerator } from '@/shared/model/ports';
-import { ProviderObservationSchema } from '@/shared/model/schemas';
+import { type GenerationImages, Generator, type ImageGenerator } from '@/shared/model/ports';
+import { ProviderObservationSchema, type Resolution } from '@/shared/model/schemas';
 
 /**
  * BFL endpoint used to verify a key without spending credits.
@@ -61,7 +60,7 @@ type GenerationImage = GenerationImages[string];
 interface SubmissionInput {
   readonly images: GenerationImages;
   readonly prompt: string;
-  readonly resolution?: string;
+  readonly resolution: Resolution;
 }
 
 /**
@@ -89,19 +88,10 @@ const SUBMISSION_DEADLINE: Deadline = { duration: '30 seconds', message: 'BFL su
 const VERIFICATION_DEADLINE: Deadline = { duration: '10 seconds', message: 'BFL connection verification timed out' };
 
 /**
- * Default fetcher that delegates to the runtime's global `fetch`.
- */
-const fetchWithGlobal: Fetcher = async (url, options) => {
-  const response = await fetch(url, options);
-
-  return response;
-};
-
-/**
  * Reads a reference image and encodes it as base64 for the JSON submission body.
  */
 const encodeImage = Effect.fn('BflImageGenerator.encodeImage')(function* (image: GenerationImage) {
-  const bytes = yield* image.asset.readBytes();
+  const bytes = yield* image.asset.readBytes;
 
   return encodeBase64(bytes);
 });
@@ -124,25 +114,22 @@ const withDeadline = <Success, Failure, Requirements>(call: Effect.Effect<Succes
     Effect.timeoutOrElse({
       duration,
       orElse: () => {
-        return Effect.fail(new BflError({ message, reason: new BflTimedOut() }));
+        return Effect.fail(BflError.make({ message, reason: BflTimedOut.make() }));
       },
     }),
   );
 };
 
 /**
- * Validates the resolution, encodes the reference images and builds the authenticated submission request.
+ * Encodes the reference images and builds the authenticated submission request.
  */
-const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolution }: Required<SubmissionInput>, key: string) {
-  yield* domain(() => {
-    return requireResolution(resolution);
-  });
+const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolution }: SubmissionInput, key: string) {
   const encoded = yield* Effect.forEach(Record.values(images), encodeImage, { concurrency: 1 });
 
   return yield* HttpClientRequest.post(SUBMIT_URL, { headers: { 'content-type': 'application/json', 'x-key': key } }).pipe(
     HttpClientRequest.bodyJson({ aspect_ratio: 'auto', grounding: false, images: encoded, prompt, resolution }),
     Effect.mapError((cause) => {
-      return new BflError({ cause, message: 'Could not encode BFL submission', reason: new BflRequestFailed() });
+      return BflError.make({ cause, message: 'Could not encode BFL submission', reason: BflRequestFailed.make() });
     }),
   );
 });
@@ -153,7 +140,7 @@ const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolut
 const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
   const accepted = yield* HttpIncomingMessage.schemaBodyJson(BflSubmissionResponseSchema)(response).pipe(
     Effect.mapError((cause) => {
-      return new BflError({ cause, message: 'Invalid BFL submission response', reason: new BflResponseInvalid() });
+      return BflError.make({ cause, message: 'Invalid BFL submission response', reason: BflResponseInvalid.make() });
     }),
   );
 
@@ -169,13 +156,25 @@ const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResp
  * Every call is time-boxed and refuses redirects so the key never leaks.
  */
 export class BflImageGenerator implements ImageGenerator {
-  readonly fetcher: Fetcher;
+  /**
+   * The generator on the application's HTTP client.
+   */
+  static readonly layer = Layer.effect(
+    Generator,
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient;
+
+      return new BflImageGenerator(client);
+    }),
+  );
+
+  readonly client: ReturnType<typeof outboundClient>;
 
   /**
-   * Creates the generator with an injectable fetcher, which tests replace.
+   * Creates the generator on the given HTTP client, which tests back with a stub.
    */
-  constructor(fetcher: Fetcher = fetchWithGlobal) {
-    this.fetcher = fetcher;
+  constructor(client: HttpClient.HttpClient) {
+    this.client = outboundClient(client);
   }
 
   /**
@@ -195,7 +194,7 @@ export class BflImageGenerator implements ImageGenerator {
         });
 
         if (hasNoBody(response)) {
-          return yield* Effect.fail(new BflError({ message: DOWNLOAD_FAILED, reason: new BflRequestFailed() }));
+          return yield* BflError.make({ message: DOWNLOAD_FAILED, reason: BflRequestFailed.make() });
         }
 
         yield* domain(() => {
@@ -203,7 +202,7 @@ export class BflImageGenerator implements ImageGenerator {
         });
 
         const data = yield* readBounded(response.stream, requireResultSize, (cause) => {
-          return new BflError({ cause, message: DOWNLOAD_FAILED, reason: new BflRequestFailed() });
+          return BflError.make({ cause, message: DOWNLOAD_FAILED, reason: BflRequestFailed.make() });
         });
 
         return { data, mime };
@@ -229,7 +228,7 @@ export class BflImageGenerator implements ImageGenerator {
 
         return yield* HttpIncomingMessage.schemaBodyJson(ProviderObservationSchema)(response).pipe(
           Effect.mapError((cause) => {
-            return new BflError({ cause, message: 'Invalid BFL status response', reason: new BflResponseInvalid() });
+            return BflError.make({ cause, message: 'Invalid BFL status response', reason: BflResponseInvalid.make() });
           }),
         );
       }),
@@ -242,9 +241,9 @@ export class BflImageGenerator implements ImageGenerator {
    */
   request(request: HttpClientRequest.HttpClientRequest) {
     return Effect.gen({ self: this }, function* () {
-      const response = yield* execute(request, this.fetcher).pipe(
+      const response = yield* this.client.execute(request).pipe(
         Effect.mapError((cause) => {
-          return new BflError({ cause, message: 'BFL request failed; resume the same request', reason: new BflRequestFailed() });
+          return BflError.make({ cause, message: 'BFL request failed; resume the same request', reason: BflRequestFailed.make() });
         }),
       );
 
@@ -260,7 +259,7 @@ export class BflImageGenerator implements ImageGenerator {
    * Submits a generation. HTTP rejections become a `Rejected` status rather than a failure, because BFL
    * accepted no paid work.
    */
-  submit({ images, prompt, resolution = '2k' }: SubmissionInput, key: string) {
+  submit({ images, prompt, resolution }: SubmissionInput, key: string) {
     return withDeadline(
       Effect.gen({ self: this }, function* () {
         const request = yield* submissionRequest({ images, prompt, resolution }, key);

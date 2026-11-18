@@ -1,6 +1,7 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, deepStrictEqual } from '@effect/vitest/utils';
-import { Deferred, Effect, Option, Schema, String } from 'effect';
+import { DateTime, Deferred, Effect, Option, Schema, String } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -17,6 +18,7 @@ import { BflError, BflRequestFailed, CredentialConfigurationError, NotFoundError
 
 import { draftKey } from './helpers/addresses.ts';
 import { beforeFirstPut, type PutCall, reviseJson } from './helpers/bucket.ts';
+import { stubClient } from './helpers/http-client.ts';
 import { imageFile, png } from './helpers/images.ts';
 import { respondWith } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
@@ -48,7 +50,7 @@ type ImportModule = Parameters<typeof createStudioModuleLoader>[1];
  * Downloads a chat attachment whose file host serves a copy of the given bytes.
  */
 const downloadServing = (bytes: Uint8Array) => {
-  return new ChatImageSource(vi.fn<typeof fetch>().mockResolvedValue(new Response(new Uint8Array(bytes)))).download(imageFile());
+  return new ChatImageSource(stubClient(vi.fn<typeof fetch>().mockResolvedValue(new Response(new Uint8Array(bytes))))).download(imageFile());
 };
 
 /**
@@ -109,10 +111,17 @@ const isConditionalWriteTo = (key: string) => {
 };
 
 /**
+ * Random source that crashes with a defect whose message carries private data.
+ */
+const failingRandomBytes = () => {
+  throw new TypeError('https://private.example/path?secret=key');
+};
+
+/**
  * Tool request that crashes on an id generator defect whose message carries private data.
  */
 const crashingToolRequest = async () => {
-  const handler = createApplication({ BUCKET: new MemoryBucket() }, { ids: { next: Effect.die(new TypeError('https://private.example/path?secret=key')) } });
+  const handler = createApplication({ random: SecureRandom.make(failingRandomBytes) });
 
   return await handler(
     new Request('https://studio.example/api/tool', {
@@ -120,6 +129,7 @@ const crashingToolRequest = async () => {
       headers: { 'content-type': 'application/json', 'oai-authenticated-user-id': 'alice', origin: 'https://studio.example' },
       method: 'POST',
     }),
+    { BUCKET: new MemoryBucket() },
   );
 };
 
@@ -161,7 +171,7 @@ describe('Reviewed submission and upload regressions', () => {
         return { ...record, resolution: '4k' };
       });
     });
-    await Effect.runPromise(storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', '2026-11-18T00:00:00.000Z'));
+    await Effect.runPromise(storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', DateTime.makeUnsafe('2026-11-18T00:00:00.000Z')));
     expect((await fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
   });
 

@@ -20,8 +20,8 @@ const isReadableStream = Schema.is(Schema.instanceOf(ReadableStream<Uint8Array>)
  * Buffers an object's whole body into bytes, for callers that need random access instead of a stream.
  */
 const readBytes = Effect.fn('R2Asset.readBytes')(function* (object: ObjectBody) {
-  const buffer = yield* io(async () => {
-    return await object.arrayBuffer();
+  const buffer = yield* io(() => {
+    return object.arrayBuffer();
   });
 
   return new Uint8Array(buffer);
@@ -41,16 +41,14 @@ export const asset = (object: null | ObjectBody): Operation<null | StoredAsset> 
     const { body } = object;
 
     if (!isReadableStream(body)) {
-      return yield* new OperationError({ message: 'Stored image body is not a readable stream' });
+      return yield* OperationError.make({ message: 'Stored image body is not a readable stream' });
     }
 
     return {
       body,
       etag: object.etag,
       mime: textOr(object.httpMetadata?.contentType, DEFAULT_MIME_TYPE),
-      readBytes: () => {
-        return readBytes(object);
-      },
+      readBytes: readBytes(object),
       size: object.size,
     };
   });

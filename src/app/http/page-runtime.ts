@@ -8,7 +8,7 @@ import type { InboundFailure } from '@/app/http/errors';
 import { type GuardedRequest, requireApiWrite, requireAuthenticatedUser, requireRequestUrl } from '@/app/http/request-guards';
 import { errorResponse, privatePage } from '@/app/http/responses';
 import { clientExportName, type FrontendAssets, requestUrl } from '@/app/http/script-assets';
-import type { CompositionService, StudioLayer } from '@/app/studio-service';
+import { asUser, type RequestServices, type StudioRequirements } from '@/app/studio-service';
 import { randomUuid } from '@/shared/lib/random-id';
 import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -18,10 +18,16 @@ import { StudioDocument } from '@/shared/ui/page-layout';
 import { studioRoutes } from '@/shared/ui/routes';
 
 /**
- * The browser bundle together with the per-user Studio layer the pages run on.
+ * Runs a finished page program on the application runtime, with the current request's bindings, until the
+ * request's signal aborts it.
+ */
+export type PageRunner = (program: Effect.Effect<Response, never, RequestServices>, signal: AbortSignal) => Promise<Response>;
+
+/**
+ * The browser bundle together with the runner the pages of one request run on.
  */
 export interface FrontendOptions extends FrontendAssets {
-  readonly layerFor: (user: string) => StudioLayer;
+  readonly run: PageRunner;
 }
 
 /**
@@ -32,7 +38,7 @@ type PageKind = Exclude<keyof FrontendAssets['styles'], 'shared'>;
 /**
  * A page or form program: answers one request using the signed-in user's Studio.
  */
-export type PageProgram = Effect.Effect<HttpServerResponse.HttpServerResponse, InboundFailure | StudioFailure, CompositionService>;
+export type PageProgram = Effect.Effect<HttpServerResponse.HttpServerResponse, InboundFailure | StudioFailure, StudioRequirements>;
 
 /**
  * The draft and request ids of a generation route.
@@ -70,10 +76,10 @@ interface PageView {
 export const formBody = (request: Request) => {
   return Effect.tryPromise({
     catch: () => {
-      return new ValidationError({ message: 'Invalid Studio form' });
+      return ValidationError.make({ message: 'Invalid Studio form' });
     },
-    try: async () => {
-      return await request.formData();
+    try: () => {
+      return request.formData();
     },
   });
 };
@@ -120,6 +126,8 @@ const defectRoute = (request: Request) => {
 export const renderDocument = Effect.fnUntraced(function* (page: PageRequest, view: PageView) {
   const { assets, request } = page;
   const nonce = yield* randomUuid;
+  const context = yield* Effect.context();
+  const runSync = Effect.runSyncWith(context);
 
   const html = createElement(
     StudioDocument,
@@ -137,7 +145,7 @@ export const renderDocument = Effect.fnUntraced(function* (page: PageRequest, vi
     frameSrc: request.url,
     nonce,
     onError: (error) => {
-      Effect.runSync(reportDefect(Cause.die(error), request, 'remix/render'));
+      runSync(reportDefect(Cause.die(error), request, 'remix/render'));
     },
     resolveClientEntry: (entryId) => {
       return { exportName: clientExportName(entryId), href: `${studioRoutes.script.href()}?v=${assets.version}` };
@@ -161,7 +169,7 @@ const userPage = Effect.fnUntraced(function* (options: FrontendOptions, request:
   const url = yield* Effect.fromResult(requireRequestUrl(request.url));
   const user = yield* Effect.fromResult(requireAuthenticatedUser(guarded));
 
-  return yield* build({ assets: options, guarded, request, url }).pipe(Effect.provide(options.layerFor(user)));
+  return yield* asUser(user, build({ assets: options, guarded, request, url }));
 });
 
 /**
@@ -180,12 +188,13 @@ const authorizedPage = Effect.fnUntraced(function* (options: FrontendOptions, re
 /**
  * Runs a page program at the Remix boundary; defects become an opaque, logged 500.
  */
-export const runPage = async (options: FrontendOptions, request: Request, build: PageBuilder) => {
+export const runPage = (options: FrontendOptions, request: Request, build: PageBuilder) => {
   const page = authorizedPage(options, request, build).pipe(
     Effect.catchCause((cause) => {
       return defectResponse(cause, request, defectRoute(request));
     }),
+    Effect.map(HttpServerResponse.toWeb),
   );
 
-  return HttpServerResponse.toWeb(await Effect.runPromise(page, { signal: request.signal }));
+  return options.run(page, request.signal);
 };

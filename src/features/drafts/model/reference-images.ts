@@ -52,7 +52,7 @@ const additionalImages = (references: readonly OptionalReference[]) => {
 /**
  * Owns deterministic ordering of primary and optional generation references.
  */
-export class ReferenceImages extends Schema.Class<ReferenceImages>('ReferenceImages')(ReferenceSetSchema) {
+export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly brand: unique symbol }>('ReferenceImages')(ReferenceSetSchema) {
   /**
    * Images in generation order as `[slot, image]` pairs: scene, person, then optional
    * references as `ref_image_2` onwards.
@@ -99,5 +99,5 @@ export class ReferenceImages extends Schema.Class<ReferenceImages>('ReferenceIma
  * The attached images of a draft or generation input, in generation order.
  */
 export const referenceImagesOf = ({ person, references, scene }: ReferenceSet) => {
-  return new ReferenceImages({ person, references, scene });
+  return ReferenceImages.make({ person, references, scene });
 };

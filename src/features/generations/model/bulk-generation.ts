@@ -1,14 +1,13 @@
-import { Array, Duration, Option, type Record, Result, Schema, String } from 'effect';
+import { Array, DateTime, Duration, Option, type Record, Result, Schema, String } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
-import { DEFAULT_RESOLUTION } from '@/features/drafts/model/resolution';
 import type { Generation } from '@/features/generations/model/generation';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
 import { GenerationRef, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
-import type { GenerationStatus } from '@/shared/model/schemas';
+import { DEFAULT_RESOLUTION, type GenerationStatus } from '@/shared/model/schemas';
 import { type BulkCounts, BulkCountsSchema } from '@/shared/model/view-models';
 
 /**
@@ -176,7 +175,7 @@ const bulkStatus = (counts: BulkCounts): BulkStatus => {
  */
 export const requireBulkCount = (count: number): Result.Result<number, ValidationError> => {
   if (!isBulkCount(count)) {
-    return Result.fail(new ValidationError({ message: `Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}` }));
+    return Result.fail(ValidationError.make({ message: `Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}` }));
   }
 
   return Result.succeed(count);
@@ -187,7 +186,7 @@ export const requireBulkCount = (count: number): Result.Result<number, Validatio
  */
 export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): Result.Result<void, ValidationError> => {
   if (batch.count !== count) {
-    return Result.fail(new ValidationError({ message: 'This bulk request ID already has a different count. Resume it with its original count; use a new request ID only for a new requested group.' }));
+    return Result.fail(ValidationError.make({ message: 'This bulk request ID already has a different count. Resume it with its original count; use a new request ID only for a new requested group.' }));
   }
 
   return Result.void;
@@ -198,7 +197,7 @@ export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): 
  */
 export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<void, ValidationError> => {
   if (String.startsWith(BULK_MEMBER_PREFIX)(ref.requestId)) {
-    return Result.fail(new ValidationError({ message: 'Bulk member IDs are reserved; resume submission through the original group' }));
+    return Result.fail(ValidationError.make({ message: 'Bulk member IDs are reserved; resume submission through the original group' }));
   }
 
   return Result.void;
@@ -211,7 +210,7 @@ export interface BulkCreation {
   readonly composition: Composition;
   readonly count: number;
   readonly memberIds: readonly string[];
-  readonly now: string;
+  readonly now: DateTime.Utc;
   readonly ref: GenerationRef;
 }
 
@@ -219,9 +218,9 @@ export interface BulkCreation {
  * Immutable membership and source snapshot for one explicitly requested group, plus the last projected
  * summary of its members.
  */
-export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration')({
-  created: Schema.String,
-  deleted_at: Schema.optional(Schema.String),
+export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly brand: unique symbol }>('BulkGeneration')({
+  created: Schema.DateTimeUtcFromString,
+  deleted_at: Schema.optional(Schema.DateTimeUtcFromString),
   draft_id: IdentifierSchema,
   id: IdentifierSchema,
   kind: Schema.tag('bulk'),
@@ -250,7 +249,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
    */
   get memberRefs() {
     return Array.map(this.members, (requestId) => {
-      return new GenerationRef({ draftId: this.draft_id, requestId });
+      return GenerationRef.make({ draftId: this.draft_id, requestId });
     });
   }
 
@@ -258,7 +257,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
    * The draft and request identity of the group itself.
    */
   get ref() {
-    return new GenerationRef({ draftId: this.draft_id, requestId: this.id });
+    return GenerationRef.make({ draftId: this.draft_id, requestId: this.id });
   }
 
   /**
@@ -275,7 +274,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
         }),
       );
 
-      return new BulkGeneration({
+      return BulkGeneration.make({
         created: now,
         draft_id: ref.draftId,
         id: ref.requestId,
@@ -293,10 +292,10 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
    * The tombstone of this group: identity and membership remain so members can still be cleaned up, while
    * its prompt and composition snapshot are purged.
    */
-  delete(now: string) {
+  delete(now: DateTime.Utc) {
     const { created, draft_id: draftId, id, members } = this;
 
-    return new BulkGeneration({ created, deleted_at: now, draft_id: draftId, id, members, status: 'Deleted' });
+    return BulkGeneration.make({ created, deleted_at: now, draft_id: draftId, id, members, status: 'Deleted' });
   }
 
   /**
@@ -336,9 +335,10 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
       const job = Option.flatten(Array.get(jobs, index));
 
       return {
-        ...ref.toJSON(),
+        draft_id: ref.draftId,
         error: memberError(job),
         index: index + 1,
+        request_id: ref.requestId,
         status: memberStatus(job),
       };
     });
@@ -362,7 +362,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
    */
   requireSnapshot() {
     return Result.fromNullishOr(this.snapshot, () => {
-      return new NotFoundError({ message: 'Generation group deleted' });
+      return NotFoundError.make({ message: 'Generation group deleted' });
     });
   }
 
@@ -385,13 +385,14 @@ export class BulkGeneration extends Schema.Class<BulkGeneration>('BulkGeneration
     const counts = countStatuses(items);
 
     return {
-      ...this.ref.toJSON(),
       count: this.count,
       counts,
       cover_request_id: firstReadyRequestId(items),
-      created: this.created,
+      created: DateTime.formatIso(this.created),
+      draft_id: this.draft_id,
       kind: 'bulk' as const,
       prompt: this.snapshot?.prompt ?? '',
+      request_id: this.id,
       resolution: this.snapshot?.resolution ?? DEFAULT_RESOLUTION,
       status: this.isDeleted ? 'Deleted' : bulkStatus(counts),
     };

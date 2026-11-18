@@ -1,7 +1,7 @@
 import { Array, Cause, Console, Effect, HashSet, Number, Option, Predicate, String } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
-import { jsonResponse } from '@/app/http/responses';
+import { JSON_RESPONSE_OPTIONS } from '@/app/http/responses';
 import { encodeJson } from '@/shared/lib/json-text';
 import { randomUuid } from '@/shared/lib/random-id';
 
@@ -103,7 +103,8 @@ const isInterruptOnly = (cause: Cause.Cause<unknown>) => {
 export const reportDefect = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>, request: Pick<Request, 'method'>, route: string) {
   const requestId = yield* randomUuid;
   const reasons = Array.map(cause.reasons, describeReason);
-  yield* Console.error(encodeJson({ event: 'studio_request_defect', method: request.method, reasons, request_id: requestId, route }));
+  const report = yield* encodeJson({ event: 'studio_request_defect', method: request.method, reasons, request_id: requestId, route });
+  yield* Console.error(report);
 
   return requestId;
 });
@@ -118,7 +119,7 @@ export const defectResponse = Effect.fnUntraced(function* (cause: Cause.Cause<un
 
   const requestId = yield* reportDefect(cause, request, route);
 
-  const response = HttpServerResponse.setStatus(jsonResponse({ error: 'Studio request failed', request_id: requestId }), 500);
+  const response = HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: 'Studio request failed', request_id: requestId }, JSON_RESPONSE_OPTIONS), 500);
 
   return HttpServerResponse.setHeader(response, 'x-request-id', requestId);
 });

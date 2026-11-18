@@ -6,6 +6,7 @@ import { vi } from 'vite-plus/test';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '@/shared/model/errors';
 
+import { stubClient } from './helpers/http-client.ts';
 import { imageFile, png } from './helpers/images.ts';
 import { respondWith } from './helpers/provider.ts';
 
@@ -77,7 +78,7 @@ describe('Chat image downloads', () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
 
     return Effect.gen(function* () {
-      assertMatch((yield* Effect.flip(downloadFrom(new ChatImageSource(fetch), url))).message, /ChatGPT file/u);
+      assertMatch((yield* Effect.flip(downloadFrom(new ChatImageSource(stubClient(fetch)), url))).message, /ChatGPT file/u);
       strictEqual(fetch.mock.calls.length, 0);
     });
   });
@@ -86,7 +87,7 @@ describe('Chat image downloads', () => {
     const file = Record.remove(imageFile(), missing);
 
     return Effect.gen(function* () {
-      assertMatch((yield* Effect.flip(new ChatImageSource(vi.fn<typeof fetch>()).download(file))).message, /file input/u);
+      assertMatch((yield* Effect.flip(new ChatImageSource(stubClient(vi.fn<typeof fetch>())).download(file))).message, /file input/u);
     });
   });
 
@@ -94,7 +95,7 @@ describe('Chat image downloads', () => {
     const fetch = respondWith(pngFile);
 
     return Effect.gen(function* () {
-      yield* new ChatImageSource(fetch).download(imageFile());
+      yield* new ChatImageSource(stubClient(fetch)).download(imageFile());
       strictEqual(fetch.mock.calls[0][1]?.redirect, 'manual');
     });
   });
@@ -103,7 +104,7 @@ describe('Chat image downloads', () => {
     const fetch = respondWith(pngFile);
 
     return Effect.gen(function* () {
-      yield* new ChatImageSource(fetch).download(imageFile());
+      yield* new ChatImageSource(stubClient(fetch)).download(imageFile());
       deepStrictEqual(Array.fromIterable(new Headers(fetch.mock.calls[0][1]?.headers).keys()), []);
     });
   });
@@ -112,7 +113,7 @@ describe('Chat image downloads', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(png(), { headers: { 'content-type': 'application/octet-stream' } }));
 
     return Effect.gen(function* () {
-      strictEqual((yield* new ChatImageSource(fetch).download(imageFile())).mime, 'image/png');
+      strictEqual((yield* new ChatImageSource(stubClient(fetch)).download(imageFile())).mime, 'image/png');
     });
   });
 
@@ -120,7 +121,7 @@ describe('Chat image downloads', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status }));
 
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
+      const failure = yield* Effect.flip(new ChatImageSource(stubClient(fetch)).download(imageFile()));
       assertInstanceOf(failure, AttachmentError);
       deepStrictEqual(failure.reason, new AttachmentHttpFailure({ isRetryable: status !== 302, status }));
     });
@@ -130,21 +131,21 @@ describe('Chat image downloads', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { headers: { location: 'https://untrusted.example' }, status: 302 }));
 
     return Effect.gen(function* () {
-      yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
+      yield* Effect.flip(new ChatImageSource(stubClient(fetch)).download(imageFile()));
       strictEqual(fetch.mock.calls.length, 1);
     });
   });
 
   it.effect('hides internal network errors behind the retry message', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new ChatImageSource(failingNetwork).download(imageFile()));
+      const failure = yield* Effect.flip(new ChatImageSource(stubClient(failingNetwork)).download(imageFile()));
       strictEqual(failure.message, 'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.');
     });
   });
 
   it.effect('marks a rejected URL as requiring a configuration fix', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(downloadFrom(new ChatImageSource(vi.fn<typeof fetch>()), 'https://untrusted.test/image.png'));
+      const failure = yield* Effect.flip(downloadFrom(new ChatImageSource(stubClient(vi.fn<typeof fetch>())), 'https://untrusted.test/image.png'));
       assertInstanceOf(failure, AttachmentError);
       deepStrictEqual(failure.reason, new AttachmentUrlRejected({ host: 'untrusted.test', rejection: 'untrusted_host' }));
     });
@@ -154,7 +155,7 @@ describe('Chat image downloads', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response('<html>Not an image</html>', { headers: { 'content-type': 'image/png' } }));
 
     return Effect.gen(function* () {
-      assertMatch((yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()))).message, /JPEG or PNG/u);
+      assertMatch((yield* Effect.flip(new ChatImageSource(stubClient(fetch)).download(imageFile()))).message, /JPEG or PNG/u);
     });
   });
 
@@ -162,7 +163,7 @@ describe('Chat image downloads', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(png(), { headers: { 'content-length': `${10 * 1024 * 1024}` } }));
 
     return Effect.gen(function* () {
-      assertMatch((yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()))).message, /9 MiB/u);
+      assertMatch((yield* Effect.flip(new ChatImageSource(stubClient(fetch)).download(imageFile()))).message, /9 MiB/u);
     });
   });
 
@@ -170,7 +171,7 @@ describe('Chat image downloads', () => {
     const fetch = respondWith(streamedFile([new Uint8Array(UPLOAD_LIMIT), new Uint8Array(1)]));
 
     return Effect.gen(function* () {
-      assertMatch((yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()))).message, /9 MiB/u);
+      assertMatch((yield* Effect.flip(new ChatImageSource(stubClient(fetch)).download(imageFile()))).message, /9 MiB/u);
     });
   });
 
@@ -179,7 +180,7 @@ describe('Chat image downloads', () => {
     const fetch = respondWith(streamedFile([new Uint8Array(UPLOAD_LIMIT + 1)], cancel));
 
     return Effect.gen(function* () {
-      yield* Effect.flip(new ChatImageSource(fetch).download(imageFile()));
+      yield* Effect.flip(new ChatImageSource(stubClient(fetch)).download(imageFile()));
       strictEqual(cancel.mock.calls.length, 1);
     });
   });
@@ -191,7 +192,7 @@ describe('Azure Blob attachment hosts', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(bytes));
 
     return Effect.gen(function* () {
-      deepStrictEqual((yield* downloadFrom(new ChatImageSource(fetch), REGIONAL_PHOTO_URL)).data, bytes);
+      deepStrictEqual((yield* downloadFrom(new ChatImageSource(stubClient(fetch)), REGIONAL_PHOTO_URL)).data, bytes);
     });
   });
 
@@ -199,7 +200,7 @@ describe('Azure Blob attachment hosts', () => {
     const fetch = respondWith(pngFile);
 
     return Effect.gen(function* () {
-      yield* downloadFrom(new ChatImageSource(fetch), REGIONAL_PHOTO_URL);
+      yield* downloadFrom(new ChatImageSource(stubClient(fetch)), REGIONAL_PHOTO_URL);
       strictEqual(new Request(fetch.mock.calls[0][0]).url, REGIONAL_PHOTO_URL);
     });
   });
@@ -208,7 +209,7 @@ describe('Azure Blob attachment hosts', () => {
 describe('Azure Blob regional compatibility', () => {
   it.effect.each(['oaisdmntprcentralus.blob.core.windows.net', 'another-account.blob.core.windows.net', 'nested.account.blob.core.windows.net'])('accepts %s', (host) => {
     return Effect.gen(function* () {
-      strictEqual((yield* downloadFrom(new ChatImageSource(respondWith(pngFile)), `https://${host}/photo?sig=test`)).mime, 'image/png');
+      strictEqual((yield* downloadFrom(new ChatImageSource(stubClient(respondWith(pngFile))), `https://${host}/photo?sig=test`)).mime, 'image/png');
     });
   });
 });

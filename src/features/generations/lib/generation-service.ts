@@ -1,4 +1,4 @@
-import { Array, Context, type Duration, Effect, Layer, Option, Predicate, Result } from 'effect';
+import { Array, Context, DateTime, type Duration, Effect, Layer, Option, Predicate, Result } from 'effect';
 
 import { requireBflConnection } from '@/features/connections/lib/guards';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
@@ -14,10 +14,11 @@ import { Generation } from '@/features/generations/model/generation';
 import { type GenerationRecord, isSingleGeneration, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
 import { Generations } from '@/features/generations/model/ports';
-import { domain } from '@/shared/lib/effects';
+import { domain, perCall } from '@/shared/lib/effects';
 import { isPresentText } from '@/shared/lib/text';
-import { GenerationRef, type Identifier } from '@/shared/model/identity';
-import { Credentials, type GenerationImages, Generator, Results, Time } from '@/shared/model/ports';
+import { encodeGenerationRef, GenerationRef, type Identifier } from '@/shared/model/identity';
+import { Credentials, type GenerationImages, Generator, Results } from '@/shared/model/ports';
+import type { Resolution } from '@/shared/model/schemas';
 
 /**
  * Shown when a new submission is attempted before a BFL key was saved.
@@ -63,7 +64,7 @@ interface PreparedSubmission {
   readonly bulk: BulkSubmission | undefined;
   readonly generation: Generation;
   readonly key: string;
-  readonly submission: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: string };
+  readonly submission: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: Resolution };
 }
 
 /**
@@ -74,7 +75,7 @@ type Restore = <Success, Failure, Requirements>(effect: Effect.Effect<Success, F
 /**
  * Fails unless the record is an individual generation, then turns it into a deletion tombstone.
  */
-const requireDeletableGeneration = (found: GenerationRecord | null, now: string) => {
+const requireDeletableGeneration = (found: GenerationRecord | null, now: DateTime.Utc) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found);
     const generation = yield* requireSingleGeneration(record);
@@ -95,32 +96,39 @@ const requireVisibleParent = (parent: GenerationRecord | null) => {
 };
 
 /**
- * Resolves every port the generation operations use, so each operation receives one dependency record.
+ * Resolves the services the generation operations share once, when the service layer is built.
  */
-const loadDependencies = Effect.gen(function* () {
+const GENERATION_SERVICES = Effect.gen(function* () {
   return {
-    compositions: yield* Compositions,
-    credentials: yield* Credentials,
     draftAccess: yield* DraftAccess,
     drafts: yield* DraftService,
     generationAccess: yield* GenerationAccess,
     generator: yield* Generator,
-    jobs: yield* Generations,
-    results: yield* Results,
-    time: yield* Time,
   };
 });
 
 /**
- * The ports and services the generation operations depend on.
+ * Resolves the signed-in user's repositories from the calling request.
  */
-type GenerationDependencies = Effect.Success<typeof loadDependencies>;
+const GENERATION_PORTS = Effect.gen(function* () {
+  return {
+    compositions: yield* Compositions,
+    credentials: yield* Credentials,
+    jobs: yield* Generations,
+    results: yield* Results,
+  };
+});
+
+/**
+ * The services and request ports the generation operations depend on.
+ */
+type GenerationDependencies = Effect.Success<typeof GENERATION_PORTS> & Effect.Success<typeof GENERATION_SERVICES>;
 
 /**
  * Reads the saved BFL key, failing with the given message when none is connected.
  */
 const requireBflKey = Effect.fn('Generations.requireBflKey')(function* (dependencies: GenerationDependencies, message: string) {
-  const storedKey = yield* dependencies.credentials.get();
+  const storedKey = yield* dependencies.credentials.get;
 
   return yield* domain(() => {
     return requireBflConnection(storedKey, message);
@@ -173,7 +181,7 @@ const deleteOperation = (dependencies: GenerationDependencies) => {
   return Effect.fn('Generations.delete')(function* (ref: GenerationRef) {
     yield* dependencies.draftAccess.composition(ref.draftId);
     const found = yield* dependencies.jobs.get(ref);
-    const now = yield* dependencies.time.timestamp;
+    const now = yield* DateTime.now;
 
     const generation = yield* domain(() => {
       return requireDeletableGeneration(found, now);
@@ -181,8 +189,9 @@ const deleteOperation = (dependencies: GenerationDependencies) => {
 
     yield* dependencies.jobs.save(generation);
     yield* dependencies.results.remove(ref);
+    const wire = yield* encodeGenerationRef(ref);
 
-    return { ...ref.toJSON(), deleted: true, status: 'Deleted' };
+    return { ...wire, deleted: true, status: 'Deleted' };
   });
 };
 
@@ -203,11 +212,9 @@ const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (
 
   const images = yield* dependencies.drafts.loadReferences(composition.referenceImages);
   const key = yield* requireBflKey(dependencies, CONNECT_BFL);
-  const now = yield* dependencies.time.timestamp;
+  const now = yield* DateTime.now;
 
-  const generation = yield* domain(() => {
-    return Generation.start({ bulk, input: input.snapshot, now, ref, submittedPrompt: input.prompt });
-  });
+  const generation = Generation.start({ bulk, input: input.snapshot, now, ref, submittedPrompt: input.prompt });
 
   const submission = { images, prompt: input.prompt, resolution: input.snapshot.resolution };
 
@@ -231,7 +238,8 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (de
   }
 
   if (Predicate.isUndefined(bulk)) {
-    yield* dependencies.compositions.markSubmitted(ref.draftId, ref.requestId, yield* dependencies.time.timestamp);
+    const now = yield* DateTime.now;
+    yield* dependencies.compositions.markSubmitted(ref.draftId, ref.requestId, now);
   }
 
   return generation;
@@ -242,7 +250,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (de
  * a removed group.
  */
 const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (dependencies: GenerationDependencies, ref: GenerationRef, bulk: BulkSubmission) {
-  const parent = yield* dependencies.jobs.get(new GenerationRef({ draftId: ref.draftId, requestId: bulk.id }));
+  const parent = yield* dependencies.jobs.get(GenerationRef.make({ draftId: ref.draftId, requestId: bulk.id }));
   yield* domain(() => {
     return requireVisibleParent(parent);
   });
@@ -257,7 +265,8 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependen
   const isClaimed = yield* dependencies.jobs.claim(generation);
 
   if (!isClaimed) {
-    const claimed = Option.filter(Option.fromNullOr(yield* dependencies.jobs.get(generation.ref)), isSingleGeneration);
+    const stored = yield* dependencies.jobs.get(generation.ref).pipe(Effect.map(Option.fromNullOr));
+    const claimed = Option.filter(stored, isSingleGeneration);
 
     return Option.getOrElse(claimed, () => {
       return generation;
@@ -289,7 +298,7 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependen
 const submitOperation = (dependencies: GenerationDependencies) => {
   return Effect.fn('Generations.submit')(function* (ref: GenerationRef, bulk?: BulkSubmission) {
     const current = yield* dependencies.draftAccess.composition(ref.draftId);
-    const existing = Option.fromNullOr(yield* dependencies.jobs.get(ref));
+    const existing = yield* dependencies.jobs.get(ref).pipe(Effect.map(Option.fromNullOr));
 
     if (Option.isSome(existing)) {
       return yield* domain(() => {
@@ -420,17 +429,22 @@ const pollOperation = (dependencies: GenerationDependencies) => {
  * Builds the generation service from its dependencies.
  */
 const make = Effect.gen(function* () {
-  const dependencies = yield* loadDependencies;
-  const poll = pollOperation(dependencies);
+  const services = yield* GENERATION_SERVICES;
+
+  const dependencies = Effect.map(GENERATION_PORTS, (ports): GenerationDependencies => {
+    return { ...services, ...ports };
+  });
+
+  const poll = perCall(dependencies, pollOperation);
 
   return {
-    deleteGeneration: deleteOperation(dependencies),
-    generate: submitOperation(dependencies),
-    history: historyOperation(dependencies),
-    listGenerations: listOperation(dependencies),
+    deleteGeneration: perCall(dependencies, deleteOperation),
+    generate: perCall(dependencies, submitOperation),
+    history: perCall(dependencies, historyOperation),
+    listGenerations: perCall(dependencies, listOperation),
     poll,
     waitForGeneration: (ref: GenerationRef, seconds = 0) => {
-      return waitForGeneration(ref, seconds, { check: poll, time: dependencies.time });
+      return waitForGeneration(ref, seconds, poll);
     },
   };
 });
@@ -438,6 +452,6 @@ const make = Effect.gen(function* () {
 /**
  * Submits, polls, lists and deletes individual generations.
  */
-export class GenerationService extends Context.Service<GenerationService, Effect.Success<typeof make>>()('Studio/GenerationService') {
+export class GenerationService extends Context.Service<GenerationService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/generation-service/GenerationService') {
   static readonly layer = Layer.effect(GenerationService, make);
 }

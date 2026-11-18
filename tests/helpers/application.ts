@@ -1,13 +1,16 @@
-import { Array, Effect, MutableHashMap, Option, Ref, Result } from 'effect';
+import { Array, Context, Effect, Layer, MutableHashMap, Option, Record, Result } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 import { vi } from 'vite-plus/test';
 
-import { type Dependencies, studioLayer } from '@/app/studio-layer';
-import { CompositionService } from '@/app/studio-service';
+import { studioLayer } from '@/app/studio-layer';
+import { CompositionService, type Studio, type UserPorts } from '@/app/studio-service';
 import type { Composition } from '@/features/drafts/model/composition';
+import { type CompositionRepository, Compositions } from '@/features/drafts/model/ports';
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
-import { systemTime } from '@/shared/api/system-time';
-import { type GenerationRef, IdentifierSchema } from '@/shared/model/identity';
-import type { ImageGenerator, StoredAsset } from '@/shared/model/ports';
+import { type GenerationRepository, Generations } from '@/features/generations/model/ports';
+import { PreviewImages } from '@/features/results/model/ports';
+import type { GenerationRef } from '@/shared/model/identity';
+import { Attachments, Credentials, Generator, type ImageGenerator, Images, type ImageStore, Results, type ResultStore, type StoredAsset } from '@/shared/model/ports';
 import type { ImageBytes } from '@/shared/model/schemas';
 
 import { generationRef } from './addresses.ts';
@@ -53,9 +56,7 @@ const storedAsset = (image: ImageBytes): StoredAsset => {
   return {
     body: image.data,
     mime: image.mime,
-    readBytes: () => {
-      return Effect.succeed(image.data);
-    },
+    readBytes: Effect.succeed(image.data),
     size: image.data.length,
   };
 };
@@ -88,18 +89,16 @@ const createGenerator = (bytes: Uint8Array, submit: ImageGenerator['submit']) =>
 /**
  * In-memory draft repository.
  */
-const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Composition>): Dependencies['compositions'] => {
+const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Composition>): CompositionRepository => {
   return {
     get: (id) => {
       return Effect.sync(() => {
         return lookup(drafts, id, storedValue);
       });
     },
-    list: () => {
-      return Effect.sync(() => {
-        return Array.fromIterable(MutableHashMap.values(drafts));
-      });
-    },
+    list: Effect.sync(() => {
+      return Array.fromIterable(MutableHashMap.values(drafts));
+    }),
     markSubmitted: (id, requestId, now) => {
       return Effect.sync(() => {
         MutableHashMap.modify(drafts, id, (draft) => {
@@ -140,7 +139,7 @@ const visiblePage = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecor
 /**
  * Stores a generation only when none is stored under its reference yet.
  */
-const createClaim = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): Dependencies['generations']['claim'] => {
+const createClaim = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): GenerationRepository['claim'] => {
   return (job) => {
     return Effect.sync(() => {
       if (MutableHashMap.has(jobs, recordKey(job.ref))) {
@@ -157,7 +156,7 @@ const createClaim = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecor
 /**
  * Stores a generation unless that would revive a deleted one.
  */
-const createSave = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): Dependencies['generations']['save'] => {
+const createSave = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): GenerationRepository['save'] => {
   return (job) => {
     return Effect.sync(() => {
       const isStoredDeleted = Option.exists(MutableHashMap.get(jobs, recordKey(job.ref)), (stored) => {
@@ -178,7 +177,7 @@ const createSave = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord
 /**
  * In-memory generation repository with claim-once and tombstone semantics.
  */
-const createGenerations = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): Dependencies['generations'] => {
+const createGenerations = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): GenerationRepository => {
   return {
     claim: createClaim(jobs),
     get: (ref) => {
@@ -203,7 +202,7 @@ const createGenerations = (jobs: MutableHashMap.MutableHashMap<string, Generatio
 /**
  * In-memory reference image store.
  */
-const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>): Dependencies['images'] => {
+const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>): ImageStore => {
   return {
     get: (id) => {
       return Effect.sync(() => {
@@ -221,7 +220,7 @@ const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>)
 /**
  * Size and type of a stored result; every fixture result is the same PNG.
  */
-const createHead = (results: MutableHashMap.MutableHashMap<string, ImageBytes>, bytes: Uint8Array): Dependencies['results']['head'] => {
+const createHead = (results: MutableHashMap.MutableHashMap<string, ImageBytes>, bytes: Uint8Array): ResultStore['head'] => {
   return (ref) => {
     return Effect.sync(() => {
       if (!MutableHashMap.has(results, recordKey(ref))) {
@@ -236,7 +235,7 @@ const createHead = (results: MutableHashMap.MutableHashMap<string, ImageBytes>, 
 /**
  * In-memory result store; preview operations are out of scope for use case tests.
  */
-const createResults = (results: MutableHashMap.MutableHashMap<string, ImageBytes>, bytes: Uint8Array): Dependencies['results'] => {
+const createResults = (results: MutableHashMap.MutableHashMap<string, ImageBytes>, bytes: Uint8Array): ResultStore => {
   return {
     get: (ref) => {
       return Effect.sync(() => {
@@ -263,23 +262,6 @@ const createResults = (results: MutableHashMap.MutableHashMap<string, ImageBytes
 };
 
 /**
- * Deterministic `id-1`, `id-2`, ... identifiers.
- */
-const createSequentialIds = () => {
-  const sequence = Ref.makeUnsafe(0);
-
-  return {
-    next: Effect.gen(function* () {
-      const id = yield* Ref.updateAndGet(sequence, (count) => {
-        return count + 1;
-      });
-
-      return IdentifierSchema.make(`id-${id}`);
-    }),
-  };
-};
-
-/**
  * In-memory ports around a spy-able provider; time follows Effect's Clock, so `it.effect` drives it with `TestClock`.
  */
 const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
@@ -291,23 +273,72 @@ const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
     },
     compositions: createCompositions(MutableHashMap.empty()),
     credentials: {
-      configured: () => {
-        return Effect.succeed(true);
-      },
-      get: () => {
+      configured: Effect.succeed(true),
+      /**
+       * The connected test key; an accessor, so a test can spy on it.
+       */
+      get get() {
         return Effect.succeed('test-key');
       },
-      remove: unexpected,
+      remove: unexpected(),
       save: unexpected,
     },
     generations: createGenerations(MutableHashMap.empty()),
     generator: createGenerator(bytes, submit),
-    ids: createSequentialIds(),
     images: createImages(MutableHashMap.empty()),
     previewRenderer: { inspect: unexpected, render: unexpected },
+    random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
     results: createResults(MutableHashMap.empty(), bytes),
-    time: systemTime,
-  } satisfies Dependencies;
+  };
+};
+
+/**
+ * The fixture ports.
+ */
+type Ports = ReturnType<typeof createPorts>;
+
+/**
+ * The facade with every operation already running on the fixture user's repositories.
+ */
+type BoundStudio = {
+  readonly [Name in keyof Studio]: Studio[Name] extends (...args: infer Args) => Effect.Effect<infer Value, infer Failure, UserPorts> ? (...args: Args) => Effect.Effect<Value, Failure> : never;
+};
+
+/**
+ * The fixture user's repositories, as the request context of the Worker would provide them.
+ */
+const userContext = (ports: Ports) => {
+  return Context.make(Compositions, ports.compositions).pipe(
+    Context.add(Generations, ports.generations),
+    Context.add(Images, ports.images),
+    Context.add(Results, ports.results),
+    Context.add(Credentials, ports.credentials),
+  );
+};
+
+/**
+ * The Studio layer on the fixture's global adapters.
+ */
+const fixtureLayer = (ports: Ports) => {
+  return studioLayer.pipe(
+    Layer.provide(
+      Layer.mergeAll(Layer.succeed(Generator, ports.generator), Layer.succeed(Attachments, ports.chatImages), Layer.succeed(PreviewImages, ports.previewRenderer), Layer.succeed(SecureRandom.SecureRandom, ports.random)),
+    ),
+  );
+};
+
+/**
+ * Binds every facade operation to the fixture user's repositories.
+ */
+const bindUser = (studio: Studio, user: Context.Context<UserPorts>) => {
+  const bound = Record.map(studio, (operation: (...args: readonly never[]) => Effect.Effect<unknown, unknown, UserPorts>) => {
+    return (...args: readonly never[]) => {
+      return operation(...args).pipe(Effect.provideContext(user));
+    };
+  });
+
+  // SAFETY: each bound operation forwards its arguments unchanged and only removes the user requirement it provides.
+  return bound as BoundStudio;
 };
 
 /**
@@ -318,9 +349,11 @@ export const application = (submit: ImageGenerator['submit'] = pendingSubmission
   const bytes = png();
   const ports = createPorts(bytes, submit);
 
+  const user = userContext(ports);
+
   const studio = Effect.gen(function* () {
-    return yield* CompositionService;
-  }).pipe(Effect.provide(studioLayer(ports)));
+    return bindUser(yield* CompositionService, user);
+  }).pipe(Effect.provide(fixtureLayer(ports)));
 
   /**
    * Creates a draft with both references and a layout, ready to generate.
@@ -353,5 +386,5 @@ export const application = (submit: ImageGenerator['submit'] = pendingSubmission
     return setup;
   });
 
-  return { bytes, completed, generator: ports.generator, ports, prepared, studio };
+  return { bytes, completed, generator: ports.generator, ports, prepared, studio, user };
 };

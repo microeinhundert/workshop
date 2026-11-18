@@ -1,6 +1,26 @@
 import { Schema } from 'effect';
 
-import { IdentifierSchema } from '@/shared/model/identity';
+import { GenerationRefWire } from '@/shared/model/identity';
+
+/**
+ * Output resolutions the provider supports.
+ */
+export const RESOLUTIONS = ['768sq', '1k', '1.5k', '2k', '4k', 'match_input'] as const;
+
+/**
+ * An output resolution the provider supports.
+ */
+export const ResolutionSchema = Schema.Literals(RESOLUTIONS);
+
+/**
+ * An output resolution the provider supports.
+ */
+export type Resolution = typeof ResolutionSchema.Type;
+
+/**
+ * Output resolution used when a draft does not choose one.
+ */
+export const DEFAULT_RESOLUTION: Resolution = '2k';
 
 /**
  * Roles an uploaded image can take on a draft.
@@ -23,12 +43,9 @@ export const ChoicesSchema = Schema.JsonObject;
 export type Choices = typeof ChoicesSchema.Type;
 
 /**
- * Reference to the generation a composition was derived from.
+ * Reference to the generation a composition was derived from, in the wire form of its generation reference.
  */
-export const ParentSchema = Schema.Struct({
-  draft_id: IdentifierSchema,
-  request_id: IdentifierSchema,
-});
+export const ParentSchema = Schema.toEncoded(GenerationRefWire);
 
 /**
  * Reference to the generation a composition was derived from.
@@ -39,13 +56,13 @@ export type ParentRef = typeof ParentSchema.Type;
  * Reference to a stored image with its optional size and role metadata.
  */
 export const ImageReferenceSchema = Schema.Struct({
-  height: Schema.optional(Schema.Number),
+  height: Schema.optional(Schema.Int),
   id: Schema.String,
   key: Schema.optional(Schema.String),
   mime: Schema.optional(Schema.String),
   purpose: Schema.optional(Schema.String),
-  size_bytes: Schema.optional(Schema.Number),
-  width: Schema.optional(Schema.Number),
+  size_bytes: Schema.optional(Schema.Int),
+  width: Schema.optional(Schema.Int),
 });
 
 /**
@@ -70,7 +87,7 @@ export type OptionalReference = typeof OptionalReferenceSchema.Type;
 /**
  * Bounding box of a layout row as a tuple of four numbers.
  */
-const BoundingBoxSchema = Schema.Tuple([Schema.Number, Schema.Number, Schema.Number, Schema.Number]);
+const BoundingBoxSchema = Schema.Tuple([Schema.Finite, Schema.Finite, Schema.Finite, Schema.Finite]);
 
 /**
  * Bounding box of a layout row as a tuple of four numbers.
@@ -131,7 +148,7 @@ export const GenerationInputSchema = Schema.Struct({
   person: ImageReferenceSchema,
   prompt: Schema.String,
   references: Schema.Array(OptionalReferenceSchema),
-  resolution: Schema.String,
+  resolution: ResolutionSchema,
   scene: ImageReferenceSchema,
 });
 
@@ -144,8 +161,8 @@ export type GenerationInput = typeof GenerationInputSchema.Type;
  * Pixel dimensions of an image.
  */
 export const DimensionsSchema = Schema.Struct({
-  height: Schema.Number,
-  width: Schema.Number,
+  height: Schema.Int,
+  width: Schema.Int,
 });
 
 /**

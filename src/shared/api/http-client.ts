@@ -1,24 +1,19 @@
 import { Effect } from 'effect';
-import { FetchHttpClient, HttpClient, type HttpClientRequest } from 'effect/http';
+import { FetchHttpClient, HttpClient } from 'effect/http';
 
 /**
- * The `fetch` implementation an outbound adapter calls; tests inject a stub.
+ * Fetch options of every outbound request: redirects are answered rather than followed, so callers vet every hop.
  */
-export type Fetcher = typeof globalThis.fetch;
+const NO_REDIRECTS: globalThis.RequestInit = { redirect: 'manual' };
 
 /**
- * Executes a request through Effect's Fetch client on the given `fetch`.
- * Redirects are returned instead of followed, so callers can vet every hop, and the response lives in the caller's scope.
+ * Effect's HTTP client as outbound adapters use it: redirects are returned instead of followed, no trace headers
+ * leave for third parties, and each response lives in the caller's scope.
  */
-export const execute = (request: HttpClientRequest.HttpClientRequest, fetcher: Fetcher) => {
-  return Effect.gen(function* () {
-    const client = yield* HttpClient.HttpClient;
+export const outboundClient = (client: HttpClient.HttpClient) => {
+  const configured = HttpClient.transformResponse(client, (response) => {
+    return response.pipe(Effect.provideService(FetchHttpClient.RequestInit, NO_REDIRECTS), Effect.provideService(HttpClient.TracerPropagationEnabled, false));
+  });
 
-    return yield* HttpClient.withScope(client).execute(request);
-  }).pipe(
-    Effect.provide(FetchHttpClient.layer),
-    Effect.provideService(HttpClient.TracerPropagationEnabled, false),
-    Effect.provideService(FetchHttpClient.Fetch, fetcher),
-    Effect.provideService(FetchHttpClient.RequestInit, { redirect: 'manual' }),
-  );
+  return HttpClient.withScope(configured);
 };

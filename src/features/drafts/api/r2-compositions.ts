@@ -1,4 +1,4 @@
-import { Effect, Predicate, Result } from 'effect';
+import { type DateTime, Effect, Predicate, Result } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import type { CompositionRepository } from '@/features/drafts/model/ports';
@@ -44,7 +44,7 @@ const requireDraftPath = (id: string) => {
  */
 const requireStoredDraft = <Stored>(stored: null | Stored): Result.Result<NonNullable<Stored>, NotFoundError> => {
   return Result.fromNullishOr(stored, () => {
-    return new NotFoundError({ message: 'Composition not found' });
+    return NotFoundError.make({ message: 'Composition not found' });
   });
 };
 
@@ -53,7 +53,7 @@ const requireStoredDraft = <Stored>(stored: null | Stored): Result.Result<NonNul
  */
 const requireConditionalWrite = <Written>(written: null | Written): Result.Result<NonNullable<Written>, StorageConflictError> => {
   return Result.fromNullishOr(written, () => {
-    return new StorageConflictError({ message: 'Draft changed concurrently; retry the same operation' });
+    return StorageConflictError.make({ message: 'Draft changed concurrently; retry the same operation' });
   });
 };
 
@@ -62,6 +62,17 @@ const requireConditionalWrite = <Written>(written: null | Written): Result.Resul
  */
 export class R2Compositions implements CompositionRepository {
   readonly storage: UserStorage;
+
+  /**
+   * Lists the user's drafts up to the listing limit.
+   */
+  get list() {
+    return Effect.gen({ self: this }, function* () {
+      const page = yield* this.storage.list(DRAFTS_PREFIX, Composition, { limit: LISTED_DRAFTS_LIMIT });
+
+      return page.items;
+    });
+  }
 
   /**
    * Stores drafts in the given user storage.
@@ -82,21 +93,10 @@ export class R2Compositions implements CompositionRepository {
   }
 
   /**
-   * Lists the user's drafts up to the listing limit.
-   */
-  list() {
-    return Effect.gen({ self: this }, function* () {
-      const page = yield* this.storage.list(DRAFTS_PREFIX, Composition, { limit: LISTED_DRAFTS_LIMIT });
-
-      return page.items;
-    });
-  }
-
-  /**
    * Records a submitted generation on the stored draft with a conditional write, retrying
    * when another request changed the draft at the same time.
    */
-  markSubmitted(id: string, requestId: string, now: string) {
+  markSubmitted(id: string, requestId: string, now: DateTime.Utc) {
     /**
      * One read-modify-write attempt that only succeeds when the draft is unchanged since it
      * was read.
