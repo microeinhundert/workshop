@@ -126,6 +126,18 @@ const readConnectRequest = HttpServerRequest.schemaBodyJson(ConnectRequest);
 const body = (await request.json()) as { key: string };
 ```
 
+Outbound wire shapes: return domain values from use cases and encode them at the boundary through a schema
+(`Schema.encodeEffect(S)`, or `Schema.fromJsonString(S)` for JSON text). Verified in 4.1.4:
+
+- Struct encoding drops keys the schema does not declare and emits keys in field order, so one presented value
+  can be encoded through a full schema and a narrower one (`S.mapFields(Struct.omit([...]))`) for a summary.
+  Overriding a spread field keeps its original position, which keeps hydrated prop order stable.
+- `Schema.encodeKeys({ bytes: 'data' })` renames keys on the wire; `Schema.Uint8ArrayFromBase64` encodes bytes.
+- Spreading a `Schema.Class` instance is rejected by `typescript/no-misused-spread`; take its fields with
+  `Struct.pick(instance, Struct.keys(Class.fields))`.
+- `effect/ai` `McpSchema` (`CallToolResult`, `TextContent`, `ImageContent`, `ResourceLink`) builds MCP tool
+  results with `.make(...)`; `McpServer` uses a tool's `success` schema as `structuredContent`.
+
 Other anti-patterns:
 
 - Wrapping a service method in another `Effect.gen` just to rename it; return the method directly.
