@@ -69,10 +69,28 @@ export interface ChatImages {
   readonly download: (file: AttachmentFileInput) => Operation<ImageBytes>;
 }
 
+/**
+ * The signed-in user's uploaded image store. Request-scoped: each request provides the one bound to its own user, so use cases
+ * resolve it per call instead of capturing it when they are built.
+ *
+ * @effect-leakable-service
+ */
 export class Images extends Context.Service<Images, ImageStore>()('flux-person-compose-studio/shared/model/ports/Images') {}
 
+/**
+ * The signed-in user's result image store. Request-scoped: each request provides the one bound to its own user, so use cases
+ * resolve it per call instead of capturing it when they are built.
+ *
+ * @effect-leakable-service
+ */
 export class Results extends Context.Service<Results, ResultStore>()('flux-person-compose-studio/shared/model/ports/Results') {}
 
+/**
+ * The signed-in user's credential vault. Request-scoped: each request provides the one bound to its own user, so use cases
+ * resolve it per call instead of capturing it when they are built.
+ *
+ * @effect-leakable-service
+ */
 export class Credentials extends Context.Service<Credentials, CredentialVault>()('flux-person-compose-studio/shared/model/ports/Credentials') {}
 
 export class Generator extends Context.Service<Generator, ImageGenerator>()('flux-person-compose-studio/shared/model/ports/Generator') {}

@@ -8,7 +8,7 @@ import { ImageUpload } from '@/features/drafts/model/image-upload';
 import { Compositions } from '@/features/drafts/model/ports';
 import { requireReferenceBudget, requireStoredReference } from '@/features/drafts/model/reference-guards';
 import type { ReferenceImages } from '@/features/drafts/model/reference-images';
-import { domain } from '@/shared/lib/effects';
+import { domain, perCall } from '@/shared/lib/effects';
 import { textOr } from '@/shared/lib/text';
 import { OperationError } from '@/shared/model/errors';
 import { newIdentifier } from '@/shared/model/identity';
@@ -34,21 +34,31 @@ interface AttachmentRequest {
 }
 
 /**
- * Resolves every port the draft use cases need once, when the service layer is built,
- * so each operation receives them as one plain dependencies object.
+ * Resolves the services the draft use cases share once, when the service layer is built.
  */
-const DRAFT_DEPENDENCIES = Effect.gen(function* () {
+const DRAFT_SERVICES = Effect.gen(function* () {
   return {
     access: yield* DraftAccess,
     attachments: yield* Attachments,
-    compositions: yield* Compositions,
-    credentials: yield* Credentials,
-    images: yield* Images,
     random: yield* SecureRandom.SecureRandom,
   };
 });
 
-type DraftDependencies = Effect.Success<typeof DRAFT_DEPENDENCIES>;
+/**
+ * Resolves the signed-in user's repositories from the calling request.
+ */
+const DRAFT_PORTS = Effect.gen(function* () {
+  return {
+    compositions: yield* Compositions,
+    credentials: yield* Credentials,
+    images: yield* Images,
+  };
+});
+
+/**
+ * The services and request ports every draft operation receives as one plain dependencies object.
+ */
+type DraftDependencies = Effect.Success<typeof DRAFT_PORTS> & Effect.Success<typeof DRAFT_SERVICES>;
 
 /**
  * The wire form of a draft: its stored fields as plain data.
@@ -323,20 +333,32 @@ const updateDraft = (dependencies: DraftDependencies) => {
 };
 
 /**
- * Wires the draft use cases to their dependencies to form the service implementation.
+ * Builds the reference loading operation from the request's image store.
+ */
+const loadReferencesFrom = (dependencies: DraftDependencies) => {
+  return loadDraftReferences(dependencies.images);
+};
+
+/**
+ * Wires the draft use cases to their dependencies to form the service implementation; the request's
+ * repositories are resolved on every call.
  */
 const make = Effect.gen(function* () {
-  const dependencies = yield* DRAFT_DEPENDENCIES;
+  const services = yield* DRAFT_SERVICES;
+
+  const dependencies = Effect.map(DRAFT_PORTS, (ports): DraftDependencies => {
+    return { ...services, ...ports };
+  });
 
   return {
-    attachImage: attachDraftImage(dependencies),
-    create: createDraft(dependencies),
-    loadReferences: loadDraftReferences(dependencies.images),
-    read: readDraft(dependencies),
-    removeReference: removeDraftReference(dependencies),
-    save: saveDraft(dependencies),
-    status: draftStatus(dependencies),
-    update: updateDraft(dependencies),
+    attachImage: perCall(dependencies, attachDraftImage),
+    create: perCall(dependencies, createDraft),
+    loadReferences: perCall(dependencies, loadReferencesFrom),
+    read: perCall(dependencies, readDraft),
+    removeReference: perCall(dependencies, removeDraftReference),
+    save: perCall(dependencies, saveDraft),
+    status: perCall(dependencies, draftStatus),
+    update: perCall(dependencies, updateDraft),
   };
 });
 

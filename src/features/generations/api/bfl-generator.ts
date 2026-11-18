@@ -1,5 +1,5 @@
-import { Duration, Effect, Option, Predicate, Record, Schema } from 'effect';
-import { HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
+import { Duration, Effect, Layer, Option, Predicate, Record, Schema } from 'effect';
+import { HttpClient, HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import {
   isSuccessfulStatus,
@@ -13,11 +13,11 @@ import {
   requireSuccessfulPoll,
 } from '@/features/generations/api/bfl-guards';
 import { readBounded } from '@/shared/api/byte-stream';
-import { execute, type Fetcher } from '@/shared/api/http-client';
+import { outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import { encodeBase64 } from '@/shared/lib/encoding';
 import { BflError, BflRequestFailed, BflResponseInvalid, BflTimedOut } from '@/shared/model/errors';
-import type { GenerationImages, ImageGenerator } from '@/shared/model/ports';
+import { type GenerationImages, Generator, type ImageGenerator } from '@/shared/model/ports';
 import { ProviderObservationSchema, type Resolution } from '@/shared/model/schemas';
 
 /**
@@ -88,15 +88,6 @@ const SUBMISSION_DEADLINE: Deadline = { duration: '30 seconds', message: 'BFL su
 const VERIFICATION_DEADLINE: Deadline = { duration: '10 seconds', message: 'BFL connection verification timed out' };
 
 /**
- * Default fetcher that delegates to the runtime's global `fetch`.
- */
-const fetchWithGlobal: Fetcher = async (url, options) => {
-  const response = await fetch(url, options);
-
-  return response;
-};
-
-/**
  * Reads a reference image and encodes it as base64 for the JSON submission body.
  */
 const encodeImage = Effect.fn('BflImageGenerator.encodeImage')(function* (image: GenerationImage) {
@@ -165,13 +156,25 @@ const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResp
  * Every call is time-boxed and refuses redirects so the key never leaks.
  */
 export class BflImageGenerator implements ImageGenerator {
-  readonly fetcher: Fetcher;
+  /**
+   * The generator on the application's HTTP client.
+   */
+  static readonly layer = Layer.effect(
+    Generator,
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient;
+
+      return new BflImageGenerator(client);
+    }),
+  );
+
+  readonly client: ReturnType<typeof outboundClient>;
 
   /**
-   * Creates the generator with an injectable fetcher, which tests replace.
+   * Creates the generator on the given HTTP client, which tests back with a stub.
    */
-  constructor(fetcher: Fetcher = fetchWithGlobal) {
-    this.fetcher = fetcher;
+  constructor(client: HttpClient.HttpClient) {
+    this.client = outboundClient(client);
   }
 
   /**
@@ -238,7 +241,7 @@ export class BflImageGenerator implements ImageGenerator {
    */
   request(request: HttpClientRequest.HttpClientRequest) {
     return Effect.gen({ self: this }, function* () {
-      const response = yield* execute(request, this.fetcher).pipe(
+      const response = yield* this.client.execute(request).pipe(
         Effect.mapError((cause) => {
           return BflError.make({ cause, message: 'BFL request failed; resume the same request', reason: BflRequestFailed.make() });
         }),

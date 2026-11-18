@@ -1,7 +1,8 @@
 import { Duration, Effect, Option } from 'effect';
 
 import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
-import worker, { createApplication, type Environment, type Overrides } from '@/app/worker';
+import type { Environment } from '@/app/r2-storage';
+import { createApplication, type Overrides } from '@/app/worker';
 import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import type { PreviewRenderer } from '@/features/results/model/ports';
 
@@ -64,25 +65,29 @@ const pollingTime = (clock: PollingClock) => {
 };
 
 /**
- * Port overrides for the options a test set.
+ * Reads the global `fetch` on every call, so a test's stub is used even after the application captured its client.
+ */
+const currentFetch: typeof globalThis.fetch = (input, init) => {
+  return globalThis.fetch(input, init);
+};
+
+/**
+ * Port overrides for the options a test set; outbound HTTP always goes through the test's current `fetch`.
  */
 const createOverrides = (options: HandlerOptions): Overrides => {
   const clock = Option.map(Option.fromUndefinedOr(options.pollingClock), pollingTime);
 
-  return { clock: Option.getOrUndefined(clock), previewRenderer: options.previewRenderer };
+  return { clock: Option.getOrUndefined(clock), fetch: currentFetch, previewRenderer: options.previewRenderer };
 };
 
 /**
- * The deployed Worker handler over a test bucket, or an application with the requested port overrides.
+ * The deployed application over a test bucket, with the requested port overrides.
  */
 export const createHandler = (bucket: MemoryBucket, options: HandlerOptions): Handler => {
   const environment: Environment = { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY };
+  const application = createApplication(createOverrides(options));
 
-  if (options.pollingClock !== undefined || options.previewRenderer !== undefined) {
-    return createApplication(environment, createOverrides(options));
-  }
-
-  return async (incoming) => {
-    return await worker.fetch(incoming, environment);
+  return (incoming) => {
+    return application(incoming, environment);
   };
 };

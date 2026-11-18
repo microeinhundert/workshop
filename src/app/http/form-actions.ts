@@ -5,7 +5,7 @@ import { createAction } from 'remix/router';
 import { connectionPage, galleryPage, refreshedGroupPage } from '@/app/http/page-programs';
 import { formBody, type FrontendOptions, type PageRequest, redirect, refFrom, type RefParams, requireWrite, runPage } from '@/app/http/page-runtime';
 import { errorResponse } from '@/app/http/responses';
-import { CompositionService } from '@/app/studio-service';
+import { CompositionService, type UserPorts } from '@/app/studio-service';
 import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
 import { studioRoutes } from '@/shared/ui/routes';
@@ -136,7 +136,7 @@ const disconnectKey = Effect.fnUntraced(function* (page: PageRequest) {
 /**
  * Runs a deletion and redirects to the return target or the gallery; a failure re-renders the gallery with the reason.
  */
-const deleteAndRedirect = Effect.fnUntraced(function* <Deleted>(page: PageRequest, deletion: Effect.Effect<Deleted, StudioFailure>, returnTarget: Option.Option<string>) {
+const deleteAndRedirect = Effect.fnUntraced(function* <Deleted>(page: PageRequest, deletion: Effect.Effect<Deleted, StudioFailure, UserPorts>, returnTarget: Option.Option<string>) {
   const outcome = yield* Effect.result(deletion);
 
   if (Result.isFailure(outcome)) {
@@ -181,24 +181,24 @@ const deleteGroup = Effect.fnUntraced(function* (page: PageRequest, params: RefP
  */
 export const formActions = (options: FrontendOptions) => {
   return {
-    connect: createAction(studioRoutes.connect, async ({ request }) => {
-      return await runPage(options, request, connectKey);
+    connect: createAction(studioRoutes.connect, ({ request }) => {
+      return runPage(options, request, connectKey);
     }),
-    deleteGeneration: createAction(studioRoutes.deleteGeneration, async ({ params, request }) => {
-      return await runPage(options, request, (page) => {
+    deleteGeneration: createAction(studioRoutes.deleteGeneration, ({ params, request }) => {
+      return runPage(options, request, (page) => {
         return deleteGeneration(page, params);
       });
     }),
-    deleteGroup: createAction(studioRoutes.deleteGroup, async ({ params, request }) => {
-      return await runPage(options, request, (page) => {
+    deleteGroup: createAction(studioRoutes.deleteGroup, ({ params, request }) => {
+      return runPage(options, request, (page) => {
         return deleteGroup(page, params);
       });
     }),
-    disconnect: createAction(studioRoutes.disconnect, async ({ request }) => {
-      return await runPage(options, request, disconnectKey);
+    disconnect: createAction(studioRoutes.disconnect, ({ request }) => {
+      return runPage(options, request, disconnectKey);
     }),
-    pollGroup: createAction(studioRoutes.pollGroup, async ({ params, request }) => {
-      return await runPage(options, request, (page) => {
+    pollGroup: createAction(studioRoutes.pollGroup, ({ params, request }) => {
+      return runPage(options, request, (page) => {
         return pollGroupPage(page, params);
       });
     }),

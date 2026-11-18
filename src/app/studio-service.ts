@@ -2,12 +2,15 @@ import { Context, type Duration, Effect, Layer } from 'effect';
 
 import { ConnectionService } from '@/features/connections/lib/connection-service';
 import { DraftService } from '@/features/drafts/lib/draft-service';
+import type { Compositions } from '@/features/drafts/model/ports';
 import { BulkService } from '@/features/generations/lib/bulk-service';
 import { FollowUpService } from '@/features/generations/lib/follow-up-service';
 import { GenerationService } from '@/features/generations/lib/generation-service';
+import type { Generations } from '@/features/generations/model/ports';
 import { PreviewService } from '@/features/results/lib/preview-service';
 import { ResultService } from '@/features/results/lib/result-service';
 import type { GenerationRef } from '@/shared/model/identity';
+import type { Credentials, Images, Results } from '@/shared/model/ports';
 
 /**
  * Polling use cases that also refresh the generation group a polled member belongs to,
@@ -118,7 +121,33 @@ export class CompositionService extends Context.Service<CompositionService, Effe
 export type Studio = Effect.Success<typeof make>;
 
 /**
- * A fully wired layer that provides the Studio facade for one user. Inbound adapters depend on
- * this shape only; the composition root decides how it is built.
+ * The signed-in user's request-scoped repositories, which every request provides for its own user.
  */
-export type StudioLayer = Layer.Layer<CompositionService>;
+export type UserPorts = Compositions | Credentials | Generations | Images | Results;
+
+/**
+ * What a program on the Studio facade needs: the facade itself and the repositories of the signed-in user.
+ */
+export type StudioRequirements = CompositionService | UserPorts;
+
+/**
+ * Opens the repositories of a signed-in user on the current request's storage. The composition root provides one
+ * per request, bound to that request's Worker bindings.
+ */
+export class UserData extends Context.Service<UserData, { readonly open: (userId: string) => Context.Context<UserPorts> }>()('flux-person-compose-studio/app/studio-service/UserData') {}
+
+/**
+ * The application services an inbound request runs on: the global facade and the request's repository opener.
+ */
+export type RequestServices = CompositionService | UserData;
+
+/**
+ * Runs a Studio program as the given signed-in user, on that user's repositories in the current request's storage.
+ */
+export const asUser = <Value, Failure>(userId: string, program: Effect.Effect<Value, Failure, StudioRequirements>) => {
+  return Effect.gen(function* () {
+    const userData = yield* UserData;
+
+    return yield* program.pipe(Effect.provideContext(userData.open(userId)));
+  });
+};

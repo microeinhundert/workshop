@@ -18,6 +18,7 @@ import { BflError, BflRequestFailed, CredentialConfigurationError, NotFoundError
 
 import { draftKey } from './helpers/addresses.ts';
 import { beforeFirstPut, type PutCall, reviseJson } from './helpers/bucket.ts';
+import { stubClient } from './helpers/http-client.ts';
 import { imageFile, png } from './helpers/images.ts';
 import { respondWith } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
@@ -49,7 +50,7 @@ type ImportModule = Parameters<typeof createStudioModuleLoader>[1];
  * Downloads a chat attachment whose file host serves a copy of the given bytes.
  */
 const downloadServing = (bytes: Uint8Array) => {
-  return new ChatImageSource(vi.fn<typeof fetch>().mockResolvedValue(new Response(new Uint8Array(bytes)))).download(imageFile());
+  return new ChatImageSource(stubClient(vi.fn<typeof fetch>().mockResolvedValue(new Response(new Uint8Array(bytes))))).download(imageFile());
 };
 
 /**
@@ -120,7 +121,7 @@ const failingRandomBytes = () => {
  * Tool request that crashes on an id generator defect whose message carries private data.
  */
 const crashingToolRequest = async () => {
-  const handler = createApplication({ BUCKET: new MemoryBucket() }, { random: SecureRandom.make(failingRandomBytes) });
+  const handler = createApplication({ random: SecureRandom.make(failingRandomBytes) });
 
   return await handler(
     new Request('https://studio.example/api/tool', {
@@ -128,6 +129,7 @@ const crashingToolRequest = async () => {
       headers: { 'content-type': 'application/json', 'oai-authenticated-user-id': 'alice', origin: 'https://studio.example' },
       method: 'POST',
     }),
+    { BUCKET: new MemoryBucket() },
   );
 };
 

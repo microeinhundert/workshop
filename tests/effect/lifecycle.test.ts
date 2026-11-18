@@ -5,6 +5,7 @@ import { TestClock } from 'effect/testing';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { application } from '#tests/helpers/application.ts';
+import { stubClient } from '#tests/helpers/http-client.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -54,9 +55,11 @@ const countingPendingCheck = (calls: Ref.Ref<number>) => {
  * Chat image source whose response body is the given stream.
  */
 const streamingSource = (body: ReadableStream<Uint8Array>) => {
-  return new ChatImageSource(async () => {
-    return await Promise.resolve(new Response(body));
-  });
+  return new ChatImageSource(
+    stubClient(async () => {
+      return await Promise.resolve(new Response(body));
+    }),
+  );
 };
 
 /**

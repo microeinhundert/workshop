@@ -2,8 +2,9 @@ import { Context, Effect, Layer } from 'effect';
 
 import { deleteItemOperation, deleteOperation, refreshMember } from '@/features/generations/lib/bulk-deletion';
 import { pollOperation } from '@/features/generations/lib/bulk-polling';
-import { type BulkDependencies, loadBatch, loadBulkDependencies, loadMembers } from '@/features/generations/lib/bulk-records';
+import { BULK_PORTS, BULK_SERVICES, type BulkDependencies, loadBatch, loadMembers } from '@/features/generations/lib/bulk-records';
 import { generateOperation } from '@/features/generations/lib/bulk-submission';
+import { perCall } from '@/shared/lib/effects';
 import type { GenerationRef } from '@/shared/model/identity';
 
 /**
@@ -19,20 +20,31 @@ const statusOperation = (dependencies: BulkDependencies) => {
 };
 
 /**
- * Builds the group service from its dependencies.
+ * Builds the operation that refreshes the group a polled member belongs to.
+ */
+const refreshMemberOperation = (dependencies: BulkDependencies) => {
+  return (ref: GenerationRef) => {
+    return refreshMember(dependencies, ref);
+  };
+};
+
+/**
+ * Builds the group service from its dependencies; the request's repositories are resolved on every call.
  */
 const make = Effect.gen(function* () {
-  const dependencies = yield* loadBulkDependencies;
+  const services = yield* BULK_SERVICES;
+
+  const dependencies = Effect.map(BULK_PORTS, (ports): BulkDependencies => {
+    return { ...services, ...ports };
+  });
 
   return {
-    delete: deleteOperation(dependencies),
-    deleteItem: deleteItemOperation(dependencies),
-    generate: generateOperation(dependencies),
-    poll: pollOperation(dependencies),
-    refreshMember: (ref: GenerationRef) => {
-      return refreshMember(dependencies, ref);
-    },
-    status: statusOperation(dependencies),
+    delete: perCall(dependencies, deleteOperation),
+    deleteItem: perCall(dependencies, deleteItemOperation),
+    generate: perCall(dependencies, generateOperation),
+    poll: perCall(dependencies, pollOperation),
+    refreshMember: perCall(dependencies, refreshMemberOperation),
+    status: perCall(dependencies, statusOperation),
   };
 });
 

@@ -35,23 +35,31 @@ const requireBatch = (found: GenerationRecord | null, includeDeleted: boolean) =
 };
 
 /**
- * Resolves every port the group operations use, so each operation receives one dependency record.
+ * Resolves the services the group operations share once, when the service layer is built.
  */
-export const loadBulkDependencies = Effect.gen(function* () {
+export const BULK_SERVICES = Effect.gen(function* () {
   return {
-    credentials: yield* Credentials,
     draftAccess: yield* DraftAccess,
     drafts: yield* DraftService,
     generations: yield* GenerationService,
     random: yield* SecureRandom.SecureRandom,
+  };
+});
+
+/**
+ * Resolves the signed-in user's repositories from the calling request.
+ */
+export const BULK_PORTS = Effect.gen(function* () {
+  return {
+    credentials: yield* Credentials,
     records: yield* Generations,
   };
 });
 
 /**
- * The ports and services the group operations depend on.
+ * The services and request ports the group operations depend on.
  */
-export type BulkDependencies = Effect.Success<typeof loadBulkDependencies>;
+export type BulkDependencies = Effect.Success<typeof BULK_PORTS> & Effect.Success<typeof BULK_SERVICES>;
 
 /**
  * Loads a group after confirming its draft is accessible, optionally including deleted groups.

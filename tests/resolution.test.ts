@@ -4,11 +4,11 @@ import { Array, Bytes, Effect, MutableRef, Option } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
-import type { Fetcher } from '@/shared/api/http-client';
 import { BflError } from '@/shared/model/errors';
 
 import { jobKey } from './helpers/addresses.ts';
 import { storedJson } from './helpers/bucket.ts';
+import { type Fetcher, stubClient } from './helpers/http-client.ts';
 import { CAPTION } from './helpers/images.ts';
 import { imageResponse, respondWith } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
@@ -64,7 +64,7 @@ const editOf = async (context: Awaited<ReturnType<typeof completed>>, instructio
  * Downloads a result through a stub provider and returns the typed failure.
  */
 const failedDownload = (fetch: Fetcher) => {
-  return Effect.flip(new BflImageGenerator(fetch).download(RESULT_URL));
+  return Effect.flip(new BflImageGenerator(stubClient(fetch)).download(RESULT_URL));
 };
 
 /**
@@ -223,7 +223,7 @@ describe('Bounded high-resolution result downloads', () => {
     const chunk = Bytes.concat([new Uint8Array(25 * 1024 * 1024 - 1), Uint8Array.of(99)]);
 
     return Effect.gen(function* () {
-      const image = yield* new BflImageGenerator(vi.fn<Fetcher>().mockResolvedValue(imageResponse(chunk))).download(RESULT_URL);
+      const image = yield* new BflImageGenerator(stubClient(vi.fn<Fetcher>().mockResolvedValue(imageResponse(chunk)))).download(RESULT_URL);
       strictEqual(image.data.at(-1), 99);
     });
   });

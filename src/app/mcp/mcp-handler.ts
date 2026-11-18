@@ -6,7 +6,7 @@ import { attachmentFailedEvent, attachmentStarted, toolCompletedEvent, toolFailu
 import { toolList } from '@/app/mcp/tool-contracts';
 import { present } from '@/app/mcp/tool-presenter';
 import { invokeTool } from '@/app/mcp/tool-router';
-import type { CompositionService } from '@/app/studio-service';
+import type { RequestServices, StudioRequirements } from '@/app/studio-service';
 import type { StudioData } from '@/app/transport-data';
 import { encodeJson } from '@/shared/lib/json-text';
 import { textOr } from '@/shared/lib/text';
@@ -59,7 +59,7 @@ type McpParams = typeof McpParamsSchema.Type;
 /**
  * Runs a Studio program for the authenticated user of the current request.
  */
-export type ProvideStudio = <Value, Failure>(effect: Effect.Effect<Value, Failure, CompositionService>) => Effect.Effect<Value, AuthenticationError | Failure | ValidationError>;
+export type ProvideStudio = <Value, Failure>(effect: Effect.Effect<Value, Failure, StudioRequirements>) => Effect.Effect<Value, AuthenticationError | Failure | ValidationError, RequestServices>;
 
 /**
  * The `resources/list` result: the plugin publishes no resources.

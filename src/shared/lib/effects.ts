@@ -35,3 +35,18 @@ export const domain = <Success, Failure>(operation: () => Result.Result<Success,
 export const io = <Success>(operation: (signal: AbortSignal) => PromiseLike<Success>): Effect.Effect<Success, StudioFailure> => {
   return Effect.tryPromise({ catch: failure, try: operation });
 };
+
+/**
+ * Builds an operation whose dependencies are resolved on every call, so request-scoped ports such as the signed-in
+ * user's repositories come from the calling request's context rather than from the service's construction.
+ */
+export const perCall = <Dependencies, Requirements, Args extends readonly unknown[], Success, Failure, OperationRequirements>(
+  dependencies: Effect.Effect<Dependencies, never, Requirements>,
+  build: (resolved: Dependencies) => (...args: Args) => Effect.Effect<Success, Failure, OperationRequirements>,
+) => {
+  return (...args: Args) => {
+    return Effect.flatMap(dependencies, (resolved) => {
+      return build(resolved)(...args);
+    });
+  };
+};

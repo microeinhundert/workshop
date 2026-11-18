@@ -1,23 +1,30 @@
-import { Clock, Layer, Option } from 'effect';
-import { SecureRandom } from 'effect/crypto';
+import { Clock, Context, Effect, Layer, ManagedRuntime, Option } from 'effect';
+import { Aead, SecureRandom } from 'effect/crypto';
+import { FetchHttpClient, HttpRouter } from 'effect/http';
 import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 'studio:assets';
 
 import { createStudioFrontend } from '@/app/http/frontend';
-import { createHttpHandler } from '@/app/http/http-handler';
-import { storageAdapters } from '@/app/r2-storage';
-import { type Dependencies, studioLayer } from '@/app/studio-layer';
-import { EncryptedCredentialVault } from '@/features/connections/api/credential-vault';
+import { apiRoutes } from '@/app/http/http-handler';
+import { type Environment, r2UserData } from '@/app/r2-storage';
+import { studioLayer } from '@/app/studio-layer';
+import { UserData } from '@/app/studio-service';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
-import type { ObjectBucket } from '@/shared/api/object-bucket';
+import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
+import { Attachments, type ChatImages, Generator, type ImageGenerator } from '@/shared/model/ports';
 
-export interface Environment {
-  readonly BUCKET: ObjectBucket;
-  readonly CREDENTIAL_ENCRYPTION_KEY?: string;
+/**
+ * Platform services and adapters a test may replace instead of the deployed defaults.
+ */
+export interface Overrides {
+  readonly chatImages?: ChatImages;
+  readonly clock?: Clock.Clock;
+  readonly fetch?: typeof globalThis.fetch;
+  readonly generator?: ImageGenerator;
+  readonly previewRenderer?: PreviewRenderer;
+  readonly random?: SecureRandom.SecureRandom['Service'];
 }
-
-export type Overrides = Partial<Pick<Dependencies, 'chatImages' | 'generator' | 'previewRenderer' | 'random'>> & { readonly clock?: Clock.Clock };
 
 /**
  * Paths served by the Effect HTTP router (MCP, API, images and downloads); everything else is a Remix page or asset.
@@ -25,89 +32,97 @@ export type Overrides = Partial<Pick<Dependencies, 'chatImages' | 'generator' | 
 const API_PATH_PATTERN = /^\/(?:mcp(?:\/|$)|api\/|image\/|download\/)/u;
 
 /**
- * Production randomness for record ids: the platform's Web Crypto `getRandomValues`.
+ * The crypto services the credential vaults of every request seal keys with.
  */
-const WEB_CRYPTO_RANDOM = SecureRandom.make(SecureRandom.randomBytesUnsafe);
+const VAULT_CRYPTO = Effect.gen(function* () {
+  const aead = yield* Aead.Aead;
+  const random = yield* SecureRandom.SecureRandom;
+
+  return { aead, random };
+});
 
 /**
- * The clock the Studio runs on: a test override, or Effect's default wall clock.
+ * Provides a service from its override when a test set one, and from the deployed layer otherwise.
  */
-const clockLayer = (overrides: Overrides) => {
-  return Option.match(Option.fromUndefinedOr(overrides.clock), {
+const selectLayer = <Identifier, Service, Failure, Requirements>(key: Context.Key<Identifier, Service>, override: Service | undefined, deployed: Layer.Layer<Identifier, Failure, Requirements>) => {
+  return Option.match(Option.fromUndefinedOr(override), {
     onNone: () => {
-      return Layer.empty;
+      return deployed;
     },
-    onSome: (clock) => {
-      return Layer.succeed(Clock.Clock, clock);
+    onSome: (service) => {
+      return Layer.succeed(key, service);
     },
   });
 };
 
 /**
- * Selects the platform adapters for this environment once and returns a factory that
- * builds the Studio layer bound to one user's storage namespace and credentials.
+ * The platform the Studio runs on: HTTP over `fetch`, Web Crypto randomness and Effect's clock.
  */
-const createLayerFactory = (environment: Environment, overrides: Overrides) => {
-  const generator = overrides.generator ?? new BflImageGenerator();
-  const previewRenderer = overrides.previewRenderer ?? new ImagePreviewRenderer();
-
-  /**
-   * Builds the Studio layer for one authenticated user.
-   */
-  const layerFor = (userId: string) => {
-    const storage = storageAdapters(environment.BUCKET, userId);
-
-    const studio = studioLayer({
-      ...storage,
-      chatImages: overrides.chatImages ?? new ChatImageSource(),
-      credentials: new EncryptedCredentialVault(storage.storage, {
-        encryptionKey: environment.CREDENTIAL_ENCRYPTION_KEY,
-        userId,
-      }),
-      generator,
-      previewRenderer,
-      random: overrides.random ?? WEB_CRYPTO_RANDOM,
-    });
-
-    return Layer.mergeAll(studio, clockLayer(overrides));
-  };
-
-  return layerFor;
+const platformLayer = (overrides: Overrides) => {
+  return Layer.mergeAll(
+    FetchHttpClient.layer,
+    selectLayer(FetchHttpClient.Fetch, overrides.fetch, Layer.empty),
+    selectLayer(Clock.Clock, overrides.clock, Layer.empty),
+    selectLayer(SecureRandom.SecureRandom, overrides.random, SecureRandom.layerWebCrypto),
+  );
 };
 
 /**
- * Only the composition root selects platform adapters and supplies dependency layers.
- * The returned handler sends API paths to the Effect HTTP router and everything else to the Remix frontend.
+ * The application-wide adapters: the BFL provider, chat image downloads, preview rendering and credential crypto.
  */
-export const createApplication = (environment: Environment, overrides: Overrides = {}) => {
-  const layerFor = createLayerFactory(environment, overrides);
-  const api = createHttpHandler({ layerFor });
+const adapterLayer = (overrides: Overrides) => {
+  return Layer.mergeAll(
+    selectLayer(Generator, overrides.generator, BflImageGenerator.layer),
+    selectLayer(Attachments, overrides.chatImages, ChatImageSource.layer),
+    Layer.succeed(PreviewImages, overrides.previewRenderer ?? new ImagePreviewRenderer()),
+    Aead.layerWebCrypto,
+  );
+};
 
-  const frontend = createStudioFrontend({
-    boot: browserBoot,
-    chunks: browserChunks,
-    layerFor,
-    script: browserScript,
-    styles,
-    version: assetVersion,
-  });
+/**
+ * Composes the whole application once: the Studio facade on its adapters and platform services.
+ */
+export const applicationLayer = (overrides: Overrides) => {
+  return studioLayer.pipe(Layer.provideMerge(adapterLayer(overrides)), Layer.provideMerge(platformLayer(overrides)));
+};
 
-  return async (request: Request) => {
+/**
+ * Builds the application runtime once and returns the Worker's fetch handler. API paths go to the Effect HTTP
+ * router and everything else to the Remix frontend; both share the runtime's services and receive the request's
+ * bindings as request context.
+ */
+export const createApplication = (overrides: Overrides = {}) => {
+  const memoMap = Layer.makeMemoMapUnsafe();
+  const live = applicationLayer(overrides);
+  const runtime = ManagedRuntime.make(live, { memoMap });
+  // Builds the application synchronously before the API handler shares it through the memo map.
+  const crypto = runtime.runSync(VAULT_CRYPTO);
+  const api = HttpRouter.toWebHandler(apiRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
+  const assets = { boot: browserBoot, chunks: browserChunks, script: browserScript, styles, version: assetVersion };
+
+  return (request: Request, environment: Environment) => {
+    const requestContext = Context.make(UserData, r2UserData(crypto, environment));
+
     if (API_PATH_PATTERN.test(new URL(request.url).pathname)) {
-      return await api(request);
+      return api.handler(request, requestContext);
     }
 
-    return await frontend(request);
+    const frontend = createStudioFrontend({
+      ...assets,
+      run: (page, signal) => {
+        return runtime.runPromise(page.pipe(Effect.provideContext(requestContext)), { signal });
+      },
+    });
+
+    return frontend(request);
   };
 };
 
 /**
- * The Cloudflare Worker entry point; it builds the application per request from the bound environment.
+ * The Cloudflare Worker entry point; one application runtime serves every request of the isolate.
  */
 const worker = {
-  fetch: async (request: Request, environment: Environment) => {
-    return await createApplication(environment)(request);
-  },
+  fetch: createApplication(),
 };
 
 export default worker;

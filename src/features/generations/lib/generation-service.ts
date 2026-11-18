@@ -14,7 +14,7 @@ import { Generation } from '@/features/generations/model/generation';
 import { type GenerationRecord, isSingleGeneration, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
 import { Generations } from '@/features/generations/model/ports';
-import { domain } from '@/shared/lib/effects';
+import { domain, perCall } from '@/shared/lib/effects';
 import { isPresentText } from '@/shared/lib/text';
 import { encodeGenerationRef, GenerationRef, type Identifier } from '@/shared/model/identity';
 import { Credentials, type GenerationImages, Generator, Results } from '@/shared/model/ports';
@@ -96,25 +96,33 @@ const requireVisibleParent = (parent: GenerationRecord | null) => {
 };
 
 /**
- * Resolves every port the generation operations use, so each operation receives one dependency record.
+ * Resolves the services the generation operations share once, when the service layer is built.
  */
-const loadDependencies = Effect.gen(function* () {
+const GENERATION_SERVICES = Effect.gen(function* () {
   return {
-    compositions: yield* Compositions,
-    credentials: yield* Credentials,
     draftAccess: yield* DraftAccess,
     drafts: yield* DraftService,
     generationAccess: yield* GenerationAccess,
     generator: yield* Generator,
+  };
+});
+
+/**
+ * Resolves the signed-in user's repositories from the calling request.
+ */
+const GENERATION_PORTS = Effect.gen(function* () {
+  return {
+    compositions: yield* Compositions,
+    credentials: yield* Credentials,
     jobs: yield* Generations,
     results: yield* Results,
   };
 });
 
 /**
- * The ports and services the generation operations depend on.
+ * The services and request ports the generation operations depend on.
  */
-type GenerationDependencies = Effect.Success<typeof loadDependencies>;
+type GenerationDependencies = Effect.Success<typeof GENERATION_PORTS> & Effect.Success<typeof GENERATION_SERVICES>;
 
 /**
  * Reads the saved BFL key, failing with the given message when none is connected.
@@ -421,14 +429,19 @@ const pollOperation = (dependencies: GenerationDependencies) => {
  * Builds the generation service from its dependencies.
  */
 const make = Effect.gen(function* () {
-  const dependencies = yield* loadDependencies;
-  const poll = pollOperation(dependencies);
+  const services = yield* GENERATION_SERVICES;
+
+  const dependencies = Effect.map(GENERATION_PORTS, (ports): GenerationDependencies => {
+    return { ...services, ...ports };
+  });
+
+  const poll = perCall(dependencies, pollOperation);
 
   return {
-    deleteGeneration: deleteOperation(dependencies),
-    generate: submitOperation(dependencies),
-    history: historyOperation(dependencies),
-    listGenerations: listOperation(dependencies),
+    deleteGeneration: perCall(dependencies, deleteOperation),
+    generate: perCall(dependencies, submitOperation),
+    history: perCall(dependencies, historyOperation),
+    listGenerations: perCall(dependencies, listOperation),
     poll,
     waitForGeneration: (ref: GenerationRef, seconds = 0) => {
       return waitForGeneration(ref, seconds, poll);

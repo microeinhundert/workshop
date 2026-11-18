@@ -8,7 +8,6 @@ import { Credentials, Generator } from '@/shared/model/ports';
  * Builds the connection service from the credential vault and the BFL generator port.
  */
 const make = Effect.gen(function* () {
-  const credentials = yield* Credentials;
   const generator = yield* Generator;
 
   /**
@@ -21,6 +20,7 @@ const make = Effect.gen(function* () {
     });
 
     yield* generator.verify(validatedKey);
+    const credentials = yield* Credentials;
     yield* credentials.save(validatedKey);
 
     return { connected: true };
@@ -30,6 +30,7 @@ const make = Effect.gen(function* () {
    * Removes the saved BFL key so later generations require a new connection.
    */
   const disconnect = Effect.fn('Connections.disconnect')(function* () {
+    const credentials = yield* Credentials;
     yield* credentials.remove;
 
     return { connected: false };

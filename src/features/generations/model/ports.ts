@@ -12,4 +12,10 @@ export interface GenerationRepository {
   readonly save: (value: GenerationRecord) => Operation<boolean>;
 }
 
+/**
+ * The signed-in user's generation repository. Request-scoped: each request provides the one bound to its own user, so use cases
+ * resolve it per call instead of capturing it when they are built.
+ *
+ * @effect-leakable-service
+ */
 export class Generations extends Context.Service<Generations, GenerationRepository>()('flux-person-compose-studio/features/generations/model/ports/Generations') {}

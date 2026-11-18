@@ -8,7 +8,7 @@ import { errorResponse, imageResponse, JSON_RESPONSE_OPTIONS, previewImageRespon
 import { handleMcp, McpMessageSchema, type ProvideStudio } from '@/app/mcp/mcp-handler';
 import { present } from '@/app/mcp/tool-presenter';
 import { invokeTool } from '@/app/mcp/tool-router';
-import { CompositionService, type Studio, type StudioLayer } from '@/app/studio-service';
+import { asUser, CompositionService, type RequestServices, type Studio, type UserPorts } from '@/app/studio-service';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
 import { requireGenerationRef } from '@/shared/model/identity';
@@ -31,15 +31,11 @@ const ToolRequestSchema = Schema.Struct({
  */
 const METHOD_NOT_FOUND_CODE = -32_601;
 
-export interface HttpOptions {
-  readonly layerFor: (user: string) => StudioLayer;
-}
-
 type RouteAction = (
   request: HttpServerRequest.HttpServerRequest,
   url: URL,
   provide: ProvideStudio,
-) => Effect.Effect<HttpServerResponse.HttpServerResponse, InboundFailure | StudioFailure, HttpServerRequest.HttpServerRequest>;
+) => Effect.Effect<HttpServerResponse.HttpServerResponse, InboundFailure | StudioFailure, HttpServerRequest.HttpServerRequest | RequestServices>;
 
 /**
  * Decodes the JSON request body, reporting any parse or shape problem as one validation error.
@@ -55,7 +51,7 @@ const readBody = <Body>(schema: Schema.Decoder<Body>) => {
 /**
  * Runs one operation against the Studio facade of the current user.
  */
-const withStudio = <Value, Failure>(operation: (studio: Studio) => Effect.Effect<Value, Failure>) => {
+const withStudio = <Value, Failure>(operation: (studio: Studio) => Effect.Effect<Value, Failure, UserPorts>) => {
   return Effect.gen(function* () {
     const studio = yield* CompositionService;
 
@@ -195,14 +191,14 @@ const handleApiRequest = Effect.fnUntraced(function* (request: HttpServerRequest
 });
 
 /**
- * Provides Studio programs with the layer of the request's authenticated user, failing first when nobody is signed in.
+ * Runs Studio programs on the repositories of the request's authenticated user, failing first when nobody is signed in.
  */
-const provideFor = (options: HttpOptions, request: HttpServerRequest.HttpServerRequest): ProvideStudio => {
+const provideFor = (request: HttpServerRequest.HttpServerRequest): ProvideStudio => {
   return (program) => {
     return Effect.gen(function* () {
       const user = yield* Effect.fromResult(requireAuthenticatedUser(request));
 
-      return yield* program.pipe(Effect.provide(options.layerFor(user)));
+      return yield* asUser(user, program);
     });
   };
 };
@@ -210,12 +206,12 @@ const provideFor = (options: HttpOptions, request: HttpServerRequest.HttpServerR
 /**
  * Runs a route action for a web request and turns its typed failures into HTTP error responses.
  */
-const respond = Effect.fnUntraced(function* (options: HttpOptions, request: HttpServerRequest.HttpServerRequest, action: RouteAction) {
+const respond = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest, action: RouteAction) {
   const outcome = yield* Effect.result(
     Effect.gen(function* () {
       const url = yield* Effect.fromResult(requireRequestUrl(request.originalUrl));
 
-      return yield* action(request, url, provideFor(options, request));
+      return yield* action(request, url, provideFor(request));
     }),
   );
 
@@ -229,9 +225,9 @@ const respond = Effect.fnUntraced(function* (options: HttpOptions, request: Http
 /**
  * Registers an action for every method on a path; defects become an opaque, logged 500.
  */
-const route = (options: HttpOptions, path: HttpRouter.PathInput, action: RouteAction) => {
+const route = (path: HttpRouter.PathInput, action: RouteAction) => {
   return HttpRouter.add('*', path, (request) => {
-    return respond(options, request, action).pipe(
+    return respond(request, action).pipe(
       Effect.catchCause((cause) => {
         return defectResponse(cause, { method: request.method }, path);
       }),
@@ -240,46 +236,12 @@ const route = (options: HttpOptions, path: HttpRouter.PathInput, action: RouteAc
 };
 
 /**
- * The router of every API path, with a plain-text 404 for anything else.
+ * The router of every API path (MCP, API, images and downloads), with a plain-text 404 for anything else.
  */
-const httpRoutes = (options: HttpOptions) => {
-  return Layer.mergeAll(
-    route(options, '/mcp', handleMcpRequest),
-    route(options, '/image/*', handleImageRequest),
-    route(options, '/download/*', handleDownloadRequest),
-    route(options, '/api/*', handleApiRequest),
-    HttpRouter.add('*', '*', HttpServerResponse.raw('Not found', { status: 404 })),
-  );
-};
-
-/**
- * Serves one request with a web handler built from the routes and disposed once the response is ready.
- */
-const serveRequest = (routes: ReturnType<typeof httpRoutes>, request: Request) => {
-  return Effect.acquireUseRelease(
-    Effect.sync(() => {
-      return HttpRouter.toWebHandler(routes, { disableLogger: true });
-    }),
-    (web) => {
-      return Effect.promise(async () => {
-        return await web.handler(request);
-      });
-    },
-    (web) => {
-      return Effect.promise(async () => {
-        await web.dispose();
-      });
-    },
-  );
-};
-
-/**
- * Routes MCP, image, download and API requests through the Effect HTTP router.
- */
-export const createHttpHandler = (options: HttpOptions) => {
-  const routes = httpRoutes(options);
-
-  return async (request: Request) => {
-    return await Effect.runPromise(serveRequest(routes, request));
-  };
-};
+export const apiRoutes = Layer.mergeAll(
+  route('/mcp', handleMcpRequest),
+  route('/image/*', handleImageRequest),
+  route('/download/*', handleDownloadRequest),
+  route('/api/*', handleApiRequest),
+  HttpRouter.add('*', '*', HttpServerResponse.raw('Not found', { status: 404 })),
+);

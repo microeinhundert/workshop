@@ -153,24 +153,24 @@ const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPa
  */
 export const pageActions = (options: FrontendOptions) => {
   return {
-    connection: createAction(studioRoutes.connection, async ({ request }) => {
-      return await runPage(options, request, (page) => {
+    connection: createAction(studioRoutes.connection, ({ request }) => {
+      return runPage(options, request, (page) => {
         return connectionPage(page, Option.getOrUndefined(connectionNotice(page.url)));
       });
     }),
-    generations: createAction(studioRoutes.generations, async ({ request }) => {
-      return await runPage(options, request, galleryPage);
+    generations: createAction(studioRoutes.generations, ({ request }) => {
+      return runPage(options, request, galleryPage);
     }),
-    group: createAction(studioRoutes.group, async ({ params, request }) => {
-      return await runPage(options, request, (page) => {
+    group: createAction(studioRoutes.group, ({ params, request }) => {
+      return runPage(options, request, (page) => {
         return groupPage(page, params);
       });
     }),
-    home: createAction(studioRoutes.home, async ({ request }) => {
-      return await runPage(options, request, galleryPage);
+    home: createAction(studioRoutes.home, ({ request }) => {
+      return runPage(options, request, galleryPage);
     }),
-    result: createAction(studioRoutes.result, async ({ params, request }) => {
-      return await runPage(options, request, (page) => {
+    result: createAction(studioRoutes.result, ({ params, request }) => {
+      return runPage(options, request, (page) => {
         return resultPage(page, params);
       });
     }),

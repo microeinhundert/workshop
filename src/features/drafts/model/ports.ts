@@ -10,4 +10,10 @@ export interface CompositionRepository {
   readonly save: (value: Composition) => Operation<void>;
 }
 
+/**
+ * The signed-in user's draft repository. Request-scoped: each request provides the one bound to its own user, so use cases
+ * resolve it per call instead of capturing it when they are built.
+ *
+ * @effect-leakable-service
+ */
 export class Compositions extends Context.Service<Compositions, CompositionRepository>()('flux-person-compose-studio/features/drafts/model/ports/Compositions') {}

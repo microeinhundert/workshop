@@ -5,7 +5,7 @@ import { requireDownloadOffset, requireStoredResult } from '@/features/generatio
 import { resultDescriptor } from '@/features/generations/lib/result-descriptor';
 import type { Generation } from '@/features/generations/model/generation';
 import { storedResultMetadata } from '@/features/results/lib/stored-result';
-import { domain } from '@/shared/lib/effects';
+import { domain, perCall } from '@/shared/lib/effects';
 import type { GenerationRef } from '@/shared/model/identity';
 import { type AssetMetadata, Results, type ResultStore } from '@/shared/model/ports';
 
@@ -53,19 +53,12 @@ const readChunk = Effect.fnUntraced(function* (results: ResultStore, ref: Genera
 });
 
 /**
- * Resolves every port the result operations use, so each operation receives one dependency record.
+ * The generation access service and the request's result store the result operations depend on.
  */
-const loadDependencies = Effect.gen(function* () {
-  return {
-    generationAccess: yield* GenerationAccess,
-    results: yield* Results,
-  };
-});
-
-/**
- * The ports and services the result operations depend on.
- */
-type ResultDependencies = Effect.Success<typeof loadDependencies>;
+interface ResultDependencies {
+  readonly generationAccess: (typeof GenerationAccess)['Service'];
+  readonly results: ResultStore;
+}
 
 /**
  * Builds the operation that describes a finished generation's stored result.
@@ -118,12 +111,16 @@ const downloadOperation = ({ generationAccess, results }: ResultDependencies) =>
  * Builds the result use cases: the result descriptor, chunked transfer for MCP and the original download.
  */
 const make = Effect.gen(function* () {
-  const dependencies = yield* loadDependencies;
+  const generationAccess = yield* GenerationAccess;
+
+  const dependencies = Effect.map(Effect.service(Results), (results): ResultDependencies => {
+    return { generationAccess, results };
+  });
 
   return {
-    download: downloadOperation(dependencies),
-    result: resultOperation(dependencies),
-    resultChunk: resultChunkOperation(dependencies),
+    download: perCall(dependencies, downloadOperation),
+    result: perCall(dependencies, resultOperation),
+    resultChunk: perCall(dependencies, resultChunkOperation),
   };
 });
 

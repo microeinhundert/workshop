@@ -11,7 +11,7 @@ import { testClock } from './helpers/clock.ts';
 /**
  * Provider status check the polling loop calls.
  */
-type Check = Parameters<typeof waitForGeneration>[2];
+type Check = Parameters<typeof waitForGeneration<never>>[2];
 
 /**
  * Provider status of a generation that is still running.

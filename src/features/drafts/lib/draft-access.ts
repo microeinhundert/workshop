@@ -5,29 +5,21 @@ import { Compositions } from '@/features/drafts/model/ports';
 import { domain } from '@/shared/lib/effects';
 
 /**
- * Builds the draft access service on top of the composition repository.
+ * Loads a draft by id from the signed-in user's repository and fails with NotFoundError when it does not
+ * exist, so use cases only ever operate on drafts that are actually stored.
  */
-const make = Effect.gen(function* () {
+const composition = Effect.fn('DraftAccess.composition')(function* (id: string) {
   const compositions = yield* Compositions;
+  const found = yield* compositions.get(id);
 
-  /**
-   * Loads a draft by id and fails with NotFoundError when it does not exist, so use cases
-   * only ever operate on drafts that are actually stored.
-   */
-  const composition = Effect.fn('DraftAccess.composition')(function* (id: string) {
-    const found = yield* compositions.get(id);
-
-    return yield* domain(() => {
-      return requireComposition(found);
-    });
+  return yield* domain(() => {
+    return requireComposition(found);
   });
-
-  return { composition };
 });
 
 /**
  * Application service that resolves draft ids to stored compositions.
  */
-export class DraftAccess extends Context.Service<DraftAccess, Effect.Success<typeof make>>()('flux-person-compose-studio/features/drafts/lib/draft-access/DraftAccess') {
-  static readonly layer = Layer.effect(DraftAccess, make);
+export class DraftAccess extends Context.Service<DraftAccess, { readonly composition: typeof composition }>()('flux-person-compose-studio/features/drafts/lib/draft-access/DraftAccess') {
+  static readonly layer = Layer.succeed(DraftAccess, { composition });
 }
