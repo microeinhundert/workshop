@@ -1,5 +1,5 @@
-import { Option, String } from 'effect';
-import { describe, expect, it } from 'vite-plus/test';
+import { Option, Predicate, String } from 'effect';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { deletionPath, generationPath, ORIGIN, type WireRef } from './helpers/addresses.ts';
 import { type Studio, studio } from './helpers/studio.ts';
@@ -53,6 +53,30 @@ const deletionAttempt = async (options: RequestOptions = {}) => {
 const isAvailable = async (fixture: Studio, ref: WireRef) => {
   return (await fixture.tool('compose_result', ref)).result.available;
 };
+
+/**
+ * Makes `addEventListener` reject a `signal` option that is not a real AbortSignal, as workerd's native
+ * EventTarget does; Node accepts look-alikes such as the server-rendering signal stub. Listeners are only
+ * checked, not registered, because server rendering never dispatches events.
+ */
+const rejectForeignSignals = () => {
+  return vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation((_type, _listener, options) => {
+    const signal = Predicate.hasProperty(options, 'signal') ? options.signal : undefined;
+
+    if (Predicate.isNotUndefined(signal) && !(signal instanceof AbortSignal)) {
+      throw new TypeError("Incorrect type for the 'signal' field on 'AddEventListenerOptions'");
+    }
+  });
+};
+
+describe('Server rendering on the Workers runtime', () => {
+  it('renders the connection page without registering listeners on the server-rendering signal', async () => {
+    const listeners = rejectForeignSignals();
+    const response = await studio().get('/connect');
+    listeners.mockRestore();
+    expect([response.status, await response.text()]).toStrictEqual([200, expect.stringContaining('connection-page')]);
+  });
+});
 
 describe('Remix page and action boundaries', () => {
   it('server-renders saved generations before browser hydration', async () => {

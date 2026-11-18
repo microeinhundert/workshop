@@ -77,10 +77,9 @@ const statusText = (error: string, message: string | undefined) => {
 };
 
 /**
- * Marks the page busy while its frame reloads and idle again afterwards. Frame lifecycle
- * events run after reconciliation has updated server props, so the state stays in sync.
+ * Registers the frame reload listeners for the component's lifetime.
  */
-const trackFrameReloads = (handle: Handle<ConnectionProps>, state: ConnectionState) => {
+const listenToFrameReloads = (handle: Handle<ConnectionProps>, state: ConnectionState) => {
   handle.frame.addEventListener(
     'reloadStart',
     () => {
@@ -98,6 +97,18 @@ const trackFrameReloads = (handle: Handle<ConnectionProps>, state: ConnectionSta
     },
     { signal: handle.signal },
   );
+};
+
+/**
+ * Marks the page busy while its frame reloads and idle again afterwards. Frame lifecycle
+ * events run after reconciliation has updated server props, so the state stays in sync.
+ * The listeners are registered after the first commit, which only happens in the browser: server
+ * rendering has no frame events and its lifetime signal is a stub that Workers reject.
+ */
+const trackFrameReloads = (handle: Handle<ConnectionProps>, state: ConnectionState) => {
+  handle.queueTask(() => {
+    listenToFrameReloads(handle, state);
+  });
 };
 
 /**
