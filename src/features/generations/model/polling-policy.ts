@@ -1,3 +1,5 @@
 export const MAX_POLL_WAIT_SECONDS = 20;
+
 export const POLL_CHECK_INTERVAL_MS = 2000;
+
 export const POLL_REQUEST_TIMEOUT_MS = 15_000;

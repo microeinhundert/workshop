@@ -6,6 +6,7 @@ import { StudioModuleError } from '@/app/ui/errors';
 type ImportModule = (url: string) => Promise<Record<string, unknown>>;
 
 const STUDIO_COMPONENTS = HashSet.make('Connection', 'Gallery', 'Group');
+
 const STUDIO_SCRIPT_PATH = '/assets/studio.js';
 
 const parseModuleUrl = (moduleUrl: string, origin: string) => {

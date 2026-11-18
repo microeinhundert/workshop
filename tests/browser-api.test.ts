@@ -6,6 +6,7 @@ import { run } from './helpers/effects.ts';
 import { studio } from './helpers/studio.ts';
 
 type Frame = Parameters<typeof refreshFrame>[0];
+
 type Reload = Frame['reload'];
 
 /** A Remix frame handle whose only behavior is the given reload. */

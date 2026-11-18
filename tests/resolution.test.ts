@@ -11,6 +11,7 @@ import { caption } from './helpers/images.ts';
 import { type CapturedRequest, studio } from './helpers/studio.ts';
 
 const CLASSES = ['768sq', '1k', '1.5k', '2k', '4k', 'match_input'];
+
 const RESULT_URL = 'https://delivery.bfl.ai/result.png';
 
 const submitted = async (resolution = '4k') => {

@@ -3,9 +3,13 @@ import { Result } from 'effect';
 import { BflError } from '@/shared/model/errors';
 
 const BFL_API_HOST = 'api.bfl.ai';
+
 const BFL_HOST_SUFFIX = '.bfl.ai';
+
 const MAX_RESULT_BYTES = 48 * 1024 * 1024;
+
 const RESULT_HOST_SUFFIXES = ['.bfl.ai', '.bfl.ml', '.blob.core.windows.net', '.amazonaws.com'];
+
 const RESULT_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 interface StatusResponse {

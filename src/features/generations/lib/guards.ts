@@ -7,6 +7,7 @@ import { NotFoundError, ResultUnavailableError } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
 
 const MAX_GALLERY_CURSOR_LENGTH = 4096;
+
 const MAX_REVISION_DEPTH = 100;
 
 export const requireGeneration = (value: GenerationRecord | null, message = 'Job not found'): Result.Result<GenerationRecord, NotFoundError> => {

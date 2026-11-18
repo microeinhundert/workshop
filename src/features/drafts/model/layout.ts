@@ -8,6 +8,7 @@ import type { CompositionRecord, LayoutRow, OptionalReference } from '@/shared/m
 export { validateRows, validPrompt } from '@/features/drafts/model/layout-guards';
 
 const PRIMARY_IMAGE_COUNT = 2;
+
 const PROMPT_PREAMBLE = 'Edit <ref_image_0> (image 1) directly. Use <ref_image_1> (image 2) as the identity reference for the edited person.\n\n';
 
 const referenceSection = (references: readonly OptionalReference[]) => {

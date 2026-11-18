@@ -7,14 +7,21 @@ import { describe, expect, it } from 'vite-plus/test';
 type Graph = Metafile['inputs'];
 
 const PROJECT_ROOT = fileURLToPath(new URL('..', import.meta.url));
-// Mirrors SOURCE_LAYERS in vite.config.ts: lowest to highest, each layer may import only itself and lower layers.
+
 const SOURCE_LAYERS = ['shared', 'features/connections', 'features/drafts', 'features/generations', 'features/results', 'app'];
+
 const ENTRY_POINTS = ['src/app/worker.ts', 'src/app/ui/entry.ts', 'src/app/ui/client-components.ts'];
+
 const BROWSER_MODULE = /^src\/(?:.+\/)?ui\//u;
+
 const SERVER_ONLY_MODULE = /^src\/(?:(?:.+\/)?api\/|app\/(?:http|mcp)\/)/u;
+
 const INNER_MODULE = /^src\/(?:.+\/)?(?:model|lib)\//u;
+
 const INFRASTRUCTURE_ACCESS = /\b(?:fetch|Request|Response)\s*\(|\bBUCKET\b|cloudflare:/u;
+
 const NON_EFFECT_CONTROL_FLOW = /\basync\s|\bPromise\b|\bthrow\s|Effect\.run(?:Promise|Sync|Fork)/u;
+
 const CONTRACT_BYPASS = /@ts-(?:ignore|nocheck)|(?:as|:)\s+any\b|as\s+unknown\s+as/u;
 
 const sourceModules = (directory: string): string[] => {
@@ -78,6 +85,7 @@ const buildGraph = async (modules: string[]): Promise<Graph> => {
 const MODULES = sourceModules(`${PROJECT_ROOT}src`).map((path) => {
   return path.slice(PROJECT_ROOT.length);
 });
+
 const GRAPH = await buildGraph(MODULES);
 
 const dependenciesOf = (file: string) => {
@@ -165,6 +173,7 @@ const matchingModules = (files: string[], pattern: RegExp) => {
 const BROWSER_MODULES = MODULES.filter((file) => {
   return BROWSER_MODULE.test(file);
 });
+
 const INNER_MODULES = MODULES.filter((file) => {
   return INNER_MODULE.test(file);
 });

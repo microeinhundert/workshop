@@ -19,6 +19,7 @@ import { GenerationRef } from '@/shared/model/identity';
 import { Credentials, Generator, Results, Time } from '@/shared/model/ports';
 
 const CONNECT_BFL = 'Connect BFL on the private setup page first';
+
 const RECONNECT_BFL = 'Reconnect BFL to resume';
 
 interface BulkSubmission {

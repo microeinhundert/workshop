@@ -1,32 +1,31 @@
-import { defineConfig, type Plugin, type ViteUserConfig } from 'vite-plus';
+import { defineConfig, type Plugin } from 'vite-plus';
 
 import { compileFrontend } from './scripts/lib/compile-frontend.ts';
 import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './scripts/lib/studio-assets.ts';
 
-type LintOverride = NonNullable<NonNullable<ViteUserConfig['lint']>['overrides']>[number];
-
+/**
+ * Build outputs that are generated, never edited or checked by hand.
+ */
 const GENERATED_PATHS = ['dist/**', 'worker/index.js'];
+
+/**
+ * Absolute path of the project root.
+ */
 const PROJECT_ROOT = import.meta.dirname;
+
+/**
+ * Import pattern that bans relative paths in favor of the `@/` alias.
+ */
 const RELATIVE_IMPORT_PATTERN = { group: ['./*', '../*'], message: 'Import through the @/ alias instead of a relative path.' };
+
+/**
+ * Vite-internal id of the virtual `studio:assets` module.
+ */
 const RESOLVED_STUDIO_ASSETS_MODULE = `\0${STUDIO_ASSETS_MODULE}`;
-// Source layers from lowest to highest; a layer may import only itself and the layers before it.
-const SOURCE_LAYERS = ['shared', 'features/connections', 'features/drafts', 'features/generations', 'features/results', 'app'];
 
-/** Forbids each source layer from importing a layer above it. */
-const createLayerBoundaries = (): LintOverride[] => {
-  return SOURCE_LAYERS.map((layer, index) => {
-    const higherLayers = SOURCE_LAYERS.slice(index + 1).map((higher) => {
-      return `@/${higher}/**`;
-    });
-    const patterns = [RELATIVE_IMPORT_PATTERN];
-    if (higherLayers.length > 0) {
-      patterns.push({ group: higherLayers, message: `src/${layer} may not depend on a higher layer.` });
-    }
-    return { files: [`src/${layer}/**`], rules: { 'eslint/no-restricted-imports': ['error', { patterns }] } };
-  });
-};
-
-/** Serves the compiled browser assets to tests that import the Worker from source. */
+/**
+ * Serves the compiled browser assets to tests that import the Worker from source.
+ */
 const studioAssets = (): Plugin => {
   return {
     load: async (id) => {
@@ -69,7 +68,6 @@ export default defineConfig({
       typeCheck: true,
     },
     overrides: [
-      ...createLayerBoundaries(),
       {
         files: ['scripts/**', 'tooling/**', 'vite.config.ts'],
         rules: {
@@ -81,6 +79,9 @@ export default defineConfig({
       {
         files: ['tests/**'],
         rules: {
+          // Suites group many cases in one describe callback.
+          'eslint/max-lines-per-function': 'off',
+          'eslint/max-statements': 'off',
           'eslint/no-restricted-imports': ['error', { patterns: [{ group: ['../*'], message: 'Import source modules through the @/ alias.' }] }],
           // Tests assert on untyped JSON wire responses.
           'typescript/no-explicit-any': 'off',
@@ -110,10 +111,12 @@ export default defineConfig({
       'eslint/id-length': ['error', { exceptions: ['_'], min: 2 }],
       'eslint/init-declarations': 'off',
       'eslint/max-classes-per-file': 'off',
+      'eslint/max-depth': ['error', 3],
       'eslint/max-lines': 'off',
-      'eslint/max-lines-per-function': 'off',
-      'eslint/max-params': 'off',
-      'eslint/max-statements': 'off',
+      'eslint/max-lines-per-function': ['error', { max: 40, skipBlankLines: true, skipComments: true }],
+      'eslint/max-nested-callbacks': ['error', 4],
+      'eslint/max-params': ['error', 4],
+      'eslint/max-statements': ['error', 12],
       'eslint/new-cap': 'off',
       'eslint/no-await-in-loop': 'off',
       'eslint/no-bitwise': 'off',
@@ -166,7 +169,10 @@ export default defineConfig({
       'perfectionist/sort-union-types': 'error',
       'perfectionist/sort-variable-declarations': 'error',
       'promise/avoid-new': 'off',
+      'studio/hexagonal-architecture': 'error',
       'studio/no-return-ternary': 'error',
+      'studio/padded-module-statements': 'error',
+      'studio/require-block-comments': 'error',
       'typescript/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
       'typescript/explicit-function-return-type': 'off',
       'typescript/explicit-member-accessibility': 'off',

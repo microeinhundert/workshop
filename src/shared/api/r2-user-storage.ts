@@ -7,6 +7,7 @@ import type { Operation } from '@/shared/model/ports';
 import type { ImageBytes } from '@/shared/model/types';
 
 const REMOVE_PAGE_SIZE = 100;
+
 const STORAGE_CONCURRENCY = 6;
 
 interface ListOptions {

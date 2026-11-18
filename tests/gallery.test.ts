@@ -7,6 +7,7 @@ import { studio } from './helpers/studio.ts';
 type Ref = Record<'draft_id' | 'request_id', string>;
 
 type Fixture = ReturnType<typeof studio>;
+
 type StoredValue = ArrayBuffer | string | Uint8Array;
 
 const resultKey = (ref: Ref) => {

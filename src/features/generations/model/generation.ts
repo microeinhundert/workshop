@@ -10,7 +10,9 @@ import { GenerationRef } from '@/shared/model/identity';
 import type { GenerationInput, GenerationRecord, PromptDetails, ProviderObservation, ProviderSubmission } from '@/shared/model/types';
 
 const MAX_ERROR_LENGTH = 2000;
+
 const PENDING_STATUSES = new Set(['Pending', 'Reasoning', 'Generating']);
+
 const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.';
 
 interface BatchMembership {

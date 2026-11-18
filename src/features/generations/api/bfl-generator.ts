@@ -22,9 +22,13 @@ import type { GenerationImages, ImageGenerator } from '@/shared/model/ports';
 import { ProviderObservationSchema, ProviderSubmissionSchema } from '@/shared/model/schemas';
 
 const CREDITS_URL = 'https://api.bfl.ai/v1/credits';
+
 const SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
+
 const RECOVERY_POLL_TIMEOUT_MS = 10_000;
+
 const DEFAULT_POLL_TIMEOUT_MS = 15_000;
+
 const DOWNLOAD_FAILED = 'Result download failed; resume this job';
 
 type GenerationImage = GenerationImages[string];

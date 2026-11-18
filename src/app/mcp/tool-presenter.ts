@@ -1,12 +1,13 @@
 import { Effect } from 'effect';
 
-import type { StudioData, GenerationCard } from '@/app/transport-data';
+import type { GenerationCard, StudioData } from '@/app/transport-data';
 import { encodeBase64 } from '@/shared/lib/encoding';
 import { previewImageUrl } from '@/shared/lib/preview-images';
 import { OperationError } from '@/shared/model/errors';
+
 function generationLinks(item: GenerationCard, origin: string, draftId: string, view = 'gallery') {
-  const id = item.request_id,
-    ready = item.kind === 'bulk' ? item.cover_request_id : item.status === 'Ready' ? id : null;
+  const id = item.request_id;
+  const ready = item.kind === 'bulk' ? item.cover_request_id : item.status === 'Ready' ? id : null;
   return {
     ...item,
     draft_id: draftId,
@@ -18,38 +19,44 @@ function generationLinks(item: GenerationCard, origin: string, draftId: string, 
       : {}),
   };
 }
+
 export const present = Effect.fn('Transport.present')(function* (data: StudioData, origin: string) {
   const output: StudioData = { ...data };
   delete output.submitted_prompt;
   if ('connected' in output && output.drafts) {
-    output.setup_url = origin + '/connect';
-    output.gallery_url = origin + '/generations';
+    output.setup_url = `${origin}/connect`;
+    output.gallery_url = `${origin}/generations`;
   }
-  if (output.generations) output.generations = output.generations.map((item) => generationLinks(item, origin, item.draft_id || output.draft_id!));
+  if (output.generations) {
+    output.generations = output.generations.map((item) => generationLinks(item, origin, item.draft_id || output.draft_id!));
+  }
   if (output.kind === 'bulk') {
     output.view_url = `${origin}/batches/${output.draft_id}/${output.request_id}`;
-    if (output.items)
+    if (output.items) {
       output.items = output.items.map((item) => ({
         ...generationLinks(item, origin, item.draft_id, 'detail'),
         index: item.index,
         error: item.error,
         ...(item.status === 'Ready' ? { download_url: `${origin}/download/${item.draft_id}/${item.request_id}` } : {}),
       }));
+    }
   }
-  if (output.result)
+  if (output.result) {
     output.result = {
       ...output.result,
       view_url: `${origin}/results/${output.draft_id}/${output.id}`,
       download_url: `${origin}/download/${output.draft_id}/${output.id}`,
     };
+  }
   if (output.images) {
     const images = yield* Effect.forEach(
       Object.entries(output.images),
-      ([role, { asset, ...reference }]) =>
-        Effect.gen(function* () {
+      ([role, { asset, ...reference }]) => {
+        return Effect.gen(function* () {
           if (!asset) return yield* Effect.fail(new OperationError('Saved reference bytes are unavailable'));
           return [role, { ...reference, data: encodeBase64(yield* asset.readBytes()) }] as const;
-        }),
+        });
+      },
       { concurrency: 1 },
     );
     output.images = Object.fromEntries(images);

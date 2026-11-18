@@ -22,22 +22,30 @@ import { GenerationRef } from '@/shared/model/identity';
 import { GalleryPageSchema, GroupStateSchema } from '@/shared/model/view-models';
 import { StudioDocument } from '@/shared/ui/page-layout';
 import { studioRoutes } from '@/shared/ui/routes';
+
 export interface FrontendAssets {
-  script: string;
   boot: string;
   chunks: Record<string, string>;
-  version: string;
+  script: string;
   styles: Record<'shared' | 'gallery' | 'group' | 'connection' | 'result', string>;
+  version: string;
 }
+
 export interface FrontendOptions extends FrontendAssets {
   layerFor: (user: string) => StudioLayer;
 }
-const formBody = (request: Request) =>
-  Effect.tryPromise({
-    try: () => request.formData(),
+
+const formBody = (request: Request) => {
+  return Effect.tryPromise({
+    try: async () => request.formData(),
     catch: () => new ValidationError('Invalid Studio form'),
   });
-const refFrom = (params: { draftId: string; requestId: string }) => Effect.fromResult(GenerationRef.make(params.draftId, params.requestId));
+};
+
+const refFrom = (params: { draftId: string; requestId: string }) => {
+  return Effect.fromResult(GenerationRef.make(params.draftId, params.requestId));
+};
+
 /** Page controllers are the Remix boundary. They resolve data directly from the Effect use cases. */
 export function createStudioFrontend(options: FrontendOptions) {
   const assetHref = `${studioRoutes.script.href()}?v=${options.version}`;
@@ -47,30 +55,30 @@ export function createStudioFrontend(options: FrontendOptions) {
     const html = createElement(
       StudioDocument,
       {
-        title,
-        nonce,
-        assetHref: `${studioRoutes.boot.href()}?v=${options.version}`,
-        styles: options.styles.shared + '\n' + options.styles[kind],
         active: kind === 'connection' ? 'connection' : 'library',
+        assetHref: `${studioRoutes.boot.href()}?v=${options.version}`,
+        nonce,
+        styles: options.styles.shared + '\n' + options.styles[kind],
+        title,
       },
       node,
     );
     const body = renderToStream(html, {
-      nonce,
-      signal: request.signal,
       frameSrc: request.url,
-      resolveClientEntry: (entryId) => ({
-        href: assetHref,
-        exportName: entryId.split('#')[1]!,
-      }),
+      nonce,
       onError: (error) => {
         Effect.runSync(reportDefect(Cause.die(error), request, 'remix/render'));
       },
+      resolveClientEntry: (entryId) => ({
+        href: assetHref,
+        exportName: entryId.split('#')[1],
+      }),
+      signal: request.signal,
     });
     return privatePage(body, { nonce, status });
   };
-  const run = (request: Request, program: Effect.Effect<Response, StudioFailure | InboundFailure, CompositionService>) =>
-    Effect.runPromise(
+  const run = async (request: Request, program: Effect.Effect<Response, InboundFailure | StudioFailure, CompositionService>) => {
+    return Effect.runPromise(
       Effect.gen(function* () {
         const user = yield* Effect.fromResult(requireAuthenticatedUser(request));
         return yield* program.pipe(Effect.provide(options.layerFor(user)));
@@ -80,8 +88,9 @@ export function createStudioFrontend(options: FrontendOptions) {
       ),
       { signal: request.signal },
     );
-  const gallery = (request: Request, message?: string, status = 200) =>
-    Effect.gen(function* () {
+  };
+  const gallery = (request: Request, message?: string, status = 200) => {
+    return Effect.gen(function* () {
       const studio = yield* CompositionService,
         url = new URL(request.url),
         cursor = url.searchParams.get('cursor') || undefined;
@@ -89,14 +98,16 @@ export function createStudioFrontend(options: FrontendOptions) {
       const page = yield* Schema.decodeUnknownEffect(GalleryPageSchema)(data).pipe(Effect.mapError(() => new ValidationError('Saved gallery data is invalid')));
       return document(request, 'gallery', 'Your generations', createElement(Gallery, { page, requestCursor: cursor, message }), status);
     });
-  const connection = (request: Request, message?: string, error = false, status = error ? 400 : 200) =>
-    Effect.gen(function* () {
+  };
+  const connection = (request: Request, message?: string, error = false, status = error ? 400 : 200) => {
+    return Effect.gen(function* () {
       const studio = yield* CompositionService,
         state = yield* studio.status();
       return document(request, 'connection', 'Connection', createElement(Connection, { connected: state.connected, message, error }), status);
     });
-  const group = (request: Request, ref: GenerationRef, pollCursor?: number, message?: string) =>
-    Effect.gen(function* () {
+  };
+  const group = (request: Request, ref: GenerationRef, pollCursor?: number, message?: string) => {
+    return Effect.gen(function* () {
       const studio = yield* CompositionService;
       const outcome = yield* Effect.result(pollCursor === undefined ? studio.bulkStatus(ref) : studio.pollBulk(ref, pollCursor));
       const value = Result.isFailure(outcome) ? yield* studio.bulkStatus(ref) : outcome.success;
@@ -114,9 +125,12 @@ export function createStudioFrontend(options: FrontendOptions) {
         }),
       );
     });
-  const write = (request: Request) => Effect.fromResult(requireApiWrite(request, new URL(request.url)));
-  const remove = (request: Request, params: { draftId: string; requestId: string }, bulk: boolean) =>
-    run(
+  };
+  const write = (request: Request) => {
+    return Effect.fromResult(requireApiWrite(request, new URL(request.url)));
+  };
+  const remove = async (request: Request, params: { draftId: string; requestId: string }, bulk: boolean) => {
+    return run(
       request,
       Effect.gen(function* () {
         yield* write(request);
@@ -141,38 +155,105 @@ export function createStudioFrontend(options: FrontendOptions) {
         });
       }),
     );
-  const scriptResponse = (body: string, immutable: boolean) =>
-    new Response(body, {
+  };
+  const scriptResponse = (body: string, immutable: boolean) => {
+    return new Response(body, {
       headers: {
         'content-type': 'text/javascript;charset=utf-8',
         'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-store',
         'x-content-type-options': 'nosniff',
       },
     });
+  };
   const serveScript = (request: Request, body: string) => {
     const version = new URL(request.url).searchParams.get('v');
     return version && version !== options.version
       ? new Response('Not found', {
-          status: 404,
           headers: { 'cache-control': 'no-store' },
+          status: 404,
         })
-      : scriptResponse(body, !!version);
+      : scriptResponse(body, Boolean(version));
   };
   const router = createRouter();
   router.map(
     studioRoutes,
     createController(studioRoutes, {
       actions: {
-        home: ({ request }) => run(request, gallery(request)),
-        generations: ({ request }) => run(request, gallery(request)),
-        connection: ({ request }) => {
+        boot: ({ request }) => serveScript(request, options.boot),
+        chunk: ({ params }) => {
+          const body = Object.hasOwn(options.chunks, params.name + '.js') ? options.chunks[params.name + '.js'] : undefined;
+          return body === undefined
+            ? new Response('Not found', {
+                status: 404,
+                headers: { 'cache-control': 'no-store' },
+              })
+            : scriptResponse(body, true);
+        },
+        connect: async ({ request }) =>
+          run(
+            request,
+            Effect.gen(function* () {
+              yield* write(request);
+              const body = yield* formBody(request),
+                studio = yield* CompositionService,
+                key = body.get('key');
+              if (typeof key !== 'string') return yield* connection(request, 'Enter a valid BFL API key.', true);
+              const outcome = yield* Effect.result(studio.connect(key));
+              if (Result.isFailure(outcome)) return yield* connection(request, outcome.failure.message, true, errorResponse(outcome.failure).status);
+              return new Response(null, {
+                status: 303,
+                headers: {
+                  location: studioRoutes.connection.href() + '?notice=connected',
+                  'cache-control': 'private, no-store',
+                },
+              });
+            }),
+          ),
+        connection: async ({ request }) => {
           const notice = new URL(request.url).searchParams.get('notice');
           return run(
             request,
             connection(request, notice === 'connected' ? 'You’re connected. Return to your ChatGPT conversation to continue.' : notice === 'removed' ? 'Saved key removed. You can reconnect at any time.' : undefined),
           );
         },
-        result: ({ request, params }) =>
+        deleteGeneration: async ({ request, params }) => remove(request, params, false),
+        deleteGroup: async ({ request, params }) => remove(request, params, true),
+        disconnect: async ({ request }) =>
+          run(
+            request,
+            Effect.gen(function* () {
+              yield* write(request);
+              const studio = yield* CompositionService;
+              yield* studio.disconnect();
+              return new Response(null, {
+                status: 303,
+                headers: {
+                  location: studioRoutes.connection.href() + '?notice=removed',
+                  'cache-control': 'private, no-store',
+                },
+              });
+            }),
+          ),
+        generations: async ({ request }) => run(request, gallery(request)),
+        group: async ({ request, params }) =>
+          run(
+            request,
+            Effect.gen(function* () {
+              return yield* group(request, yield* refFrom(params));
+            }),
+          ),
+        home: async ({ request }) => run(request, gallery(request)),
+        pollGroup: async ({ request, params }) =>
+          run(
+            request,
+            Effect.gen(function* () {
+              yield* write(request);
+              const body = yield* formBody(request),
+                input = Number(body.get('poll_cursor') ?? 0);
+              return yield* group(request, yield* refFrom(params), input);
+            }),
+          ),
+        result: async ({ request, params }) =>
           run(
             request,
             Effect.gen(function* () {
@@ -194,74 +275,11 @@ export function createStudioFrontend(options: FrontendOptions) {
               );
             }),
           ),
-        group: ({ request, params }) =>
-          run(
-            request,
-            Effect.gen(function* () {
-              return yield* group(request, yield* refFrom(params));
-            }),
-          ),
-        pollGroup: ({ request, params }) =>
-          run(
-            request,
-            Effect.gen(function* () {
-              yield* write(request);
-              const body = yield* formBody(request),
-                input = Number(body.get('poll_cursor') ?? 0);
-              return yield* group(request, yield* refFrom(params), input);
-            }),
-          ),
-        connect: ({ request }) =>
-          run(
-            request,
-            Effect.gen(function* () {
-              yield* write(request);
-              const body = yield* formBody(request),
-                studio = yield* CompositionService,
-                key = body.get('key');
-              if (typeof key !== 'string') return yield* connection(request, 'Enter a valid BFL API key.', true);
-              const outcome = yield* Effect.result(studio.connect(key));
-              if (Result.isFailure(outcome)) return yield* connection(request, outcome.failure.message, true, errorResponse(outcome.failure).status);
-              return new Response(null, {
-                status: 303,
-                headers: {
-                  location: studioRoutes.connection.href() + '?notice=connected',
-                  'cache-control': 'private, no-store',
-                },
-              });
-            }),
-          ),
-        disconnect: ({ request }) =>
-          run(
-            request,
-            Effect.gen(function* () {
-              yield* write(request);
-              const studio = yield* CompositionService;
-              yield* studio.disconnect();
-              return new Response(null, {
-                status: 303,
-                headers: {
-                  location: studioRoutes.connection.href() + '?notice=removed',
-                  'cache-control': 'private, no-store',
-                },
-              });
-            }),
-          ),
-        deleteGeneration: ({ request, params }) => remove(request, params, false),
-        deleteGroup: ({ request, params }) => remove(request, params, true),
         script: ({ request }) => serveScript(request, options.script),
-        boot: ({ request }) => serveScript(request, options.boot),
-        chunk: ({ params }) => {
-          const body = Object.hasOwn(options.chunks, params.name + '.js') ? options.chunks[params.name + '.js'] : undefined;
-          return body === undefined
-            ? new Response('Not found', {
-                status: 404,
-                headers: { 'cache-control': 'no-store' },
-              })
-            : scriptResponse(body, true);
-        },
       },
     }),
   );
-  return (request: Request) => router.fetch(request);
+  return async (request: Request) => {
+    return router.fetch(request);
+  };
 }

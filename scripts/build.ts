@@ -8,7 +8,9 @@ import { readLicenses } from './lib/licenses.ts';
 import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './lib/studio-assets.ts';
 
 const PROJECT_ROOT = resolve(import.meta.dirname, '..');
+
 const OUTPUT_DIRECTORY = resolve(PROJECT_ROOT, 'dist');
+
 const WORKER_PATH = resolve(PROJECT_ROOT, 'worker/index.js');
 
 /** Serves the compiled browser assets to the Worker bundle as the `studio:assets` module. */
@@ -47,6 +49,9 @@ await build({
 });
 
 await mkdir(resolve(OUTPUT_DIRECTORY, 'server'), { recursive: true });
+
 await mkdir(resolve(OUTPUT_DIRECTORY, '.openai'), { recursive: true });
+
 await copyFile(WORKER_PATH, resolve(OUTPUT_DIRECTORY, 'server/index.js'));
+
 await copyFile(resolve(PROJECT_ROOT, '.openai/hosting.json'), resolve(OUTPUT_DIRECTORY, '.openai/hosting.json'));

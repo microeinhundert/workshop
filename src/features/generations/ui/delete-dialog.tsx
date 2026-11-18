@@ -18,6 +18,7 @@ interface Props {
 }
 
 const GROUP_DESCRIPTION = 'This permanently removes every saved image in this group and prevents queued items from being submitted. Drafts and references stay. Running BFL jobs are not cancelled or refunded.';
+
 const GENERATION_DESCRIPTION = 'This permanently removes its saved image and history entry. Drafts and reference photos stay. This does not cancel a BFL job or refund its charge.';
 
 const targetKey = (target: DeletionTarget | null) => {

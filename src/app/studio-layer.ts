@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect';
+import { type Effect, Layer } from 'effect';
 
 import { CompositionService } from '@/app/studio-service';
 import { ConnectionService } from '@/features/connections/lib/connection-service';
@@ -16,20 +16,22 @@ import { PreviewService } from '@/features/results/lib/preview-service';
 import { ResultService } from '@/features/results/lib/result-service';
 import { PreviewImages } from '@/features/results/model/ports';
 import type { PreviewRenderer } from '@/features/results/model/ports';
-import { Images, Results, Credentials, Generator, Attachments, Time, Ids } from '@/shared/model/ports';
-import type { ImageStore, ResultStore, CredentialVault, ImageGenerator, ChatImages, TimeSource } from '@/shared/model/ports';
+import { Attachments, Credentials, Generator, Ids, Images, Results, Time } from '@/shared/model/ports';
+import type { ChatImages, CredentialVault, ImageGenerator, ImageStore, ResultStore, TimeSource } from '@/shared/model/ports';
+
 export interface Dependencies {
-  compositions: CompositionRepository;
-  generations: GenerationRepository;
-  images: ImageStore;
-  results: ResultStore;
-  credentials: CredentialVault;
-  generator: ImageGenerator;
-  previewRenderer: PreviewRenderer;
   chatImages: ChatImages;
-  time: TimeSource;
+  compositions: CompositionRepository;
+  credentials: CredentialVault;
+  generations: GenerationRepository;
+  generator: ImageGenerator;
   ids: { next: Effect.Effect<string> };
+  images: ImageStore;
+  previewRenderer: PreviewRenderer;
+  results: ResultStore;
+  time: TimeSource;
 }
+
 /** Compile-time checked graph; no mutable service locator or unmanaged user runtime. */
 export function studioLayer(ports: Dependencies) {
   const live = Layer.mergeAll(
@@ -54,4 +56,5 @@ export function studioLayer(ports: Dependencies) {
     Layer.provide(Layer.mergeAll(bulk, ResultService.layer.pipe(Layer.provide(access)), PreviewService.layer.pipe(Layer.provide(access)), ConnectionService.layer.pipe(Layer.provide(live)))),
   );
 }
+
 export type StudioLayer = ReturnType<typeof studioLayer>;

@@ -11,7 +11,9 @@ interface PngOptions {
 }
 
 const CRC_MASK = 0xff_ff_ff_ff;
+
 const CRC_POLYNOMIAL = 0xed_b8_83_20;
+
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 
 const crc32 = (bytes: Uint8Array): number => {

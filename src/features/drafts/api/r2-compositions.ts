@@ -9,7 +9,9 @@ import { requireIdentifier } from '@/shared/model/identity';
 import { CompositionSchema } from '@/shared/model/schemas';
 
 const DRAFTS_PREFIX = 'drafts/';
+
 const LISTED_DRAFTS_LIMIT = 30;
+
 const CONFLICT_RETRIES = 3;
 
 const draftPath = (draftId: string) => {

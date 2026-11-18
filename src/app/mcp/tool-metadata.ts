@@ -1,55 +1,5 @@
 /** Host annotations and descriptions; schemas live in tool-contracts.ts. */
 export const toolMetadata = {
-  compose_open: {
-    description: 'Read connection and composition status for the conversational workflow',
-    annotations: {
-      readOnlyHint: true,
-      destructiveHint: false,
-      openWorldHint: false,
-    },
-  },
-  compose_status: {
-    description: 'Read BFL connection status and saved compositions',
-    annotations: {
-      readOnlyHint: true,
-      destructiveHint: false,
-      openWorldHint: false,
-    },
-  },
-  compose_generations: {
-    description: 'List saved generations across all of the signed-in user’s drafts, with pagination and private preview links. Does not generate or charge.',
-    annotations: {
-      readOnlyHint: true,
-      destructiveHint: false,
-      openWorldHint: false,
-    },
-  },
-  compose_delete_generation: {
-    description:
-      'Delete one generation’s saved image and history entry. Preserves drafts and reference images. Keeps a minimal deletion marker to prevent request-ID reuse. Does not cancel BFL jobs or refund charges. Use only when the user requests deletion of the selected generation.',
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: true,
-      idempotentHint: true,
-      openWorldHint: false,
-    },
-  },
-  compose_create: {
-    description: 'Create an empty composition draft',
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: false,
-      openWorldHint: false,
-    },
-  },
-  compose_read: {
-    description: 'Read a composition including all saved reference images and reference_map, mapping each key/purpose to its exact prompt tag and image number',
-    annotations: {
-      readOnlyHint: true,
-      destructiveHint: false,
-      openWorldHint: false,
-    },
-  },
   compose_attach_image: {
     description:
       'Attach a user-uploaded chat photo to an existing draft as scene, person or an optional named reference (role reference, reference_key and purpose) using the native file input. Downloads and stores JPEG/PNG bytes, returns saved image ID and dimensions. Never generates or charges.',
@@ -62,32 +12,6 @@ export const toolMetadata = {
       'openai/fileParams': ['file'],
     },
   },
-  compose_remove_reference: {
-    description:
-      'Detach one optional named reference from the current draft. Preserves scene/person, old versions and shared image assets. Rebuild the complete prompt and boxes using the returned reference_map before generation. Does not generate or charge.',
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: false,
-      openWorldHint: false,
-    },
-  },
-  compose_update: {
-    description: 'Save creative choices, output resolution and a complete final-image prompt; does not generate',
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: false,
-      openWorldHint: false,
-    },
-  },
-  compose_generate_bulk: {
-    description:
-      'Submit a user-requested group of 1–50 paid BFL images using one frozen draft snapshot. Starts at most three unsubmitted members per call. When submission_remaining is true, call again with the SAME draft_id, request_id and count. Each member has a stable ID; never replace a group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: false,
-      openWorldHint: true,
-    },
-  },
   compose_bulk_status: {
     description: 'Read one saved generation group, progress counts and ordered member IDs without contacting BFL or submitting anything. Returns its single Studio group detail URL.',
     annotations: {
@@ -96,9 +20,8 @@ export const toolMetadata = {
       openWorldHint: false,
     },
   },
-  compose_poll_bulk: {
-    description:
-      'Check up to three already-submitted members of a group. Never submits or charges. Continue with next_poll_cursor while polling.continue_polling is true. Queued slots require compose_generate_bulk with the original count and IDs. Deliver the group view_url.',
+  compose_create: {
+    description: 'Create an empty composition draft',
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
@@ -115,12 +38,48 @@ export const toolMetadata = {
       openWorldHint: false,
     },
   },
+  compose_delete_generation: {
+    description:
+      'Delete one generation’s saved image and history entry. Preserves drafts and reference images. Keeps a minimal deletion marker to prevent request-ID reuse. Does not cancel BFL jobs or refund charges. Use only when the user requests deletion of the selected generation.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
+  compose_edit: {
+    description:
+      'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. Does not generate or charge.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
+  },
   compose_generate: {
     description: 'Submit one paid FLUX 3 Image generation for this draft. Never retry with a different request_id after an uncertain response.',
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
       openWorldHint: true,
+    },
+  },
+  compose_generate_bulk: {
+    description:
+      'Submit a user-requested group of 1–50 paid BFL images using one frozen draft snapshot. Starts at most three unsubmitted members per call. When submission_remaining is true, call again with the SAME draft_id, request_id and count. Each member has a stable ID; never replace a group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: true,
+    },
+  },
+  compose_generations: {
+    description: 'List saved generations across all of the signed-in user’s drafts, with pagination and private preview links. Does not generate or charge.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
   },
   compose_history: {
@@ -131,9 +90,43 @@ export const toolMetadata = {
       openWorldHint: false,
     },
   },
-  compose_edit: {
+  compose_open: {
+    description: 'Read connection and composition status for the conversational workflow',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
+  },
+  compose_poll: {
     description:
-      'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. Does not generate or charge.',
+      'Poll an existing generation without submitting a new one. Set wait_seconds:20 to check periodically for up to 20 seconds. When polling.continue_polling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result and deliver its view_url.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
+  },
+  compose_poll_bulk: {
+    description:
+      'Check up to three already-submitted members of a group. Never submits or charges. Continue with next_poll_cursor while polling.continue_polling is true. Queued slots require compose_generate_bulk with the original count and IDs. Deliver the group view_url.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
+  },
+  compose_read: {
+    description: 'Read a composition including all saved reference images and reference_map, mapping each key/purpose to its exact prompt tag and image number',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
+  },
+  compose_remove_reference: {
+    description:
+      'Detach one optional named reference from the current draft. Preserves scene/person, old versions and shared image assets. Rebuild the complete prompt and boxes using the returned reference_map before generation. Does not generate or charge.',
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
@@ -156,9 +149,16 @@ export const toolMetadata = {
       openWorldHint: false,
     },
   },
-  compose_poll: {
-    description:
-      'Poll an existing generation without submitting a new one. Set wait_seconds:20 to check periodically for up to 20 seconds. When polling.continue_polling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result and deliver its view_url.',
+  compose_status: {
+    description: 'Read BFL connection status and saved compositions',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
+  },
+  compose_update: {
+    description: 'Save creative choices, output resolution and a complete final-image prompt; does not generate',
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
@@ -166,4 +166,5 @@ export const toolMetadata = {
     },
   },
 } as const;
+
 export type ToolName = keyof typeof toolMetadata;

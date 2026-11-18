@@ -15,7 +15,9 @@ const pending = {
   polling_url: 'https://api.bfl.ai/poll',
   status: 'Pending',
 };
+
 const ref = new GenerationRef('draft', 'request');
+
 const time = {
   millis: Clock.currentTimeMillis,
   sleep: (ms: number) => {
@@ -23,6 +25,7 @@ const time = {
   },
   timestamp: Effect.succeed('test'),
 };
+
 const file = {
   download_url: 'https://files.oaiusercontent.com/photo',
   file_id: 'file',
@@ -160,27 +163,35 @@ const rejectsInvalidIdentifiers = () => {
 it.effect('polls until ready using the Effect clock', () => {
   return Effect.gen(pollsUntilReady);
 });
+
 it.effect('stops polling when the page or request scope is interrupted', () => {
   return Effect.gen(stopsPollingWhenInterrupted);
 });
+
 it.effect('does not perform another status check after the deadline', () => {
   return Effect.gen(stopsCheckingAfterDeadline);
 });
+
 it.effect('cancels an unfinished attachment body when its fiber is interrupted', () => {
   return Effect.gen(cancelsInterruptedAttachmentBody);
 });
+
 it.effect('releases a stalled attachment when its download deadline expires', () => {
   return Effect.gen(releasesStalledAttachment);
 });
+
 it.effect('retains an uncertain paid submission instead of resubmitting a typed failure', () => {
   return Effect.gen(retainsUncertainSubmission);
 });
+
 it.effect('records a provider defect as an uncertain submission', () => {
   return Effect.gen(recordsProviderDefect);
 });
+
 it.effect('records an interrupted submission before honoring cancellation', () => {
   return Effect.gen(recordsInterruptedSubmission);
 });
+
 it.effect('rejects invalid identifiers as a typed Result without throwing', () => {
   return Effect.sync(rejectsInvalidIdentifiers);
 });

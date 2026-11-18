@@ -40,13 +40,19 @@ export interface ToolResponse {
 }
 
 export const origin = 'https://test.example';
+
 export const testKey = 'bfl-test-private-key';
 
 const BFL_CREDITS_URL = 'https://api.bfl.ai/v1/credits';
+
 const BFL_POLL_URL = 'https://api.bfl.ai/v1/get_result?id=bfl-test';
+
 const BFL_RESULT_URL = 'https://delivery.bfl.ai/test.png';
+
 const BFL_SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
+
 const DEFAULT_USER = 'alice';
+
 const ENCRYPTION_KEY = 'ab'.repeat(32);
 
 const urlOf = (input: RequestInfo | URL): string => {

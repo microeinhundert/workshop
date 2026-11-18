@@ -4,10 +4,15 @@ import { MissingReferenceError, ValidationError } from '@/shared/model/domain-er
 import type { OptionalReference } from '@/shared/model/types';
 
 export const MAX_ADDITIONAL_REFERENCES = 8;
+
 export const MAX_REFERENCE_BYTES = 20 * 1024 * 1024;
+
 const MAX_PURPOSE_LENGTH = 500;
+
 const PRIMARY_ROLES = HashSet.make('scene', 'person');
+
 const PROMPT_REFERENCE_PATTERN = /ref_image_(\d+)/gu;
+
 const REFERENCE_KEY_PATTERN = /^[a-z][a-z0-9_-]{0,39}$/u;
 
 const hasReferenceKey = (references: readonly OptionalReference[], key: string) => {

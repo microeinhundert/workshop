@@ -19,6 +19,7 @@ type StudioOperations = {
 };
 
 const FIXED_TIMESTAMP = '2026-11-15T00:00:00.000Z';
+
 const PNG_MIME = 'image/png';
 
 const unexpected = () => {

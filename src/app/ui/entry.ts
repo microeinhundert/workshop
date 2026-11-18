@@ -18,9 +18,11 @@ const app = run({ loadModule: createStudioModuleLoader(location.origin, importSt
 app.addEventListener('error', () => {
   Effect.runSync(Console.error(UPDATE_FAILURE_MESSAGE));
 });
+
 window.addEventListener('pagehide', () => {
   app.dispose();
 });
+
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) {
     location.reload();

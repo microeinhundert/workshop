@@ -20,8 +20,11 @@ interface GroupProps {
 }
 
 const AUTO_REFRESH_INTERVAL = '2500 millis';
+
 const DETAIL_PREVIEW_SIZES = 'auto, (max-width: 760px) calc(100vw - 44px), (max-width: 1100px) calc((100vw - 300px) / 2), 500px';
+
 const UNDELETABLE_STATUSES = new Set(['Deleted', 'Queued']);
+
 const ITEM_STATUS_NOTES: Record.ReadonlyRecord<string, string> = {
   Deleted: 'This image was deleted.',
   Queued: 'Waiting to be submitted from your conversation.',

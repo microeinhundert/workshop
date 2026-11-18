@@ -2,14 +2,21 @@ import { taggedError } from '@/shared/lib/tagged-error';
 import type { DomainError } from '@/shared/model/domain-errors';
 
 export class NotFoundError extends taggedError('NotFoundError') {}
+
 export class ConnectionRequiredError extends taggedError('ConnectionRequiredError') {}
+
 export class ResultUnavailableError extends taggedError('ResultUnavailableError') {}
+
 export class PreviewUnavailableError extends taggedError('PreviewUnavailableError') {
   override readonly code = 'PREVIEW_UNAVAILABLE';
 }
+
 export class StorageConflictError extends taggedError('StorageConflictError') {}
+
 export class BflError extends taggedError('BflError') {}
+
 export class CredentialConfigurationError extends taggedError('CredentialConfigurationError') {}
+
 export class OperationError extends taggedError('OperationError') {}
 
 export interface AttachmentDiagnostics {

@@ -18,7 +18,9 @@ import { Credentials, Ids, Time } from '@/shared/model/ports';
 export const BULK_WORK_PER_CALL = 3;
 
 const CONNECT_BFL = 'Connect BFL on the private setup page first';
+
 const MEMBER_LOOKUP_CONCURRENCY = 6;
+
 const MEMBER_POLL_TIMEOUT_MS = 5000;
 
 interface BulkMember {

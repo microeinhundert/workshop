@@ -3,16 +3,14 @@ import { Effect } from 'effect';
 import { asset } from '@/shared/api/r2-asset';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import type { GenerationRef } from '@/shared/model/identity';
-import type { ResultStore, ByteRange, Operation } from '@/shared/model/ports';
+import type { ByteRange, Operation, ResultStore } from '@/shared/model/ports';
 import { DimensionsSchema, JobSchema } from '@/shared/model/schemas';
-import type { ImageBytes, Dimensions } from '@/shared/model/types';
+import type { Dimensions, ImageBytes } from '@/shared/model/types';
+
 export class R2Results implements ResultStore {
   readonly storage: UserStorage;
   constructor(storage: UserStorage) {
     this.storage = storage;
-  }
-  path(ref: GenerationRef) {
-    return `results/${ref.draftId}/${ref.requestId}`;
   }
   get(ref: GenerationRef, range?: ByteRange) {
     const options = range ? { range } : undefined;
@@ -20,6 +18,9 @@ export class R2Results implements ResultStore {
       Effect.flatMap((found) => (found ? Effect.succeed(found) : this.storage.blob(`results/${ref.requestId}`, options))),
       Effect.flatMap(asset),
     );
+  }
+  getPreview(ref: GenerationRef, key: string) {
+    return this.storage.blob(this.previewPrefix(ref) + key).pipe(Effect.flatMap(asset));
   }
   head(ref: GenerationRef) {
     return this.storage.metadata(this.path(ref)).pipe(
@@ -34,26 +35,20 @@ export class R2Results implements ResultStore {
       ),
     );
   }
-  put(ref: GenerationRef, image: ImageBytes) {
-    return this.storage.putBlob(this.path(ref), image);
-  }
-  previewPrefix(ref: GenerationRef) {
-    return `previews/${ref.draftId}/${ref.requestId}/`;
-  }
-  getPreview(ref: GenerationRef, key: string) {
-    return this.storage.blob(this.previewPrefix(ref) + key).pipe(Effect.flatMap(asset));
-  }
-  putPreview(ref: GenerationRef, key: string, image: ImageBytes) {
-    return this.storage.putBlob(this.previewPrefix(ref) + key, image);
+  path(ref: GenerationRef) {
+    return `results/${ref.draftId}/${ref.requestId}`;
   }
   previewInfo(ref: GenerationRef, version: string) {
     return this.storage.read(this.previewPrefix(ref) + version + '/info', DimensionsSchema);
   }
-  savePreviewInfo(ref: GenerationRef, version: string, value: Dimensions) {
-    return this.storage.write(this.previewPrefix(ref) + version + '/info', value).pipe(Effect.asVoid);
+  previewPrefix(ref: GenerationRef) {
+    return `previews/${ref.draftId}/${ref.requestId}/`;
   }
-  removePreviews(ref: GenerationRef) {
-    return this.storage.removePrefix(this.previewPrefix(ref));
+  put(ref: GenerationRef, image: ImageBytes) {
+    return this.storage.putBlob(this.path(ref), image);
+  }
+  putPreview(ref: GenerationRef, key: string, image: ImageBytes) {
+    return this.storage.putBlob(this.previewPrefix(ref) + key, image);
   }
   remove(ref: GenerationRef): Operation<void> {
     const self = this;
@@ -72,5 +67,11 @@ export class R2Results implements ResultStore {
       } while (cursor);
       yield* self.storage.remove(`results/${ref.requestId}`);
     });
+  }
+  removePreviews(ref: GenerationRef) {
+    return this.storage.removePrefix(this.previewPrefix(ref));
+  }
+  savePreviewInfo(ref: GenerationRef, version: string, value: Dimensions) {
+    return this.storage.write(this.previewPrefix(ref) + version + '/info', value).pipe(Effect.asVoid);
   }
 }

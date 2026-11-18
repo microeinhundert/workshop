@@ -77,9 +77,15 @@ export interface TimeSource {
 }
 
 export class Images extends Context.Service<Images, ImageStore>()('Studio/Images') {}
+
 export class Results extends Context.Service<Results, ResultStore>()('Studio/Results') {}
+
 export class Credentials extends Context.Service<Credentials, CredentialVault>()('Studio/Credentials') {}
+
 export class Generator extends Context.Service<Generator, ImageGenerator>()('Studio/Generator') {}
+
 export class Attachments extends Context.Service<Attachments, ChatImages>()('Studio/Attachments') {}
+
 export class Time extends Context.Service<Time, TimeSource>()('Studio/Time') {}
+
 export class Ids extends Context.Service<Ids, { next: Effect.Effect<string> }>()('Studio/Ids') {}

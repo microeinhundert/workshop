@@ -8,7 +8,9 @@ import type { CredentialVault } from '@/shared/model/ports';
 import { CredentialSchema } from '@/shared/model/schemas';
 
 const CREDENTIAL_PATH = 'credential';
+
 const CIPHER = 'AES-GCM';
+
 const IV_BYTES = 12;
 
 const parseHexKey = (hexKey: string) => {

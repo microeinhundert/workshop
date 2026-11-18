@@ -4,6 +4,7 @@ import { ValidationError } from '@/shared/model/domain-errors';
 import { ConnectionRequiredError } from '@/shared/model/errors';
 
 const MIN_KEY_LENGTH = 8;
+
 const MAX_KEY_LENGTH = 4096;
 
 export const requireBflConnection = (key: null | string, message: string): Result.Result<string, ConnectionRequiredError> => {

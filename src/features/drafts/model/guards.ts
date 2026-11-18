@@ -4,7 +4,9 @@ import { MissingReferenceError, ValidationError } from '@/shared/model/domain-er
 import type { Choices, ImageReference, ImageRole, Outfit, ParentRef, ReferenceSet } from '@/shared/model/types';
 
 const MAX_CHOICES_LENGTH = 10_000;
+
 const MAX_OUTFITS = 6;
+
 const MAX_EDIT_INSTRUCTION_LENGTH = 20_000;
 
 const isImageRole = Schema.is(Schema.Literals(['scene', 'person', 'reference']));

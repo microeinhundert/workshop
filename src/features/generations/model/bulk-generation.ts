@@ -11,7 +11,9 @@ import type { BulkCounts, BulkRecord, BulkSummary } from '@/shared/model/types';
 export const MAX_BULK_COUNT = 50;
 
 const BULK_MEMBER_PREFIX = 'bgi_';
+
 const BULK_RETRY_AFTER_SECONDS = 2;
+
 const COUNTED_STATUSES: Record.ReadonlyRecord<string, keyof BulkCounts> = {
   Deleted: 'deleted',
   Queued: 'queued',
@@ -21,6 +23,7 @@ const COUNTED_STATUSES: Record.ReadonlyRecord<string, keyof BulkCounts> = {
 };
 
 type GenerationKind<Bulk extends boolean> = Bulk extends true ? BulkGeneration : Generation;
+
 type BulkMembers = readonly (Generation | null)[];
 
 const isGenerationKind = <Bulk extends boolean>(generation: BulkGeneration | Generation, bulk: Bulk): generation is GenerationKind<Bulk> => {

@@ -16,6 +16,7 @@ interface MemoryBucketModule {
 }
 
 const ENTRY_MODULES = ['https://test.example/assets/boot.js', 'https://test.example/assets/studio.js'];
+
 const RELATIVE_MODULE_IMPORT = /\bfrom\s*["'](?<specifier>\.\/[^"']+)["']/gu;
 
 /** Loads the generated bundle itself, never the source the alias points at. */

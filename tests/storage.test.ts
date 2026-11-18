@@ -11,6 +11,7 @@ import { MemoryBucket } from '../scripts/lib/memory-bucket';
 import { run } from './helpers/effects';
 
 const ref = new GenerationRef('draft', 'request');
+
 const prefix = 'users/alice/previews/draft/request/';
 
 const storedObject = async (bucket: MemoryBucket, key: string): Promise<any> => {

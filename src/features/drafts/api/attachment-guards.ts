@@ -4,11 +4,17 @@ import { PNG_SIGNATURE } from '@/features/drafts/model/image-guards';
 import { AttachmentError } from '@/shared/model/errors';
 
 const MAX_BYTES = 9 * 1024 * 1024;
+
 const MAX_DOWNLOAD_URL_LENGTH = 16_384;
+
 const TOO_MANY_REQUESTS = 429;
+
 const TRUSTED_HOSTS = HashSet.make('oaiusercontent.com', 'files.openai.com');
+
 const TRUSTED_HOST_SUFFIXES = ['.oaiusercontent.com', '.blob.core.windows.net'];
+
 const DIAGNOSTIC_PROTOCOLS = HashSet.make('https:', 'http:');
+
 const DIAGNOSTIC_HOST_PATTERN = /^[a-z0-9.:[\]-]{1,253}$/iu;
 
 const FileBinding = Schema.Struct({

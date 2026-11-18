@@ -8,6 +8,7 @@ import { codecPermit } from '@/shared/api/image-codec-runtime';
 import { AttachmentError } from '@/shared/model/errors';
 
 type ImageCodec = typeof pngCodec;
+
 type DecoderFactory = NonNullable<ImageCodec['createDecoder']>;
 
 const DECODE_LIMITS = {
@@ -18,6 +19,7 @@ const DECODE_LIMITS = {
   maxPixels: 16_000_000,
   maxWidth: 65_535,
 };
+
 const DECODE_OPTIONS = { tolerantDecoding: false };
 
 const invalidImage = () => {

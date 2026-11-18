@@ -20,7 +20,9 @@ interface GalleryProps {
 }
 
 const PROMPT_PREVIEW_LENGTH = 180;
+
 const PENDING_CARD_STATUSES = new Set(['Pending', 'Reasoning', 'Generating', 'Submitting']);
+
 const CREATED_DATE_FORMAT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZone: 'UTC', year: 'numeric' };
 
 const createdDate = (created: null | string | undefined) => {

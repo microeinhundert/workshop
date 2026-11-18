@@ -4,6 +4,7 @@ export type { BulkCounts, PromptDetails } from '@/shared/model/view-models';
 
 /** Persisted records remain wire-compatible with the existing R2 data. */
 export type Choices = Record<string, unknown>;
+
 export type ImageRole = 'person' | 'reference' | 'scene';
 
 export interface ImageReference {

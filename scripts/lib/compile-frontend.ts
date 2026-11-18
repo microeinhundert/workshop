@@ -19,6 +19,7 @@ export interface CompiledFrontend {
 export type StyleSheet = 'connection' | 'gallery' | 'group' | 'result' | 'shared';
 
 const ENTRY_FILES = { boot: 'boot.js', studio: 'studio.js' } as const;
+
 const ENTRY_FILE_NAMES = new Set<string>(Object.values(ENTRY_FILES));
 
 const STYLE_SOURCES: Record<StyleSheet, string> = {

@@ -77,6 +77,7 @@ const boundsStalledResponseBody = function* () {
 it.effect('bounds the response-header wait and records an uncertain paid outcome', () => {
   return Effect.gen(boundsResponseHeaderWait);
 });
+
 it.effect('bounds a stalled response body as well as headers', () => {
   return Effect.gen(boundsStalledResponseBody);
 });

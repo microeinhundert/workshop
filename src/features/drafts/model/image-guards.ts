@@ -4,15 +4,25 @@ import { requireImageRole } from '@/features/drafts/model/guards';
 import { ValidationError } from '@/shared/model/domain-errors';
 
 export const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+
 const PNG_HEADER_LENGTH = 45;
+
 const PNG_IHDR_LENGTH = 13;
+
 const JPEG_MARKER_PREFIX = 255;
+
 const JPEG_START_OF_IMAGE = 216;
+
 const JPEG_FRAME_MARKERS = HashSet.make(192, 193, 194);
+
 const JPEG_SCAN_END_MARKERS = HashSet.make(217, 218);
+
 const JPEG_STANDALONE_MARKERS = HashSet.make(216, 0);
+
 const IMAGE_MIME_TYPES = HashSet.make('image/jpeg', 'image/png');
+
 const MIN_IMAGE_SIDE = 256;
+
 const MAX_IMAGE_PIXELS = 16_000_000;
 
 type ImageSize = readonly [width: number, height: number];

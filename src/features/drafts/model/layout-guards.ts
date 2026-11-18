@@ -5,13 +5,21 @@ import { ValidationError } from '@/shared/model/domain-errors';
 import type { BoundingBox, LayoutRow } from '@/shared/model/types';
 
 const MIN_PROMPT_LENGTH = 30;
+
 const MAX_PROMPT_LENGTH = 30_000;
+
 const MAX_ROWS = 64;
+
 const MAX_DESCRIPTION_LENGTH = 4000;
+
 const GRID_SIZE = 1000;
+
 const ROW_KEYS = 'desc,from,id,src_bbox,tgt_bbox';
+
 const ELEMENT_ID_PATTERN = /^[a-z][a-z0-9_]*_[0-9]+$/u;
+
 const MENTION_PATTERN = /@[A-Za-z_][\w-]*/u;
+
 const SOURCE_REFERENCE_PATTERN = /^ref_image_[0-9]$/u;
 
 const invalid = (message: string) => {

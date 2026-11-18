@@ -11,6 +11,7 @@ import { Ids, Time } from '@/shared/model/ports';
 import type { ParentRef, ReferenceSet } from '@/shared/model/types';
 
 const UNAVAILABLE_HISTORY = 'Original reference history is unavailable; start from the original uploaded photos';
+
 const SELECT_COMPLETED = 'Select a completed generation from this draft';
 
 const parentRef = (parent: ParentRef) => {

@@ -12,14 +12,16 @@ import { PreviewUnavailableError } from '@/shared/model/errors';
 import type { RangeImageSource } from '@/shared/model/ports';
 
 const images = createImageLibrary({ codecs: [jpegCodec, pngCodec, webpCodec] });
+
 const limits = {
-  maxWidth: 8192,
-  maxHeight: 8192,
-  maxPixels: 20000000,
-  maxInputBytes: 48 * 1024 * 1024,
   maxDecodedBytes: 96 * 1024 * 1024,
   maxFrames: 1,
+  maxHeight: 8192,
+  maxInputBytes: 48 * 1024 * 1024,
+  maxPixels: 20000000,
+  maxWidth: 8192,
 };
+
 // Shared per-isolate permit; interruption cannot overlap an unfinished codec pipeline.
 
 // R2 ranges are buffered in bounded blocks, avoiding a request for every codec read.
@@ -27,8 +29,7 @@ function bufferedSource(source: RangeImageSource): ImageSource {
   const blockSize = 1024 * 1024;
   const cache = new Map<number, Uint8Array>();
   return {
-    size: source.size,
-    read(offset: number, length: number) {
+    async read(offset: number, length: number) {
       // Promise callback required by the foreign codec API.
       return Effect.runPromise(
         Effect.gen(function* () {
@@ -45,15 +46,18 @@ function bufferedSource(source: RangeImageSource): ImageSource {
         }),
       );
     },
+    size: source.size,
   };
 }
+
 function orientedDimensions(metadata: ImageMetadata) {
   const swapped = [5, 6, 7, 8].includes(metadata.orientation || 1);
   return {
-    width: swapped ? metadata.height : metadata.width,
     height: swapped ? metadata.width : metadata.height,
+    width: swapped ? metadata.height : metadata.width,
   };
 }
+
 function failure(cause: unknown) {
   return new PreviewUnavailableError('Preview unavailable. The original image can still be downloaded.', { cause });
 }
@@ -62,12 +66,12 @@ export class ImagePreviewRenderer implements PreviewRenderer {
   inspect(source: RangeImageSource) {
     return Effect.gen(function* () {
       const image = yield* Effect.tryPromise({
-        try: () => images.open(bufferedSource(source), { limits }),
         catch: failure,
+        try: async () => images.open(bufferedSource(source), { limits }),
       });
       const metadata = yield* Effect.tryPromise({
-        try: () => image.metadata(),
         catch: failure,
+        try: async () => image.metadata(),
       });
       return orientedDimensions(metadata);
     });
@@ -77,12 +81,12 @@ export class ImagePreviewRenderer implements PreviewRenderer {
       Effect.uninterruptible(
         Effect.gen(function* () {
           const input = yield* Effect.tryPromise({
-            try: () => images.open(bufferedSource(source), { limits }),
             catch: failure,
+            try: async () => images.open(bufferedSource(source), { limits }),
           });
           const metadata = yield* Effect.tryPromise({
-            try: () => input.metadata(),
             catch: failure,
+            try: async () => input.metadata(),
           });
           const size = orientedDimensions(metadata);
           let pipeline = input.autoOrient();
@@ -91,32 +95,37 @@ export class ImagePreviewRenderer implements PreviewRenderer {
             const width = Math.min(size.width, Math.floor((size.height * 4) / 5));
             const height = Math.min(size.height, Math.floor((width * 5) / 4));
             pipeline = pipeline.crop({
+              height,
+              width,
               x: Math.floor((size.width - width) / 2),
               y: Math.floor((size.height - height) / 2),
-              width,
-              height,
             });
             availableWidth = width;
           }
           const resized = pipeline.resize({
+            kernel: 'lanczos3',
             width: Math.min(spec.width, availableWidth),
             withoutEnlargement: true,
-            kernel: 'lanczos3',
           });
           const mime = metadata.hasAlpha ? 'image/png' : 'image/jpeg';
-          const output = metadata.hasAlpha ? resized.png() : resized.jpeg({ quality: spec.quality, background: '#ffffff' });
+          const output = metadata.hasAlpha ? resized.png() : resized.jpeg({ background: '#ffffff', quality: spec.quality });
           const data = yield* Effect.tryPromise({
-            try: () => output.toBuffer(),
             catch: failure,
+            try: async () => output.toBuffer(),
           });
           const fits = size.width <= spec.width && (spec.view !== 'gallery' || size.height <= (spec.width * 5) / 4);
-          if (fits && source.size <= data.length && source.size <= 256 * 1024)
+          if (fits && source.size <= data.length && source.size <= 256 * 1024) {
             return {
               mime: metadata.mimeType,
               data: yield* source.read(0, source.size),
             };
-          return { mime, data };
-        }).pipe(Effect.catchCause((cause) => Effect.fail(failure(cause)))),
+          }
+          return { data, mime };
+        }).pipe(
+          Effect.catchCause((cause) => {
+            return Effect.fail(failure(cause));
+          }),
+        ),
       ),
     );
   }

@@ -13,6 +13,7 @@ import type { Operation } from '@/shared/model/ports';
 import { JobSchema } from '@/shared/model/schemas';
 
 const PAGE_LIMIT = 50;
+
 const SAVE_RETRIES = 3;
 
 type StoredJob = typeof JobSchema.Type;

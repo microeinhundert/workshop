@@ -62,15 +62,19 @@ const boundsDistinctAncestry = () => {
 it.effect('preserves byte order across a highly fragmented download', () => {
   return Effect.gen(preservesFragmentedByteOrder);
 });
+
 it.effect('retains the typed size failure rather than rewriting it as a transport failure', () => {
   return Effect.gen(retainsTypedSizeFailure);
 });
+
 it.effect('does not mutate a caller-owned revision traversal branch', () => {
   return Effect.gen(keepsCallerTraversalBranch);
 });
+
 it.effect('rejects a revision cycle using its accumulated traversal state', () => {
   return Effect.gen(rejectsRevisionCycle);
 });
+
 it.effect('bounds ancestry traversal even when every revision is distinct', () => {
   return Effect.sync(boundsDistinctAncestry);
 });

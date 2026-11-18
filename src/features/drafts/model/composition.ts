@@ -10,7 +10,9 @@ import type { GenerationRef } from '@/shared/model/identity';
 import type { CompositionRecord, GenerationInput, ImageReference, ImageRole, OptionalReference, Outfit, ReferenceSet } from '@/shared/model/types';
 
 const PRIMARY_IMAGE_COUNT = 2;
+
 const MAX_OUTFIT_TITLE_LENGTH = 100;
+
 const MAX_OUTFIT_DESCRIPTION_LENGTH = 1000;
 
 interface BranchInput {

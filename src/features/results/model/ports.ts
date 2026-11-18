@@ -8,4 +8,5 @@ export interface PreviewRenderer {
   inspect: (source: RangeImageSource) => Operation<Dimensions>;
   render: (source: RangeImageSource, spec: PreviewSpec) => Operation<ImageBytes>;
 }
+
 export class PreviewImages extends Context.Service<PreviewImages, PreviewRenderer>()('Studio/PreviewImages') {}
