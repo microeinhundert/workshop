@@ -1,12 +1,13 @@
-import { run } from './helpers/effects.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { studio } from './helpers/studio.mjs';
-import { caption } from './helpers/images.mjs';
+
+import { toolList } from '../worker/adapters/inbound/tool-contracts.ts';
 import { BflImageGenerator } from '../worker/adapters/outbound/bfl-generator.ts';
 import { BflError } from '../worker/adapters/outbound/errors.ts';
 import { ValidationError } from '../worker/domain/errors.ts';
-import { toolList } from '../worker/adapters/inbound/tool-contracts.ts';
+import { run } from './helpers/effects.mjs';
+import { caption } from './helpers/images.mjs';
+import { studio } from './helpers/studio.mjs';
 
 const classes = ['768sq', '1k', '1.5k', '2k', '4k', 'match_input'];
 async function submitted(t, resolution = '4k') {
@@ -32,10 +33,7 @@ describe('Resolution overrides', () => {
     const f = studio(t);
     const { draft } = await f.prepared();
     await f.tool('compose_update', { draft_id: draft.id, resolution: '4k' });
-    assert.equal(
-      (await f.tool('compose_read', { draft_id: draft.id })).resolution,
-      '4k',
-    );
+    assert.equal((await f.tool('compose_read', { draft_id: draft.id })).resolution, '4k');
   });
 
   for (const resolution of classes) {
@@ -50,10 +48,7 @@ describe('Resolution overrides', () => {
     it(`rejects the unsupported resolution ${JSON.stringify(resolution)}`, async (t) => {
       const f = studio(t);
       const { draft } = await f.prepared();
-      assert.equal(
-        (await f.api('compose_update', { draft_id: draft.id, resolution })).status,
-        400,
-      );
+      assert.equal((await f.api('compose_update', { draft_id: draft.id, resolution })).status, 400);
     });
   }
 
@@ -61,10 +56,7 @@ describe('Resolution overrides', () => {
     const f = studio(t);
     const { draft } = await f.prepared();
     await f.api('compose_update', { draft_id: draft.id, resolution: '8k' });
-    assert.equal(
-      (await f.tool('compose_read', { draft_id: draft.id })).resolution,
-      '2k',
-    );
+    assert.equal((await f.tool('compose_read', { draft_id: draft.id })).resolution, '2k');
   });
 
   it('does not contact BFL while updating resolution', async (t) => {
@@ -83,10 +75,7 @@ describe('Resolution overrides', () => {
       prompt: caption + ' The coat has a printed label reading 4K.',
     });
     await f.tool('compose_generate', ref);
-    assert.equal(
-      JSON.parse(f.requests('/flux-3-image')[0].arguments[1].body).resolution,
-      '2k',
-    );
+    assert.equal(JSON.parse(f.requests('/flux-3-image')[0].arguments[1].body).resolution, '2k');
   });
 
   it('preserves the legacy 2k default when the draft has no resolution field', async (t) => {
@@ -102,9 +91,7 @@ describe('Resolution overrides', () => {
   it('retains the submitted class in the immutable generation snapshot', async (t) => {
     const { f, draft, ref } = await submitted(t);
     await f.tool('compose_update', { draft_id: draft.id, resolution: '1k' });
-    const saved = await (
-      await f.bucket.get(`users/alice/jobs/${draft.id}/${ref.request_id}`)
-    ).json();
+    const saved = await (await f.bucket.get(`users/alice/jobs/${draft.id}/${ref.request_id}`)).json();
     assert.equal(saved.input.resolution, '4k');
   });
 
@@ -122,11 +109,7 @@ describe('Resolution overrides', () => {
 
   it('reports the submitted resolution in version history', async (t) => {
     const { f, draft } = await completed(t);
-    assert.equal(
-      (await f.tool('compose_history', { draft_id: draft.id })).generations[0]
-        .resolution,
-      '4k',
-    );
+    assert.equal((await f.tool('compose_history', { draft_id: draft.id })).generations[0].resolution, '4k');
   });
 
   it('inherits the selected version’s resolution for a fresh follow-up', async (t) => {
@@ -156,35 +139,17 @@ describe('Resolution overrides', () => {
       draft_id: child.id,
       request_id: 'resolution-version',
     });
-    assert.equal(
-      JSON.parse(f.requests('/flux-3-image').at(-1).arguments[1].body).resolution,
-      '1k',
-    );
+    assert.equal(JSON.parse(f.requests('/flux-3-image').at(-1).arguments[1].body).resolution, '1k');
   });
 
   it('rejects an invalid adapter request with a custom validation error', async (t) => {
     const fetch = t.mock.fn();
-    await assert.rejects(
-      run(
-        new BflImageGenerator(fetch).submit(
-          { prompt: caption, images: {}, resolution: '8k' },
-          'test-key',
-        ),
-      ),
-      ValidationError,
-    );
+    await assert.rejects(run(new BflImageGenerator(fetch).submit({ prompt: caption, images: {}, resolution: '8k' }, 'test-key')), ValidationError);
   });
 
   it('rejects an invalid adapter resolution before a paid request', async (t) => {
     const fetch = t.mock.fn();
-    await assert.rejects(
-      run(
-        new BflImageGenerator(fetch).submit(
-          { prompt: caption, images: {}, resolution: '8k' },
-          'test-key',
-        ),
-      ),
-    );
+    await assert.rejects(run(new BflImageGenerator(fetch).submit({ prompt: caption, images: {}, resolution: '8k' }, 'test-key')));
     assert.equal(fetch.mock.callCount(), 0);
   });
 
@@ -201,13 +166,8 @@ describe('Resolution overrides', () => {
 
 describe('Bounded high-resolution result downloads', () => {
   it('reports a missing result body through the provider error class', async (t) => {
-    const fetch = t.mock.fn(
-      async () => new Response(null, { headers: { 'content-type': 'image/png' } }),
-    );
-    await assert.rejects(
-      run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png')),
-      BflError,
-    );
+    const fetch = t.mock.fn(async () => new Response(null, { headers: { 'content-type': 'image/png' } }));
+    await assert.rejects(run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png')), BflError);
   });
 
   it('rejects an oversized declared result before reading its body', async (t) => {
@@ -222,10 +182,7 @@ describe('Bounded high-resolution result downloads', () => {
     });
     t.mock.method(response.body, 'getReader', read);
     const fetch = t.mock.fn(async () => response);
-    await assert.rejects(
-      run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png')),
-      /Result too large/,
-    );
+    await assert.rejects(run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png')), /Result too large/);
   });
 
   it('cancels an oversized streamed result even with a false content length', async (t) => {
@@ -244,21 +201,15 @@ describe('Bounded high-resolution result downloads', () => {
           headers: { 'content-type': 'image/png', 'content-length': '1' },
         }),
     );
-    await assert.rejects(
-      run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png')),
-    );
+    await assert.rejects(run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png')));
     assert.equal(cancel.mock.callCount(), 1);
   });
 
   it('retains all bytes of a larger valid result', async (t) => {
     const chunk = new Uint8Array(25 * 1024 * 1024);
     chunk[chunk.length - 1] = 99;
-    const fetch = t.mock.fn(
-      async () => new Response(chunk, { headers: { 'content-type': 'image/png' } }),
-    );
-    const image = await run(
-      new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'),
-    );
+    const fetch = t.mock.fn(async () => new Response(chunk, { headers: { 'content-type': 'image/png' } }));
+    const image = await run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'));
     assert.equal(image.data.at(-1), 99);
   });
 });

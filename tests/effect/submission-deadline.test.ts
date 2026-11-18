@@ -1,6 +1,7 @@
 import { expect, it } from '@effect/vitest';
 import { Deferred, Effect, Fiber, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
+
 import { BflImageGenerator } from '../../worker/adapters/outbound/bfl-generator.ts';
 import { generationFixture } from './fixture.ts';
 
@@ -57,11 +58,7 @@ it.effect('bounds a stalled response body as well as headers', () =>
         ),
       ),
     );
-    const fiber = yield* Effect.forkScoped(
-      Effect.result(
-        provider.submit({ prompt: 'mock', images: {}, resolution: '2k' }, 'mock'),
-      ),
-    );
+    const fiber = yield* Effect.forkScoped(Effect.result(provider.submit({ prompt: 'mock', images: {}, resolution: '2k' }, 'mock')));
     yield* Deferred.await(reading);
     yield* TestClock.adjust('30 seconds');
     yield* Fiber.join(fiber);

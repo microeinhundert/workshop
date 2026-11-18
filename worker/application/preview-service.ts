@@ -1,17 +1,13 @@
 import { Context, Effect, Layer } from 'effect';
-import {
-  Results,
-  PreviewImages,
-  type AssetMetadata,
-  type RangeImageSource,
-} from './ports.ts';
-import { RecordAccess } from './record-access.ts';
+
+import type { GenerationRef } from '../domain/identity.ts';
+import { PREVIEW_VERSION } from '../shared/preview-images.ts';
 import { domain } from './effects.ts';
 import { requireStoredResult } from './guards.ts';
+import { Results, PreviewImages, type AssetMetadata, type RangeImageSource } from './ports.ts';
 import { previewSpec } from './preview-policy.ts';
-import { PREVIEW_VERSION } from '../shared/preview-images.ts';
+import { RecordAccess } from './record-access.ts';
 import { resultDescriptor } from './result-descriptor.ts';
-import type { GenerationRef } from '../domain/identity.ts';
 const make = Effect.gen(function* () {
   const results = yield* Results,
     renderer = yield* PreviewImages,
@@ -28,12 +24,8 @@ const make = Effect.gen(function* () {
         return yield* (yield* domain(() => requireStoredResult(found))).readBytes();
       }),
   });
-  const checkPreviewWrite = (ref: GenerationRef) =>
-    access.generation(ref).pipe(Effect.tapError(() => results.removePreviews(ref)));
-  const imageInfo = Effect.fn('Previews.info')(function* (
-    ref: GenerationRef,
-    asset: AssetMetadata,
-  ) {
+  const checkPreviewWrite = (ref: GenerationRef) => access.generation(ref).pipe(Effect.tapError(() => results.removePreviews(ref)));
+  const imageInfo = Effect.fn('Previews.info')(function* (ref: GenerationRef, asset: AssetMetadata) {
     const saved = yield* results.previewInfo(ref, PREVIEW_VERSION);
     if (saved) return saved;
     const dimensions = yield* renderer.inspect(imageSource(ref, asset));
@@ -53,11 +45,7 @@ const make = Effect.gen(function* () {
       image_dimensions: yield* imageInfo(ref, asset),
     };
   });
-  const image = Effect.fn('Previews.image')(function* (
-    ref: GenerationRef,
-    width?: string | number,
-    view?: string,
-  ) {
+  const image = Effect.fn('Previews.image')(function* (ref: GenerationRef, width?: string | number, view?: string) {
     const spec = yield* domain(() => previewSpec(width, view));
     const generation = yield* access.generation(ref);
     yield* domain(() => generation.requireReady());
@@ -74,9 +62,6 @@ const make = Effect.gen(function* () {
   });
   return { preview, image };
 });
-export class PreviewService extends Context.Service<
-  PreviewService,
-  Effect.Success<typeof make>
->()('Studio/PreviewService') {
+export class PreviewService extends Context.Service<PreviewService, Effect.Success<typeof make>>()('Studio/PreviewService') {
   static readonly layer = Layer.effect(PreviewService, make);
 }

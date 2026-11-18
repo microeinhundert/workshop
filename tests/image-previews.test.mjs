@@ -1,20 +1,21 @@
-import { Effect } from 'effect';
-import { run, value } from './helpers/effects.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
+import { Effect } from 'effect';
 import { createImageLibrary } from 'purejsimage/browser';
-import { pngCodec } from 'purejsimage/codecs/png';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
+import { pngCodec } from 'purejsimage/codecs/png';
 import { webpCodec } from 'purejsimage/codecs/webp';
+
 import { ImagePreviewRenderer } from '../worker/adapters/outbound/image-preview-renderer.ts';
 import { imageDimensions } from '../worker/domain/image.ts';
-import { studio } from './helpers/studio.mjs';
+import { run, value } from './helpers/effects.mjs';
 import { png } from './helpers/images.mjs';
+import { studio } from './helpers/studio.mjs';
 
 const codecs = createImageLibrary({ codecs: [pngCodec, jpegCodec, webpCodec] });
 const url = (ref, query = '') => `/image/${ref.draft_id}/${ref.request_id}${query}`;
-const previewPrefix = (ref) =>
-  `users/alice/previews/${ref.draft_id}/${ref.request_id}/`;
+const previewPrefix = (ref) => `users/alice/previews/${ref.draft_id}/${ref.request_id}/`;
 const responseBytes = async (response) => new Uint8Array(await response.arrayBuffer());
 const source = (data) => ({
   size: data.length,
@@ -39,10 +40,7 @@ describe('Resized private image previews', () => {
     const response = await f.request(url(ref, '?view=gallery&width=320'), {
       method: 'GET',
     });
-    assert.deepEqual(
-      value(imageDimensions(await responseBytes(response), 'image/jpeg')),
-      [320, 400],
-    );
+    assert.deepEqual(value(imageDimensions(await responseBytes(response), 'image/jpeg')), [320, 400]);
   });
 
   it('preserves the complete image aspect ratio in detail previews', async (t) => {
@@ -50,10 +48,7 @@ describe('Resized private image previews', () => {
     const response = await f.request(url(ref, '?view=detail&width=640'), {
       method: 'GET',
     });
-    assert.deepEqual(
-      value(imageDimensions(await responseBytes(response), 'image/jpeg')),
-      [640, 480],
-    );
+    assert.deepEqual(value(imageDimensions(await responseBytes(response), 'image/jpeg')), [640, 480]);
   });
 
   it('transfers fewer preview bytes than a large original', async (t) => {
@@ -61,9 +56,7 @@ describe('Resized private image previews', () => {
     const response = await f.request(url(ref, '?view=gallery&width=320'), {
       method: 'GET',
     });
-    assert.ok(
-      (await response.arrayBuffer()).byteLength < f.state.result.byteLength / 10,
-    );
+    assert.ok((await response.arrayBuffer()).byteLength < f.state.result.byteLength / 10);
   });
 
   it('keeps explicit downloads byte-for-byte identical to the original', async (t) => {
@@ -88,9 +81,7 @@ describe('Resized private image previews', () => {
     const response = await f.request(url(ref, '?view=detail&width=2048'), {
       method: 'GET',
     });
-    const metadata = await (
-      await codecs.open(await responseBytes(response))
-    ).metadata();
+    const metadata = await (await codecs.open(await responseBytes(response))).metadata();
     assert.deepEqual([metadata.width, metadata.height], [300, 400]);
   });
 
@@ -109,10 +100,7 @@ describe('Resized private image previews', () => {
     const job = await (await f.bucket.get(key)).json();
     delete job.input;
     await f.bucket.put(key, JSON.stringify(job));
-    assert.equal(
-      (await f.request(url(ref, '?width=320'), { method: 'GET' })).status,
-      200,
-    );
+    assert.equal((await f.request(url(ref, '?width=320'), { method: 'GET' })).status, 200);
   });
 
   it('does not contact BFL when a preview is requested', async (t) => {
@@ -124,15 +112,13 @@ describe('Resized private image previews', () => {
 
   it('caches transformed variants instead of rendering them again', async (t) => {
     const { f, ref, renderer } = await completed(t);
-    for (let n = 0; n < 2; n++)
-      await f.request(url(ref, '?width=320'), { method: 'GET' });
+    for (let n = 0; n < 2; n++) await f.request(url(ref, '?width=320'), { method: 'GET' });
     assert.equal(renderer.render.mock.callCount(), 1);
   });
 
   it('caches source dimensions used for responsive detail markup', async (t) => {
     const { f, ref, renderer } = await completed(t);
-    for (let n = 0; n < 2; n++)
-      await f.request(`/results/${ref.draft_id}/${ref.request_id}`, { method: 'GET' });
+    for (let n = 0; n < 2; n++) await f.request(`/results/${ref.draft_id}/${ref.request_id}`, { method: 'GET' });
     assert.equal(renderer.inspect.mock.callCount(), 1);
   });
 
@@ -173,13 +159,7 @@ describe('Resized private image previews', () => {
     assert.equal(response.status, 404);
   });
 
-  for (const query of [
-    '?width=999999',
-    '?width=0',
-    '?width=NaN',
-    '?view=untrusted',
-    '?view=gallery&width=2048',
-  ]) {
+  for (const query of ['?width=999999', '?width=0', '?width=NaN', '?view=untrusted', '?view=gallery&width=2048']) {
     it(`rejects unbounded or unsupported transform parameters ${query}`, async (t) => {
       const { f, ref, renderer } = await completed(t);
       await f.request(url(ref, query), { method: 'GET' });
@@ -192,21 +172,14 @@ describe('Resized private image previews', () => {
     await f.request(url(ref, '?width=320'), { method: 'GET' });
     await f.request(`/results/${ref.draft_id}/${ref.request_id}`, { method: 'GET' });
     await f.tool('compose_delete_generation', ref);
-    assert.equal(
-      [...f.bucket.map.keys()].filter((key) => key.startsWith(previewPrefix(ref)))
-        .length,
-      0,
-    );
+    assert.equal([...f.bucket.map.keys()].filter((key) => key.startsWith(previewPrefix(ref))).length, 0);
   });
 
   it('cannot serve a cached preview of a deleted generation', async (t) => {
     const { f, ref } = await completed(t);
     await f.request(url(ref, '?width=320'), { method: 'GET' });
     await f.tool('compose_delete_generation', ref);
-    assert.equal(
-      (await f.request(url(ref, '?width=320'), { method: 'GET' })).status,
-      404,
-    );
+    assert.equal((await f.request(url(ref, '?width=320'), { method: 'GET' })).status, 404);
   });
 
   it('purges a variant written after deletion raced its cache write', async (t) => {
@@ -221,11 +194,7 @@ describe('Resized private image previews', () => {
       return put(key, value, options);
     });
     await f.request(url(ref, '?width=320'), { method: 'GET' });
-    assert.equal(
-      [...f.bucket.map.keys()].filter((key) => key.startsWith(previewPrefix(ref)))
-        .length,
-      0,
-    );
+    assert.equal([...f.bucket.map.keys()].filter((key) => key.startsWith(previewPrefix(ref))).length, 0);
   });
 
   it('leaves originals downloadable if the image cannot be decoded for preview', async (t) => {
@@ -240,10 +209,7 @@ describe('Resized private image previews', () => {
 
   it('does not silently transfer the full original when preview decoding fails', async (t) => {
     const { f, ref } = await completed(t, { result: new Uint8Array([1, 2, 3]) });
-    assert.equal(
-      (await f.request(url(ref, '?width=320'), { method: 'GET' })).status,
-      503,
-    );
+    assert.equal((await f.request(url(ref, '?width=320'), { method: 'GET' })).status, 503);
   });
 
   it('includes responsive image candidates in detail markup', async (t) => {
@@ -251,19 +217,13 @@ describe('Resized private image previews', () => {
     const response = await f.request(`/results/${ref.draft_id}/${ref.request_id}`, {
       method: 'GET',
     });
-    assert.match(
-      await response.text(),
-      /srcset="[^"]*width=320 320w[^"]*width=2048 2048w/,
-    );
+    assert.match(await response.text(), /srcset="[^"]*width=320 320w[^"]*width=2048 2048w/);
   });
 
   it('uses gallery-sized links in the generation descriptor', async (t) => {
     const { f, ref } = await completed(t);
     const descriptor = (await f.tool('compose_generations')).generations[0];
-    assert.equal(
-      descriptor.image_url,
-      `https://test.example${url(ref)}?view=gallery&width=480`,
-    );
+    assert.equal(descriptor.image_url, `https://test.example${url(ref)}?view=gallery&width=480`);
   });
 });
 
@@ -271,12 +231,7 @@ describe('Portable hosted image processing', () => {
   for (const format of ['jpeg', 'png', 'webp']) {
     it(`resizes ${format} sources into a smaller JPEG preview`, async () => {
       const input = await codecs.open(png({ width: 800, height: 600 }));
-      const bytes =
-        format === 'png'
-          ? await input.png().toBuffer()
-          : format === 'jpeg'
-            ? await input.jpeg({ quality: 95 }).toBuffer()
-            : await input.webp({ lossless: true }).toBuffer();
+      const bytes = format === 'png' ? await input.png().toBuffer() : format === 'jpeg' ? await input.jpeg({ quality: 95 }).toBuffer() : await input.webp({ lossless: true }).toBuffer();
       const result = await run(
         new ImagePreviewRenderer().render(source(bytes), {
           width: 320,
@@ -304,10 +259,7 @@ describe('Portable hosted image processing', () => {
     const input = await codecs.open(png({ width: 800, height: 400 }));
     const jpeg = await input.jpeg({ quality: 90 }).toBuffer();
     const exif = new Uint8Array(36);
-    exif.set([
-      255, 225, 0, 34, 69, 120, 105, 102, 0, 0, 73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 18, 1,
-      3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0,
-    ]);
+    exif.set([255, 225, 0, 34, 69, 120, 105, 102, 0, 0, 73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 18, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0]);
     const bytes = new Uint8Array(jpeg.length + exif.length);
     bytes.set(jpeg.subarray(0, 2));
     bytes.set(exif, 2);

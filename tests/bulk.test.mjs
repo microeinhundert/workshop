@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { studio } from './helpers/studio.mjs';
 
 async function setup(t, count = 4) {
@@ -78,27 +79,20 @@ describe('User-requested bulk submission', () => {
     const f = await setup(t, 4);
     await f.tool('compose_update', { draft_id: f.ref.draft_id, resolution: '4k' });
     await f.tool('compose_generate_bulk', f.args);
-    assert.equal(
-      (await f.tool('compose_read', { draft_id: f.ref.draft_id })).resolution,
-      '4k',
-    );
+    assert.equal((await f.tool('compose_read', { draft_id: f.ref.draft_id })).resolution, '4k');
   });
   it('deduplicates concurrent submission calls', async (t) => {
     const f = studio(t);
     const { ref } = await f.prepared();
     const args = { ...ref, count: 3 };
-    await Promise.all([
-      f.tool('compose_generate_bulk', args),
-      f.tool('compose_generate_bulk', args),
-    ]);
+    await Promise.all([f.tool('compose_generate_bulk', args), f.tool('compose_generate_bulk', args)]);
     assert.equal(f.requests('/flux-3-image').length, 3);
   });
   it('does not retry an uncertain individual submission', async (t) => {
     const f = await setup(t, 4);
     const original = globalThis.fetch;
     f.fetch.mock.mockImplementation(async (url, init) => {
-      if (String(url).includes('/flux-3-image'))
-        throw new TypeError('Lost submission response');
+      if (String(url).includes('/flux-3-image')) throw new TypeError('Lost submission response');
       return original(url, init);
     });
     await f.tool('compose_generate_bulk', f.args);
@@ -130,10 +124,7 @@ describe('Bulk progress and grouping', () => {
   });
   it('gives the group one detail page URL', async (t) => {
     const f = await setup(t);
-    assert.equal(
-      f.group.view_url,
-      `https://test.example/batches/${f.ref.draft_id}/${f.ref.request_id}`,
-    );
+    assert.equal(f.group.view_url, `https://test.example/batches/${f.ref.draft_id}/${f.ref.request_id}`);
   });
   it('does not contact BFL when reading bulk status', async (t) => {
     const f = await setup(t);
@@ -244,11 +235,7 @@ describe('Bulk deletion', () => {
     let intercepted = false;
     t.mock.method(f.bucket, 'put', async (key, value, options) => {
       const written = await original(key, value, options);
-      if (
-        !intercepted &&
-        key.endsWith('/' + queued.request_id) &&
-        JSON.parse(value).status === 'Submitting'
-      ) {
+      if (!intercepted && key.endsWith('/' + queued.request_id) && JSON.parse(value).status === 'Submitting') {
         intercepted = true;
         await f.tool('compose_delete_bulk', f.ref);
       }
@@ -289,9 +276,7 @@ describe('Bulk deletion', () => {
     f.state.ready = true;
     await f.tool('compose_poll_bulk', f.ref);
     await f.tool('compose_delete_bulk', f.ref);
-    const keys = [...f.bucket.map.keys()].filter((key) =>
-      key.startsWith('users/alice/results/'),
-    );
+    const keys = [...f.bucket.map.keys()].filter((key) => key.startsWith('users/alice/results/'));
     assert.deepEqual(keys, []);
   });
   it('does not let a late poll restore a deleted group member', async (t) => {

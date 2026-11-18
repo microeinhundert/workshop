@@ -1,8 +1,7 @@
 import { Schema } from 'effect';
 
 const optional = Schema.optional;
-const array = <S extends Schema.Constraint>(schema: S) =>
-  Schema.mutable(Schema.Array(schema));
+const array = <S extends Schema.Constraint>(schema: S) => Schema.mutable(Schema.Array(schema));
 export const UnknownRecord = Schema.Record(Schema.String, Schema.Unknown);
 export const ParentSchema = Schema.Struct({
   draft_id: Schema.String,
@@ -22,9 +21,7 @@ export const OptionalReferenceSchema = Schema.Struct({
   key: Schema.String,
   purpose: Schema.String,
 });
-const Box = Schema.mutable(
-  Schema.Tuple([Schema.Number, Schema.Number, Schema.Number, Schema.Number]),
-);
+const Box = Schema.mutable(Schema.Tuple([Schema.Number, Schema.Number, Schema.Number, Schema.Number]));
 export const LayoutRowSchema = Schema.Struct({
   id: Schema.String,
   from: Schema.NullOr(Schema.String),

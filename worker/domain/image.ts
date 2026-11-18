@@ -1,9 +1,6 @@
 import { Result } from 'effect';
-import {
-  imageDimensions,
-  requireImageFormat,
-  requireImageDimensions,
-} from './image-guards.ts';
+
+import { imageDimensions, requireImageFormat, requireImageDimensions } from './image-guards.ts';
 
 export class ImageUpload {
   readonly role: string;
@@ -11,11 +8,7 @@ export class ImageUpload {
   readonly data: Uint8Array;
   readonly width: number;
   readonly height: number;
-  private constructor(
-    input: { role: string; mime: string; data: Uint8Array },
-    width: number,
-    height: number,
-  ) {
+  private constructor(input: { role: string; mime: string; data: Uint8Array }, width: number, height: number) {
     this.role = input.role;
     this.mime = input.mime;
     this.data = input.data;

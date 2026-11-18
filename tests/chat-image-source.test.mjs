@@ -1,7 +1,8 @@
-import { run } from './helpers/effects.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { ChatImageSource } from '../worker/adapters/outbound/chat-image-source.ts';
+import { run } from './helpers/effects.mjs';
 import { imageFile, png } from './helpers/images.mjs';
 
 describe('Chat image downloads', () => {
@@ -14,30 +15,15 @@ describe('Chat image downloads', () => {
     ['a local file URL', 'file:///tmp/photo.png'],
     ['the bare Azure Blob domain', 'https://blob.core.windows.net/photo'],
     ['a deceptive Azure prefix', 'https://evilblob.core.windows.net/photo'],
-    [
-      'a deceptive Azure host suffix',
-      'https://oaisdmntprdenmarkeast.blob.core.windows.net.evil.test/photo',
-    ],
-    [
-      'plain HTTP on the regional file host',
-      'http://oaisdmntprdenmarkeast.blob.core.windows.net/photo',
-    ],
-    [
-      'credentials on the regional file host',
-      'https://user:pass@oaisdmntprdenmarkeast.blob.core.windows.net/photo',
-    ],
-    [
-      'a nonstandard port on the regional file host',
-      'https://oaisdmntprdenmarkeast.blob.core.windows.net:444/photo',
-    ],
+    ['a deceptive Azure host suffix', 'https://oaisdmntprdenmarkeast.blob.core.windows.net.evil.test/photo'],
+    ['plain HTTP on the regional file host', 'http://oaisdmntprdenmarkeast.blob.core.windows.net/photo'],
+    ['credentials on the regional file host', 'https://user:pass@oaisdmntprdenmarkeast.blob.core.windows.net/photo'],
+    ['a nonstandard port on the regional file host', 'https://oaisdmntprdenmarkeast.blob.core.windows.net:444/photo'],
   ]) {
     it(`rejects ${name} before making a network request`, async (t) => {
       const fetch = t.mock.fn();
       const source = new ChatImageSource(fetch);
-      await assert.rejects(
-        run(source.download({ ...imageFile(), download_url: url })),
-        /ChatGPT file/,
-      );
+      await assert.rejects(run(source.download({ ...imageFile(), download_url: url })), /ChatGPT file/);
       assert.equal(fetch.mock.callCount(), 0);
     });
   }
@@ -46,10 +32,7 @@ describe('Chat image downloads', () => {
     it(`requires the native file’s ${missing}`, async (t) => {
       const file = imageFile();
       delete file[missing];
-      await assert.rejects(
-        run(new ChatImageSource(t.mock.fn()).download(file)),
-        /file input/,
-      );
+      await assert.rejects(run(new ChatImageSource(t.mock.fn()).download(file)), /file input/);
     });
   }
 
@@ -79,9 +62,7 @@ describe('Chat image downloads', () => {
 
   for (const status of [302, 403, 404, 429]) {
     it(`identifies the upstream HTTP ${status} failure`, async (t) => {
-      const source = new ChatImageSource(
-        t.mock.fn(async () => new Response(null, { status })),
-      );
+      const source = new ChatImageSource(t.mock.fn(async () => new Response(null, { status })));
       await assert.rejects(run(source.download(imageFile())), {
         code: 'ATTACHMENT_HTTP_ERROR',
         httpStatus: status,
@@ -108,8 +89,7 @@ describe('Chat image downloads', () => {
       }),
     );
     await assert.rejects(run(source.download(imageFile())), {
-      message:
-        'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.',
+      message: 'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.',
     });
   });
 
@@ -197,8 +177,7 @@ describe('Azure Blob attachment hosts', () => {
     const image = await run(
       new ChatImageSource(fetch).download({
         ...imageFile(),
-        download_url:
-          'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private',
+        download_url: 'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private',
       }),
     );
     assert.deepEqual(image.data, bytes);
@@ -206,19 +185,14 @@ describe('Azure Blob attachment hosts', () => {
 
   it('preserves the temporary download signature in the actual request', async (t) => {
     const fetch = t.mock.fn(async () => new Response(png()));
-    const download_url =
-      'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private';
+    const download_url = 'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private';
     await run(new ChatImageSource(fetch).download({ ...imageFile(), download_url }));
     assert.equal(String(fetch.mock.calls[0].arguments[0]), download_url);
   });
 });
 
 describe('Azure Blob regional compatibility', () => {
-  for (const host of [
-    'oaisdmntprcentralus.blob.core.windows.net',
-    'another-account.blob.core.windows.net',
-    'nested.account.blob.core.windows.net',
-  ]) {
+  for (const host of ['oaisdmntprcentralus.blob.core.windows.net', 'another-account.blob.core.windows.net', 'nested.account.blob.core.windows.net']) {
     it(`accepts ${host}`, async (t) => {
       const source = new ChatImageSource(t.mock.fn(async () => new Response(png())));
       assert.equal(

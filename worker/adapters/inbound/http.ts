@@ -1,27 +1,17 @@
-import { defectResponse } from './defect-response.ts';
 import { Effect, Layer, Schema } from 'effect';
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
+
 import { CompositionService } from '../../application/composition-service.ts';
 import type { StudioLayer } from '../../application/layers.ts';
 import { ValidationError } from '../../domain/errors.ts';
-import { UnknownRecord } from '../../domain/schemas.ts';
 import { GenerationRef } from '../../domain/identity.ts';
-import {
-  requireAuthenticatedUser,
-  requireApiWrite,
-  requireRequestMethod,
-  requireDownloadPath,
-  requireDownloadAsset,
-} from './guards.ts';
-import {
-  jsonResponse,
-  imageResponse,
-  previewImageResponse,
-  errorResponse,
-} from './responses.ts';
+import { UnknownRecord } from '../../domain/schemas.ts';
+import { defectResponse } from './defect-response.ts';
+import { requireAuthenticatedUser, requireApiWrite, requireRequestMethod, requireDownloadPath, requireDownloadAsset } from './guards.ts';
 import { handleMcp } from './mcp.ts';
-import { invokeTool } from './tool-router.ts';
+import { jsonResponse, imageResponse, previewImageResponse, errorResponse } from './responses.ts';
 import { present } from './tool-presenter.ts';
+import { invokeTool } from './tool-router.ts';
 const Message = Schema.Struct({
   id: Schema.optionalKey(Schema.Unknown),
   method: Schema.String,
@@ -38,15 +28,11 @@ const ToolRequest = Schema.Struct({
   arguments: Schema.optionalKey(UnknownRecord),
 });
 function readBody<A>(schema: Schema.Decoder<A>) {
-  return HttpServerRequest.schemaBodyJson(schema).pipe(
-    Effect.mapError(() => new ValidationError('Invalid JSON request')),
-  );
+  return HttpServerRequest.schemaBodyJson(schema).pipe(Effect.mapError(() => new ValidationError('Invalid JSON request')));
 }
 function generationRef(url: URL) {
   return Effect.gen(function* () {
-    const parts = yield* Effect.fromResult(
-      requireDownloadPath(url.pathname.split('/')),
-    );
+    const parts = yield* Effect.fromResult(requireDownloadPath(url.pathname.split('/')));
     return yield* Effect.fromResult(GenerationRef.make(parts[2], parts[3]));
   });
 }
@@ -59,18 +45,8 @@ export function createHttpHandler(options: HttpOptions) {
     action: (
       request: Request,
       url: URL,
-      provide: <A, E>(
-        effect: Effect.Effect<A, E, CompositionService>,
-      ) => Effect.Effect<
-        A,
-        E | import('./errors.ts').AuthenticationError | ValidationError
-      >,
-    ) => Effect.Effect<
-      Response,
-      | import('../../application/errors.ts').StudioFailure
-      | import('./errors.ts').InboundFailure,
-      HttpServerRequest.HttpServerRequest
-    >,
+      provide: <A, E>(effect: Effect.Effect<A, E, CompositionService>) => Effect.Effect<A, E | import('./errors.ts').AuthenticationError | ValidationError>,
+    ) => Effect.Effect<Response, import('../../application/errors.ts').StudioFailure | import('./errors.ts').InboundFailure, HttpServerRequest.HttpServerRequest>,
   ) =>
     HttpRouter.add('*', path, (source) =>
       Effect.gen(function* () {
@@ -86,27 +62,14 @@ export function createHttpHandler(options: HttpOptions) {
             onFailure: (error) => HttpServerResponse.fromWeb(errorResponse(error)),
           }),
         );
-      }).pipe(
-        Effect.catchCause((cause) =>
-          defectResponse(cause, { method: source.method }, String(path)).pipe(
-            Effect.map(HttpServerResponse.fromWeb),
-          ),
-        ),
-      ),
+      }).pipe(Effect.catchCause((cause) => defectResponse(cause, { method: source.method }, String(path)).pipe(Effect.map(HttpServerResponse.fromWeb)))),
     );
   const routes = Layer.mergeAll(
     route('/mcp', (request, url, provide) =>
       Effect.gen(function* () {
-        yield* Effect.fromResult(
-          requireRequestMethod(
-            request,
-            'POST',
-            request.method === 'GET' ? 'Method not allowed' : null,
-          ),
-        );
+        yield* Effect.fromResult(requireRequestMethod(request, 'POST', request.method === 'GET' ? 'Method not allowed' : null));
         const message = yield* readBody(Message);
-        if (message.method.startsWith('notifications/'))
-          return new Response(null, { status: 202 });
+        if (message.method.startsWith('notifications/')) return new Response(null, { status: 202 });
         const result = yield* handleMcp(message, url.origin, provide);
         return jsonResponse(
           result === undefined
@@ -123,15 +86,7 @@ export function createHttpHandler(options: HttpOptions) {
       Effect.gen(function* () {
         yield* Effect.fromResult(requireRequestMethod(request, 'GET'));
         const ref = yield* generationRef(url);
-        const asset = yield* provide(
-          Effect.flatMap(CompositionService, (studio) =>
-            studio.image(
-              ref,
-              url.searchParams.get('width') ?? undefined,
-              url.searchParams.get('view') ?? undefined,
-            ),
-          ),
-        );
+        const asset = yield* provide(Effect.flatMap(CompositionService, (studio) => studio.image(ref, url.searchParams.get('width') ?? undefined, url.searchParams.get('view') ?? undefined)));
         return yield* previewImageResponse(asset, request.headers.get('if-none-match'));
       }),
     ),
@@ -139,9 +94,7 @@ export function createHttpHandler(options: HttpOptions) {
       Effect.gen(function* () {
         yield* Effect.fromResult(requireRequestMethod(request, 'GET'));
         const ref = yield* generationRef(url);
-        const asset = yield* provide(
-          Effect.flatMap(CompositionService, (studio) => studio.download(ref)),
-        );
+        const asset = yield* provide(Effect.flatMap(CompositionService, (studio) => studio.download(ref)));
         return imageResponse(yield* Effect.fromResult(requireDownloadAsset(asset)));
       }),
     ),
@@ -150,35 +103,17 @@ export function createHttpHandler(options: HttpOptions) {
         yield* Effect.fromResult(requireApiWrite(request, url));
         if (url.pathname === '/api/connect') {
           const body = yield* readBody(Schema.Struct({ key: Schema.String }));
-          return jsonResponse(
-            yield* provide(
-              Effect.flatMap(CompositionService, (studio) => studio.connect(body.key)),
-            ),
-          );
+          return jsonResponse(yield* provide(Effect.flatMap(CompositionService, (studio) => studio.connect(body.key))));
         }
-        if (url.pathname === '/api/disconnect')
-          return jsonResponse(
-            yield* provide(
-              Effect.flatMap(CompositionService, (studio) => studio.disconnect()),
-            ),
-          );
+        if (url.pathname === '/api/disconnect') return jsonResponse(yield* provide(Effect.flatMap(CompositionService, (studio) => studio.disconnect())));
         if (url.pathname === '/api/tool') {
           const body = yield* readBody(ToolRequest);
-          return jsonResponse(
-            yield* present(
-              yield* provide(invokeTool(body.name, body.arguments || {})),
-              url.origin,
-            ),
-          );
+          return jsonResponse(yield* present(yield* provide(invokeTool(body.name, body.arguments || {})), url.origin));
         }
         return jsonResponse({ error: 'Not found' }, 404);
       }),
     ),
-    HttpRouter.add(
-      '*',
-      '*',
-      HttpServerResponse.fromWeb(new Response('Not found', { status: 404 })),
-    ),
+    HttpRouter.add('*', '*', HttpServerResponse.fromWeb(new Response('Not found', { status: 404 }))),
   );
   return (request: Request) =>
     Effect.runPromise(

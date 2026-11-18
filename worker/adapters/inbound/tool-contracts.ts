@@ -1,14 +1,14 @@
 import { Schema } from 'effect';
-import { toolMetadata, type ToolName } from './tool-metadata.ts';
-import { LayoutRowSchema, UnknownRecord } from '../../domain/schemas.ts';
-import { RESOLUTIONS } from '../../domain/generation-settings.ts';
-import { MAX_BULK_COUNT } from '../../domain/bulk-generation.ts';
+
 import { MAX_POLL_WAIT_SECONDS } from '../../application/polling-policy.ts';
+import { MAX_BULK_COUNT } from '../../domain/bulk-generation.ts';
+import { RESOLUTIONS } from '../../domain/generation-settings.ts';
+import { LayoutRowSchema, UnknownRecord } from '../../domain/schemas.ts';
+import { toolMetadata, type ToolName } from './tool-metadata.ts';
 export type { ToolName } from './tool-metadata.ts';
 const optional = Schema.optionalKey;
 const ref = { draft_id: Schema.String, request_id: Schema.String };
-const boundedInteger = (minimum: number, maximum: number) =>
-  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+const boundedInteger = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 export const NativeFileSchema = Schema.Struct({
   download_url: Schema.String,
   file_id: Schema.String,
@@ -40,13 +40,7 @@ export const toolSchemas = {
     resolution: optional(Schema.Literals(RESOLUTIONS)),
     boxes: optional(Schema.mutable(Schema.Array(LayoutRowSchema))),
     choices: optional(UnknownRecord),
-    outfits: optional(
-      Schema.mutable(
-        Schema.Array(
-          Schema.Struct({ title: Schema.String, description: Schema.String }),
-        ),
-      ),
-    ),
+    outfits: optional(Schema.mutable(Schema.Array(Schema.Struct({ title: Schema.String, description: Schema.String })))),
   }),
   compose_history: Schema.Struct({
     draft_id: Schema.String,
@@ -78,11 +72,8 @@ export const toolSchemas = {
 function closeObjects(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(closeObjects);
   if (!value || typeof value !== 'object') return value;
-  const output: Record<string, unknown> = Object.fromEntries(
-    Object.entries(value).map(([key, child]) => [key, closeObjects(child)]),
-  );
-  if (output.type === 'object' && output.properties)
-    output.additionalProperties = false;
+  const output: Record<string, unknown> = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, closeObjects(child)]));
+  if (output.type === 'object' && output.properties) output.additionalProperties = false;
   return output;
 }
 export function toolList() {
@@ -95,9 +86,7 @@ export function toolList() {
       additionalProperties: boolean;
     };
     if (name === 'compose_attach_image') {
-      inputSchema.properties.file = closeObjects(
-        Schema.toJsonSchemaDocument(NativeFileSchema).schema,
-      );
+      inputSchema.properties.file = closeObjects(Schema.toJsonSchemaDocument(NativeFileSchema).schema);
       inputSchema.required = ['draft_id', 'role', 'file'];
     }
     return { name, ...toolMetadata[name], inputSchema };

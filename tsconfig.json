@@ -15,11 +15,6 @@
     "jsx": "react-jsx",
     "jsxImportSource": "remix/component"
   },
-  "include": [
-    "worker/**/*.ts",
-    "worker/**/*.tsx",
-    "tests/effect/**/*.ts",
-    "vitest.config.ts"
-  ],
+  "include": ["worker/**/*.ts", "worker/**/*.tsx", "tests/effect/**/*.ts", "vitest.config.ts"],
   "exclude": ["worker/ui/**/*.ts"]
 }

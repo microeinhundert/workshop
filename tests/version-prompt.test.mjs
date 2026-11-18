@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { studio } from './helpers/studio.mjs';
 
 const key = (ref) => `users/alice/jobs/${ref.draft_id}/${ref.request_id}`;
-const page = async (f, ref) =>
-  (
-    await f.request(`/results/${ref.draft_id}/${ref.request_id}`, { method: 'GET' })
-  ).text();
+const page = async (f, ref) => (await f.request(`/results/${ref.draft_id}/${ref.request_id}`, { method: 'GET' })).text();
 function displayedPrompt(html) {
   const content = html.match(/<pre class="prompt-text">([\s\S]*?)<\/pre>/)[1];
   return content.replace(
@@ -32,21 +30,14 @@ describe('Version generation prompts', () => {
   it('stores exactly the prompt sent in the BFL request', async (t) => {
     const f = studio(t);
     const { ref } = await f.submitted();
-    const submitted = JSON.parse(
-      f.requests('/flux-3-image')[0].arguments[1].body,
-    ).prompt;
-    assert.equal(
-      (await (await f.bucket.get(key(ref))).json()).submitted_prompt,
-      submitted,
-    );
+    const submitted = JSON.parse(f.requests('/flux-3-image')[0].arguments[1].body).prompt;
+    assert.equal((await (await f.bucket.get(key(ref))).json()).submitted_prompt, submitted);
   });
 
   it('shows the complete submitted prompt in the version detail view', async (t) => {
     const f = studio(t);
     const { ref } = await f.completed();
-    const submitted = JSON.parse(
-      f.requests('/flux-3-image')[0].arguments[1].body,
-    ).prompt;
+    const submitted = JSON.parse(f.requests('/flux-3-image')[0].arguments[1].body).prompt;
     assert.equal(displayedPrompt(await page(f, ref)), submitted);
   });
 
@@ -59,13 +50,10 @@ describe('Version generation prompts', () => {
   it('keeps an older version’s prompt when its draft is edited', async (t) => {
     const f = studio(t);
     const { ref } = await f.completed();
-    const submitted = JSON.parse(
-      f.requests('/flux-3-image')[0].arguments[1].body,
-    ).prompt;
+    const submitted = JSON.parse(f.requests('/flux-3-image')[0].arguments[1].body).prompt;
     await f.tool('compose_update', {
       draft_id: ref.draft_id,
-      prompt:
-        'An entirely different caption for a future generation in this same draft.',
+      prompt: 'An entirely different caption for a future generation in this same draft.',
     });
     assert.equal(displayedPrompt(await page(f, ref)), submitted);
   });
@@ -74,8 +62,7 @@ describe('Version generation prompts', () => {
     const f = studio(t);
     const { ref } = await f.completed();
     const record = await (await f.bucket.get(key(ref))).json();
-    record.submitted_prompt =
-      '<script>window.injected = true</script><img src=x onerror=alert(1)>';
+    record.submitted_prompt = '<script>window.injected = true</script><img src=x onerror=alert(1)>';
     await f.bucket.put(key(ref), JSON.stringify(record));
     assert.equal(displayedPrompt(await page(f, ref)), record.submitted_prompt);
   });
@@ -84,8 +71,7 @@ describe('Version generation prompts', () => {
     const f = studio(t);
     const { ref } = await f.completed();
     const record = await (await f.bucket.get(key(ref))).json();
-    record.submitted_prompt =
-      'Literal __SIZE__ and $& and __PROMPT_TEXT__ should remain readable.';
+    record.submitted_prompt = 'Literal __SIZE__ and $& and __PROMPT_TEXT__ should remain readable.';
     await f.bucket.put(key(ref), JSON.stringify(record));
     assert.equal(displayedPrompt(await page(f, ref)), record.submitted_prompt);
   });
@@ -93,9 +79,7 @@ describe('Version generation prompts', () => {
   it('reconstructs a legacy version from its saved prompt and layout', async (t) => {
     const f = studio(t);
     const { ref } = await f.completed();
-    const submitted = JSON.parse(
-      f.requests('/flux-3-image')[0].arguments[1].body,
-    ).prompt;
+    const submitted = JSON.parse(f.requests('/flux-3-image')[0].arguments[1].body).prompt;
     await legacy(f, ref);
     assert.equal(displayedPrompt(await page(f, ref)), submitted);
   });

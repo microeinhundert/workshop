@@ -1,7 +1,8 @@
 import { Context, Effect, Layer } from 'effect';
-import { Generator, Credentials } from './ports.ts';
-import { requireBflKey } from './guards.ts';
+
 import { domain } from './effects.ts';
+import { requireBflKey } from './guards.ts';
+import { Generator, Credentials } from './ports.ts';
 const make = Effect.gen(function* () {
   const generator = yield* Generator,
     credentials = yield* Credentials;
@@ -18,9 +19,6 @@ const make = Effect.gen(function* () {
     }),
   };
 });
-export class ConnectionService extends Context.Service<
-  ConnectionService,
-  Effect.Success<typeof make>
->()('Studio/Connections') {
+export class ConnectionService extends Context.Service<ConnectionService, Effect.Success<typeof make>>()('Studio/Connections') {
   static readonly layer = Layer.effect(ConnectionService, make);
 }

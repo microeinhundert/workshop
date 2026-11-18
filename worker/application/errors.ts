@@ -9,9 +9,7 @@ export class PreviewUnavailableError extends taggedError('PreviewUnavailableErro
 }
 export class StorageConflictError extends taggedError('StorageConflictError') {}
 export class BflError extends taggedError('BflError') {}
-export class CredentialConfigurationError extends taggedError(
-  'CredentialConfigurationError',
-) {}
+export class CredentialConfigurationError extends taggedError('CredentialConfigurationError') {}
 export class OperationError extends taggedError('OperationError') {}
 export interface AttachmentDiagnostics {
   retryable?: boolean;

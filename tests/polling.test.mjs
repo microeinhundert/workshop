@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { studio } from './helpers/studio.mjs';
 
 function polling(t) {
@@ -36,20 +37,13 @@ describe('Automatic generation polling', () => {
           })
         : new Response(f.state.result, { headers: { 'content-type': 'image/png' } }),
     );
-    assert.equal(
-      (await f.tool('compose_poll', { ...ref, wait_seconds: 20 })).status,
-      'Ready',
-    );
+    assert.equal((await f.tool('compose_poll', { ...ref, wait_seconds: 20 })).status, 'Ready');
   });
 
   it('returns a continuation hint when the wait budget expires', async (t) => {
     const { f } = polling(t);
     const { ref } = await f.submitted();
-    assert.equal(
-      (await f.tool('compose_poll', { ...ref, wait_seconds: 5 })).polling
-        .continue_polling,
-      true,
-    );
+    assert.equal((await f.tool('compose_poll', { ...ref, wait_seconds: 5 })).polling.continue_polling, true);
   });
 
   it('bounds the total sleep to the requested wait window', async (t) => {
@@ -82,20 +76,10 @@ describe('Automatic generation polling', () => {
     const { f } = polling(t);
     const { ref } = await f.submitted();
     f.state.ready = true;
-    assert.ok(
-      (
-        await f.tool('compose_poll', { ...ref, wait_seconds: 20 })
-      ).result.view_url.endsWith(`/${ref.draft_id}/${ref.request_id}`),
-    );
+    assert.ok((await f.tool('compose_poll', { ...ref, wait_seconds: 20 })).result.view_url.endsWith(`/${ref.draft_id}/${ref.request_id}`));
   });
 
-  for (const status of [
-    'Error',
-    'Failed',
-    'Request Moderated',
-    'Content Moderated',
-    'Task not found',
-  ]) {
+  for (const status of ['Error', 'Failed', 'Request Moderated', 'Content Moderated', 'Task not found']) {
     it(`stops immediately on ${status}`, async (t) => {
       const { f, clock } = polling(t);
       const { ref } = await f.submitted();
@@ -108,13 +92,8 @@ describe('Automatic generation polling', () => {
   it('preserves the provider failure message', async (t) => {
     const { f } = polling(t);
     const { ref } = await f.submitted();
-    f.fetch.mock.mockImplementation(async () =>
-      Response.json({ status: 'Error', details: { error: 'Provider task failed' } }),
-    );
-    assert.equal(
-      (await f.tool('compose_poll', { ...ref, wait_seconds: 20 })).error,
-      'Provider task failed',
-    );
+    f.fetch.mock.mockImplementation(async () => Response.json({ status: 'Error', details: { error: 'Provider task failed' } }));
+    assert.equal((await f.tool('compose_poll', { ...ref, wait_seconds: 20 })).error, 'Provider task failed');
   });
 
   it('does not repeat paid generation while waiting', async (t) => {
@@ -142,10 +121,7 @@ describe('Automatic generation polling', () => {
     it(`rejects invalid wait_seconds ${JSON.stringify(seconds)}`, async (t) => {
       const { f } = polling(t);
       const { ref } = await f.submitted();
-      assert.equal(
-        (await f.api('compose_poll', { ...ref, wait_seconds: seconds })).status,
-        400,
-      );
+      assert.equal((await f.api('compose_poll', { ...ref, wait_seconds: seconds })).status, 400);
     });
   }
 
@@ -163,11 +139,7 @@ describe('Automatic generation polling', () => {
     const record = await (await f.bucket.get(key)).json();
     delete record.polling_url;
     await f.bucket.put(key, JSON.stringify(record));
-    assert.equal(
-      (await f.tool('compose_poll', { ...ref, wait_seconds: 20 })).polling
-        .continue_polling,
-      false,
-    );
+    assert.equal((await f.tool('compose_poll', { ...ref, wait_seconds: 20 })).polling.continue_polling, false);
     assert.equal(clock.sleep.mock.callCount(), 0);
   });
 
@@ -177,9 +149,6 @@ describe('Automatic generation polling', () => {
     clock.sleep.mock.mockImplementation(async () => {
       await f.tool('compose_delete_generation', ref);
     });
-    assert.equal(
-      (await f.call('compose_poll', { ...ref, wait_seconds: 20 })).isError,
-      true,
-    );
+    assert.equal((await f.call('compose_poll', { ...ref, wait_seconds: 20 })).isError, true);
   });
 });

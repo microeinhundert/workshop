@@ -5,9 +5,7 @@ export class MemoryBucket {
   async get(k, opts = {}) {
     const v = this.map.get(k);
     if (!v) return null;
-    const selected = opts.range
-      ? v.data.subarray(opts.range.offset, opts.range.offset + opts.range.length)
-      : v.data;
+    const selected = opts.range ? v.data.subarray(opts.range.offset, opts.range.offset + opts.range.length) : v.data;
     const response = new Response(selected);
     return {
       etag: v.etag,
@@ -24,12 +22,8 @@ export class MemoryBucket {
   }
   async put(k, value, opts = {}) {
     if (opts.onlyIf?.etagDoesNotMatch === '*' && this.map.has(k)) return null;
-    if (opts.onlyIf?.etagMatches && this.map.get(k)?.etag !== opts.onlyIf.etagMatches)
-      return null;
-    const data =
-      typeof value === 'string'
-        ? new TextEncoder().encode(value)
-        : new Uint8Array(value);
+    if (opts.onlyIf?.etagMatches && this.map.get(k)?.etag !== opts.onlyIf.etagMatches) return null;
+    const data = typeof value === 'string' ? new TextEncoder().encode(value) : new Uint8Array(value);
     const etag = String(++this.sequence);
     this.map.set(k, { data, meta: opts.httpMetadata, etag });
     return { etag };

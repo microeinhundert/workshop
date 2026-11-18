@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { studio } from './helpers/studio.mjs';
 
 describe('Generation submission', () => {
   it('claims concurrent requests with the same ID only once', async (t) => {
     const f = studio(t);
     const { ref } = await f.prepared();
-    await Promise.all([
-      f.tool('compose_generate', ref),
-      f.tool('compose_generate', ref),
-    ]);
+    await Promise.all([f.tool('compose_generate', ref), f.tool('compose_generate', ref)]);
     assert.equal(f.requests('/flux-3-image').length, 1);
   });
 
@@ -47,9 +45,7 @@ describe('Generation submission', () => {
     const { ref } = await f.completed();
     f.bucket.map.delete(`users/alice/results/${ref.draft_id}/${ref.request_id}`);
     await f.tool('compose_poll', ref);
-    assert.ok(
-      f.bucket.map.has(`users/alice/results/${ref.draft_id}/${ref.request_id}`),
-    );
+    assert.ok(f.bucket.map.has(`users/alice/results/${ref.draft_id}/${ref.request_id}`));
   });
 
   it('does not resubmit while repairing a missing result', async (t) => {

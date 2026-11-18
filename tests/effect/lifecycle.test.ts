@@ -1,10 +1,11 @@
 import { expect, it } from '@effect/vitest';
 import { Clock, Deferred, Effect, Fiber, Ref, Result } from 'effect';
 import { TestClock } from 'effect/testing';
-import { waitForGeneration } from '../../worker/application/generation-polling.ts';
-import { GenerationRef } from '../../worker/domain/identity.ts';
+
 import { ChatImageSource } from '../../worker/adapters/outbound/chat-image-source.ts';
 import { BflError } from '../../worker/application/errors.ts';
+import { waitForGeneration } from '../../worker/application/generation-polling.ts';
+import { GenerationRef } from '../../worker/domain/identity.ts';
 import { generationFixture } from './fixture.ts';
 const pending = {
   id: 'request',
@@ -32,9 +33,7 @@ it.effect('polls until ready using the Effect clock', () =>
         status: count === 2 ? 'Ready' : 'Pending',
       })),
     );
-    const fiber = yield* Effect.forkScoped(
-      waitForGeneration(ref, 20, time, () => check),
-    );
+    const fiber = yield* Effect.forkScoped(waitForGeneration(ref, 20, time, () => check));
     yield* TestClock.adjust('2500 millis');
     expect((yield* Fiber.join(fiber)).status).toBe('Ready');
   }),
@@ -42,11 +41,7 @@ it.effect('polls until ready using the Effect clock', () =>
 it.effect('stops polling when the page or request scope is interrupted', () =>
   Effect.gen(function* () {
     const calls = yield* Ref.make(0);
-    const fiber = yield* Effect.forkScoped(
-      waitForGeneration(ref, 20, time, () =>
-        Ref.update(calls, (count) => count + 1).pipe(Effect.as(pending)),
-      ),
-    );
+    const fiber = yield* Effect.forkScoped(waitForGeneration(ref, 20, time, () => Ref.update(calls, (count) => count + 1).pipe(Effect.as(pending))));
     yield* TestClock.adjust('1 second');
     yield* Fiber.interrupt(fiber);
     yield* TestClock.adjust('30 seconds');
@@ -56,11 +51,7 @@ it.effect('stops polling when the page or request scope is interrupted', () =>
 it.effect('does not perform another status check after the deadline', () =>
   Effect.gen(function* () {
     const calls = yield* Ref.make(0);
-    const fiber = yield* Effect.forkScoped(
-      waitForGeneration(ref, 1, time, () =>
-        Ref.update(calls, (count) => count + 1).pipe(Effect.as(pending)),
-      ),
-    );
+    const fiber = yield* Effect.forkScoped(waitForGeneration(ref, 1, time, () => Ref.update(calls, (count) => count + 1).pipe(Effect.as(pending))));
     yield* TestClock.adjust('1 second');
     yield* Fiber.join(fiber);
     expect(yield* Ref.get(calls)).toBe(1);
@@ -113,26 +104,18 @@ it.effect('releases a stalled attachment when its download deadline expires', ()
     expect(yield* Ref.get(cancelled)).toBe(1);
   }),
 );
-it.effect(
-  'retains an uncertain paid submission instead of resubmitting a typed failure',
-  () =>
-    Effect.gen(function* () {
-      const calls = yield* Ref.make(0);
-      const fixture = generationFixture(() =>
-        Ref.update(calls, (count) => count + 1).pipe(
-          Effect.andThen(Effect.fail(new BflError('Provider unavailable'))),
-        ),
-      );
-      yield* fixture.generate;
-      yield* fixture.generate;
-      expect(yield* Ref.get(calls)).toBe(1);
-    }),
+it.effect('retains an uncertain paid submission instead of resubmitting a typed failure', () =>
+  Effect.gen(function* () {
+    const calls = yield* Ref.make(0);
+    const fixture = generationFixture(() => Ref.update(calls, (count) => count + 1).pipe(Effect.andThen(Effect.fail(new BflError('Provider unavailable')))));
+    yield* fixture.generate;
+    yield* fixture.generate;
+    expect(yield* Ref.get(calls)).toBe(1);
+  }),
 );
 it.effect('records a provider defect as an uncertain submission', () =>
   Effect.gen(function* () {
-    const fixture = generationFixture(() =>
-      Effect.die(new TypeError('Provider defect')),
-    );
+    const fixture = generationFixture(() => Effect.die(new TypeError('Provider defect')));
     yield* fixture.generate;
     expect(fixture.jobs.get('request')?.toJSON().status).toBe('Unknown');
   }),
@@ -141,12 +124,7 @@ it.effect('records an interrupted submission before honoring cancellation', () =
   Effect.gen(function* () {
     const entered = yield* Deferred.make<void>(),
       cancelled = yield* Deferred.make<void>();
-    const fixture = generationFixture(() =>
-      Deferred.succeed(entered, undefined).pipe(
-        Effect.andThen(Effect.never),
-        Effect.ensuring(Deferred.succeed(cancelled, undefined)),
-      ),
-    );
+    const fixture = generationFixture(() => Deferred.succeed(entered, undefined).pipe(Effect.andThen(Effect.never), Effect.ensuring(Deferred.succeed(cancelled, undefined))));
     const submitting = yield* Effect.forkScoped(fixture.generate);
     yield* Deferred.await(entered);
     const interrupting = yield* Effect.forkScoped(Fiber.interrupt(submitting));

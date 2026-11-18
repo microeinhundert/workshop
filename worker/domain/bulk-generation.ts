@@ -1,68 +1,28 @@
 import { Result } from 'effect';
-import type { BulkRecord, BulkSummary } from './types.ts';
-import type { Generation } from './generation.ts';
-import { Composition } from './composition.ts';
-import { GenerationRef } from './identity.ts';
-import { isGenerationPending } from './generation.ts';
-import { ValidationError } from './errors.ts';
+
 import { immutableSnapshot } from '../shared/snapshot.ts';
+import { Composition } from './composition.ts';
+import { ValidationError } from './errors.ts';
+import type { Generation } from './generation.ts';
+import { isGenerationPending } from './generation.ts';
+import { GenerationRef } from './identity.ts';
+import type { BulkRecord, BulkSummary } from './types.ts';
 
 export const MAX_BULK_COUNT = 50;
 
-export const requireBulkCount = (
-  count: number,
-): Result.Result<number, ValidationError> =>
-  Number.isInteger(count) && count >= 1 && count <= MAX_BULK_COUNT
-    ? Result.succeed(count)
-    : Result.fail(
-        new ValidationError(
-          `Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}`,
-        ),
-      );
-export function requireGenerationKind(
-  generation: Generation | BulkGeneration,
-  bulk: true,
-): Result.Result<BulkGeneration, ValidationError>;
-export function requireGenerationKind(
-  generation: Generation | BulkGeneration,
-  bulk: false,
-): Result.Result<Generation, ValidationError>;
-export function requireGenerationKind(
-  generation: Generation | BulkGeneration,
-  bulk: boolean,
-): Result.Result<Generation | BulkGeneration, ValidationError> {
-  return generation.isBulk === bulk
-    ? Result.succeed(generation)
-    : Result.fail(
-        new ValidationError(
-          bulk
-            ? 'This request ID belongs to an individual generation'
-            : 'Use the bulk tools for this generation group',
-        ),
-      );
+export const requireBulkCount = (count: number): Result.Result<number, ValidationError> =>
+  Number.isInteger(count) && count >= 1 && count <= MAX_BULK_COUNT ? Result.succeed(count) : Result.fail(new ValidationError(`Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}`));
+export function requireGenerationKind(generation: Generation | BulkGeneration, bulk: true): Result.Result<BulkGeneration, ValidationError>;
+export function requireGenerationKind(generation: Generation | BulkGeneration, bulk: false): Result.Result<Generation, ValidationError>;
+export function requireGenerationKind(generation: Generation | BulkGeneration, bulk: boolean): Result.Result<Generation | BulkGeneration, ValidationError> {
+  return generation.isBulk === bulk ? Result.succeed(generation) : Result.fail(new ValidationError(bulk ? 'This request ID belongs to an individual generation' : 'Use the bulk tools for this generation group'));
 }
-export const requireMatchingBulkCount = (
-  batch: BulkGeneration,
-  count: number,
-): Result.Result<void, ValidationError> =>
+export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): Result.Result<void, ValidationError> =>
   batch.count === count
     ? Result.succeed(undefined)
-    : Result.fail(
-        new ValidationError(
-          'This bulk request ID already has a different count. Resume it with its original count; use a new request ID only for a new requested group.',
-        ),
-      );
-export const requireSubmissionScope = (
-  ref: GenerationRef,
-  bulk = false,
-): Result.Result<void, ValidationError> =>
-  ref.requestId.startsWith('bgi_') && !bulk
-    ? Result.fail(
-        new ValidationError(
-          'Bulk member IDs are reserved; resume submission through the original group',
-        ),
-      )
-    : Result.succeed(undefined);
+    : Result.fail(new ValidationError('This bulk request ID already has a different count. Resume it with its original count; use a new request ID only for a new requested group.'));
+export const requireSubmissionScope = (ref: GenerationRef, bulk = false): Result.Result<void, ValidationError> =>
+  ref.requestId.startsWith('bgi_') && !bulk ? Result.fail(new ValidationError('Bulk member IDs are reserved; resume submission through the original group')) : Result.succeed(undefined);
 
 /** Immutable membership and source snapshot for one explicitly requested group. */
 export class BulkGeneration {
@@ -70,21 +30,12 @@ export class BulkGeneration {
   constructor(record: BulkRecord) {
     this.#record = immutableSnapshot(record);
   }
-  static create(
-    ref: GenerationRef,
-    composition: Composition,
-    count: number,
-    ids: () => string,
-    now: string,
-  ) {
+  static create(ref: GenerationRef, composition: Composition, count: number, ids: () => string, now: string) {
     return Result.gen(function* () {
       yield* requireBulkCount(count);
       const input = yield* composition.generationInput();
       const members: string[] = [];
-      for (let index = 0; index < count; index++)
-        members.push(
-          (yield* GenerationRef.make(ref.draftId, 'bgi_' + ids())).requestId,
-        );
+      for (let index = 0; index < count; index++) members.push((yield* GenerationRef.make(ref.draftId, 'bgi_' + ids())).requestId);
       return new BulkGeneration({
         ...ref.toJSON(),
         id: ref.requestId,
@@ -162,24 +113,11 @@ export class BulkGeneration {
       if (item.status === 'Ready') counts.ready++;
       else if (item.status === 'Queued') counts.queued++;
       else if (item.status === 'Deleted') counts.deleted++;
-      else if (item.status === 'Unknown' || item.status === 'Submitting')
-        counts.unknown++;
+      else if (item.status === 'Unknown' || item.status === 'Submitting') counts.unknown++;
       else if (isGenerationPending(item.status)) counts.active++;
       else counts.failed++;
     }
-    const status = counts.active
-      ? 'Generating'
-      : counts.queued
-        ? 'Queued'
-        : counts.unknown
-          ? 'Needs attention'
-          : counts.failed
-            ? counts.ready
-              ? 'Partial'
-              : 'Failed'
-            : counts.ready
-              ? 'Ready'
-              : 'Empty';
+    const status = counts.active ? 'Generating' : counts.queued ? 'Queued' : counts.unknown ? 'Needs attention' : counts.failed ? (counts.ready ? 'Partial' : 'Failed') : counts.ready ? 'Ready' : 'Empty';
     return {
       ...this.ref.toJSON(),
       kind: 'bulk',
@@ -189,8 +127,7 @@ export class BulkGeneration {
       created: this.#record.created || null,
       prompt: this.#record.snapshot?.prompt || '',
       resolution: this.#record.snapshot?.resolution || '2k',
-      cover_request_id:
-        items.find((item) => item.status === 'Ready')?.request_id || null,
+      cover_request_id: items.find((item) => item.status === 'Ready')?.request_id || null,
     };
   }
   gallerySummary() {

@@ -1,26 +1,22 @@
-import { storageAdapters } from '../worker/adapters/outbound/r2-storage.ts';
-import { createImageLibrary } from 'purejsimage/browser';
-import { pngCodec } from 'purejsimage/codecs/png';
-import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { Effect } from 'effect';
-import { studio } from './helpers/studio.mjs';
+import { createImageLibrary } from 'purejsimage/browser';
+import { jpegCodec } from 'purejsimage/codecs/jpeg';
+import { pngCodec } from 'purejsimage/codecs/png';
+
+import { MemoryBucket } from '../scripts/lib/memory-bucket.mjs';
+import { AuthenticationError } from '../worker/adapters/inbound/errors.ts';
+import { errorResponse } from '../worker/adapters/inbound/responses.ts';
+import { ChatImageSource } from '../worker/adapters/outbound/chat-image-source.ts';
+import { storageAdapters } from '../worker/adapters/outbound/r2-storage.ts';
+import { NotFoundError, StorageConflictError, BflError, OperationError, CredentialConfigurationError } from '../worker/application/errors.ts';
+import { createApplication } from '../worker/index.js';
+import { createStudioModuleLoader } from '../worker/ui/module-loader.ts';
 import { run } from './helpers/effects.mjs';
 import { png } from './helpers/images.mjs';
-import { ChatImageSource } from '../worker/adapters/outbound/chat-image-source.ts';
-import { createStudioModuleLoader } from '../worker/ui/module-loader.ts';
-import { errorResponse } from '../worker/adapters/inbound/responses.ts';
-import { AuthenticationError } from '../worker/adapters/inbound/errors.ts';
-import {
-  NotFoundError,
-  StorageConflictError,
-  BflError,
-  OperationError,
-  CredentialConfigurationError,
-} from '../worker/application/errors.ts';
-import { createApplication } from '../worker/index.js';
-import { MemoryBucket } from '../scripts/lib/memory-bucket.mjs';
+import { studio } from './helpers/studio.mjs';
 
 describe('Reviewed submission and upload regressions', () => {
   it('preserves a draft revision made while submission is in flight', async (t) => {
@@ -33,10 +29,7 @@ describe('Reviewed submission and upload regressions', () => {
     f.fetch.mock.mockImplementation(async () => {
       entered();
       return new Promise((resolve) => {
-        release = () =>
-          resolve(
-            Response.json({ id: 'mock', polling_url: 'https://api.bfl.ai/result' }),
-          );
+        release = () => resolve(Response.json({ id: 'mock', polling_url: 'https://api.bfl.ai/result' }));
       });
     });
     const submission = f.tool('compose_generate', ref);
@@ -44,10 +37,7 @@ describe('Reviewed submission and upload regressions', () => {
     await f.tool('compose_update', { draft_id: draft.id, resolution: '4k' });
     release();
     await submission;
-    assert.equal(
-      (await f.tool('compose_read', { draft_id: draft.id })).resolution,
-      '4k',
-    );
+    assert.equal((await f.tool('compose_read', { draft_id: draft.id })).resolution, '4k');
   });
   for (const [name, data] of [
     [
@@ -100,17 +90,8 @@ describe('Reviewed submission and upload regressions', () => {
       }
       return original(path, data, options);
     });
-    await run(
-      storageAdapters(f.bucket, 'alice').compositions.markSubmitted(
-        draft.id,
-        'request',
-        '2026-11-18T00:00:00.000Z',
-      ),
-    );
-    assert.equal(
-      (await f.tool('compose_read', { draft_id: draft.id })).resolution,
-      '4k',
-    );
+    await run(storageAdapters(f.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', '2026-11-18T00:00:00.000Z'));
+    assert.equal((await f.tool('compose_read', { draft_id: draft.id })).resolution, '4k');
   });
   it('keeps original uploaded bytes after successful decoding', async () => {
     const bytes = png();
@@ -141,17 +122,12 @@ describe('Version-aware client module loading', () => {
     const loader = createStudioModuleLoader('https://studio.example', async (url) => ({
       Gallery: url.endsWith('v=old') ? before : after,
     }));
-    assert.notEqual(
-      await loader('/assets/studio.js?v=old', 'Gallery'),
-      await loader('/assets/studio.js?v=new', 'Gallery'),
-    );
+    assert.notEqual(await loader('/assets/studio.js?v=old', 'Gallery'), await loader('/assets/studio.js?v=new', 'Gallery'));
   });
   it('rejects another origin before importing a module', async (t) => {
     const importing = t.mock.fn();
     const loader = createStudioModuleLoader('https://studio.example', importing);
-    await assert.rejects(
-      loader('https://evil.example/assets/studio.js?v=new', 'Gallery'),
-    );
+    await assert.rejects(loader('https://evil.example/assets/studio.js?v=new', 'Gallery'));
     assert.equal(importing.mock.callCount(), 0);
   });
 });

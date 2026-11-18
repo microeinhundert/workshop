@@ -1,7 +1,9 @@
-import { Effect } from 'effect';
 import assert from 'node:assert/strict';
-import worker, { createApplication } from '../../worker/index.js';
+
+import { Effect } from 'effect';
+
 import { MemoryBucket } from '../../scripts/lib/memory-bucket.mjs';
+import worker, { createApplication } from '../../worker/index.js';
 import { png, imageFile, layout, caption } from './images.mjs';
 
 export const origin = 'https://test.example';
@@ -23,9 +25,7 @@ export function studio(t, options = {}) {
       : {}),
     ...(options.previewRenderer ? { previewRenderer: options.previewRenderer } : {}),
   };
-  const handler = Object.keys(overrides).length
-    ? createApplication(environment, overrides)
-    : (request) => worker.fetch(request, environment);
+  const handler = Object.keys(overrides).length ? createApplication(environment, overrides) : (request) => worker.fetch(request, environment);
   const images = {
     scene: png(),
     person: png({ height: 512, color: 144 }),
@@ -40,50 +40,29 @@ export function studio(t, options = {}) {
   t.mock.method(console, 'warn', () => {});
   const fetch = t.mock.method(globalThis, 'fetch', async (url, init) => {
     const value = String(url);
-    const role = Object.keys(images).find(
-      (role) => value === imageFile(role).download_url,
-    );
+    const role = Object.keys(images).find((role) => value === imageFile(role).download_url);
     if (role) return new Response(images[role]);
-    if (value === 'https://api.bfl.ai/v1/credits')
-      return Response.json({ credits: 100 });
+    if (value === 'https://api.bfl.ai/v1/credits') return Response.json({ credits: 100 });
     if (value === 'https://api.bfl.ai/v1/flux-3-image')
       return Response.json({
         id: 'bfl-test',
         polling_url: 'https://api.bfl.ai/v1/get_result?id=bfl-test',
       });
-    if (value === 'https://api.bfl.ai/v1/get_result?id=bfl-test')
-      return Response.json(
-        state.ready
-          ? { status: 'Ready', result: { sample: 'https://delivery.bfl.ai/test.png' } }
-          : { status: 'Pending' },
-      );
+    if (value === 'https://api.bfl.ai/v1/get_result?id=bfl-test') return Response.json(state.ready ? { status: 'Ready', result: { sample: 'https://delivery.bfl.ai/test.png' } } : { status: 'Pending' });
     if (value === 'https://delivery.bfl.ai/test.png')
       return new Response(state.result, {
         headers: { 'content-type': 'image/png' },
       });
     assert.fail(`Unexpected test network request: ${value}`);
   });
-  const requests = (suffix) =>
-    fetch.mock.calls.filter((call) => String(call.arguments[0]).includes(suffix));
+  const requests = (suffix) => fetch.mock.calls.filter((call) => String(call.arguments[0]).includes(suffix));
 
-  function request(
-    path,
-    {
-      method = 'POST',
-      body,
-      user = 'alice',
-      requestOrigin = origin,
-      headers: extraHeaders = {},
-    } = {},
-  ) {
+  function request(path, { method = 'POST', body, user = 'alice', requestOrigin = origin, headers: extraHeaders = {} } = {}) {
     const headers = {
       ...(body instanceof FormData
         ? {}
         : {
-            'content-type':
-              body instanceof URLSearchParams
-                ? 'application/x-www-form-urlencoded;charset=UTF-8'
-                : 'application/json',
+            'content-type': body instanceof URLSearchParams ? 'application/x-www-form-urlencoded;charset=UTF-8' : 'application/json',
           }),
       origin: requestOrigin,
       ...extraHeaders,
@@ -96,10 +75,7 @@ export function studio(t, options = {}) {
         ...(body === undefined
           ? {}
           : {
-              body:
-                body instanceof URLSearchParams || body instanceof FormData
-                  ? body
-                  : JSON.stringify(body),
+              body: body instanceof URLSearchParams || body instanceof FormData ? body : JSON.stringify(body),
             }),
       }),
     );
@@ -113,11 +89,7 @@ export function studio(t, options = {}) {
   }
   async function tool(name, args = {}, user = 'alice') {
     const response = await api(name, args, user);
-    assert.equal(
-      response.status,
-      200,
-      `Fixture setup failed: ${JSON.stringify(response)}`,
-    );
+    assert.equal(response.status, 200, `Fixture setup failed: ${JSON.stringify(response)}`);
     return response.body;
   }
   async function rpc(method, params = {}, user = 'alice') {
@@ -127,20 +99,13 @@ export function studio(t, options = {}) {
     });
     return response.json();
   }
-  const call = async (name, args = {}, user = 'alice') =>
-    (await rpc('tools/call', { name, arguments: args }, user)).result;
+  const call = async (name, args = {}, user = 'alice') => (await rpc('tools/call', { name, arguments: args }, user)).result;
   async function connect() {
     const response = await request('/api/connect', { body: { key: testKey } });
     assert.equal(response.ok, true, 'Could not configure fixture credentials');
   }
-  const attach = (id, role) =>
-    tool('compose_attach_image', { draft_id: id, role, file: imageFile(role) });
-  const attachReference = (
-    id,
-    key = 'outfit',
-    purpose = 'Use the clothing cut and fabric',
-    fileRole = 'outfit',
-  ) =>
+  const attach = (id, role) => tool('compose_attach_image', { draft_id: id, role, file: imageFile(role) });
+  const attachReference = (id, key = 'outfit', purpose = 'Use the clothing cut and fabric', fileRole = 'outfit') =>
     tool('compose_attach_image', {
       draft_id: id,
       role: 'reference',

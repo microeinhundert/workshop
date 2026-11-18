@@ -1,11 +1,12 @@
-import { value } from './helpers/effects.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { Composition } from '../worker/domain/composition.ts';
-import { Generation } from '../worker/domain/generation.ts';
-import { ReferenceImages } from '../worker/domain/reference-images.ts';
-import { ReplacementLayout } from '../worker/domain/layout.ts';
 import { ValidationError } from '../worker/domain/errors.ts';
+import { Generation } from '../worker/domain/generation.ts';
+import { ReplacementLayout } from '../worker/domain/layout.ts';
+import { ReferenceImages } from '../worker/domain/reference-images.ts';
+import { value } from './helpers/effects.mjs';
 import { caption, layout } from './helpers/images.mjs';
 
 const image = () => ({ id: 'scene-image', mime: 'image/png', width: 256, height: 256 });
@@ -124,10 +125,7 @@ describe('Atomic draft revisions', () => {
     it(`retains the entire saved state when ${name} validation fails`, () => {
       const draft = new Composition(record());
       const before = draft.toJSON();
-      assert.ok(
-        draft.revise({ resolution: '4k', ...invalid }).failure instanceof
-          ValidationError,
-      );
+      assert.ok(draft.revise({ resolution: '4k', ...invalid }).failure instanceof ValidationError);
       assert.deepEqual(draft.toJSON(), before);
     });
   }

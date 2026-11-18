@@ -1,18 +1,16 @@
 import { Effect } from 'effect';
-import { requireEncryptionKey } from './credential-guards.ts';
-import { encodeBase64, decodeBase64 } from '../../shared/encoding.ts';
-import { CredentialSchema } from '../../domain/schemas.ts';
+
 import { domain, io } from '../../application/effects.ts';
 import type { CredentialVault } from '../../application/ports.ts';
+import { CredentialSchema } from '../../domain/schemas.ts';
+import { encodeBase64, decodeBase64 } from '../../shared/encoding.ts';
+import { requireEncryptionKey } from './credential-guards.ts';
 import type { UserStorage } from './r2/user-storage.ts';
 export class EncryptedCredentialVault implements CredentialVault {
   readonly storage: UserStorage;
   readonly userId: string;
   readonly encryptionKey?: string;
-  constructor(
-    storage: UserStorage,
-    { userId, encryptionKey }: { userId: string; encryptionKey?: string },
-  ) {
+  constructor(storage: UserStorage, { userId, encryptionKey }: { userId: string; encryptionKey?: string }) {
     this.storage = storage;
     this.userId = userId;
     this.encryptionKey = encryptionKey;
@@ -63,13 +61,7 @@ export class EncryptedCredentialVault implements CredentialVault {
     return Effect.gen(function* () {
       const iv = yield* Effect.sync(() => crypto.getRandomValues(new Uint8Array(12))),
         key = yield* self.key();
-      const raw = yield* io(() =>
-        crypto.subtle.encrypt(
-          { name: 'AES-GCM', iv, additionalData: self.additionalData() },
-          key,
-          new TextEncoder().encode(value),
-        ),
-      );
+      const raw = yield* io(() => crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: self.additionalData() }, key, new TextEncoder().encode(value)));
       yield* self.storage.write('credential', {
         iv: encodeBase64(iv),
         data: encodeBase64(new Uint8Array(raw)),

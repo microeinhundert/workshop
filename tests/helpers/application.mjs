@@ -1,11 +1,12 @@
 import { Effect } from 'effect';
-import { run } from './effects.mjs';
-import { studioLayer } from '../../worker/application/layers.ts';
+
 import { CompositionService } from '../../worker/application/composition-service.ts';
+import { studioLayer } from '../../worker/application/layers.ts';
+import { BulkGeneration } from '../../worker/domain/bulk-generation.ts';
 import { Composition } from '../../worker/domain/composition.ts';
 import { Generation } from '../../worker/domain/generation.ts';
-import { BulkGeneration } from '../../worker/domain/bulk-generation.ts';
 import { GenerationRef } from '../../worker/domain/identity.ts';
+import { run } from './effects.mjs';
 import { png, caption, layout } from './images.mjs';
 
 export function application(t) {
@@ -17,12 +18,7 @@ export function application(t) {
   let sequence = 0,
     tick = 0;
   const key = (ref) => JSON.stringify(ref);
-  const copy = (job) =>
-    !job
-      ? null
-      : job.isBulk
-        ? new BulkGeneration(job.toJSON())
-        : new Generation(job.toJSON());
+  const copy = (job) => (!job ? null : job.isBulk ? new BulkGeneration(job.toJSON()) : new Generation(job.toJSON()));
   const asset = (image) => ({
     mime: image.mime,
     size: image.data.length,
@@ -31,12 +27,8 @@ export function application(t) {
   });
   const generator = {
     verify: () => Effect.void,
-    submit: t.mock.fn(() =>
-      Effect.succeed({ status: 'Pending', polling_url: 'test-poll' }),
-    ),
-    poll: t.mock.fn(() =>
-      Effect.succeed({ status: 'Ready', result: { sample: 'test-result' } }),
-    ),
+    submit: t.mock.fn(() => Effect.succeed({ status: 'Pending', polling_url: 'test-poll' })),
+    poll: t.mock.fn(() => Effect.succeed({ status: 'Ready', result: { sample: 'test-result' } })),
     download: t.mock.fn(() => Effect.succeed({ mime: 'image/png', data: bytes })),
     recoverUrl: () => Effect.succeed(null),
   };
@@ -55,16 +47,12 @@ export function application(t) {
         Effect.sync(() => {
           drafts.set(id, { ...drafts.get(id), lastJob: requestId, updated: now });
         }),
-      get: (id) =>
-        Effect.sync(() => (drafts.has(id) ? new Composition(drafts.get(id)) : null)),
+      get: (id) => Effect.sync(() => (drafts.has(id) ? new Composition(drafts.get(id)) : null)),
       save: (draft) =>
         Effect.sync(() => {
           drafts.set(draft.id, draft.toJSON());
         }),
-      list: () =>
-        Effect.sync(() =>
-          [...drafts.values()].map((record) => new Composition(record)),
-        ),
+      list: () => Effect.sync(() => [...drafts.values()].map((record) => new Composition(record))),
     },
     generations: {
       get: (ref) => Effect.sync(() => copy(jobs.get(key(ref)))),
@@ -87,9 +75,7 @@ export function application(t) {
         })),
       list: (id) =>
         Effect.sync(() => ({
-          items: [...jobs.values()]
-            .filter((job) => job.ref.draftId === id && !job.deleted)
-            .map(copy),
+          items: [...jobs.values()].filter((job) => job.ref.draftId === id && !job.deleted).map(copy),
           cursor: null,
         })),
     },
@@ -105,14 +91,8 @@ export function application(t) {
         Effect.sync(() => {
           results.delete(key(ref));
         }),
-      head: (ref) =>
-        Effect.sync(() =>
-          results.has(key(ref)) ? { mime: 'image/png', size: bytes.length } : null,
-        ),
-      get: (ref) =>
-        Effect.sync(() =>
-          results.has(key(ref)) ? asset(results.get(key(ref))) : null,
-        ),
+      head: (ref) => Effect.sync(() => (results.has(key(ref)) ? { mime: 'image/png', size: bytes.length } : null)),
+      get: (ref) => Effect.sync(() => (results.has(key(ref)) ? asset(results.get(key(ref))) : null)),
       put: (ref, image) =>
         Effect.sync(() => {
           results.set(key(ref), image);
@@ -156,21 +136,10 @@ export function application(t) {
     'poll',
     'waitForGeneration',
   ];
-  const app = Object.fromEntries(
-    operations.map((name) => [
-      name,
-      (...args) =>
-        run(
-          Effect.flatMap(CompositionService, (service) => service[name](...args)).pipe(
-            Effect.provide(layer),
-          ),
-        ),
-    ]),
-  );
+  const app = Object.fromEntries(operations.map((name) => [name, (...args) => run(Effect.flatMap(CompositionService, (service) => service[name](...args)).pipe(Effect.provide(layer)))]));
   async function prepared() {
     const draft = await app.create();
-    for (const role of ['scene', 'person'])
-      await app.attachImage(draft.id, { role, file: {} });
+    for (const role of ['scene', 'person']) await app.attachImage(draft.id, { role, file: {} });
     await app.update(draft.id, { prompt: caption, boxes: layout() });
     return { draft, ref: new GenerationRef(draft.id, 'request-1') };
   }

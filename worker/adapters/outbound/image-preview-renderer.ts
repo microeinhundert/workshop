@@ -1,13 +1,14 @@
-import { codecPermit } from './image-codec-runtime.ts';
 import { Effect } from 'effect';
 import type { ImageMetadata, ImageSource } from 'purejsimage/browser';
-import type { RangeImageSource, PreviewRenderer } from '../../application/ports.ts';
-import type { PreviewSpec } from '../../application/preview-policy.ts';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
 import { webpCodec } from 'purejsimage/codecs/webp';
+
 import { PreviewUnavailableError } from '../../application/errors.ts';
+import type { RangeImageSource, PreviewRenderer } from '../../application/ports.ts';
+import type { PreviewSpec } from '../../application/preview-policy.ts';
+import { codecPermit } from './image-codec-runtime.ts';
 
 const images = createImageLibrary({ codecs: [jpegCodec, pngCodec, webpCodec] });
 const limits = {
@@ -33,13 +34,9 @@ function bufferedSource(source: RangeImageSource): ImageSource {
           const amount = Math.min(length, source.size - offset);
           if (amount <= 0) return new Uint8Array();
           const start = Math.floor(offset / blockSize) * blockSize;
-          if (amount > blockSize || offset + amount > start + blockSize)
-            return yield* source.read(offset, amount);
+          if (amount > blockSize || offset + amount > start + blockSize) return yield* source.read(offset, amount);
           if (!cache.has(start)) {
-            const block = yield* source.read(
-              start,
-              Math.min(blockSize, source.size - start),
-            );
+            const block = yield* source.read(start, Math.min(blockSize, source.size - start));
             if (cache.size >= 2) cache.delete(cache.keys().next().value!);
             cache.set(start, block);
           }
@@ -57,10 +54,7 @@ function orientedDimensions(metadata: ImageMetadata) {
   };
 }
 function failure(cause: unknown) {
-  return new PreviewUnavailableError(
-    'Preview unavailable. The original image can still be downloaded.',
-    { cause },
-  );
+  return new PreviewUnavailableError('Preview unavailable. The original image can still be downloaded.', { cause });
 }
 
 export class ImagePreviewRenderer implements PreviewRenderer {
@@ -109,16 +103,12 @@ export class ImagePreviewRenderer implements PreviewRenderer {
             kernel: 'lanczos3',
           });
           const mime = metadata.hasAlpha ? 'image/png' : 'image/jpeg';
-          const output = metadata.hasAlpha
-            ? resized.png()
-            : resized.jpeg({ quality: spec.quality, background: '#ffffff' });
+          const output = metadata.hasAlpha ? resized.png() : resized.jpeg({ quality: spec.quality, background: '#ffffff' });
           const data = yield* Effect.tryPromise({
             try: () => output.toBuffer(),
             catch: failure,
           });
-          const fits =
-            size.width <= spec.width &&
-            (spec.view !== 'gallery' || size.height <= (spec.width * 5) / 4);
+          const fits = size.width <= spec.width && (spec.view !== 'gallery' || size.height <= (spec.width * 5) / 4);
           if (fits && source.size <= data.length && source.size <= 256 * 1024)
             return {
               mime: metadata.mimeType,

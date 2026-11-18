@@ -1,9 +1,5 @@
-export const PREVIEW_WIDTHS = Object.freeze([
-  320, 384, 480, 640, 768, 800, 960, 1120, 1280, 1536, 1600, 1792, 1920, 2048,
-]);
-export const GALLERY_PREVIEW_WIDTHS = Object.freeze(
-  PREVIEW_WIDTHS.filter((width) => width <= 1280),
-);
+export const PREVIEW_WIDTHS = Object.freeze([320, 384, 480, 640, 768, 800, 960, 1120, 1280, 1536, 1600, 1792, 1920, 2048]);
+export const GALLERY_PREVIEW_WIDTHS = Object.freeze(PREVIEW_WIDTHS.filter((width) => width <= 1280));
 export const PREVIEW_VERSION = 'v1';
 
 export function previewImageUrl(base: string, width: number, view = 'detail') {
@@ -11,9 +7,6 @@ export function previewImageUrl(base: string, width: number, view = 'detail') {
 }
 export function previewSourceSet(base: string, view = 'detail') {
   const widths = view === 'gallery' ? GALLERY_PREVIEW_WIDTHS : PREVIEW_WIDTHS;
-  return widths
-    .map((width) => `${previewImageUrl(base, width, view)} ${width}w`)
-    .join(', ');
+  return widths.map((width) => `${previewImageUrl(base, width, view)} ${width}w`).join(', ');
 }
-export const GALLERY_PREVIEW_SIZES =
-  'auto, (max-width: 480px) calc(100vw - 46px), (max-width: 760px) calc(50vw - 29px), (max-width: 1200px) calc(50vw - 160px), (min-width: 1600px) 310px, calc(33vw - 120px)';
+export const GALLERY_PREVIEW_SIZES = 'auto, (max-width: 480px) calc(100vw - 46px), (max-width: 760px) calc(50vw - 29px), (max-width: 1200px) calc(50vw - 160px), (min-width: 1600px) 310px, calc(33vw - 120px)';

@@ -1,10 +1,11 @@
 import { Context, Effect, Layer, Result } from 'effect';
-import { Results, Credentials, Generator, Generations } from './ports.ts';
-import { RecordAccess } from './record-access.ts';
+
+import type { GenerationRef } from '../domain/identity.ts';
 import { domain } from './effects.ts';
 import { requireStoredResult, requireDownloadOffset } from './guards.ts';
+import { Results, Credentials, Generator, Generations } from './ports.ts';
+import { RecordAccess } from './record-access.ts';
 import { resultDescriptor } from './result-descriptor.ts';
-import type { GenerationRef } from '../domain/identity.ts';
 
 const make = Effect.gen(function* () {
   const results = yield* Results,
@@ -20,9 +21,7 @@ const make = Effect.gen(function* () {
     if (!generation.sourceUrl && generation.pollingUrl) {
       yield* Effect.gen(function* () {
         const key = yield* credentials.get();
-        const source = key
-          ? yield* generator.recoverUrl(generation.pollingUrl!, key)
-          : null;
+        const source = key ? yield* generator.recoverUrl(generation.pollingUrl!, key) : null;
         if (source) {
           generation.downloaded(source);
           yield* generations.save(generation);
@@ -31,10 +30,7 @@ const make = Effect.gen(function* () {
     }
     return resultDescriptor(generation, asset);
   });
-  const resultChunk = Effect.fn('Results.chunk')(function* (
-    ref: GenerationRef,
-    offset: number,
-  ) {
+  const resultChunk = Effect.fn('Results.chunk')(function* (ref: GenerationRef, offset: number) {
     const generation = yield* access.generation(ref);
     yield* domain(() =>
       Result.gen(function* () {
@@ -70,9 +66,6 @@ const make = Effect.gen(function* () {
   });
   return { result, resultChunk, download };
 });
-export class ResultService extends Context.Service<
-  ResultService,
-  Effect.Success<typeof make>
->()('Studio/ResultService') {
+export class ResultService extends Context.Service<ResultService, Effect.Success<typeof make>>()('Studio/ResultService') {
   static readonly layer = Layer.effect(ResultService, make);
 }

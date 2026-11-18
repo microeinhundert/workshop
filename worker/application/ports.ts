@@ -1,15 +1,10 @@
 import { Context, Effect } from 'effect';
+
+import type { BulkGeneration } from '../domain/bulk-generation.ts';
 import type { Composition } from '../domain/composition.ts';
 import type { Generation } from '../domain/generation.ts';
-import type { BulkGeneration } from '../domain/bulk-generation.ts';
 import type { GenerationRef } from '../domain/identity.ts';
-import type {
-  Dimensions,
-  ImageBytes,
-  ImageReference,
-  ProviderObservation,
-  ProviderSubmission,
-} from '../domain/types.ts';
+import type { Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission } from '../domain/types.ts';
 import type { StudioFailure } from './errors.ts';
 import type { PreviewSpec } from './preview-policy.ts';
 
@@ -62,11 +57,7 @@ export interface ResultStore {
   getPreview: (ref: GenerationRef, key: string) => Operation<StoredAsset | null>;
   putPreview: (ref: GenerationRef, key: string, value: ImageBytes) => Operation<void>;
   previewInfo: (ref: GenerationRef, version: string) => Operation<Dimensions | null>;
-  savePreviewInfo: (
-    ref: GenerationRef,
-    version: string,
-    value: Dimensions,
-  ) => Operation<void>;
+  savePreviewInfo: (ref: GenerationRef, version: string, value: Dimensions) => Operation<void>;
   removePreviews: (ref: GenerationRef) => Operation<void>;
 }
 export interface CredentialVault {
@@ -77,10 +68,7 @@ export interface CredentialVault {
 }
 export interface ImageGenerator {
   verify: (key: string) => Operation<void>;
-  submit: (
-    input: { prompt: string; images: GenerationImages; resolution: string },
-    key: string,
-  ) => Operation<ProviderSubmission>;
+  submit: (input: { prompt: string; images: GenerationImages; resolution: string }, key: string) => Operation<ProviderSubmission>;
   poll: (url: string, key: string, timeout?: number) => Operation<ProviderObservation>;
   download: (url: string | undefined) => Operation<ImageBytes>;
   recoverUrl: (url: string, key: string) => Operation<string | null>;
@@ -97,30 +85,13 @@ export interface TimeSource {
   timestamp: Effect.Effect<string>;
   sleep: (ms: number) => Effect.Effect<void>;
 }
-export class Compositions extends Context.Service<
-  Compositions,
-  CompositionRepository
->()('Studio/Compositions') {}
-export class Generations extends Context.Service<Generations, GenerationRepository>()(
-  'Studio/Generations',
-) {}
+export class Compositions extends Context.Service<Compositions, CompositionRepository>()('Studio/Compositions') {}
+export class Generations extends Context.Service<Generations, GenerationRepository>()('Studio/Generations') {}
 export class Images extends Context.Service<Images, ImageStore>()('Studio/Images') {}
-export class Results extends Context.Service<Results, ResultStore>()(
-  'Studio/Results',
-) {}
-export class Credentials extends Context.Service<Credentials, CredentialVault>()(
-  'Studio/Credentials',
-) {}
-export class Generator extends Context.Service<Generator, ImageGenerator>()(
-  'Studio/Generator',
-) {}
-export class PreviewImages extends Context.Service<PreviewImages, PreviewRenderer>()(
-  'Studio/PreviewImages',
-) {}
-export class Attachments extends Context.Service<Attachments, ChatImages>()(
-  'Studio/Attachments',
-) {}
+export class Results extends Context.Service<Results, ResultStore>()('Studio/Results') {}
+export class Credentials extends Context.Service<Credentials, CredentialVault>()('Studio/Credentials') {}
+export class Generator extends Context.Service<Generator, ImageGenerator>()('Studio/Generator') {}
+export class PreviewImages extends Context.Service<PreviewImages, PreviewRenderer>()('Studio/PreviewImages') {}
+export class Attachments extends Context.Service<Attachments, ChatImages>()('Studio/Attachments') {}
 export class Time extends Context.Service<Time, TimeSource>()('Studio/Time') {}
-export class Ids extends Context.Service<Ids, { next: Effect.Effect<string> }>()(
-  'Studio/Ids',
-) {}
+export class Ids extends Context.Service<Ids, { next: Effect.Effect<string> }>()('Studio/Ids') {}

@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import { on, ref } from 'remix/component';
 import type { Handle } from 'remix/component';
+
 import { refreshFrame, updateView } from './effects.ts';
 import { studioRoutes } from './routes.ts';
 export interface DeletionTarget {
@@ -66,11 +67,7 @@ export function DeleteDialog(handle: Handle<Props>) {
           −
         </span>
         <p class="eyebrow">MANAGE GENERATION</p>
-        <h2 id="delete-title">
-          {group
-            ? `Delete this ${item?.count}-image group?`
-            : 'Delete this generation?'}
-        </h2>
+        <h2 id="delete-title">{group ? `Delete this ${item?.count}-image group?` : 'Delete this generation?'}</h2>
         <p id="delete-description">
           {group
             ? 'This permanently removes every saved image in this group and prevents queued items from being submitted. Drafts and references stay. Running BFL jobs are not cancelled or refunded.'
@@ -122,12 +119,7 @@ export function DeleteDialog(handle: Handle<Props>) {
             >
               {group ? 'Keep group' : 'Keep generation'}
             </button>
-            <button
-              id="confirm"
-              type="submit"
-              class="button button-danger"
-              disabled={busy}
-            >
+            <button id="confirm" type="submit" class="button button-danger" disabled={busy}>
               {group ? 'Delete group' : 'Delete generation'}
             </button>
           </div>

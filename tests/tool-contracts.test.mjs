@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { toolList } from '../worker/adapters/inbound/tool-contracts.ts';
 
-const attachment = () =>
-  toolList().find((tool) => tool.name === 'compose_attach_image');
+const attachment = () => toolList().find((tool) => tool.name === 'compose_attach_image');
 
 describe('Public tool contracts', () => {
   it('declares the attachment parameter as a native ChatGPT file', () => {

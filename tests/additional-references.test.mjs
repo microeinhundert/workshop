@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { studio } from './helpers/studio.mjs';
-import { imageFile, caption, layout, png } from './helpers/images.mjs';
+
 import { toolList } from '../worker/adapters/inbound/tool-contracts.ts';
+import { imageFile, caption, layout, png } from './helpers/images.mjs';
+import { studio } from './helpers/studio.mjs';
 
 const upload = (id, changes = {}) => ({
   draft_id: id,
@@ -47,10 +48,7 @@ describe('Optional reference image attachments', () => {
     const f = studio(t);
     const draft = await f.draftWithImages();
     const saved = await f.attachReference(draft.id);
-    assert.deepEqual(
-      f.bucket.map.get(`users/alice/images/${saved.references[0].id}`).data,
-      f.images.outfit,
-    );
+    assert.deepEqual(f.bucket.map.get(`users/alice/images/${saved.references[0].id}`).data, f.images.outfit);
   });
 
   it('keeps the scene and person slots while attaching an outfit', async (t) => {
@@ -77,10 +75,7 @@ describe('Optional reference image attachments', () => {
   it('returns optional image bytes when reading the draft', async (t) => {
     const { f, draft } = await prepared(t);
     const read = await f.tool('compose_read', { draft_id: draft.id });
-    assert.equal(
-      read.images.ref_image_2.data,
-      Buffer.from(f.images.outfit).toString('base64'),
-    );
+    assert.equal(read.images.ref_image_2.data, Buffer.from(f.images.outfit).toString('base64'));
   });
 
   it('includes optional images in native MCP image content', async (t) => {
@@ -92,12 +87,7 @@ describe('Optional reference image attachments', () => {
   it('replaces a named reference in its existing slot', async (t) => {
     const { f, draft } = await prepared(t);
     await f.attachReference(draft.id, 'shoes', 'Use these shoes', 'accessory');
-    const saved = await f.attachReference(
-      draft.id,
-      'outfit',
-      'Use this new coat',
-      'accessory',
-    );
+    const saved = await f.attachReference(draft.id, 'outfit', 'Use this new coat', 'accessory');
     assert.deepEqual(
       saved.references.map((item) => item.key),
       ['outfit', 'shoes'],
@@ -169,10 +159,7 @@ describe('Optional reference image attachments', () => {
     const before = (await f.tool('compose_read', { draft_id: draft.id })).references;
     f.images.outfit = new TextEncoder().encode('not an image');
     await f.api('compose_attach_image', upload(draft.id));
-    assert.deepEqual(
-      (await f.tool('compose_read', { draft_id: draft.id })).references,
-      before,
-    );
+    assert.deepEqual((await f.tool('compose_read', { draft_id: draft.id })).references, before);
   });
 
   it('rejects a combined image set over 20 MiB', async (t) => {
@@ -202,19 +189,14 @@ describe('Optional references in generation and versioning', () => {
     await f.tool('compose_generate', ref);
     assert.deepEqual(
       payload(f).images,
-      ['scene', 'person', 'outfit', 'accessory'].map((role) =>
-        Buffer.from(f.images[role]).toString('base64'),
-      ),
+      ['scene', 'person', 'outfit', 'accessory'].map((role) => Buffer.from(f.images[role]).toString('base64')),
     );
   });
 
   it('explains the named optional reference in the assembled prompt', async (t) => {
     const { f, ref } = await prepared(t);
     await f.tool('compose_generate', ref);
-    assert.match(
-      payload(f).prompt,
-      /Use <ref_image_2> \(image 3\) for outfit: Use the clothing cut and fabric/,
-    );
+    assert.match(payload(f).prompt, /Use <ref_image_2> \(image 3\) for outfit: Use the clothing cut and fabric/);
   });
 
   it('accepts a measured source box from an attached outfit image', async (t) => {
@@ -301,10 +283,7 @@ describe('Optional references in generation and versioning', () => {
     const read = await f.tool('compose_read', { draft_id: draft.id });
     await f.bucket.delete(`users/alice/images/${read.references[0].id}`);
     await f.api('compose_generate', ref);
-    assert.equal(
-      await f.bucket.get(`users/alice/jobs/${draft.id}/${ref.request_id}`),
-      null,
-    );
+    assert.equal(await f.bucket.get(`users/alice/jobs/${draft.id}/${ref.request_id}`), null);
   });
 
   it('keeps the standard two-image path compatible', async (t) => {
@@ -335,10 +314,7 @@ describe('Removing an optional reference', () => {
       draft_id: draft.id,
       reference_key: 'outfit',
     });
-    assert.equal(
-      saved.reference_map.find((item) => item.key === 'shoes').tag,
-      'ref_image_2',
-    );
+    assert.equal(saved.reference_map.find((item) => item.key === 'shoes').tag, 'ref_image_2');
   });
 
   it('requires the prompt and layout to be rebuilt after removal', async (t) => {
@@ -366,16 +342,7 @@ describe('Removing an optional reference', () => {
 
   it('does not allow another user to remove a reference', async (t) => {
     const { f, draft } = await prepared(t);
-    assert.equal(
-      (
-        await f.api(
-          'compose_remove_reference',
-          { draft_id: draft.id, reference_key: 'outfit' },
-          'bob',
-        )
-      ).status,
-      404,
-    );
+    assert.equal((await f.api('compose_remove_reference', { draft_id: draft.id, reference_key: 'outfit' }, 'bob')).status, 404);
   });
 
   it('rejects removing a scene as an optional reference', async (t) => {
@@ -392,10 +359,6 @@ describe('Removing an optional reference', () => {
   });
 
   it('exposes the optional-reference removal operation to MCP', () => {
-    assert.deepEqual(
-      toolList().find((tool) => tool.name === 'compose_remove_reference').inputSchema
-        .required,
-      ['draft_id', 'reference_key'],
-    );
+    assert.deepEqual(toolList().find((tool) => tool.name === 'compose_remove_reference').inputSchema.required, ['draft_id', 'reference_key']);
   });
 });

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { studio, testKey } from './helpers/studio.mjs';
 
 describe('HTTP authentication', () => {
@@ -20,10 +21,7 @@ describe('HTTP authentication', () => {
   it('rejects access to another user’s draft', async (t) => {
     const f = studio(t);
     const draft = await f.tool('compose_create');
-    assert.equal(
-      (await f.api('compose_read', { draft_id: draft.id }, 'bob')).status,
-      404,
-    );
+    assert.equal((await f.api('compose_read', { draft_id: draft.id }, 'bob')).status, 404);
   });
 });
 
@@ -31,9 +29,7 @@ describe('BFL credentials', () => {
   it('stores the key encrypted', async (t) => {
     const f = studio(t);
     await f.connect();
-    const stored = new TextDecoder().decode(
-      f.bucket.map.get('users/alice/credential').data,
-    );
+    const stored = new TextDecoder().decode(f.bucket.map.get('users/alice/credential').data);
     assert.ok(!stored.includes(testKey));
   });
 
@@ -98,10 +94,6 @@ describe('Private page response security', () => {
     const response = await studio(t).request('/generations', { method: 'GET' });
     const html = await response.text();
     const nonce = html.match(/<script nonce="([^"]+)"/)[1];
-    assert.ok(
-      response.headers
-        .get('content-security-policy')
-        .includes(`script-src 'nonce-${nonce}'`),
-    );
+    assert.ok(response.headers.get('content-security-policy').includes(`script-src 'nonce-${nonce}'`));
   });
 });

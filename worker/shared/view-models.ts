@@ -59,9 +59,7 @@ export const GroupStateSchema = Schema.Struct({
     retry_after_seconds: Schema.NullOr(Schema.Number),
   }),
   next_poll_cursor: optional(Schema.Number),
-  poll_errors: optional(
-    Schema.Array(Schema.Struct({ index: Schema.Number, message: Schema.String })),
-  ),
+  poll_errors: optional(Schema.Array(Schema.Struct({ index: Schema.Number, message: Schema.String }))),
 });
 export type GroupState = typeof GroupStateSchema.Type;
 export const ConnectionStateSchema = Schema.Struct({ connected: Schema.Boolean });

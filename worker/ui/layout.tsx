@@ -1,5 +1,6 @@
 import { unsafeHTML } from 'remix/component';
 import type { Handle, RemixNode } from 'remix/component';
+
 import { studioRoutes } from './routes.ts';
 export function StudioNavigation(handle: Handle<{ active: 'library' | 'connection' }>) {
   return () => (
@@ -8,11 +9,7 @@ export function StudioNavigation(handle: Handle<{ active: 'library' | 'connectio
         Skip to content
       </a>
       <aside class="sidebar" aria-label="Studio navigation">
-        <a
-          class="brand"
-          href={studioRoutes.generations.href()}
-          aria-label="FLUX Person Compose Studio home"
-        >
+        <a class="brand" href={studioRoutes.generations.href()} aria-label="FLUX Person Compose Studio home">
           <span class="brand-word">
             FLUX
             <span class="brand-dot" aria-hidden="true">
@@ -22,18 +19,8 @@ export function StudioNavigation(handle: Handle<{ active: 'library' | 'connectio
           <span class="brand-caption">Person Compose Studio</span>
         </a>
         <nav aria-label="Studio">
-          <a
-            class="nav-link"
-            href={studioRoutes.generations.href()}
-            aria-current={handle.props.active === 'library' ? 'page' : undefined}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              aria-hidden="true"
-            >
+          <a class="nav-link" href={studioRoutes.generations.href()} aria-current={handle.props.active === 'library' ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
               <rect x="3.5" y="3.5" width="6" height="6" rx="1.5" />
               <rect x="14.5" y="3.5" width="6" height="6" rx="1.5" />
               <rect x="3.5" y="14.5" width="6" height="6" rx="1.5" />
@@ -41,18 +28,8 @@ export function StudioNavigation(handle: Handle<{ active: 'library' | 'connectio
             </svg>
             Generations
           </a>
-          <a
-            class="nav-link"
-            href={studioRoutes.connection.href()}
-            aria-current={handle.props.active === 'connection' ? 'page' : undefined}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              aria-hidden="true"
-            >
+          <a class="nav-link" href={studioRoutes.connection.href()} aria-current={handle.props.active === 'connection' ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
               <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />
               <circle cx="12" cy="7" r="2.5" />
               <circle cx="16" cy="17" r="2.5" />
@@ -82,10 +59,7 @@ export function StudioDocument(
     <html lang="en">
       <head>
         <meta charset="utf-8" />
-        <meta
-          name="viewport"
-          content="width=device-width,initial-scale=1,viewport-fit=cover"
-        />
+        <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
         <title>{handle.props.title} · FLUX Person Compose Studio</title>
         <style nonce={handle.props.nonce} innerHTML={unsafeHTML(handle.props.styles)} />
       </head>

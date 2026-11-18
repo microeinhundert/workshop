@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { studio } from './helpers/studio.mjs';
+
 import { png } from './helpers/images.mjs';
+import { studio } from './helpers/studio.mjs';
 
 const largeResult = () => png({ width: 1024, height: 1024, compression: 0 });
 
@@ -9,10 +10,7 @@ describe('Result delivery', () => {
   it('reports the cached result size', async (t) => {
     const f = studio(t);
     const { ref } = await f.completed();
-    assert.equal(
-      (await f.tool('compose_result', ref)).result.size_bytes,
-      f.state.result.length,
-    );
+    assert.equal((await f.tool('compose_result', ref)).result.size_bytes, f.state.result.length);
   });
 
   it('keeps image bytes out of polling descriptors', async (t) => {
@@ -36,21 +34,13 @@ describe('Result delivery', () => {
   it('does not return inline image blocks while polling', async (t) => {
     const f = studio(t);
     const { ref } = await f.completed();
-    assert.ok(
-      !(await f.call('compose_poll', ref)).content.some(
-        (block) => block.type === 'image',
-      ),
-    );
+    assert.ok(!(await f.call('compose_poll', ref)).content.some((block) => block.type === 'image'));
   });
 
   it('provides a resource link for a completed image', async (t) => {
     const f = studio(t);
     const { ref } = await f.completed();
-    assert.ok(
-      (await f.call('compose_result', ref)).content.some(
-        (block) => block.type === 'resource_link',
-      ),
-    );
+    assert.ok((await f.call('compose_result', ref)).content.some((block) => block.type === 'resource_link'));
   });
 
   it('keeps a completed-image MCP response bounded', async (t) => {
@@ -99,10 +89,7 @@ describe('Result delivery', () => {
   it('rejects negative chunk offsets', async (t) => {
     const f = studio(t);
     const { ref } = await f.completed();
-    assert.equal(
-      (await f.api('compose_result_chunk', { ...ref, offset: -1 })).status,
-      400,
-    );
+    assert.equal((await f.api('compose_result_chunk', { ...ref, offset: -1 })).status, 400);
   });
 
   it('streams the stored bytes to the signed-in owner', async (t) => {
@@ -129,22 +116,14 @@ describe('Private Studio result viewer', () => {
   it('returns a stable Studio detail-page URL', async (t) => {
     const f = studio(t);
     const { ref } = await f.completed();
-    assert.equal(
-      (await f.tool('compose_result', ref)).result.view_url,
-      `https://test.example/results/${ref.draft_id}/${ref.request_id}`,
-    );
+    assert.equal((await f.tool('compose_result', ref)).result.view_url, `https://test.example/results/${ref.draft_id}/${ref.request_id}`);
   });
 
   it('links the MCP result to the HTML viewer', async (t) => {
     const f = studio(t);
     const { ref } = await f.completed();
-    const link = (await f.call('compose_result', ref)).content.find(
-      (item) => item.type === 'resource_link',
-    );
-    assert.equal(
-      link.uri,
-      `https://test.example/results/${ref.draft_id}/${ref.request_id}`,
-    );
+    const link = (await f.call('compose_result', ref)).content.find((item) => item.type === 'resource_link');
+    assert.equal(link.uri, `https://test.example/results/${ref.draft_id}/${ref.request_id}`);
   });
 
   it('serves the result page as HTML', async (t) => {
@@ -162,11 +141,7 @@ describe('Private Studio result viewer', () => {
     const response = await f.request(`/results/${ref.draft_id}/${ref.request_id}`, {
       method: 'GET',
     });
-    assert.ok(
-      (await response.text()).includes(
-        `src="/image/${ref.draft_id}/${ref.request_id}?view=detail&amp;width=960"`,
-      ),
-    );
+    assert.ok((await response.text()).includes(`src="/image/${ref.draft_id}/${ref.request_id}?view=detail&amp;width=960"`));
   });
 
   it('offers a separate file download on the detail page', async (t) => {
@@ -175,11 +150,7 @@ describe('Private Studio result viewer', () => {
     const response = await f.request(`/results/${ref.draft_id}/${ref.request_id}`, {
       method: 'GET',
     });
-    assert.ok(
-      (await response.text()).includes(
-        `href="/download/${ref.draft_id}/${ref.request_id}"`,
-      ),
-    );
+    assert.ok((await response.text()).includes(`href="/download/${ref.draft_id}/${ref.request_id}"`));
   });
 
   it('keeps signed provider URLs out of the HTML', async (t) => {

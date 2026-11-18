@@ -1,7 +1,8 @@
 import { Result } from 'effect';
-import type { ReferenceSet, ImageReference, OptionalReference } from './types.ts';
-import { requireReferencePair } from './guards.ts';
+
 import { immutableSnapshot } from '../shared/snapshot.ts';
+import { requireReferencePair } from './guards.ts';
+import type { ReferenceSet, ImageReference, OptionalReference } from './types.ts';
 
 /** Owns deterministic ordering of primary and optional generation references. */
 export class ReferenceImages {
@@ -21,24 +22,13 @@ export class ReferenceImages {
 
   entries(): Array<[string, ImageReference]> {
     return [
-      ...(['scene', 'person'] as const)
-        .filter((role) => this[role])
-        .map(
-          (role) => [role, structuredClone(this[role]!)] as [string, ImageReference],
-        ),
-      ...this.additional.map(
-        (reference, index) =>
-          [`ref_image_${index + 2}`, structuredClone(reference)] as [
-            string,
-            ImageReference,
-          ],
-      ),
+      ...(['scene', 'person'] as const).filter((role) => this[role]).map((role) => [role, structuredClone(this[role]!)] as [string, ImageReference]),
+      ...this.additional.map((reference, index) => [`ref_image_${index + 2}`, structuredClone(reference)] as [string, ImageReference]),
     ];
   }
   mapping() {
     return this.entries().map(([role, reference]) => {
-      const index =
-        role === 'scene' ? 0 : role === 'person' ? 1 : Number(role.slice(10));
+      const index = role === 'scene' ? 0 : role === 'person' ? 1 : Number(role.slice(10));
       return {
         role,
         id: reference.id,

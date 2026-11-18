@@ -1,8 +1,7 @@
 /** Host annotations and descriptions; schemas live in tool-contracts.ts. */
 export const toolMetadata = {
   compose_open: {
-    description:
-      'Read connection and composition status for the conversational workflow',
+    description: 'Read connection and composition status for the conversational workflow',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
@@ -18,8 +17,7 @@ export const toolMetadata = {
     },
   },
   compose_generations: {
-    description:
-      'List saved generations across all of the signed-in user’s drafts, with pagination and private preview links. Does not generate or charge.',
+    description: 'List saved generations across all of the signed-in user’s drafts, with pagination and private preview links. Does not generate or charge.',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
@@ -45,8 +43,7 @@ export const toolMetadata = {
     },
   },
   compose_read: {
-    description:
-      'Read a composition including all saved reference images and reference_map, mapping each key/purpose to its exact prompt tag and image number',
+    description: 'Read a composition including all saved reference images and reference_map, mapping each key/purpose to its exact prompt tag and image number',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
@@ -75,8 +72,7 @@ export const toolMetadata = {
     },
   },
   compose_update: {
-    description:
-      'Save creative choices, output resolution and a complete final-image prompt; does not generate',
+    description: 'Save creative choices, output resolution and a complete final-image prompt; does not generate',
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
@@ -93,8 +89,7 @@ export const toolMetadata = {
     },
   },
   compose_bulk_status: {
-    description:
-      'Read one saved generation group, progress counts and ordered member IDs without contacting BFL or submitting anything. Returns its single Studio group detail URL.',
+    description: 'Read one saved generation group, progress counts and ordered member IDs without contacting BFL or submitting anything. Returns its single Studio group detail URL.',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
@@ -121,8 +116,7 @@ export const toolMetadata = {
     },
   },
   compose_generate: {
-    description:
-      'Submit one paid FLUX 3 Image generation for this draft. Never retry with a different request_id after an uncertain response.',
+    description: 'Submit one paid FLUX 3 Image generation for this draft. Never retry with a different request_id after an uncertain response.',
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
@@ -130,8 +124,7 @@ export const toolMetadata = {
     },
   },
   compose_history: {
-    description:
-      'List saved generations of a draft with request IDs and lineage; use these IDs to select any version for prompt revision',
+    description: 'List saved generations of a draft with request IDs and lineage; use these IDs to select any version for prompt revision',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
@@ -148,8 +141,7 @@ export const toolMetadata = {
     },
   },
   compose_result: {
-    description:
-      'Get the private Studio image preview page (result.view_url) and download link for a completed image; return the view_url to the user. No new generation',
+    description: 'Get the private Studio image preview page (result.view_url) and download link for a completed image; return the view_url to the user. No new generation',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
@@ -157,8 +149,7 @@ export const toolMetadata = {
     },
   },
   compose_result_chunk: {
-    description:
-      'Recover a stored image in bounded 48 KiB chunks when direct download is unavailable. Reassemble locally; do not print the data.',
+    description: 'Recover a stored image in bounded 48 KiB chunks when direct download is unavailable. Reassemble locally; do not print the data.',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,

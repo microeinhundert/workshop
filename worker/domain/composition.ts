@@ -1,31 +1,13 @@
 import { Result } from 'effect';
-import type {
-  CompositionRecord,
-  ImageReference,
-  GenerationInput,
-  ImageRole,
-  ReferenceSet,
-} from './types.ts';
-import type { Generation } from './generation.ts';
-import {
-  requireReferencePair,
-  requireChoices,
-  requireOutfits,
-  requireEditInstruction,
-  requireRevisedPrompt,
-  requireOriginalRevisionReferences,
-} from './guards.ts';
-import {
-  requireReferenceKey,
-  requireReferencePurpose,
-  requireReferenceCapacity,
-  requireReferenceExists,
-} from './reference-guards.ts';
-import { DEFAULT_RESOLUTION, requireResolution } from './generation-settings.ts';
-import { ReplacementLayout, validPrompt, validateRows } from './layout.ts';
 
-import { ReferenceImages } from './reference-images.ts';
 import { immutableSnapshot } from '../shared/snapshot.ts';
+import { DEFAULT_RESOLUTION, requireResolution } from './generation-settings.ts';
+import type { Generation } from './generation.ts';
+import { requireReferencePair, requireChoices, requireOutfits, requireEditInstruction, requireRevisedPrompt, requireOriginalRevisionReferences } from './guards.ts';
+import { ReplacementLayout, validPrompt, validateRows } from './layout.ts';
+import { requireReferenceKey, requireReferencePurpose, requireReferenceCapacity, requireReferenceExists } from './reference-guards.ts';
+import { ReferenceImages } from './reference-images.ts';
+import type { CompositionRecord, ImageReference, GenerationInput, ImageRole, ReferenceSet } from './types.ts';
 
 export class Composition {
   #record: CompositionRecord;
@@ -82,9 +64,7 @@ export class Composition {
       const entry = { ...image, key, purpose: yield* requireReferencePurpose(purpose) };
       self.#record = immutableSnapshot({
         ...self.#record,
-        references: references.some((item) => item.key === key)
-          ? references.map((item) => (item.key === key ? entry : item))
-          : [...references, entry],
+        references: references.some((item) => item.key === key) ? references.map((item) => (item.key === key ? entry : item)) : [...references, entry],
         revision_pending: true,
       });
     });
@@ -107,16 +87,13 @@ export class Composition {
     return Result.gen(function* () {
       const next = structuredClone(self.#record),
         count = 2 + (next.references || []).length;
-      if (changes.resolution !== undefined)
-        next.resolution = yield* requireResolution(changes.resolution);
-      if (changes.boxes !== undefined)
-        next.boxes = yield* validateRows(changes.boxes, count);
+      if (changes.resolution !== undefined) next.resolution = yield* requireResolution(changes.resolution);
+      if (changes.boxes !== undefined) next.boxes = yield* validateRows(changes.boxes, count);
       if (changes.prompt !== undefined) {
         next.prompt = yield* validPrompt(changes.prompt, count);
         delete next.revision_pending;
       }
-      if (changes.choices)
-        next.choices = structuredClone(yield* requireChoices(changes.choices));
+      if (changes.choices) next.choices = structuredClone(yield* requireChoices(changes.choices));
       if (changes.outfits) {
         yield* requireOutfits(changes.outfits);
         next.outfits = changes.outfits.map((outfit) => ({
@@ -130,10 +107,7 @@ export class Composition {
   generationInput() {
     const self = this;
     return Result.gen(function* () {
-      yield* requireOriginalRevisionReferences(
-        self.#record.parent,
-        self.#record.reference_mode,
-      );
+      yield* requireOriginalRevisionReferences(self.#record.parent, self.#record.reference_mode);
       yield* requireRevisedPrompt(self.#record.revision_pending);
       yield* self.references.requirePair();
       const layout = yield* ReplacementLayout.make(self.#record);
@@ -152,21 +126,7 @@ export class Composition {
       return { prompt: layout.toPrompt(), snapshot };
     });
   }
-  branch({
-    id,
-    source,
-    references,
-    generation,
-    instruction,
-    now,
-  }: {
-    id: string;
-    source: GenerationInput;
-    references: ReferenceSet;
-    generation: Generation;
-    instruction: string;
-    now: string;
-  }) {
+  branch({ id, source, references, generation, instruction, now }: { id: string; source: GenerationInput; references: ReferenceSet; generation: Generation; instruction: string; now: string }) {
     return Result.gen(function* () {
       yield* requireEditInstruction(instruction);
       yield* requireReferencePair(references);
@@ -179,11 +139,7 @@ export class Composition {
         choices: structuredClone(source.choices || {}),
         outfits: structuredClone(source.outfits || []),
         prompt: source.prompt || '',
-        boxes: structuredClone(
-          !source.parent || source.reference_mode === 'original'
-            ? source.boxes || []
-            : [],
-        ),
+        boxes: structuredClone(!source.parent || source.reference_mode === 'original' ? source.boxes || [] : []),
         revision_instruction: instruction.trim(),
         revision_pending: true,
         updated: now,

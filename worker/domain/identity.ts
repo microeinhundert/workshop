@@ -1,4 +1,5 @@
 import { Result } from 'effect';
+
 import { requireIdentifier } from './guards.ts';
 export const identifier = requireIdentifier;
 /** Construction is pure; all unknown input enters through make's Result. */
@@ -12,10 +13,7 @@ export class GenerationRef {
   }
   static make(draftId: unknown, requestId: unknown) {
     return Result.gen(function* () {
-      return new GenerationRef(
-        yield* requireIdentifier(draftId),
-        yield* requireIdentifier(requestId),
-      );
+      return new GenerationRef(yield* requireIdentifier(draftId), yield* requireIdentifier(requestId));
     });
   }
   toJSON() {

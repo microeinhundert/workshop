@@ -24,10 +24,4 @@ export class DownloadNotFoundError extends taggedError('DownloadNotFoundError') 
     this.body = message;
   }
 }
-export type InboundFailure =
-  | AuthenticationError
-  | UnknownToolError
-  | UnsupportedResourceError
-  | ForbiddenError
-  | MethodNotAllowedError
-  | DownloadNotFoundError;
+export type InboundFailure = AuthenticationError | UnknownToolError | UnsupportedResourceError | ForbiddenError | MethodNotAllowedError | DownloadNotFoundError;

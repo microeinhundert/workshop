@@ -1,35 +1,15 @@
 import { Effect, Layer } from 'effect';
-import {
-  Compositions,
-  Generations,
-  Images,
-  Results,
-  Credentials,
-  Generator,
-  PreviewImages,
-  Attachments,
-  Time,
-  Ids,
-} from './ports.ts';
-import type {
-  CompositionRepository,
-  GenerationRepository,
-  ImageStore,
-  ResultStore,
-  CredentialVault,
-  ImageGenerator,
-  PreviewRenderer,
-  ChatImages,
-  TimeSource,
-} from './ports.ts';
-import { RecordAccess } from './record-access.ts';
+
+import { BulkService } from './bulk-service.ts';
+import { CompositionService } from './composition-service.ts';
+import { ConnectionService } from './connection-service.ts';
 import { DraftService } from './draft-service.ts';
 import { GenerationService } from './generation-service.ts';
-import { BulkService } from './bulk-service.ts';
-import { ResultService } from './result-service.ts';
+import { Compositions, Generations, Images, Results, Credentials, Generator, PreviewImages, Attachments, Time, Ids } from './ports.ts';
+import type { CompositionRepository, GenerationRepository, ImageStore, ResultStore, CredentialVault, ImageGenerator, PreviewRenderer, ChatImages, TimeSource } from './ports.ts';
 import { PreviewService } from './preview-service.ts';
-import { ConnectionService } from './connection-service.ts';
-import { CompositionService } from './composition-service.ts';
+import { RecordAccess } from './record-access.ts';
+import { ResultService } from './result-service.ts';
 export interface Dependencies {
   compositions: CompositionRepository;
   generations: GenerationRepository;
@@ -61,14 +41,7 @@ export function studioLayer(ports: Dependencies) {
   const generation = GenerationService.layer.pipe(Layer.provideMerge(drafts));
   const bulk = BulkService.layer.pipe(Layer.provideMerge(generation));
   return CompositionService.layer.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        bulk,
-        ResultService.layer.pipe(Layer.provide(access)),
-        PreviewService.layer.pipe(Layer.provide(access)),
-        ConnectionService.layer.pipe(Layer.provide(live)),
-      ),
-    ),
+    Layer.provide(Layer.mergeAll(bulk, ResultService.layer.pipe(Layer.provide(access)), PreviewService.layer.pipe(Layer.provide(access)), ConnectionService.layer.pipe(Layer.provide(live)))),
   );
 }
 export type StudioLayer = ReturnType<typeof studioLayer>;

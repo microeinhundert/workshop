@@ -1,8 +1,9 @@
 import { Schema } from 'effect';
-import type { StudioData } from '../../application/transport-data.ts';
+
 import type { StudioFailure } from '../../application/errors.ts';
-import type { InboundFailure } from './errors.ts';
+import type { StudioData } from '../../application/transport-data.ts';
 import { UnknownRecord } from '../../domain/schemas.ts';
+import type { InboundFailure } from './errors.ts';
 export type ContentBlock =
   | { type: 'text'; text: string }
   | { type: 'image'; data: string; mimeType: string }
@@ -18,29 +19,19 @@ export function toolResponse(name: string, data: StudioData) {
   const summary: StudioData = {
     ...data,
     ...(data.kind === 'bulk' ? { prompt_details: undefined } : {}),
-    images: data.images
-      ? Object.fromEntries(
-          Object.entries(data.images).map(([role, image]) => [
-            role,
-            { ...image, data: undefined },
-          ]),
-        )
-      : undefined,
+    images: data.images ? Object.fromEntries(Object.entries(data.images).map(([role, image]) => [role, { ...image, data: undefined }])) : undefined,
     polling_url: undefined,
     ...(chunk ? { data: undefined } : {}),
   };
   const content: ContentBlock[] = [{ type: 'text', text: JSON.stringify(summary) }];
-  if (name === 'compose_read')
-    for (const image of Object.values(data.images || {}))
-      content.push({ type: 'image', data: image.data!, mimeType: image.mime! });
+  if (name === 'compose_read') for (const image of Object.values(data.images || {})) content.push({ type: 'image', data: image.data!, mimeType: image.mime! });
   if (name === 'compose_result' && data.result)
     content.push({
       type: 'resource_link',
       uri: data.result.view_url!,
       name: 'flux-composition',
       mimeType: 'text/html',
-      description:
-        'Open the private Studio detail page to preview and download the completed image.',
+      description: 'Open the private Studio detail page to preview and download the completed image.',
     });
   if (data.kind === 'bulk' && data.view_url && !data.deleted)
     content.push({
@@ -48,8 +39,7 @@ export function toolResponse(name: string, data: StudioData) {
       uri: data.view_url,
       name: 'flux-generation-group',
       mimeType: 'text/html',
-      description:
-        'Open this private generation group to preview and download each original image.',
+      description: 'Open this private generation group to preview and download each original image.',
     });
   const result = {
     content,
@@ -80,12 +70,8 @@ export function attachmentStarted(file: unknown) {
 }
 export function toolFailure(name: string, error: StudioFailure | InboundFailure) {
   if (name === 'compose_attach_image') {
-    const code = /^ATTACHMENT_[A-Z_]+$/.test(error.code || '')
-      ? error.code!
-      : 'ATTACHMENT_DRAFT_OR_IMAGE_INVALID';
-    const diagnostic = error.urlRejection
-      ? { url_rejection: error.urlRejection, download_host: error.urlHost || null }
-      : {};
+    const code = /^ATTACHMENT_[A-Z_]+$/.test(error.code || '') ? error.code! : 'ATTACHMENT_DRAFT_OR_IMAGE_INVALID';
+    const diagnostic = error.urlRejection ? { url_rejection: error.urlRejection, download_host: error.urlHost || null } : {};
     console.warn(
       JSON.stringify({
         event: 'compose_attachment_failed',

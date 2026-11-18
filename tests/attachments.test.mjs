@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { studio } from './helpers/studio.mjs';
+
 import { imageFile, png } from './helpers/images.mjs';
+import { studio } from './helpers/studio.mjs';
 
 describe('Draft image attachments', () => {
   for (const role of ['scene', 'person']) {
@@ -46,18 +47,14 @@ describe('Draft image attachments', () => {
   it('does not persist a temporary signed download URL', async (t) => {
     const f = studio(t);
     const draft = await f.draftWithImages();
-    const stored = new TextDecoder().decode(
-      f.bucket.map.get(`users/alice/drafts/${draft.id}`).data,
-    );
+    const stored = new TextDecoder().decode(f.bucket.map.get(`users/alice/drafts/${draft.id}`).data);
     assert.ok(!stored.includes('test-private'));
   });
 
   it('does not persist the host’s conversation file ID', async (t) => {
     const f = studio(t);
     const draft = await f.draftWithImages();
-    const stored = new TextDecoder().decode(
-      f.bucket.map.get(`users/alice/drafts/${draft.id}`).data,
-    );
+    const stored = new TextDecoder().decode(f.bucket.map.get(`users/alice/drafts/${draft.id}`).data);
     assert.ok(!stored.includes(imageFile().file_id));
   });
 
@@ -120,10 +117,7 @@ describe('Draft image attachments', () => {
         file: imageFile(),
       });
       const read = await f.tool('compose_read', { draft_id: draft.id });
-      assert.deepEqual(
-        { scene: read.scene, person: read.person },
-        { scene: draft.scene, person: draft.person },
-      );
+      assert.deepEqual({ scene: read.scene, person: read.person }, { scene: draft.scene, person: draft.person });
     });
   }
 
@@ -144,8 +138,7 @@ describe('Regional ChatGPT attachment persistence', () => {
       role: 'scene',
       file: {
         ...imageFile(),
-        download_url:
-          'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private',
+        download_url: 'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private',
       },
     });
     const stored = f.bucket.map.get(`users/alice/images/${attached.scene.id}`);

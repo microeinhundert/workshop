@@ -15,5 +15,4 @@ export const studioRoutes = route({
   boot: get('/assets/boot.js'),
   chunk: get('/assets/:name.js'),
 });
-export const pluginUrl =
-  'https://chatgpt.com/plugins/plugin_asdk_app_sites_b692168177b881918f6176d47a06e9e5';
+export const pluginUrl = 'https://chatgpt.com/plugins/plugin_asdk_app_sites_b692168177b881918f6176d47a06e9e5';

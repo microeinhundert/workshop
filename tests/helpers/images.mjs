@@ -19,13 +19,7 @@ function chunk(type, data) {
 }
 
 /** Real PNG bytes with controlled dimensions, color and compressed size. */
-export function png({
-  width = 512,
-  height = 384,
-  color = 96,
-  compression = 6,
-  alpha,
-} = {}) {
+export function png({ width = 512, height = 384, color = 96, compression = 6, alpha } = {}) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
@@ -35,18 +29,9 @@ export function png({
   const rows = Buffer.alloc((width * channels + 1) * height, color);
   for (let y = 0; y < height; y++) {
     rows[y * (width * channels + 1)] = 0;
-    if (alpha !== undefined)
-      for (let x = 0; x < width; x++)
-        rows[y * (width * channels + 1) + 1 + x * channels + 3] = alpha;
+    if (alpha !== undefined) for (let x = 0; x < width; x++) rows[y * (width * channels + 1) + 1 + x * channels + 3] = alpha;
   }
-  return new Uint8Array(
-    Buffer.concat([
-      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-      chunk('IHDR', header),
-      chunk('IDAT', deflateSync(rows, { level: compression })),
-      chunk('IEND', Buffer.alloc(0)),
-    ]),
-  );
+  return new Uint8Array(Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', deflateSync(rows, { level: compression })), chunk('IEND', Buffer.alloc(0))]));
 }
 
 export const imageFile = (role = 'scene') => ({
@@ -71,5 +56,4 @@ export const layout = () => [
   },
 ];
 
-export const caption =
-  'Edit image 1 by replacing the person with the person from image 2.';
+export const caption = 'Edit image 1 by replacing the person with the person from image 2.';

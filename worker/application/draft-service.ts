@@ -1,28 +1,18 @@
 import { Context, Effect, HashSet, Layer, Result } from 'effect';
-import {
-  Compositions,
-  Images,
-  Credentials,
-  Attachments,
-  Time,
-  Ids,
-  type GenerationImages,
-} from './ports.ts';
-import { RecordAccess } from './record-access.ts';
-import { domain } from './effects.ts';
-import { GenerationRef } from '../domain/identity.ts';
+
 import { Composition } from '../domain/composition.ts';
-import { ImageUpload } from '../domain/image.ts';
-import type { ReferenceImages } from '../domain/reference-images.ts';
 import type { Generation } from '../domain/generation.ts';
-import type { CompositionRecord, ImageRole, ReferenceSet } from '../domain/types.ts';
-import {
-  requireReferenceBudget,
-  requireStoredReference,
-} from '../domain/reference-guards.ts';
 import { requireImageRole } from '../domain/guards.ts';
+import { GenerationRef } from '../domain/identity.ts';
+import { ImageUpload } from '../domain/image.ts';
+import { requireReferenceBudget, requireStoredReference } from '../domain/reference-guards.ts';
+import type { ReferenceImages } from '../domain/reference-images.ts';
+import type { CompositionRecord, ImageRole, ReferenceSet } from '../domain/types.ts';
+import { domain } from './effects.ts';
 import { requireUnvisitedRevision } from './guards.ts';
+import { Compositions, Images, Credentials, Attachments, Time, Ids, type GenerationImages } from './ports.ts';
 import type { Operation } from './ports.ts';
+import { RecordAccess } from './record-access.ts';
 
 const make = Effect.gen(function* () {
   const compositions = yield* Compositions,
@@ -32,9 +22,7 @@ const make = Effect.gen(function* () {
     time = yield* Time,
     ids = yield* Ids,
     access = yield* RecordAccess;
-  const loadReferences = Effect.fn('Drafts.loadReferences')(function* (
-    references: ReferenceImages,
-  ) {
+  const loadReferences = Effect.fn('Drafts.loadReferences')(function* (references: ReferenceImages) {
     const loaded = yield* Effect.reduce(
       references.entries(),
       (): { images: GenerationImages; size: number } => ({ images: {}, size: 0 }),
@@ -87,18 +75,12 @@ const make = Effect.gen(function* () {
     yield* domain(() =>
       Result.gen(function* () {
         yield* requireImageRole(role);
-        if (role === 'reference')
-          yield* composition.validateReferenceAttachment(reference_key, purpose);
+        if (role === 'reference') yield* composition.validateReferenceAttachment(reference_key, purpose);
       }),
     );
     const bytes = yield* attachments.download(file);
     const image = yield* domain(() => ImageUpload.make({ role, ...bytes }));
-    const retained = composition.references
-      .entries()
-      .filter(
-        ([slot, reference]) =>
-          slot !== role && !(role === 'reference' && reference.key === reference_key),
-      );
+    const retained = composition.references.entries().filter(([slot, reference]) => slot !== role && !(role === 'reference' && reference.key === reference_key));
     const total = yield* Effect.reduce(
       retained,
       () => image.data.length,
@@ -112,25 +94,15 @@ const make = Effect.gen(function* () {
     yield* Effect.fromResult(requireReferenceBudget(total));
     const imageId = yield* ids.next;
     yield* images.put(imageId, image);
-    yield* domain(() =>
-      role === 'reference'
-        ? composition.attachReference(reference_key, purpose, image.reference(imageId))
-        : composition.attach(role, image.reference(imageId)),
-    );
+    yield* domain(() => (role === 'reference' ? composition.attachReference(reference_key, purpose, image.reference(imageId)) : composition.attach(role, image.reference(imageId))));
     return yield* save(composition);
   });
-  const removeReference = Effect.fn('Drafts.removeReference')(function* (
-    id: string,
-    key: string,
-  ) {
+  const removeReference = Effect.fn('Drafts.removeReference')(function* (id: string, key: string) {
     const composition = yield* access.composition(id);
     yield* domain(() => composition.removeReference(key));
     return yield* save(composition);
   });
-  const update = Effect.fn('Drafts.update')(function* (
-    id: string,
-    changes: Partial<CompositionRecord>,
-  ) {
+  const update = Effect.fn('Drafts.update')(function* (id: string, changes: Partial<CompositionRecord>) {
     const composition = yield* access.composition(id);
     yield* domain(() => composition.revise(changes));
     return yield* save(composition);
@@ -142,30 +114,16 @@ const make = Effect.gen(function* () {
       let visited = HashSet.empty<string>();
       while (true) {
         const input = generation.inputSnapshot;
-        if (!input.parent || input.reference_mode === 'original')
-          return { scene: input.scene, person, references };
-        const ref = yield* domain(() =>
-          GenerationRef.make(input.parent!.draft_id, input.parent!.request_id),
-        );
+        if (!input.parent || input.reference_mode === 'original') return { scene: input.scene, person, references };
+        const ref = yield* domain(() => GenerationRef.make(input.parent!.draft_id, input.parent!.request_id));
         visited = yield* Effect.fromResult(requireUnvisitedRevision(ref, visited));
-        generation = yield* access.generation(
-          ref,
-          'Original reference history is unavailable; start from the original uploaded photos',
-        );
+        generation = yield* access.generation(ref, 'Original reference history is unavailable; start from the original uploaded photos');
       }
     });
-  const edit = Effect.fn('Drafts.edit')(function* (
-    ref: GenerationRef,
-    instruction: string,
-  ) {
+  const edit = Effect.fn('Drafts.edit')(function* (ref: GenerationRef, instruction: string) {
     const composition = yield* access.composition(ref.draftId);
-    const generation = yield* access.generation(
-      ref,
-      'Select a completed generation from this draft',
-    );
-    yield* domain(() =>
-      generation.requireReady('Select a completed generation from this draft'),
-    );
+    const generation = yield* access.generation(ref, 'Select a completed generation from this draft');
+    yield* domain(() => generation.requireReady('Select a completed generation from this draft'));
     const references = yield* originalReferences(generation);
     const id = yield* ids.next,
       now = yield* time.timestamp;
@@ -193,9 +151,6 @@ const make = Effect.gen(function* () {
     save,
   };
 });
-export class DraftService extends Context.Service<
-  DraftService,
-  Effect.Success<typeof make>
->()('Studio/Drafts') {
+export class DraftService extends Context.Service<DraftService, Effect.Success<typeof make>>()('Studio/Drafts') {
   static readonly layer = Layer.effect(DraftService, make);
 }

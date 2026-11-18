@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { refreshFrame, ViewRequestError } from '../worker/ui/effects.ts';
 import { run } from './helpers/effects.mjs';
 import { studio } from './helpers/studio.mjs';
@@ -7,10 +8,7 @@ import { studio } from './helpers/studio.mjs';
 describe('Remix browser request boundary', () => {
   it('returns the current frame transition signal', async () => {
     const signal = new AbortController().signal;
-    assert.equal(
-      await run(refreshFrame({ reload: () => Promise.resolve(signal) })),
-      signal,
-    );
+    assert.equal(await run(refreshFrame({ reload: () => Promise.resolve(signal) })), signal);
   });
   it('preserves actionable connection errors in the server-rendered form', async (t) => {
     const f = studio(t);
@@ -43,12 +41,7 @@ describe('Remix browser request boundary', () => {
     const reload = t.mock.fn(() => Promise.resolve(new AbortController().signal));
     const body = new FormData();
     body.set('returnTo', '/generations');
-    await run(
-      refreshFrame(
-        { reload },
-        { src: '/actions/generations/draft/job/delete', method: 'POST', body },
-      ),
-    );
+    await run(refreshFrame({ reload }, { src: '/actions/generations/draft/job/delete', method: 'POST', body }));
     assert.deepEqual(reload.mock.calls[0].arguments[0], {
       src: '/actions/generations/draft/job/delete',
       method: 'POST',

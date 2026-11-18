@@ -1,13 +1,10 @@
 import { Context, Effect, Layer, Result } from 'effect';
-import { Compositions, Generations } from './ports.ts';
-import { domain } from './effects.ts';
-import {
-  requireComposition,
-  requireGeneration,
-  requireVisibleGeneration,
-} from './guards.ts';
+
 import { requireGenerationKind } from '../domain/bulk-generation.ts';
 import type { GenerationRef } from '../domain/identity.ts';
+import { domain } from './effects.ts';
+import { requireComposition, requireGeneration, requireVisibleGeneration } from './guards.ts';
+import { Compositions, Generations } from './ports.ts';
 
 const make = Effect.gen(function* () {
   const compositions = yield* Compositions;
@@ -16,10 +13,7 @@ const make = Effect.gen(function* () {
     const found = yield* compositions.get(id);
     return yield* domain(() => requireComposition(found));
   });
-  const generation = Effect.fn('RecordAccess.generation')(function* (
-    ref: GenerationRef,
-    message?: string,
-  ) {
+  const generation = Effect.fn('RecordAccess.generation')(function* (ref: GenerationRef, message?: string) {
     yield* composition(ref.draftId);
     const found = yield* generations.get(ref);
     return yield* domain(() =>
@@ -32,9 +26,6 @@ const make = Effect.gen(function* () {
   });
   return { composition, generation };
 });
-export class RecordAccess extends Context.Service<
-  RecordAccess,
-  Effect.Success<typeof make>
->()('Studio/RecordAccess') {
+export class RecordAccess extends Context.Service<RecordAccess, Effect.Success<typeof make>>()('Studio/RecordAccess') {
   static readonly layer = Layer.effect(RecordAccess, make);
 }

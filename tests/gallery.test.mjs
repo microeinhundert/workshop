@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { studio } from './helpers/studio.mjs';
+
 import { StorageConflictError } from '../worker/adapters/outbound/errors.ts';
+import { studio } from './helpers/studio.mjs';
 
 const resultKey = (ref) => `users/alice/results/${ref.draft_id}/${ref.request_id}`;
 const jobKey = (ref) => `users/alice/jobs/${ref.draft_id}/${ref.request_id}`;
@@ -12,27 +13,15 @@ describe('Generation gallery', () => {
     const first = await f.completed();
     const second = await f.completed();
     const page = await f.tool('compose_generations');
-    assert.deepEqual(
-      new Set(page.generations.map((item) => item.draft_id)),
-      new Set([first.ref.draft_id, second.ref.draft_id]),
-    );
+    assert.deepEqual(new Set(page.generations.map((item) => item.draft_id)), new Set([first.ref.draft_id, second.ref.draft_id]));
   });
 
   it('paginates beyond the draft-list limit', async (t) => {
     const f = studio(t);
-    for (let i = 0; i < 55; i++)
-      await f.bucket.put(
-        `users/alice/jobs/draft-${i}/request`,
-        JSON.stringify({ id: 'request', draft_id: `draft-${i}`, status: 'Pending' }),
-      );
+    for (let i = 0; i < 55; i++) await f.bucket.put(`users/alice/jobs/draft-${i}/request`, JSON.stringify({ id: 'request', draft_id: `draft-${i}`, status: 'Pending' }));
     const first = await f.tool('compose_generations');
     const second = await f.tool('compose_generations', { cursor: first.next_cursor });
-    assert.equal(
-      new Set(
-        [...first.generations, ...second.generations].map((item) => item.draft_id),
-      ).size,
-      55,
-    );
+    assert.equal(new Set([...first.generations, ...second.generations].map((item) => item.draft_id)).size, 55);
   });
 
   it('isolates gallery entries by signed-in owner', async (t) => {
@@ -48,28 +37,19 @@ describe('Generation gallery', () => {
   });
 
   it('requires sign-in for the gallery page', async (t) => {
-    assert.equal(
-      (await studio(t).request('/generations', { method: 'GET', user: null })).status,
-      401,
-    );
+    assert.equal((await studio(t).request('/generations', { method: 'GET', user: null })).status, 401);
   });
 
   it('links ready generations to their detail pages', async (t) => {
     const f = studio(t);
     const { ref } = await f.completed();
-    assert.equal(
-      (await f.tool('compose_generations')).generations[0].view_url,
-      `https://test.example/results/${ref.draft_id}/${ref.request_id}`,
-    );
+    assert.equal((await f.tool('compose_generations')).generations[0].view_url, `https://test.example/results/${ref.draft_id}/${ref.request_id}`);
   });
 
   it('does not expose a preview link for unfinished jobs', async (t) => {
     const f = studio(t);
     await f.submitted();
-    assert.equal(
-      (await f.tool('compose_generations')).generations[0].image_url,
-      undefined,
-    );
+    assert.equal((await f.tool('compose_generations')).generations[0].image_url, undefined);
   });
 
   it('does not contact BFL while listing saved generations', async (t) => {
@@ -94,12 +74,7 @@ describe('Individual generation deletion', () => {
     const { ref } = await f.completed();
     await f.tool('compose_delete_generation', ref);
     const job = await (await f.bucket.get(jobKey(ref))).json();
-    assert.deepEqual(Object.keys(job).sort(), [
-      'deleted_at',
-      'draft_id',
-      'id',
-      'status',
-    ]);
+    assert.deepEqual(Object.keys(job).sort(), ['deleted_at', 'draft_id', 'id', 'status']);
   });
 
   it('removes the generation from gallery listings', async (t) => {
@@ -113,10 +88,7 @@ describe('Individual generation deletion', () => {
     const f = studio(t);
     const { ref } = await f.completed();
     await f.tool('compose_delete_generation', ref);
-    assert.deepEqual(
-      (await f.tool('compose_history', { draft_id: ref.draft_id })).generations,
-      [],
-    );
+    assert.deepEqual((await f.tool('compose_history', { draft_id: ref.draft_id })).generations, []);
   });
 
   it('prevents a reused deleted request ID from submitting another paid job', async (t) => {
@@ -215,10 +187,7 @@ describe('Individual generation deletion', () => {
     });
     await f.bucket.delete(resultKey(second.ref));
     await f.tool('compose_delete_generation', first.ref);
-    const response = await f.request(
-      `/download/${second.ref.draft_id}/${second.ref.request_id}`,
-      { method: 'GET' },
-    );
+    const response = await f.request(`/download/${second.ref.draft_id}/${second.ref.request_id}`, { method: 'GET' });
     assert.deepEqual(new Uint8Array(await response.arrayBuffer()), f.state.result);
   });
 
@@ -266,11 +235,7 @@ describe('Individual generation deletion', () => {
   it('marks the deletion MCP tool as destructive', async (t) => {
     const f = studio(t);
     const tools = (await f.rpc('tools/list')).result.tools;
-    assert.equal(
-      tools.find((tool) => tool.name === 'compose_delete_generation').annotations
-        .destructiveHint,
-      true,
-    );
+    assert.equal(tools.find((tool) => tool.name === 'compose_delete_generation').annotations.destructiveHint, true);
   });
 });
 
@@ -279,9 +244,6 @@ describe('Generation history preview links', () => {
     const f = studio(t);
     const { ref } = await f.completed();
     const page = await f.tool('compose_history', { draft_id: ref.draft_id });
-    assert.equal(
-      page.generations[0].view_url,
-      `https://test.example/results/${ref.draft_id}/${ref.request_id}`,
-    );
+    assert.equal(page.generations[0].view_url, `https://test.example/results/${ref.draft_id}/${ref.request_id}`);
   });
 });

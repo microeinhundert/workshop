@@ -1,11 +1,12 @@
 import { Context, Effect, Layer } from 'effect';
+
+import type { GenerationRef } from '../domain/identity.ts';
+import { BulkService } from './bulk-service.ts';
+import { ConnectionService } from './connection-service.ts';
 import { DraftService } from './draft-service.ts';
 import { GenerationService } from './generation-service.ts';
-import { BulkService } from './bulk-service.ts';
-import { ResultService } from './result-service.ts';
 import { PreviewService } from './preview-service.ts';
-import { ConnectionService } from './connection-service.ts';
-import type { GenerationRef } from '../domain/identity.ts';
+import { ResultService } from './result-service.ts';
 
 const make = Effect.gen(function* () {
   const drafts = yield* DraftService,
@@ -42,20 +43,14 @@ const make = Effect.gen(function* () {
       yield* bulk.refreshMember(ref);
       return value;
     }),
-    waitForGeneration: Effect.fn('Studio.wait')(function* (
-      ref: GenerationRef,
-      seconds = 0,
-    ) {
+    waitForGeneration: Effect.fn('Studio.wait')(function* (ref: GenerationRef, seconds = 0) {
       const value = yield* generations.waitForGeneration(ref, seconds);
       yield* bulk.refreshMember(ref);
       return value;
     }),
   };
 });
-export class CompositionService extends Context.Service<
-  CompositionService,
-  Effect.Success<typeof make>
->()('Studio/Application') {
+export class CompositionService extends Context.Service<CompositionService, Effect.Success<typeof make>>()('Studio/Application') {
   static readonly layer = Layer.effect(CompositionService, make);
 }
 export type Studio = Effect.Success<typeof make>;

@@ -1,34 +1,18 @@
 import { Array, Context, Effect, Layer, Result } from 'effect';
-import { Generations, Credentials, Time, Ids } from './ports.ts';
-import { RecordAccess } from './record-access.ts';
-import { DraftService } from './draft-service.ts';
-import { GenerationService } from './generation-service.ts';
-import { domain } from './effects.ts';
-import {
-  BulkGeneration,
-  MAX_BULK_COUNT,
-  requireSubmissionScope,
-  requireBulkCount,
-  requireGenerationKind,
-  requireMatchingBulkCount,
-} from '../domain/bulk-generation.ts';
+
+import { BulkGeneration, MAX_BULK_COUNT, requireSubmissionScope, requireBulkCount, requireGenerationKind, requireMatchingBulkCount } from '../domain/bulk-generation.ts';
+import { ValidationError } from '../domain/errors.ts';
 import { Generation, isGenerationPending } from '../domain/generation.ts';
 import { GenerationRef } from '../domain/identity.ts';
-import { ValidationError } from '../domain/errors.ts';
-import {
-  requireGeneration,
-  requireVisibleGeneration,
-  requireBflConnection,
-} from './guards.ts';
+import { DraftService } from './draft-service.ts';
+import { domain } from './effects.ts';
+import { GenerationService } from './generation-service.ts';
+import { requireGeneration, requireVisibleGeneration, requireBflConnection } from './guards.ts';
+import { Generations, Credentials, Time, Ids } from './ports.ts';
+import { RecordAccess } from './record-access.ts';
 export const BULK_WORK_PER_CALL = 3;
 const requirePollCursor = (cursor: number): Result.Result<void, ValidationError> =>
-  Number.isInteger(cursor) && cursor >= 0 && cursor < MAX_BULK_COUNT
-    ? Result.succeed(undefined)
-    : Result.fail(
-        new ValidationError(
-          `Bulk poll cursor must be an integer from 0 to ${MAX_BULK_COUNT - 1}`,
-        ),
-      );
+  Number.isInteger(cursor) && cursor >= 0 && cursor < MAX_BULK_COUNT ? Result.succeed(undefined) : Result.fail(new ValidationError(`Bulk poll cursor must be an integer from 0 to ${MAX_BULK_COUNT - 1}`));
 const make = Effect.gen(function* () {
   const records = yield* Generations,
     credentials = yield* Credentials,
@@ -37,10 +21,7 @@ const make = Effect.gen(function* () {
   const access = yield* RecordAccess,
     drafts = yield* DraftService,
     generations = yield* GenerationService;
-  const load = Effect.fn('Bulk.load')(function* (
-    ref: GenerationRef,
-    includeDeleted = false,
-  ) {
+  const load = Effect.fn('Bulk.load')(function* (ref: GenerationRef, includeDeleted = false) {
     yield* access.composition(ref.draftId);
     const found = yield* records.get(ref);
     return yield* domain(() =>
@@ -53,20 +34,7 @@ const make = Effect.gen(function* () {
     );
   });
   const jobs = (batch: BulkGeneration) =>
-    Effect.forEach(
-      batch.members,
-      (ref) =>
-        records
-          .get(ref)
-          .pipe(
-            Effect.flatMap((value) =>
-              domain(() =>
-                value ? requireGenerationKind(value, false) : Result.succeed(null),
-              ),
-            ),
-          ),
-      { concurrency: 6 },
-    );
+    Effect.forEach(batch.members, (ref) => records.get(ref).pipe(Effect.flatMap((value) => domain(() => (value ? requireGenerationKind(value, false) : Result.succeed(null))))), { concurrency: 6 });
   const project = Effect.fn('Bulk.project')(function* (batch: BulkGeneration) {
     const children = yield* jobs(batch);
     batch.observe(children);
@@ -80,10 +48,7 @@ const make = Effect.gen(function* () {
     const batch = yield* load(ref);
     return batch.detail(yield* jobs(batch));
   });
-  const generate = Effect.fn('Bulk.generate')(function* (
-    ref: GenerationRef,
-    count: number,
-  ) {
+  const generate = Effect.fn('Bulk.generate')(function* (ref: GenerationRef, count: number) {
     yield* domain(() =>
       Result.gen(function* () {
         yield* requireBulkCount(count);
@@ -96,15 +61,11 @@ const make = Effect.gen(function* () {
       yield* domain(() => composition.generationInput());
       yield* drafts.loadReferences(composition.references);
       const key = yield* credentials.get();
-      yield* domain(() =>
-        requireBflConnection(key, 'Connect BFL on the private setup page first'),
-      );
+      yield* domain(() => requireBflConnection(key, 'Connect BFL on the private setup page first'));
       const memberIds = yield* Effect.replicateEffect(ids.next, count);
       let index = 0;
       const now = yield* time.timestamp;
-      const candidate = yield* domain(() =>
-        BulkGeneration.create(ref, composition, count, () => memberIds[index++]!, now),
-      );
+      const candidate = yield* domain(() => BulkGeneration.create(ref, composition, count, () => memberIds[index++]!, now));
       yield* records.claim(candidate);
       found = yield* records.get(ref);
     }
@@ -136,19 +97,14 @@ const make = Effect.gen(function* () {
     yield* domain(() => requirePollCursor(cursor));
     const batch = yield* load(ref),
       children = yield* jobs(batch);
-    const selected = Array.makeBy(
-      batch.count,
-      (offset) => (cursor + offset) % batch.count,
-    )
+    const selected = Array.makeBy(batch.count, (offset) => (cursor + offset) % batch.count)
       .filter((index) => isGenerationPending(children[index]?.toJSON().status))
       .slice(0, BULK_WORK_PER_CALL);
     const outcomes = yield* Effect.forEach(
       selected,
       (index) =>
         Effect.gen(function* () {
-          const outcome = yield* Effect.result(
-            generations.poll(batch.members[index]!, 5000),
-          );
+          const outcome = yield* Effect.result(generations.poll(batch.members[index]!, 5000));
           return Result.mapError(outcome, (error) => ({
             index: index + 1,
             message: error.message,
@@ -156,9 +112,7 @@ const make = Effect.gen(function* () {
         }),
       { concurrency: 1 },
     );
-    const errors = outcomes.flatMap((outcome) =>
-      Result.isFailure(outcome) ? [outcome.failure] : [],
-    );
+    const errors = outcomes.flatMap((outcome) => (Result.isFailure(outcome) ? [outcome.failure] : []));
     return {
       ...(yield* project(batch)),
       poll_errors: errors,
@@ -207,9 +161,6 @@ const make = Effect.gen(function* () {
   });
   return { generate, status, poll, delete: remove, deleteItem, refreshMember };
 });
-export class BulkService extends Context.Service<
-  BulkService,
-  Effect.Success<typeof make>
->()('Studio/Bulk') {
+export class BulkService extends Context.Service<BulkService, Effect.Success<typeof make>>()('Studio/Bulk') {
   static readonly layer = Layer.effect(BulkService, make);
 }

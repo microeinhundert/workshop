@@ -1,27 +1,13 @@
 import { Effect, Option } from 'effect';
-import {
-  HttpClientRequest,
-  HttpClientResponse,
-  HttpIncomingMessage,
-} from 'effect/http';
-import {
-  requirePollingUrl,
-  requireNoBflRedirect,
-  requireAcceptedBflKey,
-  requireSuccessfulPoll,
-  requireResultUrl,
-  requireResultResponse,
-  requireResultSize,
-} from './bfl-guards.ts';
-import { requireResolution } from '../../domain/generation-settings.ts';
-import {
-  ProviderSubmissionSchema,
-  ProviderObservationSchema,
-} from '../../domain/schemas.ts';
-import { BflError } from '../../application/errors.ts';
+import { HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
+
 import { domain } from '../../application/effects.ts';
+import { BflError } from '../../application/errors.ts';
 import type { ImageGenerator, GenerationImages } from '../../application/ports.ts';
+import { requireResolution } from '../../domain/generation-settings.ts';
+import { ProviderSubmissionSchema, ProviderObservationSchema } from '../../domain/schemas.ts';
 import { encodeBase64 } from '../../shared/encoding.ts';
+import { requirePollingUrl, requireNoBflRedirect, requireAcceptedBflKey, requireSuccessfulPoll, requireResultUrl, requireResultResponse, requireResultSize } from './bfl-guards.ts';
 import { readBounded } from './byte-stream.ts';
 import { execute, type Fetcher } from './http-client.ts';
 export class BflImageGenerator implements ImageGenerator {
@@ -31,10 +17,7 @@ export class BflImageGenerator implements ImageGenerator {
   }
   request(request: HttpClientRequest.HttpClientRequest) {
     return execute(request, this.fetcher).pipe(
-      Effect.mapError(
-        (cause) =>
-          new BflError('BFL request failed; resume the same request', { cause }),
-      ),
+      Effect.mapError((cause) => new BflError('BFL request failed; resume the same request', { cause })),
       Effect.tap((response) => domain(() => requireNoBflRedirect(response))),
     );
   }
@@ -44,40 +27,23 @@ export class BflImageGenerator implements ImageGenerator {
         HttpClientRequest.get('https://api.bfl.ai/v1/credits', {
           headers: { 'x-key': key },
         }),
-      ).pipe(
-        Effect.flatMap((response) => domain(() => requireAcceptedBflKey(response))),
-      ),
+      ).pipe(Effect.flatMap((response) => domain(() => requireAcceptedBflKey(response)))),
     ).pipe(
       Effect.timeoutOrElse({
         duration: '10 seconds',
-        orElse: () =>
-          Effect.fail(new BflError('BFL connection verification timed out')),
+        orElse: () => Effect.fail(new BflError('BFL connection verification timed out')),
       }),
     );
   }
-  submit(
-    {
-      prompt,
-      images,
-      resolution = '2k',
-    }: { prompt: string; images: GenerationImages; resolution?: string },
-    key: string,
-  ) {
+  submit({ prompt, images, resolution = '2k' }: { prompt: string; images: GenerationImages; resolution?: string }, key: string) {
     const self = this;
     return Effect.scoped(
       Effect.gen(function* () {
         yield* domain(() => requireResolution(resolution));
-        const encoded = yield* Effect.forEach(
-          Object.values(images),
-          (image) => image.asset.readBytes().pipe(Effect.map(encodeBase64)),
-          { concurrency: 1 },
-        );
-        const request = yield* HttpClientRequest.post(
-          'https://api.bfl.ai/v1/flux-3-image',
-          {
-            headers: { 'x-key': key, 'content-type': 'application/json' },
-          },
-        ).pipe(
+        const encoded = yield* Effect.forEach(Object.values(images), (image) => image.asset.readBytes().pipe(Effect.map(encodeBase64)), { concurrency: 1 });
+        const request = yield* HttpClientRequest.post('https://api.bfl.ai/v1/flux-3-image', {
+          headers: { 'x-key': key, 'content-type': 'application/json' },
+        }).pipe(
           HttpClientRequest.bodyJson({
             prompt,
             images: encoded,
@@ -85,9 +51,7 @@ export class BflImageGenerator implements ImageGenerator {
             aspect_ratio: 'auto',
             grounding: false,
           }),
-          Effect.mapError(
-            (cause) => new BflError('Could not encode BFL submission', { cause }),
-          ),
+          Effect.mapError((cause) => new BflError('Could not encode BFL submission', { cause })),
         );
         const response = yield* self.request(request);
         if (response.status < 200 || response.status >= 300)
@@ -95,13 +59,7 @@ export class BflImageGenerator implements ImageGenerator {
             status: 'Rejected',
             message: `BFL returned HTTP ${response.status}. Check the connection, credits or request.`,
           };
-        const value = yield* HttpIncomingMessage.schemaBodyJson(
-          ProviderSubmissionSchema,
-        )(response).pipe(
-          Effect.mapError(
-            (cause) => new BflError('Invalid BFL submission response', { cause }),
-          ),
-        );
+        const value = yield* HttpIncomingMessage.schemaBodyJson(ProviderSubmissionSchema)(response).pipe(Effect.mapError((cause) => new BflError('Invalid BFL submission response', { cause })));
         return {
           bfl_id: value.id,
           polling_url: yield* domain(() => requirePollingUrl(value.polling_url)),
@@ -112,12 +70,7 @@ export class BflImageGenerator implements ImageGenerator {
     ).pipe(
       Effect.timeoutOrElse({
         duration: '30 seconds',
-        orElse: () =>
-          Effect.fail(
-            new BflError(
-              'BFL submission timed out; outcome is uncertain. Resume the same request.',
-            ),
-          ),
+        orElse: () => Effect.fail(new BflError('BFL submission timed out; outcome is uncertain. Resume the same request.')),
       }),
     );
   }
@@ -126,23 +79,14 @@ export class BflImageGenerator implements ImageGenerator {
     return Effect.scoped(
       Effect.gen(function* () {
         const validated = yield* domain(() => requirePollingUrl(url));
-        const response = yield* self.request(
-          HttpClientRequest.get(validated, { headers: { 'x-key': key } }),
-        );
+        const response = yield* self.request(HttpClientRequest.get(validated, { headers: { 'x-key': key } }));
         yield* domain(() => requireSuccessfulPoll(response));
-        return yield* HttpIncomingMessage.schemaBodyJson(ProviderObservationSchema)(
-          response,
-        ).pipe(
-          Effect.mapError(
-            (cause) => new BflError('Invalid BFL status response', { cause }),
-          ),
-        );
+        return yield* HttpIncomingMessage.schemaBodyJson(ProviderObservationSchema)(response).pipe(Effect.mapError((cause) => new BflError('Invalid BFL status response', { cause })));
       }),
     ).pipe(
       Effect.timeoutOrElse({
         duration: timeout,
-        orElse: () =>
-          Effect.fail(new BflError('Polling failed; resume the same job later')),
+        orElse: () => Effect.fail(new BflError('Polling failed; resume the same job later')),
       }),
     );
   }
@@ -162,32 +106,18 @@ export class BflImageGenerator implements ImageGenerator {
       Effect.gen(function* () {
         const url = yield* domain(() => requireResultUrl(value));
         const response = yield* self.request(HttpClientRequest.get(url.href));
-        const mime = yield* domain(() =>
-          requireResultResponse(
-            response,
-            response.headers['content-type']?.split(';')[0],
-          ),
-        );
+        const mime = yield* domain(() => requireResultResponse(response, response.headers['content-type']?.split(';')[0]));
         const native = HttpClientResponse.toWeb(response);
-        if (Option.isSome(native) && !native.value.body)
-          return yield* Effect.fail(
-            new BflError('Result download failed; resume this job'),
-          );
+        if (Option.isSome(native) && !native.value.body) return yield* Effect.fail(new BflError('Result download failed; resume this job'));
         const length = response.headers['content-length'];
-        if (length !== undefined)
-          yield* domain(() => requireResultSize(Number(length)));
-        const data = yield* readBounded(
-          response.stream,
-          requireResultSize,
-          (cause) => new BflError('Result download failed; resume this job', { cause }),
-        );
+        if (length !== undefined) yield* domain(() => requireResultSize(Number(length)));
+        const data = yield* readBounded(response.stream, requireResultSize, (cause) => new BflError('Result download failed; resume this job', { cause }));
         return { mime, data };
       }),
     ).pipe(
       Effect.timeoutOrElse({
         duration: '20 seconds',
-        orElse: () =>
-          Effect.fail(new BflError('Result download timed out; resume this job')),
+        orElse: () => Effect.fail(new BflError('Result download timed out; resume this job')),
       }),
     );
   }

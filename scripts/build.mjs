@@ -1,7 +1,9 @@
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { build } from 'esbuild';
+
 import { compileFrontend } from './lib/compile-frontend.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +45,4 @@ await build({
 mkdirSync(resolve(outputDirectory, 'server'), { recursive: true });
 mkdirSync(resolve(outputDirectory, '.openai'), { recursive: true });
 copyFileSync(workerPath, resolve(outputDirectory, 'server/index.js'));
-copyFileSync(
-  resolve(projectRoot, '.openai/hosting.json'),
-  resolve(outputDirectory, '.openai/hosting.json'),
-);
+copyFileSync(resolve(projectRoot, '.openai/hosting.json'), resolve(outputDirectory, '.openai/hosting.json'));

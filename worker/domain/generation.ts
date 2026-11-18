@@ -1,30 +1,19 @@
 import { Result } from 'effect';
-import type {
-  GenerationRecord,
-  GenerationInput,
-  ProviderSubmission,
-  ProviderObservation,
-  PromptDetails,
-} from './types.ts';
+
+import { immutableSnapshot } from '../shared/snapshot.ts';
 import { DEFAULT_RESOLUTION, requireResolution } from './generation-settings.ts';
 import { requireGenerationReady } from './guards.ts';
 import { GenerationRef } from './identity.ts';
-import { ReferenceImages } from './reference-images.ts';
-import { immutableSnapshot } from '../shared/snapshot.ts';
 import { ReplacementLayout } from './layout.ts';
+import { ReferenceImages } from './reference-images.ts';
+import type { GenerationRecord, GenerationInput, ProviderSubmission, ProviderObservation, PromptDetails } from './types.ts';
 
 export class Generation {
   #record: GenerationRecord;
   constructor(record: GenerationRecord) {
     this.#record = immutableSnapshot(record);
   }
-  static start(
-    ref: GenerationRef,
-    input: GenerationInput,
-    now: string,
-    submittedPrompt?: string,
-    bulk?: { id: string; index: number },
-  ) {
+  static start(ref: GenerationRef, input: GenerationInput, now: string, submittedPrompt?: string, bulk?: { id: string; index: number }) {
     return requireResolution(input.resolution).pipe(
       Result.map(
         (resolution) =>
@@ -35,9 +24,7 @@ export class Generation {
             ...(bulk ? { batch_id: bulk.id, batch_index: bulk.index } : {}),
             created: now,
             input,
-            ...(submittedPrompt !== undefined
-              ? { submitted_prompt: submittedPrompt }
-              : {}),
+            ...(submittedPrompt !== undefined ? { submitted_prompt: submittedPrompt } : {}),
             resolution,
             aspect_ratio: 'auto',
           }),
@@ -48,9 +35,7 @@ export class Generation {
     return false;
   }
   get resolution() {
-    return (
-      this.#record.resolution ?? this.#record.input?.resolution ?? DEFAULT_RESOLUTION
-    );
+    return this.#record.resolution ?? this.#record.input?.resolution ?? DEFAULT_RESOLUTION;
   }
   get ref() {
     return new GenerationRef(this.#record.draft_id, this.#record.id);
@@ -65,9 +50,7 @@ export class Generation {
       draft_id: this.#record.draft_id,
       status: 'Deleted',
       deleted_at: now,
-      ...(this.#record.batch_id
-        ? { batch_id: this.#record.batch_id, batch_index: this.#record.batch_index }
-        : {}),
+      ...(this.#record.batch_id ? { batch_id: this.#record.batch_id, batch_index: this.#record.batch_index } : {}),
     });
   }
   get ready() {
@@ -101,8 +84,7 @@ export class Generation {
     this.#record = immutableSnapshot({
       ...this.#record,
       status: 'Unknown',
-      message:
-        'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.',
+      message: 'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.',
     });
   }
   observe(result: ProviderObservation) {
@@ -121,15 +103,10 @@ export class Generation {
     return structuredClone(this.#record);
   }
   promptDetails(): PromptDetails {
-    if (
-      typeof this.#record.submitted_prompt === 'string' &&
-      this.#record.submitted_prompt.length
-    )
-      return { text: this.#record.submitted_prompt, source: 'submitted' };
+    if (typeof this.#record.submitted_prompt === 'string' && this.#record.submitted_prompt.length) return { text: this.#record.submitted_prompt, source: 'submitted' };
     const input = this.#record.input;
     const caption = input?.prompt;
-    if (typeof caption !== 'string' || !caption.length)
-      return { text: '', source: 'unavailable' };
+    if (typeof caption !== 'string' || !caption.length) return { text: '', source: 'unavailable' };
     return Result.match(ReplacementLayout.make(input || {}), {
       onSuccess: (layout): PromptDetails => ({
         text: layout.toPrompt(),

@@ -1,15 +1,13 @@
 import { Effect } from 'effect';
+
+import { systemTime } from '../../worker/adapters/outbound/polling-clock.ts';
+import { CompositionService } from '../../worker/application/composition-service.ts';
+import { studioLayer, type Dependencies } from '../../worker/application/layers.ts';
+import type { GenerationRecord, ImageGenerator } from '../../worker/application/ports.ts';
+import { BulkGeneration } from '../../worker/domain/bulk-generation.ts';
 import { Composition } from '../../worker/domain/composition.ts';
 import { Generation } from '../../worker/domain/generation.ts';
-import { BulkGeneration } from '../../worker/domain/bulk-generation.ts';
 import { GenerationRef } from '../../worker/domain/identity.ts';
-import { studioLayer, type Dependencies } from '../../worker/application/layers.ts';
-import { CompositionService } from '../../worker/application/composition-service.ts';
-import type {
-  GenerationRecord,
-  ImageGenerator,
-} from '../../worker/application/ports.ts';
-import { systemTime } from '../../worker/adapters/outbound/polling-clock.ts';
 const unexpected = () => Effect.die('Unexpected test port operation');
 export function generationFixture(submit: ImageGenerator['submit']) {
   const reference = { id: 'image', mime: 'image/png', width: 256, height: 256 };
@@ -17,10 +15,7 @@ export function generationFixture(submit: ImageGenerator['submit']) {
     id: 'draft',
     scene: reference,
     person: reference,
-    prompt:
-      'A full length person standing in a softly lit garden with realistic shadows and a relaxed expression. '.repeat(
-        3,
-      ),
+    prompt: 'A full length person standing in a softly lit garden with realistic shadows and a relaxed expression. '.repeat(3),
     boxes: [
       {
         id: 'person_1',
@@ -32,8 +27,7 @@ export function generationFixture(submit: ImageGenerator['submit']) {
     ],
   });
   const jobs = new Map<string, GenerationRecord>();
-  const copy = (job: GenerationRecord) =>
-    job.isBulk ? new BulkGeneration(job.toJSON()) : new Generation(job.toJSON());
+  const copy = (job: GenerationRecord) => (job.isBulk ? new BulkGeneration(job.toJSON()) : new Generation(job.toJSON()));
   const bytes = new Uint8Array([1]);
   const ports: Dependencies = {
     compositions: {
@@ -103,8 +97,6 @@ export function generationFixture(submit: ImageGenerator['submit']) {
   };
   const layer = studioLayer(ports);
   const ref = new GenerationRef('draft', 'request');
-  const generate = Effect.flatMap(CompositionService, (service) =>
-    service.generate(ref),
-  ).pipe(Effect.provide(layer));
+  const generate = Effect.flatMap(CompositionService, (service) => service.generate(ref)).pipe(Effect.provide(layer));
   return { jobs, generate };
 }

@@ -1,10 +1,11 @@
 import { Effect, Result } from 'effect';
-import { identifier } from '../../../domain/identity.ts';
+
 import { domain } from '../../../application/effects.ts';
-import type { ImageBytes } from '../../../domain/types.ts';
 import type { ImageStore } from '../../../application/ports.ts';
-import type { UserStorage } from './user-storage.ts';
+import { identifier } from '../../../domain/identity.ts';
+import type { ImageBytes } from '../../../domain/types.ts';
 import { asset } from './asset.ts';
+import type { UserStorage } from './user-storage.ts';
 export class R2Images implements ImageStore {
   readonly storage: UserStorage;
   constructor(storage: UserStorage) {
@@ -17,8 +18,6 @@ export class R2Images implements ImageStore {
     );
   }
   put(id: string, image: ImageBytes) {
-    return domain(() => identifier(id).pipe(Result.map((id) => `images/${id}`))).pipe(
-      Effect.flatMap((path) => this.storage.putBlob(path, image)),
-    );
+    return domain(() => identifier(id).pipe(Result.map((id) => `images/${id}`))).pipe(Effect.flatMap((path) => this.storage.putBlob(path, image)));
   }
 }

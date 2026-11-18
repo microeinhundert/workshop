@@ -1,8 +1,10 @@
-import { Effect } from 'effect';
-import { run } from './helpers/effects.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
+import { Effect } from 'effect';
+
 import { waitForGeneration } from '../worker/application/generation-polling.ts';
+import { run } from './helpers/effects.mjs';
 
 const pending = {
   id: 'request',
@@ -23,9 +25,7 @@ describe('Polling deadline boundaries', () => {
           elapsed = 19999.9;
         }),
     };
-    await run(
-      waitForGeneration({ draftId: 'draft', requestId: 'request' }, 20, time, check),
-    );
+    await run(waitForGeneration({ draftId: 'draft', requestId: 'request' }, 20, time, check));
     assert.equal(check.mock.calls[1].arguments[1], 1);
   });
 
@@ -39,9 +39,7 @@ describe('Polling deadline boundaries', () => {
           elapsed = 20001;
         }),
     };
-    await run(
-      waitForGeneration({ draftId: 'draft', requestId: 'request' }, 20, time, check),
-    );
+    await run(waitForGeneration({ draftId: 'draft', requestId: 'request' }, 20, time, check));
     assert.equal(check.mock.callCount(), 1);
   });
 });

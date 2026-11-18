@@ -1,9 +1,11 @@
-import { Effect } from 'effect';
-import { run, value } from './helpers/effects.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
+import { Effect } from 'effect';
+
 import { BflImageGenerator } from '../worker/adapters/outbound/bfl-generator.ts';
 import { ReplacementLayout } from '../worker/domain/layout.ts';
+import { run, value } from './helpers/effects.mjs';
 import { caption, layout } from './helpers/images.mjs';
 
 async function submission(t) {
@@ -18,9 +20,7 @@ async function submission(t) {
   await run(
     new BflImageGenerator(fetch).submit(
       {
-        prompt: value(
-          ReplacementLayout.make({ prompt: caption, boxes: layout() }),
-        ).toPrompt(),
+        prompt: value(ReplacementLayout.make({ prompt: caption, boxes: layout() })).toPrompt(),
         images: {
           scene: { asset: { readBytes: () => Effect.succeed(scene) } },
           person: { asset: { readBytes: () => Effect.succeed(person) } },
@@ -70,10 +70,7 @@ describe('BFL request contract', () => {
   });
 
   it('describes the edit without preservation instructions', async (t) => {
-    assert.doesNotMatch(
-      (await submission(t)).payload.prompt,
-      /preserv|unchanged|keep the rest/i,
-    );
+    assert.doesNotMatch((await submission(t)).payload.prompt, /preserv|unchanged|keep the rest/i);
   });
 
   it('identifies the scene with the image 1 reference label', async (t) => {
@@ -90,10 +87,7 @@ describe('BFL download security', () => {
           headers: { location: 'https://untrusted.example/steal' },
         }),
     );
-    await assert.rejects(
-      run(new BflImageGenerator(fetch).verify('test-key')),
-      /unexpected redirect/,
-    );
+    await assert.rejects(run(new BflImageGenerator(fetch).verify('test-key')), /unexpected redirect/);
   });
 
   it('does not send a second request after a credential redirect', async (t) => {
@@ -115,9 +109,7 @@ describe('BFL download security', () => {
           headers: { 'content-type': 'image/png' },
         }),
     );
-    await run(
-      new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'),
-    );
+    await run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'));
     assert.deepEqual(Object.keys(fetch.mock.calls[0].arguments[1].headers || {}), []);
   });
 
@@ -128,9 +120,7 @@ describe('BFL download security', () => {
           headers: { 'content-type': 'image/png' },
         }),
     );
-    await run(
-      new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'),
-    );
+    await run(new BflImageGenerator(fetch).download('https://delivery.bfl.ai/result.png'));
     assert.equal(fetch.mock.calls[0].arguments[1].redirect, 'manual');
   });
 });

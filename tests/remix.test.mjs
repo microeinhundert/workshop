@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+
 import { studio } from './helpers/studio.mjs';
 
-const deletion = (ref) =>
-  `/actions/generations/${ref.draft_id}/${ref.request_id}/delete`;
+const deletion = (ref) => `/actions/generations/${ref.draft_id}/${ref.request_id}/delete`;
 const form = (fields = {}) => new URLSearchParams(fields);
 
 describe('Remix page and action boundaries', () => {
@@ -90,10 +90,7 @@ describe('Remix page and action boundaries', () => {
       body: form({ returnTo: 'https://untrusted.example/' }),
     });
     const location = response.headers.get('location');
-    assert.ok(
-      !location ||
-        new URL(location, 'https://test.example').origin === 'https://test.example',
-    );
+    assert.ok(!location || new URL(location, 'https://test.example').origin === 'https://test.example');
   });
   it('does not submit queued paid work from the group polling action', async (t) => {
     const f = studio(t);

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { studio } from './helpers/studio.mjs';
+
 import { caption, layout } from './helpers/images.mjs';
+import { studio } from './helpers/studio.mjs';
 
 const editArguments = (ref) => ({
   draft_id: ref.draft_id,
@@ -42,10 +43,7 @@ describe('Follow-up editing', () => {
     const { ref } = await f.completed();
     const child = await f.tool('compose_edit', editArguments(ref));
     const read = await f.tool('compose_read', { draft_id: child.id });
-    assert.equal(
-      read.images.scene.data,
-      Buffer.from(f.images.scene).toString('base64'),
-    );
+    assert.equal(read.images.scene.data, Buffer.from(f.images.scene).toString('base64'));
   });
 
   it('uses the generation’s identity snapshot after the original draft changes', async (t) => {
@@ -62,10 +60,7 @@ describe('Follow-up editing', () => {
     const { ref } = await f.completed();
     const child = await f.tool('compose_edit', editArguments(ref));
     const read = await f.tool('compose_read', { draft_id: child.id });
-    assert.equal(
-      read.images.person.data,
-      Buffer.from(f.images.person).toString('base64'),
-    );
+    assert.equal(read.images.person.data, Buffer.from(f.images.person).toString('base64'));
   });
 
   it('requires a revised prompt before generating a fresh version', async (t) => {
@@ -190,11 +185,7 @@ describe('Follow-up editing', () => {
     const record = await (await f.bucket.get(key)).json();
     delete record.reference_mode;
     await f.bucket.put(key, JSON.stringify(record));
-    assert.equal(
-      (await f.api('compose_generate', { draft_id: child.id, request_id: 'old-draft' }))
-        .status,
-      400,
-    );
+    assert.equal((await f.api('compose_generate', { draft_id: child.id, request_id: 'old-draft' })).status, 400);
   });
 
   it('does not submit a paid job before the revised prompt is saved', async (t) => {
@@ -218,10 +209,7 @@ describe('Follow-up editing', () => {
       draft_id: draft.id,
       choices: { pose: 'standing' },
     });
-    assert.deepEqual(
-      (await f.tool('compose_edit', editArguments(ref))).choices,
-      choices,
-    );
+    assert.deepEqual((await f.tool('compose_edit', editArguments(ref))).choices, choices);
   });
 
   it('prepares a prompt revision without fetching result pixels', async (t) => {
