@@ -6,6 +6,7 @@ import type { StudioFailure } from '@/shared/model/errors';
 import type { StoredAsset } from '@/shared/model/ports';
 
 const FILE_EXTENSIONS: Record.ReadonlyRecord<string, string> = { 'image/png': 'png', 'image/webp': 'webp' };
+
 const WEAK_ETAG_PREFIX = /^W\//u;
 
 export const jsonResponse = (value: unknown, status = 200) => {
@@ -86,7 +87,7 @@ const previewHeaders = (asset: StoredAsset, etag: Option.Option<string>) => {
   return { ...headers, etag: etag.value };
 };
 
-const matchesEtag = (conditional: string | null, etag: string) => {
+const matchesEtag = (conditional: null | string, etag: string) => {
   if (conditional === null) {
     return false;
   }
@@ -96,7 +97,7 @@ const matchesEtag = (conditional: string | null, etag: string) => {
   });
 };
 
-export const previewImageResponse = Effect.fnUntraced(function* (asset: StoredAsset, conditional: string | null) {
+export const previewImageResponse = Effect.fnUntraced(function* (asset: StoredAsset, conditional: null | string) {
   const etag = quotedEtag(asset);
   const headers = previewHeaders(asset, etag);
   if (Option.isSome(etag) && matchesEtag(conditional, etag.value)) {

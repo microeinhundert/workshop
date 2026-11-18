@@ -5,7 +5,7 @@ import { defineRule } from 'vite-plus/lint/plugins';
  */
 interface Statement {
   readonly loc: { readonly end: { readonly line: number }; readonly start: { readonly line: number } };
-  readonly range: readonly [number, number];
+  readonly range: [number, number];
   readonly type: string;
 }
 

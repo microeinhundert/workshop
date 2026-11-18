@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { TOOL_NAMES, type ToolName, toolMetadata } from '@/app/mcp/tool-metadata';
+import { TOOL_NAMES, toolMetadata, type ToolName } from '@/app/mcp/tool-metadata';
 import { RESOLUTIONS } from '@/features/drafts/model/resolution';
 import { MAX_BULK_COUNT } from '@/features/generations/model/bulk-generation';
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
@@ -9,6 +9,7 @@ import { LayoutRowSchema, UnknownRecord } from '@/shared/model/schemas';
 export type { ToolName } from '@/app/mcp/tool-metadata';
 
 const ATTACH_IMAGE_REQUIRED_FIELDS = ['draft_id', 'role', 'file'];
+
 const REF_FIELDS = { draft_id: Schema.String, request_id: Schema.String };
 
 const optional = Schema.optionalKey;
@@ -25,7 +26,7 @@ export const NativeFileSchema = Schema.Struct({
 });
 
 // oxlint-disable-next-line eslint/sort-keys -- field order defines the published JSON Schema `required` order
-const OutfitSchema = Schema.Struct({ title: Schema.String, description: Schema.String });
+const OutfitSchema = Schema.Struct({ description: Schema.String, title: Schema.String });
 
 export const toolSchemas = {
   // The adapter validates native binding and returns its precise attachment diagnostic.
@@ -42,7 +43,7 @@ export const toolSchemas = {
   compose_delete_generation: Schema.Struct(REF_FIELDS),
   compose_edit: Schema.Struct(
     // oxlint-disable-next-line eslint/sort-keys -- field order defines the published JSON Schema `required` order
-    { draft_id: Schema.String, source_request_id: Schema.String, instruction: Schema.String },
+    { draft_id: Schema.String, instruction: Schema.String, source_request_id: Schema.String },
   ),
   compose_generate: Schema.Struct(REF_FIELDS),
   compose_generate_bulk: Schema.Struct({

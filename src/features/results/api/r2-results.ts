@@ -8,6 +8,7 @@ import { DimensionsSchema, JobSchema } from '@/shared/model/schemas';
 import type { Dimensions, ImageBytes } from '@/shared/model/types';
 
 const DEFAULT_MIME = 'application/octet-stream';
+
 const JOB_PAGE_SIZE = 100;
 
 /** Results written before draft-scoped paths existed live under their request id alone. */
@@ -45,10 +46,6 @@ export class R2Results implements ResultStore {
     this.storage = storage;
   }
 
-  path(ref: GenerationRef) {
-    return `results/${ref.draftId}/${ref.requestId}`;
-  }
-
   get(ref: GenerationRef, range?: ByteRange) {
     const { storage } = this;
     const primaryPath = this.path(ref);
@@ -56,6 +53,15 @@ export class R2Results implements ResultStore {
     return Effect.gen(function* () {
       const primary = yield* storage.blob(primaryPath, options);
       const found = primary ?? (yield* storage.blob(legacyPath(ref), options));
+      return yield* asset(found);
+    });
+  }
+
+  getPreview(ref: GenerationRef, key: string) {
+    const { storage } = this;
+    const previewPath = `${this.previewPrefix(ref)}${key}`;
+    return Effect.gen(function* () {
+      const found = yield* storage.blob(previewPath);
       return yield* asset(found);
     });
   }
@@ -74,37 +80,24 @@ export class R2Results implements ResultStore {
     });
   }
 
-  put(ref: GenerationRef, image: ImageBytes) {
-    return this.storage.putBlob(this.path(ref), image);
-  }
-
-  previewPrefix(ref: GenerationRef) {
-    return `previews/${ref.draftId}/${ref.requestId}/`;
-  }
-
-  getPreview(ref: GenerationRef, key: string) {
-    const { storage } = this;
-    const previewPath = `${this.previewPrefix(ref)}${key}`;
-    return Effect.gen(function* () {
-      const found = yield* storage.blob(previewPath);
-      return yield* asset(found);
-    });
-  }
-
-  putPreview(ref: GenerationRef, key: string, image: ImageBytes) {
-    return this.storage.putBlob(`${this.previewPrefix(ref)}${key}`, image);
+  path(ref: GenerationRef) {
+    return `results/${ref.draftId}/${ref.requestId}`;
   }
 
   previewInfo(ref: GenerationRef, version: string) {
     return this.storage.read(`${this.previewPrefix(ref)}${version}/info`, DimensionsSchema);
   }
 
-  savePreviewInfo(ref: GenerationRef, version: string, value: Dimensions) {
-    return this.storage.write(`${this.previewPrefix(ref)}${version}/info`, value).pipe(Effect.asVoid);
+  previewPrefix(ref: GenerationRef) {
+    return `previews/${ref.draftId}/${ref.requestId}/`;
   }
 
-  removePreviews(ref: GenerationRef) {
-    return this.storage.removePrefix(this.previewPrefix(ref));
+  put(ref: GenerationRef, image: ImageBytes) {
+    return this.storage.putBlob(this.path(ref), image);
+  }
+
+  putPreview(ref: GenerationRef, key: string, image: ImageBytes) {
+    return this.storage.putBlob(`${this.previewPrefix(ref)}${key}`, image);
   }
 
   remove(ref: GenerationRef): Operation<void> {
@@ -120,5 +113,13 @@ export class R2Results implements ResultStore {
       }
       yield* storage.remove(legacyPath(ref));
     });
+  }
+
+  removePreviews(ref: GenerationRef) {
+    return this.storage.removePrefix(this.previewPrefix(ref));
+  }
+
+  savePreviewInfo(ref: GenerationRef, version: string, value: Dimensions) {
+    return this.storage.write(`${this.previewPrefix(ref)}${version}/info`, value).pipe(Effect.asVoid);
   }
 }

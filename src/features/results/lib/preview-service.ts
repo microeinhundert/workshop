@@ -75,7 +75,7 @@ const make = Effect.gen(function* () {
     };
   });
 
-  const image = Effect.fn('Previews.image')(function* (ref: GenerationRef, width?: string | number, view?: string) {
+  const image = Effect.fn('Previews.image')(function* (ref: GenerationRef, width?: number | string, view?: string) {
     const spec = yield* domain(() => {
       return previewSpec(width, view);
     });

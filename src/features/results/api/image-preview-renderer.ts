@@ -12,6 +12,7 @@ import type { RangeImageSource } from '@/shared/model/ports';
 import type { Dimensions } from '@/shared/model/types';
 
 const IMAGES = createImageLibrary({ codecs: [jpegCodec, pngCodec, webpCodec] });
+
 const LIMITS = {
   maxDecodedBytes: 96 * 1024 * 1024,
   maxFrames: 1,
@@ -20,9 +21,13 @@ const LIMITS = {
   maxPixels: 20_000_000,
   maxWidth: 8192,
 };
+
 const MAX_CACHED_BLOCKS = 2;
+
 const MAX_PASSTHROUGH_BYTES = 256 * 1024;
+
 const READ_BLOCK_BYTES = 1024 * 1024;
+
 const SWAPPED_ORIENTATIONS = HashSet.make(5, 6, 7, 8);
 
 const previewUnavailable = (cause: unknown) => {

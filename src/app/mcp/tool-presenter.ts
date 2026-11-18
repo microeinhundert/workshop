@@ -6,6 +6,7 @@ import { previewImageUrl } from '@/shared/lib/preview-images';
 import { OperationError } from '@/shared/model/errors';
 
 const DETAIL_PREVIEW_WIDTH = 960;
+
 const GALLERY_PREVIEW_WIDTH = 480;
 
 const previewWidth = (view: string) => {

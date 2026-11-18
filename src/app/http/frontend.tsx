@@ -36,7 +36,9 @@ export interface FrontendOptions extends FrontendAssets {
 }
 
 type PageKind = Exclude<keyof FrontendAssets['styles'], 'shared'>;
+
 type PageProgram = Effect.Effect<Response, InboundFailure | StudioFailure, CompositionService>;
+
 interface RefParams {
   draftId: string;
   requestId: string;
@@ -46,7 +48,9 @@ const CONNECTION_NOTICES: Record.ReadonlyRecord<string, string> = {
   connected: 'You’re connected. Return to your ChatGPT conversation to continue.',
   removed: 'Saved key removed. You can reconnect at any time.',
 };
+
 const GROUP_MATCHER = createMatcher(studioRoutes.group.pattern);
+
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 
 const formBody = (request: Request) => {
@@ -216,7 +220,7 @@ export const createStudioFrontend = (options: FrontendOptions) => {
       }),
     );
     // oxlint-disable-next-line eslint/sort-keys -- hydrated props are serialized into the page markup in this key order
-    const view = createElement(Gallery, { page, requestCursor: cursor, message });
+    const view = createElement(Gallery, { message, page, requestCursor: cursor });
     return document(request, 'gallery', 'Your generations', view, status ?? 200);
   });
 
@@ -224,7 +228,7 @@ export const createStudioFrontend = (options: FrontendOptions) => {
     const studio = yield* CompositionService;
     const state = yield* studio.status();
     // oxlint-disable-next-line eslint/sort-keys -- hydrated props are serialized into the page markup in this key order
-    const view = createElement(Connection, { connected: state.connected, message, error: failureStatus !== undefined });
+    const view = createElement(Connection, { connected: state.connected, error: failureStatus !== undefined, message });
     return document(request, 'connection', 'Connection', view, failureStatus ?? 200);
   });
 
@@ -235,7 +239,7 @@ export const createStudioFrontend = (options: FrontendOptions) => {
       }),
     );
     // oxlint-disable-next-line eslint/sort-keys -- hydrated props are serialized into the page markup in this key order
-    const view = createElement(Group, { state, message });
+    const view = createElement(Group, { message, state });
     return document(request, 'group', 'Generation group', view);
   });
 

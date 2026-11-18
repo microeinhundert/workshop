@@ -21,7 +21,7 @@ const VIEW_POLICIES: Record.ReadonlyRecord<string, ViewPolicy> = {
   gallery: { defaultWidth: 480, quality: 78, widths: GALLERY_PREVIEW_WIDTHS },
 };
 
-const requestedWidth = (width: string | number | undefined, policy: ViewPolicy) => {
+const requestedWidth = (width: number | string | undefined, policy: ViewPolicy) => {
   if (width === undefined) {
     return policy.defaultWidth;
   }
@@ -29,7 +29,7 @@ const requestedWidth = (width: string | number | undefined, policy: ViewPolicy) 
 };
 
 /** Validates a preview request against the widths each view supports. */
-export const previewSpec = (width: string | number | undefined, view = 'detail'): Result.Result<PreviewSpec, ValidationError> => {
+export const previewSpec = (width: number | string | undefined, view = 'detail'): Result.Result<PreviewSpec, ValidationError> => {
   const policy = Record.get(VIEW_POLICIES, view);
   if (Option.isNone(policy)) {
     return Result.fail(new ValidationError('Use gallery or detail preview'));

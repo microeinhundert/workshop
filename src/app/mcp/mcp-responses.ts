@@ -6,11 +6,17 @@ import type { StudioFailure } from '@/shared/model/errors';
 import { UnknownRecord } from '@/shared/model/schemas';
 
 const ATTACH_IMAGE_TOOL = 'compose_attach_image';
+
 const ATTACHMENT_CODE_PATTERN = /^ATTACHMENT_[A-Z_]+$/u;
+
 const DEFAULT_ATTACHMENT_CODE = 'ATTACHMENT_DRAFT_OR_IMAGE_INVALID';
+
 const DEFAULT_ATTACHMENT_STAGE = 'draft_or_image_validation';
+
 const READ_TOOL = 'compose_read';
+
 const RESULT_CHUNK_TOOL = 'compose_result_chunk';
+
 const RESULT_TOOL = 'compose_result';
 
 export type ContentBlock = { data?: string; mimeType?: string; type: 'image' } | { description: string; mimeType: string; name: string; type: 'resource_link'; uri: string } | { text: string; type: 'text' };
@@ -21,7 +27,7 @@ const isNonEmptyString = (value: unknown): value is string => {
   return typeof value === 'string' && value !== '';
 };
 
-const nonEmptyOr = <Fallback>(value: string | null | undefined, fallback: Fallback) => {
+const nonEmptyOr = <Fallback>(value: null | string | undefined, fallback: Fallback) => {
   if (isNonEmptyString(value)) {
     return value;
   }

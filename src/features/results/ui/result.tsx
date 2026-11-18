@@ -17,8 +17,11 @@ export interface ResultProps {
 }
 
 const BYTES_PER_KILOBYTE = 1024;
+
 const BYTES_PER_MEGABYTE = 1_048_576;
+
 const FORMAT_NAMES: Record.ReadonlyRecord<string, string> = { 'image/jpeg': 'JPEG', 'image/png': 'PNG', 'image/webp': 'WebP' };
+
 const PROMPT_NOTES: Record.ReadonlyRecord<PromptDetails['source'], string> = {
   reconstructed: 'Reconstructed from this version’s saved prompt and layout. Older versions did not store the final submitted text.',
   saved: 'Saved prompt for this version. The final submitted text is unavailable for this older version.',
@@ -59,14 +62,14 @@ export const ResultView = (handle: Handle<ResultProps>) => {
     const ratio = props.width / props.height;
     const sizes = previewSizes(props.width, ratio);
     return (
-      <main id="main" class="workspace">
+      <main class="workspace" id="main">
         <div class="page detail-page">
           <div class="page-topline">
             <a href={studioRoutes.generations.href()}>
               <span aria-hidden="true">←</span> Back to generations
             </a>
             <span class="private-label">
-              <span class="privacy-dot" aria-hidden="true" />
+              <span aria-hidden="true" class="privacy-dot" />
               Private composition
             </span>
           </div>
@@ -78,8 +81,8 @@ export const ResultView = (handle: Handle<ResultProps>) => {
               </h1>
               <p class="intro">Preview the full image, or save a copy.</p>
             </div>
-            <a class="button button-primary download" href={`/download/${props.draftId}/${props.requestId}`} download>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <a class="button button-primary download" download href={`/download/${props.draftId}/${props.requestId}`}>
+              <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
                 <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" />
               </svg>
               Download {format}
@@ -88,19 +91,19 @@ export const ResultView = (handle: Handle<ResultProps>) => {
           <figure>
             <div class="preview">
               <img
-                src={previewImageUrl(base, 960)}
-                srcset={previewSourceSet(base)}
-                sizes={sizes}
-                width={props.width}
-                height={props.height}
-                style={`--image-aspect: ${ratio.toFixed(6)}; --image-width: ${props.width}px`}
                 alt="Your completed FLUX person composition"
                 fetchpriority="high"
+                height={props.height}
+                sizes={sizes}
+                src={previewImageUrl(base, 960)}
+                srcset={previewSourceSet(base)}
+                style={`--image-aspect: ${ratio.toFixed(6)}; --image-width: ${props.width}px`}
+                width={props.width}
               />
             </div>
             <figcaption>
               <span class="image-credit">
-                <span class="privacy-dot" aria-hidden="true" />
+                <span aria-hidden="true" class="privacy-dot" />
                 BFL FLUX 3 Image
               </span>
               <span>
@@ -114,7 +117,7 @@ export const ResultView = (handle: Handle<ResultProps>) => {
                 <span class="section-label">BEHIND THE IMAGE</span>
                 <span class="summary-title">Generation prompt</span>
               </span>
-              <span class="disclosure" aria-hidden="true">
+              <span aria-hidden="true" class="disclosure">
                 +
               </span>
             </summary>

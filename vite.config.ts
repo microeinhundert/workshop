@@ -94,6 +94,13 @@ export default defineConfig({
         },
       },
       {
+        files: ['**/*.d.ts'],
+        rules: {
+          // Ambient module declarations have no imports or exports by design.
+          'import/unambiguous': 'off',
+        },
+      },
+      {
         files: ['src/app/worker.ts', 'worker/index.d.ts'],
         rules: {
           'import/no-default-export': 'off',

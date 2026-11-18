@@ -10,7 +10,9 @@ import type { CompositionService } from '@/app/studio-service';
 import type { ValidationError } from '@/shared/model/domain-errors';
 
 const ATTACH_IMAGE_TOOL = 'compose_attach_image';
+
 const DEFAULT_PROTOCOL_VERSION = '2025-11-25';
+
 const DISCOVERY_PROTOCOL_VERSION = '2026-07-28';
 
 export interface McpMessage {

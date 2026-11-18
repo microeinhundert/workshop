@@ -11,7 +11,7 @@ import { Credentials, Generator, Results } from '@/shared/model/ports';
 
 const CHUNK_BYTES = 49_152;
 
-const hasText = (value: string | null | undefined): value is string => {
+const hasText = (value: null | string | undefined): value is string => {
   return value !== undefined && value !== null && value !== '';
 };
 

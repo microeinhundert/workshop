@@ -4,12 +4,12 @@ import type { BulkCounts, ImageReference, PromptDetails } from '@/shared/model/t
 export interface GenerationCard {
   count?: number;
   counts?: BulkCounts;
-  cover_request_id?: string | null;
-  created?: string | null;
+  cover_request_id?: null | string;
+  created?: null | string;
   draft_id?: string;
   image_url?: string;
   kind?: string;
-  prompt?: string | null;
+  prompt?: null | string;
   request_id: string;
   resolution?: string;
   status: string;
@@ -19,14 +19,14 @@ export interface GenerationCard {
 export interface GroupItem extends GenerationCard {
   download_url?: string;
   draft_id: string;
-  error: string | null;
+  error: null | string;
   index: number;
 }
 
 export interface ResultData {
   available: boolean;
   download_url?: string;
-  fetch_url: string | null;
+  fetch_url: null | string;
   mime: string;
   size_bytes: number;
   view_url?: string;
@@ -43,7 +43,7 @@ export interface StudioData {
   connected?: boolean;
   data?: string;
   deleted?: boolean;
-  draft_id?: string | null;
+  draft_id?: null | string;
   drafts?: unknown[];
   gallery_url?: string;
   generations?: GenerationCard[];

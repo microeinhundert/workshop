@@ -28,7 +28,7 @@ export const requireSupportedResourceMethod = (method: string) => {
   return Result.succeed(undefined);
 };
 
-export const requireRequestMethod = (request: Request, method: string, body: string | null = null) => {
+export const requireRequestMethod = (request: Request, method: string, body: null | string = null) => {
   if (request.method !== method) {
     return Result.fail(new MethodNotAllowedError(body));
   }

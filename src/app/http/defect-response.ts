@@ -3,7 +3,9 @@ import { Array, Cause, Console, Effect, HashSet } from 'effect';
 import { jsonResponse } from '@/app/http/responses';
 
 const MAX_SOURCE_FRAMES = 8;
+
 const REPORTED_ERROR_NAMES = HashSet.make('Error', 'TypeError', 'RangeError', 'SyntaxError', 'ReferenceError', 'URIError', 'EvalError');
+
 const SOURCE_FRAME_PATTERN = /[/ (]((?:index|core|frontend|http|generation-service|draft-service|bfl-generator)\.(?:js|tsx?)):(\d+):(\d+)\)?$/u;
 
 const sourceFrame = (stackLine: string) => {

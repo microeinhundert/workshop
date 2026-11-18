@@ -13,7 +13,7 @@ import { type GenerationRepository, Generations } from '@/features/generations/m
 import { PreviewService } from '@/features/results/lib/preview-service';
 import { ResultService } from '@/features/results/lib/result-service';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
-import { Attachments, type ChatImages, type CredentialVault, Credentials, Generator, Ids, type ImageGenerator, Images, type ImageStore, type ResultStore, Results, Time, type TimeSource } from '@/shared/model/ports';
+import { Attachments, type ChatImages, Credentials, type CredentialVault, Generator, Ids, type ImageGenerator, Images, type ImageStore, Results, type ResultStore, Time, type TimeSource } from '@/shared/model/ports';
 
 export interface Dependencies {
   chatImages: ChatImages;
