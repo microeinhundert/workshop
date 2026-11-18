@@ -5,7 +5,7 @@
   "scripts": {
     "build": "bash scripts/build.sh",
     "check": "vp check && npm test",
-    "dev": "node scripts/preview.mjs",
+    "dev": "vpx scripts/preview.ts",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "vp lint",
@@ -30,5 +30,8 @@
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
     "vitest": "5.1.0"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   }
 }

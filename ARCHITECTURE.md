@@ -36,40 +36,32 @@ result streams remain usable by the HTTP response and original download route.
 
 ## Dependency boundaries
 
-- Domain imports Effect, domain modules and platform-neutral shared utilities.
-- Application imports Effect, domain types and application contracts, never adapters.
-- Inbound adapters own HTTP/MCP parsing, authorization, CSRF and serialization.
-- Outbound adapters own R2 paths, encryption, external requests and provider limits.
-- Browser modules import browser modules under `worker/ui/` and platform-neutral shared utilities.
+Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Within a slice:
 
-`tests/architecture.test.mjs` checks the actual bundled dependency graph, including
-browser entry points and nested adapter modules. It rejects direct infrastructure access in inner layers, dependencies between inbound and outbound adapters, and circular production imports.
+- `model/` holds domain types, invariants and the slice's ports; it imports Effect and lower models only.
+- `lib/` holds Effect services and use cases; it depends on ports, never on adapters.
+- `api/` holds outbound adapters and owns R2 paths, encryption, external requests and provider limits.
+- `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.
+- `src/app/http` and `src/app/mcp` own inbound parsing, authorization, CSRF and serialization; `src/app/worker.ts` is the composition root.
+
+Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.config.ts`). `tests/architecture.test.ts` checks the bundled dependency graph, including the browser entry points, and rejects circular production imports.
 
 ## Source map
 
-| Area                 | Source                                                                      | Responsibility                                                                 |
-| -------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Composition root     | `worker/core.ts`                                                            | Dependency injection and Worker entry point                                    |
-| Domain               | `worker/domain/`                                                            | Draft and generation state, reference ordering, image invariants, layout rules |
-| Application facade   | `application/composition-service.ts`                                        | Stable entry point for the existing tool operations                            |
-| Draft use cases      | `application/draft-service.ts`                                              | Draft revisions, reference uploads and follow-up branching                     |
-| Generation use cases | `application/generation-service.ts`                                         | Submission, history, deletion and status checks                                |
-| Result use cases     | `application/result-service.ts`                                             | Original downloads, chunk recovery and URL recovery                            |
-| Preview use cases    | `application/preview-service.ts`                                            | Derived-image policy, caching and deletion-race cleanup                        |
-| Record access        | `application/record-access.ts`                                              | Shared draft ownership and visible-generation read guards                      |
-| Connection use cases | `application/connection-service.ts`                                         | Credential validation, verification, saving and removal                        |
-| Polling              | `application/generation-polling.ts`, `polling-policy.ts`                    | Bounded wait coordination and shared timing limits                             |
-| Ports                | `application/ports.ts`                                                      | Repository, asset, credential, generator and clock contracts                   |
-| HTTP                 | `adapters/inbound/http.ts`, `responses.ts`, `frontend.tsx`                  | Routing, response policy and page presentation                                 |
-| MCP                  | `adapters/inbound/mcp.ts`, `mcp-responses.ts`                               | Protocol dispatch, native result blocks and safe diagnostics                   |
-| Tools                | `adapters/inbound/tool-contracts.ts`, `tool-router.ts`, `tool-presenter.ts` | Schemas, application dispatch and wire DTOs                                    |
-| Storage              | `adapters/outbound/r2-storage.ts`, `adapters/outbound/r2/`                  | User-scoped repositories and existing storage layouts                          |
-| Credentials          | `adapters/outbound/credential-vault.ts`                                     | Compatible per-user encrypted API keys                                         |
-| Providers            | `adapters/outbound/bfl-generator.ts`, `chat-image-source.ts`                | BFL access and bounded native attachment downloads                             |
-| Browser              | `worker/ui/*.tsx`, `worker/ui/routes.ts`                                    | Remix components, typed URLs and styles                                        |
-| Build                | `scripts/build.mjs`, `scripts/lib/compile-frontend.mjs`                     | Self-contained pages and Worker deployment bundle                              |
+| Area               | Source                                                | Responsibility                                                              |
+| ------------------ | ----------------------------------------------------- | --------------------------------------------------------------------------- |
+| Composition root   | `app/worker.ts`, `app/studio-layer.ts`                | Adapter selection, dependency layers and the Worker entry point             |
+| Application facade | `app/studio-service.ts`                               | Stable entry point for the tool operations                                  |
+| HTTP               | `app/http/`                                           | Routing, response policy and page presentation                              |
+| MCP                | `app/mcp/`                                            | Protocol dispatch, tool contracts, routing and wire DTOs                    |
+| Connections        | `features/connections/`                               | Credential validation, verification, encrypted storage and the setup page   |
+| Drafts             | `features/drafts/`                                    | Draft revisions, reference ordering, image invariants, layouts and uploads  |
+| Generations        | `features/generations/`                               | Submission, polling, bulk groups, follow-up drafts, history and the gallery |
+| Results            | `features/results/`                                   | Original downloads, chunk recovery, previews and the result page            |
+| Shared             | `shared/`                                             | Identity, persisted record schemas, ports, errors and platform helpers      |
+| Build              | `scripts/build.ts`, `scripts/lib/compile-frontend.ts` | Self-contained pages and Worker deployment bundle                           |
 
-Application and adapter paths in the table are relative to `worker/`.
+Source paths in the table are relative to `src/` unless they start with `scripts/`.
 
 ## State ownership and validation
 
@@ -115,7 +107,7 @@ historical generated-base ancestry is resolved back to its original references.
 
 ## Browser build and response policy
 
-Remix 3.2.0 components under `worker/ui/` replace HTML templates and imperative
+Remix 3.2.0 components under the slices' `ui/` folders replace HTML templates and imperative
 controllers. The shared route map names page, action and asset URLs. The inbound
 frontend controller loads saved data through the per-user Effect layer, then
 streams component SSR with `renderToStream` and first-party `createHtmlResponse`.
@@ -146,13 +138,13 @@ routes. The browser bundle never imports application services or storage adapter
 
 ## Verification
 
-`npm test` builds first, then runs domain/application, HTTP/MCP, provider, storage,
+`npm test` builds first, then runs model/service, HTTP/MCP, provider, storage,
 browser-client, dependency-boundary and deployment-artifact checks. Tests use
 isolated mocked providers and real image fixtures without buying generations.
-`npm run typecheck` checks strict contracts and unused declarations.
+`npm run lint` checks strict contracts, unused declarations and the code conventions.
 `npm run test:effects` uses first-party `@effect/vitest` and `TestClock` to verify
 interruption, deadlines, transport cleanup and paid-submission persistence.
-`npm run format:check` checks source formatting. Browser checks exercise the compiled
+`npm run check` verifies formatting, lint and types. Browser checks exercise the compiled
 pages; editing a browser module requires rebuilding before preview. Never hand-edit
 `worker/index.js` or deployed build output.
 

@@ -5,69 +5,52 @@ runs in chat; the private website manages the connection, generation library, gr
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the complete source map.
 
-## Source files
+## Source layout
 
-| File                            | Purpose                                                          |
-| ------------------------------- | ---------------------------------------------------------------- |
-| `worker/core.ts`                | Dependency injection and Worker entry point                      |
-| `worker/ui/connection.tsx`      | Remix connection component and native form                       |
-| `scripts/build.mjs`             | Builds one readable, self-contained Worker module                |
-| `worker/ui/`                    | Remix components, typed routes and page styles                   |
-| `tests/*.test.mjs`              | Focused Node test-runner suites with isolated mocks and fixtures |
-| `scripts/lib/memory-bucket.mjs` | Shared in-memory storage for tests and local preview             |
-| `scripts/preview.mjs`           | First-party Remix Node adapter with isolated storage             |
-| `.openai/hosting.json`          | Hosting identity and storage bindings; no secret values          |
+| Path                    | Purpose                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| `src/app/`              | Worker entry, dependency wiring, HTTP and MCP transports, browser entry points    |
+| `src/features/<slice>/` | `connections`, `drafts`, `generations`, `results`: `model`, `lib`, `api` and `ui` |
+| `src/shared/`           | Platform-neutral primitives, persisted record models, ports and shared UI         |
+| `scripts/`              | TypeScript build, local preview and in-memory R2 stand-in                         |
+| `tooling/lint/`         | Project-specific Oxlint rules                                                     |
+| `tests/`                | Vite+ test suites and typed fixtures in `tests/helpers/`                          |
+| `.openai/hosting.json`  | Hosting identity and storage bindings; no secret values                           |
 
-`worker/index.js` and `dist/` are generated build outputs. Edit the modules under
-`worker/domain`, `worker/application`, `worker/adapters`, `worker/ui` or the Remix components, then rebuild. Remix, Effect and the image codecs are bundled into the Worker; deployment needs no runtime package installation.
+Layers depend only downward: `shared` → `connections` → `drafts` → `generations` → `results` → `app`. Lint enforces the order and the `@/` import alias. See [CONVENTIONS.md](CONVENTIONS.md) for the code rules and [ARCHITECTURE.md](ARCHITECTURE.md) for ports and runtime boundaries.
 
-The runtime uses Effect 4.1.4, first-party `effect/http`, `Schema`, `Result`,
-`Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.2.0 owns server rendering, page routing, native actions and selective
-hydration. Domain validation returns typed Results. See the architecture document
-for execution boundaries and cancellation guarantees.
+`worker/index.js` and `dist/` are generated build outputs; `worker/index.d.ts` types the bundle as the `src/app/worker.ts` module. Remix, Effect and the image codecs are bundled into the Worker, so deployment needs no runtime package installation.
+
+The runtime uses Effect 4.1.4, first-party `effect/http`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.2.0 owns server rendering, page routing, native actions and selective hydration.
 
 ## Development
 
-Use Node.js 24.3+ or 26.0+ for the test toolchain. Worker and browser runtime
-contracts are typechecked separately. Cloudflare binding types are imported only
-at the platform boundary; Remix component sources also receive DOM type checking.
+The toolchain is [Vite+](https://viteplus.dev) (`vp`): Oxfmt formats, type-aware Oxlint lints and type checks, and Vitest runs the tests. It requires Node.js `^22.18`, `^24.11` or `>=26` (see `.node-version`).
 
 ```sh
 npm install
-npm run format
-npm run format:check
-npm run typecheck
-npm run build
-npm test
-npm run test:effects
-npm run validate
+npm run check        # format check, lint, type check, then the full test suite
+npm run fmt          # format everything
+npm run lint         # lint and type check
+npm run build        # compile the browser assets and the Worker bundle
+npm test             # build, then run every suite
+npm run test:artifact
+npm run dev          # local preview of the built Worker
 ```
 
-TypeScript, TSX, JavaScript, CSS and JSON use Prettier with the checked-in configuration.
-Formatting tools are development-only dependencies.
+`tsconfig.app.json` checks the Worker and browser sources without Node types; `tsconfig.node.json` covers tests, scripts and configuration.
 
 ## Tests
 
-`npm test` rebuilds the Worker and runs all suites with Node's built-in `node:test`
-library and strict assertions. Tests cover one behavior each and create fresh
-storage and provider fixtures. Scoped mocks restore automatically after each test;
-the suite never contacts BFL or production storage.
+`npm test` rebuilds the Worker and runs every suite with `vp test`. Most suites import the Worker from source; a Vite plugin supplies the compiled browser assets through the `studio:assets` module. The artifact suite checks the built `dist/` output. Each test creates fresh storage and provider fixtures, mocks restore automatically, and no test contacts BFL or production storage.
 
-Suites under `tests/` cover application use cases, HTTP and MCP adapters, native
-attachments, provider requests, layouts, generation, edits, result delivery,
-architecture boundaries and deployment artifacts. Shared fixture builders live
-in `tests/helpers/`. `npm run validate` runs only the artifact tests after a build.
-
-Run `npm run build` before `npm run dev`. The local preview uses temporary
-in-memory storage and cannot access production images or saved credentials.
-Follow the hosting workflow for production publication; it checks and pushes the
-source commit before packaging the matching build output.
+Run `npm run build` before `npm run dev`. The local preview uses temporary in-memory storage and cannot access production images or saved credentials. Follow the hosting workflow for production publication; it checks and pushes the source commit before packaging the matching build output.
 
 ## Remix frontend
 
 The complete frontend uses Remix 3.2.0, its own component runtime rather than
-React or React Router. `worker/ui/routes.ts` is the typed URL contract;
-`adapters/inbound/frontend.tsx` maps it to Remix controllers backed directly by
+React or React Router. `src/shared/ui/routes.ts` is the typed URL contract;
+`src/app/http/frontend.tsx` maps it to Remix controllers backed directly by
 Effect use cases. Gallery, group, connection and result pages arrive with their
 saved data already rendered. No browser JSON bootstrap or legacy imperative page
 controller remains.
@@ -142,9 +125,9 @@ and caching a finished image can require additional transfer time. Polling stops
 on failures or a deleted job. No proactive completion message is promised after
 the host stops the assistant turn or the user closes the conversation.
 
-Application services are split by workflow under `worker/application/`, with
-`CompositionService` keeping the existing API entry point. Browser logic and styles
-are maintained under `worker/ui/`. `scripts/lib/compile-frontend.mjs` compiles separate
+Application services are split by workflow under each slice's `lib/`, with
+`CompositionService` keeping the existing API entry point. Browser components and styles
+live in each slice's `ui/` and in `src/shared/ui/`. `scripts/lib/compile-frontend.ts` compiles separate
 minified boot and component entries with shared runtime chunks and includes shared/page CSS in the Worker. Run a build
 before previewing browser-source changes. `/assets/boot.js?v=<hash>` boots Remix and `/assets/studio.js?v=<hash>` serves
 side-effect-free client entries imported at their requested version from the same Site.
@@ -190,7 +173,7 @@ to BFL. Reference metadata includes size_bytes; legacy assets use storage metada
 
 The Studio opens on the private gallery at `/` and `/generations`; connection setup
 remains at `/connect`. All three views share navigation and design tokens from
-`worker/ui/layout.tsx` and `worker/ui/shared.css`, rendered through Remix components. The responsive navigation rail becomes a compact header
+`src/shared/ui/page-layout.tsx` and `src/shared/ui/shared.css`, rendered through Remix components. The responsive navigation rail becomes a compact header
 on mobile. The gallery retains pagination and confirmed deletion; result details
 retain the image download and full prompt. Connection status is read from Studio
 and supports keyboard form submission without exposing or retaining the key input.
