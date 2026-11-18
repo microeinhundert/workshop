@@ -1,13 +1,12 @@
 import { Option, Predicate, Result, Schema, String } from 'effect';
 
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
-import { requireResolution } from '@/features/drafts/model/resolution';
 import { requireGenerationReady } from '@/features/generations/model/guards';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { textOr } from '@/shared/lib/text';
 import { GenerationNotReadyError } from '@/shared/model/domain-errors';
 import { GenerationRef, type Identifier, IdentifierSchema } from '@/shared/model/identity';
-import { type GenerationInput, GenerationInputSchema, GenerationStatusSchema, type ProviderObservation, type ProviderSubmission } from '@/shared/model/schemas';
+import { type GenerationInput, GenerationInputSchema, GenerationStatusSchema, type ProviderObservation, type ProviderSubmission, ResolutionSchema } from '@/shared/model/schemas';
 import type { PromptDetails } from '@/shared/model/view-models';
 
 /**
@@ -76,7 +75,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   message: Schema.optional(Schema.String),
   polling_url: Schema.optional(Schema.String),
   progress: Schema.optional(Schema.Unknown),
-  resolution: Schema.String,
+  resolution: ResolutionSchema,
   result_source_url: Schema.optional(Schema.String),
   status: GenerationStatusSchema,
   submitted_prompt: Schema.optional(Schema.String),
@@ -110,23 +109,19 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   }
 
   /**
-   * Creates the record for a generation about to be submitted, validating its resolution first.
+   * Creates the record for a generation about to be submitted.
    */
   static start({ bulk, input, now, ref, submittedPrompt }: GenerationStart) {
-    return Result.gen(function* () {
-      const resolution = yield* requireResolution(input.resolution);
-
-      return Generation.make({
-        batch_id: bulk?.id,
-        batch_index: bulk?.index,
-        created: now,
-        draft_id: ref.draftId,
-        id: ref.requestId,
-        input,
-        resolution,
-        status: 'Submitting',
-        submitted_prompt: submittedPrompt,
-      });
+    return Generation.make({
+      batch_id: bulk?.id,
+      batch_index: bulk?.index,
+      created: now,
+      draft_id: ref.draftId,
+      id: ref.requestId,
+      input,
+      resolution: input.resolution,
+      status: 'Submitting',
+      submitted_prompt: submittedPrompt,
     });
   }
 

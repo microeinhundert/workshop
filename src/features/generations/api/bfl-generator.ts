@@ -1,7 +1,6 @@
 import { Duration, Effect, Option, Predicate, Record, Schema } from 'effect';
 import { HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
-import { requireResolution } from '@/features/drafts/model/resolution';
 import {
   isSuccessfulStatus,
   requireAcceptedBflKey,
@@ -19,7 +18,7 @@ import { domain } from '@/shared/lib/effects';
 import { encodeBase64 } from '@/shared/lib/encoding';
 import { BflError, BflRequestFailed, BflResponseInvalid, BflTimedOut } from '@/shared/model/errors';
 import type { GenerationImages, ImageGenerator } from '@/shared/model/ports';
-import { ProviderObservationSchema } from '@/shared/model/schemas';
+import { ProviderObservationSchema, type Resolution } from '@/shared/model/schemas';
 
 /**
  * BFL endpoint used to verify a key without spending credits.
@@ -61,7 +60,7 @@ type GenerationImage = GenerationImages[string];
 interface SubmissionInput {
   readonly images: GenerationImages;
   readonly prompt: string;
-  readonly resolution?: string;
+  readonly resolution: Resolution;
 }
 
 /**
@@ -131,12 +130,9 @@ const withDeadline = <Success, Failure, Requirements>(call: Effect.Effect<Succes
 };
 
 /**
- * Validates the resolution, encodes the reference images and builds the authenticated submission request.
+ * Encodes the reference images and builds the authenticated submission request.
  */
-const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolution }: Required<SubmissionInput>, key: string) {
-  yield* domain(() => {
-    return requireResolution(resolution);
-  });
+const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolution }: SubmissionInput, key: string) {
   const encoded = yield* Effect.forEach(Record.values(images), encodeImage, { concurrency: 1 });
 
   return yield* HttpClientRequest.post(SUBMIT_URL, { headers: { 'content-type': 'application/json', 'x-key': key } }).pipe(
@@ -260,7 +256,7 @@ export class BflImageGenerator implements ImageGenerator {
    * Submits a generation. HTTP rejections become a `Rejected` status rather than a failure, because BFL
    * accepted no paid work.
    */
-  submit({ images, prompt, resolution = '2k' }: SubmissionInput, key: string) {
+  submit({ images, prompt, resolution }: SubmissionInput, key: string) {
     return withDeadline(
       Effect.gen({ self: this }, function* () {
         const request = yield* submissionRequest({ images, prompt, resolution }, key);

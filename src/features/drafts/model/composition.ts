@@ -5,12 +5,12 @@ import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
 import { requireReferenceCapacity, requireReferenceExists, requireReferenceKey, requireReferencePurpose } from '@/features/drafts/model/reference-guards';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
-import { DEFAULT_RESOLUTION, requireResolution } from '@/features/drafts/model/resolution';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { type GenerationRef, type Identifier, IdentifierSchema } from '@/shared/model/identity';
 import {
   type Choices,
   ChoicesSchema,
+  DEFAULT_RESOLUTION,
   type GenerationInput,
   type ImageReference,
   ImageReferenceSchema,
@@ -22,6 +22,7 @@ import {
   type Outfit,
   OutfitSchema,
   ParentSchema,
+  ResolutionSchema,
 } from '@/shared/model/schemas';
 
 /**
@@ -52,7 +53,7 @@ const COMPOSITION_FIELDS = {
   person: Schema.optional(ImageReferenceSchema),
   prompt: Schema.String,
   references: Schema.Array(OptionalReferenceSchema),
-  resolution: Schema.String,
+  resolution: ResolutionSchema,
   revision_instruction: Schema.optional(Schema.String),
   revision_pending: Schema.Boolean,
   scene: Schema.optional(ImageReferenceSchema),
@@ -125,16 +126,14 @@ const clipOutfit = (outfit: Outfit): Outfit => {
 };
 
 /**
- * Applies a requested output resolution to the draft after validating it.
+ * Applies a requested output resolution to the draft.
  */
-const reviseResolution = (draft: CompositionFields, changes: CompositionChanges) => {
-  return Result.gen(function* () {
-    if (changes.resolution === undefined) {
-      return draft;
-    }
+const reviseResolution = (draft: CompositionFields, changes: CompositionChanges): CompositionFields => {
+  if (changes.resolution === undefined) {
+    return draft;
+  }
 
-    return { ...draft, resolution: yield* requireResolution(changes.resolution) };
-  });
+  return { ...draft, resolution: changes.resolution };
 };
 
 /**
@@ -240,7 +239,6 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
         ...source,
         id,
         parent: parent.toJSON(),
-        resolution: yield* requireResolution(source.resolution),
         revision_instruction: yield* requireEditInstruction(instruction),
         revision_pending: true,
         updated: now,
@@ -296,8 +294,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       yield* requireRevisedPrompt(this.revision_pending);
       const { person, scene } = yield* this.referenceImages.requirePair();
       const layout = yield* requireReplacementLayout(this);
-      const resolution = yield* requireResolution(this.resolution);
-      const { boxes, choices, outfits, parent, prompt, references } = this;
+      const { boxes, choices, outfits, parent, prompt, references, resolution } = this;
       const snapshot: GenerationInput = { boxes, choices, outfits, parent, person, prompt, references, resolution, scene };
 
       return { prompt: layout.toPrompt(), snapshot };
@@ -333,7 +330,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    */
   revise(changes: CompositionChanges) {
     return Result.gen(this, function* () {
-      const withResolution = yield* reviseResolution(this, changes);
+      const withResolution = reviseResolution(this, changes);
       const withLayout = yield* reviseLayout(withResolution, changes);
 
       return replaceFields(Composition, this, yield* reviseStyling(withLayout, changes));

@@ -1,14 +1,13 @@
 import { Array, Duration, Option, type Record, Result, Schema, String } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
-import { DEFAULT_RESOLUTION } from '@/features/drafts/model/resolution';
 import type { Generation } from '@/features/generations/model/generation';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
 import { GenerationRef, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
-import type { GenerationStatus } from '@/shared/model/schemas';
+import { DEFAULT_RESOLUTION, type GenerationStatus } from '@/shared/model/schemas';
 import { type BulkCounts, BulkCountsSchema } from '@/shared/model/view-models';
 
 /**

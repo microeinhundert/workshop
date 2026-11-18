@@ -104,6 +104,7 @@ const submission = Effect.gen(function* () {
         ['person', storedReference('person', PERSON)],
       ]),
       prompt: Result.getOrThrow(requireReplacementLayout({ boxes: layout(), prompt: CAPTION, references: [] })).toPrompt(),
+      resolution: '2k',
     },
     'test-key',
   );

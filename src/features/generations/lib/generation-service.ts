@@ -18,6 +18,7 @@ import { domain } from '@/shared/lib/effects';
 import { isPresentText } from '@/shared/lib/text';
 import { GenerationRef, type Identifier } from '@/shared/model/identity';
 import { Credentials, type GenerationImages, Generator, Results, Time } from '@/shared/model/ports';
+import type { Resolution } from '@/shared/model/schemas';
 
 /**
  * Shown when a new submission is attempted before a BFL key was saved.
@@ -63,7 +64,7 @@ interface PreparedSubmission {
   readonly bulk: BulkSubmission | undefined;
   readonly generation: Generation;
   readonly key: string;
-  readonly submission: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: string };
+  readonly submission: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: Resolution };
 }
 
 /**
@@ -205,9 +206,7 @@ const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (
   const key = yield* requireBflKey(dependencies, CONNECT_BFL);
   const now = yield* dependencies.time.timestamp;
 
-  const generation = yield* domain(() => {
-    return Generation.start({ bulk, input: input.snapshot, now, ref, submittedPrompt: input.prompt });
-  });
+  const generation = Generation.start({ bulk, input: input.snapshot, now, ref, submittedPrompt: input.prompt });
 
   const submission = { images, prompt: input.prompt, resolution: input.snapshot.resolution };
 

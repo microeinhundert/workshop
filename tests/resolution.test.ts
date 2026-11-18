@@ -5,7 +5,6 @@ import { expect, vi } from 'vite-plus/test';
 
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import type { Fetcher } from '@/shared/api/http-client';
-import { ValidationError } from '@/shared/model/domain-errors';
 import { BflError } from '@/shared/model/errors';
 
 import { jobKey } from './helpers/addresses.ts';
@@ -66,13 +65,6 @@ const editOf = async (context: Awaited<ReturnType<typeof completed>>, instructio
  */
 const failedDownload = (fetch: Fetcher) => {
   return Effect.flip(new BflImageGenerator(fetch).download(RESULT_URL));
-};
-
-/**
- * Submits an unsupported resolution through the adapter and returns the typed failure.
- */
-const unsupportedSubmission = (fetch: Fetcher) => {
-  return Effect.flip(new BflImageGenerator(fetch).submit({ images: {}, prompt: CAPTION, resolution: '8k' }, 'test-key'));
 };
 
 /**
@@ -194,21 +186,6 @@ describe('Resolution overrides', () => {
     await context.fixture.tool('compose_update', { draft_id: child.id, prompt: CAPTION, resolution: '1k' });
     await context.fixture.tool('compose_generate', { draft_id: child.id, request_id: 'resolution-version' });
     expect(Option.getOrThrow(Array.last(context.fixture.submissions())).resolution).toBe('1k');
-  });
-
-  it.effect('rejects an invalid adapter request with a custom validation error', () => {
-    return Effect.gen(function* () {
-      assertInstanceOf(yield* unsupportedSubmission(vi.fn<Fetcher>()), ValidationError);
-    });
-  });
-
-  it.effect('rejects an invalid adapter resolution before a paid request', () => {
-    const fetch = vi.fn<Fetcher>();
-
-    return Effect.gen(function* () {
-      yield* unsupportedSubmission(fetch);
-      strictEqual(fetch.mock.calls.length, 0);
-    });
   });
 
   it('exposes the supported resolution classes to MCP', () => {

@@ -2,7 +2,7 @@ import { Context, type Duration, type Effect } from 'effect';
 
 import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef, Identifier } from '@/shared/model/identity';
-import type { AttachmentFileInput, Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission } from '@/shared/model/schemas';
+import type { AttachmentFileInput, Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission, Resolution } from '@/shared/model/schemas';
 
 export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
 
@@ -61,7 +61,7 @@ export interface CredentialVault {
 export interface ImageGenerator {
   readonly download: (url: string | undefined) => Operation<ImageBytes>;
   readonly poll: (url: string, key: string, timeout?: Duration.Duration) => Operation<ProviderObservation>;
-  readonly submit: (input: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: string }, key: string) => Operation<ProviderSubmission>;
+  readonly submit: (input: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: Resolution }, key: string) => Operation<ProviderSubmission>;
   readonly verify: (key: string) => Operation<void>;
 }
 

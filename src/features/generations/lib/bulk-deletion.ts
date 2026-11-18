@@ -4,6 +4,7 @@ import { type BulkDependencies, loadBatch, project } from '@/features/generation
 import { Generation } from '@/features/generations/model/generation';
 import { isBulkGeneration } from '@/features/generations/model/generation-record';
 import { GenerationRef } from '@/shared/model/identity';
+import type { Resolution } from '@/shared/model/schemas';
 
 /**
  * A member slot to remove while deleting its group.
@@ -12,7 +13,7 @@ interface MemberRemoval {
   readonly batchRef: GenerationRef;
   readonly index: number;
   readonly member: GenerationRef;
-  readonly resolution: string;
+  readonly resolution: Resolution;
 }
 
 /**
