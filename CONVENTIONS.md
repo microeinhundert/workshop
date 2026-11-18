@@ -47,7 +47,7 @@
 ## Dependencies
 
 - Do not reimplement functionality that an installed package provides. Before adding a helper, check `package.json` and the exports and documentation of the installed packages (_review_).
-- `tooling/lint/anti-slop/` vendors [anti-slop](https://github.com/dmmulroy/anti-slop); `UPSTREAM.md` records the source commit and local deviations. All of its generic and Effect rules are enabled. Untrusted input is parsed into owned types at the boundary where it enters the system, so functions do not accept `unknown` or `object` parameters. Every remaining type assertion carries a comment that justifies its safety.
+- `tooling/lint/anti-slop/` holds the [anti-slop](https://github.com/dmmulroy/anti-slop) rule sets as project-owned code: rewritten to these conventions with unchanged behavior, tested in `tests/lint/anti-slop/`, and checked like all other code. `UPSTREAM.md` records the upstream base commit, the deviations and how to merge upstream updates (the `install-anti-slop` skill's three-way merge). All of its generic and Effect rules are enabled. Untrusted input is parsed into owned types at the boundary where it enters the system, so functions do not accept `unknown` or `object` parameters. Every remaining type assertion carries a comment that justifies its safety.
 - `scripts/lib/memory-bucket.ts`, an in-memory implementation of the R2 API subset the Worker uses, is the one intentional hand-written substitute. Miniflare's Node.js R2 proxy diverges from R2 semantics (reading `body` consumes the object), and `@cloudflare/vitest-pool-workers` supports only Vitest 4.
 
 ## Effect
