@@ -1,4 +1,4 @@
-import { Clock, Duration, Effect, Number, Option } from 'effect';
+import { Clock, Duration, Effect, Ref, Schedule } from 'effect';
 
 import { requirePollWait } from '@/features/generations/lib/guards';
 import type { resultDescriptor } from '@/features/generations/lib/result-descriptor';
@@ -93,46 +93,49 @@ const pollingResponse = (state: PollState) => {
 };
 
 /**
- * Sleeps until the next check and runs it, or returns nothing when the deadline leaves no time for another
- * check.
+ * The pause before each further check: spaced by the check interval, continuing only while the generation can
+ * still change and the next check can start before the deadline. It passes every observed state through, so the
+ * schedule ends with the latest one.
  */
-const nextCheck = Effect.fn('Generations.nextCheck')(function* <Requirements>({ check, deadline, ref }: PollWindow<Requirements>) {
-  const startedAt = yield* Clock.currentTimeMillis;
-  const delay = Number.clamp(deadline - startedAt, { maximum: Duration.toMillis(POLL_CHECK_INTERVAL), minimum: 0 });
-
-  if (delay === 0) {
-    return Option.none<PollState>();
-  }
-
-  yield* Effect.sleep(Duration.millis(delay));
-  const wokeAt = yield* Clock.currentTimeMillis;
-  const remaining = deadline - wokeAt;
-
-  if (remaining <= 0) {
-    return Option.none<PollState>();
-  }
-
-  return yield* check(ref, requestTimeout(remaining)).pipe(Effect.asSome);
-});
+const pollSchedule = (deadline: number) => {
+  return Schedule.spaced(POLL_CHECK_INTERVAL).pipe(
+    Schedule.setInputType<PollState>(),
+    Schedule.passthrough,
+    Schedule.while(({ input, now }) => {
+      return canContinue(input) && now + Duration.toMillis(POLL_CHECK_INTERVAL) < deadline;
+    }),
+  );
+};
 
 /**
- * Keeps checking a pending generation until it settles or the wait window closes, returning the last state.
+ * Checks again with the budget left before the deadline. A timer that woke at or after the deadline starts no
+ * check and keeps the latest state.
  */
-const checkUntilDeadline = <Requirements>(window: PollWindow<Requirements>, state: PollState): Effect.Effect<PollState, StudioFailure, Requirements> => {
+const checkAgain = <Requirements>({ check, deadline, ref }: PollWindow<Requirements>, latest: Ref.Ref<PollState>) => {
   return Effect.gen(function* () {
-    if (!canContinue(state)) {
-      return state;
+    const remaining = deadline - (yield* Clock.currentTimeMillis);
+
+    if (remaining <= 0) {
+      return yield* Ref.get(latest);
     }
 
-    const next = yield* nextCheck(window);
-
-    if (Option.isNone(next)) {
-      return state;
-    }
-
-    return yield* checkUntilDeadline(window, next.value);
+    return yield* check(ref, requestTimeout(remaining)).pipe(
+      Effect.tap((state) => {
+        return Ref.set(latest, state);
+      }),
+    );
   });
 };
+
+/**
+ * Keeps checking a pending generation on the poll schedule until it settles or the wait window closes,
+ * returning the last state.
+ */
+const checkUntilDeadline = Effect.fn('Generations.checkUntilDeadline')(function* <Requirements>(window: PollWindow<Requirements>, first: PollState) {
+  const latest = yield* Ref.make(first);
+
+  return yield* Effect.scheduleFrom(checkAgain(window, latest), first, pollSchedule(window.deadline));
+});
 
 /**
  * Checks a generation and, when `seconds` is positive, keeps checking on the Effect clock within that window so
@@ -151,8 +154,7 @@ export const waitForGeneration = <Requirements>(ref: GenerationRef, seconds: num
     }
 
     const waitMs = Duration.toMillis(Duration.seconds(seconds));
-    const startedAt = yield* Clock.currentTimeMillis;
-    const deadline = startedAt + waitMs;
+    const deadline = (yield* Clock.currentTimeMillis) + waitMs;
     const first = yield* check(ref, requestTimeout(waitMs));
     const state = yield* checkUntilDeadline({ check, deadline, ref }, first);
 

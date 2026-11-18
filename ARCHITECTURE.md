@@ -134,8 +134,11 @@ Submission claims a request ID before calling BFL. Repeated requests reuse that 
 including after an uncertain outcome. Provider requests retain the saved resolution (2k by default) and automatic aspect ratio and
 `grounding:false`. Status polling never enters the paid submission path.
 
-The polling coordinator receives a status-check callback and sleeps on Effect's `Clock`. It
-recomputes the remaining budget after each timer and uses integer provider timeouts.
+The polling coordinator receives a status-check callback and repeats it on a `Schedule`
+(`Effect.scheduleFrom`): checks are spaced by the check interval and continue only while the
+generation can change and the next check can start before the deadline, so a wait returns as soon
+as no further check fits. Each check's provider timeout is the remaining budget (integer, capped at
+the per-request limit); a timer that wakes after the deadline starts no check.
 Waits are awaited and bounded; they are not detached background work. Pending
 responses stay compact, and completion returns the existing stored-result DTO.
 
