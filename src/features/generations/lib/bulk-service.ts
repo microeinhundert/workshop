@@ -1,4 +1,4 @@
-import { Array, Context, Effect, Layer, Option, Result } from 'effect';
+import { Array, Context, Effect, Layer, Option, pipe, Predicate, Result, Schema } from 'effect';
 
 import { requireBflConnection } from '@/features/connections/lib/guards';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
@@ -6,11 +6,20 @@ import { DraftService } from '@/features/drafts/lib/draft-service';
 import type { Composition } from '@/features/drafts/model/composition';
 import { GenerationService } from '@/features/generations/lib/generation-service';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
-import { BulkGeneration, MAX_BULK_COUNT, requireBulkCount, requireBulkGeneration, requireMatchingBulkCount, requireSingleGeneration, requireUnreservedRequestId } from '@/features/generations/model/bulk-generation';
+import {
+  BulkGeneration,
+  type BulkMembers,
+  MAX_BULK_COUNT,
+  requireBulkCount,
+  requireBulkGeneration,
+  requireMatchingBulkCount,
+  requireSingleGeneration,
+  requireUnreservedRequestId,
+} from '@/features/generations/model/bulk-generation';
 import { Generation, isGenerationPending } from '@/features/generations/model/generation';
 import { type GenerationRecord, Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
-import { isPresentText } from '@/shared/lib/text';
+import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { GenerationRef } from '@/shared/model/identity';
 import { Credentials, Ids, Time } from '@/shared/model/ports';
@@ -36,13 +45,18 @@ const MEMBER_LOOKUP_CONCURRENCY = 6;
 const MEMBER_POLL_TIMEOUT_MS = 5000;
 
 /**
- * A group member with its position and its generation, or `null` when it was not submitted yet.
+ * A group member with its position and its generation, absent while it was not submitted yet.
  */
 interface BulkMember {
   index: number;
-  job: Generation | null;
+  job: Option.Option<Generation>;
   ref: GenerationRef;
 }
+
+/**
+ * Whether a poll cursor names a valid member position.
+ */
+const isPollCursor = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_BULK_COUNT - 1, minimum: 0 })));
 
 /**
  * A member slot to remove while deleting its group.
@@ -57,7 +71,7 @@ interface MemberRemoval {
  * Fails unless the poll cursor names a valid member position.
  */
 const requirePollCursor = (cursor: number): Result.Result<number, ValidationError> => {
-  if (!Number.isInteger(cursor) || cursor < 0 || cursor >= MAX_BULK_COUNT) {
+  if (!isPollCursor(cursor)) {
     return Result.fail(new ValidationError(`Bulk poll cursor must be an integer from 0 to ${MAX_BULK_COUNT - 1}`));
   }
 
@@ -107,9 +121,9 @@ const requireResumableBatch = (found: GenerationRecord | null, count: number) =>
 /**
  * Pairs each member reference with its position and loaded generation.
  */
-const bulkMembers = (batch: BulkGeneration, jobs: readonly (Generation | null)[]): BulkMember[] => {
-  return batch.members.map((ref, index) => {
-    return { index, job: jobs[index] ?? null, ref };
+const bulkMembers = (batch: BulkGeneration, jobs: BulkMembers): BulkMember[] => {
+  return Array.map(batch.members, (ref, index) => {
+    return { index, job: Option.flatten(Array.get(jobs, index)), ref };
   });
 };
 
@@ -161,18 +175,20 @@ const loadBatch = Effect.fn('Bulk.load')(function* (dependencies: BulkDependenci
 });
 
 /**
- * Loads one member generation, or `null` when it was not submitted yet.
+ * Loads one member generation, absent when it was not submitted yet.
  */
 const loadMember = Effect.fn('Bulk.loadMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
-  const record = yield* dependencies.records.get(ref);
+  const record = Option.fromNullOr(yield* dependencies.records.get(ref));
 
-  if (record === null) {
-    return null;
+  if (Option.isNone(record)) {
+    return Option.none<Generation>();
   }
 
-  return yield* domain(() => {
-    return requireSingleGeneration(record);
+  const generation = yield* domain(() => {
+    return requireSingleGeneration(record.value);
   });
+
+  return Option.some(generation);
 });
 
 /**
@@ -219,19 +235,11 @@ const claim = Effect.fn('Bulk.claim')(function* (dependencies: BulkDependencies,
   yield* domain(() => {
     return requireBflConnection(key, CONNECT_BFL);
   });
-  const memberIds = (yield* Effect.replicateEffect(dependencies.ids.next, count)).values();
-
-  /**
-   * Hands out the pre-allocated member IDs one at a time, in order.
-   */
-  const nextId = () => {
-    return memberIds.next().value ?? '';
-  };
-
+  const memberIds = yield* Effect.replicateEffect(dependencies.ids.next, count);
   const now = yield* dependencies.time.timestamp;
 
   const candidate = yield* domain(() => {
-    return BulkGeneration.create({ composition, count, nextId, now, ref });
+    return BulkGeneration.create({ composition, count, memberIds, now, ref });
   });
 
   yield* dependencies.records.claim(candidate);
@@ -244,7 +252,7 @@ const findOrClaim = Effect.fn('Bulk.findOrClaim')(function* (dependencies: BulkD
   const composition = yield* dependencies.draftAccess.composition(ref.draftId);
   const existing = yield* dependencies.records.get(ref);
 
-  if (existing !== null) {
+  if (Predicate.isNotNull(existing)) {
     return existing;
   }
 
@@ -256,12 +264,13 @@ const findOrClaim = Effect.fn('Bulk.findOrClaim')(function* (dependencies: BulkD
 /**
  * Picks the next slice of members that were not submitted yet, in member order.
  */
-const unsubmittedSlice = (batch: BulkGeneration, jobs: readonly (Generation | null)[]) => {
-  return Array.take(
-    bulkMembers(batch, jobs).filter((member) => {
-      return member.job === null;
+const unsubmittedSlice = (batch: BulkGeneration, jobs: BulkMembers) => {
+  return pipe(
+    bulkMembers(batch, jobs),
+    Array.filter((member) => {
+      return Option.isNone(member.job);
     }),
-    BULK_WORK_PER_CALL,
+    Array.take(BULK_WORK_PER_CALL),
   );
 };
 
@@ -272,14 +281,18 @@ const unsubmittedSlice = (batch: BulkGeneration, jobs: readonly (Generation | nu
 const submitNextMembers = Effect.fn('Bulk.submitNextMembers')(function* (dependencies: BulkDependencies, batch: BulkGeneration) {
   const jobs = yield* loadMembers(dependencies, batch);
 
-  for (const member of unsubmittedSlice(batch, jobs)) {
-    yield* loadBatch(dependencies, batch.ref);
-    yield* dependencies.generations.generate(member.ref, {
-      composition: batch.composition,
-      id: batch.ref.requestId,
-      index: member.index + 1,
-    });
-  }
+  yield* Effect.forEach(
+    unsubmittedSlice(batch, jobs),
+    Effect.fnUntraced(function* (member) {
+      yield* loadBatch(dependencies, batch.ref);
+      yield* dependencies.generations.generate(member.ref, {
+        composition: batch.composition,
+        id: batch.ref.requestId,
+        index: member.index + 1,
+      });
+    }),
+    { discard: true },
+  );
 });
 
 /**
@@ -329,14 +342,15 @@ const pollMember = Effect.fn('Bulk.pollMember')(function* (dependencies: BulkDep
 /**
  * Picks the next slice of pending members, starting at the cursor and wrapping around the group.
  */
-const pendingSlice = (batch: BulkGeneration, jobs: readonly (Generation | null)[], cursor: number) => {
-  const rotated = Array.rotate(bulkMembers(batch, jobs), -cursor);
-
-  return Array.take(
-    rotated.filter((member) => {
-      return isGenerationPending(member.job?.toJSON().status);
+const pendingSlice = (batch: BulkGeneration, jobs: BulkMembers, cursor: number) => {
+  return pipe(
+    Array.rotate(bulkMembers(batch, jobs), -cursor),
+    Array.filter((member) => {
+      return Option.exists(member.job, (job) => {
+        return isGenerationPending(job.toJSON().status);
+      });
     }),
-    BULK_WORK_PER_CALL,
+    Array.take(BULK_WORK_PER_CALL),
   );
 };
 
@@ -379,17 +393,17 @@ const pollOperation = (dependencies: BulkDependencies) => {
 const refreshMember = Effect.fn('Bulk.refreshMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
   const job = yield* dependencies.records.get(ref);
 
-  if (job === null || job.isBulk) {
+  if (Predicate.isNull(job) || job.isBulk) {
     return;
   }
 
-  const batchId = job.toJSON().batch_id;
+  const batchId = presentText(job.toJSON().batch_id);
 
-  if (!isPresentText(batchId)) {
+  if (Option.isNone(batchId)) {
     return;
   }
 
-  const batch = yield* loadBatch(dependencies, new GenerationRef(ref.draftId, batchId), true);
+  const batch = yield* loadBatch(dependencies, new GenerationRef(ref.draftId, batchId.value), true);
 
   if (batch.isDeleted) {
     return;
@@ -417,7 +431,7 @@ const deleteItemOperation = (dependencies: BulkDependencies) => {
 const removeMember = Effect.fn('Bulk.removeMember')(function* (dependencies: BulkDependencies, { batchRef, index, member }: MemberRemoval) {
   const job = yield* dependencies.records.get(member);
 
-  if (job !== null) {
+  if (Predicate.isNotNull(job)) {
     yield* dependencies.generations.deleteGeneration(member);
 
     return;
@@ -445,9 +459,13 @@ const deleteOperation = (dependencies: BulkDependencies) => {
     batch.delete(yield* dependencies.time.timestamp);
     yield* dependencies.records.save(batch);
 
-    for (const [index, member] of batch.members.entries()) {
-      yield* removeMember(dependencies, { batchRef: ref, index, member });
-    }
+    yield* Effect.forEach(
+      batch.members,
+      (member, index) => {
+        return removeMember(dependencies, { batchRef: ref, index, member });
+      },
+      { discard: true },
+    );
 
     return { ...ref.toJSON(), count: batch.count, deleted: true, kind: 'bulk', status: 'Deleted' };
   });

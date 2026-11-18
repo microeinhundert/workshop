@@ -1,4 +1,4 @@
-import { Option } from 'effect';
+import { Array, DateTime, HashSet, Option, Order, String } from 'effect';
 import { clientEntry, type Handle, on } from 'remix/component';
 
 import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
@@ -41,22 +41,33 @@ const PROMPT_PREVIEW_LENGTH = 180;
 /**
  * Card statuses shown as still in progress rather than failed.
  */
-const PENDING_CARD_STATUSES = new Set(['Pending', 'Reasoning', 'Generating', 'Submitting']);
+const PENDING_CARD_STATUSES = HashSet.make('Pending', 'Reasoning', 'Generating', 'Submitting');
 
 /**
- * Date format for card timestamps, fixed to UTC so server and browser render the same text.
+ * Date format for card timestamps; formatted in UTC so server and browser render the same text.
  */
-const CREATED_DATE_FORMAT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZone: 'UTC', year: 'numeric' };
+const CREATED_DATE_FORMAT = { day: 'numeric', locale: 'en-GB', month: 'short', year: 'numeric' } satisfies Intl.DateTimeFormatOptions & { locale: string };
 
 /**
- * The creation date shown on a card, or an empty string for records without one.
+ * Cards ordered by creation time, newest first; cards without a date sort last.
+ */
+const NEWEST_FIRST = Order.flip(
+  Order.mapInput(String.Order, (card: GenerationCard) => {
+    return textOr(card.created, '');
+  }),
+);
+
+/**
+ * The creation date shown on a card, or an empty string for records without a valid one.
  */
 const createdDate = (created: null | string | undefined) => {
-  if (!isPresentText(created)) {
-    return '';
-  }
-
-  return new Date(created).toLocaleDateString('en-GB', CREATED_DATE_FORMAT);
+  return presentText(created).pipe(
+    Option.flatMap(DateTime.make),
+    Option.map(DateTime.formatUtc(CREATED_DATE_FORMAT)),
+    Option.getOrElse(() => {
+      return '';
+    }),
+  );
 };
 
 /**
@@ -67,7 +78,7 @@ const cardState = (status: string) => {
     return 'ready';
   }
 
-  if (PENDING_CARD_STATUSES.has(status)) {
+  if (HashSet.has(PENDING_CARD_STATUSES, status)) {
     return 'pending';
   }
 
@@ -110,16 +121,14 @@ const promptPreview = (prompt: null | string | undefined) => {
     return 'No caption saved';
   }
 
-  return prompt.slice(0, PROMPT_PREVIEW_LENGTH);
+  return String.takeLeft(prompt, PROMPT_PREVIEW_LENGTH);
 };
 
 /**
  * Orders cards by creation time, newest first; cards without a date sort last.
  */
 const newestFirst = (generations: readonly GenerationCard[]) => {
-  return generations.toSorted((first, second) => {
-    return textOr(second.created, '').localeCompare(textOr(first.created, ''));
-  });
+  return Array.sort(generations, NEWEST_FIRST);
 };
 
 /**
@@ -349,7 +358,7 @@ const collectionToolbar = (message: string | undefined, count: number, hasMore: 
 const generationGrid = (items: readonly GenerationCard[], onDelete: (item: GenerationCard) => void) => {
   return (
     <div aria-busy="false" aria-label="Saved generations" id="grid">
-      {items.map((item) => {
+      {Array.map(items, (item) => {
         return <GenerationCardView item={item} key={`${item.draft_id}/${item.request_id}`} onDelete={onDelete} />;
       })}
     </div>

@@ -1,7 +1,8 @@
-import { Option, Record } from 'effect';
+import { Number, Option, Record } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { previewImageUrl, previewSourceSet } from '@/shared/lib/preview-images';
+import { textOr } from '@/shared/lib/text';
 import type { PromptDetails } from '@/shared/model/view-models';
 import { PageFooter } from '@/shared/ui/page-layout';
 import { studioRoutes } from '@/shared/ui/routes';
@@ -77,7 +78,7 @@ const formatSize = (sizeBytes: number) => {
     return `${(sizeBytes / BYTES_PER_MEGABYTE).toFixed(1)} MB`;
   }
 
-  return `${Math.max(1, Math.ceil(sizeBytes / BYTES_PER_KILOBYTE))} KB`;
+  return `${Number.max(1, Math.ceil(sizeBytes / BYTES_PER_KILOBYTE))} KB`;
 };
 
 /**
@@ -199,7 +200,7 @@ const GenerationPrompt = (handle: Handle<{ prompt: PromptDetails }>) => {
         </summary>
         <div class="prompt-body">
           <p class="prompt-note">{PROMPT_NOTES[prompt.source]}</p>
-          <pre class="prompt-text">{prompt.text || 'No prompt available.'}</pre>
+          <pre class="prompt-text">{textOr(prompt.text, 'No prompt available.')}</pre>
         </div>
       </details>
     );

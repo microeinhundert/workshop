@@ -1,4 +1,4 @@
-import { Effect, Option } from 'effect';
+import { Duration, Effect, Number, Option, Predicate } from 'effect';
 
 import { requirePollWait } from '@/features/generations/lib/guards';
 import { isGenerationPending } from '@/features/generations/model/generation';
@@ -44,6 +44,11 @@ interface PollWindow {
 }
 
 /**
+ * Pause between provider checks, as a duration.
+ */
+const POLL_CHECK_INTERVAL = Duration.millis(POLL_CHECK_INTERVAL_MS);
+
+/**
  * Whether another check could change the state: the generation is still pending and has a polling URL.
  */
 const canContinue = (state: PollState) => {
@@ -54,14 +59,14 @@ const canContinue = (state: PollState) => {
  * Provider timeout for one check, capped by both the per-request limit and the time left in the wait.
  */
 const requestTimeout = (remainingMs: number) => {
-  return Math.max(1, Math.ceil(Math.min(POLL_REQUEST_TIMEOUT_MS, remainingMs)));
+  return Number.clamp(Math.ceil(remainingMs), { maximum: POLL_REQUEST_TIMEOUT_MS, minimum: 1 });
 };
 
 /**
  * The client-facing fields of a poll state; ready results pass through unchanged.
  */
 const pollSummary = (state: PollState) => {
-  if (state.result !== undefined) {
+  if (Predicate.isNotUndefined(state.result)) {
     return state;
   }
 
@@ -85,7 +90,7 @@ const pollingResponse = (state: PollState) => {
     ...pollSummary(state),
     polling: {
       continue_polling: isActive,
-      retry_after_seconds: isActive ? POLL_CHECK_INTERVAL_MS / 1000 : null,
+      retry_after_seconds: isActive ? Duration.toSeconds(POLL_CHECK_INTERVAL) : null,
     },
   };
 };
@@ -95,7 +100,7 @@ const pollingResponse = (state: PollState) => {
  * check.
  */
 const nextCheck = Effect.fn('Generations.nextCheck')(function* ({ check, deadline, ref, time }: PollWindow) {
-  const delay = Math.min(POLL_CHECK_INTERVAL_MS, Math.max(0, deadline - (yield* time.millis)));
+  const delay = Number.clamp(deadline - (yield* time.millis), { maximum: POLL_CHECK_INTERVAL_MS, minimum: 0 });
 
   if (delay === 0) {
     return Option.none<PollState>();
@@ -114,21 +119,21 @@ const nextCheck = Effect.fn('Generations.nextCheck')(function* ({ check, deadlin
 /**
  * Keeps checking a pending generation until it settles or the wait window closes, returning the last state.
  */
-const checkUntilDeadline = Effect.fn('Generations.checkUntilDeadline')(function* (window: PollWindow, initial: PollState) {
-  let state = initial;
+const checkUntilDeadline = (window: PollWindow, state: PollState): Operation<PollState> => {
+  return Effect.gen(function* () {
+    if (!canContinue(state)) {
+      return state;
+    }
 
-  while (canContinue(state)) {
     const next = yield* nextCheck(window);
 
     if (Option.isNone(next)) {
       return state;
     }
 
-    state = next.value;
-  }
-
-  return state;
-});
+    return yield* checkUntilDeadline(window, next.value);
+  });
+};
 
 /**
  * Checks a generation and, when `seconds` is positive, keeps checking within that window so clients can
@@ -146,8 +151,9 @@ export const waitForGeneration = (ref: GenerationRef, seconds: number, time: Tim
       return pollingResponse(state);
     }
 
-    const deadline = (yield* time.millis) + seconds * 1000;
-    const first = yield* check(ref, requestTimeout(seconds * 1000));
+    const waitMs = Duration.toMillis(Duration.seconds(seconds));
+    const deadline = (yield* time.millis) + waitMs;
+    const first = yield* check(ref, requestTimeout(waitMs));
     const state = yield* checkUntilDeadline({ check, deadline, ref, time }, first);
 
     return pollingResponse(state);

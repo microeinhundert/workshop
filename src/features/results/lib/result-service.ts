@@ -7,6 +7,7 @@ import type { Generation } from '@/features/generations/model/generation';
 import { type GenerationRepository, Generations } from '@/features/generations/model/ports';
 import { storedResultMetadata } from '@/features/results/lib/stored-result';
 import { domain } from '@/shared/lib/effects';
+import { isPresentText } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
 import { type AssetMetadata, Credentials, type CredentialVault, Generator, type ImageGenerator, Results, type ResultStore } from '@/shared/model/ports';
 
@@ -25,31 +26,24 @@ interface SourceRecovery {
 }
 
 /**
- * Whether an optional string has content.
- */
-const hasText = (value: null | string | undefined): value is string => {
-  return value !== undefined && value !== null && value !== '';
-};
-
-/**
  * Best effort: remembers the provider's download URL for results saved before it was recorded.
  */
 const recoverSourceUrl = Effect.fnUntraced(function* (recovery: SourceRecovery, generation: Generation) {
   const pollingUrl = generation.pollingUrl;
 
-  if (hasText(generation.sourceUrl) || !hasText(pollingUrl)) {
+  if (isPresentText(generation.sourceUrl) || !isPresentText(pollingUrl)) {
     return;
   }
 
   const key = yield* recovery.credentials.get();
 
-  if (!hasText(key)) {
+  if (!isPresentText(key)) {
     return;
   }
 
   const source = yield* recovery.generator.recoverUrl(pollingUrl, key);
 
-  if (!hasText(source)) {
+  if (!isPresentText(source)) {
     return;
   }
 

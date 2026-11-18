@@ -1,11 +1,11 @@
-import { Predicate, Result } from 'effect';
+import { HashSet, Option, Predicate, Result, String } from 'effect';
 
 import { ReplacementLayout } from '@/features/drafts/model/layout';
 import { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { DEFAULT_RESOLUTION, requireResolution } from '@/features/drafts/model/resolution';
 import { requireGenerationReady } from '@/features/generations/model/guards';
 import { immutableSnapshot } from '@/shared/lib/snapshot';
-import { isPresentText, textOr } from '@/shared/lib/text';
+import { isPresentText, presentText, textOr } from '@/shared/lib/text';
 import { GenerationRef } from '@/shared/model/identity';
 import type { GenerationInput, GenerationRecord, PromptDetails, ProviderObservation, ProviderSubmission } from '@/shared/model/types';
 
@@ -17,7 +17,7 @@ const MAX_ERROR_LENGTH = 2000;
 /**
  * Provider statuses that still progress on their own, without a new paid submission.
  */
-const PENDING_STATUSES = new Set(['Pending', 'Reasoning', 'Generating']);
+const PENDING_STATUSES = HashSet.make('Pending', 'Reasoning', 'Generating');
 
 /**
  * Message stored when a submission failed in a way that leaves its outcome unknown, warning against a paid
@@ -37,22 +37,28 @@ interface BatchMembership {
  * Record fields that link a generation to its group; individual generations carry none.
  */
 const batchFields = (membership: BatchMembership | undefined) => {
-  if (membership === undefined) {
-    return {};
-  }
-
-  return { batch_id: membership.id, batch_index: membership.index };
+  return Option.match(Option.fromUndefinedOr(membership), {
+    onNone: () => {
+      return {};
+    },
+    onSome: (group) => {
+      return { batch_id: group.id, batch_index: group.index };
+    },
+  });
 };
 
 /**
  * Record field holding the exact prompt sent to BFL, omitted when no prompt was submitted yet.
  */
 const submittedPromptFields = (submittedPrompt: string | undefined) => {
-  if (submittedPrompt === undefined) {
-    return {};
-  }
-
-  return { submitted_prompt: submittedPrompt };
+  return Option.match(Option.fromUndefinedOr(submittedPrompt), {
+    onNone: () => {
+      return {};
+    },
+    onSome: (prompt) => {
+      return { submitted_prompt: prompt };
+    },
+  });
 };
 
 /**
@@ -70,13 +76,23 @@ const rawError = (result: ProviderObservation) => {
  * The provider error as stored text, truncated to a safe length, or `null` when BFL reported none.
  */
 const observedError = (result: ProviderObservation) => {
-  const error = rawError(result);
+  return Option.liftPredicate(rawError(result), Predicate.isString).pipe(Option.map(String.takeLeft(MAX_ERROR_LENGTH)), Option.getOrNull);
+};
 
-  if (typeof error !== 'string') {
-    return null;
-  }
+/**
+ * The tombstone of a deleted generation: its identity, plus its group membership when it belonged to one.
+ */
+const tombstone = (record: GenerationRecord, now: string): GenerationRecord => {
+  const identity = { deleted_at: now, draft_id: record.draft_id, id: record.id, status: 'Deleted' };
 
-  return error.slice(0, MAX_ERROR_LENGTH);
+  return Option.match(presentText(record.batch_id), {
+    onNone: () => {
+      return identity;
+    },
+    onSome: (batchId) => {
+      return { ...identity, batch_id: batchId, batch_index: record.batch_index };
+    },
+  });
 };
 
 /**
@@ -201,14 +217,7 @@ export class Generation {
       return;
     }
 
-    const { batch_id: batchId, batch_index: batchIndex } = this.#record;
-    this.#record = immutableSnapshot({
-      deleted_at: now,
-      draft_id: this.#record.draft_id,
-      id: this.#record.id,
-      status: 'Deleted',
-      ...(isPresentText(batchId) ? { batch_id: batchId, batch_index: batchIndex } : {}),
-    });
+    this.#record = immutableSnapshot(tombstone(this.#record, now));
   }
 
   /**
@@ -323,5 +332,7 @@ export class Generation {
  * Whether a provider status can still progress without a new paid submission.
  */
 export const isGenerationPending = (status: string | undefined) => {
-  return PENDING_STATUSES.has(status ?? '');
+  return Option.exists(Option.fromUndefinedOr(status), (value) => {
+    return HashSet.has(PENDING_STATUSES, value);
+  });
 };

@@ -1,12 +1,12 @@
-import { Array, Option, Record, Result } from 'effect';
+import { Array, Option, Record, Result, Schema, String } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import { type Generation, isGenerationPending } from '@/features/generations/model/generation';
 import { immutableSnapshot } from '@/shared/lib/snapshot';
-import { textOr } from '@/shared/lib/text';
+import { presentText, textOr } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { GenerationRef } from '@/shared/model/identity';
-import type { BulkCounts, BulkRecord, BulkSummary } from '@/shared/model/types';
+import type { BulkCounts, BulkRecord, BulkSummary, GenerationRecord } from '@/shared/model/types';
 
 /**
  * Largest group a single request may ask for, bounding paid BFL submissions per request ID.
@@ -35,9 +35,14 @@ const COUNTED_STATUSES: Record.ReadonlyRecord<string, keyof BulkCounts> = {
 };
 
 /**
- * Loaded member generations in group order, with `null` for members not submitted yet.
+ * Whether a requested group size is a whole number within the allowed range.
  */
-type BulkMembers = readonly (Generation | null)[];
+const isBulkCount = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_BULK_COUNT, minimum: 1 })));
+
+/**
+ * Loaded member generations in group order, absent for members not submitted yet.
+ */
+export type BulkMembers = readonly Option.Option<Generation>[];
 
 /**
  * The summary count a member status contributes to.
@@ -60,13 +65,20 @@ const countCategory = (status: string): keyof BulkCounts => {
  * Tallies member statuses into the summary counts shown for a group.
  */
 const countStatuses = (items: readonly { status: string }[]): BulkCounts => {
-  const counts = { active: 0, deleted: 0, failed: 0, queued: 0, ready: 0, unknown: 0 };
+  const categories = Array.map(items, (item) => {
+    return countCategory(item.status);
+  });
 
-  for (const item of items) {
-    counts[countCategory(item.status)] += 1;
-  }
+  /**
+   * How many members fall into one summary category.
+   */
+  const count = (category: keyof BulkCounts) => {
+    return Array.countBy(categories, (member) => {
+      return member === category;
+    });
+  };
 
-  return counts;
+  return { active: count('active'), deleted: count('deleted'), failed: count('failed'), queued: count('queued'), ready: count('ready'), unknown: count('unknown') };
 };
 
 /**
@@ -108,6 +120,34 @@ const firstReadyRequestId = (items: readonly { request_id: string; status: strin
 };
 
 /**
+ * The error a member shows: its provider error, else its status message, else `null`.
+ */
+const memberError = (job: Option.Option<GenerationRecord>) => {
+  return job.pipe(
+    Option.flatMap((record) => {
+      return Option.orElse(presentText(record.error), () => {
+        return presentText(record.message);
+      });
+    }),
+    Option.getOrNull,
+  );
+};
+
+/**
+ * The status a member shows; members not submitted yet are queued.
+ */
+const memberStatus = (job: Option.Option<GenerationRecord>) => {
+  return job.pipe(
+    Option.flatMap((record) => {
+      return presentText(record.status);
+    }),
+    Option.getOrElse(() => {
+      return 'Queued';
+    }),
+  );
+};
+
+/**
  * Overall group status: work still in progress or needing attention wins over the settled outcome.
  */
 const bulkStatus = (counts: BulkCounts) => {
@@ -130,7 +170,7 @@ const bulkStatus = (counts: BulkCounts) => {
  * Fails unless the requested group size is a whole number within the allowed range.
  */
 export const requireBulkCount = (count: number): Result.Result<number, ValidationError> => {
-  if (!Number.isInteger(count) || count < 1 || count > MAX_BULK_COUNT) {
+  if (!isBulkCount(count)) {
     return Result.fail(new ValidationError(`Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}`));
   }
 
@@ -174,7 +214,7 @@ export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): 
  * Fails when a request ID outside a group uses the prefix reserved for group members.
  */
 export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<void, ValidationError> => {
-  if (ref.requestId.startsWith(BULK_MEMBER_PREFIX)) {
+  if (String.startsWith(BULK_MEMBER_PREFIX)(ref.requestId)) {
     return Result.fail(new ValidationError('Bulk member IDs are reserved; resume submission through the original group'));
   }
 
@@ -187,7 +227,7 @@ export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<vo
 export interface BulkCreation {
   composition: Composition;
   count: number;
-  nextId: () => string;
+  memberIds: readonly string[];
   now: string;
   ref: GenerationRef;
 }
@@ -226,7 +266,7 @@ export class BulkGeneration {
   get members() {
     const draftId = this.#record.draft_id;
 
-    return this.#record.members.map((id) => {
+    return Array.map(this.#record.members, (id) => {
       return new GenerationRef(draftId, id);
     });
   }
@@ -250,14 +290,14 @@ export class BulkGeneration {
   /**
    * Creates a queued group with freshly allocated member IDs, validating the size and the composition first.
    */
-  static create({ composition, count, nextId, now, ref }: BulkCreation) {
+  static create({ composition, count, memberIds, now, ref }: BulkCreation) {
     return Result.gen(function* () {
       yield* requireBulkCount(count);
       const input = yield* composition.generationInput();
 
       const memberRefs = yield* Result.all(
-        Array.makeBy(count, () => {
-          return GenerationRef.make(ref.draftId, `${BULK_MEMBER_PREFIX}${nextId()}`);
+        Array.map(memberIds, (memberId) => {
+          return GenerationRef.make(ref.draftId, `${BULK_MEMBER_PREFIX}${memberId}`);
         }),
       );
 
@@ -266,7 +306,7 @@ export class BulkGeneration {
         created: now,
         id: ref.requestId,
         kind: 'bulk',
-        members: memberRefs.map((member) => {
+        members: Array.map(memberRefs, (member) => {
           return member.requestId;
         }),
         snapshot: composition.toJSON(),
@@ -324,14 +364,16 @@ export class BulkGeneration {
    * One entry per member with its position, status and any error; unsubmitted members show as queued.
    */
   items(jobs: BulkMembers) {
-    return this.members.map((ref, index) => {
-      const job = jobs[index]?.toJSON();
+    return Array.map(this.members, (ref, index) => {
+      const job = Option.map(Option.flatten(Array.get(jobs, index)), (member) => {
+        return member.toJSON();
+      });
 
       return {
         ...ref.toJSON(),
-        error: textOr(job?.error, textOr(job?.message, null)),
+        error: memberError(job),
         index: index + 1,
-        status: textOr(job?.status, 'Queued'),
+        status: memberStatus(job),
       };
     });
   }

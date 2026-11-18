@@ -1,4 +1,4 @@
-import { Effect, HashSet } from 'effect';
+import { Array, Effect, HashSet, MutableRef, Number, Option } from 'effect';
 import { createImageLibrary, type Image, type ImageMetadata, type ImageSource } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -56,50 +56,57 @@ const previewUnavailable = (cause: unknown) => {
 };
 
 /**
- * Drops the least recently inserted block from the read cache.
+ * One buffered range read: the offset it starts at and its bytes.
  */
-const evictOldest = (cache: Map<number, Uint8Array>) => {
-  const oldest = cache.keys().next();
+interface CachedBlock {
+  readonly bytes: Uint8Array;
+  readonly start: number;
+}
 
-  if (oldest.done === true) {
-    return;
-  }
-
-  cache.delete(oldest.value);
+/**
+ * The cached block starting at `start`, if it is still buffered.
+ */
+const findBlock = (cache: readonly CachedBlock[], start: number) => {
+  return Option.map(
+    Array.findFirst(cache, (block) => {
+      return block.start === start;
+    }),
+    (block) => {
+      return block.bytes;
+    },
+  );
 };
 
 /**
  * Buffers R2 range reads in bounded blocks, avoiding a request for every codec read.
  */
 const bufferedSource = (source: RangeImageSource): ImageSource => {
-  const cache = new Map<number, Uint8Array>();
+  // Blocks in insertion order; the oldest is evicted first.
+  const cache = MutableRef.make<readonly CachedBlock[]>([]);
 
   /**
    * The block starting at `start`, read from storage only when it is not cached.
    */
   const cachedBlock = Effect.fnUntraced(function* (start: number) {
-    const cached = cache.get(start);
+    const cached = findBlock(MutableRef.get(cache), start);
 
-    if (cached !== undefined) {
-      return cached;
+    if (Option.isSome(cached)) {
+      return cached.value;
     }
 
-    const block = yield* source.read(start, Math.min(READ_BLOCK_BYTES, source.size - start));
+    const bytes = yield* source.read(start, Number.min(READ_BLOCK_BYTES, source.size - start));
+    MutableRef.update(cache, (blocks) => {
+      return Array.takeRight(Array.append(blocks, { bytes, start }), MAX_CACHED_BLOCKS);
+    });
 
-    if (cache.size >= MAX_CACHED_BLOCKS) {
-      evictOldest(cache);
-    }
-
-    cache.set(start, block);
-
-    return block;
+    return bytes;
   });
 
   /**
    * Serves a codec read from one cached block, or straight from storage when it spans blocks.
    */
   const readRange = Effect.fnUntraced(function* (offset: number, length: number) {
-    const amount = Math.min(length, source.size - offset);
+    const amount = Number.min(length, source.size - offset);
 
     if (amount <= 0) {
       return new Uint8Array();
@@ -161,8 +168,8 @@ const openImage = Effect.fnUntraced(function* (source: RangeImageSource) {
  * The centered 4:5 region gallery previews are cropped to.
  */
 const galleryCrop = (size: Dimensions) => {
-  const width = Math.min(size.width, Math.floor((size.height * 4) / 5));
-  const height = Math.min(size.height, Math.floor((width * 5) / 4));
+  const width = Number.min(size.width, Math.floor((size.height * 4) / 5));
+  const height = Number.min(size.height, Math.floor((width * 5) / 4));
 
   return {
     height,
@@ -215,7 +222,7 @@ const fitsWithoutResize = (size: Dimensions, spec: PreviewSpec) => {
 const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spec: PreviewSpec) {
   const { image, metadata, size } = yield* openImage(source);
   const { availableWidth, framed } = framePreview(image.autoOrient(), size, spec);
-  const resized = framed.resize({ kernel: 'lanczos3', width: Math.min(spec.width, availableWidth), withoutEnlargement: true });
+  const resized = framed.resize({ kernel: 'lanczos3', width: Number.min(spec.width, availableWidth), withoutEnlargement: true });
   const { encoded, mime } = encodePreview(resized, metadata, spec);
 
   const data = yield* Effect.tryPromise({

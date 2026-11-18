@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from 'effect';
+import { Context, Effect, Layer, Number, Predicate } from 'effect';
 
 import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { requireStoredResult } from '@/features/generations/lib/guards';
@@ -15,7 +15,7 @@ import { type AssetMetadata, type RangeImageSource, Results, type ResultStore } 
  * The services the preview use cases work with.
  */
 interface PreviewDependencies {
-  generationAccess: Context.Service.Shape<typeof GenerationAccess>;
+  generationAccess: (typeof GenerationAccess)['Service'];
   renderer: PreviewRenderer;
   results: ResultStore;
 }
@@ -32,7 +32,7 @@ const rangeImageSource = (results: ResultStore, ref: GenerationRef, asset: Asset
       return new Uint8Array();
     }
 
-    const found = yield* results.get(ref, { length: Math.min(length, asset.size - offset), offset });
+    const found = yield* results.get(ref, { length: Number.min(length, asset.size - offset), offset });
 
     const part = yield* domain(() => {
       return requireStoredResult(found);
@@ -74,7 +74,7 @@ const imageInfo = Effect.fn('Previews.info')(function* (dependencies: PreviewDep
   const { generationAccess, renderer, results } = dependencies;
   const saved = yield* results.previewInfo(ref, PREVIEW_VERSION);
 
-  if (saved) {
+  if (Predicate.isNotNull(saved)) {
     return saved;
   }
 
@@ -133,7 +133,7 @@ const make = Effect.gen(function* () {
     yield* readyGeneration(dependencies, ref);
     const saved = yield* dependencies.results.getPreview(ref, spec.key);
 
-    if (saved) {
+    if (Predicate.isNotNull(saved)) {
       return saved;
     }
 

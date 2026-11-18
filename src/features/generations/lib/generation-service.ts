@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, Result } from 'effect';
+import { Array, Context, Effect, Layer, Option, Predicate, Result } from 'effect';
 
 import { requireBflConnection } from '@/features/connections/lib/guards';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
@@ -119,7 +119,7 @@ const historyOperation = (dependencies: GenerationDependencies) => {
 
     return {
       draft_id: id,
-      generations: page.items.map((record) => {
+      generations: Array.map(page.items, (record) => {
         return record.summary();
       }),
       next_cursor: page.cursor,
@@ -139,7 +139,7 @@ const listOperation = (dependencies: GenerationDependencies) => {
     const page = yield* dependencies.jobs.listAll(cursor);
 
     return {
-      generations: page.items.map((record) => {
+      generations: Array.map(page.items, (record) => {
         return record.gallerySummary();
       }),
       next_cursor: page.cursor,
@@ -173,7 +173,7 @@ const deleteOperation = (dependencies: GenerationDependencies) => {
  * BFL connection before anything is claimed.
  */
 const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (dependencies: GenerationDependencies, ref: GenerationRef, composition: Composition, bulk: BulkSubmission | undefined) {
-  if (bulk === undefined) {
+  if (Predicate.isUndefined(bulk)) {
     yield* domain(() => {
       return requireUnreservedRequestId(ref);
     });
@@ -214,7 +214,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (de
     return record.toJSON();
   }
 
-  if (bulk === undefined) {
+  if (Predicate.isUndefined(bulk)) {
     yield* dependencies.compositions.markSubmitted(ref.draftId, ref.requestId, yield* dependencies.time.timestamp);
   }
 
@@ -241,12 +241,14 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependen
   const isClaimed = yield* dependencies.jobs.claim(generation);
 
   if (!isClaimed) {
-    const claimed = yield* dependencies.jobs.get(generation.ref);
+    const claimed = Option.fromNullOr(yield* dependencies.jobs.get(generation.ref));
 
-    return claimed?.toJSON() ?? generation.toJSON();
+    return Option.getOrElse(claimed, () => {
+      return generation;
+    }).toJSON();
   }
 
-  if (bulk !== undefined) {
+  if (Predicate.isNotUndefined(bulk)) {
     yield* requireLiveGroup(dependencies, generation.ref, bulk);
   }
 
@@ -271,11 +273,11 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependen
 const submitOperation = (dependencies: GenerationDependencies) => {
   return Effect.fn('Generations.submit')(function* (ref: GenerationRef, bulk?: BulkSubmission) {
     const current = yield* dependencies.draftAccess.composition(ref.draftId);
-    const existing = yield* dependencies.jobs.get(ref);
+    const existing = Option.fromNullOr(yield* dependencies.jobs.get(ref));
 
-    if (existing !== null) {
+    if (Option.isSome(existing)) {
       const generation = yield* domain(() => {
-        return requireSingleGeneration(existing);
+        return requireSingleGeneration(existing.value);
       });
 
       return generation.toJSON();

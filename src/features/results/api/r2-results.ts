@@ -1,7 +1,9 @@
-import { Effect } from 'effect';
+import type { R2Object } from '@cloudflare/workers-types';
+import { Array, Effect, Option, Predicate } from 'effect';
 
 import { asset } from '@/shared/api/r2-asset';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
+import { presentText } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { AssetMetadata, ByteRange, Operation, ResultStore } from '@/shared/model/ports';
 import { DimensionsSchema, JobSchema } from '@/shared/model/schemas';
@@ -28,40 +30,88 @@ const legacyPath = (ref: GenerationRef) => {
  * The stored content type, or the generic binary type when it is missing.
  */
 const contentType = (value: string | undefined) => {
-  if (value === undefined || value === '') {
+  return Option.getOrElse(presentText(value), () => {
     return DEFAULT_MIME;
-  }
+  });
+};
 
-  return value;
+/**
+ * Job listing options for one page, continuing from the cursor when there is one.
+ */
+const jobPageOptions = (cursor: Option.Option<string>) => {
+  return Option.match(cursor, {
+    onNone: () => {
+      return { limit: JOB_PAGE_SIZE };
+    },
+    onSome: (next) => {
+      return { cursor: next, limit: JOB_PAGE_SIZE };
+    },
+  });
+};
+
+/**
+ * Reads an object from its draft-scoped path, falling back to the legacy request-id path when it is missing.
+ */
+const primaryOrLegacy = <Found>(primaryPath: string, ref: GenerationRef, read: (path: string) => Operation<Found | null>) => {
+  return Effect.gen(function* () {
+    const primary = yield* read(primaryPath);
+
+    if (Predicate.isNotNull(primary)) {
+      return primary;
+    }
+
+    return yield* read(legacyPath(ref));
+  });
+};
+
+/**
+ * Read options for an optional byte range; a full read passes none.
+ */
+const rangeOptions = (range: ByteRange | undefined) => {
+  return Option.getOrUndefined(
+    Option.map(Option.fromUndefinedOr(range), (bytes) => {
+      return { range: bytes };
+    }),
+  );
+};
+
+/**
+ * Size and type of a stored object, as the result store reports them.
+ */
+const assetMetadata = (object: R2Object): AssetMetadata => {
+  return { mime: contentType(object.httpMetadata?.contentType), size: object.size };
 };
 
 /**
  * Whether a live job of another draft still references the same request id, and therefore its legacy result.
  */
 const hasOtherLiveOwner = (jobs: readonly (typeof JobSchema.Type)[], ref: GenerationRef) => {
-  return jobs.some((job) => {
+  return Array.some(jobs, (job) => {
     return job.status !== 'Deleted' && job.id === ref.requestId && job.draft_id !== ref.draftId;
   });
 };
 
 /**
- * Whether another live draft still owns the shared legacy result of this request id.
+ * Whether another live draft still owns the shared legacy result of this request id, scanning job pages from
+ * the cursor onwards.
  */
-const isLegacyResultShared = Effect.fnUntraced(function* (storage: UserStorage, ref: GenerationRef) {
-  let cursor: string | undefined;
-
-  do {
-    const page = yield* storage.list('jobs/', JobSchema, { limit: JOB_PAGE_SIZE, ...(cursor === undefined ? {} : { cursor }) });
+const isLegacyResultShared = (storage: UserStorage, ref: GenerationRef, cursor: Option.Option<string>): Operation<boolean> => {
+  return Effect.gen(function* () {
+    const page = yield* storage.list('jobs/', JobSchema, jobPageOptions(cursor));
 
     if (hasOtherLiveOwner(page.items, ref)) {
       return true;
     }
 
-    cursor = page.cursor ?? undefined;
-  } while (cursor !== undefined && cursor !== '');
+    const next = presentText(page.cursor);
 
-  return false;
-});
+    if (Option.isNone(next)) {
+      return false;
+    }
+
+    return yield* isLegacyResultShared(storage, ref, next);
+  });
+};
 
 export class R2Results implements ResultStore {
   readonly storage: UserStorage;
@@ -79,11 +129,12 @@ export class R2Results implements ResultStore {
   get(ref: GenerationRef, range?: ByteRange) {
     const { storage } = this;
     const primaryPath = this.path(ref);
-    const options = range ? { range } : undefined;
+    const options = rangeOptions(range);
 
     return Effect.gen(function* () {
-      const primary = yield* storage.blob(primaryPath, options);
-      const found = primary ?? (yield* storage.blob(legacyPath(ref), options));
+      const found = yield* primaryOrLegacy(primaryPath, ref, (path) => {
+        return storage.blob(path, options);
+      });
 
       return yield* asset(found);
     });
@@ -111,16 +162,11 @@ export class R2Results implements ResultStore {
     const primaryPath = this.path(ref);
 
     return Effect.gen(function* () {
-      const primary = yield* storage.metadata(primaryPath);
-      const found = primary ?? (yield* storage.metadata(legacyPath(ref)));
+      const found = yield* primaryOrLegacy(primaryPath, ref, (path) => {
+        return storage.metadata(path);
+      });
 
-      if (found === null) {
-        return null;
-      }
-
-      const metadata: AssetMetadata = { mime: contentType(found.httpMetadata?.contentType), size: found.size };
-
-      return metadata;
+      return Option.fromNullOr(found).pipe(Option.map(assetMetadata), Option.getOrNull);
     });
   }
 
@@ -172,7 +218,7 @@ export class R2Results implements ResultStore {
       yield* storage.remove(primaryPath);
       const legacy = yield* storage.metadata(legacyPath(ref));
 
-      if (legacy === null || (yield* isLegacyResultShared(storage, ref))) {
+      if (Predicate.isNull(legacy) || (yield* isLegacyResultShared(storage, ref, Option.none()))) {
         return;
       }
 

@@ -1,4 +1,4 @@
-import { Option, Record, Result } from 'effect';
+import { Array, Number, Option, Predicate, Record, Result } from 'effect';
 
 import { GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '@/shared/lib/preview-images';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -25,14 +25,19 @@ const VIEW_POLICIES: Record.ReadonlyRecord<string, ViewPolicy> = {
 };
 
 /**
- * The requested width as a number, or the view's default when none was given.
+ * The requested width as a number, or the view's default when none was given; absent when the text is no
+ * number.
  */
 const requestedWidth = (width: number | string | undefined, policy: ViewPolicy) => {
-  if (width === undefined) {
-    return policy.defaultWidth;
+  if (Predicate.isUndefined(width)) {
+    return Option.some(policy.defaultWidth);
   }
 
-  return Number(width);
+  if (Predicate.isNumber(width)) {
+    return Option.some(width);
+  }
+
+  return Number.parse(width);
 };
 
 /**
@@ -45,16 +50,18 @@ export const previewSpec = (width: number | string | undefined, view = 'detail')
     return Result.fail(new ValidationError('Use gallery or detail preview'));
   }
 
-  const value = requestedWidth(width, policy.value);
+  const value = Option.filter(requestedWidth(width, policy.value), (candidate) => {
+    return Array.contains(policy.value.widths, candidate);
+  });
 
-  if (!policy.value.widths.includes(value)) {
+  if (Option.isNone(value)) {
     return Result.fail(new ValidationError('Unsupported preview width'));
   }
 
   return Result.succeed({
-    key: `${PREVIEW_VERSION}/${view}-${value}`,
+    key: `${PREVIEW_VERSION}/${view}-${value.value}`,
     quality: policy.value.quality,
     view,
-    width: value,
+    width: value.value,
   });
 };

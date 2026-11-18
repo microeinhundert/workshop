@@ -1,4 +1,4 @@
-import { Result } from 'effect';
+import { Array, HashSet, Number, Option, Result, Schema, String } from 'effect';
 
 import { BflError } from '@/shared/model/errors';
 
@@ -26,7 +26,19 @@ const RESULT_HOST_SUFFIXES = ['.bfl.ai', '.bfl.ml', '.blob.core.windows.net', '.
 /**
  * Image types accepted as generation results.
  */
-const RESULT_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const RESULT_MIME_TYPES = HashSet.make('image/jpeg', 'image/png', 'image/webp');
+
+/**
+ * Decodes a declared content length, failing with a schema issue unless it is a finite number.
+ */
+const decodeContentLength = Schema.decodeUnknownResult(Schema.FiniteFromString);
+
+/**
+ * The failure for a result whose size cannot be accepted.
+ */
+const resultTooLarge = () => {
+  return new BflError('Result too large');
+};
 
 /**
  * The part of an HTTP response the status guards inspect.
@@ -38,38 +50,34 @@ interface StatusResponse {
 /**
  * Whether an HTTP status is in the 2xx success range.
  */
-export const isSuccessfulStatus = (status: number) => {
-  return status >= 200 && status < 300;
-};
+export const isSuccessfulStatus = Number.between({ maximum: 299, minimum: 200 });
 
 /**
  * Whether an HTTP status is a redirect, which BFL calls must never follow because the key header would be
  * forwarded.
  */
-const isRedirectStatus = (status: number) => {
-  return status >= 300 && status < 400;
-};
+const isRedirectStatus = Number.between({ maximum: 399, minimum: 300 });
 
 /**
  * Whether a URL embeds a username or password, which provider URLs must never carry.
  */
 const hasCredentials = (url: URL) => {
-  return url.username !== '' || url.password !== '';
+  return String.isNonEmpty(url.username) || String.isNonEmpty(url.password);
 };
 
 /**
  * Whether a hostname belongs to BFL and may receive the API key.
  */
 const isBflHost = (hostname: string) => {
-  return hostname === BFL_API_HOST || hostname.endsWith(BFL_HOST_SUFFIX);
+  return hostname === BFL_API_HOST || String.endsWith(BFL_HOST_SUFFIX)(hostname);
 };
 
 /**
  * Whether a hostname is one of BFL's known result delivery hosts.
  */
 const isResultHost = (hostname: string) => {
-  return RESULT_HOST_SUFFIXES.some((suffix) => {
-    return hostname.endsWith(suffix);
+  return Array.some(RESULT_HOST_SUFFIXES, (suffix) => {
+    return String.endsWith(suffix)(hostname);
   });
 };
 
@@ -77,16 +85,20 @@ const isResultHost = (hostname: string) => {
  * Parses a provider URL, failing with the given message when it is missing or malformed.
  */
 const requireUrl = (value: string | undefined, message: string): Result.Result<URL, BflError> => {
-  if (typeof value !== 'string') {
-    return Result.fail(new BflError(message, { cause: new TypeError('Expected URL') }));
-  }
-
-  return Result.try({
-    catch: (cause) => {
-      return new BflError(message, { cause });
+  return Option.match(Option.fromUndefinedOr(value), {
+    onNone: () => {
+      return Result.fail(new BflError(message, { cause: new TypeError('Expected URL') }));
     },
-    try: () => {
-      return new URL(value);
+    onSome: (text) => {
+      // The platform URL parser's TypeError is kept as the diagnostic cause.
+      return Result.try({
+        catch: (cause) => {
+          return new BflError(message, { cause });
+        },
+        try: () => {
+          return new URL(text);
+        },
+      });
     },
   });
 };
@@ -160,23 +172,51 @@ export const requireResultUrl = (value: string | undefined) => {
 };
 
 /**
- * Fails unless the download succeeded with a supported image type, returning that type.
+ * The MIME type of a content-type header, without parameters such as charset.
  */
-export const requireResultResponse = (response: StatusResponse, mime: string | undefined): Result.Result<string, BflError> => {
-  if (!isSuccessfulStatus(response.status) || mime === undefined || !RESULT_MIME_TYPES.has(mime)) {
-    return Result.fail(new BflError('Result download failed; resume this job'));
-  }
-
-  return Result.succeed(mime);
+const contentMime = (contentType: string | undefined) => {
+  return Option.flatMap(Option.fromUndefinedOr(contentType), (value) => {
+    return Array.head(String.split(value, ';'));
+  });
 };
 
 /**
- * Fails when a result's declared or streamed size is unknown or exceeds the allowed maximum.
+ * Fails unless the download succeeded with a supported image type, returning that type.
+ */
+export const requireResultResponse = (response: StatusResponse, contentType: string | undefined): Result.Result<string, BflError> => {
+  const mime = Option.filter(contentMime(contentType), (value) => {
+    return HashSet.has(RESULT_MIME_TYPES, value);
+  });
+
+  if (!isSuccessfulStatus(response.status) || Option.isNone(mime)) {
+    return Result.fail(new BflError('Result download failed; resume this job'));
+  }
+
+  return Result.succeed(mime.value);
+};
+
+/**
+ * Fails when a result's streamed size exceeds the allowed maximum.
  */
 export const requireResultSize = (size: number): Result.Result<void, BflError> => {
-  if (Number.isNaN(size) || size > MAX_RESULT_BYTES) {
-    return Result.fail(new BflError('Result too large'));
+  if (size > MAX_RESULT_BYTES) {
+    return Result.fail(resultTooLarge());
   }
 
   return Result.void;
+};
+
+/**
+ * Fails when a result's declared content length is malformed or exceeds the allowed maximum; an absent
+ * header defers the check to the streamed size.
+ */
+export const requireDeclaredResultSize = (contentLength: string | undefined): Result.Result<void, BflError> => {
+  return Option.match(Option.fromUndefinedOr(contentLength), {
+    onNone: () => {
+      return Result.void;
+    },
+    onSome: (declared) => {
+      return decodeContentLength(declared).pipe(Result.mapError(resultTooLarge), Result.flatMap(requireResultSize));
+    },
+  });
 };
