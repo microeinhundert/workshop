@@ -4,6 +4,9 @@ import { type Handle, on, ref } from 'remix/component';
 import { refreshFrame, updateView } from '@/shared/ui/effects';
 import { studioRoutes } from '@/shared/ui/routes';
 
+/**
+ * The generation or group a deletion is confirmed for; groups carry `kind: 'bulk'` and their size.
+ */
 export interface DeletionTarget {
   count?: number;
   draft_id: string;
@@ -11,16 +14,59 @@ export interface DeletionTarget {
   request_id: string;
 }
 
-interface Props {
+/**
+ * Props of the deletion dialog: the selected target, where to return after deleting, and how to close.
+ */
+interface DeleteDialogProps {
   onClose: () => void;
   returnTo: string;
   selected: DeletionTarget | null;
 }
 
+/**
+ * Mutable dialog state shared by the event handlers across renders.
+ */
+interface DialogState {
+  busy: boolean;
+  cancel: HTMLButtonElement | undefined;
+  dialog: HTMLDialogElement | undefined;
+  error: string;
+  shown: null | string;
+}
+
+/**
+ * What the dialog's render helpers need: the component handle, its state and the close handler.
+ */
+interface DialogView {
+  close: () => void;
+  handle: Handle<DeleteDialogProps>;
+  state: DialogState;
+}
+
+/**
+ * Everything needed to post one confirmed deletion.
+ */
+interface DeletionSubmit {
+  action: string | undefined;
+  form: HTMLFormElement;
+  handle: Handle<DeleteDialogProps>;
+  signal: AbortSignal;
+  state: DialogState;
+}
+
+/**
+ * Explains what deleting a group removes and what it leaves alone.
+ */
 const GROUP_DESCRIPTION = 'This permanently removes every saved image in this group and prevents queued items from being submitted. Drafts and references stay. Running BFL jobs are not cancelled or refunded.';
 
+/**
+ * Explains what deleting a single generation removes and what it leaves alone.
+ */
 const GENERATION_DESCRIPTION = 'This permanently removes its saved image and history entry. Drafts and reference photos stay. This does not cancel a BFL job or refund its charge.';
 
+/**
+ * Identifies the selected target, so the dialog reopens only when a different target is chosen.
+ */
 const targetKey = (target: DeletionTarget | null) => {
   if (target === null) {
     return null;
@@ -28,127 +74,186 @@ const targetKey = (target: DeletionTarget | null) => {
   return `${target.draft_id}/${target.request_id}`;
 };
 
+/**
+ * The form action that deletes the target, which differs for groups and single generations.
+ */
 const deletionAction = (target: DeletionTarget) => {
   const route = target.kind === 'bulk' ? studioRoutes.deleteGroup : studioRoutes.deleteGeneration;
   return route.href({ draftId: target.draft_id, requestId: target.request_id });
 };
 
-export const DeleteDialog = (handle: Handle<Props>) => {
-  let dialog: HTMLDialogElement | undefined;
-  let cancel: HTMLButtonElement | undefined;
-  let busy = false;
-  let error = '';
-  let shown: null | string = null;
+/**
+ * The dialog heading, naming the group size when a group is being deleted.
+ */
+const dialogTitle = (target: DeletionTarget | null) => {
+  if (target?.kind !== 'bulk') {
+    return 'Delete this generation?';
+  }
+  return `Delete this ${target.count}-image group?`;
+};
 
-  const close = () => {
-    if (busy) {
-      return;
-    }
-    dialog?.close();
-    shown = null;
-    handle.props.onClose();
-  };
+/**
+ * Closes the dialog and tells the parent, unless a deletion is still in flight.
+ */
+const closeDialog = (handle: Handle<DeleteDialogProps>, state: DialogState) => {
+  if (state.busy) {
+    return;
+  }
+  state.dialog?.close();
+  state.shown = null;
+  handle.props.onClose();
+};
 
-  const syncVisibility = (key: null | string) => {
-    if (key !== null && key !== shown) {
-      handle.queueTask(() => {
-        shown = key;
-        error = '';
-        dialog?.showModal();
-        cancel?.focus();
-      });
-    }
-    if (key === null && shown !== null) {
-      handle.queueTask(() => {
-        dialog?.close();
-        shown = null;
-      });
-    }
-  };
+/**
+ * Opens the modal for a newly selected target, or closes it once the selection was cleared. Both happen
+ * after rendering, when the dialog element exists.
+ */
+const syncVisibility = (handle: Handle<DeleteDialogProps>, state: DialogState) => {
+  const key = targetKey(handle.props.selected);
+  if (key !== null && key !== state.shown) {
+    handle.queueTask(() => {
+      state.shown = key;
+      state.error = '';
+      state.dialog?.showModal();
+      state.cancel?.focus();
+    });
+  }
+  if (key === null && state.shown !== null) {
+    handle.queueTask(() => {
+      state.dialog?.close();
+      state.shown = null;
+    });
+  }
+};
 
-  const submit = (form: HTMLFormElement, action: string | undefined, signal: AbortSignal) => {
-    busy = true;
-    error = '';
-    const body = new FormData(form);
-    void handle.update();
-    const finish = Effect.sync(() => {
-      busy = false;
-    }).pipe(Effect.andThen(updateView(handle)));
-    Effect.runFork(
-      refreshFrame(handle.frame, { body, method: 'POST', src: action }).pipe(
-        Effect.catchTag('ViewRequestError', (failure) => {
-          return Effect.sync(() => {
-            error = failure.message;
-          });
+/**
+ * Posts the deletion and refreshes the page frame, showing any request error inside the dialog.
+ */
+const submitDeletion = ({ action, form, handle, signal, state }: DeletionSubmit) => {
+  state.busy = true;
+  state.error = '';
+  const body = new FormData(form);
+  void handle.update();
+  const finish = Effect.sync(() => {
+    state.busy = false;
+  }).pipe(Effect.andThen(updateView(handle)));
+  Effect.runFork(
+    refreshFrame(handle.frame, { body, method: 'POST', src: action }).pipe(
+      Effect.catchTag('ViewRequestError', (failure) => {
+        return Effect.sync(() => {
+          state.error = failure.message;
+        });
+      }),
+      Effect.ensuring(finish),
+    ),
+    { signal },
+  );
+};
+
+/**
+ * The keep and delete buttons; both are disabled while a deletion is in flight.
+ */
+const dialogActions = ({ close, handle, state }: DialogView) => {
+  const isGroup = handle.props.selected?.kind === 'bulk';
+  return (
+    <div class="actions">
+      <button
+        class="button button-secondary"
+        disabled={state.busy}
+        id="cancel"
+        mix={[
+          ref((node) => {
+            state.cancel = node;
+          }),
+          on('click', close),
+        ]}
+        type="button"
+      >
+        {isGroup ? 'Keep group' : 'Keep generation'}
+      </button>
+      <button class="button button-danger" disabled={state.busy} id="confirm" type="submit">
+        {isGroup ? 'Delete group' : 'Delete generation'}
+      </button>
+    </div>
+  );
+};
+
+/**
+ * The confirmation form, which posts to the target's delete route and works without JavaScript too.
+ */
+const deletionForm = (view: DialogView) => {
+  const { handle, state } = view;
+  const item = handle.props.selected;
+  const action = Option.getOrUndefined(Option.map(Option.fromNullishOr(item), deletionAction));
+  return (
+    <form
+      action={action}
+      method="post"
+      mix={on('submit', (event, signal) => {
+        event.preventDefault();
+        if (state.busy || item === null) {
+          return;
+        }
+        submitDeletion({ action, form: event.currentTarget, handle, signal, state });
+      })}
+    >
+      <input name="returnTo" type="hidden" value={handle.props.returnTo} />
+      {dialogActions(view)}
+    </form>
+  );
+};
+
+/**
+ * The modal dialog with its explanation, error message and confirmation form.
+ */
+const dialogView = (view: DialogView) => {
+  const { close, handle, state } = view;
+  const item = handle.props.selected;
+  return (
+    <dialog
+      aria-describedby="delete-description"
+      aria-labelledby="delete-title"
+      id="delete-dialog"
+      mix={[
+        ref((node) => {
+          state.dialog = node;
         }),
-        Effect.ensuring(finish),
-      ),
-      { signal },
-    );
+        on('cancel', (event) => {
+          event.preventDefault();
+          close();
+        }),
+      ]}
+    >
+      <span aria-hidden="true" class="dialog-icon">
+        −
+      </span>
+      <p class="eyebrow">MANAGE GENERATION</p>
+      <h2 id="delete-title">{dialogTitle(item)}</h2>
+      <p id="delete-description">{item?.kind === 'bulk' ? GROUP_DESCRIPTION : GENERATION_DESCRIPTION}</p>
+      <p id="delete-error" role="alert">
+        {state.error}
+      </p>
+      {deletionForm(view)}
+    </dialog>
+  );
+};
+
+/**
+ * Confirms and performs the deletion of a generation or group, keeping the dialog open with the error
+ * when the request fails.
+ */
+export const DeleteDialog = (handle: Handle<DeleteDialogProps>) => {
+  const state: DialogState = { busy: false, cancel: undefined, dialog: undefined, error: '', shown: null };
+
+  /**
+   * Closes the dialog from the cancel button or the Escape key.
+   */
+  const close = () => {
+    closeDialog(handle, state);
   };
 
   return () => {
-    const item = handle.props.selected;
-    const isGroup = item?.kind === 'bulk';
-    const action = Option.getOrUndefined(Option.map(Option.fromNullishOr(item), deletionAction));
-    syncVisibility(targetKey(item));
-    return (
-      <dialog
-        aria-describedby="delete-description"
-        aria-labelledby="delete-title"
-        id="delete-dialog"
-        mix={[
-          ref((node) => {
-            dialog = node;
-          }),
-          on('cancel', (event) => {
-            event.preventDefault();
-            close();
-          }),
-        ]}
-      >
-        <span aria-hidden="true" class="dialog-icon">
-          −
-        </span>
-        <p class="eyebrow">MANAGE GENERATION</p>
-        <h2 id="delete-title">{isGroup ? `Delete this ${item.count}-image group?` : 'Delete this generation?'}</h2>
-        <p id="delete-description">{isGroup ? GROUP_DESCRIPTION : GENERATION_DESCRIPTION}</p>
-        <p id="delete-error" role="alert">
-          {error}
-        </p>
-        <form
-          action={action}
-          method="post"
-          mix={on('submit', (event, signal) => {
-            event.preventDefault();
-            if (busy || item === null) {
-              return;
-            }
-            submit(event.currentTarget, action, signal);
-          })}
-        >
-          <input name="returnTo" type="hidden" value={handle.props.returnTo} />
-          <div class="actions">
-            <button
-              class="button button-secondary"
-              disabled={busy}
-              id="cancel"
-              mix={[
-                ref((node) => {
-                  cancel = node;
-                }),
-                on('click', close),
-              ]}
-              type="button"
-            >
-              {isGroup ? 'Keep group' : 'Keep generation'}
-            </button>
-            <button class="button button-danger" disabled={busy} id="confirm" type="submit">
-              {isGroup ? 'Delete group' : 'Delete generation'}
-            </button>
-          </div>
-        </form>
-      </dialog>
-    );
+    syncVisibility(handle, state);
+    return dialogView({ close, handle, state });
   };
 };

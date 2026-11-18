@@ -12,12 +12,24 @@ import { type GenerationRef, requireIdentifier } from '@/shared/model/identity';
 import type { Operation } from '@/shared/model/ports';
 import { JobSchema } from '@/shared/model/schemas';
 
+/**
+ * Records listed per page, matching the gallery and history page size.
+ */
 const PAGE_LIMIT = 50;
 
+/**
+ * How often a save retries after losing a concurrent write race before giving up.
+ */
 const SAVE_RETRIES = 3;
 
+/**
+ * A generation or group record as decoded from storage.
+ */
 type StoredJob = typeof JobSchema.Type;
 
+/**
+ * Wraps a stored record in its domain class, telling groups and individual generations apart by kind.
+ */
 const toGenerationRecord = (record: StoredJob): GenerationRecord => {
   if ('kind' in record && record.kind === 'bulk') {
     return new BulkGeneration(record);
@@ -25,6 +37,10 @@ const toGenerationRecord = (record: StoredJob): GenerationRecord => {
   return new Generation(record);
 };
 
+/**
+ * Whether a record belongs in listings: deleted records and group members are hidden, since members show
+ * through their group.
+ */
 const isListedJob = (record: StoredJob) => {
   if (record.status === 'Deleted') {
     return false;
@@ -32,6 +48,9 @@ const isListedJob = (record: StoredJob) => {
   return !('batch_id' in record && isPresentText(record.batch_id));
 };
 
+/**
+ * The R2 precondition that makes a save fail when the object changed since it was read.
+ */
 const writeCondition = (object: null | R2Object): R2Conditional => {
   if (object === null) {
     return { etagDoesNotMatch: '*' };
@@ -39,6 +58,9 @@ const writeCondition = (object: null | R2Object): R2Conditional => {
   return { etagMatches: object.etag };
 };
 
+/**
+ * List options for a cursor, omitted when the cursor is empty.
+ */
 const cursorOption = (cursor: string | undefined) => {
   if (!isPresentText(cursor)) {
     return {};
@@ -46,6 +68,9 @@ const cursorOption = (cursor: string | undefined) => {
   return { cursor };
 };
 
+/**
+ * The storage prefix holding one draft's records, validating the draft ID first.
+ */
 const draftPrefix = (draft: string) => {
   return Result.gen(function* () {
     const draftId = yield* requireIdentifier(draft);
@@ -53,13 +78,22 @@ const draftPrefix = (draft: string) => {
   });
 };
 
+/**
+ * Stores generation and group records as JSON objects in the user's R2 storage under `jobs/<draft>/<request>`.
+ */
 export class R2Generations implements GenerationRepository {
   readonly storage: UserStorage;
 
+  /**
+   * Creates the repository over the given user storage.
+   */
   constructor(storage: UserStorage) {
     this.storage = storage;
   }
 
+  /**
+   * Writes a new record only when none exists yet, returning whether this caller won the claim.
+   */
   claim(generation: GenerationRecord) {
     return Effect.gen({ self: this }, function* () {
       const written = yield* this.storage.write(this.path(generation.ref), generation.toJSON(), { onlyIf: { etagDoesNotMatch: '*' } });
@@ -67,6 +101,9 @@ export class R2Generations implements GenerationRepository {
     });
   }
 
+  /**
+   * Reads one record, or `null` when it does not exist.
+   */
   get(ref: GenerationRef) {
     return Effect.gen({ self: this }, function* () {
       const record = yield* this.storage.read(this.path(ref), JobSchema);
@@ -77,6 +114,9 @@ export class R2Generations implements GenerationRepository {
     });
   }
 
+  /**
+   * Lists one draft's visible records.
+   */
   list(draft: string, cursor?: string) {
     return Effect.gen({ self: this }, function* () {
       const prefix = yield* domain(() => {
@@ -86,10 +126,16 @@ export class R2Generations implements GenerationRepository {
     });
   }
 
+  /**
+   * Lists visible records across all drafts.
+   */
   listAll(cursor?: string) {
     return this.page('jobs/', cursor);
   }
 
+  /**
+   * Reads one page of visible records under a storage prefix.
+   */
   page(prefix: string, cursor?: string) {
     return Effect.gen({ self: this }, function* () {
       const page = yield* this.storage.list(prefix, JobSchema, { limit: PAGE_LIMIT, ...cursorOption(cursor) });
@@ -100,10 +146,17 @@ export class R2Generations implements GenerationRepository {
     });
   }
 
+  /**
+   * The storage key of a record.
+   */
   path(ref: GenerationRef) {
     return `jobs/${ref.draftId}/${ref.requestId}`;
   }
 
+  /**
+   * Overwrites a record with optimistic concurrency, retrying lost races. Returns `false` instead of
+   * resurrecting a record that was deleted meanwhile.
+   */
   save(generation: GenerationRecord): Operation<boolean> {
     return Effect.gen({ self: this }, function* () {
       const path = this.path(generation.ref);

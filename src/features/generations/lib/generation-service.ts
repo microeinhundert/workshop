@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Result } from 'effect';
+import { Context, Effect, Layer, Option, Result } from 'effect';
 
 import { requireBflConnection } from '@/features/connections/lib/guards';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
@@ -16,18 +16,45 @@ import { type GenerationRecord, Generations } from '@/features/generations/model
 import { isPresentText } from '@/features/generations/model/text';
 import { domain } from '@/shared/lib/effects';
 import { GenerationRef } from '@/shared/model/identity';
-import { Credentials, Generator, Results, Time } from '@/shared/model/ports';
+import { Credentials, type GenerationImages, Generator, Results, Time } from '@/shared/model/ports';
 
+/**
+ * Shown when a new submission is attempted before a BFL key was saved.
+ */
 const CONNECT_BFL = 'Connect BFL on the private setup page first';
 
+/**
+ * Shown when polling a submitted job finds the BFL key missing, which blocks resuming it.
+ */
 const RECONNECT_BFL = 'Reconnect BFL to resume';
 
+/**
+ * Group context for a member submission: the group's composition snapshot and the member's position.
+ */
 interface BulkSubmission {
   composition: Composition;
   id: string;
   index: number;
 }
 
+/**
+ * A validated generation ready to be claimed and sent to BFL.
+ */
+interface PreparedSubmission {
+  bulk: BulkSubmission | undefined;
+  generation: Generation;
+  key: string;
+  submission: { images: GenerationImages; prompt: string; resolution: string };
+}
+
+/**
+ * Restores the caller's interruptibility for one effect inside an uninterruptible region.
+ */
+type Restore = <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => Effect.Effect<Success, Failure, Requirements>;
+
+/**
+ * Fails unless the record is an individual generation, then turns it into a deletion tombstone.
+ */
 const requireDeletableGeneration = (found: GenerationRecord | null, now: string) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found);
@@ -37,6 +64,9 @@ const requireDeletableGeneration = (found: GenerationRecord | null, now: string)
   });
 };
 
+/**
+ * Fails unless a member's group still exists and is not deleted.
+ */
 const requireVisibleParent = (parent: GenerationRecord | null) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(parent);
@@ -44,20 +74,45 @@ const requireVisibleParent = (parent: GenerationRecord | null) => {
   });
 };
 
-const make = Effect.gen(function* () {
-  const compositions = yield* Compositions;
-  const credentials = yield* Credentials;
-  const draftAccess = yield* DraftAccess;
-  const drafts = yield* DraftService;
-  const generationAccess = yield* GenerationAccess;
-  const generator = yield* Generator;
-  const jobs = yield* Generations;
-  const results = yield* Results;
-  const time = yield* Time;
+/**
+ * Resolves every port the generation operations use, so each operation receives one dependency record.
+ */
+const loadDependencies = Effect.gen(function* () {
+  return {
+    compositions: yield* Compositions,
+    credentials: yield* Credentials,
+    draftAccess: yield* DraftAccess,
+    drafts: yield* DraftService,
+    generationAccess: yield* GenerationAccess,
+    generator: yield* Generator,
+    jobs: yield* Generations,
+    results: yield* Results,
+    time: yield* Time,
+  };
+});
 
-  const history = Effect.fn('Generations.history')(function* (id: string, cursor?: string) {
-    const composition = yield* draftAccess.composition(id);
-    const page = yield* jobs.list(id, cursor);
+/**
+ * The ports and services the generation operations depend on.
+ */
+type GenerationDependencies = Effect.Success<typeof loadDependencies>;
+
+/**
+ * Reads the saved BFL key, failing with the given message when none is connected.
+ */
+const requireBflKey = Effect.fn('Generations.requireBflKey')(function* (dependencies: GenerationDependencies, message: string) {
+  const storedKey = yield* dependencies.credentials.get();
+  return yield* domain(() => {
+    return requireBflConnection(storedKey, message);
+  });
+});
+
+/**
+ * Builds the operation that lists one draft's generation history, newest page first.
+ */
+const historyOperation = (dependencies: GenerationDependencies) => {
+  return Effect.fn('Generations.history')(function* (id: string, cursor?: string) {
+    const composition = yield* dependencies.draftAccess.composition(id);
+    const page = yield* dependencies.jobs.list(id, cursor);
     return {
       draft_id: id,
       generations: page.items.map((record) => {
@@ -67,12 +122,17 @@ const make = Effect.gen(function* () {
       parent: composition.parent,
     };
   });
+};
 
-  const listGenerations = Effect.fn('Generations.list')(function* (cursor?: string) {
+/**
+ * Builds the operation that lists generations across all drafts for the gallery.
+ */
+const listOperation = (dependencies: GenerationDependencies) => {
+  return Effect.fn('Generations.list')(function* (cursor?: string) {
     yield* domain(() => {
       return requireGalleryCursor(cursor);
     });
-    const page = yield* jobs.listAll(cursor);
+    const page = yield* dependencies.jobs.listAll(cursor);
     return {
       generations: page.items.map((record) => {
         return record.gallerySummary();
@@ -80,152 +140,234 @@ const make = Effect.gen(function* () {
       next_cursor: page.cursor,
     };
   });
+};
 
-  const deleteGeneration = Effect.fn('Generations.delete')(function* (ref: GenerationRef) {
-    yield* draftAccess.composition(ref.draftId);
-    const found = yield* jobs.get(ref);
-    const now = yield* time.timestamp;
+/**
+ * Builds the operation that deletes an individual generation and its stored image. It does not cancel or
+ * refund a running BFL job.
+ */
+const deleteOperation = (dependencies: GenerationDependencies) => {
+  return Effect.fn('Generations.delete')(function* (ref: GenerationRef) {
+    yield* dependencies.draftAccess.composition(ref.draftId);
+    const found = yield* dependencies.jobs.get(ref);
+    const now = yield* dependencies.time.timestamp;
     const generation = yield* domain(() => {
       return requireDeletableGeneration(found, now);
     });
-    yield* jobs.save(generation);
-    yield* results.remove(ref);
+    yield* dependencies.jobs.save(generation);
+    yield* dependencies.results.remove(ref);
     return { ...ref.toJSON(), deleted: true, status: 'Deleted' };
   });
+};
 
-  const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (generation: Generation, bulk: BulkSubmission | undefined) {
-    const { ref } = generation;
-    const isSaved = yield* jobs.save(generation);
-    if (!isSaved) {
-      const saved = yield* jobs.get(ref);
-      const record = yield* domain(() => {
-        return requireGeneration(saved);
-      });
-      return record.toJSON();
-    }
-    if (bulk === undefined) {
-      yield* compositions.markSubmitted(ref.draftId, ref.requestId, yield* time.timestamp);
-    }
-    return generation.toJSON();
+/**
+ * Validates a new submission and creates its generation record, checking scope, input, references and the
+ * BFL connection before anything is claimed.
+ */
+const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (dependencies: GenerationDependencies, ref: GenerationRef, composition: Composition, bulk: BulkSubmission | undefined) {
+  yield* domain(() => {
+    return requireSubmissionScope(ref, bulk !== undefined);
   });
+  const input = yield* domain(() => {
+    return composition.generationInput();
+  });
+  const images = yield* dependencies.drafts.loadReferences(composition.references);
+  const key = yield* requireBflKey(dependencies, CONNECT_BFL);
+  const now = yield* dependencies.time.timestamp;
+  const generation = yield* domain(() => {
+    return Generation.start({ bulk, input: input.snapshot, now, ref, submittedPrompt: input.prompt });
+  });
+  const submission = { images, prompt: input.prompt, resolution: input.snapshot.resolution };
+  return { bulk, generation, key, submission };
+});
 
-  const generate = Effect.fn('Generations.submit')(function* (ref: GenerationRef, bulk?: BulkSubmission) {
-    const current = yield* draftAccess.composition(ref.draftId);
-    const composition = bulk?.composition ?? current;
-    const existing = yield* jobs.get(ref);
+/**
+ * Saves the submitted generation, or returns the stored record when a concurrent writer got there first.
+ * Individual submissions also mark their draft as submitted.
+ */
+const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (dependencies: GenerationDependencies, generation: Generation, bulk: BulkSubmission | undefined) {
+  const { ref } = generation;
+  const isSaved = yield* dependencies.jobs.save(generation);
+  if (!isSaved) {
+    const saved = yield* dependencies.jobs.get(ref);
+    const record = yield* domain(() => {
+      return requireGeneration(saved);
+    });
+    return record.toJSON();
+  }
+  if (bulk === undefined) {
+    yield* dependencies.compositions.markSubmitted(ref.draftId, ref.requestId, yield* dependencies.time.timestamp);
+  }
+  return generation.toJSON();
+});
+
+/**
+ * Fails when a member's group was deleted after the member was claimed, so no paid submission is sent for
+ * a removed group.
+ */
+const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (dependencies: GenerationDependencies, ref: GenerationRef, bulk: BulkSubmission) {
+  const parent = yield* dependencies.jobs.get(new GenerationRef(ref.draftId, bulk.id));
+  yield* domain(() => {
+    return requireVisibleParent(parent);
+  });
+});
+
+/**
+ * Claims the generation and submits it to BFL. Only the BFL call is interruptible; any submission failure
+ * marks the outcome uncertain instead of retrying, because a retry could be charged twice.
+ */
+const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependencies: GenerationDependencies, prepared: PreparedSubmission, restore: Restore) {
+  const { bulk, generation, key, submission } = prepared;
+  const isClaimed = yield* dependencies.jobs.claim(generation);
+  if (!isClaimed) {
+    const claimed = yield* dependencies.jobs.get(generation.ref);
+    return claimed?.toJSON() ?? generation.toJSON();
+  }
+  if (bulk !== undefined) {
+    yield* requireLiveGroup(dependencies, generation.ref, bulk);
+  }
+  yield* restore(dependencies.generator.submit(submission, key)).pipe(
+    Effect.matchCause({
+      onFailure: () => {
+        generation.uncertain();
+      },
+      onSuccess: (result) => {
+        generation.submitted(result);
+      },
+    }),
+  );
+  return yield* recordSubmission(dependencies, generation, bulk);
+});
+
+/**
+ * Builds the operation that submits a generation once per request ID; repeated calls return the existing
+ * record instead of paying for a second submission.
+ */
+const submitOperation = (dependencies: GenerationDependencies) => {
+  return Effect.fn('Generations.submit')(function* (ref: GenerationRef, bulk?: BulkSubmission) {
+    const current = yield* dependencies.draftAccess.composition(ref.draftId);
+    const existing = yield* dependencies.jobs.get(ref);
     if (existing !== null) {
       const generation = yield* domain(() => {
         return requireGenerationKind(existing, false);
       });
       return generation.toJSON();
     }
-    yield* domain(() => {
-      return requireSubmissionScope(ref, bulk !== undefined);
-    });
-    const input = yield* domain(() => {
-      return composition.generationInput();
-    });
-    const images = yield* drafts.loadReferences(composition.references);
-    const storedKey = yield* credentials.get();
-    const key = yield* domain(() => {
-      return requireBflConnection(storedKey, CONNECT_BFL);
-    });
-    const now = yield* time.timestamp;
-    const generation = yield* domain(() => {
-      return Generation.start(ref, input.snapshot, now, input.prompt, bulk);
-    });
-    const submission = { images, prompt: input.prompt, resolution: input.snapshot.resolution };
+    const prepared = yield* prepareSubmission(dependencies, ref, bulk?.composition ?? current, bulk);
     // A claimed paid submission is never automatically retried, including interruption.
     return yield* Effect.uninterruptibleMask((restore) => {
-      return Effect.gen(function* () {
-        const isClaimed = yield* jobs.claim(generation);
-        if (!isClaimed) {
-          const claimed = yield* jobs.get(ref);
-          return claimed?.toJSON() ?? generation.toJSON();
-        }
-        if (bulk !== undefined) {
-          const parent = yield* jobs.get(new GenerationRef(ref.draftId, bulk.id));
-          yield* domain(() => {
-            return requireVisibleParent(parent);
-          });
-        }
-        yield* restore(generator.submit(submission, key)).pipe(
-          Effect.matchCause({
-            onFailure: () => {
-              generation.uncertain();
-            },
-            onSuccess: (result) => {
-              generation.submitted(result);
-            },
-          }),
-        );
-        return yield* recordSubmission(generation, bulk);
-      });
+      return submitClaimed(dependencies, prepared, restore);
     });
   });
+};
 
-  const storeResult = Effect.fn('Generations.storeResult')(function* (generation: Generation, sample: string | undefined) {
-    const image = yield* generator.download(sample);
-    yield* results.put(generation.ref, image);
-    generation.downloaded(sample ?? '');
+/**
+ * Downloads the finished image from BFL into result storage and records where it came from.
+ */
+const storeResult = Effect.fn('Generations.storeResult')(function* (dependencies: GenerationDependencies, generation: Generation, sample: string | undefined) {
+  const image = yield* dependencies.generator.download(sample);
+  yield* dependencies.results.put(generation.ref, image);
+  generation.downloaded(sample ?? '');
+});
+
+/**
+ * Describes a ready generation whose image must already be stored.
+ */
+const storedResultDescriptor = Effect.fn('Generations.storedResultDescriptor')(function* (dependencies: GenerationDependencies, generation: Generation) {
+  const asset = yield* dependencies.results.head(generation.ref);
+  const storedAsset = yield* domain(() => {
+    return requireStoredResult(asset);
   });
+  return resultDescriptor(generation, storedAsset);
+});
 
-  const storedResultDescriptor = Effect.fn('Generations.storedResultDescriptor')(function* (generation: Generation) {
-    const asset = yield* results.head(generation.ref);
-    const storedAsset = yield* domain(() => {
-      return requireStoredResult(asset);
-    });
+/**
+ * Describes an already ready generation from storage, or returns nothing when it still needs a provider
+ * check.
+ */
+const storedReadyResult = Effect.fn('Generations.storedReadyResult')(function* (dependencies: GenerationDependencies, generation: Generation) {
+  if (!generation.ready) {
+    return Option.none();
+  }
+  const asset = yield* dependencies.results.head(generation.ref);
+  return Option.map(Option.fromNullishOr(asset), (storedAsset) => {
     return resultDescriptor(generation, storedAsset);
   });
+});
 
-  const poll = Effect.fn('Generations.poll')(function* (ref: GenerationRef, requestedTimeout?: number) {
-    const generation = yield* generationAccess.generation(ref);
-    if (generation.ready) {
-      const asset = yield* results.head(ref);
-      if (asset !== null) {
-        return resultDescriptor(generation, asset);
-      }
+/**
+ * Asks BFL for the generation's progress and applies it, storing the image as soon as it is ready.
+ */
+const observeProvider = Effect.fn('Generations.observeProvider')(function* (dependencies: GenerationDependencies, generation: Generation, pollingUrl: string, timeout: number) {
+  const key = yield* requireBflKey(dependencies, RECONNECT_BFL);
+  const observation = yield* dependencies.generator.poll(pollingUrl, key, timeout);
+  generation.observe(observation);
+  if (generation.ready) {
+    yield* storeResult(dependencies, generation, observation.result?.sample);
+  }
+});
+
+/**
+ * Saves an observed generation. When it was deleted meanwhile, the freshly stored image is removed again and
+ * the poll fails as not found.
+ */
+const saveObservation = Effect.fn('Generations.saveObservation')(function* (dependencies: GenerationDependencies, generation: Generation) {
+  const isSaved = yield* dependencies.jobs.save(generation);
+  if (isSaved) {
+    return;
+  }
+  yield* dependencies.results.remove(generation.ref);
+  const deleted = yield* dependencies.jobs.get(generation.ref);
+  yield* domain(() => {
+    return requireVisibleGeneration(deleted);
+  });
+});
+
+/**
+ * Builds the operation that checks a generation once: stored results return immediately, otherwise BFL is
+ * polled and the outcome saved.
+ */
+const pollOperation = (dependencies: GenerationDependencies) => {
+  return Effect.fn('Generations.poll')(function* (ref: GenerationRef, requestedTimeout?: number) {
+    const generation = yield* dependencies.generationAccess.generation(ref);
+    const stored = yield* storedReadyResult(dependencies, generation);
+    if (Option.isSome(stored)) {
+      return stored.value;
     }
     const { pollingUrl } = generation;
     if (!isPresentText(pollingUrl)) {
       return generation.toJSON();
     }
-    const storedKey = yield* credentials.get();
-    const key = yield* domain(() => {
-      return requireBflConnection(storedKey, RECONNECT_BFL);
-    });
-    const observation = yield* generator.poll(pollingUrl, key, requestedTimeout ?? POLL_REQUEST_TIMEOUT_MS);
-    generation.observe(observation);
-    if (generation.ready) {
-      yield* storeResult(generation, observation.result?.sample);
-    }
-    const isSaved = yield* jobs.save(generation);
-    if (!isSaved) {
-      yield* results.remove(ref);
-      const deleted = yield* jobs.get(ref);
-      yield* domain(() => {
-        return requireVisibleGeneration(deleted);
-      });
-    }
+    yield* observeProvider(dependencies, generation, pollingUrl, requestedTimeout ?? POLL_REQUEST_TIMEOUT_MS);
+    yield* saveObservation(dependencies, generation);
     if (!generation.ready) {
       return generation.toJSON();
     }
-    return yield* storedResultDescriptor(generation);
+    return yield* storedResultDescriptor(dependencies, generation);
   });
+};
 
+/**
+ * Builds the generation service from its dependencies.
+ */
+const make = Effect.gen(function* () {
+  const dependencies = yield* loadDependencies;
+  const poll = pollOperation(dependencies);
   return {
-    deleteGeneration,
-    generate,
-    history,
-    listGenerations,
+    deleteGeneration: deleteOperation(dependencies),
+    generate: submitOperation(dependencies),
+    history: historyOperation(dependencies),
+    listGenerations: listOperation(dependencies),
     poll,
     waitForGeneration: (ref: GenerationRef, seconds = 0) => {
-      return waitForGeneration(ref, seconds, time, poll);
+      return waitForGeneration(ref, seconds, dependencies.time, poll);
     },
   };
 });
 
-/** Submits, polls, lists and deletes individual generations. */
+/**
+ * Submits, polls, lists and deletes individual generations.
+ */
 export class GenerationService extends Context.Service<GenerationService, Effect.Success<typeof make>>()('Studio/GenerationService') {
   static readonly layer = Layer.effect(GenerationService, make);
 }

@@ -15,20 +15,47 @@ import { ValidationError } from '@/shared/model/domain-errors';
 import { GenerationRef } from '@/shared/model/identity';
 import { Credentials, Ids, Time } from '@/shared/model/ports';
 
+/**
+ * Most members submitted or polled per call, keeping each request short while clients resume the rest.
+ */
 export const BULK_WORK_PER_CALL = 3;
 
+/**
+ * Shown when a group is requested before a BFL key was saved.
+ */
 const CONNECT_BFL = 'Connect BFL on the private setup page first';
 
+/**
+ * How many member records are read from storage at once.
+ */
 const MEMBER_LOOKUP_CONCURRENCY = 6;
 
+/**
+ * Provider timeout for one member check, short enough that a slice of members fits in one call.
+ */
 const MEMBER_POLL_TIMEOUT_MS = 5000;
 
+/**
+ * A group member with its position and its generation, or `null` when it was not submitted yet.
+ */
 interface BulkMember {
   index: number;
   job: Generation | null;
   ref: GenerationRef;
 }
 
+/**
+ * A member slot to remove while deleting its group.
+ */
+interface MemberRemoval {
+  batchRef: GenerationRef;
+  index: number;
+  member: GenerationRef;
+}
+
+/**
+ * Fails unless the poll cursor names a valid member position.
+ */
 const requirePollCursor = (cursor: number): Result.Result<number, ValidationError> => {
   if (!Number.isInteger(cursor) || cursor < 0 || cursor >= MAX_BULK_COUNT) {
     return Result.fail(new ValidationError(`Bulk poll cursor must be an integer from 0 to ${MAX_BULK_COUNT - 1}`));
@@ -36,6 +63,9 @@ const requirePollCursor = (cursor: number): Result.Result<number, ValidationErro
   return Result.succeed(cursor);
 };
 
+/**
+ * Fails unless a group request has a valid size and does not reuse a reserved member ID.
+ */
 const requireBulkRequest = (ref: GenerationRef, count: number) => {
   return Result.gen(function* () {
     yield* requireBulkCount(count);
@@ -43,6 +73,9 @@ const requireBulkRequest = (ref: GenerationRef, count: number) => {
   });
 };
 
+/**
+ * Fails unless the record is a group, and, unless deleted groups are allowed, one that is still visible.
+ */
 const requireBatch = (found: GenerationRecord | null, includeDeleted: boolean) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found, 'Generation group not found');
@@ -54,6 +87,9 @@ const requireBatch = (found: GenerationRecord | null, includeDeleted: boolean) =
   });
 };
 
+/**
+ * Fails unless the record is a visible group created with the same size the request asks for.
+ */
 const requireResumableBatch = (found: GenerationRecord | null, count: number) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found);
@@ -64,12 +100,19 @@ const requireResumableBatch = (found: GenerationRecord | null, count: number) =>
   });
 };
 
+/**
+ * Pairs each member reference with its position and loaded generation.
+ */
 const bulkMembers = (batch: BulkGeneration, jobs: readonly (Generation | null)[]): BulkMember[] => {
   return batch.members.map((ref, index) => {
     return { index, job: jobs[index] ?? null, ref };
   });
 };
 
+/**
+ * Where the next poll should start: right after the last member checked, wrapping around the group, so
+ * repeated polls cycle fairly through all members.
+ */
 const nextPollCursor = (selected: readonly BulkMember[], count: number) => {
   return Option.match(Array.last(selected), {
     onNone: () => {
@@ -81,196 +124,316 @@ const nextPollCursor = (selected: readonly BulkMember[], count: number) => {
   });
 };
 
-const make = Effect.gen(function* () {
-  const credentials = yield* Credentials;
-  const draftAccess = yield* DraftAccess;
-  const drafts = yield* DraftService;
-  const generations = yield* GenerationService;
-  const ids = yield* Ids;
-  const records = yield* Generations;
-  const time = yield* Time;
-
-  const load = Effect.fn('Bulk.load')(function* (ref: GenerationRef, includeDeleted?: boolean) {
-    yield* draftAccess.composition(ref.draftId);
-    const found = yield* records.get(ref);
-    return yield* domain(() => {
-      return requireBatch(found, includeDeleted ?? false);
-    });
-  });
-
-  const loadMember = Effect.fn('Bulk.loadMember')(function* (ref: GenerationRef) {
-    const record = yield* records.get(ref);
-    if (record === null) {
-      return null;
-    }
-    return yield* domain(() => {
-      return requireGenerationKind(record, false);
-    });
-  });
-
-  const loadMembers = (batch: BulkGeneration) => {
-    return Effect.forEach(
-      batch.members,
-      (ref) => {
-        return loadMember(ref);
-      },
-      { concurrency: MEMBER_LOOKUP_CONCURRENCY },
-    );
+/**
+ * Resolves every port the group operations use, so each operation receives one dependency record.
+ */
+const loadDependencies = Effect.gen(function* () {
+  return {
+    credentials: yield* Credentials,
+    draftAccess: yield* DraftAccess,
+    drafts: yield* DraftService,
+    generations: yield* GenerationService,
+    ids: yield* Ids,
+    records: yield* Generations,
+    time: yield* Time,
   };
+});
 
-  const project = Effect.fn('Bulk.project')(function* (batch: BulkGeneration) {
-    const jobs = yield* loadMembers(batch);
-    batch.observe(jobs);
-    const isSaved = yield* records.save(batch);
-    if (!isSaved) {
-      const saved = yield* load(batch.ref, true);
-      yield* domain(() => {
-        return requireVisibleGeneration(saved);
-      });
-    }
-    return batch.detail(jobs);
+/**
+ * The ports and services the group operations depend on.
+ */
+type BulkDependencies = Effect.Success<typeof loadDependencies>;
+
+/**
+ * Loads a group after confirming its draft is accessible, optionally including deleted groups.
+ */
+const loadBatch = Effect.fn('Bulk.load')(function* (dependencies: BulkDependencies, ref: GenerationRef, includeDeleted?: boolean) {
+  yield* dependencies.draftAccess.composition(ref.draftId);
+  const found = yield* dependencies.records.get(ref);
+  return yield* domain(() => {
+    return requireBatch(found, includeDeleted ?? false);
   });
+});
 
-  const status = Effect.fn('Bulk.status')(function* (ref: GenerationRef) {
-    const batch = yield* load(ref);
-    const jobs = yield* loadMembers(batch);
-    return batch.detail(jobs);
+/**
+ * Loads one member generation, or `null` when it was not submitted yet.
+ */
+const loadMember = Effect.fn('Bulk.loadMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
+  const record = yield* dependencies.records.get(ref);
+  if (record === null) {
+    return null;
+  }
+  return yield* domain(() => {
+    return requireGenerationKind(record, false);
   });
+});
 
-  const claim = Effect.fn('Bulk.claim')(function* (ref: GenerationRef, composition: Composition, count: number) {
+/**
+ * Loads all member generations of a group in member order.
+ */
+const loadMembers = (dependencies: BulkDependencies, batch: BulkGeneration) => {
+  return Effect.forEach(
+    batch.members,
+    (ref) => {
+      return loadMember(dependencies, ref);
+    },
+    { concurrency: MEMBER_LOOKUP_CONCURRENCY },
+  );
+};
+
+/**
+ * Recomputes and saves the group summary from its members, failing when the group was deleted meanwhile.
+ */
+const project = Effect.fn('Bulk.project')(function* (dependencies: BulkDependencies, batch: BulkGeneration) {
+  const jobs = yield* loadMembers(dependencies, batch);
+  batch.observe(jobs);
+  const isSaved = yield* dependencies.records.save(batch);
+  if (!isSaved) {
+    const saved = yield* loadBatch(dependencies, batch.ref, true);
     yield* domain(() => {
-      return composition.generationInput();
+      return requireVisibleGeneration(saved);
     });
-    yield* drafts.loadReferences(composition.references);
-    const key = yield* credentials.get();
-    yield* domain(() => {
-      return requireBflConnection(key, CONNECT_BFL);
-    });
-    const memberIds = (yield* Effect.replicateEffect(ids.next, count)).values();
-    const nextMemberId = () => {
-      return memberIds.next().value ?? '';
-    };
-    const now = yield* time.timestamp;
-    const candidate = yield* domain(() => {
-      return BulkGeneration.create(ref, composition, count, nextMemberId, now);
-    });
-    yield* records.claim(candidate);
-  });
+  }
+  return batch.detail(jobs);
+});
 
-  const findOrClaim = Effect.fn('Bulk.findOrClaim')(function* (ref: GenerationRef, count: number) {
-    const composition = yield* draftAccess.composition(ref.draftId);
-    const existing = yield* records.get(ref);
-    if (existing !== null) {
-      return existing;
-    }
-    yield* claim(ref, composition, count);
-    return yield* records.get(ref);
+/**
+ * Creates and claims a new group after the same input, reference and BFL checks a single submission makes.
+ * A concurrent claim of the same request ID wins silently.
+ */
+const claim = Effect.fn('Bulk.claim')(function* (dependencies: BulkDependencies, ref: GenerationRef, composition: Composition, count: number) {
+  yield* domain(() => {
+    return composition.generationInput();
   });
+  yield* dependencies.drafts.loadReferences(composition.references);
+  const key = yield* dependencies.credentials.get();
+  yield* domain(() => {
+    return requireBflConnection(key, CONNECT_BFL);
+  });
+  const memberIds = (yield* Effect.replicateEffect(dependencies.ids.next, count)).values();
+  /**
+   * Hands out the pre-allocated member IDs one at a time, in order.
+   */
+  const nextId = () => {
+    return memberIds.next().value ?? '';
+  };
+  const now = yield* dependencies.time.timestamp;
+  const candidate = yield* domain(() => {
+    return BulkGeneration.create({ composition, count, nextId, now, ref });
+  });
+  yield* dependencies.records.claim(candidate);
+});
 
-  const generate = Effect.fn('Bulk.generate')(function* (ref: GenerationRef, count: number) {
+/**
+ * Returns the stored record for the request ID, claiming a new group first when none exists.
+ */
+const findOrClaim = Effect.fn('Bulk.findOrClaim')(function* (dependencies: BulkDependencies, ref: GenerationRef, count: number) {
+  const composition = yield* dependencies.draftAccess.composition(ref.draftId);
+  const existing = yield* dependencies.records.get(ref);
+  if (existing !== null) {
+    return existing;
+  }
+  yield* claim(dependencies, ref, composition, count);
+  return yield* dependencies.records.get(ref);
+});
+
+/**
+ * Picks the next slice of members that were not submitted yet, in member order.
+ */
+const unsubmittedSlice = (batch: BulkGeneration, jobs: readonly (Generation | null)[]) => {
+  return Array.take(
+    bulkMembers(batch, jobs).filter((member) => {
+      return member.job === null;
+    }),
+    BULK_WORK_PER_CALL,
+  );
+};
+
+/**
+ * Submits the next slice of unsubmitted members, re-checking before each one that the group was not
+ * deleted.
+ */
+const submitNextMembers = Effect.fn('Bulk.submitNextMembers')(function* (dependencies: BulkDependencies, batch: BulkGeneration) {
+  const jobs = yield* loadMembers(dependencies, batch);
+  for (const member of unsubmittedSlice(batch, jobs)) {
+    yield* loadBatch(dependencies, batch.ref);
+    yield* dependencies.generations.generate(member.ref, {
+      composition: batch.composition,
+      id: batch.ref.requestId,
+      index: member.index + 1,
+    });
+  }
+});
+
+/**
+ * Builds the operation that creates or resumes a group and submits its next slice of members.
+ */
+const generateOperation = (dependencies: BulkDependencies) => {
+  return Effect.fn('Bulk.generate')(function* (ref: GenerationRef, count: number) {
     yield* domain(() => {
       return requireBulkRequest(ref, count);
     });
-    const found = yield* findOrClaim(ref, count);
+    const found = yield* findOrClaim(dependencies, ref, count);
     const batch = yield* domain(() => {
       return requireResumableBatch(found, count);
     });
-    const jobs = yield* loadMembers(batch);
-    const unsubmitted = bulkMembers(batch, jobs).filter((member) => {
-      return member.job === null;
-    });
-    for (const member of Array.take(unsubmitted, BULK_WORK_PER_CALL)) {
-      yield* load(ref);
-      yield* generations.generate(member.ref, {
-        composition: batch.composition,
-        id: ref.requestId,
-        index: member.index + 1,
-      });
-    }
-    return yield* project(batch);
+    yield* submitNextMembers(dependencies, batch);
+    return yield* project(dependencies, batch);
   });
+};
 
-  const pollMember = Effect.fn('Bulk.pollMember')(function* (member: BulkMember) {
-    const outcome = yield* Effect.result(generations.poll(member.ref, MEMBER_POLL_TIMEOUT_MS));
-    return Result.mapError(outcome, (failure) => {
-      return { index: member.index + 1, message: failure.message };
-    });
+/**
+ * Builds the operation that reports a group's current state without contacting BFL.
+ */
+const statusOperation = (dependencies: BulkDependencies) => {
+  return Effect.fn('Bulk.status')(function* (ref: GenerationRef) {
+    const batch = yield* loadBatch(dependencies, ref);
+    const jobs = yield* loadMembers(dependencies, batch);
+    return batch.detail(jobs);
   });
+};
 
-  const poll = Effect.fn('Bulk.poll')(function* (ref: GenerationRef, requestedCursor?: number) {
+/**
+ * Polls one member, turning its failure into a per-member error so one bad member cannot fail the whole
+ * group poll.
+ */
+const pollMember = Effect.fn('Bulk.pollMember')(function* (dependencies: BulkDependencies, member: BulkMember) {
+  const outcome = yield* Effect.result(dependencies.generations.poll(member.ref, MEMBER_POLL_TIMEOUT_MS));
+  return Result.mapError(outcome, (failure) => {
+    return { index: member.index + 1, message: failure.message };
+  });
+});
+
+/**
+ * Picks the next slice of pending members, starting at the cursor and wrapping around the group.
+ */
+const pendingSlice = (batch: BulkGeneration, jobs: readonly (Generation | null)[], cursor: number) => {
+  const rotated = Array.rotate(bulkMembers(batch, jobs), -cursor);
+  return Array.take(
+    rotated.filter((member) => {
+      return isGenerationPending(member.job?.toJSON().status);
+    }),
+    BULK_WORK_PER_CALL,
+  );
+};
+
+/**
+ * Builds the operation that polls the next slice of pending members and returns the refreshed group with a
+ * cursor for the following poll.
+ */
+const pollOperation = (dependencies: BulkDependencies) => {
+  return Effect.fn('Bulk.poll')(function* (ref: GenerationRef, requestedCursor?: number) {
     const cursor = yield* domain(() => {
       return requirePollCursor(requestedCursor ?? 0);
     });
-    const batch = yield* load(ref);
-    const jobs = yield* loadMembers(batch);
-    const pending = Array.rotate(bulkMembers(batch, jobs), -cursor).filter((member) => {
-      return isGenerationPending(member.job?.toJSON().status);
-    });
-    const selected = Array.take(pending, BULK_WORK_PER_CALL);
-    const outcomes = yield* Effect.forEach(selected, pollMember, { concurrency: 1 });
-    const detail = yield* project(batch);
+    const batch = yield* loadBatch(dependencies, ref);
+    const jobs = yield* loadMembers(dependencies, batch);
+    const selected = pendingSlice(batch, jobs, cursor);
+    const outcomes = yield* Effect.forEach(
+      selected,
+      (member) => {
+        return pollMember(dependencies, member);
+      },
+      { concurrency: 1 },
+    );
+    const detail = yield* project(dependencies, batch);
     return {
       ...detail,
       next_poll_cursor: nextPollCursor(selected, batch.count),
       poll_errors: Array.getFailures(outcomes),
     };
   });
+};
 
-  const refreshMember = Effect.fn('Bulk.refreshMember')(function* (ref: GenerationRef) {
-    const job = yield* records.get(ref);
-    if (job === null || job.isBulk) {
-      return;
-    }
-    const batchId = job.toJSON().batch_id;
-    if (!isPresentText(batchId)) {
-      return;
-    }
-    const batch = yield* load(new GenerationRef(ref.draftId, batchId), true);
-    if (batch.deleted) {
-      return;
-    }
-    yield* project(batch);
-  });
+/**
+ * Re-projects the group a member belongs to after the member changed; individual generations and deleted
+ * groups are left alone.
+ */
+const refreshMember = Effect.fn('Bulk.refreshMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
+  const job = yield* dependencies.records.get(ref);
+  if (job === null || job.isBulk) {
+    return;
+  }
+  const batchId = job.toJSON().batch_id;
+  if (!isPresentText(batchId)) {
+    return;
+  }
+  const batch = yield* loadBatch(dependencies, new GenerationRef(ref.draftId, batchId), true);
+  if (batch.deleted) {
+    return;
+  }
+  yield* project(dependencies, batch);
+});
 
-  const deleteItem = Effect.fn('Bulk.deleteItem')(function* (ref: GenerationRef) {
-    const deletion = yield* generations.deleteGeneration(ref);
-    yield* refreshMember(ref);
+/**
+ * Builds the operation that deletes one member and refreshes its group summary.
+ */
+const deleteItemOperation = (dependencies: BulkDependencies) => {
+  return Effect.fn('Bulk.deleteItem')(function* (ref: GenerationRef) {
+    const deletion = yield* dependencies.generations.deleteGeneration(ref);
+    yield* refreshMember(dependencies, ref);
     return deletion;
   });
+};
 
-  const removeMember = Effect.fn('Bulk.removeMember')(function* (batchRef: GenerationRef, member: GenerationRef, index: number) {
-    const job = yield* records.get(member);
-    if (job !== null) {
-      yield* generations.deleteGeneration(member);
-      return;
-    }
-    const deletedAt = yield* time.timestamp;
-    yield* records.save(
-      new Generation({
-        batch_id: batchRef.requestId,
-        batch_index: index + 1,
-        deleted_at: deletedAt,
-        draft_id: member.draftId,
-        id: member.requestId,
-        status: 'Deleted',
-      }),
-    );
-  });
+/**
+ * Deletes one member of a deleted group. Members never submitted get a tombstone so a late resume cannot
+ * submit them.
+ */
+const removeMember = Effect.fn('Bulk.removeMember')(function* (dependencies: BulkDependencies, { batchRef, index, member }: MemberRemoval) {
+  const job = yield* dependencies.records.get(member);
+  if (job !== null) {
+    yield* dependencies.generations.deleteGeneration(member);
+    return;
+  }
+  const deletedAt = yield* dependencies.time.timestamp;
+  yield* dependencies.records.save(
+    new Generation({
+      batch_id: batchRef.requestId,
+      batch_index: index + 1,
+      deleted_at: deletedAt,
+      draft_id: member.draftId,
+      id: member.requestId,
+      status: 'Deleted',
+    }),
+  );
+});
 
-  const remove = Effect.fn('Bulk.delete')(function* (ref: GenerationRef) {
-    const batch = yield* load(ref, true);
-    batch.delete(yield* time.timestamp);
-    yield* records.save(batch);
+/**
+ * Builds the operation that deletes a group and every member. Running BFL jobs are not cancelled.
+ */
+const deleteOperation = (dependencies: BulkDependencies) => {
+  return Effect.fn('Bulk.delete')(function* (ref: GenerationRef) {
+    const batch = yield* loadBatch(dependencies, ref, true);
+    batch.delete(yield* dependencies.time.timestamp);
+    yield* dependencies.records.save(batch);
     for (const [index, member] of batch.members.entries()) {
-      yield* removeMember(ref, member, index);
+      yield* removeMember(dependencies, { batchRef: ref, index, member });
     }
     return { ...ref.toJSON(), count: batch.count, deleted: true, kind: 'bulk', status: 'Deleted' };
   });
+};
 
-  return { delete: remove, deleteItem, generate, poll, refreshMember, status };
+/**
+ * Builds the group service from its dependencies.
+ */
+const make = Effect.gen(function* () {
+  const dependencies = yield* loadDependencies;
+  return {
+    delete: deleteOperation(dependencies),
+    deleteItem: deleteItemOperation(dependencies),
+    generate: generateOperation(dependencies),
+    poll: pollOperation(dependencies),
+    refreshMember: (ref: GenerationRef) => {
+      return refreshMember(dependencies, ref);
+    },
+    status: statusOperation(dependencies),
+  };
 });
 
-/** Submits, polls and deletes explicitly requested generation groups in bounded slices. */
+/**
+ * Submits, polls and deletes explicitly requested generation groups in bounded slices.
+ */
 export class BulkService extends Context.Service<BulkService, Effect.Success<typeof make>>()('Studio/Bulk') {
   static readonly layer = Layer.effect(BulkService, make);
 }
