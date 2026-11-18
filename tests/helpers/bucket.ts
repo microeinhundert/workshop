@@ -8,9 +8,9 @@ import type { ObjectValue } from '@/shared/api/object-bucket';
  * Arguments of one `MemoryBucket.put` call.
  */
 export interface PutCall {
-  key: string;
-  options: Parameters<MemoryBucket['put']>[2];
-  value: ObjectValue;
+  readonly key: string;
+  readonly options: Parameters<MemoryBucket['put']>[2];
+  readonly value: ObjectValue;
 }
 
 /**
@@ -90,11 +90,10 @@ export const storedText = (bucket: MemoryBucket, key: string) => {
 };
 
 /**
- * Rewrites a stored JSON object in place, for example to simulate a legacy or concurrent record.
+ * Replaces a stored JSON object with a revised copy, for example to simulate a legacy or concurrent record.
  */
-export const reviseJson = async (bucket: MemoryBucket, key: string, revise: (record: any) => void): Promise<any> => {
-  const record = await storedJson(bucket, key);
-  revise(record);
+export const reviseJson = async (bucket: MemoryBucket, key: string, revise: (record: any) => any): Promise<any> => {
+  const record = revise(await storedJson(bucket, key));
   await bucket.put(key, encodeJson(record));
 
   return record;

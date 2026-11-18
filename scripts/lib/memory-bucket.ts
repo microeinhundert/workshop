@@ -1,4 +1,4 @@
-import { Array, Effect, MutableHashMap, Option, Order, Predicate, Schema, String } from 'effect';
+import { Array, Effect, MutableHashMap, MutableRef, Option, Order, Predicate, Schema, String } from 'effect';
 
 import type { ObjectBody, ObjectBucket, ObjectHttpMetadata, ObjectListing, ObjectMetadata, ObjectValue } from '@/shared/api/object-bucket';
 
@@ -141,7 +141,7 @@ export class MemoryBucket implements ObjectBucket {
   /**
    * Counter behind the etags, so every write gets a new one.
    */
-  #sequence = 0;
+  readonly #sequence = MutableRef.make(0);
 
   /**
    * Deletes an object; deleting a missing key succeeds, as in R2.
@@ -216,8 +216,7 @@ export class MemoryBucket implements ObjectBucket {
           return null;
         }
 
-        this.#sequence += 1;
-        const etag = `${this.#sequence}`;
+        const etag = `${MutableRef.incrementAndGet(this.#sequence)}`;
         MutableHashMap.set(this.objects, key, { data: toBytes(value), etag, httpMetadata: options.httpMetadata });
 
         return { etag };

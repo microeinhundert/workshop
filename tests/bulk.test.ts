@@ -97,7 +97,7 @@ const deleteGroupAfterClaim = ({ fixture, group, ref }: BulkSetup) => {
  */
 const readyGroup = async (count: number) => {
   const context = await setup(count);
-  context.fixture.state.ready = true;
+  MutableRef.set(context.fixture.state.ready, true);
   const state = await context.fixture.tool('compose_poll_bulk', context.ref);
 
   return { ...context, state };
@@ -243,7 +243,7 @@ describe('Bulk progress and grouping', () => {
   it('advances through more than one polling window', async () => {
     const { args, fixture, ref } = await setup(6);
     await fixture.tool('compose_generate_bulk', args);
-    fixture.state.ready = true;
+    MutableRef.set(fixture.state.ready, true);
     const first = await fixture.tool('compose_poll_bulk', ref);
     const second = await fixture.tool('compose_poll_bulk', { ...ref, poll_cursor: first.next_poll_cursor });
     expect(second.counts.ready).toBe(6);

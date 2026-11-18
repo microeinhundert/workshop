@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, MutableRef, Option } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { resultKey, type WireRef } from './helpers/addresses.ts';
@@ -75,7 +75,7 @@ describe('Follow-up editing', () => {
     expect((await fixture.api('compose_generate', { draft_id: child.id, request_id: 'edit-1' })).status).toBe(400);
   });
 
-  it.each<[string, keyof Studio['images'], number]>([
+  it.each<readonly [string, keyof Studio['images'], number]>([
     ['scene', 'scene', 0],
     ['identity', 'person', 1],
   ])('sends the original %s to BFL for a fresh version', async (_, role, index) => {
@@ -124,7 +124,7 @@ describe('Follow-up editing', () => {
     const choices = { clothing: 'linen', mode: 'replace', pose: 'seated' };
     await fixture.tool('compose_update', { choices, draft_id: draft.id });
     await fixture.tool('compose_generate', ref);
-    fixture.state.ready = true;
+    MutableRef.set(fixture.state.ready, true);
     await fixture.tool('compose_poll', ref);
     await fixture.tool('compose_update', { choices: { pose: 'standing' }, draft_id: draft.id });
     expect((await fixture.tool('compose_edit', editArguments(ref))).choices).toStrictEqual(choices);

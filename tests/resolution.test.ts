@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, assertMatch, strictEqual } from '@effect/vitest/utils';
-import { Array, Effect, Option } from 'effect';
+import { Array, Bytes, Effect, MutableRef, Option } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
@@ -48,7 +48,7 @@ const submitted = async (resolution = '4k') => {
  */
 const completed = async (resolution = '4k') => {
   const context = await submitted(resolution);
-  context.fixture.state.ready = true;
+  MutableRef.set(context.fixture.state.ready, true);
   await context.fixture.tool('compose_poll', context.ref);
 
   return context;
@@ -243,8 +243,7 @@ describe('Bounded high-resolution result downloads', () => {
   });
 
   it.effect('retains all bytes of a larger valid result', () => {
-    const chunk = new Uint8Array(25 * 1024 * 1024);
-    chunk[chunk.length - 1] = 99;
+    const chunk = Bytes.concat([new Uint8Array(25 * 1024 * 1024 - 1), Uint8Array.of(99)]);
 
     return Effect.gen(function* () {
       const image = yield* new BflImageGenerator(vi.fn<Fetcher>().mockResolvedValue(imageResponse(chunk))).download(RESULT_URL);

@@ -14,7 +14,7 @@ type Role = 'person' | 'scene';
 /**
  * Both required reference slots.
  */
-const ROLES: Role[] = ['scene', 'person'];
+const ROLES: readonly Role[] = ['scene', 'person'];
 
 /**
  * Creates an empty draft and attaches the fixture image of one role.
@@ -49,7 +49,7 @@ describe('Draft image attachments', () => {
     expect(storedBytes(fixture.bucket, imageKey(attached[role].id))).toStrictEqual(Option.some(fixture.images[role]));
   });
 
-  it.each<[Role, number]>([
+  it.each<readonly [Role, number]>([
     ['scene', 384],
     ['person', 512],
   ])('returns the saved %s image dimensions and format', async (role, height) => {
@@ -94,7 +94,7 @@ describe('Draft image attachments', () => {
     expect(fixture.fetch).not.toHaveBeenCalled();
   });
 
-  it.each<[string, () => Response]>([
+  it.each<readonly [string, () => Response]>([
     [
       'an inaccessible file',
       () => {

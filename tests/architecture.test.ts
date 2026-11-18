@@ -245,7 +245,7 @@ const dependencyCycles = () => {
   /**
    * Depth-first walk that returns the cycles found when it revisits an ancestor.
    */
-  const visit = (file: string, ancestors: readonly string[]): string[] => {
+  const visit = (file: string, ancestors: readonly string[]): readonly string[] => {
     if (Array.contains(ancestors, file)) {
       return [Array.join(Array.append(ancestors, file), ' -> ')];
     }

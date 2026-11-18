@@ -13,7 +13,7 @@ import { studio } from './helpers/studio.ts';
 const [PERSON_ROW] = layout();
 
 describe('Bounding-box validation', () => {
-  it.each<[string, LayoutRow[]]>([
+  it.each<readonly [string, readonly LayoutRow[]]>([
     ['empty layouts', []],
     ['reversed target coordinates', [{ ...PERSON_ROW, tgt_bbox: [200, 400, 100, 700] }]],
     ['source coordinates outside the grid', [{ ...PERSON_ROW, src_bbox: [0, 0, 1001, 1000] }]],

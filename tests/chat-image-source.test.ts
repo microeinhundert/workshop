@@ -36,7 +36,7 @@ const downloadFrom = (source: ChatImageSource, url: string) => {
 /**
  * Response whose body streams the given chunks and reports cancellation.
  */
-const streamedFile = (chunks: Uint8Array[], cancel?: () => void) => {
+const streamedFile = (chunks: readonly Uint8Array[], cancel?: () => void) => {
   return () => {
     return new Response(
       new ReadableStream<Uint8Array>({

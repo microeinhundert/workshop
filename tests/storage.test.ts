@@ -173,7 +173,6 @@ describe('Native R2 image streams', () => {
     const bucket = new MemoryBucket();
     await bucket.put('image', Uint8Array.of(1));
     const object = await r2Object(bucket, 'image');
-    object.body = Uint8Array.of(1);
-    await expect(Effect.runPromise(asset(object))).rejects.toBeInstanceOf(OperationError);
+    await expect(Effect.runPromise(asset({ ...object, body: Uint8Array.of(1) }))).rejects.toBeInstanceOf(OperationError);
   });
 });

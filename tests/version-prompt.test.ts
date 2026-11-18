@@ -1,4 +1,4 @@
-import { HashMap, Option } from 'effect';
+import { HashMap, Option, Struct } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { generationPath, jobKey, type WireRef } from './helpers/addresses.ts';
@@ -41,8 +41,7 @@ const displayedPrompt = async (fixture: Studio, ref: WireRef) => {
  */
 const withoutSavedPrompt = async (fixture: Studio, ref: WireRef) => {
   return await reviseJson(fixture.bucket, jobKey(ref), (record) => {
-    delete record.submitted_prompt;
-    delete record.input;
+    return Struct.omit(record, ['submitted_prompt', 'input']);
   });
 };
 
@@ -51,7 +50,7 @@ const withoutSavedPrompt = async (fixture: Studio, ref: WireRef) => {
  */
 const storePrompt = async (fixture: Studio, ref: WireRef, prompt: string) => {
   await reviseJson(fixture.bucket, jobKey(ref), (record) => {
-    record.submitted_prompt = prompt;
+    return { ...record, submitted_prompt: prompt };
   });
 };
 

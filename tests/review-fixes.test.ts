@@ -71,9 +71,8 @@ const corruptPixelData = () => {
   const bytes = png();
   // Latin-1 decodes one character per byte, so string offsets are byte offsets.
   const chunkType = Option.getOrThrow(String.indexOf('IDAT')(new TextDecoder('latin1').decode(bytes)));
-  bytes[chunkType + 4] ^= 255;
 
-  return bytes;
+  return bytes.with(chunkType + 4, bytes[chunkType + 4] ^ 255);
 };
 
 /**
@@ -159,7 +158,7 @@ describe('Reviewed submission and upload regressions', () => {
     const key = draftKey(draft.id);
     beforeFirstPut(fixture.bucket, isConditionalWriteTo(key), async () => {
       return await reviseJson(fixture.bucket, key, (record) => {
-        record.resolution = '4k';
+        return { ...record, resolution: '4k' };
       });
     });
     await Effect.runPromise(storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', '2026-11-18T00:00:00.000Z'));

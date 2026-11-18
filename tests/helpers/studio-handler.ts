@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
 import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import worker, { createApplication, type Environment, type Overrides } from '@/app/worker';
@@ -11,16 +11,16 @@ import type { Handler } from './transport.ts';
  * Controllable clock for polling tests; sleeping advances or awaits test-owned time.
  */
 export interface PollingClock {
-  now: () => number;
-  sleep: (ms: number) => Promise<void>;
+  readonly now: () => number;
+  readonly sleep: (ms: number) => Promise<void>;
 }
 
 /**
  * Port replacements a test may request instead of the deployed defaults.
  */
 export interface HandlerOptions {
-  pollingClock?: PollingClock;
-  previewRenderer?: PreviewRenderer;
+  readonly pollingClock?: PollingClock;
+  readonly previewRenderer?: PreviewRenderer;
 }
 
 /**
@@ -51,17 +51,9 @@ const pollingTime = (clock: PollingClock): TimeSource => {
  * Port overrides for the options a test set.
  */
 const createOverrides = (options: HandlerOptions): Overrides => {
-  const overrides: Overrides = {};
+  const time = Option.map(Option.fromUndefinedOr(options.pollingClock), pollingTime);
 
-  if (options.pollingClock !== undefined) {
-    overrides.time = pollingTime(options.pollingClock);
-  }
-
-  if (options.previewRenderer !== undefined) {
-    overrides.previewRenderer = options.previewRenderer;
-  }
-
-  return overrides;
+  return { previewRenderer: options.previewRenderer, time: Option.getOrUndefined(time) };
 };
 
 /**

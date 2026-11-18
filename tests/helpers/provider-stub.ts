@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, MutableRef, Option } from 'effect';
 import { Base64 } from 'effect/encoding';
 import { vi } from 'vite-plus/test';
 
@@ -8,10 +8,11 @@ import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_
 
 /**
  * Provider state a test steers: whether the job is ready, and the image it delivers.
+ * Readiness changes during a test, so it lives in a `MutableRef` that the test sets.
  */
 export interface ProviderState {
-  ready: boolean;
-  result: Uint8Array<ArrayBuffer>;
+  readonly ready: MutableRef.MutableRef<boolean>;
+  readonly result: Uint8Array<ArrayBuffer>;
 }
 
 /**
@@ -55,7 +56,7 @@ const providerResponse = (state: ProviderState, url: string): Response => {
     }
 
     case BFL_POLL_URL: {
-      if (!state.ready) {
+      if (!MutableRef.get(state.ready)) {
         return pendingStatus();
       }
 
@@ -79,7 +80,7 @@ const providerResponse = (state: ProviderState, url: string): Response => {
 /**
  * Serves chat attachments by file URL and answers everything else as the BFL provider.
  */
-const createServe = (state: ProviderState, images: AttachmentImages) => {
+const createServe = (state: ProviderState, served: MutableRef.MutableRef<AttachmentImages>) => {
   return async (input: RequestInfo | URL) => {
     const { url } = new Request(input);
     const role = attachmentRole(url);
@@ -88,7 +89,7 @@ const createServe = (state: ProviderState, images: AttachmentImages) => {
       return await Promise.resolve(providerResponse(state, url));
     }
 
-    return new Response(images[role.value]);
+    return new Response(MutableRef.get(served)[role.value]);
   };
 };
 
@@ -102,13 +103,25 @@ const createEncodedImage = (images: AttachmentImages) => {
 };
 
 /**
+ * Replaces the chat attachment served for one file role from now on; `images` keeps the initial bytes.
+ */
+const createReplaceImage = (served: MutableRef.MutableRef<AttachmentImages>) => {
+  return (role: keyof AttachmentImages, bytes: Uint8Array) => {
+    MutableRef.update(served, (images) => {
+      return { ...images, [role]: bytes };
+    });
+  };
+};
+
+/**
  * Replaces the network with chat attachments and a BFL provider that delivers the given result once ready.
  */
 export const stubProvider = (result: Uint8Array<ArrayBuffer>) => {
   const images = attachmentImages();
-  const state: ProviderState = { ready: false, result };
-  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(createServe(state, images));
+  const served = MutableRef.make(images);
+  const state: ProviderState = { ready: MutableRef.make(false), result };
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(createServe(state, served));
   const requests = createRequests(fetch);
 
-  return { encodedImage: createEncodedImage(images), fetch, images, requests, state, submissions: createSubmissions(requests) };
+  return { encodedImage: createEncodedImage(images), fetch, images, replaceImage: createReplaceImage(served), requests, state, submissions: createSubmissions(requests) };
 };
