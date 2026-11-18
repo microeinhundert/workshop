@@ -25,7 +25,7 @@ const STUDIO_SCRIPT_PATH = '/assets/studio.js';
 const parseModuleUrl = (moduleUrl: string, origin: string) => {
   return Effect.fromResult(Url.fromString(moduleUrl, origin)).pipe(
     Effect.mapError((cause) => {
-      return new StudioModuleError({ cause, message: 'Unknown Studio component' });
+      return StudioModuleError.make({ cause, message: 'Unknown Studio component' });
     }),
   );
 };
@@ -48,26 +48,26 @@ export const createStudioModuleLoader = (origin: string, importModule: ImportMod
     const url = yield* parseModuleUrl(moduleUrl, origin);
 
     if (!isStudioComponent(url, origin, exportName)) {
-      return yield* new StudioModuleError({ message: 'Unknown Studio component' });
+      return yield* StudioModuleError.make({ message: 'Unknown Studio component' });
     }
 
     const studioModule = yield* Effect.tryPromise({
       catch: (cause) => {
-        return new StudioModuleError({ cause, message: 'Could not load the Studio script' });
+        return StudioModuleError.make({ cause, message: 'Could not load the Studio script' });
       },
-      try: async () => {
-        return await importModule(url.href);
+      try: () => {
+        return importModule(url.href);
       },
     });
 
     if (!Predicate.hasProperty(studioModule, exportName) || !Predicate.isFunction(studioModule[exportName])) {
-      return yield* new StudioModuleError({ message: 'Invalid Studio component' });
+      return yield* StudioModuleError.make({ message: 'Invalid Studio component' });
     }
 
     return studioModule[exportName];
   });
 
-  return async (moduleUrl, exportName) => {
-    return await Effect.runPromise(loadComponent(moduleUrl, exportName));
+  return (moduleUrl, exportName) => {
+    return Effect.runPromise(loadComponent(moduleUrl, exportName));
   };
 };

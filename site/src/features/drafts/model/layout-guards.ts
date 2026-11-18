@@ -50,7 +50,7 @@ const SOURCE_REFERENCE_PATTERN = /^ref_image_[0-9]$/u;
  * Fails with a ValidationError carrying the given message.
  */
 const invalid = (message: string) => {
-  return Result.fail(new ValidationError({ message }));
+  return Result.fail(ValidationError.make({ message }));
 };
 
 /**

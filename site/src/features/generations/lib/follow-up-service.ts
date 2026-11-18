@@ -1,12 +1,12 @@
-import { Context, Effect, Layer } from 'effect';
+import { Context, DateTime, Effect, Layer } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { DraftService } from '@/features/drafts/lib/draft-service';
 import { Composition } from '@/features/drafts/model/composition';
 import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { domain } from '@/shared/lib/effects';
-import type { GenerationRef } from '@/shared/model/identity';
-import { Ids, Time } from '@/shared/model/ports';
+import { encodeGenerationRef, type GenerationRef, newIdentifier } from '@/shared/model/identity';
 
 /**
  * Shown when a follow-up edit targets a generation that is missing or not finished.
@@ -14,14 +14,13 @@ import { Ids, Time } from '@/shared/model/ports';
 const SELECT_COMPLETED = 'Select a completed generation from this draft';
 
 /**
- * Builds the follow-up service from draft and generation access plus ID and time sources.
+ * Builds the follow-up service from draft and generation access plus the secure random source for new ids.
  */
 const make = Effect.gen(function* () {
   const draftAccess = yield* DraftAccess;
   const drafts = yield* DraftService;
   const generationAccess = yield* GenerationAccess;
-  const ids = yield* Ids;
-  const time = yield* Time;
+  const random = yield* SecureRandom.SecureRandom;
 
   /**
    * Branches a new child draft that applies the instruction to a completed generation. The child starts from
@@ -36,11 +35,12 @@ const make = Effect.gen(function* () {
       return generation.requireReadyInput(SELECT_COMPLETED);
     });
 
-    const id = yield* ids.next;
-    const now = yield* time.timestamp;
+    const id = yield* newIdentifier(random);
+    const now = yield* DateTime.now;
+    const parent = yield* encodeGenerationRef(generation.ref);
 
     const child = yield* domain(() => {
-      return Composition.branch({ id, instruction, now, parent: generation.ref, source });
+      return Composition.branch({ id, instruction, now, parent, source });
     });
 
     return yield* drafts.save(child);
@@ -52,6 +52,6 @@ const make = Effect.gen(function* () {
 /**
  * Branches a new draft from a completed generation, starting from its saved input.
  */
-export class FollowUpService extends Context.Service<FollowUpService, Effect.Success<typeof make>>()('Studio/FollowUps') {
+export class FollowUpService extends Context.Service<FollowUpService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/follow-up-service/FollowUpService') {
   static readonly layer = Layer.effect(FollowUpService, make);
 }

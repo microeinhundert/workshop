@@ -1,12 +1,12 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf } from '@effect/vitest/utils';
-import { Effect, Schema } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
+import { Aead, SecureRandom } from 'effect/crypto';
 import { expect, vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { UnknownToolError } from '@/app/http/errors';
 import { invokeTool } from '@/app/mcp/tool-router';
-import type { Dependencies } from '@/app/studio-layer';
 import { CompositionService } from '@/app/studio-service';
 import { EncryptedCredentialVault } from '@/features/connections/api/credential-vault';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
@@ -16,10 +16,21 @@ import { UserStorage } from '@/shared/api/r2-user-storage';
 import { GenerationNotReadyError, MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
 import { AttachmentError, AttachmentTooLarge, BflError, ConnectionRequiredError, CredentialConfigurationError, NotFoundError, ResultUnavailableError, StudioFailureSchema } from '@/shared/model/errors';
 import { requireGenerationRef } from '@/shared/model/identity';
+import type { CredentialVault } from '@/shared/model/ports';
 
 import { generationRef } from './helpers/addresses.ts';
 import { application } from './helpers/application.ts';
+import { stubClient } from './helpers/http-client.ts';
 import { imageFile, png } from './helpers/images.ts';
+
+/**
+ * Web Crypto services for a vault whose test never reaches encryption.
+ */
+const UNUSED_CRYPTO = Effect.runSync(
+  Effect.gen(function* () {
+    return { aead: yield* Aead.Aead, random: yield* SecureRandom.SecureRandom };
+  }).pipe(Effect.provide(Aead.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto)))),
+);
 
 describe('Typed Studio failures', () => {
   it.effect('identifies an invalid generation reference as validation failure', () => {
@@ -60,8 +71,8 @@ describe('Typed Studio failures', () => {
 
   it.effect('identifies a missing BFL connection before submission', () => {
     const fixture = application();
-    const credentials: Dependencies['credentials'] = fixture.ports.credentials;
-    vi.spyOn(credentials, 'get').mockReturnValue(Effect.succeed(null));
+    const credentials: CredentialVault = fixture.ports.credentials;
+    vi.spyOn(credentials, 'get', 'get').mockReturnValue(Effect.succeed(null));
 
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.prepared;
@@ -81,12 +92,12 @@ describe('Typed Studio failures', () => {
 
   it.effect('identifies an invalid native file binding as an attachment failure', () => {
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(new ChatImageSource(vi.fn<typeof fetch>()).download({})), AttachmentError);
+      assertInstanceOf(yield* Effect.flip(new ChatImageSource(stubClient(vi.fn<typeof fetch>())).download({})), AttachmentError);
     });
   });
 
   it.effect('identifies a file host redirect as an attachment failure', () => {
-    const source = new ChatImageSource(vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 302 })));
+    const source = new ChatImageSource(stubClient(vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 302 }))));
 
     return Effect.gen(function* () {
       assertInstanceOf(yield* Effect.flip(source.download(imageFile())), AttachmentError);
@@ -95,27 +106,29 @@ describe('Typed Studio failures', () => {
 
   it.effect('identifies a malformed BFL result URL as a provider failure', () => {
     return Effect.gen(function* () {
-      assertInstanceOf(yield* Effect.flip(new BflImageGenerator(vi.fn<typeof fetch>()).download('invalid')), BflError);
+      assertInstanceOf(yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<typeof fetch>())).download('invalid')), BflError);
     });
   });
 
   it.effect('identifies a missing encryption key as a configuration failure', () => {
     return Effect.gen(function* () {
-      const vault = new EncryptedCredentialVault(new UserStorage(new MemoryBucket(), 'alice'), { userId: 'alice' });
+      const vault = new EncryptedCredentialVault(new UserStorage(new MemoryBucket(), 'alice'), { crypto: UNUSED_CRYPTO, userId: 'alice' });
       assertInstanceOf(yield* Effect.flip(vault.key()), CredentialConfigurationError);
     });
   });
 
   it.effect.each(['missing', 'toString', '__proto__'])('rejects the unregistered tool %s with a typed routing failure', (name) => {
     return Effect.gen(function* () {
-      const studio = yield* application().studio;
-      assertInstanceOf(yield* Effect.flip(Effect.provideService(invokeTool(name), CompositionService, studio)), UnknownToolError);
+      const fixture = application();
+      const studio = yield* fixture.studio;
+      const invocation = invokeTool(name).pipe(Effect.provideService(CompositionService, studio), Effect.provideContext(fixture.user));
+      assertInstanceOf(yield* Effect.flip(invocation), UnknownToolError);
     });
   });
 
   it.effect('retains a provider URL parsing cause for server-side diagnosis', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new BflImageGenerator(vi.fn<typeof fetch>()).download('invalid'));
+      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<typeof fetch>())).download('invalid'));
       assertInstanceOf(failure.cause, TypeError);
     });
   });

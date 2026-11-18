@@ -32,7 +32,7 @@ const DECODE_OPTIONS = { tolerantDecoding: false };
  * Failure for an image that does not decode completely as a single still frame.
  */
 const invalidImage = () => {
-  return new AttachmentError({ message: 'Use a complete, valid JPEG or PNG still photo.', reason: new AttachmentImageInvalid() });
+  return AttachmentError.make({ message: 'Use a complete, valid JPEG or PNG still photo.', reason: AttachmentImageInvalid.make() });
 };
 
 /**
@@ -65,15 +65,8 @@ const requireSingleFrame = (frames: number | undefined): Effect.Effect<void, Att
 /**
  * Returns the codec's decoder factory, failing when the codec cannot decode.
  */
-const requireDecoderFactory = (codec: ImageCodec): Effect.Effect<DecoderFactory, AttachmentError> => {
-  return Option.match(Option.fromUndefinedOr(codec.createDecoder?.bind(codec)), {
-    onNone: () => {
-      return Effect.fail(invalidImage());
-    },
-    onSome: (createDecoder) => {
-      return Effect.succeed(createDecoder);
-    },
-  });
+const requireDecoderFactory = (codec: ImageCodec) => {
+  return Effect.fromOption(Option.fromUndefinedOr(codec.createDecoder?.bind(codec))).pipe(Effect.mapError(invalidImage));
 };
 
 /**
@@ -84,10 +77,8 @@ const decodeEveryPixel = (codec: ImageCodec, createDecoder: DecoderFactory, sour
   return Effect.gen(function* () {
     const metadata = yield* Effect.tryPromise({
       catch: invalidImage,
-      try: async (signal) => {
-        const imageMetadata = await codec.metadata(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
-
-        return imageMetadata;
+      try: (signal) => {
+        return codec.metadata(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
       },
     });
 
@@ -95,10 +86,8 @@ const decodeEveryPixel = (codec: ImageCodec, createDecoder: DecoderFactory, sour
 
     const decoder = yield* Effect.tryPromise({
       catch: invalidImage,
-      try: async (signal) => {
-        const imageDecoder = await createDecoder(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
-
-        return imageDecoder;
+      try: (signal) => {
+        return createDecoder(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
       },
     });
 

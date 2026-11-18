@@ -1,9 +1,10 @@
-import { Effect, Predicate } from 'effect';
+import { DateTime, Effect, Predicate } from 'effect';
 
 import { type BulkDependencies, loadBatch, project } from '@/features/generations/lib/bulk-records';
 import { Generation } from '@/features/generations/model/generation';
 import { isBulkGeneration } from '@/features/generations/model/generation-record';
-import { GenerationRef } from '@/shared/model/identity';
+import { encodeGenerationRef, GenerationRef } from '@/shared/model/identity';
+import type { Resolution } from '@/shared/model/schemas';
 
 /**
  * A member slot to remove while deleting its group.
@@ -12,7 +13,7 @@ interface MemberRemoval {
   readonly batchRef: GenerationRef;
   readonly index: number;
   readonly member: GenerationRef;
-  readonly resolution: string;
+  readonly resolution: Resolution;
 }
 
 /**
@@ -26,7 +27,7 @@ export const refreshMember = Effect.fn('Bulk.refreshMember')(function* (dependen
     return;
   }
 
-  const batch = yield* loadBatch(dependencies, new GenerationRef({ draftId: ref.draftId, requestId: job.batch_id }), true);
+  const batch = yield* loadBatch(dependencies, GenerationRef.make({ draftId: ref.draftId, requestId: job.batch_id }), true);
 
   if (batch.isDeleted) {
     return;
@@ -60,9 +61,9 @@ const removeMember = Effect.fn('Bulk.removeMember')(function* (dependencies: Bul
     return;
   }
 
-  const deletedAt = yield* dependencies.time.timestamp;
+  const deletedAt = yield* DateTime.now;
   yield* dependencies.records.save(
-    new Generation({
+    Generation.make({
       batch_id: batchRef.requestId,
       batch_index: index + 1,
       created: deletedAt,
@@ -82,16 +83,19 @@ export const deleteOperation = (dependencies: BulkDependencies) => {
   return Effect.fn('Bulk.delete')(function* (ref: GenerationRef) {
     const batch = yield* loadBatch(dependencies, ref, true);
     const { resolution } = batch.summary();
-    yield* dependencies.records.save(batch.delete(yield* dependencies.time.timestamp));
+    const now = yield* DateTime.now;
+    yield* dependencies.records.save(batch.delete(now));
 
     yield* Effect.forEach(
       batch.memberRefs,
       (member, index) => {
         return removeMember(dependencies, { batchRef: ref, index, member, resolution });
       },
-      { discard: true },
+      { concurrency: 1, discard: true },
     );
 
-    return { ...ref.toJSON(), count: batch.count, deleted: true, kind: 'bulk', status: 'Deleted' };
+    const wire = yield* encodeGenerationRef(ref);
+
+    return { ...wire, count: batch.count, deleted: true, kind: 'bulk', status: 'Deleted' };
   });
 };

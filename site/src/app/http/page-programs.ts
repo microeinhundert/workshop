@@ -60,11 +60,12 @@ const decodeGroupState = Effect.fnUntraced(function* (data: StudioData, origin: 
 export const galleryPage = Effect.fnUntraced(function* (page: PageRequest, message?: string, status?: number) {
   const studio = yield* CompositionService;
   const cursor = Option.getOrUndefined(nonEmptySearchParam(page.url, 'cursor'));
-  const data = yield* present(yield* studio.listGenerations(cursor), page.url.origin);
+  const generations = yield* studio.listGenerations(cursor);
+  const data = yield* present(generations, page.url.origin);
 
   const gallery = yield* Schema.decodeUnknownEffect(GalleryPageSchema)(data).pipe(
     Effect.mapError(() => {
-      return new ValidationError({ message: 'Saved gallery data is invalid' });
+      return ValidationError.make({ message: 'Saved gallery data is invalid' });
     }),
   );
 
@@ -92,7 +93,7 @@ export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, me
 const renderGroup = Effect.fnUntraced(function* (page: PageRequest, data: StudioData, message: string | undefined) {
   const state = yield* decodeGroupState(data, page.url.origin).pipe(
     Effect.mapError(() => {
-      return new ValidationError({ message: 'Saved group data is invalid' });
+      return ValidationError.make({ message: 'Saved group data is invalid' });
     }),
   );
 
@@ -122,7 +123,9 @@ export const refreshedGroupPage = Effect.fnUntraced(function* (page: PageRequest
  * The page of the group addressed by the route.
  */
 const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  return yield* refreshedGroupPage(page, yield* refFrom(params));
+  const ref = yield* refFrom(params);
+
+  return yield* refreshedGroupPage(page, ref);
 });
 
 /**
@@ -150,24 +153,24 @@ const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPa
  */
 export const pageActions = (options: FrontendOptions) => {
   return {
-    connection: createAction(studioRoutes.connection, async ({ request }) => {
-      return await runPage(options, request, (page) => {
+    connection: createAction(studioRoutes.connection, ({ request }) => {
+      return runPage(options, request, (page) => {
         return connectionPage(page, Option.getOrUndefined(connectionNotice(page.url)));
       });
     }),
-    generations: createAction(studioRoutes.generations, async ({ request }) => {
-      return await runPage(options, request, galleryPage);
+    generations: createAction(studioRoutes.generations, ({ request }) => {
+      return runPage(options, request, galleryPage);
     }),
-    group: createAction(studioRoutes.group, async ({ params, request }) => {
-      return await runPage(options, request, (page) => {
+    group: createAction(studioRoutes.group, ({ params, request }) => {
+      return runPage(options, request, (page) => {
         return groupPage(page, params);
       });
     }),
-    home: createAction(studioRoutes.home, async ({ request }) => {
-      return await runPage(options, request, galleryPage);
+    home: createAction(studioRoutes.home, ({ request }) => {
+      return runPage(options, request, galleryPage);
     }),
-    result: createAction(studioRoutes.result, async ({ params, request }) => {
-      return await runPage(options, request, (page) => {
+    result: createAction(studioRoutes.result, ({ params, request }) => {
+      return runPage(options, request, (page) => {
         return resultPage(page, params);
       });
     }),

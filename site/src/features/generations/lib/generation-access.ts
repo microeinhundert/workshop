@@ -24,7 +24,6 @@ const requireVisibleSingleGeneration = (found: GenerationRecord | null, message?
  */
 const make = Effect.gen(function* () {
   const draftAccess = yield* DraftAccess;
-  const generations = yield* Generations;
 
   /**
    * Loads a visible individual generation after confirming its draft is accessible; the optional message
@@ -32,6 +31,7 @@ const make = Effect.gen(function* () {
    */
   const generation = Effect.fn('GenerationAccess.generation')(function* (ref: GenerationRef, message?: string) {
     yield* draftAccess.composition(ref.draftId);
+    const generations = yield* Generations;
     const found = yield* generations.get(ref);
 
     return yield* domain(() => {
@@ -45,6 +45,6 @@ const make = Effect.gen(function* () {
 /**
  * Loads a visible individual generation after confirming its draft is accessible.
  */
-export class GenerationAccess extends Context.Service<GenerationAccess, Effect.Success<typeof make>>()('Studio/GenerationAccess') {
+export class GenerationAccess extends Context.Service<GenerationAccess, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/generation-access/GenerationAccess') {
   static readonly layer = Layer.effect(GenerationAccess, make);
 }

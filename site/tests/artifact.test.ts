@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { describe, it } from '@effect/vitest';
+import { describe, layer } from '@effect/vitest';
 import { Array, Effect, Exit, FileSystem, HashMap, Option, Path, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 import { expect } from 'vite-plus/test';
@@ -60,30 +60,37 @@ const readProjectFile = Effect.fn('readProjectFile')(function* (relativePath: st
 /**
  * Loads the built Worker module itself, never the source the alias points at.
  */
-const builtWorker = async () => {
-  const bundle: WorkerBundle = await import(new URL('../dist/server/index.js', import.meta.url).href);
-
-  return bundle.default;
-};
+const builtWorker = Effect.promise<WorkerBundle>(() => {
+  return import(new URL('../dist/server/index.js', import.meta.url).href);
+});
 
 /**
  * Fetches a URL from the built Worker over fresh in-memory storage.
  */
-const fetchBuilt = async (request: Request) => {
-  return await (await builtWorker()).fetch(request, { BUCKET: new MemoryBucket() });
+const fetchBuilt = Effect.fn('fetchBuilt')(function* (request: Request) {
+  const bundle = yield* builtWorker;
+
+  return yield* Effect.promise(() => {
+    return bundle.default.fetch(request, { BUCKET: new MemoryBucket() });
+  });
+});
+
+/**
+ * Reads a response body as text.
+ */
+const responseText = (response: Response) => {
+  return Effect.promise(() => {
+    return response.text();
+  });
 };
 
 /**
  * Loads one browser module from the built Worker and the absolute URLs of the relative modules it imports.
  */
 const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string) {
-  const response = yield* Effect.promise(async () => {
-    return await fetchBuilt(new Request(url));
-  });
+  const response = yield* fetchBuilt(new Request(url));
 
-  const source = yield* Effect.promise(async () => {
-    return await response.text();
-  });
+  const source = yield* responseText(response);
 
   const imports = Array.map(Array.fromIterable(String.matchAll(RELATIVE_MODULE_IMPORT)(source)), (match) => {
     return new URL(match.groups?.specifier ?? '', url).href;
@@ -120,7 +127,9 @@ const crawlFrom = (pending: readonly string[], visited: HashMap.HashMap<string, 
  * Every browser module reachable from the entry modules.
  */
 const crawlBrowserModules = Effect.gen(function* () {
-  return Array.fromIterable(HashMap.values(yield* crawlFrom(ENTRY_MODULES, HashMap.empty())));
+  const visited = yield* crawlFrom(ENTRY_MODULES, HashMap.empty());
+
+  return Array.fromIterable(HashMap.values(visited));
 });
 
 /**
@@ -132,50 +141,57 @@ const isUnavailable = (module: BrowserModule) => {
   return module.status !== 200 || !isJavaScript;
 };
 
-describe('Deployment artifact', () => {
-  it.effect('contains a valid hosting manifest', () => {
-    return Effect.gen(function* () {
-      const manifest = yield* readProjectFile('dist/.openai/hosting.json');
-      expect(Exit.isSuccess(yield* Effect.exit(decodeManifest(manifest)))).toBe(true);
-    }).pipe(Effect.provide(NodeServices.layer));
-  });
-
-  it.effect('exports a Worker fetch handler as an ES module', () => {
-    return Effect.gen(function* () {
-      const source = yield* readProjectFile('dist/server/index.js');
-
-      const namespace = yield* Effect.promise(async () => {
-        return await import(`data:text/javascript;base64,${Base64.encode(source)}`);
+layer(NodeServices.layer)((it) => {
+  describe('Deployment artifact', () => {
+    it.effect('contains a valid hosting manifest', () => {
+      return Effect.gen(function* () {
+        const manifest = yield* readProjectFile('dist/.openai/hosting.json');
+        const decoded = yield* Effect.exit(decodeManifest(manifest));
+        expect(Exit.isSuccess(decoded)).toBe(true);
       });
+    });
 
-      const deployed = yield* Schema.decodeUnknownEffect(DeployedModule)(namespace);
-      expect(deployed.default?.fetch).toBeTypeOf('function');
-    }).pipe(Effect.provide(NodeServices.layer));
+    it.effect('exports a Worker fetch handler as an ES module', () => {
+      return Effect.gen(function* () {
+        const source = yield* readProjectFile('dist/server/index.js');
+
+        const namespace = yield* Effect.promise(() => {
+          return import(`data:text/javascript;base64,${Base64.encode(source)}`);
+        });
+
+        const deployed = yield* Schema.decodeEffect(DeployedModule)(namespace);
+        expect(deployed.default?.fetch).toBeTypeOf('function');
+      });
+    });
   });
-});
 
-describe('Compiled Studio pages', () => {
-  it.each(['/connect', '/generations'])('renders the Remix page and compiled asset link for %s', async (path) => {
-    const response = await fetchBuilt(new Request(ORIGIN + path, { headers: { 'oai-authenticated-user-id': OWNER } }));
-    expect(response.status).toBe(200);
-    const html = await response.text();
-    expect(html).toMatch(/^<!DOCTYPE html>/iu);
-    expect(html).toMatch(/<style nonce=/u);
-    expect(html).toMatch(/src="\/assets\/boot\.js\?v=/u);
-    expect(html).not.toMatch(/__PAGE_(?:SCRIPT|STYLES)__/u);
+  describe('Compiled Studio pages', () => {
+    it.effect.each(['/connect', '/generations'])('renders the Remix page and compiled asset link for %s', (path) => {
+      return Effect.gen(function* () {
+        const response = yield* fetchBuilt(new Request(ORIGIN + path, { headers: { 'oai-authenticated-user-id': OWNER } }));
+        expect(response.status).toBe(200);
+
+        const html = yield* responseText(response);
+
+        expect(html).toMatch(/^<!DOCTYPE html>/iu);
+        expect(html).toMatch(/<style nonce=/u);
+        expect(html).toMatch(/src="\/assets\/boot\.js\?v=/u);
+        expect(html).not.toMatch(/__PAGE_(?:SCRIPT|STYLES)__/u);
+      });
+    });
   });
-});
 
-describe('Compiled browser modules', () => {
-  it.effect('serves every compiled browser module dependency', () => {
-    return Effect.gen(function* () {
-      const modules = yield* crawlBrowserModules;
-      expect(
-        Array.map(modules, (module) => {
-          return module.url;
-        }),
-      ).toStrictEqual(expect.arrayContaining(ENTRY_MODULES));
-      expect(Array.filter(modules, isUnavailable)).toStrictEqual([]);
+  describe('Compiled browser modules', () => {
+    it.effect('serves every compiled browser module dependency', () => {
+      return Effect.gen(function* () {
+        const modules = yield* crawlBrowserModules;
+        expect(
+          Array.map(modules, (module) => {
+            return module.url;
+          }),
+        ).toStrictEqual(expect.arrayContaining(ENTRY_MODULES));
+        expect(Array.filter(modules, isUnavailable)).toStrictEqual([]);
+      });
     });
   });
 });

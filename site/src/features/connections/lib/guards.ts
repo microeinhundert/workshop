@@ -20,7 +20,7 @@ const MAX_KEY_LENGTH = 4096;
  */
 export const requireBflConnection = (key: null | string, message: string): Result.Result<string, ConnectionRequiredError> => {
   return Result.fromOption(presentText(key), () => {
-    return new ConnectionRequiredError({ message });
+    return ConnectionRequiredError.make({ message });
   });
 };
 
@@ -32,7 +32,7 @@ export const requireBflKey = (key: string): Result.Result<string, ValidationErro
   const trimmed = String.trim(key);
 
   if (String.length(trimmed) < MIN_KEY_LENGTH || String.length(key) > MAX_KEY_LENGTH) {
-    return Result.fail(new ValidationError({ message: 'Enter a valid BFL key' }));
+    return Result.fail(ValidationError.make({ message: 'Enter a valid BFL key' }));
   }
 
   return Result.succeed(trimmed);

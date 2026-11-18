@@ -33,7 +33,7 @@ const encodeChoices = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown))
  */
 export const requireImageRole = (role: string): Result.Result<ImageRole, ValidationError> => {
   if (!isImageRole(role)) {
-    return Result.fail(new ValidationError({ message: 'Invalid image role' }));
+    return Result.fail(ValidationError.make({ message: 'Invalid image role' }));
   }
 
   return Result.succeed(role);
@@ -44,7 +44,7 @@ export const requireImageRole = (role: string): Result.Result<ImageRole, Validat
  */
 export const requireReferencePair = ({ person, scene }: Pick<ReferenceSet, 'person' | 'scene'>): Result.Result<{ readonly person: ImageReference; readonly scene: ImageReference }, MissingReferenceError> => {
   if (Predicate.isNullish(scene) || Predicate.isNullish(person)) {
-    return Result.fail(new MissingReferenceError({ message: 'Add scene and person images first' }));
+    return Result.fail(MissingReferenceError.make({ message: 'Add scene and person images first' }));
   }
 
   return Result.succeed({ person, scene });
@@ -55,7 +55,7 @@ export const requireReferencePair = ({ person, scene }: Pick<ReferenceSet, 'pers
  */
 export const requireRevisedPrompt = (pending: boolean | undefined): Result.Result<void, ValidationError> => {
   if (pending === true) {
-    return Result.fail(new ValidationError({ message: 'Save the complete revised composition prompt before generating this fresh version' }));
+    return Result.fail(ValidationError.make({ message: 'Save the complete revised composition prompt before generating this fresh version' }));
   }
 
   return Result.void;
@@ -67,11 +67,11 @@ export const requireRevisedPrompt = (pending: boolean | undefined): Result.Resul
 export const requireChoices = (choices: Choices) => {
   return Result.gen(function* () {
     const serialized = yield* Result.mapError(encodeChoices(choices), () => {
-      return new ValidationError({ message: 'Invalid choices' });
+      return ValidationError.make({ message: 'Invalid choices' });
     });
 
     if (String.length(serialized) > MAX_CHOICES_LENGTH) {
-      return yield* Result.fail(new ValidationError({ message: 'Choices too long' }));
+      return yield* Result.fail(ValidationError.make({ message: 'Choices too long' }));
     }
 
     return choices;
@@ -83,7 +83,7 @@ export const requireChoices = (choices: Choices) => {
  */
 export const requireOutfits = (outfits: readonly Outfit[]): Result.Result<readonly Outfit[], ValidationError> => {
   if (Array.length(outfits) > MAX_OUTFITS) {
-    return Result.fail(new ValidationError({ message: 'Invalid outfits' }));
+    return Result.fail(ValidationError.make({ message: 'Invalid outfits' }));
   }
 
   return Result.succeed(outfits);
@@ -96,7 +96,7 @@ export const requireEditInstruction = (instruction: string): Result.Result<strin
   const trimmed = String.trim(instruction);
 
   if (String.isEmpty(trimmed) || String.length(instruction) > MAX_EDIT_INSTRUCTION_LENGTH) {
-    return Result.fail(new ValidationError({ message: 'Provide the follow-up edit instruction' }));
+    return Result.fail(ValidationError.make({ message: 'Provide the follow-up edit instruction' }));
   }
 
   return Result.succeed(trimmed);

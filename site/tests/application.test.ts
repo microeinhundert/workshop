@@ -1,6 +1,8 @@
 import { describe, it } from '@effect/vitest';
 import { assertFalse, assertTrue, deepStrictEqual, notDeepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Effect, Predicate } from 'effect';
+import { Effect, Predicate, Schema } from 'effect';
+
+import { GenerationRefWire } from '@/shared/model/identity';
 
 import { application } from './helpers/application.ts';
 
@@ -40,7 +42,9 @@ describe('Composition application use cases', () => {
   it.effect('records the source generation as the edit parent', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* application().completed;
-      deepStrictEqual((yield* app.edit(ref, 'Extend the hair to the knees')).parent, ref.toJSON());
+      const edited = yield* app.edit(ref, 'Extend the hair to the knees');
+      const parent = yield* Schema.encodeEffect(GenerationRefWire)(ref);
+      deepStrictEqual(edited.parent, parent);
     });
   });
 

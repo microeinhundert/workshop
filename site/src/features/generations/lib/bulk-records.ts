@@ -1,4 +1,5 @@
 import { Effect, Option, Result } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { DraftService } from '@/features/drafts/lib/draft-service';
@@ -10,7 +11,7 @@ import { type GenerationRecord, requireBulkGeneration, requireSingleGeneration }
 import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import type { GenerationRef } from '@/shared/model/identity';
-import { Credentials, Ids, Time } from '@/shared/model/ports';
+import { Credentials } from '@/shared/model/ports';
 
 /**
  * How many member records are read from storage at once.
@@ -34,24 +35,31 @@ const requireBatch = (found: GenerationRecord | null, includeDeleted: boolean) =
 };
 
 /**
- * Resolves every port the group operations use, so each operation receives one dependency record.
+ * Resolves the services the group operations share once, when the service layer is built.
  */
-export const loadBulkDependencies = Effect.gen(function* () {
+export const BULK_SERVICES = Effect.gen(function* () {
   return {
-    credentials: yield* Credentials,
     draftAccess: yield* DraftAccess,
     drafts: yield* DraftService,
     generations: yield* GenerationService,
-    ids: yield* Ids,
-    records: yield* Generations,
-    time: yield* Time,
+    random: yield* SecureRandom.SecureRandom,
   };
 });
 
 /**
- * The ports and services the group operations depend on.
+ * Resolves the signed-in user's repositories from the calling request.
  */
-export type BulkDependencies = Effect.Success<typeof loadBulkDependencies>;
+export const BULK_PORTS = Effect.gen(function* () {
+  return {
+    credentials: yield* Credentials,
+    records: yield* Generations,
+  };
+});
+
+/**
+ * The services and request ports the group operations depend on.
+ */
+export type BulkDependencies = Effect.Success<typeof BULK_PORTS> & Effect.Success<typeof BULK_SERVICES>;
 
 /**
  * Loads a group after confirming its draft is accessible, optionally including deleted groups.
@@ -69,7 +77,7 @@ export const loadBatch = Effect.fn('Bulk.load')(function* (dependencies: BulkDep
  * Loads one member generation, absent when it was not submitted yet.
  */
 const loadMember = Effect.fn('Bulk.loadMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
-  const record = Option.fromNullOr(yield* dependencies.records.get(ref));
+  const record = yield* dependencies.records.get(ref).pipe(Effect.map(Option.fromNullOr));
 
   if (Option.isNone(record)) {
     return Option.none<Generation>();

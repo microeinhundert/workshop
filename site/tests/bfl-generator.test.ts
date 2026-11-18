@@ -6,6 +6,7 @@ import { Base64 } from 'effect/encoding';
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 
+import { stubClient } from './helpers/http-client.ts';
 import { CAPTION, layout } from './helpers/images.ts';
 import { acceptedSubmission, BFL_SUBMIT_URL, bodyText, imageResponse, respondWith, untrustedRedirect } from './helpers/provider.ts';
 
@@ -68,9 +69,7 @@ const storedReference = (id: string, bytes: Uint8Array) => {
     asset: {
       body: bytes,
       mime: 'image/png',
-      readBytes: () => {
-        return Effect.succeed(bytes);
-      },
+      readBytes: Effect.succeed(bytes),
       size: bytes.length,
     },
     id,
@@ -96,7 +95,7 @@ const tinyImage = () => {
  */
 const submission = Effect.gen(function* () {
   const fetch = respondWith(acceptedSubmission);
-  yield* new BflImageGenerator(fetch).submit(
+  yield* new BflImageGenerator(stubClient(fetch)).submit(
     {
       // The provider encodes images in insertion order, so the scene must be inserted first.
       images: Record.fromEntries([
@@ -104,6 +103,7 @@ const submission = Effect.gen(function* () {
         ['person', storedReference('person', PERSON)],
       ]),
       prompt: Result.getOrThrow(requireReplacementLayout({ boxes: layout(), prompt: CAPTION, references: [] })).toPrompt(),
+      resolution: '2k',
     },
     'test-key',
   );
@@ -117,7 +117,7 @@ const submission = Effect.gen(function* () {
  */
 const downloadOptions = Effect.gen(function* () {
   const fetch = respondWith(tinyImage);
-  yield* new BflImageGenerator(fetch).download(RESULT_URL);
+  yield* new BflImageGenerator(stubClient(fetch)).download(RESULT_URL);
 
   const [, options] = Option.getOrThrow(Array.head(fetch.mock.calls));
 
@@ -177,7 +177,7 @@ describe('BFL request contract', () => {
 describe('BFL download security', () => {
   it.effect('rejects a credential-verification redirect', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new BflImageGenerator(respondWith(untrustedRedirect)).verify('test-key'));
+      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(respondWith(untrustedRedirect))).verify('test-key'));
       assertMatch(failure.message, /unexpected redirect/u);
     });
   });
@@ -186,7 +186,7 @@ describe('BFL download security', () => {
     const fetch = respondWith(untrustedRedirect);
 
     return Effect.gen(function* () {
-      yield* Effect.flip(new BflImageGenerator(fetch).verify('test-key'));
+      yield* Effect.flip(new BflImageGenerator(stubClient(fetch)).verify('test-key'));
       strictEqual(fetch.mock.calls.length, 1);
     });
   });

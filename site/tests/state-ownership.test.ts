@@ -1,4 +1,4 @@
-import { Array, Equal, Result } from 'effect';
+import { Array, DateTime, Equal, Result } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
@@ -33,7 +33,7 @@ const draft = () => {
     resolution: '2k',
     revision_pending: false,
     scene: image('scene-image'),
-    updated: '2026-01-01T00:00:00.000Z',
+    updated: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),
   });
 };
 
@@ -51,7 +51,7 @@ const generation = () => {
   const { snapshot } = Result.getOrThrow(draft().generationInput());
 
   return new Generation({
-    created: '2026-01-01T00:00:00.000Z',
+    created: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),
     draft_id: IdentifierSchema.make('draft'),
     id: IdentifierSchema.make('request'),
     input: snapshot,

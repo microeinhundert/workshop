@@ -1,14 +1,12 @@
-import { Effect, Result } from 'effect';
-import { HttpClientRequest } from 'effect/http';
+import { Effect, Layer, Result } from 'effect';
+import { HttpClient, HttpClientRequest } from 'effect/http';
 
 import { decodeFileBinding, downloadFailed, requireAttachmentBody, requireAttachmentMime, requireAttachmentResponse, requireAttachmentSize, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
 import { validateUpload } from '@/features/drafts/api/upload-validation';
 import { readBounded } from '@/shared/api/byte-stream';
-import { execute } from '@/shared/api/http-client';
+import { outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
-import type { ChatImages } from '@/shared/model/ports';
-
-export type { Fetcher } from '@/shared/api/http-client';
+import { Attachments, type ChatImages } from '@/shared/model/ports';
 
 /**
  * Longest time an attachment download may take before it counts as failed.
@@ -16,26 +14,28 @@ export type { Fetcher } from '@/shared/api/http-client';
 const DOWNLOAD_TIMEOUT = '20 seconds';
 
 /**
- * Calls the global fetch through a wrapper, because the Workers runtime rejects a
- * detached reference to `fetch`.
- */
-const globalFetch: typeof fetch = async (url, options) => {
-  const response = await fetch(url, options);
-
-  return response;
-};
-
-/**
  * Downloads ChatGPT attachments and validates them as complete JPEG or PNG images.
  */
 export class ChatImageSource implements ChatImages {
-  readonly fetcher: typeof fetch;
+  /**
+   * The attachment source on the application's HTTP client.
+   */
+  static readonly layer = Layer.effect(
+    Attachments,
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient;
+
+      return new ChatImageSource(client);
+    }),
+  );
+
+  readonly client: ReturnType<typeof outboundClient>;
 
   /**
-   * Uses the given fetch implementation, which tests replace with a stub.
+   * Uses the given HTTP client, which tests back with a stub.
    */
-  constructor(fetcher: typeof fetch = globalFetch) {
-    this.fetcher = fetcher;
+  constructor(client: HttpClient.HttpClient) {
+    this.client = outboundClient(client);
   }
 
   /**
@@ -53,7 +53,7 @@ export class ChatImageSource implements ChatImages {
         return Result.flatMap(decodeFileBinding(file), requireAttachmentUrl);
       });
 
-      const response = yield* execute(HttpClientRequest.get(url), this.fetcher).pipe(Effect.mapError(downloadFailed));
+      const response = yield* this.client.execute(HttpClientRequest.get(url)).pipe(Effect.mapError(downloadFailed));
 
       yield* domain(() => {
         return Result.andThen(requireAttachmentResponse(response), requireAttachmentBody(response));

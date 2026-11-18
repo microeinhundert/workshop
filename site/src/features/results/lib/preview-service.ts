@@ -6,7 +6,7 @@ import { resultDescriptor } from '@/features/generations/lib/result-descriptor';
 import { storedResultMetadata } from '@/features/results/lib/stored-result';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
 import { type PreviewSpec, previewSpec } from '@/features/results/model/preview-policy';
-import { domain } from '@/shared/lib/effects';
+import { domain, perCall } from '@/shared/lib/effects';
 import { PREVIEW_VERSION } from '@/shared/lib/preview-images';
 import type { GenerationRef } from '@/shared/model/identity';
 import { type AssetMetadata, type RangeImageSource, Results, type ResultStore } from '@/shared/model/ports';
@@ -38,7 +38,7 @@ const rangeImageSource = (results: ResultStore, ref: GenerationRef, asset: Asset
       return requireStoredResult(found);
     });
 
-    return yield* part.readBytes();
+    return yield* part.readBytes;
   });
 
   return { read, size: asset.size };
@@ -145,15 +145,16 @@ const imageOperation = (dependencies: PreviewDependencies) => {
  * Builds the preview use cases: the detail page description and the cached preview images.
  */
 const make = Effect.gen(function* () {
-  const dependencies: PreviewDependencies = {
-    generationAccess: yield* GenerationAccess,
-    renderer: yield* PreviewImages,
-    results: yield* Results,
-  };
+  const generationAccess = yield* GenerationAccess;
+  const renderer = yield* PreviewImages;
 
-  return { image: imageOperation(dependencies), preview: describeOperation(dependencies) };
+  const dependencies = Effect.map(Effect.service(Results), (results): PreviewDependencies => {
+    return { generationAccess, renderer, results };
+  });
+
+  return { image: perCall(dependencies, imageOperation), preview: perCall(dependencies, describeOperation) };
 });
 
-export class PreviewService extends Context.Service<PreviewService, Effect.Success<typeof make>>()('Studio/PreviewService') {
+export class PreviewService extends Context.Service<PreviewService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/results/lib/preview-service/PreviewService') {
   static readonly layer = Layer.effect(PreviewService, make);
 }

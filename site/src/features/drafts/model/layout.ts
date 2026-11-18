@@ -49,7 +49,7 @@ const referenceSection = (references: readonly OptionalReference[]) => {
  */
 const requireLayoutJson = (rows: readonly LayoutRow[]) => {
   return Result.mapError(encodeLayoutRows(rows), () => {
-    return new ValidationError({ message: 'Save 1–64 measured bounding-box rows before generating' });
+    return ValidationError.make({ message: 'Save 1–64 measured bounding-box rows before generating' });
   });
 };
 
@@ -73,7 +73,7 @@ const regionInstruction = ({ desc, from, id, tgt_bbox: targetBox }: LayoutRow) =
 /**
  * A validated prompt and layout that render into the final provider prompt.
  */
-export class ReplacementLayout extends Schema.Class<ReplacementLayout>('ReplacementLayout')({
+export class ReplacementLayout extends Schema.Class<ReplacementLayout, { readonly brand: unique symbol }>('ReplacementLayout')({
   caption: Schema.String,
   layoutJson: Schema.String,
   references: Schema.Array(OptionalReferenceSchema),
@@ -113,6 +113,6 @@ export const requireReplacementLayout = ({ boxes, prompt, references }: LayoutSo
     const rows = yield* requireLayoutRows(boxes, imageCount);
     const layoutJson = yield* requireLayoutJson(rows);
 
-    return new ReplacementLayout({ caption, layoutJson, references, rows });
+    return ReplacementLayout.make({ caption, layoutJson, references, rows });
   });
 };

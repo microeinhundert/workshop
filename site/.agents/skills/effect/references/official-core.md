@@ -84,9 +84,9 @@ export class Mailer extends Context.Service<Mailer, { send: (to: string) => Effe
 
 Source: `ai-docs/src/01_effect/05_resources/30_layer-map.ts`
 
-- `class Pools extends LayerMap.Service<Pools>()('Studio/Pools', { lookup: (key: string) => layerFor(key), idleTimeToLive: '1 minute' }) {}`; or `layers: { … }` for a static set.
+- `class Pools extends LayerMap.Service<Pools>()('Studio/Pools', { lookup: (key: string) => userLayer(key), idleTimeToLive: '1 minute' }) {}`; or `layers: { … }` for a static set.
 - Use: `effect.pipe(Effect.provide(Pools.get(key)))`, `Pools.invalidate(key)`, and provide `Pools.layer` once.
-- Fits Studio's per-user layer (`layerFor(userId)` in `src/app/worker.ts`) when the layer must outlive one request. On Workers, isolates are short-lived; weigh this against per-request construction.
+- Candidate for Studio's per-user repositories (today `UserData.open(userId)` in `src/app/studio-service.ts`, opened per call) if they ever need to outlive one request. On Workers, isolates are short-lived; weigh this against opening them per call.
 - Also: `LayerMap.make`, `LayerMap.fromRecord`.
 
 ### ManagedRuntime

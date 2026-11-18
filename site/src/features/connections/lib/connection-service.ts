@@ -8,7 +8,6 @@ import { Credentials, Generator } from '@/shared/model/ports';
  * Builds the connection service from the credential vault and the BFL generator port.
  */
 const make = Effect.gen(function* () {
-  const credentials = yield* Credentials;
   const generator = yield* Generator;
 
   /**
@@ -21,6 +20,7 @@ const make = Effect.gen(function* () {
     });
 
     yield* generator.verify(validatedKey);
+    const credentials = yield* Credentials;
     yield* credentials.save(validatedKey);
 
     return { connected: true };
@@ -30,7 +30,8 @@ const make = Effect.gen(function* () {
    * Removes the saved BFL key so later generations require a new connection.
    */
   const disconnect = Effect.fn('Connections.disconnect')(function* () {
-    yield* credentials.remove();
+    const credentials = yield* Credentials;
+    yield* credentials.remove;
 
     return { connected: false };
   });
@@ -41,6 +42,6 @@ const make = Effect.gen(function* () {
 /**
  * Application service for connecting and disconnecting the user's BFL account.
  */
-export class ConnectionService extends Context.Service<ConnectionService, Effect.Success<typeof make>>()('Studio/Connections') {
+export class ConnectionService extends Context.Service<ConnectionService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/connections/lib/connection-service/ConnectionService') {
   static readonly layer = Layer.effect(ConnectionService, make);
 }

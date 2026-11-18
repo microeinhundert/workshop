@@ -1,4 +1,5 @@
-import { Array, Context, Effect, Layer, Record, Ref, Result, Schema } from 'effect';
+import { Array, Context, DateTime, Effect, Layer, Record, Ref, Result, Schema } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
@@ -7,9 +8,11 @@ import { ImageUpload } from '@/features/drafts/model/image-upload';
 import { Compositions } from '@/features/drafts/model/ports';
 import { requireReferenceBudget, requireStoredReference } from '@/features/drafts/model/reference-guards';
 import type { ReferenceImages } from '@/features/drafts/model/reference-images';
-import { domain } from '@/shared/lib/effects';
+import { domain, perCall } from '@/shared/lib/effects';
 import { textOr } from '@/shared/lib/text';
-import { Attachments, Credentials, Ids, Images, Time } from '@/shared/model/ports';
+import { OperationError } from '@/shared/model/errors';
+import { newIdentifier } from '@/shared/model/identity';
+import { Attachments, Credentials, Images } from '@/shared/model/ports';
 import type { AttachmentFileInput, ImageReference, ImageRole } from '@/shared/model/schemas';
 
 interface AttachImageInput {
@@ -31,27 +34,42 @@ interface AttachmentRequest {
 }
 
 /**
- * Resolves every port the draft use cases need once, when the service layer is built,
- * so each operation receives them as one plain dependencies object.
+ * Resolves the services the draft use cases share once, when the service layer is built.
  */
-const DRAFT_DEPENDENCIES = Effect.gen(function* () {
+const DRAFT_SERVICES = Effect.gen(function* () {
   return {
     access: yield* DraftAccess,
     attachments: yield* Attachments,
-    compositions: yield* Compositions,
-    credentials: yield* Credentials,
-    ids: yield* Ids,
-    images: yield* Images,
-    time: yield* Time,
+    random: yield* SecureRandom.SecureRandom,
   };
 });
 
-type DraftDependencies = Effect.Success<typeof DRAFT_DEPENDENCIES>;
+/**
+ * Resolves the signed-in user's repositories from the calling request.
+ */
+const DRAFT_PORTS = Effect.gen(function* () {
+  return {
+    compositions: yield* Compositions,
+    credentials: yield* Credentials,
+    images: yield* Images,
+  };
+});
+
+/**
+ * The services and request ports every draft operation receives as one plain dependencies object.
+ */
+type DraftDependencies = Effect.Success<typeof DRAFT_PORTS> & Effect.Success<typeof DRAFT_SERVICES>;
 
 /**
  * The wire form of a draft: its stored fields as plain data.
  */
-const encodeComposition = Schema.encodeSync(Composition);
+const encodeComposition = (composition: Composition) => {
+  return Schema.encodeEffect(Composition)(composition).pipe(
+    Effect.mapError((cause) => {
+      return OperationError.make({ cause, message: 'Studio could not present the draft' });
+    }),
+  );
+};
 
 /**
  * Converts the wire-format attach input into an attachment request whose reference key
@@ -146,7 +164,7 @@ const downloadImage = Effect.fnUntraced(function* (attachments: DraftDependencie
  * Stores a validated upload under a fresh image id and returns the reference the draft keeps.
  */
 const storeImage = Effect.fnUntraced(function* (dependencies: DraftDependencies, image: ImageUpload) {
-  const imageId = yield* dependencies.ids.next;
+  const imageId = yield* newIdentifier(dependencies.random);
   yield* dependencies.images.put(imageId, image);
 
   return image.reference(imageId);
@@ -176,9 +194,13 @@ const loadDraftReferences = (images: DraftDependencies['images']) => {
   return Effect.fn('Drafts.loadReferences')(function* (references: ReferenceImages) {
     const totalSize = yield* Ref.make(0);
 
-    const loadedEntries = yield* Effect.forEach(references.entries(), (entry) => {
-      return loadBudgetedReference(images, totalSize, entry);
-    });
+    const loadedEntries = yield* Effect.forEach(
+      references.entries(),
+      (entry) => {
+        return loadBudgetedReference(images, totalSize, entry);
+      },
+      { concurrency: 1 },
+    );
 
     return Record.fromEntries(loadedEntries);
   });
@@ -190,10 +212,12 @@ const loadDraftReferences = (images: DraftDependencies['images']) => {
  */
 const saveDraft = (dependencies: DraftDependencies) => {
   return Effect.fn('Drafts.save')(function* (composition: Composition) {
-    const touched = composition.touch(yield* dependencies.time.timestamp);
+    const now = yield* DateTime.now;
+    const touched = composition.touch(now);
     yield* dependencies.compositions.save(touched);
+    const fields = yield* encodeComposition(touched);
 
-    return { ...encodeComposition(touched), reference_map: touched.referenceImages.mapping() };
+    return { ...fields, reference_map: touched.referenceImages.mapping() };
   });
 };
 
@@ -204,8 +228,8 @@ const saveDraft = (dependencies: DraftDependencies) => {
  */
 const draftStatus = (dependencies: DraftDependencies) => {
   return Effect.fn('Drafts.status')(function* (draftId?: string) {
-    const connected = yield* dependencies.credentials.configured();
-    const drafts = yield* dependencies.compositions.list();
+    const connected = yield* dependencies.credentials.configured;
+    const drafts = yield* dependencies.compositions.list;
 
     return {
       connected,
@@ -224,8 +248,8 @@ const createDraft = (dependencies: DraftDependencies) => {
   const save = saveDraft(dependencies);
 
   return Effect.fn('Drafts.create')(function* () {
-    const id = yield* dependencies.ids.next;
-    const now = yield* dependencies.time.timestamp;
+    const id = yield* newIdentifier(dependencies.random);
+    const now = yield* DateTime.now;
 
     return yield* save(Composition.create(id, now));
   });
@@ -241,8 +265,9 @@ const readDraft = (dependencies: DraftDependencies) => {
     const composition = yield* dependencies.access.composition(id);
     const referenceMap = composition.referenceImages.mapping();
     const loadedImages = yield* loadReferences(composition.referenceImages);
+    const fields = yield* encodeComposition(composition);
 
-    return { ...encodeComposition(composition), images: loadedImages, reference_map: referenceMap };
+    return { ...fields, images: loadedImages, reference_map: referenceMap };
   });
 };
 
@@ -308,26 +333,38 @@ const updateDraft = (dependencies: DraftDependencies) => {
 };
 
 /**
- * Wires the draft use cases to their dependencies to form the service implementation.
+ * Builds the reference loading operation from the request's image store.
+ */
+const loadReferencesFrom = (dependencies: DraftDependencies) => {
+  return loadDraftReferences(dependencies.images);
+};
+
+/**
+ * Wires the draft use cases to their dependencies to form the service implementation; the request's
+ * repositories are resolved on every call.
  */
 const make = Effect.gen(function* () {
-  const dependencies = yield* DRAFT_DEPENDENCIES;
+  const services = yield* DRAFT_SERVICES;
+
+  const dependencies = Effect.map(DRAFT_PORTS, (ports): DraftDependencies => {
+    return { ...services, ...ports };
+  });
 
   return {
-    attachImage: attachDraftImage(dependencies),
-    create: createDraft(dependencies),
-    loadReferences: loadDraftReferences(dependencies.images),
-    read: readDraft(dependencies),
-    removeReference: removeDraftReference(dependencies),
-    save: saveDraft(dependencies),
-    status: draftStatus(dependencies),
-    update: updateDraft(dependencies),
+    attachImage: perCall(dependencies, attachDraftImage),
+    create: perCall(dependencies, createDraft),
+    loadReferences: perCall(dependencies, loadReferencesFrom),
+    read: perCall(dependencies, readDraft),
+    removeReference: perCall(dependencies, removeDraftReference),
+    save: perCall(dependencies, saveDraft),
+    status: perCall(dependencies, draftStatus),
+    update: perCall(dependencies, updateDraft),
   };
 });
 
 /**
  * Application service for creating, reading and editing composition drafts.
  */
-export class DraftService extends Context.Service<DraftService, Effect.Success<typeof make>>()('Studio/Drafts') {
+export class DraftService extends Context.Service<DraftService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/drafts/lib/draft-service/DraftService') {
   static readonly layer = Layer.effect(DraftService, make);
 }

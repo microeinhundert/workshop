@@ -1,6 +1,8 @@
-import { flow, Result, Schema } from 'effect';
+import { Effect, flow, Result, Schema } from 'effect';
+import type { SecureRandom } from 'effect/crypto';
 
 import { ValidationError } from '@/shared/model/domain-errors';
+import { OperationError } from '@/shared/model/errors';
 
 /**
  * Short URL-safe identifier: 1 to 80 letters, digits, underscores or hyphens.
@@ -19,10 +21,19 @@ export const IdentifierSchema = Schema.String.check(Schema.isPattern(IDENTIFIER_
 export type Identifier = typeof IdentifierSchema.Type;
 
 /**
+ * A fresh random identifier for a new draft, generation or image: a UUIDv4 from the secure random source.
+ */
+export const newIdentifier = (random: SecureRandom.SecureRandom['Service']) => {
+  return Effect.map(random.uuidV4(), (uuid) => {
+    return IdentifierSchema.make(uuid);
+  });
+};
+
+/**
  * The failure for untrusted text that is not an identifier.
  */
 const invalidIdentifier = () => {
-  return new ValidationError({ message: 'Invalid identifier' });
+  return ValidationError.make({ message: 'Invalid identifier' });
 };
 
 /**
@@ -33,23 +44,32 @@ export const requireIdentifier: (value: string) => Result.Result<Identifier, Val
 /**
  * Identifies one generation request within a draft; two references to the same request are equal.
  */
-export class GenerationRef extends Schema.Class<GenerationRef>('GenerationRef')({
+export class GenerationRef extends Schema.Class<GenerationRef, { readonly brand: unique symbol }>('GenerationRef')({
   draftId: IdentifierSchema,
   requestId: IdentifierSchema,
-}) {
-  /**
-   * Serializes the reference in the snake_case wire format of the API and stored records.
-   */
-  toJSON() {
-    return { draft_id: this.draftId, request_id: this.requestId };
-  }
-}
+}) {}
+
+/**
+ * A generation reference in the snake_case wire form of API responses and stored records.
+ */
+export const GenerationRefWire = GenerationRef.pipe(Schema.encodeKeys({ draftId: 'draft_id', requestId: 'request_id' }));
+
+/**
+ * Encodes a generation reference into its wire form.
+ */
+export const encodeGenerationRef = (ref: GenerationRef) => {
+  return Schema.encodeEffect(GenerationRefWire)(ref).pipe(
+    Effect.mapError((cause) => {
+      return OperationError.make({ cause, message: 'Studio could not present the generation reference' });
+    }),
+  );
+};
 
 /**
  * Validates both identifiers of untrusted input and creates the reference.
  */
 export const requireGenerationRef = (draftId: string, requestId: string) => {
   return Result.gen(function* () {
-    return new GenerationRef({ draftId: yield* requireIdentifier(draftId), requestId: yield* requireIdentifier(requestId) });
+    return GenerationRef.make({ draftId: yield* requireIdentifier(draftId), requestId: yield* requireIdentifier(requestId) });
   });
 };

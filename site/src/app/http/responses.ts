@@ -1,11 +1,10 @@
-import { Array, Effect, flow, Match, Option, Predicate, Record, String } from 'effect';
+import { Array, Effect, Match, Option, Predicate, Record, String } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 import { createHtmlResponse } from 'remix/response/html';
 
 import type { InboundFailure } from '@/app/http/errors';
-import { encodeJson } from '@/shared/lib/json-text';
 import { presentText } from '@/shared/lib/text';
-import type { StudioFailure } from '@/shared/model/errors';
+import { OperationError, type StudioFailure } from '@/shared/model/errors';
 import type { StoredAsset } from '@/shared/model/ports';
 
 /**
@@ -19,25 +18,16 @@ const FILE_EXTENSIONS: Record.ReadonlyRecord<string, string> = { 'image/png': 'p
 const WEAK_ETAG_PREFIX = /^W\//u;
 
 /**
- * Wraps JSON text in a response that intermediaries must not cache.
- * The body is a raw string, so the headers stay exactly the ones listed here.
+ * Options of every JSON response: intermediaries must not cache it.
+ * Studio only answers with acyclic data without BigInts, which `HttpServerResponse.jsonUnsafe` always serializes.
  */
-const jsonTextResponse = (text: string) => {
-  return HttpServerResponse.raw(text, {
-    headers: { 'cache-control': 'no-store', 'content-type': 'application/json' },
-  });
-};
-
-/**
- * Serializes a JSON body that intermediaries must not cache, answered with status 200.
- */
-export const jsonResponse = flow(encodeJson, jsonTextResponse);
+export const JSON_RESPONSE_OPTIONS = { headers: { 'cache-control': 'no-store' } };
 
 /**
  * A JSON error body carrying the failure's message, answered with the given status.
  */
 const jsonErrorResponse = (message: string, status: number) => {
-  return HttpServerResponse.setStatus(jsonResponse({ error: message }), status);
+  return HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: message }, JSON_RESPONSE_OPTIONS), status);
 };
 
 /**
@@ -169,8 +159,13 @@ const discardBody = (asset: StoredAsset) => {
 
   const stream = asset.body;
 
-  return Effect.tryPromise(async () => {
-    await stream.cancel();
+  return Effect.tryPromise({
+    catch: (cause) => {
+      return OperationError.make({ cause, message: 'Studio could not release a stored image stream' });
+    },
+    try: () => {
+      return stream.cancel();
+    },
   }).pipe(Effect.ignore);
 };
 

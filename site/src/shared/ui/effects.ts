@@ -11,7 +11,7 @@ type FrameReloadOptions = Parameters<Handle['frame']['reload']>[0];
 /**
  * A browser request behind a view update failed, usually because the network is unavailable.
  */
-export class ViewRequestError extends Schema.TaggedError<ViewRequestError>()('ViewRequestError', FAILURE_FIELDS) {}
+export class ViewRequestError extends Schema.TaggedError<ViewRequestError, { readonly brand: unique symbol }>()('ViewRequestError', FAILURE_FIELDS) {}
 
 /**
  * Reloads a Remix frame, turning a failed request into a ViewRequestError with a message fit for the user.
@@ -20,10 +20,10 @@ export class ViewRequestError extends Schema.TaggedError<ViewRequestError>()('Vi
 export const refreshFrame = (frame: Handle['frame'], options?: FrameReloadOptions) => {
   return Effect.tryPromise({
     catch: (cause) => {
-      return new ViewRequestError({ cause, message: 'Could not update Studio. Check your connection and try again.' });
+      return ViewRequestError.make({ cause, message: 'Could not update Studio. Check your connection and try again.' });
     },
-    try: async () => {
-      return await frame.reload(options);
+    try: () => {
+      return frame.reload(options);
     },
   });
 };
@@ -32,8 +32,8 @@ export const refreshFrame = (frame: Handle['frame'], options?: FrameReloadOption
  * Re-renders a component after its state changed.
  */
 export const updateView = (handle: Pick<Handle, 'update'>) => {
-  return Effect.promise(async () => {
-    return await handle.update();
+  return Effect.promise(() => {
+    return handle.update();
   });
 };
 

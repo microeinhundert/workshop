@@ -1,23 +1,22 @@
-import { Data, Effect } from 'effect';
+import { Effect, Schema } from 'effect';
+import { build, type BuildOptions } from 'esbuild';
 
 /**
  * Esbuild rejected a build; `cause` carries its diagnostics.
  */
-export class EsbuildError extends Data.TaggedError('EsbuildError')<{
-  readonly cause: unknown;
-}> {}
+export class EsbuildError extends Schema.TaggedError<EsbuildError, { readonly brand: unique symbol }>()('EsbuildError', { cause: Schema.Defect() }) {}
 
 /**
- * Lifts one call of esbuild's Promise API into an Effect that fails with a typed {@link EsbuildError}.
- * The call stays a thunk so each run starts its own build and keeps esbuild's option-dependent result type.
+ * Runs one esbuild build as an Effect that fails with a typed {@link EsbuildError}.
+ * Each run starts its own build, and the result type follows the options as in esbuild's own signature.
  */
-export const esbuild = <Output>(run: () => Promise<Output>) => {
+export const esbuild = <Options extends BuildOptions>(options: Options & Readonly<Record<Exclude<keyof Options, keyof BuildOptions>, never>>) => {
   return Effect.tryPromise({
     catch: (cause) => {
-      return new EsbuildError({ cause });
+      return EsbuildError.make({ cause });
     },
-    try: async () => {
-      return await run();
+    try: () => {
+      return build(options);
     },
   });
 };
