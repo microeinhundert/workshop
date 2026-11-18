@@ -56,6 +56,8 @@ export default defineConfig({
     license: true,
   },
   fmt: {
+    // Effect's strict preset: the `effecttsgo` plugin with every Effect language-service rule as an error.
+    extends: [effectStrictPreset],
     ignorePatterns: [...GENERATED_PATHS, ...VENDORED_PATHS, 'package-lock.json'],
     printWidth: 220,
     singleQuote: true,
@@ -63,8 +65,6 @@ export default defineConfig({
     sortPackageJson: { sortScripts: true },
   },
   lint: {
-    // Effect's strict preset: the `effecttsgo` plugin with every Effect language-service rule as an error.
-    extends: [effectStrictPreset],
     categories: {
       correctness: 'error',
       pedantic: 'error',
@@ -134,11 +134,6 @@ export default defineConfig({
     ],
     plugins: ['eslint', 'import', 'jsdoc', 'oxc', 'promise', 'typescript', 'unicorn', 'vitest'],
     rules: {
-      // effect/http, effect/rpc and effect/ai are adopted deliberately and pinned exactly.
-      'effecttsgo/api-stability-leak': 'off',
-      'effecttsgo/unstable-api-usage': 'off',
-      // Contradicts the convention that every arrow function has a block body with an explicit return.
-      'effecttsgo/unnecessary-arrow-block': 'off',
       'anti-slop-effect/no-manual-effect-error-tag': 'error',
       'anti-slop-effect/no-manual-tag-comparison': 'error',
       'anti-slop-effect/no-manual-tagged-construction': 'error',
@@ -162,6 +157,11 @@ export default defineConfig({
       'anti-slop/no-widen-then-assert': 'error',
       'anti-slop/require-readable-spacing': 'error',
       'anti-slop/require-safety-comment-for-type-assertion': 'error',
+      // effect/http, effect/rpc and effect/ai are adopted deliberately and pinned exactly.
+      'effecttsgo/api-stability-leak': 'off',
+      // Contradicts the convention that every arrow function has a block body with an explicit return.
+      'effecttsgo/unnecessary-arrow-block': 'off',
+      'effecttsgo/unstable-api-usage': 'off',
       'eslint/arrow-body-style': ['error', 'always'],
       'eslint/capitalized-comments': 'off',
       'eslint/class-methods-use-this': 'off',
@@ -248,6 +248,8 @@ export default defineConfig({
       'unicorn/no-null': 'off',
       'unicorn/no-useless-undefined': ['error', { checkArguments: false }],
       'unicorn/number-literal-case': 'off',
+      // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
+      'unicorn/throw-new-error': 'off',
       'vitest/no-importing-vitest-globals': 'off',
       'vitest/no-standalone-expect': ['error', { additionalTestBlockFunctions: ['it.effect', 'it.live', 'it.scoped', 'it.effect.each'] }],
       'vitest/prefer-called-once': 'off',
