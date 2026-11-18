@@ -1,0 +1,45 @@
+{
+  "name": "flux-person-compose-studio",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#scripts/*": "./scripts/*",
+    "#tests/*": "./tests/*",
+    "#tooling/*": "./tooling/*"
+  },
+  "scripts": {
+    "build": "bash scripts/build.sh",
+    "check": "vp check && npm test",
+    "dev": "vpx scripts/preview.ts",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "vp lint",
+    "pretest": "npm run build",
+    "test": "vp test",
+    "test:artifact": "vp test tests/artifact.test.ts"
+  },
+  "dependencies": {
+    "effect": "4.1.4",
+    "purejsimage": "0.17.0",
+    "remix": "3.2.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261117.1",
+    "@effect/platform-node": "4.1.4",
+    "@effect/vitest": "4.1.4",
+    "@types/node": "26.6.6",
+    "esbuild": "0.28.2",
+    "eslint-plugin-perfectionist": "5.13.0",
+    "oxc-parser": "0.121.0",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
+    "vite-plus": "1.6.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
+    "vitest": "5.1.0"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  }
+}

@@ -1,0 +1,210 @@
+# Studio architecture
+
+The composition domain and application use cases are independent of HTTP, MCP,
+BFL and Cloudflare. The composition root wires adapters into explicit ports.
+
+## Effect runtime
+
+The runtime uses Effect 4.1.4 and strict TypeScript 7. Application services are
+`Context.Service` values constructed with `Layer.effect`; `studioLayer` checks the
+complete per-user dependency graph at compile time. Ports return typed Effects,
+and use cases use `Effect.fn` and `Effect.gen`. Pure fallible domain operations
+return `Result`, lifted with `Effect.fromResult` at the application boundary.
+Expected errors are tagged unions; defects remain distinct from typed failures.
+
+First-party `effect/http` provides MCP/JSON/file routing, Fetch clients, response streams and
+Schema body decoding. `Schema` owns MCP input contracts, persisted record decoding
+and shared browser response models. `Result` represents pure validation and
+recoverable per-item polling outcomes. No asynchronous legacy application is
+wrapped behind a Promise facade.
+
+Effects run only at the native Worker/DOM entry points. The foreign image codec
+requires Promise callbacks, so that adapter has an explicit bridge. Its
+per-isolate `Semaphore` owns codec concurrency until work finishes. A request's
+claim and finalization are masked against interruption. The provider operation
+is interruptible and bounded to 30 seconds, including response decoding. Timeout
+or interruption persists `Unknown` before cancellation is honored; paid requests
+are never retried. Submission metadata is patched against the latest draft using
+ETag-conditional writes, preserving concurrent prompt/reference/resolution edits.
+
+Remix owns page routing, server rendering, component lifetimes and native forms.
+Hydrated components use closure state and `handle.update()`. Component abort signals
+own Effect polling fibers; Remix owns frame requests. Pagehide disposes the runtime
+and back/forward cache restoration performs a safe fresh GET. Bounded HTTP
+response streams release on success, failure, timeout and interruption. Native R2
+result streams remain usable by the HTTP response and original download route.
+
+## Hosting platform: ChatGPT Sites
+
+Studio is a server-backed ChatGPT Site. The platform contract, from the Sites documentation and the official Sites plugin:
+
+- **Runtime:** a Cloudflare Worker (128 MB per isolate, HTTP-based outbound connections only, no raw TCP). `src/` uses Web-standard and Workers APIs; Node.js runs only local tooling.
+- **Artifact:** the platform runs the `build` package script and archives `dist/`. A server-backed Site must produce `dist/server/index.js`, an ES module whose default export has `fetch(request, env, ctx)`, and `dist/.openai/hosting.json`. Publishing saves a version tied to the Git commit, then deploys it.
+- **Manifest:** `.openai/hosting.json` holds `project_id`, the binding names `d1` and `r2` (unused bindings are `null`; Studio uses `"r2": "BUCKET"`) and `capabilities`. Secrets never go into the manifest; hosted secrets are configured in the Site settings, and local values live in an untracked `.env` documented by `.env.example`.
+- **Bindings:** R2 is reached through the Worker `env` (also importable as `env` from `cloudflare:workers`).
+- **Identity:** private Sites admit only signed-in callers. Requests carry `oai-authenticated-user-id` (stable per Site; the key for user-owned data), `oai-authenticated-user-email` and optionally `oai-authenticated-user-full-name` (percent-encoded UTF-8 when `oai-authenticated-user-full-name-encoding` is `percent-encoded-utf-8`). The platform owns `/signin-with-chatgpt`, `/signout-with-chatgpt` and `/callback`; sign-in requires top-level navigation. Studio never implements these routes and authorizes every operation server-side. Automated callers use `OAI-Sites-Authorization: Bearer <token>` and carry no identity.
+- **MCP:** with `"mcp"` in `capabilities`, the platform creates a private plugin for the owner and refreshes its tools from `POST /mcp` on each publish. The endpoint is stateless JSON-RPC, preferring protocol `2026-07-28` (`server/discover`, `tools/list`, `tools/call`); the platform authenticates callers and forwards the identity headers.
+- **Local development:** the official toolchain is Vite with `@cloudflare/vite-plugin` (workerd via Miniflare, `nodejs_compat`, local R2) plus a `sites()` Vite plugin that emulates ChatGPT sign-in and copies the manifest into `dist/`.
+
+## Dependency boundaries
+
+Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Within a slice:
+
+- `model/` holds domain types, invariants and the slice's ports; it imports Effect and lower models only.
+- `lib/` holds Effect services and use cases; it depends on ports, never on adapters.
+- `api/` holds outbound adapters and owns R2 paths, encryption, external requests and provider limits.
+- `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.
+- `src/app/http` and `src/app/mcp` own inbound parsing, authorization, CSRF and serialization; `src/app/worker.ts` is the composition root.
+
+Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.config.ts`). `tests/architecture.test.ts` checks the bundled dependency graph, including the browser entry points, and rejects circular production imports.
+
+## Source map
+
+| Area               | Source                                                | Responsibility                                                              |
+| ------------------ | ----------------------------------------------------- | --------------------------------------------------------------------------- |
+| Composition root   | `app/worker.ts`, `app/studio-layer.ts`                | Adapter selection, dependency layers and the Worker entry point             |
+| Application facade | `app/studio-service.ts`                               | Stable entry point for the tool operations                                  |
+| HTTP               | `app/http/`                                           | Routing, response policy and page presentation                              |
+| MCP                | `app/mcp/`                                            | Protocol dispatch, tool contracts, routing and wire DTOs                    |
+| Connections        | `features/connections/`                               | Credential validation, verification, encrypted storage and the setup page   |
+| Drafts             | `features/drafts/`                                    | Draft revisions, reference ordering, image invariants, layouts and uploads  |
+| Generations        | `features/generations/`                               | Submission, polling, bulk groups, follow-up drafts, history and the gallery |
+| Results            | `features/results/`                                   | Original downloads, chunk recovery, previews and the result page            |
+| Shared             | `shared/`                                             | Identity, persisted record schemas, ports, errors and platform helpers      |
+| Build              | `scripts/build.ts`, `scripts/lib/compile-frontend.ts` | Self-contained pages and Worker deployment bundle                           |
+
+Source paths in the table are relative to `src/` unless they start with `scripts/`.
+
+## State ownership and validation
+
+`Composition` owns role attachment, revisions and follow-up branching. `Generation`
+owns lifecycle transitions, input snapshots and history/gallery summaries. Their
+records are private, deeply frozen snapshots. Commands replace the owned snapshot; all revision fields must validate before committing any change. Persistence and public summaries receive defensive copies, including nested history boxes and ancestry. Gallery summaries
+read only the required primitive fields instead of copying full input snapshots.
+`shared/snapshot.ts` centralizes defensive cloning/freezing for JSON-like records; binary streams and uploaded bytes stay at their resource/transport boundaries rather than passing through this helper.
+`GenerationRef` groups validated draft/request IDs; `ReferenceImages` is an immutable collection that fixes scene
+and person ordering; `ImageUpload` owns upload bytes and dimensions. Replacement
+regions own the measured box instructions appended to a caption.
+
+Named guard helpers live with their layer. Custom application-owned errors extend
+`Data.TaggedError`; attachment errors retain their diagnostic codes, stage, HTTP status
+and retry guidance. Remix actions render typed failures in private HTML. The browser
+Effect boundary uses `ViewRequestError` for safe frame/network failures.
+
+## Generation, deletion and recovery
+
+Submission claims a request ID before calling BFL. Repeated requests reuse that job,
+including after an uncertain outcome. Provider requests retain the saved resolution (2k by default) and automatic aspect ratio and
+`grounding:false`. Status polling never enters the paid submission path.
+
+The polling coordinator receives a status-check callback and clock/sleep port. It
+recomputes the remaining budget after each timer and uses integer provider timeouts.
+Waits are awaited and bounded; they are not detached background work. Pending
+responses stay compact, and completion returns the existing stored-result DTO.
+
+Gallery listing reads user-scoped job pages directly, independent of the limited
+draft listing. Deletion writes a minimal tombstone before removing result bytes,
+purges prompt/provider metadata and reserves the paid request ID. Conditional ETag
+writes prevent an in-flight poll from replacing a tombstone; late downloads are
+purged. A failed purge can be retried. Legacy request-only files are retained only
+when another live generation still references them. Drafts, uploaded references and
+existing follow-up drafts remain independent of the deleted result.
+
+Result access checks ownership before returning private streamed bytes or viewer
+HTML. Existing R2 paths, encrypted keys and legacy result fallback remain supported.
+Large files use private links or bounded chunk recovery. Follow-up drafts copy the selected version’s saved prompt, choices and layout,
+retaining the original uploaded scene, identity and optional reference snapshots. The generated output
+is never used as an input. Submission requires a saved complete revised prompt;
+historical generated-base ancestry is resolved back to its original references.
+
+## Browser build and response policy
+
+Remix 3.2.0 components under the slices' `ui/` folders replace HTML templates and imperative
+controllers. The shared route map names page, action and asset URLs. The inbound
+frontend controller loads saved data through the per-user Effect layer, then
+streams component SSR with `renderToStream` and first-party `createHtmlResponse`.
+The latter ensures standards-mode DOCTYPE while retaining streaming.
+
+Server rendering supplies the gallery page, connection status, result prompt and
+group progress before hydration. Native actions perform authorized connection and
+deletion work and redirect to a safe GET. Cursor pagination uses normal URLs;
+Remix navigation revalidates server-owned state. The group component polls through
+its POST action and `handle.frame.reload`, never through a submission operation.
+
+`clientEntry` marks interactive components. Separate minified ESM boot and component
+entries share content-hashed runtime chunks. The boot module dynamically imports
+the exact same-origin component URL requested by Remix, including its version,
+and validates the requested export. Components have no bootstrap side effects.
+All modules are served by the same Worker at versioned/content-hashed URLs; no Node filesystem compiler runs in
+production. Source styles are selected per page and emitted with the same fresh
+nonce as the boot script and generated hydration resources. CSP authorizes only
+same-origin assets, connections, forms and nonce-bearing script/style elements.
+Nonce headers are retained through frame responses. Component text serialization
+escapes prompts and hydration props; only trusted build-time CSS uses `unsafeHTML`.
+
+`on`/`ref` mixins own browser behavior and dialog focus. Signal-bound Effects adapt
+foreign frame/update promises and polling timers. Runtime disposal on pagehide
+cancels frame work and component fibers; BFcache restoration starts from a fresh
+GET. Original downloads and optimized previews remain on their existing private
+routes. The browser bundle never imports application services or storage adapters.
+
+## Verification
+
+`npm test` builds first, then runs model/service, HTTP/MCP, provider, storage,
+browser-client, dependency-boundary and deployment-artifact checks. Tests use
+isolated mocked providers and real image fixtures without buying generations.
+`npm run lint` checks strict contracts, unused declarations and the code conventions.
+`npm run test:effects` uses first-party `@effect/vitest` and `TestClock` to verify
+interruption, deadlines, transport cleanup and paid-submission persistence.
+`npm run check` verifies formatting, lint and types. Browser checks exercise the compiled
+pages; editing a browser module requires rebuilding before preview. Never hand-edit
+`worker/index.js` or deployed build output.
+
+Optional named references live in the composition and generation input snapshots.
+The reference collection defines deterministic provider ordering and a public
+reference_map. Scene/identity remain first; additional images use saved insertion
+order. Domain guards validate keys, purposes, capacity, aggregate bytes and prompt
+reference tags; layout validation accepts only attached image sources. The draft
+use case authorizes before downloading and validates the reference budget before
+storage writes. Generation resolves all stored assets before its idempotency claim,
+so missing or excessive inputs cannot reserve or submit a paid job. Provider image
+encoding is sequential, using the same ordered collection as prompt assembly.
+
+`PreviewService` owns private preview selection and variant caching, separately
+from original download delivery. The outbound image-preview renderer adapts a
+bounded range-readable source to the pure-JavaScript codec library. It inspects
+orientation-aware dimensions, crops/resizes without enlargement and emits small
+JPEG or alpha-preserving PNG variants. Policy/URL helpers are shared by HTTP
+views and the browser gallery so the same allowlisted widths drive srcset.
+Private R2 variants are scoped by user, draft and generation; all versions are
+purged on deletion, including cache writes that finish after a deletion marker.
+The HTTP adapter revalidates authorization before conditional preview responses.
+Original files are never overwritten or re-encoded for downloads.
+
+R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Existing object keys, legacy fallback, conditional claims and deletion tombstones stay compatible. No new persistence schema or migration is introduced.
+
+## Bulk generations
+
+`BulkGeneration` owns immutable group membership and a complete frozen draft snapshot. `BulkService` coordinates up to three new child submissions or existing-job status checks per call. Each child uses the same existing conditional claim, provider adapter, result storage and deletion protection as single generation. A group request requires a user-supplied count from 1 to 50. Repeating its ID resumes only unclaimed slots; changing its count is rejected. Uncertain/failed children are never resubmitted automatically.
+
+Group records use the existing user/draft `jobs/` namespace with `kind: bulk`. Members retain `batch_id` and `batch_index`; repository pages filter members and project the group as one library/history entry. The group caches only its latest progress projection for listings, avoiding a fan-out over every member of every group. Detail/status reads compute current member state. Sparse pages preserve cursors. Existing single records and result paths stay compatible.
+
+`compose_generate_bulk` submits bounded work and returns `submission_remaining`. Only repeating that paid operation with the same IDs and count starts the remaining slots. `compose_bulk_status` reads saved state; `compose_poll_bulk` polls existing jobs using a rotating cursor and never starts queued items. The group page uses these read/poll operations for automatic progress updates, with optimized responsive previews and individual original downloads. Leaving the page disposes Remix, interrupting polling and frame requests; browser back/forward restoration requests fresh saved state. No hidden server background process or automatic re-submission is implied.
+
+Group deletion first tombstones the group, then deletes/tombstones every member, including unsubmitted slots. The retained group marker contains membership IDs for purge retries but no saved prompt or references. Individual member deletion preserves the group and updates its progress/cover. Conditional writes prevent late polling/preview work from resurrecting deleted data. Shared deletion-dialog markup/controller serves both library and group pages.
+
+## Boundary validation and diagnostics
+
+Uploads retain their original bytes. Bounded JPEG/PNG decoders validate metadata
+and consume every pixel block before storage; a shared per-isolate permit bounds
+concurrent codec work. Truncated, corrupt, animated or oversized images fail before
+attachment. Header dimensions alone never establish decodability.
+
+HTTP errors are exhaustively matched by tag: authentication 401, ownership/resource
+lookup 404, conflict/state/connection 409, validation 400, upstream 502, unavailable
+storage/previews 503 and credential configuration 500. Native form error pages
+preserve the same classification. MCP retains its protocol-level failure format.
+Defects log a generated request ID, fixed route category, cause kind, allowlisted
+error class and sanitized application source coordinates. Raw messages, stacks,
+URLs, payloads and credentials are excluded. The safe 500 includes the correlation
+ID. Pure interruption is propagated rather than reported as a defect.

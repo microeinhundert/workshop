@@ -1,0 +1,46 @@
+import { Context, Effect, Layer } from 'effect';
+
+import { requireBflKey } from '@/features/connections/lib/guards';
+import { domain } from '@/shared/lib/effects';
+import { Credentials, Generator } from '@/shared/model/ports';
+
+/**
+ * Builds the connection service from the credential vault and the BFL generator port.
+ */
+const make = Effect.gen(function* () {
+  const credentials = yield* Credentials;
+  const generator = yield* Generator;
+
+  /**
+   * Validates a BFL key, verifies it with the provider and stores it encrypted, so only
+   * working keys are ever saved.
+   */
+  const connect = Effect.fn('Connections.connect')(function* (key: string) {
+    const validatedKey = yield* domain(() => {
+      return requireBflKey(key);
+    });
+
+    yield* generator.verify(validatedKey);
+    yield* credentials.save(validatedKey);
+
+    return { connected: true };
+  });
+
+  /**
+   * Removes the saved BFL key so later generations require a new connection.
+   */
+  const disconnect = Effect.fn('Connections.disconnect')(function* () {
+    yield* credentials.remove();
+
+    return { connected: false };
+  });
+
+  return { connect, disconnect };
+});
+
+/**
+ * Application service for connecting and disconnecting the user's BFL account.
+ */
+export class ConnectionService extends Context.Service<ConnectionService, Effect.Success<typeof make>>()('Studio/Connections') {
+  static readonly layer = Layer.effect(ConnectionService, make);
+}

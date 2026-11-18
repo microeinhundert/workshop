@@ -1,0 +1,113 @@
+import { Effect, Option, Result } from 'effect';
+
+import { DraftAccess } from '@/features/drafts/lib/draft-access';
+import { DraftService } from '@/features/drafts/lib/draft-service';
+import { GenerationService } from '@/features/generations/lib/generation-service';
+import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
+import { type BulkGeneration, requireBulkGeneration, requireSingleGeneration } from '@/features/generations/model/bulk-generation';
+import type { Generation } from '@/features/generations/model/generation';
+import { type GenerationRecord, Generations } from '@/features/generations/model/ports';
+import { domain } from '@/shared/lib/effects';
+import type { GenerationRef } from '@/shared/model/identity';
+import { Credentials, Ids, Time } from '@/shared/model/ports';
+
+/**
+ * How many member records are read from storage at once.
+ */
+const MEMBER_LOOKUP_CONCURRENCY = 6;
+
+/**
+ * Fails unless the record is a group, and, unless deleted groups are allowed, one that is still visible.
+ */
+const requireBatch = (found: GenerationRecord | null, includeDeleted: boolean) => {
+  return Result.gen(function* () {
+    const record = yield* requireGeneration(found, 'Generation group not found');
+    const batch = yield* requireBulkGeneration(record);
+
+    if (!includeDeleted) {
+      yield* requireVisibleGeneration(batch);
+    }
+
+    return batch;
+  });
+};
+
+/**
+ * Resolves every port the group operations use, so each operation receives one dependency record.
+ */
+export const loadBulkDependencies = Effect.gen(function* () {
+  return {
+    credentials: yield* Credentials,
+    draftAccess: yield* DraftAccess,
+    drafts: yield* DraftService,
+    generations: yield* GenerationService,
+    ids: yield* Ids,
+    records: yield* Generations,
+    time: yield* Time,
+  };
+});
+
+/**
+ * The ports and services the group operations depend on.
+ */
+export type BulkDependencies = Effect.Success<typeof loadBulkDependencies>;
+
+/**
+ * Loads a group after confirming its draft is accessible, optionally including deleted groups.
+ */
+export const loadBatch = Effect.fn('Bulk.load')(function* (dependencies: BulkDependencies, ref: GenerationRef, includeDeleted?: boolean) {
+  yield* dependencies.draftAccess.composition(ref.draftId);
+  const found = yield* dependencies.records.get(ref);
+
+  return yield* domain(() => {
+    return requireBatch(found, includeDeleted ?? false);
+  });
+});
+
+/**
+ * Loads one member generation, absent when it was not submitted yet.
+ */
+const loadMember = Effect.fn('Bulk.loadMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
+  const record = Option.fromNullOr(yield* dependencies.records.get(ref));
+
+  if (Option.isNone(record)) {
+    return Option.none<Generation>();
+  }
+
+  const generation = yield* domain(() => {
+    return requireSingleGeneration(record.value);
+  });
+
+  return Option.some(generation);
+});
+
+/**
+ * Loads all member generations of a group in member order.
+ */
+export const loadMembers = (dependencies: BulkDependencies, batch: BulkGeneration) => {
+  return Effect.forEach(
+    batch.members,
+    (ref) => {
+      return loadMember(dependencies, ref);
+    },
+    { concurrency: MEMBER_LOOKUP_CONCURRENCY },
+  );
+};
+
+/**
+ * Recomputes and saves the group summary from its members, failing when the group was deleted meanwhile.
+ */
+export const project = Effect.fn('Bulk.project')(function* (dependencies: BulkDependencies, batch: BulkGeneration) {
+  const jobs = yield* loadMembers(dependencies, batch);
+  batch.observe(jobs);
+  const isSaved = yield* dependencies.records.save(batch);
+
+  if (!isSaved) {
+    const saved = yield* loadBatch(dependencies, batch.ref, true);
+    yield* domain(() => {
+      return requireVisibleGeneration(saved);
+    });
+  }
+
+  return batch.detail(jobs);
+});

@@ -1,0 +1,89 @@
+# Code conventions
+
+`vp check` enforces most rules below: Oxfmt formatting, Oxlint linting with type information, and type checking. Rules marked _review_ have no automated check; reviewers enforce them.
+
+## Module structure
+
+- Source code lives in `src/` and is partitioned into layers, ordered from lowest to highest: `shared`, `features/connections`, `features/drafts`, `features/generations`, `features/results`, `app`. A module may import only from its own layer and from lower layers.
+- Every source module has a hexagonal role, derived from its path by `tooling/architecture.ts`. The rule `studio/hexagonal-architecture` rejects imports that violate the role's allowed dependencies or the layer order:
+
+  | Role         | Location                                                     | May import                                                            |
+  | ------------ | ------------------------------------------------------------ | --------------------------------------------------------------------- |
+  | domain       | `*/model/`                                                   | domain, kernel; package `effect`                                      |
+  | kernel       | `src/shared/lib/`                                            | domain, kernel; package `effect`                                      |
+  | application  | `features/*/lib/`, `src/app/studio-service.ts`               | application, domain, kernel; package `effect`                         |
+  | outbound     | `*/api/`                                                     | domain, kernel, outbound; `effect`, `purejsimage`, Workers types      |
+  | inbound      | `src/app/http/`, `src/app/mcp/`, `src/app/transport-data.ts` | application, domain, inbound, kernel, presentation; `effect`, `remix` |
+  | presentation | `*/ui/`, `src/app/ui/`                                       | domain, kernel, presentation; `effect`, `remix`                       |
+  | composition  | `src/app/worker.ts`, `studio-layer.ts`, `r2-storage.ts`      | any                                                                   |
+
+- Import source modules through the `@/` path alias without file extensions. Tests, scripts and tooling import each other through the package subpath imports `#tests/*`, `#scripts/*` and `#tooling/*`; parent-relative specifiers (`../`) are rejected by `eslint/no-restricted-imports`.
+- No re-export modules (barrels). Each module has one primary responsibility, and its kebab-case file name names that responsibility (_review_).
+
+## Functions and control flow
+
+- Function declarations are not used: every function is an arrow function expression bound to a `const` (`eslint/func-style: expression`). Exceptions: class methods and the generator functions passed to `Effect.gen` and `Effect.fn`.
+- Arrow functions always have a block body with an explicit `return` statement (`eslint/arrow-body-style: always`).
+- Size limits, enforced as errors:
+
+  | Limit                                           | Maximum | Rule                            |
+  | ----------------------------------------------- | ------- | ------------------------------- |
+  | Cyclomatic complexity per function              | 10      | `eslint/complexity`             |
+  | Lines per function (excluding blanks, comments) | 30      | `eslint/max-lines-per-function` |
+  | Statements per function                         | 10      | `eslint/max-statements`         |
+  | Parameters per function                         | 3       | `eslint/max-params`             |
+  | Block nesting depth                             | 2       | `eslint/max-depth`              |
+  | Nested callbacks                                | 3       | `eslint/max-nested-callbacks`   |
+  | Lines per module (excluding blanks, comments)   | 300     | `eslint/max-lines`              |
+
+  A function or module that exceeds a limit is split into named functions or modules; suppression is not permitted. More than three inputs are passed as one options object. Test files (`*.test.ts`) are exempt from the line and statement limits because a suite groups its cases in one `describe` callback, and their callback nesting limit is 5 to account for the `describe` and `it` levels; test helpers follow the general limits.
+
+- Exceptional cases return early through guard clauses; the normal result is returned last. A `return` statement never returns a conditional expression (`studio/no-return-ternary`). Conditional expressions are limited to inline values such as JSX attributes or object properties and are never nested (`eslint/no-nested-ternary`).
+- Each `const`/`let` statement declares exactly one binding (`eslint/one-var: never`). Bindings are `const` unless reassignment is required; parameters are never reassigned.
+- Top-level statements are separated by one blank line; consecutive imports and undocumented single-line bindings may stay grouped (`anti-slop/require-readable-spacing`).
+- Object keys, interface and type members, union members, class members, JSX props, named imports and exports and `switch` cases are sorted in natural ascending order (Perfectionist rules). Where order is semantically significant, construct the value from an ordered sequence instead of an object literal.
+- In `async` functions, returned promises are always awaited (`typescript/return-await: always`). Type-only imports use `import type`; mixed imports mark types inline (`typescript/consistent-type-imports`).
+
+## Dependencies
+
+- Do not reimplement functionality that an installed package provides. Before adding a helper, check `package.json` and the exports and documentation of the installed packages (_review_).
+- `tooling/lint/anti-slop/` vendors [anti-slop](https://github.com/dmmulroy/anti-slop); `UPSTREAM.md` records the source commit and local deviations. All of its generic and Effect rules are enabled. Untrusted input is parsed into owned types at the boundary where it enters the system, so functions do not accept `unknown` or `object` parameters. Every remaining type assertion carries a comment that justifies its safety.
+- `scripts/lib/memory-bucket.ts`, an in-memory implementation of the R2 API subset the Worker uses, is the one intentional hand-written substitute. Miniflare's Node.js R2 proxy diverges from R2 semantics (reading `body` consumes the object), and `@cloudflare/vitest-pool-workers` supports only Vitest 4.
+
+## Effect
+
+- Effect modules replace ECMAScript built-ins, Web APIs and Node.js APIs:
+
+  | Concern                     | Use                                                                     | Instead of                                        |
+  | --------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------- |
+  | Collections and primitives  | `Array`, `Record`, `Struct`, `String`, `Number`, `Order`, `Equivalence` | prototype methods and manual loops                |
+  | Absence                     | `Option`                                                                | `null`/`undefined` checks                         |
+  | Runtime type tests          | `Predicate`, `Match`, `Schema.is`, Schema decoding                      | `typeof`, `instanceof`, hand-written shape checks |
+  | JSON                        | Schema codecs (`Schema.fromJsonString`)                                 | `JSON.parse`, `JSON.stringify`                    |
+  | Hash-based collections      | `HashMap`, `HashSet`, `MutableHashMap`                                  | `Map`, `Set`                                      |
+  | Time                        | `DateTime`, `Clock`, `Duration`                                         | `Date`, numeric milliseconds                      |
+  | Scheduling                  | `Effect.sleep`, `Schedule`                                              | `setTimeout`, polling loops                       |
+  | Output                      | `Console`, `Effect.log*`                                                | `console`                                         |
+  | HTTP                        | `effect/http` (`HttpClient`, `HttpServerResponse`, `Headers`)           | `fetch`, hand-built `Response` and headers        |
+  | Cryptography and randomness | `effect/crypto` (`Aead`, `SecureRandom`)                                | `crypto.subtle`, `crypto.randomUUID`              |
+  | Binary encodings            | `effect/encoding` (`Base64`, `Hex`), `Schema.Uint8ArrayFromBase64`      | `atob`, `btoa`, manual hex parsing                |
+  | File system (scripts)       | `FileSystem`, `Path` with `@effect/platform-node`                       | `node:fs`, `node:path`                            |
+
+- Native constructs are permitted only where an external interface requires them: the Worker `fetch(request, env)` entry point, Remix component and rendering APIs, Cloudflare bindings, byte-level parsing of `Uint8Array`/`DataView`, and the Promise-based API of the R2 stand-in.
+- Effectful code is written with `Effect.gen` and with `Effect.fn('Service.operation')` (traced) or `Effect.fnUntraced`, using `yield*`. Do not chain `Effect.flatMap` through `pipe`, and do not write functions that only wrap and return an `Effect.gen`; a short combinator suffix (`.pipe(Effect.asVoid)`, `Effect.provide` at a boundary) is acceptable.
+- Pure, fallible domain logic returns `Result` and is lifted into an effect with `domain(() => …)`.
+- Every failure is a value of a tagged error class declared in an `errors` module and travels in the error channel. Application code never uses `throw`, `Effect.die` or untagged `Error`; defects are reserved for programmer errors at foreign-API boundaries.
+- Branching over a tagged union uses `Match` (ending in `Match.exhaustive`) or an exhaustive `switch`, so that adding a variant is a compile-time error.
+
+## Naming and documentation
+
+- Identifiers are unabbreviated words naming the concept (`generationAccess`, not `access`; `requestId`, not `rid`), at least two characters long (`eslint/id-length`). Service and port bindings use the camel-cased name of their tag (`Generations` → `generations`).
+- Boolean values and predicates start with `is`, `has` or `should`. Functions that validate and return a `Result` start with `require`.
+- Module-scope constants holding data (strings, numbers, lookup tables, lists) use `SCREAMING_SNAKE_CASE`. Functions, effects, schemas and classes use their conventional casing.
+- Every function and module-scope constant, exported or not, is preceded by a multi-line JSDoc block comment stating its purpose (`studio/require-block-comments`). Inline comments only explain a non-obvious reason.
+
+## Tests
+
+- Tests are TypeScript modules under `tests/`, executed by `vp test` (Vitest). Import `describe`, `expect`, `it` and `vi` from `vite-plus/test`, or `it` from `@effect/vitest` for effectful tests.
+- Test names state the observable behavior in the third-person present tense (`'reuses the stored result'`). Input/output tables use `it.each`.
+- Prefer library test utilities: `@effect/vitest` (`it.effect`, `layer`), the `@effect/vitest/utils` assertions, `effect/testing` (`TestClock`, `TestConsole`) and `remix/component/test`. Setup that recurs across suites and has no library equivalent lives in exactly one module under `tests/helpers/`.
