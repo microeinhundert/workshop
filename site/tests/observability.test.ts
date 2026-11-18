@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, Metric, Option, Record, String } from 'effect';
+import { Array, Effect, Metric, Option, Record, Redacted, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { measuredGenerator, measureToolCall } from '@/shared/lib/observability';
@@ -57,7 +57,7 @@ describe('Studio metrics', () => {
 
   it.effect('counts provider calls by operation and outcome', () => {
     return Effect.gen(function* () {
-      yield* Effect.flip(measuredGenerator(REJECTING_PROVIDER).verify('key'));
+      yield* Effect.flip(measuredGenerator(REJECTING_PROVIDER).verify(Redacted.make('key')));
       const failed = yield* counted('studio_provider_calls', { operation: 'verify', outcome: 'failure' });
       expect(failed).toStrictEqual(Option.some({ count: 1, incremental: true }));
     });

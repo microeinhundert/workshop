@@ -91,12 +91,12 @@ describe('Automatic generation polling', () => {
     });
   });
 
-  it.effect('bounds the total sleep to the requested wait window', () => {
+  it.effect('returns once no further check fits in the requested wait window', () => {
     return Effect.gen(function* () {
       const { clock, fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
       yield* waitFor(fixture, ref, 5);
-      expect(clock.now()).toBe(5000);
+      expect(clock.now()).toBe(4000);
     });
   });
 
@@ -105,7 +105,7 @@ describe('Automatic generation polling', () => {
       const { clock, fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
       yield* waitFor(fixture, ref, 5);
-      expect(clock.sleep.mock.calls).toStrictEqual([[2000], [2000], [1000]]);
+      expect(clock.sleep.mock.calls).toStrictEqual([[2000], [2000]]);
     });
   });
 

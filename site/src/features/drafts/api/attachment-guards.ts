@@ -1,5 +1,5 @@
 import { Array, Bytes, ByteSize, flow, HashSet, Number, Option, Result, Schema, String } from 'effect';
-import { Headers, HttpClientResponse } from 'effect/http';
+import { HttpClientResponse, Url } from 'effect/http';
 
 import { hasPngSignature } from '@/features/drafts/model/image-guards';
 import {
@@ -97,13 +97,8 @@ export const decodeFileBinding = flow(Schema.decodeUnknownResult(FileBindingSche
  * Parses the download URL, failing with an attachment error when it is malformed.
  */
 const parseDownloadUrl = (downloadUrl: string) => {
-  return Result.try({
-    catch: () => {
-      return AttachmentError.make({ message: 'Invalid chat image download URL', reason: AttachmentUrlInvalid.make() });
-    },
-    try: () => {
-      return new URL(downloadUrl);
-    },
+  return Result.mapError(Url.fromString(downloadUrl), () => {
+    return AttachmentError.make({ message: 'Invalid chat image download URL', reason: AttachmentUrlInvalid.make() });
   });
 };
 
@@ -235,9 +230,19 @@ export const requireAttachmentUrl = (binding: FileBinding): Result.Result<string
 /**
  * Whether an HTTP status is a redirect, which Studio never follows.
  */
-const isRedirect = (status: number) => {
-  return status >= 300 && status < 400;
-};
+const isRedirect = Number.between({ maximum: 399, minimum: 300 });
+
+/**
+ * Whether an HTTP status reports a successful download.
+ */
+export const isSuccessfulStatus = Number.between({ maximum: 299, minimum: 200 });
+
+/**
+ * The headers of an attachment download checked before its body is read: the declared length, when present.
+ */
+export const AttachmentHeaders = Schema.Struct({
+  'content-length': Schema.optional(Schema.FiniteFromString),
+});
 
 /**
  * User-facing guidance for a failed download, tailored to redirects and rate limits.
@@ -255,15 +260,11 @@ const httpErrorMessage = (status: number) => {
 };
 
 /**
- * Fails with an attachment error unless the download returned a 2xx status. Redirects
- * are not retryable because following them is never allowed.
+ * The attachment error for a download that did not return a 2xx status. Redirects are not retryable because
+ * following them is never allowed.
  */
-const requireSuccessStatus = (status: number): Result.Result<void, AttachmentError> => {
-  if (status < 200 || status >= 300) {
-    return Result.fail(AttachmentError.make({ message: httpErrorMessage(status), reason: AttachmentHttpFailure.make({ isRetryable: !isRedirect(status), status }) }));
-  }
-
-  return Result.void;
+export const attachmentHttpFailure = ({ status }: Pick<HttpClientResponse.HttpClientResponse, 'status'>) => {
+  return AttachmentError.make({ message: httpErrorMessage(status), reason: AttachmentHttpFailure.make({ isRetryable: !isRedirect(status), status }) });
 };
 
 /**
@@ -278,19 +279,15 @@ export const requireAttachmentSize = (size: number): Result.Result<void, Attachm
 };
 
 /**
- * Checks a download response's status and declared length before its body is read.
+ * Fails when the declared length of an attachment exceeds the upload limit; an absent header defers the check
+ * to the streamed size.
  */
-export const requireAttachmentResponse = (response: Pick<HttpClientResponse.HttpClientResponse, 'headers' | 'status'>) => {
-  return Result.gen(function* () {
-    yield* requireSuccessStatus(response.status);
-    const contentLength = Option.flatMap(Headers.get(response.headers, 'content-length'), Number.parse);
-
-    yield* Option.match(contentLength, {
-      onNone: () => {
-        return Result.void;
-      },
-      onSome: requireAttachmentSize,
-    });
+export const requireDeclaredAttachmentSize = ({ 'content-length': contentLength }: typeof AttachmentHeaders.Type): Result.Result<void, AttachmentError> => {
+  return Option.match(Option.fromUndefinedOr(contentLength), {
+    onNone: () => {
+      return Result.void;
+    },
+    onSome: requireAttachmentSize,
   });
 };
 

@@ -1,14 +1,18 @@
-import { Result } from 'effect';
+import { Option, Redacted, Result } from 'effect';
 
-import { presentText } from '@/shared/lib/text';
+import { isPresentText } from '@/shared/lib/text';
 import { CredentialConfigurationError } from '@/shared/model/errors';
 
 /**
  * Fails with CredentialConfigurationError when the worker has no credential encryption
  * key configured, because keys must never be stored unencrypted.
  */
-export const requireEncryptionKey = (key: string | undefined): Result.Result<string, CredentialConfigurationError> => {
-  return Result.fromOption(presentText(key), () => {
+export const requireEncryptionKey = (key: Option.Option<Redacted.Redacted>): Result.Result<Redacted.Redacted, CredentialConfigurationError> => {
+  const configured = Option.filter(key, (secret) => {
+    return isPresentText(Redacted.value(secret));
+  });
+
+  return Result.fromOption(configured, () => {
     return CredentialConfigurationError.make({ message: 'Credential storage needs configuration' });
   });
 };

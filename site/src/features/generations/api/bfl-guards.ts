@@ -1,6 +1,7 @@
 import { Array, ByteSize, HashSet, Number, Option, Result, Schema, String } from 'effect';
+import { Url } from 'effect/http';
 
-import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '@/shared/model/errors';
+import { BflError, BflRequestFailed, BflResponseInvalid } from '@/shared/model/errors';
 
 /**
  * The BFL API host that issues polling URLs.
@@ -29,34 +30,26 @@ const RESULT_HOST_SUFFIXES = ['.bfl.ai', '.bfl.ml', '.blob.core.windows.net', '.
 const RESULT_MIME_TYPES = HashSet.make('image/jpeg', 'image/png', 'image/webp');
 
 /**
- * Decodes a declared content length, failing with a schema issue unless it is a finite number.
+ * The headers a result download is checked against before its body is read: the declared content type and,
+ * when present, a finite declared length.
  */
-const decodeContentLength = Schema.decodeUnknownResult(Schema.FiniteFromString);
+export const ResultHeaders = Schema.Struct({
+  'content-length': Schema.optional(Schema.FiniteFromString),
+  'content-type': Schema.optional(Schema.String),
+});
 
 /**
  * The failure for a result whose size cannot be accepted.
  */
-const resultTooLarge = () => {
+export const resultTooLarge = () => {
   return BflError.make({ message: 'Result too large', reason: BflResponseInvalid.make() });
 };
-
-/**
- * The part of an HTTP response the status guards inspect.
- */
-interface StatusResponse {
-  readonly status: number;
-}
-
-/**
- * Whether an HTTP status is in the 2xx success range.
- */
-export const isSuccessfulStatus = Number.between({ maximum: 299, minimum: 200 });
 
 /**
  * Whether an HTTP status is a redirect, which BFL calls must never follow because the key header would be
  * forwarded.
  */
-const isRedirectStatus = Number.between({ maximum: 399, minimum: 300 });
+export const isRedirectStatus = Number.between({ maximum: 399, minimum: 300 });
 
 /**
  * Whether a URL embeds a username or password, which provider URLs must never carry.
@@ -90,14 +83,8 @@ const requireUrl = (value: string | undefined, message: string): Result.Result<U
       return Result.fail(BflError.make({ message, reason: BflResponseInvalid.make() }));
     },
     onSome: (text) => {
-      // The platform URL parser's TypeError is kept as the diagnostic cause.
-      return Result.try({
-        catch: (cause) => {
-          return BflError.make({ cause, message, reason: BflResponseInvalid.make() });
-        },
-        try: () => {
-          return new URL(text);
-        },
+      return Result.mapError(Url.fromString(text), (cause) => {
+        return BflError.make({ cause, message, reason: BflResponseInvalid.make() });
       });
     },
   });
@@ -120,36 +107,10 @@ export const requirePollingUrl = (value: string) => {
 };
 
 /**
- * Fails when BFL answers with a redirect, stopping the request before credentials could be forwarded.
+ * The failure for a redirect, which stops the request before credentials could be forwarded.
  */
-export const requireNoBflRedirect = (response: StatusResponse): Result.Result<void, BflError> => {
-  if (isRedirectStatus(response.status)) {
-    return Result.fail(BflError.make({ message: 'BFL returned an unexpected redirect. The request was stopped without forwarding credentials.', reason: BflResponseInvalid.make() }));
-  }
-
-  return Result.void;
-};
-
-/**
- * Fails when BFL rejects the key during connection verification.
- */
-export const requireAcceptedBflKey = (response: StatusResponse): Result.Result<void, BflError> => {
-  if (!isSuccessfulStatus(response.status)) {
-    return Result.fail(BflError.make({ message: `BFL did not accept the key (HTTP ${response.status}).`, reason: BflKeyRejected.make() }));
-  }
-
-  return Result.void;
-};
-
-/**
- * Fails when a status poll returns an unsuccessful HTTP status.
- */
-export const requireSuccessfulPoll = (response: StatusResponse): Result.Result<void, BflError> => {
-  if (!isSuccessfulStatus(response.status)) {
-    return Result.fail(BflError.make({ message: 'Polling failed; resume the same job later', reason: BflRequestFailed.make() }));
-  }
-
-  return Result.void;
+export const unexpectedRedirect = () => {
+  return BflError.make({ message: 'BFL returned an unexpected redirect. The request was stopped without forwarding credentials.', reason: BflResponseInvalid.make() });
 };
 
 /**
@@ -181,18 +142,23 @@ const contentMime = (contentType: string | undefined) => {
 };
 
 /**
- * Fails unless the download succeeded with a supported image type, returning that type.
+ * The failure for a result download that broke off or was refused; the job itself stays resumable.
  */
-export const requireResultResponse = (response: StatusResponse, contentType: string | undefined): Result.Result<string, BflError> => {
+export const downloadFailed = (cause?: unknown) => {
+  return BflError.make({ cause, message: 'Result download failed; resume this job', reason: BflRequestFailed.make() });
+};
+
+/**
+ * Fails unless the result has a supported image type, returning that type.
+ */
+export const requireResultMime = (contentType: string | undefined): Result.Result<string, BflError> => {
   const mime = Option.filter(contentMime(contentType), (value) => {
     return HashSet.has(RESULT_MIME_TYPES, value);
   });
 
-  if (!isSuccessfulStatus(response.status) || Option.isNone(mime)) {
-    return Result.fail(BflError.make({ message: 'Result download failed; resume this job', reason: BflRequestFailed.make() }));
-  }
-
-  return Result.succeed(mime.value);
+  return Result.fromOption(mime, () => {
+    return downloadFailed();
+  });
 };
 
 /**
@@ -207,16 +173,14 @@ export const requireResultSize = (size: number): Result.Result<void, BflError> =
 };
 
 /**
- * Fails when a result's declared content length is malformed or exceeds the allowed maximum; an absent
- * header defers the check to the streamed size.
+ * Fails when a result's declared content length exceeds the allowed maximum; an absent header defers the
+ * check to the streamed size.
  */
-export const requireDeclaredResultSize = (contentLength: string | undefined): Result.Result<void, BflError> => {
+export const requireDeclaredResultSize = (contentLength: number | undefined): Result.Result<void, BflError> => {
   return Option.match(Option.fromUndefinedOr(contentLength), {
     onNone: () => {
       return Result.void;
     },
-    onSome: (declared) => {
-      return decodeContentLength(declared).pipe(Result.mapError(resultTooLarge), Result.flatMap(requireResultSize));
-    },
+    onSome: requireResultSize,
   });
 };

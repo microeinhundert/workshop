@@ -1,6 +1,6 @@
 import { layer } from '@effect/vitest';
 import { assertTrue, strictEqual } from '@effect/vitest/utils';
-import { Deferred, Effect, Fiber, Ref } from 'effect';
+import { Deferred, Effect, Fiber, Redacted, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 import { vi } from 'vite-plus/test';
 
@@ -72,7 +72,7 @@ layer(applicationLayer, { buildPerTest: true })('Paid submission deadlines', (it
       const reading = yield* Deferred.make<void>();
       const aborted = yield* Ref.make(false);
       const provider = new BflImageGenerator(stubClient(stallingBody(reading, aborted)));
-      const fiber = yield* Effect.forkScoped(Effect.result(provider.submit({ images: {}, prompt: 'mock', resolution: '2k' }, 'mock')));
+      const fiber = yield* Effect.forkScoped(Effect.result(provider.submit({ images: {}, prompt: 'mock', resolution: '2k' }, Redacted.make('mock'))));
       yield* Deferred.await(reading);
       yield* TestClock.adjust('30 seconds');
       yield* Fiber.join(fiber);
