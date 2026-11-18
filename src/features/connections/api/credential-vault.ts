@@ -85,6 +85,42 @@ export class EncryptedCredentialVault implements CredentialVault {
   readonly userId: string;
 
   /**
+   * Reports whether an encrypted key is saved, without decrypting it.
+   */
+  get configured() {
+    return Effect.gen({ self: this }, function* () {
+      const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential);
+
+      return saved !== null;
+    });
+  }
+
+  /**
+   * Reads and decrypts the saved key, or returns null when the user has none.
+   */
+  get get() {
+    return Effect.gen({ self: this }, function* () {
+      const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential).pipe(Effect.map(Option.fromNullOr));
+
+      if (Option.isNone(saved)) {
+        return null;
+      }
+
+      const key = yield* this.key();
+      const plaintext = yield* open(key, saved.value, this.additionalData());
+
+      return new TextDecoder().decode(plaintext);
+    });
+  }
+
+  /**
+   * Deletes the saved key.
+   */
+  get remove() {
+    return this.storage.remove(CREDENTIAL_PATH);
+  }
+
+  /**
    * Creates a vault over the user's storage with the worker's encryption key.
    */
   constructor(storage: UserStorage, { encryptionKey, userId }: { readonly encryptionKey?: string; readonly userId: string }) {
@@ -101,35 +137,6 @@ export class EncryptedCredentialVault implements CredentialVault {
   }
 
   /**
-   * Reports whether an encrypted key is saved, without decrypting it.
-   */
-  configured() {
-    return Effect.gen({ self: this }, function* () {
-      const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential);
-
-      return saved !== null;
-    });
-  }
-
-  /**
-   * Reads and decrypts the saved key, or returns null when the user has none.
-   */
-  get() {
-    return Effect.gen({ self: this }, function* () {
-      const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential).pipe(Effect.map(Option.fromNullOr));
-
-      if (Option.isNone(saved)) {
-        return null;
-      }
-
-      const key = yield* this.key();
-      const plaintext = yield* open(key, saved.value, this.additionalData());
-
-      return new TextDecoder().decode(plaintext);
-    });
-  }
-
-  /**
    * Imports the configured hex encryption key, failing with a configuration error when the
    * worker has none.
    */
@@ -143,13 +150,6 @@ export class EncryptedCredentialVault implements CredentialVault {
 
       return yield* Aead.key(aesAlgorithm(keyBytes), keyBytes).pipe(Effect.mapError(failure));
     });
-  }
-
-  /**
-   * Deletes the saved key.
-   */
-  remove() {
-    return this.storage.remove(CREDENTIAL_PATH);
   }
 
   /**

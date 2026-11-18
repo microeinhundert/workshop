@@ -68,9 +68,7 @@ const storedReference = (id: string, bytes: Uint8Array) => {
     asset: {
       body: bytes,
       mime: 'image/png',
-      readBytes: () => {
-        return Effect.succeed(bytes);
-      },
+      readBytes: Effect.succeed(bytes),
       size: bytes.length,
     },
     id,

@@ -64,6 +64,17 @@ export class R2Compositions implements CompositionRepository {
   readonly storage: UserStorage;
 
   /**
+   * Lists the user's drafts up to the listing limit.
+   */
+  get list() {
+    return Effect.gen({ self: this }, function* () {
+      const page = yield* this.storage.list(DRAFTS_PREFIX, Composition, { limit: LISTED_DRAFTS_LIMIT });
+
+      return page.items;
+    });
+  }
+
+  /**
    * Stores drafts in the given user storage.
    */
   constructor(storage: UserStorage) {
@@ -78,17 +89,6 @@ export class R2Compositions implements CompositionRepository {
       const path = yield* requireDraftPath(id);
 
       return yield* this.storage.read(path, Composition);
-    });
-  }
-
-  /**
-   * Lists the user's drafts up to the listing limit.
-   */
-  list() {
-    return Effect.gen({ self: this }, function* () {
-      const page = yield* this.storage.list(DRAFTS_PREFIX, Composition, { limit: LISTED_DRAFTS_LIMIT });
-
-      return page.items;
     });
   }
 

@@ -48,9 +48,7 @@ export const asset = (object: null | ObjectBody): Operation<null | StoredAsset> 
       body,
       etag: object.etag,
       mime: textOr(object.httpMetadata?.contentType, DEFAULT_MIME_TYPE),
-      readBytes: () => {
-        return readBytes(object);
-      },
+      readBytes: readBytes(object),
       size: object.size,
     };
   });

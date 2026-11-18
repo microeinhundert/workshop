@@ -100,7 +100,7 @@ const fetchWithGlobal: Fetcher = async (url, options) => {
  * Reads a reference image and encodes it as base64 for the JSON submission body.
  */
 const encodeImage = Effect.fn('BflImageGenerator.encodeImage')(function* (image: GenerationImage) {
-  const bytes = yield* image.asset.readBytes();
+  const bytes = yield* image.asset.readBytes;
 
   return encodeBase64(bytes);
 });

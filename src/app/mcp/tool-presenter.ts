@@ -187,7 +187,7 @@ const encodeImage = Effect.fnUntraced(function* (role: string, image: TransportI
     return yield* OperationError.make({ message: 'Saved reference bytes are unavailable' });
   }
 
-  const bytes = yield* asset.readBytes();
+  const bytes = yield* asset.readBytes;
 
   return [role, { ...reference, data: encodeBase64(bytes) }] as const;
 });

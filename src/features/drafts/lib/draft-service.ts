@@ -218,8 +218,8 @@ const saveDraft = (dependencies: DraftDependencies) => {
  */
 const draftStatus = (dependencies: DraftDependencies) => {
   return Effect.fn('Drafts.status')(function* (draftId?: string) {
-    const connected = yield* dependencies.credentials.configured();
-    const drafts = yield* dependencies.compositions.list();
+    const connected = yield* dependencies.credentials.configured;
+    const drafts = yield* dependencies.compositions.list;
 
     return {
       connected,

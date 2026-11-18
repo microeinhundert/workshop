@@ -19,7 +19,7 @@ export interface AssetMetadata {
 
 export interface StoredAsset extends AssetMetadata {
   readonly body: ReadableStream<Uint8Array> | Uint8Array;
-  readonly readBytes: () => Operation<Uint8Array>;
+  readonly readBytes: Operation<Uint8Array>;
 }
 
 export interface ByteRange {
@@ -52,9 +52,9 @@ export interface ResultStore {
 }
 
 export interface CredentialVault {
-  readonly configured: () => Operation<boolean>;
-  readonly get: () => Operation<null | string>;
-  readonly remove: () => Operation<void>;
+  readonly configured: Operation<boolean>;
+  readonly get: Operation<null | string>;
+  readonly remove: Operation<void>;
   readonly save: (value: string) => Operation<void>;
 }
 

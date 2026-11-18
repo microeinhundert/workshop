@@ -38,7 +38,7 @@ const rangeImageSource = (results: ResultStore, ref: GenerationRef, asset: Asset
       return requireStoredResult(found);
     });
 
-    return yield* part.readBytes();
+    return yield* part.readBytes;
   });
 
   return { read, size: asset.size };

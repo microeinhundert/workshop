@@ -120,7 +120,7 @@ type GenerationDependencies = Effect.Success<typeof loadDependencies>;
  * Reads the saved BFL key, failing with the given message when none is connected.
  */
 const requireBflKey = Effect.fn('Generations.requireBflKey')(function* (dependencies: GenerationDependencies, message: string) {
-  const storedKey = yield* dependencies.credentials.get();
+  const storedKey = yield* dependencies.credentials.get;
 
   return yield* domain(() => {
     return requireBflConnection(storedKey, message);

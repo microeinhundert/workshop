@@ -57,7 +57,7 @@ const claim = Effect.fn('Bulk.claim')(function* (dependencies: BulkDependencies,
     return composition.generationInput();
   });
   yield* dependencies.drafts.loadReferences(composition.referenceImages);
-  const key = yield* dependencies.credentials.get();
+  const key = yield* dependencies.credentials.get;
   yield* domain(() => {
     return requireBflConnection(key, CONNECT_BFL);
   });

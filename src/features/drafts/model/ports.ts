@@ -5,7 +5,7 @@ import type { Operation } from '@/shared/model/ports';
 
 export interface CompositionRepository {
   readonly get: (id: string) => Operation<Composition | null>;
-  readonly list: () => Operation<readonly Composition[]>;
+  readonly list: Operation<readonly Composition[]>;
   readonly markSubmitted: (id: string, requestId: string, now: DateTime.Utc) => Operation<void>;
   readonly save: (value: Composition) => Operation<void>;
 }

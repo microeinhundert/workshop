@@ -61,7 +61,7 @@ describe('Typed Studio failures', () => {
   it.effect('identifies a missing BFL connection before submission', () => {
     const fixture = application();
     const credentials: Dependencies['credentials'] = fixture.ports.credentials;
-    vi.spyOn(credentials, 'get').mockReturnValue(Effect.succeed(null));
+    vi.spyOn(credentials, 'get', 'get').mockReturnValue(Effect.succeed(null));
 
     return Effect.gen(function* () {
       const { app, ref } = yield* fixture.prepared;

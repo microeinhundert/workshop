@@ -46,7 +46,7 @@ const readChunk = Effect.fnUntraced(function* (results: ResultStore, ref: Genera
     return requireStoredResult(found);
   });
 
-  const bytes = yield* part.readBytes();
+  const bytes = yield* part.readBytes;
   const nextOffset = offset + bytes.length;
 
   return { bytes, eof: nextOffset >= asset.size, mime: part.mime, next_offset: nextOffset, offset, total_bytes: asset.size };

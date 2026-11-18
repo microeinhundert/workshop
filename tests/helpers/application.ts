@@ -53,9 +53,7 @@ const storedAsset = (image: ImageBytes): StoredAsset => {
   return {
     body: image.data,
     mime: image.mime,
-    readBytes: () => {
-      return Effect.succeed(image.data);
-    },
+    readBytes: Effect.succeed(image.data),
     size: image.data.length,
   };
 };
@@ -95,11 +93,9 @@ const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Compos
         return lookup(drafts, id, storedValue);
       });
     },
-    list: () => {
-      return Effect.sync(() => {
-        return Array.fromIterable(MutableHashMap.values(drafts));
-      });
-    },
+    list: Effect.sync(() => {
+      return Array.fromIterable(MutableHashMap.values(drafts));
+    }),
     markSubmitted: (id, requestId, now) => {
       return Effect.sync(() => {
         MutableHashMap.modify(drafts, id, (draft) => {
@@ -274,13 +270,14 @@ const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
     },
     compositions: createCompositions(MutableHashMap.empty()),
     credentials: {
-      configured: () => {
-        return Effect.succeed(true);
-      },
-      get: () => {
+      configured: Effect.succeed(true),
+      /**
+       * The connected test key; an accessor, so a test can spy on it.
+       */
+      get get() {
         return Effect.succeed('test-key');
       },
-      remove: unexpected,
+      remove: unexpected(),
       save: unexpected,
     },
     generations: createGenerations(MutableHashMap.empty()),

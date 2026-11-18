@@ -30,7 +30,7 @@ const make = Effect.gen(function* () {
    * Removes the saved BFL key so later generations require a new connection.
    */
   const disconnect = Effect.fn('Connections.disconnect')(function* () {
-    yield* credentials.remove();
+    yield* credentials.remove;
 
     return { connected: false };
   });
