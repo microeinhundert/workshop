@@ -1,5 +1,6 @@
 import { cloudflare } from '@cloudflare/vite-plugin';
 import { strict as effectStrictPreset } from '@effect/tsgo/oxlint-presets';
+import { Config, Effect, Option } from 'effect';
 import { defineConfig } from 'vite-plus';
 
 import hosting from './.openai/hosting.json' with { type: 'json' };
@@ -45,10 +46,15 @@ const WORKER = {
 };
 
 /**
+ * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.
+ */
+const IS_VITEST = Option.isSome(Effect.runSync(Config.option(Config.String('VITEST'))));
+
+/**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`
  * with the hosting manifest in `dist/.openai`. Vitest imports the Worker from source in Node instead, so it skips both.
  */
-const SITE_PLUGINS = process.env.VITEST === undefined ? [sites(), cloudflare({ config: WORKER, inspectorPort: false, viteEnvironment: { name: 'server' } })] : [];
+const SITE_PLUGINS = IS_VITEST ? [] : [sites(), cloudflare({ config: WORKER, inspectorPort: false, viteEnvironment: { name: 'server' } })];
 
 export default defineConfig({
   build: {
