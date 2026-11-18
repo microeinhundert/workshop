@@ -5,7 +5,7 @@ import type { Operation } from '@/shared/model/ports';
 
 export interface CompositionRepository {
   get: (id: string) => Operation<Composition | null>;
-  list: () => Operation<Composition[]>;
+  list: () => Operation<readonly Composition[]>;
   markSubmitted: (id: string, requestId: string, now: string) => Operation<void>;
   save: (value: Composition) => Operation<void>;
 }

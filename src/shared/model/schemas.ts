@@ -1,39 +1,57 @@
 import { Schema } from 'effect';
 
-import { BulkCountsSchema } from '@/shared/model/view-models';
+import { IdentifierSchema } from '@/shared/model/identity';
 
 /**
- * Shorthand for optional struct fields that may also hold `undefined`, as stored records do.
+ * Roles an uploaded image can take on a draft.
  */
-const optional = Schema.optional;
+export const ImageRoleSchema = Schema.Literals(['scene', 'person', 'reference']);
 
 /**
- * Array schema whose decoded type is mutable, matching the record types in `types.ts`.
+ * Roles an uploaded image can take on a draft.
  */
-const mutableArray = <Item extends Schema.Constraint>(schema: Item) => {
-  return Schema.mutable(Schema.Array(schema));
-};
+export type ImageRole = typeof ImageRoleSchema.Type;
+
+/**
+ * Free-form choices a user made while composing, keyed by option name.
+ */
+export const ChoicesSchema = Schema.JsonObject;
+
+/**
+ * Free-form choices a user made while composing, keyed by option name.
+ */
+export type Choices = typeof ChoicesSchema.Type;
 
 /**
  * Reference to the generation a composition was derived from.
  */
 export const ParentSchema = Schema.Struct({
-  draft_id: Schema.String,
-  request_id: Schema.String,
+  draft_id: IdentifierSchema,
+  request_id: IdentifierSchema,
 });
+
+/**
+ * Reference to the generation a composition was derived from.
+ */
+export type ParentRef = typeof ParentSchema.Type;
 
 /**
  * Reference to a stored image with its optional size and role metadata.
  */
 export const ImageReferenceSchema = Schema.Struct({
-  height: optional(Schema.Number),
+  height: Schema.optional(Schema.Number),
   id: Schema.String,
-  key: optional(Schema.String),
-  mime: optional(Schema.String),
-  purpose: optional(Schema.String),
-  size_bytes: optional(Schema.Number),
-  width: optional(Schema.Number),
+  key: Schema.optional(Schema.String),
+  mime: Schema.optional(Schema.String),
+  purpose: Schema.optional(Schema.String),
+  size_bytes: Schema.optional(Schema.Number),
+  width: Schema.optional(Schema.Number),
 });
+
+/**
+ * Reference to a stored image with its optional size and role metadata.
+ */
+export type ImageReference = typeof ImageReferenceSchema.Type;
 
 /**
  * Additional reference image, which always carries its prompt key and purpose.
@@ -45,9 +63,19 @@ export const OptionalReferenceSchema = Schema.Struct({
 });
 
 /**
+ * Additional reference image, which always carries its prompt key and purpose.
+ */
+export type OptionalReference = typeof OptionalReferenceSchema.Type;
+
+/**
  * Bounding box of a layout row as a tuple of four numbers.
  */
-const BoundingBoxSchema = Schema.mutable(Schema.Tuple([Schema.Number, Schema.Number, Schema.Number, Schema.Number]));
+const BoundingBoxSchema = Schema.Tuple([Schema.Number, Schema.Number, Schema.Number, Schema.Number]);
+
+/**
+ * Bounding box of a layout row as a tuple of four numbers.
+ */
+export type BoundingBox = typeof BoundingBoxSchema.Type;
 
 /**
  * One row of a composition's layout: what to place, from which image and where.
@@ -61,97 +89,56 @@ export const LayoutRowSchema = Schema.Struct({
 });
 
 /**
+ * One row of a composition's layout: what to place, from which image and where.
+ */
+export type LayoutRow = typeof LayoutRowSchema.Type;
+
+/**
  * One outfit option, with its title and description.
  */
-const OutfitSchema = Schema.Struct({
+export const OutfitSchema = Schema.Struct({
   description: Schema.String,
   title: Schema.String,
 });
 
 /**
- * Fields shared by a saved composition and the input stored with a generation.
+ * One outfit option, with its title and description.
  */
-const INPUT_FIELDS = {
-  boxes: optional(mutableArray(LayoutRowSchema)),
-  choices: optional(Schema.JsonObject),
-  outfits: optional(mutableArray(OutfitSchema)),
-  parent: optional(Schema.NullOr(ParentSchema)),
-  person: optional(ImageReferenceSchema),
-  prompt: optional(Schema.String),
-  reference_mode: optional(Schema.NullOr(Schema.String)),
-  references: optional(mutableArray(OptionalReferenceSchema)),
-  resolution: optional(Schema.String),
-  scene: optional(ImageReferenceSchema),
-};
+export type Outfit = typeof OutfitSchema.Type;
 
 /**
- * A saved composition (draft) record as stored in R2.
+ * The attached images of a draft or generation input: scene, person and optional references.
  */
-export const CompositionSchema = Schema.Struct({
-  ...INPUT_FIELDS,
-  id: Schema.String,
-  lastJob: optional(Schema.String),
-  revision_instruction: optional(Schema.String),
-  revision_pending: optional(Schema.Boolean),
-  updated: optional(Schema.String),
+export const ReferenceSetSchema = Schema.Struct({
+  person: Schema.optional(ImageReferenceSchema),
+  references: Schema.Array(OptionalReferenceSchema),
+  scene: Schema.optional(ImageReferenceSchema),
 });
 
 /**
- * The composition input a generation was submitted with.
+ * The attached images of a draft or generation input: scene, person and optional references.
  */
-export const InputSchema = Schema.Struct(INPUT_FIELDS);
+export type ReferenceSet = typeof ReferenceSetSchema.Type;
 
 /**
- * A single generation record as stored in R2.
+ * The complete composition a generation was submitted with, kept so follow-up drafts can branch from it.
  */
-export const GenerationSchema = Schema.Struct({
-  aspect_ratio: optional(Schema.String),
-  batch_id: optional(Schema.String),
-  batch_index: optional(Schema.Number),
-  bfl_id: optional(Schema.String),
-  cost: optional(Schema.Unknown),
-  created: optional(Schema.String),
-  deleted_at: optional(Schema.String),
-  draft_id: Schema.String,
-  error: optional(Schema.NullOr(Schema.String)),
-  id: Schema.String,
-  input: optional(InputSchema),
-  message: optional(Schema.String),
-  polling_url: optional(Schema.String),
-  progress: optional(Schema.Unknown),
-  resolution: optional(Schema.String),
-  result_source_url: optional(Schema.String),
-  status: Schema.String,
-  submitted_prompt: optional(Schema.String),
+export const GenerationInputSchema = Schema.Struct({
+  boxes: Schema.Array(LayoutRowSchema),
+  choices: ChoicesSchema,
+  outfits: Schema.Array(OutfitSchema),
+  parent: Schema.NullOr(ParentSchema),
+  person: ImageReferenceSchema,
+  prompt: Schema.String,
+  references: Schema.Array(OptionalReferenceSchema),
+  resolution: Schema.String,
+  scene: ImageReferenceSchema,
 });
 
 /**
- * A bulk generation record as stored in R2: its member requests and a cached status projection.
+ * The complete composition a generation was submitted with, kept so follow-up drafts can branch from it.
  */
-export const BulkSchema = Schema.Struct({
-  created: optional(Schema.String),
-  deleted_at: optional(Schema.String),
-  draft_id: Schema.String,
-  id: Schema.String,
-  kind: Schema.Literal('bulk'),
-  members: mutableArray(Schema.String),
-  projection: optional(
-    Schema.Struct({
-      counts: BulkCountsSchema,
-      cover_request_id: Schema.NullOr(Schema.String),
-      status: Schema.String,
-    }),
-  ),
-  request_id: Schema.String,
-  snapshot: optional(CompositionSchema),
-  status: Schema.String,
-  submitted_prompt: optional(Schema.String),
-});
-
-/**
- * Any stored job: a bulk generation or a single generation.
- */
-export const JobSchema = Schema.Union([BulkSchema, GenerationSchema]);
+export type GenerationInput = typeof GenerationInputSchema.Type;
 
 /**
  * Pixel dimensions of an image.
@@ -162,29 +149,76 @@ export const DimensionsSchema = Schema.Struct({
 });
 
 /**
- * Encrypted provider credential as stored in R2: Base64 ciphertext and initialization vector.
+ * Pixel dimensions of an image.
  */
-export const CredentialSchema = Schema.Struct({
-  data: Schema.String,
-  iv: Schema.String,
+export type Dimensions = typeof DimensionsSchema.Type;
+
+/**
+ * Image bytes together with their MIME type.
+ */
+export const ImageBytesSchema = Schema.Struct({
+  data: Schema.Uint8Array,
+  mime: Schema.String,
 });
 
 /**
- * The image provider's response to a submitted generation request.
+ * Image bytes together with their MIME type.
  */
-export const ProviderSubmissionSchema = Schema.Struct({
-  cost: optional(Schema.Unknown),
-  id: Schema.String,
-  polling_url: Schema.String,
-});
+export type ImageBytes = typeof ImageBytesSchema.Type;
+
+/**
+ * Statuses BFL reports for a submitted job.
+ */
+export const ProviderStatusSchema = Schema.Literals(['Pending', 'Reasoning', 'Generating', 'Ready', 'Error', 'Failed', 'Content Moderated', 'Request Moderated', 'Task not found']);
+
+/**
+ * Statuses BFL reports for a submitted job.
+ */
+export type ProviderStatus = typeof ProviderStatusSchema.Type;
+
+/**
+ * Lifecycle of a generation: the provider statuses plus the states Studio itself assigns while submitting,
+ * after an uncertain or rejected submission and after deletion.
+ */
+export const GenerationStatusSchema = Schema.Literals([...ProviderStatusSchema.literals, 'Submitting', 'Unknown', 'Rejected', 'Deleted']);
+
+/**
+ * Lifecycle of a generation.
+ */
+export type GenerationStatus = typeof GenerationStatusSchema.Type;
+
+/**
+ * The outcome of a submission: BFL accepted it and returned its polling URL, or rejected it before any paid
+ * work started.
+ */
+export const ProviderSubmissionSchema = Schema.Union([
+  Schema.Struct({ bfl_id: Schema.String, cost: Schema.Unknown, polling_url: Schema.String, status: Schema.Literal('Pending') }),
+  Schema.Struct({ message: Schema.String, status: Schema.Literal('Rejected') }),
+]);
+
+/**
+ * The outcome of a submission: BFL accepted it or rejected it before any paid work started.
+ */
+export type ProviderSubmission = typeof ProviderSubmissionSchema.Type;
 
 /**
  * The image provider's response when polling a generation's status.
  */
 export const ProviderObservationSchema = Schema.Struct({
-  details: optional(Schema.Struct({ error: optional(Schema.Unknown) })),
-  error: optional(Schema.Unknown),
-  progress: optional(Schema.Unknown),
-  result: optional(Schema.Struct({ sample: optional(Schema.String) })),
-  status: Schema.String,
+  details: Schema.optional(Schema.Struct({ error: Schema.optional(Schema.Unknown) })),
+  error: Schema.optional(Schema.Unknown),
+  progress: Schema.optional(Schema.Unknown),
+  result: Schema.optional(Schema.Struct({ sample: Schema.optional(Schema.String) })),
+  status: ProviderStatusSchema,
 });
+
+/**
+ * The image provider's response when polling a generation's status.
+ */
+export type ProviderObservation = typeof ProviderObservationSchema.Type;
+
+/**
+ * The `file` argument of an attachment call: absent, or whatever JSON the host sent.
+ * The attachment adapter validates it as a native file reference, so it can report a precise diagnostic.
+ */
+export type AttachmentFileInput = Schema.Json | undefined;

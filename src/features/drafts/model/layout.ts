@@ -2,11 +2,8 @@ import { Array, Result, Schema } from 'effect';
 
 import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
 import { requirePromptReferences } from '@/features/drafts/model/reference-guards';
-import { immutableSnapshot } from '@/shared/lib/snapshot';
 import { ValidationError } from '@/shared/model/domain-errors';
-import type { CompositionRecord, LayoutRow, OptionalReference } from '@/shared/model/types';
-
-export { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
+import { type LayoutRow, LayoutRowSchema, type OptionalReference, OptionalReferenceSchema, type ReferenceSet } from '@/shared/model/schemas';
 
 /**
  * Scene and person always occupy the first two image slots, ahead of optional references.
@@ -22,7 +19,7 @@ const PROMPT_PREAMBLE = 'Edit <ref_image_0> (image 1) directly. Use <ref_image_1
 /**
  * Serializes the validated layout rows to the JSON text embedded in the prompt.
  */
-const encodeLayoutRows = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown));
+const encodeLayoutRows = Schema.encodeResult(Schema.fromJsonString(Schema.Array(LayoutRowSchema)));
 
 /**
  * Prompt line telling the model what to use from the optional reference at the given
@@ -52,108 +49,70 @@ const referenceSection = (references: readonly OptionalReference[]) => {
  */
 const requireLayoutJson = (rows: readonly LayoutRow[]) => {
   return Result.mapError(encodeLayoutRows(rows), () => {
-    return new ValidationError('Save 1–64 measured bounding-box rows before generating');
+    return new ValidationError({ message: 'Save 1–64 measured bounding-box rows before generating' });
   });
 };
 
 /**
- * One validated layout row that renders as a single edit instruction.
+ * Edit instruction for one layout row: remove, create or place the element in its target box.
  */
-class ReplacementRegion {
-  readonly #row: LayoutRow;
+const regionInstruction = ({ desc, from, id, tgt_bbox: targetBox }: LayoutRow) => {
+  const tag = `<${id}>`;
 
-  /**
-   * Snapshots the row so later changes to the input cannot alter the region.
-   */
-  constructor(row: LayoutRow) {
-    this.#row = immutableSnapshot(row);
-    Object.freeze(this);
+  if (from === null) {
+    return `Create ${tag} in its target box: ${desc}.`;
   }
 
-  /**
-   * Edit instruction for this row: remove, create or place the element in its target box.
-   */
-  instruction() {
-    const { desc, from, id, tgt_bbox: targetBox } = this.#row;
-    const tag = `<${id}>`;
-
-    if (from === null) {
-      return `Create ${tag} in its target box: ${desc}.`;
-    }
-
-    if (targetBox === null) {
-      return `Remove ${tag} from <${from}> and restore the scene behind it.`;
-    }
-
-    return `Place ${tag} from <${from}> in its target box: ${desc}.`;
+  if (targetBox === null) {
+    return `Remove ${tag} from <${from}> and restore the scene behind it.`;
   }
-}
 
-/**
- * The validated parts a replacement layout is built from.
- */
-interface ValidatedLayout {
-  caption: string;
-  layoutJson: string;
-  references: readonly OptionalReference[];
-  rows: LayoutRow[];
-}
+  return `Place ${tag} from <${from}> in its target box: ${desc}.`;
+};
 
 /**
  * A validated prompt and layout that render into the final provider prompt.
  */
-export class ReplacementLayout {
-  readonly caption: string;
-  readonly layoutJson: string;
-  readonly references: readonly OptionalReference[];
-  readonly rows: readonly ReplacementRegion[];
-
+export class ReplacementLayout extends Schema.Class<ReplacementLayout>('ReplacementLayout')({
+  caption: Schema.String,
+  layoutJson: Schema.String,
+  references: Schema.Array(OptionalReferenceSchema),
+  rows: Schema.Array(LayoutRowSchema),
+}) {
   /**
-   * Freezes the validated caption, references and rows.
-   */
-  private constructor({ caption, layoutJson, references, rows }: ValidatedLayout) {
-    this.caption = caption;
-    this.layoutJson = layoutJson;
-    this.references = immutableSnapshot(references);
-    this.rows = Object.freeze(
-      Array.map(rows, (row) => {
-        return new ReplacementRegion(row);
-      }),
-    );
-    Object.freeze(this);
-  }
-
-  /**
-   * Validates a draft's prompt, reference purposes and layout rows against the number of
-   * attached images and builds the layout.
-   */
-  static make({ boxes, prompt, references = [] }: Pick<CompositionRecord, 'boxes' | 'prompt' | 'references'>) {
-    return Result.gen(function* () {
-      const imageCount = PRIMARY_IMAGE_COUNT + Array.length(references);
-      const caption = yield* requirePrompt(prompt, imageCount);
-
-      yield* Result.all(
-        Array.map(references, (reference) => {
-          return requirePromptReferences(reference.purpose, imageCount);
-        }),
-      );
-
-      const rows = yield* requireLayoutRows(boxes, imageCount);
-      const layoutJson = yield* requireLayoutJson(rows);
-
-      return new ReplacementLayout({ caption, layoutJson, references, rows });
-    });
-  }
-
-  /**
-   * Renders the provider prompt: preamble, reference uses, caption, edit instructions and
-   * the layout rows as JSON.
+   * Renders the provider prompt: preamble, reference uses, caption, edit instructions and the layout rows as
+   * JSON.
    */
   toPrompt() {
-    const actions = Array.map(this.rows, (region) => {
-      return region.instruction();
-    });
+    const actions = Array.map(this.rows, regionInstruction);
 
     return `${PROMPT_PREAMBLE}${referenceSection(this.references)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
   }
 }
+
+/**
+ * The parts of a draft a replacement layout is built from.
+ */
+type LayoutSource = Pick<ReferenceSet, 'references'> & { readonly boxes: readonly LayoutRow[]; readonly prompt: string };
+
+/**
+ * Validates a draft's prompt, reference purposes and layout rows against the number of attached images and
+ * builds the layout.
+ */
+export const requireReplacementLayout = ({ boxes, prompt, references }: LayoutSource) => {
+  return Result.gen(function* () {
+    const imageCount = PRIMARY_IMAGE_COUNT + Array.length(references);
+    const caption = yield* requirePrompt(prompt, imageCount);
+
+    yield* Result.all(
+      Array.map(references, (reference) => {
+        return requirePromptReferences(reference.purpose, imageCount);
+      }),
+    );
+
+    const rows = yield* requireLayoutRows(boxes, imageCount);
+    const layoutJson = yield* requireLayoutJson(rows);
+
+    return new ReplacementLayout({ caption, layoutJson, references, rows });
+  });
+};

@@ -24,7 +24,7 @@ interface SavedGeneration {
  * Stores a generation record of the shared test draft.
  */
 const save = async (fixture: Studio, { created, id, status = 'Pending' }: SavedGeneration) => {
-  await fixture.bucket.put(jobKey({ draft_id: 'draft', request_id: id }), encodeJson({ created, draft_id: 'draft', id, status }));
+  await fixture.bucket.put(jobKey({ draft_id: 'draft', request_id: id }), encodeJson({ created, draft_id: 'draft', id, resolution: '2k', status }));
 };
 
 /**

@@ -8,8 +8,8 @@ import type { Fetcher } from '@/shared/api/http-client';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { BflError } from '@/shared/model/errors';
 
-import { draftKey, jobKey } from './helpers/addresses.ts';
-import { reviseJson, storedJson } from './helpers/bucket.ts';
+import { jobKey } from './helpers/addresses.ts';
+import { storedJson } from './helpers/bucket.ts';
 import { CAPTION } from './helpers/images.ts';
 import { imageResponse, respondWith } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
@@ -157,15 +157,6 @@ describe('Resolution overrides', () => {
     await fixture.tool('compose_update', { draft_id: draft.id, prompt: `${CAPTION} The coat has a printed label reading 4K.` });
     await fixture.tool('compose_generate', ref);
     expect(fixture.submissions()[0].resolution).toBe('2k');
-  });
-
-  it('preserves the legacy 2k default when the draft has no resolution field', async () => {
-    const fixture = studio();
-    const { draft, ref } = await fixture.prepared();
-    await reviseJson(fixture.bucket, draftKey(draft.id), (record) => {
-      delete record.resolution;
-    });
-    expect((await fixture.tool('compose_generate', ref)).resolution).toBe('2k');
   });
 
   it('retains the submitted class in the immutable generation snapshot', async () => {

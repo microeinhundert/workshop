@@ -1,4 +1,4 @@
-import { Array, Effect, Result, Schema } from 'effect';
+import { Array, Duration, Effect, Result, Schema } from 'effect';
 
 import { type BulkMember, nextPollCursor, pendingSlice } from '@/features/generations/lib/bulk-members';
 import { type BulkDependencies, loadBatch, loadMembers, project } from '@/features/generations/lib/bulk-records';
@@ -10,7 +10,7 @@ import type { GenerationRef } from '@/shared/model/identity';
 /**
  * Provider timeout for one member check, short enough that a slice of members fits in one call.
  */
-const MEMBER_POLL_TIMEOUT_MS = 5000;
+const MEMBER_POLL_TIMEOUT = Duration.seconds(5);
 
 /**
  * Whether a poll cursor names a valid member position.
@@ -22,7 +22,7 @@ const isPollCursor = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_
  */
 const requirePollCursor = (cursor: number): Result.Result<number, ValidationError> => {
   if (!isPollCursor(cursor)) {
-    return Result.fail(new ValidationError(`Bulk poll cursor must be an integer from 0 to ${MAX_BULK_COUNT - 1}`));
+    return Result.fail(new ValidationError({ message: `Bulk poll cursor must be an integer from 0 to ${MAX_BULK_COUNT - 1}` }));
   }
 
   return Result.succeed(cursor);
@@ -33,7 +33,7 @@ const requirePollCursor = (cursor: number): Result.Result<number, ValidationErro
  * group poll.
  */
 const pollMember = Effect.fn('Bulk.pollMember')(function* (dependencies: BulkDependencies, member: BulkMember) {
-  const outcome = yield* Effect.result(dependencies.generations.poll(member.ref, MEMBER_POLL_TIMEOUT_MS));
+  const outcome = yield* Effect.result(dependencies.generations.poll(member.ref, MEMBER_POLL_TIMEOUT));
 
   return Result.mapError(outcome, (failure) => {
     return { index: member.index + 1, message: failure.message };

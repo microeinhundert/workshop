@@ -13,6 +13,7 @@ import { type GenerationRepository, Generations } from '@/features/generations/m
 import { PreviewService } from '@/features/results/lib/preview-service';
 import { ResultService } from '@/features/results/lib/result-service';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
+import type { Identifier } from '@/shared/model/identity';
 import { Attachments, type ChatImages, Credentials, type CredentialVault, Generator, Ids, type ImageGenerator, Images, type ImageStore, Results, type ResultStore, Time, type TimeSource } from '@/shared/model/ports';
 
 export interface Dependencies {
@@ -21,7 +22,7 @@ export interface Dependencies {
   credentials: CredentialVault;
   generations: GenerationRepository;
   generator: ImageGenerator;
-  ids: { next: Effect.Effect<string> };
+  ids: { next: Effect.Effect<Identifier> };
   images: ImageStore;
   previewRenderer: PreviewRenderer;
   results: ResultStore;

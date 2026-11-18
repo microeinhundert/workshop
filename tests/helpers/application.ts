@@ -3,15 +3,14 @@ import { vi } from 'vite-plus/test';
 
 import { type Dependencies, studioLayer } from '@/app/studio-layer';
 import { CompositionService } from '@/app/studio-service';
-import { Composition } from '@/features/drafts/model/composition';
-import { BulkGeneration } from '@/features/generations/model/bulk-generation';
-import { Generation } from '@/features/generations/model/generation';
-import type { GenerationRecord } from '@/features/generations/model/ports';
+import type { Composition } from '@/features/drafts/model/composition';
+import type { GenerationRecord } from '@/features/generations/model/generation-record';
 import { systemTime } from '@/shared/api/system-time';
-import { GenerationRef } from '@/shared/model/identity';
+import { type GenerationRef, IdentifierSchema } from '@/shared/model/identity';
 import type { ImageGenerator, StoredAsset } from '@/shared/model/ports';
-import type { CompositionRecord, ImageBytes } from '@/shared/model/types';
+import type { ImageBytes } from '@/shared/model/schemas';
 
+import { generationRef } from './addresses.ts';
 import { CAPTION, layout, png } from './images.ts';
 
 /**
@@ -34,17 +33,6 @@ const recordKey = (ref: GenerationRef) => {
 };
 
 /**
- * Detached copy of a generation, as a storage round trip would return it.
- */
-const copyRecord = (record: GenerationRecord): GenerationRecord => {
-  if (record.isBulk) {
-    return new BulkGeneration(record.toJSON());
-  }
-
-  return new Generation(record.toJSON());
-};
-
-/**
  * View of the value stored under a key, or null when nothing is stored there.
  */
 const lookup = <Key, Value, View>(map: MutableHashMap.MutableHashMap<Key, Value>, key: Key, view: (value: Value) => View) => {
@@ -52,10 +40,10 @@ const lookup = <Key, Value, View>(map: MutableHashMap.MutableHashMap<Key, Value>
 };
 
 /**
- * Draft view of a stored composition record.
+ * A stored value as it is; domain values are immutable, so no copy is needed.
  */
-const compositionOf = (record: CompositionRecord) => {
-  return new Composition(record);
+const storedValue = <Value>(value: Value) => {
+  return value;
 };
 
 /**
@@ -76,7 +64,7 @@ const storedAsset = (image: ImageBytes): StoredAsset => {
  * Accepts a submission with a pending provider job.
  */
 const pendingSubmission: ImageGenerator['submit'] = () => {
-  return Effect.succeed({ polling_url: 'test-poll', status: 'Pending' });
+  return Effect.succeed({ bfl_id: 'test-job', cost: null, polling_url: 'test-poll', status: 'Pending' as const });
 };
 
 /**
@@ -88,11 +76,8 @@ const createGenerator = (bytes: Uint8Array, submit: ImageGenerator['submit']) =>
       return Effect.succeed({ data: bytes, mime: PNG_MIME });
     }),
     poll: vi.fn<ImageGenerator['poll']>(() => {
-      return Effect.succeed({ result: { sample: 'test-result' }, status: 'Ready' });
+      return Effect.succeed({ result: { sample: 'test-result' }, status: 'Ready' as const });
     }),
-    recoverUrl: () => {
-      return Effect.succeed(null);
-    },
     submit: vi.fn<ImageGenerator['submit']>(submit),
     verify: () => {
       return Effect.void;
@@ -103,28 +88,28 @@ const createGenerator = (bytes: Uint8Array, submit: ImageGenerator['submit']) =>
 /**
  * In-memory draft repository.
  */
-const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, CompositionRecord>): Dependencies['compositions'] => {
+const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Composition>): Dependencies['compositions'] => {
   return {
     get: (id) => {
       return Effect.sync(() => {
-        return lookup(drafts, id, compositionOf);
+        return lookup(drafts, id, storedValue);
       });
     },
     list: () => {
       return Effect.sync(() => {
-        return Array.map(Array.fromIterable(MutableHashMap.values(drafts)), compositionOf);
+        return Array.fromIterable(MutableHashMap.values(drafts));
       });
     },
     markSubmitted: (id, requestId, now) => {
       return Effect.sync(() => {
-        MutableHashMap.modify(drafts, id, (record) => {
-          return { ...record, lastJob: requestId, updated: now };
+        MutableHashMap.modify(drafts, id, (draft) => {
+          return draft.markSubmitted(requestId, now);
         });
       });
     },
     save: (draft) => {
       return Effect.sync(() => {
-        MutableHashMap.set(drafts, draft.id, draft.toJSON());
+        MutableHashMap.set(drafts, draft.id, draft);
       });
     },
   };
@@ -139,7 +124,7 @@ const visibleCopies = (jobs: MutableHashMap.MutableHashMap<string, GenerationRec
       return Result.failVoid;
     }
 
-    return Result.succeed(copyRecord(job));
+    return Result.succeed(job);
   });
 };
 
@@ -162,7 +147,7 @@ const createClaim = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecor
         return false;
       }
 
-      MutableHashMap.set(jobs, recordKey(job.ref), copyRecord(job));
+      MutableHashMap.set(jobs, recordKey(job.ref), job);
 
       return true;
     });
@@ -183,7 +168,7 @@ const createSave = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord
         return false;
       }
 
-      MutableHashMap.set(jobs, recordKey(job.ref), copyRecord(job));
+      MutableHashMap.set(jobs, recordKey(job.ref), job);
 
       return true;
     });
@@ -198,7 +183,7 @@ const createGenerations = (jobs: MutableHashMap.MutableHashMap<string, Generatio
     claim: createClaim(jobs),
     get: (ref) => {
       return Effect.sync(() => {
-        return lookup(jobs, recordKey(ref), copyRecord);
+        return lookup(jobs, recordKey(ref), storedValue);
       });
     },
     list: (draftId) => {
@@ -289,7 +274,7 @@ const createSequentialIds = () => {
         return count + 1;
       });
 
-      return `id-${id}`;
+      return IdentifierSchema.make(`id-${id}`);
     }),
   };
 };
@@ -354,7 +339,7 @@ export const application = (submit: ImageGenerator['submit'] = pendingSubmission
 
     yield* app.update(draft.id, { boxes: layout(), prompt: CAPTION });
 
-    return { app, draft, ref: new GenerationRef(draft.id, 'request-1') };
+    return { app, draft, ref: generationRef(draft.id, 'request-1') };
   });
 
   /**

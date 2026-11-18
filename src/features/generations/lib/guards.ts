@@ -1,21 +1,14 @@
-import { HashSet, Option, Predicate, Result, Schema, String } from 'effect';
+import { Option, Predicate, Result, Schema, String } from 'effect';
 
+import type { GenerationRecord } from '@/features/generations/model/generation-record';
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
-import type { GenerationRecord } from '@/features/generations/model/ports';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError, ResultUnavailableError } from '@/shared/model/errors';
-import type { GenerationRef } from '@/shared/model/identity';
 
 /**
  * Longest gallery cursor accepted, rejecting oversized values before they reach storage listing.
  */
 const MAX_GALLERY_CURSOR_LENGTH = 4096;
-
-/**
- * Most follow-up revisions walked back when restoring original references, bounding the walk on corrupt
- * or very long histories.
- */
-const MAX_REVISION_DEPTH = 100;
 
 /**
  * Whether a download range offset is a non-negative safe integer.
@@ -32,7 +25,7 @@ const isPollWait = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_PO
  */
 export const requireGeneration = (value: GenerationRecord | null, message = 'Job not found'): Result.Result<GenerationRecord, NotFoundError> => {
   return Result.fromOption(Option.fromNullOr(value), () => {
-    return new NotFoundError(message);
+    return new NotFoundError({ message });
   });
 };
 
@@ -41,7 +34,7 @@ export const requireGeneration = (value: GenerationRecord | null, message = 'Job
  */
 export const requireStoredResult = <Value>(value: null | Value, message = 'Result not stored yet; poll the existing job'): Result.Result<Value, ResultUnavailableError> => {
   return Result.fromOption(Option.fromNullOr(value), () => {
-    return new ResultUnavailableError(message);
+    return new ResultUnavailableError({ message });
   });
 };
 
@@ -50,7 +43,7 @@ export const requireStoredResult = <Value>(value: null | Value, message = 'Resul
  */
 export const requireDownloadOffset = (offset: number): Result.Result<void, ValidationError> => {
   if (!isDownloadOffset(offset)) {
-    return Result.fail(new ValidationError('Invalid download offset'));
+    return Result.fail(new ValidationError({ message: 'Invalid download offset' }));
   }
 
   return Result.void;
@@ -61,7 +54,7 @@ export const requireDownloadOffset = (offset: number): Result.Result<void, Valid
  */
 export const requireVisibleGeneration = (value: GenerationRecord | null): Result.Result<GenerationRecord, NotFoundError> => {
   if (Predicate.isNull(value) || value.isDeleted) {
-    return Result.fail(new NotFoundError('Generation deleted'));
+    return Result.fail(new NotFoundError({ message: 'Generation deleted' }));
   }
 
   return Result.succeed(value);
@@ -76,7 +69,7 @@ export const requireGalleryCursor = (cursor: string | undefined): Result.Result<
   });
 
   if (isOversized) {
-    return Result.fail(new ValidationError('Invalid generations cursor'));
+    return Result.fail(new ValidationError({ message: 'Invalid generations cursor' }));
   }
 
   return Result.void;
@@ -87,23 +80,8 @@ export const requireGalleryCursor = (cursor: string | undefined): Result.Result<
  */
 export const requirePollWait = (seconds: number): Result.Result<void, ValidationError> => {
   if (!isPollWait(seconds)) {
-    return Result.fail(new ValidationError(`Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds`));
+    return Result.fail(new ValidationError({ message: `Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds` }));
   }
 
   return Result.void;
-};
-
-/**
- * Adds a revision to the set visited while walking a follow-up chain, failing on a cycle or when the chain
- * grows too deep.
- */
-export const requireUnvisitedRevision = (ref: GenerationRef, visited: HashSet.HashSet<string>): Result.Result<HashSet.HashSet<string>, ValidationError> => {
-  // Identifiers never contain a slash, so the joined key is unambiguous.
-  const key = `${ref.draftId}/${ref.requestId}`;
-
-  if (HashSet.has(visited, key) || HashSet.size(visited) >= MAX_REVISION_DEPTH) {
-    return Result.fail(new ValidationError('Original reference history is invalid or too deep'));
-  }
-
-  return Result.succeed(HashSet.add(visited, key));
 };

@@ -1,8 +1,7 @@
 import { Array, Option } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { draftKey, jobKey, resultKey, type WireRef } from './helpers/addresses.ts';
-import { reviseJson } from './helpers/bucket.ts';
+import { resultKey, type WireRef } from './helpers/addresses.ts';
 import { CAPTION, layout } from './helpers/images.ts';
 import { type Studio, studio } from './helpers/studio.ts';
 import type { WireArguments } from './helpers/wire.ts';
@@ -40,22 +39,6 @@ const generateVersion = async (fixture: Studio, childRef: WireRef, update: WireA
  */
 const lastSubmission = (fixture: Studio) => {
   return Option.getOrThrow(Array.last(fixture.submissions()));
-};
-
-/**
- * Completes a follow-up version, then rewrites it as a record from before original-reference tracking.
- */
-const historicalVersion = async () => {
-  const context = await editedCompletion();
-  const childRef = await generateVersion(context.fixture, { draft_id: context.child.id, request_id: 'old-edit' }, { prompt: CAPTION });
-  await context.fixture.tool('compose_poll', childRef);
-
-  const record = await reviseJson(context.fixture.bucket, jobKey(childRef), (stored) => {
-    delete stored.input.reference_mode;
-    stored.input.scene = { id: 'historical-output', mime: 'image/png' };
-  });
-
-  return { ...context, childRef, record };
 };
 
 describe('Follow-up editing', () => {
@@ -127,39 +110,6 @@ describe('Follow-up editing', () => {
     const childRef = await generateVersion(fixture, { draft_id: child.id, request_id: 'fresh-1' }, { prompt: `${CAPTION} Her hair reaches her knees.` });
     await fixture.tool('compose_poll', childRef);
     expect((await fixture.tool('compose_edit', editArguments(childRef))).scene).toStrictEqual(draft.scene);
-  });
-
-  it('restores the original scene for a historical generated-base version', async () => {
-    const { childRef, draft, fixture } = await historicalVersion();
-    expect((await fixture.tool('compose_edit', editArguments(childRef))).scene).toStrictEqual(draft.scene);
-  });
-
-  it('clears boxes measured on a historical generated base', async () => {
-    const { childRef, fixture } = await historicalVersion();
-    expect((await fixture.tool('compose_edit', editArguments(childRef))).boxes).toStrictEqual([]);
-  });
-
-  it('rejects unavailable original reference ancestry', async () => {
-    const { childRef, fixture, ref } = await historicalVersion();
-    await fixture.tool('compose_delete_generation', ref);
-    expect((await fixture.api('compose_edit', editArguments(childRef))).status).toBe(404);
-  });
-
-  it('rejects cyclic historical ancestry', async () => {
-    const { childRef, fixture } = await historicalVersion();
-    await reviseJson(fixture.bucket, jobKey(childRef), (record) => {
-      record.input.parent = childRef;
-    });
-    expect((await fixture.api('compose_edit', editArguments(childRef))).status).toBe(400);
-  });
-
-  it('blocks old unsubmitted drafts that still use generated bases', async () => {
-    const { child, fixture } = await editedCompletion();
-    await fixture.tool('compose_update', { draft_id: child.id, prompt: CAPTION });
-    await reviseJson(fixture.bucket, draftKey(child.id), (record) => {
-      delete record.reference_mode;
-    });
-    expect((await fixture.api('compose_generate', { draft_id: child.id, request_id: 'old-draft' })).status).toBe(400);
   });
 
   it('does not submit a paid job before the revised prompt is saved', async () => {

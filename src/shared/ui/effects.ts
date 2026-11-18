@@ -1,5 +1,7 @@
-import { Data, Effect } from 'effect';
+import { Effect } from 'effect';
 import type { Handle } from 'remix/component';
+
+import { FAILURE_FIELDS, TaggedFailure } from '@/shared/model/domain-errors';
 
 /**
  * Options Remix accepts when reloading a frame.
@@ -9,10 +11,7 @@ type FrameReloadOptions = Parameters<Handle['frame']['reload']>[0];
 /**
  * A browser request behind a view update failed, usually because the network is unavailable.
  */
-export class ViewRequestError extends Data.TaggedError('ViewRequestError')<{
-  readonly cause?: unknown;
-  readonly message: string;
-}> {}
+export class ViewRequestError extends TaggedFailure<ViewRequestError>()('ViewRequestError', FAILURE_FIELDS) {}
 
 /**
  * Reloads a Remix frame, turning a failed request into a ViewRequestError with a message fit for the user.

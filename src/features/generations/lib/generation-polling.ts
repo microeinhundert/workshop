@@ -2,7 +2,7 @@ import { Duration, Effect, Number, Option, Predicate } from 'effect';
 
 import { requirePollWait } from '@/features/generations/lib/guards';
 import { isGenerationPending } from '@/features/generations/model/generation';
-import { POLL_CHECK_INTERVAL_MS, POLL_REQUEST_TIMEOUT_MS } from '@/features/generations/model/polling-policy';
+import { POLL_CHECK_INTERVAL, POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
 import { domain } from '@/shared/lib/effects';
 import { isPresentText } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
@@ -31,7 +31,7 @@ export interface PollState {
 /**
  * Checks a generation once with the given provider timeout and returns its latest state.
  */
-type PollCheck = (ref: GenerationRef, timeout: number) => Operation<PollState>;
+type PollCheck = (ref: GenerationRef, timeout: Duration.Duration) => Operation<PollState>;
 
 /**
  * Everything a bounded wait needs to run further checks before its deadline.
@@ -44,11 +44,6 @@ interface PollWindow {
 }
 
 /**
- * Pause between provider checks, as a duration.
- */
-const POLL_CHECK_INTERVAL = Duration.millis(POLL_CHECK_INTERVAL_MS);
-
-/**
  * Whether another check could change the state: the generation is still pending and has a polling URL.
  */
 const canContinue = (state: PollState) => {
@@ -59,7 +54,7 @@ const canContinue = (state: PollState) => {
  * Provider timeout for one check, capped by both the per-request limit and the time left in the wait.
  */
 const requestTimeout = (remainingMs: number) => {
-  return Number.clamp(Math.ceil(remainingMs), { maximum: POLL_REQUEST_TIMEOUT_MS, minimum: 1 });
+  return Duration.clamp(Duration.millis(Math.ceil(remainingMs)), { maximum: POLL_REQUEST_TIMEOUT, minimum: Duration.millis(1) });
 };
 
 /**
@@ -100,7 +95,7 @@ const pollingResponse = (state: PollState) => {
  * check.
  */
 const nextCheck = Effect.fn('Generations.nextCheck')(function* ({ check, deadline, ref, time }: PollWindow) {
-  const delay = Number.clamp(deadline - (yield* time.millis), { maximum: POLL_CHECK_INTERVAL_MS, minimum: 0 });
+  const delay = Number.clamp(deadline - (yield* time.millis), { maximum: Duration.toMillis(POLL_CHECK_INTERVAL), minimum: 0 });
 
   if (delay === 0) {
     return Option.none<PollState>();
@@ -154,7 +149,7 @@ export const waitForGeneration = (ref: GenerationRef, seconds: number, { check, 
     });
 
     if (seconds === 0) {
-      const state = yield* check(ref, POLL_REQUEST_TIMEOUT_MS);
+      const state = yield* check(ref, POLL_REQUEST_TIMEOUT);
 
       return pollingResponse(state);
     }

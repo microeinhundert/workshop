@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Predicate, Result } from 'effect';
+import { Effect, Predicate, Result } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import type { CompositionRepository } from '@/features/drafts/model/ports';
@@ -6,7 +6,6 @@ import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/effects';
 import { NotFoundError, StorageConflictError } from '@/shared/model/errors';
 import { requireIdentifier } from '@/shared/model/identity';
-import { CompositionSchema } from '@/shared/model/schemas';
 
 /**
  * Storage prefix under which every draft of a user is kept.
@@ -45,7 +44,7 @@ const requireDraftPath = (id: string) => {
  */
 const requireStoredDraft = <Stored>(stored: null | Stored): Result.Result<NonNullable<Stored>, NotFoundError> => {
   return Result.fromNullishOr(stored, () => {
-    return new NotFoundError('Composition not found');
+    return new NotFoundError({ message: 'Composition not found' });
   });
 };
 
@@ -54,7 +53,7 @@ const requireStoredDraft = <Stored>(stored: null | Stored): Result.Result<NonNul
  */
 const requireConditionalWrite = <Written>(written: null | Written): Result.Result<NonNullable<Written>, StorageConflictError> => {
   return Result.fromNullishOr(written, () => {
-    return new StorageConflictError('Draft changed concurrently; retry the same operation');
+    return new StorageConflictError({ message: 'Draft changed concurrently; retry the same operation' });
   });
 };
 
@@ -77,13 +76,8 @@ export class R2Compositions implements CompositionRepository {
   get(id: string) {
     return Effect.gen({ self: this }, function* () {
       const path = yield* requireDraftPath(id);
-      const record = yield* this.storage.read(path, CompositionSchema);
 
-      return Option.getOrNull(
-        Option.map(Option.fromNullOr(record), (stored) => {
-          return new Composition(stored);
-        }),
-      );
+      return yield* this.storage.read(path, Composition);
     });
   }
 
@@ -92,11 +86,9 @@ export class R2Compositions implements CompositionRepository {
    */
   list() {
     return Effect.gen({ self: this }, function* () {
-      const page = yield* this.storage.list(DRAFTS_PREFIX, CompositionSchema, { limit: LISTED_DRAFTS_LIMIT });
+      const page = yield* this.storage.list(DRAFTS_PREFIX, Composition, { limit: LISTED_DRAFTS_LIMIT });
 
-      return Array.map(page.items, (record) => {
-        return new Composition(record);
-      });
+      return page.items;
     });
   }
 
@@ -113,8 +105,8 @@ export class R2Compositions implements CompositionRepository {
       const path = yield* requireDraftPath(id);
       const stored = yield* this.storage.blob(path);
       const object = yield* Effect.fromResult(requireStoredDraft(stored));
-      const current = yield* this.storage.decode(object, CompositionSchema);
-      const written = yield* this.storage.write(path, { ...current, lastJob: requestId, updated: now }, { onlyIf: { etagMatches: object.etag } });
+      const current = yield* this.storage.decode(object, Composition);
+      const written = yield* this.storage.write({ onlyIf: { etagMatches: object.etag }, path, schema: Composition, value: current.markSubmitted(requestId, now) });
       yield* Effect.fromResult(requireConditionalWrite(written));
     });
 
@@ -125,6 +117,6 @@ export class R2Compositions implements CompositionRepository {
    * Writes the draft unconditionally.
    */
   save(composition: Composition) {
-    return this.storage.write(draftPath(composition.id), composition.toJSON()).pipe(Effect.asVoid);
+    return this.storage.write({ path: draftPath(composition.id), schema: Composition, value: composition }).pipe(Effect.asVoid);
   }
 }

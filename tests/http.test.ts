@@ -76,8 +76,8 @@ describe('HTTP guard response compatibility', () => {
     expect((await studio().get('/mcp')).status).toBe(405);
   });
 
-  it('keeps the download method rejection body empty', async () => {
-    await expect((await studio().request('/download/draft/job')).text()).resolves.toBe('');
+  it('answers a download method rejection with its plain-text message', async () => {
+    await expect((await studio().request('/download/draft/job')).text()).resolves.toBe('Method not allowed');
   });
 
   it('rejects malformed download paths before accessing storage', async () => {

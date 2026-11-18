@@ -2,7 +2,7 @@ import { crc32, deflateSync } from 'node:zlib';
 
 import { Array, Bytes } from 'effect';
 
-import type { LayoutRow, NativeFile } from '@/shared/model/types';
+import type { LayoutRow } from '@/shared/model/schemas';
 
 import type { WireArguments } from './wire.ts';
 
@@ -81,7 +81,7 @@ export const png = ({ alpha, color = 96, compression = 6, height = 384, width = 
 /**
  * Native chat attachment pointing at the fixture image for one role.
  */
-export const imageFile = (role = 'scene'): Required<Pick<NativeFile, 'download_url' | 'file_id'>> => {
+export const imageFile = (role = 'scene') => {
   return {
     download_url: `https://files.oaiusercontent.com/${role}.png?signature=test-private`,
     file_id: `file-${role}`,

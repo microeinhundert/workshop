@@ -63,7 +63,7 @@ describe('Paid submission deadlines', () => {
       yield* Fiber.join(fiber);
       yield* app.generate(ref);
       strictEqual(fetch.mock.calls.length, 1);
-      strictEqual((yield* fixture.ports.generations.get(ref))?.toJSON().status, 'Unknown');
+      strictEqual((yield* fixture.ports.generations.get(ref))?.status, 'Unknown');
     });
   });
 

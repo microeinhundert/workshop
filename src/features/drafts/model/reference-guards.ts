@@ -1,7 +1,7 @@
-import { Array, HashSet, Iterable, Number, Option, pipe, Result, String } from 'effect';
+import { Array, ByteSize, HashSet, Iterable, Number, Option, pipe, Result, String } from 'effect';
 
 import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
-import type { OptionalReference } from '@/shared/model/types';
+import type { OptionalReference } from '@/shared/model/schemas';
 
 /**
  * Most optional references a draft may carry next to the scene and person.
@@ -11,7 +11,7 @@ export const MAX_ADDITIONAL_REFERENCES = 8;
 /**
  * Combined size limit of all reference images sent with one generation.
  */
-export const MAX_REFERENCE_BYTES = 20 * 1024 * 1024;
+const MAX_REFERENCE_SIZE = ByteSize.mebibytes(20);
 
 /**
  * Longest description of what to use from a reference.
@@ -50,7 +50,7 @@ export const requireReferenceKey = (key: string): Result.Result<string, Validati
   const isValidKey = REFERENCE_KEY_PATTERN.test(key) && !HashSet.has(PRIMARY_ROLES, key) && !String.startsWith('ref_image_')(key);
 
   if (!isValidKey) {
-    return Result.fail(new ValidationError('Use a short lowercase reference key, such as outfit or shoes'));
+    return Result.fail(new ValidationError({ message: 'Use a short lowercase reference key, such as outfit or shoes' }));
   }
 
   return Result.succeed(key);
@@ -63,7 +63,7 @@ export const requireReferencePurpose = (purpose: string): Result.Result<string, 
   const trimmed = String.trim(purpose);
 
   if (String.isEmpty(trimmed) || String.length(purpose) > MAX_PURPOSE_LENGTH) {
-    return Result.fail(new ValidationError('Describe what to use from this reference in 1–500 characters'));
+    return Result.fail(new ValidationError({ message: 'Describe what to use from this reference in 1–500 characters' }));
   }
 
   return Result.succeed(trimmed);
@@ -75,7 +75,7 @@ export const requireReferencePurpose = (purpose: string): Result.Result<string, 
  */
 export const requireReferenceCapacity = (references: readonly OptionalReference[], key: string): Result.Result<void, MissingReferenceError | ValidationError> => {
   if (Array.length(references) >= MAX_ADDITIONAL_REFERENCES && !hasReferenceKey(references, key)) {
-    return Result.fail(new ValidationError('Use at most eight additional references (ten images including scene and person)'));
+    return Result.fail(new ValidationError({ message: 'Use at most eight additional references (ten images including scene and person)' }));
   }
 
   return Result.void;
@@ -86,7 +86,7 @@ export const requireReferenceCapacity = (references: readonly OptionalReference[
  */
 export const requireReferenceExists = (references: readonly OptionalReference[], key: string): Result.Result<void, MissingReferenceError | ValidationError> => {
   if (!hasReferenceKey(references, key)) {
-    return Result.fail(new MissingReferenceError('That optional reference is not attached to this draft'));
+    return Result.fail(new MissingReferenceError({ message: 'That optional reference is not attached to this draft' }));
   }
 
   return Result.void;
@@ -96,8 +96,8 @@ export const requireReferenceExists = (references: readonly OptionalReference[],
  * Fails when the combined size of the reference images exceeds the budget.
  */
 export const requireReferenceBudget = (bytes: number): Result.Result<void, ValidationError> => {
-  if (bytes > MAX_REFERENCE_BYTES) {
-    return Result.fail(new ValidationError('Combined reference images must be at most 20 MiB; use smaller images or remove an optional reference'));
+  if (ByteSize.isGreaterThan(ByteSize.bytes(bytes), MAX_REFERENCE_SIZE)) {
+    return Result.fail(new ValidationError({ message: 'Combined reference images must be at most 20 MiB; use smaller images or remove an optional reference' }));
   }
 
   return Result.void;
@@ -109,7 +109,7 @@ export const requireReferenceBudget = (bytes: number): Result.Result<void, Valid
  */
 export const requireStoredReference = <Asset>(asset: Asset | null | undefined): Result.Result<NonNullable<Asset>, MissingReferenceError> => {
   return Result.fromNullishOr(asset, () => {
-    return new MissingReferenceError('A saved reference image is unavailable; attach it again before generating');
+    return new MissingReferenceError({ message: 'A saved reference image is unavailable; attach it again before generating' });
   });
 };
 
@@ -132,7 +132,7 @@ const citesMissingImage = (text: string, count: number) => {
  */
 export const requirePromptReferences = (text: string, count: number): Result.Result<void, ValidationError> => {
   if (citesMissingImage(text, count)) {
-    return Result.fail(new ValidationError('The prompt or layout cites an image that is not attached; read the draft reference_map'));
+    return Result.fail(new ValidationError({ message: 'The prompt or layout cites an image that is not attached; read the draft reference_map' }));
   }
 
   return Result.void;

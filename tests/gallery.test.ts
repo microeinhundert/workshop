@@ -14,7 +14,7 @@ import { type Studio, studio } from './helpers/studio.ts';
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
 
 /**
- * Number of legacy jobs the pagination test stores, more than one gallery page holds.
+ * Number of jobs the pagination test stores, more than one gallery page holds.
  */
 const PAGINATED_JOBS = 55;
 
@@ -33,11 +33,11 @@ const distinctDraftIds = (items: readonly any[]) => {
 };
 
 /**
- * Stores a pending legacy job record for one numbered draft.
+ * Stores a pending job record for one numbered draft.
  */
 const storePendingJob = async (fixture: Studio, index: number) => {
   const draftId = `draft-${index}`;
-  await fixture.bucket.put(jobKey({ draft_id: draftId, request_id: 'request' }), encodeJson({ draft_id: draftId, id: 'request', status: 'Pending' }));
+  await fixture.bucket.put(jobKey({ draft_id: draftId, request_id: 'request' }), encodeJson({ created: '2026-01-01T00:00:00.000Z', draft_id: draftId, id: 'request', resolution: '2k', status: 'Pending' }));
 };
 
 /**
@@ -52,18 +52,13 @@ const deletedCompletion = async () => {
 };
 
 /**
- * Stores a legacy, draft-less result file for a request.
- */
-const storeLegacyResult = async (fixture: Studio, requestId: string) => {
-  await fixture.bucket.put(`users/alice/results/${requestId}`, fixture.state.result, { httpMetadata: { contentType: 'image/png' } });
-};
-
-/**
  * Fails the first deletion with a storage conflict and lets later deletions through.
  */
 const failFirstDeletion = (fixture: Studio) => {
   const remove = fixture.bucket.delete.bind(fixture.bucket);
-  vi.spyOn(fixture.bucket, 'delete').mockRejectedValueOnce(new StorageConflictError('Temporary storage failure')).mockImplementation(remove);
+  vi.spyOn(fixture.bucket, 'delete')
+    .mockRejectedValueOnce(new StorageConflictError({ message: 'Temporary storage failure' }))
+    .mockImplementation(remove);
 };
 
 /**
@@ -145,7 +140,7 @@ describe('Individual generation deletion', () => {
 
   it('purges saved prompts from the retained deletion marker', async () => {
     const { fixture, ref } = await deletedCompletion();
-    expect(Array.sort(Record.keys(await storedJson(fixture.bucket, jobKey(ref))), String.Order)).toStrictEqual(['deleted_at', 'draft_id', 'id', 'status']);
+    expect(Array.sort(Record.keys(await storedJson(fixture.bucket, jobKey(ref))), String.Order)).toStrictEqual(['created', 'deleted_at', 'draft_id', 'id', 'resolution', 'status']);
   });
 
   it('removes the generation from gallery listings', async () => {
@@ -205,25 +200,6 @@ describe('Individual generation deletion', () => {
   it.each(['results', 'image', 'download'])('blocks the deleted generation’s /%s URL', async (route) => {
     const { fixture, ref } = await deletedCompletion();
     expect((await fixture.get(generationPath(route, ref))).status).toBe(404);
-  });
-
-  it('deletes unshared legacy result files', async () => {
-    const fixture = studio();
-    const { ref } = await fixture.completed();
-    await storeLegacyResult(fixture, ref.request_id);
-    await fixture.tool('compose_delete_generation', ref);
-    expect(isStored(fixture.bucket, `users/alice/results/${ref.request_id}`)).toBe(false);
-  });
-
-  it('preserves a legacy file still referenced by another generation', async () => {
-    const fixture = studio();
-    const first = await fixture.completed();
-    const second = await fixture.completed();
-    await storeLegacyResult(fixture, first.ref.request_id);
-    await fixture.bucket.delete(resultKey(second.ref));
-    await fixture.tool('compose_delete_generation', first.ref);
-    const response = await fixture.get(generationPath('download', second.ref));
-    expect(new Uint8Array(await response.arrayBuffer())).toStrictEqual(fixture.state.result);
   });
 
   it('prevents an in-flight poll from restoring a deleted image', async () => {

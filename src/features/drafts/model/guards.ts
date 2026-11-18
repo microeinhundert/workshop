@@ -1,7 +1,7 @@
 import { Array, Predicate, Result, Schema, String } from 'effect';
 
 import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
-import type { Choices, ImageReference, ImageRole, Outfit, ParentRef, ReferenceSet } from '@/shared/model/types';
+import { type Choices, type ImageReference, type ImageRole, ImageRoleSchema, type Outfit, type ReferenceSet } from '@/shared/model/schemas';
 
 /**
  * Largest serialized size of the styling choices object.
@@ -21,7 +21,7 @@ const MAX_EDIT_INSTRUCTION_LENGTH = 20_000;
 /**
  * Type guard for the roles an uploaded image can take.
  */
-const isImageRole = Schema.is(Schema.Literals(['scene', 'person', 'reference']));
+const isImageRole = Schema.is(ImageRoleSchema);
 
 /**
  * Serializes styling choices to JSON text, failing when they cannot be represented as JSON.
@@ -33,7 +33,7 @@ const encodeChoices = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown))
  */
 export const requireImageRole = (role: string): Result.Result<ImageRole, ValidationError> => {
   if (!isImageRole(role)) {
-    return Result.fail(new ValidationError('Invalid image role'));
+    return Result.fail(new ValidationError({ message: 'Invalid image role' }));
   }
 
   return Result.succeed(role);
@@ -42,9 +42,9 @@ export const requireImageRole = (role: string): Result.Result<ImageRole, Validat
 /**
  * Fails with MissingReferenceError until both the scene and the person image are attached.
  */
-export const requireReferencePair = ({ person, scene }: ReferenceSet): Result.Result<{ person: ImageReference; scene: ImageReference }, MissingReferenceError> => {
+export const requireReferencePair = ({ person, scene }: Pick<ReferenceSet, 'person' | 'scene'>): Result.Result<{ person: ImageReference; scene: ImageReference }, MissingReferenceError> => {
   if (Predicate.isNullish(scene) || Predicate.isNullish(person)) {
-    return Result.fail(new MissingReferenceError('Add scene and person images first'));
+    return Result.fail(new MissingReferenceError({ message: 'Add scene and person images first' }));
   }
 
   return Result.succeed({ person, scene });
@@ -55,7 +55,7 @@ export const requireReferencePair = ({ person, scene }: ReferenceSet): Result.Re
  */
 export const requireRevisedPrompt = (pending: boolean | undefined): Result.Result<void, ValidationError> => {
   if (pending === true) {
-    return Result.fail(new ValidationError('Save the complete revised composition prompt before generating this fresh version'));
+    return Result.fail(new ValidationError({ message: 'Save the complete revised composition prompt before generating this fresh version' }));
   }
 
   return Result.void;
@@ -67,11 +67,11 @@ export const requireRevisedPrompt = (pending: boolean | undefined): Result.Resul
 export const requireChoices = (choices: Choices) => {
   return Result.gen(function* () {
     const serialized = yield* Result.mapError(encodeChoices(choices), () => {
-      return new ValidationError('Invalid choices');
+      return new ValidationError({ message: 'Invalid choices' });
     });
 
     if (String.length(serialized) > MAX_CHOICES_LENGTH) {
-      return yield* Result.fail(new ValidationError('Choices too long'));
+      return yield* Result.fail(new ValidationError({ message: 'Choices too long' }));
     }
 
     return choices;
@@ -81,9 +81,9 @@ export const requireChoices = (choices: Choices) => {
 /**
  * Validates that outfits are a list within the outfit limit.
  */
-export const requireOutfits = (outfits: Outfit[]): Result.Result<Outfit[], ValidationError> => {
-  if (!Array.isArray(outfits) || Array.length(outfits) > MAX_OUTFITS) {
-    return Result.fail(new ValidationError('Invalid outfits'));
+export const requireOutfits = (outfits: readonly Outfit[]): Result.Result<readonly Outfit[], ValidationError> => {
+  if (Array.length(outfits) > MAX_OUTFITS) {
+    return Result.fail(new ValidationError({ message: 'Invalid outfits' }));
   }
 
   return Result.succeed(outfits);
@@ -96,20 +96,8 @@ export const requireEditInstruction = (instruction: string): Result.Result<strin
   const trimmed = String.trim(instruction);
 
   if (String.isEmpty(trimmed) || String.length(instruction) > MAX_EDIT_INSTRUCTION_LENGTH) {
-    return Result.fail(new ValidationError('Provide the follow-up edit instruction'));
+    return Result.fail(new ValidationError({ message: 'Provide the follow-up edit instruction' }));
   }
 
   return Result.succeed(trimmed);
-};
-
-/**
- * Rejects older branched drafts that were built on a generated image instead of the
- * original references, since they can no longer generate.
- */
-export const requireOriginalRevisionReferences = (parent: null | ParentRef | undefined, mode: null | string | undefined): Result.Result<void, ValidationError> => {
-  if (Predicate.isNotNullish(parent) && mode !== 'original') {
-    return Result.fail(new ValidationError('This older draft uses a generated base. Create a fresh prompt revision with compose_edit from its completed source version.'));
-  }
-
-  return Result.void;
 };

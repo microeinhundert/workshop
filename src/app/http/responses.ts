@@ -193,30 +193,19 @@ export const previewImageResponse = Effect.fnUntraced(function* (asset: StoredAs
 });
 
 /**
- * A plain-text or empty response whose body is the error's own response text.
+ * HTTP status of every typed failure. Listing every tag makes a new failure a compile-time error until its
+ * status is chosen.
  */
-const plainErrorResponse = (body: null | string, status: number) => {
-  return HttpServerResponse.raw(body, { status });
-};
-
-/**
- * Tags of the failures answered with a JSON error body; the remaining failures carry their own plain-text
- * response.
- */
-type JsonFailureTag = Exclude<(InboundFailure | StudioFailure)['_tag'], 'DownloadNotFoundError' | 'MethodNotAllowedError'>;
-
-/**
- * HTTP status of every failure answered with a JSON error body. Listing every tag makes a new failure a
- * compile-time error until its status is chosen.
- */
-const JSON_ERROR_STATUSES: Readonly<Record<JsonFailureTag, number>> = {
+const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_tag'], number> = {
   AttachmentError: 400,
   AuthenticationError: 401,
   BflError: 502,
   ConnectionRequiredError: 409,
   CredentialConfigurationError: 500,
+  DownloadNotFoundError: 404,
   ForbiddenError: 403,
   GenerationNotReadyError: 409,
+  MethodNotAllowedError: 405,
   MissingReferenceError: 400,
   NotFoundError: 404,
   OperationError: 503,
@@ -229,15 +218,18 @@ const JSON_ERROR_STATUSES: Readonly<Record<JsonFailureTag, number>> = {
 };
 
 /**
- * Maps every typed inbound and Studio failure to its HTTP status and body.
+ * Maps every typed inbound and Studio failure to its HTTP status; missing downloads and wrong methods answer
+ * with their message as plain text, every other failure with a JSON error body.
  */
 export const errorResponse = (error: InboundFailure | StudioFailure) => {
+  const status = ERROR_STATUSES[error._tag];
+
   return Match.value(error).pipe(
-    Match.tag('DownloadNotFoundError', 'MethodNotAllowedError', (value) => {
-      return plainErrorResponse(value.body, value.httpStatus);
+    Match.tag('DownloadNotFoundError', 'MethodNotAllowedError', (plain) => {
+      return HttpServerResponse.text(plain.message, { status });
     }),
-    Match.orElse((value) => {
-      return jsonErrorResponse(value.message, JSON_ERROR_STATUSES[value._tag]);
+    Match.orElse((failure) => {
+      return jsonErrorResponse(failure.message, status);
     }),
   );
 };
