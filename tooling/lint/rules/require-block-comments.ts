@@ -1,27 +1,61 @@
-import { defineRule } from 'vite-plus/lint/plugins';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
- * Node types whose value is a function.
+ * Expression types that create a function value directly.
+ * A constant initialized with one of them is a function and needs a comment at any depth.
  */
 const FUNCTION_TYPES = new Set(['ArrowFunctionExpression', 'FunctionExpression']);
 
 /**
- * Minimal structural view of the AST nodes this rule inspects.
+ * Factories that return a new function, called by their qualified name (`Effect.fn(...)`, `clientEntry(...)`).
  */
-interface SyntaxNode {
-  readonly arguments?: readonly SyntaxNode[];
-  readonly declarations?: readonly SyntaxNode[];
-  readonly init?: null | SyntaxNode;
-  readonly parent?: null | SyntaxNode;
-  readonly type: string;
-  readonly value?: null | SyntaxNode;
-}
+const FUNCTION_FACTORIES = new Set(['clientEntry', 'Effect.fn', 'Effect.fnUntraced']);
 
 /**
- * Whether an expression defines a function, directly or through a wrapper such as `Effect.fn(...)(function* ...)`.
+ * Qualified name of a callee (`clientEntry`, `Effect.fn`), or null when it is not a plain or static member reference.
  */
-const isFunctionValue = (node: null | SyntaxNode | undefined): boolean => {
-  if (node === null || node === undefined) {
+const calleeName = (callee: ESTree.Expression): null | string => {
+  if (callee.type === 'Identifier') {
+    return callee.name;
+  }
+  if (callee.type !== 'MemberExpression' || callee.object.type !== 'Identifier' || callee.property.type !== 'Identifier') {
+    return null;
+  }
+  return `${callee.object.name}.${callee.property.name}`;
+};
+
+/**
+ * Whether a call argument is a function expression, and a generator when `generatorOnly` is set.
+ */
+const isFunctionArgument = (argument: ESTree.Argument | undefined, generatorOnly: boolean): boolean => {
+  if (argument === undefined || !FUNCTION_TYPES.has(argument.type)) {
+    return false;
+  }
+  return !generatorOnly || (argument.type === 'FunctionExpression' && argument.generator);
+};
+
+/**
+ * Whether a call wraps a function into a new one.
+ * That is a curried wrapper applied to a function (`Effect.fn('name')(function* ...)`), any call taking a generator,
+ * or a known factory. Other calls produce values, even when they take a callback (`items.some((item) => ...)`).
+ */
+const isFunctionWrapper = (call: ESTree.CallExpression): boolean => {
+  const lastArgument = call.arguments.at(-1);
+  if (call.callee.type === 'CallExpression' && isFunctionArgument(lastArgument, false)) {
+    return true;
+  }
+  if (isFunctionArgument(lastArgument, true)) {
+    return true;
+  }
+  return FUNCTION_FACTORIES.has(calleeName(call.callee) ?? '');
+};
+
+/**
+ * Whether an initializer defines a function, either as a function expression or through a function wrapper.
+ * Missing initializers (`let value;`, `declare readonly field`) never define one.
+ */
+const isFunctionValue = (node: ESTree.Expression | null): boolean => {
+  if (node === null) {
     return false;
   }
   if (FUNCTION_TYPES.has(node.type)) {
@@ -30,28 +64,39 @@ const isFunctionValue = (node: null | SyntaxNode | undefined): boolean => {
   if (node.type !== 'CallExpression') {
     return false;
   }
-  return FUNCTION_TYPES.has(node.arguments?.at(-1)?.type ?? '');
+  return isFunctionWrapper(node);
 };
 
 /**
  * Whether a variable declaration sits at module level, optionally behind `export`.
+ * Module-level constants need a comment even when they hold plain data.
  */
-const isModuleLevel = (declaration: SyntaxNode): boolean => {
-  const parent = declaration.parent;
-  if (parent?.type === 'ExportNamedDeclaration') {
-    return parent.parent?.type === 'Program';
+const isModuleLevel = (declaration: ESTree.VariableDeclaration): boolean => {
+  const { parent } = declaration;
+  if (parent.type === 'ExportNamedDeclaration') {
+    return parent.parent.type === 'Program';
   }
-  return parent?.type === 'Program';
+  return parent.type === 'Program';
 };
 
 /**
- * The statement a comment must precede: the declaration itself or its `export` wrapper.
+ * The statement a comment must precede: the declaration itself, or its `export` wrapper when it has one.
+ * The comment of `export const x = ...` sits before `export`, not before `const`.
  */
-const commentTarget = (node: SyntaxNode): SyntaxNode => {
-  if (node.parent?.type === 'ExportNamedDeclaration' || node.parent?.type === 'ExportDefaultDeclaration') {
-    return node.parent;
+const commentTarget = (node: ESTree.Node): ESTree.Node => {
+  const { parent } = node;
+  if (parent?.type === 'ExportNamedDeclaration' || parent?.type === 'ExportDefaultDeclaration') {
+    return parent;
   }
   return node;
+};
+
+/**
+ * Whether a comment is a multiline JSDoc-style block (`/** ... *\/` spanning more than one line).
+ * Single-line `/** ... *\/` comments are rejected so every description has room for a full sentence.
+ */
+const isMultilineBlockComment = (comment: ESTree.Comment | undefined): boolean => {
+  return comment?.type === 'Block' && comment.value.startsWith('*') && comment.value.includes('\n');
 };
 
 /**
@@ -60,33 +105,26 @@ const commentTarget = (node: SyntaxNode): SyntaxNode => {
 export const requireBlockComments = defineRule({
   create: (context) => {
     /**
-     * Reports a node whose preceding comment is missing or not a multiline block comment.
+     * Reports a node whose directly preceding comment is missing or not a multiline block comment.
      */
-    const requireComment = (node: SyntaxNode) => {
+    const requireComment = (node: ESTree.Node) => {
       const target = commentTarget(node);
-      const comment = context.sourceCode.getCommentsBefore(target as never).at(-1);
-      if (comment?.type === 'Block' && comment.value.startsWith('*') && comment.value.includes('\n')) {
+      if (isMultilineBlockComment(context.sourceCode.getCommentsBefore(target).at(-1))) {
         return;
       }
-      context.report({ messageId: 'missing', node: target as never });
+      context.report({ messageId: 'missing', node: target });
     };
 
     return {
-      FunctionDeclaration: (node) => {
-        requireComment(node as SyntaxNode);
-      },
-      MethodDefinition: (node) => {
-        requireComment(node as SyntaxNode);
-      },
-      PropertyDefinition: (node) => {
-        const property = node as SyntaxNode;
+      FunctionDeclaration: requireComment,
+      MethodDefinition: requireComment,
+      PropertyDefinition: (property) => {
         if (isFunctionValue(property.value)) {
           requireComment(property);
         }
       },
-      VariableDeclaration: (node) => {
-        const declaration = node as SyntaxNode;
-        const definesFunction = (declaration.declarations ?? []).some((declarator) => {
+      VariableDeclaration: (declaration) => {
+        const definesFunction = declaration.declarations.some((declarator) => {
           return isFunctionValue(declarator.init);
         });
         if (isModuleLevel(declaration) || definesFunction) {

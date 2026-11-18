@@ -1,25 +1,24 @@
-import { Chunk, Effect, type Result, Stream } from 'effect';
+import { Bytes, Chunk, Effect, type Result, Stream } from 'effect';
 
 import type { StudioFailure } from '@/shared/model/errors';
 
+/**
+ * Accumulator of a bounded stream read: the chunks received so far and their total byte size.
+ */
 interface BoundedRead {
   readonly chunks: Chunk.Chunk<Uint8Array>;
   readonly size: number;
 }
 
+/**
+ * Starting state of a bounded read, before the first chunk arrives.
+ */
 const EMPTY_READ: BoundedRead = { chunks: Chunk.empty(), size: 0 };
 
-const concatenate = ({ chunks, size }: BoundedRead) => {
-  const data = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    data.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return data;
-};
-
-/** Stream folds retain bounded chunks and release the transport on failure/interruption. */
+/**
+ * Reads a byte stream into memory, failing as soon as `checkSize` rejects the running total.
+ * The stream fold releases the transport on failure or interruption, so an oversized download is cancelled early.
+ */
 export const readBounded = <Failure, Requirements>(
   stream: Stream.Stream<Uint8Array, Failure, Requirements>,
   checkSize: (size: number) => Result.Result<void, StudioFailure>,
@@ -39,6 +38,6 @@ export const readBounded = <Failure, Requirements>(
         }),
       ),
     );
-    return concatenate(read);
+    return Bytes.concat(Chunk.toReadonlyArray(read.chunks));
   });
 };

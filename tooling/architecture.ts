@@ -24,7 +24,7 @@ interface RoleRule {
 }
 
 /**
- * Classified source module.
+ * Where a source module sits in the architecture: its layer and its hexagonal role.
  */
 export interface SourceModule {
   /**
@@ -76,7 +76,8 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
 ];
 
 /**
- * Derives the hexagonal role of a source path.
+ * Derives the hexagonal role of a source path: explicit app modules first, then the first matching folder.
+ * Returns null for paths that no rule covers, such as stylesheets or unknown folders.
  */
 const roleOf = (path: string): null | SourceRole => {
   const explicit = APP_MODULE_ROLES[path];
@@ -139,7 +140,8 @@ const packageViolation = (source: SourceModule, specifier: string): null | strin
 };
 
 /**
- * Checks one import of a source module against the architecture.
+ * Checks one import of a source module against the architecture and explains the violation, or returns null.
+ * Relative imports and modules outside `src/` are not checked; `@/` imports must resolve to a classified module.
  */
 export const dependencyViolation = (sourcePath: string, specifier: string): null | string => {
   const source = classifySource(sourcePath);

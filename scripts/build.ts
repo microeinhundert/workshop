@@ -7,13 +7,25 @@ import { type CompiledFrontend, compileFrontend } from './lib/compile-frontend.t
 import { readLicenses } from './lib/licenses.ts';
 import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './lib/studio-assets.ts';
 
+/**
+ * Absolute path of the project root, one level above this script.
+ */
 const PROJECT_ROOT = resolve(import.meta.dirname, '..');
 
+/**
+ * Directory of the hosting package: the server bundle plus its `.openai` hosting manifest.
+ */
 const OUTPUT_DIRECTORY = resolve(PROJECT_ROOT, 'dist');
 
+/**
+ * Checked-in location of the bundled Worker, which `worker/index.d.ts` types for the preview server.
+ */
 const WORKER_PATH = resolve(PROJECT_ROOT, 'worker/index.js');
 
-/** Serves the compiled browser assets to the Worker bundle as the `studio:assets` module. */
+/**
+ * Esbuild plugin that serves the compiled browser assets to the Worker bundle as the `studio:assets` module.
+ * The frontend is compiled once up front, so every load returns the same rendered module source.
+ */
 const studioAssets = (frontend: CompiledFrontend): Plugin => {
   return {
     name: 'studio-assets',
@@ -30,6 +42,9 @@ const studioAssets = (frontend: CompiledFrontend): Plugin => {
   };
 };
 
+/**
+ * Browser assets compiled before the Worker bundle, which embeds them as strings.
+ */
 const frontend = await compileFrontend(PROJECT_ROOT);
 
 // The deployed Worker stays unminified so the published artifact remains reviewable.

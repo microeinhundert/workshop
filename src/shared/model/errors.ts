@@ -32,6 +32,10 @@ export class AttachmentError extends taggedError('AttachmentError') {
   override readonly retryable: boolean;
   override readonly stage: string;
 
+  /**
+   * Creates an attachment failure with a machine-readable code and optional diagnostics.
+   * Unless the diagnostics say otherwise, the failure is not retryable and happened during the download stage.
+   */
   constructor(code: string, message: string, diagnostics: AttachmentDiagnostics = {}) {
     super(message);
     this.code = code;

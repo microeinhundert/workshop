@@ -2,7 +2,10 @@ import type { BulkCounts } from '@/shared/model/view-models';
 
 export type { BulkCounts, PromptDetails } from '@/shared/model/view-models';
 
-/** Persisted records remain wire-compatible with the existing R2 data. */
+/**
+ * Free-form choices a user made while composing, keyed by option name.
+ * Persisted records remain wire-compatible with the existing R2 data.
+ */
 export type Choices = Record<string, unknown>;
 
 export type ImageRole = 'person' | 'reference' | 'scene';
