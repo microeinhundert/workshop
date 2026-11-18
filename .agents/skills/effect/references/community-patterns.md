@@ -89,7 +89,7 @@ const StudioLive = Layer.mergeAll(Drafts.layer, Generations.layer, Results.layer
 
 **Fit for Studio?** Yes, in `src/app/studio-layer.ts`.
 
-The per-user part of Studio's graph (`layerFor(userId)`) currently rebuilds the storage namespace per request. If construction ever gets expensive, consider `LayerMap.Service` ✅ keyed by user id. Today that is unnecessary, because R2 adapters are cheap.
+The per-user part of Studio's graph is not a layer: `UserData.open(userId)` returns the user's repositories as a `Context`, which `asUser` provides around each use-case call, while the application layer is built once per isolate. If opening a user's repositories ever gets expensive, consider `LayerMap.Service` ✅ keyed by user id. Today that is unnecessary, because R2 adapters are cheap.
 
 ### 1.3 Service-driven development and ports
 
@@ -287,9 +287,7 @@ export default {
 - **Status.** This is ⚠️ unverified end-to-end on 4.1.4. Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
 - **Defensive variant.** If in doubt, copy alchemy: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))` ✅. Both exports exist.
 
-**Fit for Studio?** Partly. Studio's current `createApplication(environment)` builds per environment and then per-user layers per request (`layerFor`). That is the per-event school, and it is safe.
-
-Move to the cached router only if profiling shows a cold-start or CPU cost. Then keep the rule "no request-bound values in module-scope layers".
+**Fit for Studio?** Yes, adopted. `src/app/worker.ts` builds `applicationLayer` once per isolate with one shared `MemoMap` (a `ManagedRuntime` for pages, `HttpRouter.toWebHandler` for the API), and each request provides only a `Context` holding `UserData` bound to that request's R2 binding. The rule "no request-bound values in module-scope layers" holds: bindings and identity enter through the per-request context, never through the cached layer. User-scoped use cases are marked `@effect-leakable-service` because their methods intentionally require the user's repositories.
 
 ### 4.2 One `Context.Service` per binding, built by a validated layer
 
