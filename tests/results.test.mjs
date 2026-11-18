@@ -121,7 +121,7 @@ describe('Result delivery', () => {
       method: 'GET',
       user: 'bob',
     });
-    assert.equal(response.status, 400);
+    assert.equal(response.status, 404);
   });
 });
 
@@ -226,7 +226,7 @@ describe('Private Studio result viewer', () => {
         method: 'GET',
         user: 'bob',
       });
-      assert.equal(response.status, 400);
+      assert.equal(response.status, 404);
     });
 
     it(`requires sign-in for /${route}`, async (t) => {
@@ -236,7 +236,7 @@ describe('Private Studio result viewer', () => {
         method: 'GET',
         user: null,
       });
-      assert.equal(response.status, 400);
+      assert.equal(response.status, 401);
     });
   }
 
@@ -246,7 +246,7 @@ describe('Private Studio result viewer', () => {
     const response = await f.request(`/results/${ref.draft_id}/${ref.request_id}`, {
       method: 'GET',
     });
-    assert.equal(response.status, 400);
+    assert.equal(response.status, 409);
   });
 
   it('does not contact BFL when opening a stored result', async (t) => {

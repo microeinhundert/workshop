@@ -21,8 +21,11 @@ wrapped behind a Promise facade.
 Effects run only at the native Worker/DOM entry points. The foreign image codec
 requires Promise callbacks, so that adapter has an explicit bridge. Its
 per-isolate `Semaphore` owns codec concurrency until work finishes. A request's
-claimed paid submission is uninterruptible through persistence; typed provider
-failures and defects become `Unknown`, never an automatic paid retry.
+claim and finalization are masked against interruption. The provider operation
+is interruptible and bounded to 30 seconds, including response decoding. Timeout
+or interruption persists `Unknown` before cancellation is honored; paid requests
+are never retried. Submission metadata is patched against the latest draft using
+ETag-conditional writes, preserving concurrent prompt/reference/resolution edits.
 
 Remix owns page routing, server rendering, component lifetimes and native forms.
 Hydrated components use closure state and `handle.update()`. Component abort signals
@@ -124,9 +127,11 @@ deletion work and redirect to a safe GET. Cursor pagination uses normal URLs;
 Remix navigation revalidates server-owned state. The group component polls through
 its POST action and `handle.frame.reload`, never through a submission operation.
 
-`clientEntry` marks interactive components. One minified ESM browser bundle boots
-`run()` and resolves only a known typed component registry. It is served by the
-same Worker at a content-versioned asset URL; no Node filesystem compiler runs in
+`clientEntry` marks interactive components. Separate minified ESM boot and component
+entries share content-hashed runtime chunks. The boot module dynamically imports
+the exact same-origin component URL requested by Remix, including its version,
+and validates the requested export. Components have no bootstrap side effects.
+All modules are served by the same Worker at versioned/content-hashed URLs; no Node filesystem compiler runs in
 production. Source styles are selected per page and emitted with the same fresh
 nonce as the boot script and generated hydration resources. CSP authorizes only
 same-origin assets, connections, forms and nonce-bearing script/style elements.
@@ -183,3 +188,19 @@ Group records use the existing user/draft `jobs/` namespace with `kind: bulk`. M
 `compose_generate_bulk` submits bounded work and returns `submission_remaining`. Only repeating that paid operation with the same IDs and count starts the remaining slots. `compose_bulk_status` reads saved state; `compose_poll_bulk` polls existing jobs using a rotating cursor and never starts queued items. The group page uses these read/poll operations for automatic progress updates, with optimized responsive previews and individual original downloads. Leaving the page disposes Remix, interrupting polling and frame requests; browser back/forward restoration requests fresh saved state. No hidden server background process or automatic re-submission is implied.
 
 Group deletion first tombstones the group, then deletes/tombstones every member, including unsubmitted slots. The retained group marker contains membership IDs for purge retries but no saved prompt or references. Individual member deletion preserves the group and updates its progress/cover. Conditional writes prevent late polling/preview work from resurrecting deleted data. Shared deletion-dialog markup/controller serves both library and group pages.
+
+## Boundary validation and diagnostics
+
+Uploads retain their original bytes. Bounded JPEG/PNG decoders validate metadata
+and consume every pixel block before storage; a shared per-isolate permit bounds
+concurrent codec work. Truncated, corrupt, animated or oversized images fail before
+attachment. Header dimensions alone never establish decodability.
+
+HTTP errors are exhaustively matched by tag: authentication 401, ownership/resource
+lookup 404, conflict/state/connection 409, validation 400, upstream 502, unavailable
+storage/previews 503 and credential configuration 500. Native form error pages
+preserve the same classification. MCP retains its protocol-level failure format.
+Defects log a generated request ID, fixed route category, cause kind, allowlisted
+error class and sanitized application source coordinates. Raw messages, stacks,
+URLs, payloads and credentials are excluded. The safe 500 includes the correlation
+ID. Pure interruption is propagated rather than reported as a defect.

@@ -73,7 +73,7 @@ describe('Draft image attachments', () => {
       },
       'bob',
     );
-    assert.equal(response.status, 400);
+    assert.equal(response.status, 404);
     assert.equal(f.fetch.mock.callCount(), 0);
   });
 

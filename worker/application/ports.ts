@@ -38,6 +38,7 @@ export interface RangeImageSource {
 }
 export type GenerationImages = Record<string, ImageReference & { asset: StoredAsset }>;
 export interface CompositionRepository {
+  markSubmitted: (id: string, requestId: string, now: string) => Operation<void>;
   get: (id: string) => Operation<Composition | null>;
   save: (value: Composition) => Operation<void>;
   list: () => Operation<Composition[]>;

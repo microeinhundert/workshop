@@ -3,7 +3,13 @@ import { requireImageRole } from './guards.ts';
 import { ValidationError } from './errors.ts';
 
 export function imageDimensions(data: Uint8Array, mime: string) {
-  if (mime === 'image/png' && data.length > 24 && data[0] === 137 && data[1] === 80) {
+  if (
+    mime === 'image/png' &&
+    data.length >= 45 &&
+    [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => data[index] === byte) &&
+    new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(8) === 13 &&
+    String.fromCharCode(...data.subarray(12, 16)) === 'IHDR'
+  ) {
     const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
     return Result.succeed([v.getUint32(16), v.getUint32(20)] as const);
   }

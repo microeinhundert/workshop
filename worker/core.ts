@@ -1,6 +1,12 @@
 import type { R2Bucket } from '@cloudflare/workers-types';
 import { Effect } from 'effect';
-import { browserScript, styles, assetVersion } from 'studio:assets';
+import {
+  browserScript,
+  browserBoot,
+  browserChunks,
+  styles,
+  assetVersion,
+} from 'studio:assets';
 import { createStudioFrontend } from './adapters/inbound/frontend.tsx';
 import { studioLayer, type Dependencies } from './application/layers.ts';
 import { createHttpHandler } from './adapters/inbound/http.ts';
@@ -40,6 +46,8 @@ export function createApplication(environment: Environment, overrides: Overrides
   const frontend = createStudioFrontend({
     layerFor,
     script: browserScript,
+    boot: browserBoot,
+    chunks: browserChunks,
     styles,
     version: assetVersion,
   });

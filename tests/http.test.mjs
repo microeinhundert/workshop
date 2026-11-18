@@ -5,7 +5,7 @@ import { studio, testKey } from './helpers/studio.mjs';
 describe('HTTP authentication', () => {
   it('rejects a tool request without a signed-in user', async (t) => {
     const f = studio(t);
-    assert.equal((await f.api('compose_create', {}, null)).status, 400);
+    assert.equal((await f.api('compose_create', {}, null)).status, 401);
   });
 
   it('rejects cross-origin credential changes', async (t) => {
@@ -22,7 +22,7 @@ describe('HTTP authentication', () => {
     const draft = await f.tool('compose_create');
     assert.equal(
       (await f.api('compose_read', { draft_id: draft.id }, 'bob')).status,
-      400,
+      404,
     );
   });
 });
@@ -91,7 +91,7 @@ describe('Private page response security', () => {
 
   it('requires authentication at the Studio root', async (t) => {
     const response = await studio(t).request('/', { method: 'GET', user: null });
-    assert.equal(response.status, 400);
+    assert.equal(response.status, 401);
   });
 
   it('authorizes exactly the script nonce rendered into the gallery', async (t) => {

@@ -38,8 +38,29 @@ describe('Compiled Studio pages', () => {
       const html = await response.text();
       assert.match(html, /^<!DOCTYPE html>/i);
       assert.match(html, /<style nonce=/);
-      assert.match(html, /src="\/assets\/studio\.js\?v=/);
+      assert.match(html, /src="\/assets\/boot\.js\?v=/);
       assert.doesNotMatch(html, /__PAGE_(?:SCRIPT|STYLES)__/);
     });
+  }
+});
+
+it('serves every compiled browser module dependency', async () => {
+  const { default: worker } = await import('../worker/index.js');
+  const environment = { BUCKET: new MemoryBucket() },
+    pending = [
+      'https://test.example/assets/boot.js',
+      'https://test.example/assets/studio.js',
+    ],
+    visited = new Set();
+  while (pending.length) {
+    const url = pending.pop();
+    if (visited.has(url)) continue;
+    visited.add(url);
+    const response = await worker.fetch(new Request(url), environment);
+    assert.equal(response.status, 200, `Browser module unavailable: ${url}`);
+    assert.match(response.headers.get('content-type'), /javascript/);
+    const source = await response.text();
+    for (const match of source.matchAll(/\bfrom\s*["'](\.\/[^"']+)["']/g))
+      pending.push(new URL(match[1], url).href);
   }
 });

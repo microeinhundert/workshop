@@ -65,7 +65,7 @@ describe('Remix page and action boundaries', () => {
     const f = studio(t);
     const { ref } = await f.completed();
     await f.request(deletion(ref), { body: form({ returnTo: '/generations' }) });
-    assert.equal((await f.api('compose_result', ref)).status, 400);
+    assert.equal((await f.api('compose_result', ref)).status, 404);
   });
   it('preserves the draft when a native form deletes a generation', async (t) => {
     const f = studio(t);

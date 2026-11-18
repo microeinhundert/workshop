@@ -1,3 +1,4 @@
+import { validateUpload } from './upload-validation.ts';
 import { Effect, Option } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 import {
@@ -34,7 +35,9 @@ export class ChatImageSource implements ChatImages {
           requireAttachmentSize,
           downloadFailed,
         );
-        return { mime: yield* domain(() => requireAttachmentMime(data)), data };
+        const mime = yield* domain(() => requireAttachmentMime(data));
+        yield* validateUpload(data, mime);
+        return { mime, data };
       }),
     ).pipe(
       Effect.timeoutOrElse({

@@ -76,6 +76,30 @@ export function errorResponse(error: StudioFailure | InboundFailure) {
       (value) => new Response(value.body, { status: value.httpStatus }),
     ),
     Match.tag('ForbiddenError', (value) => jsonResponse({ error: value.message }, 403)),
-    Match.orElse((value) => jsonResponse({ error: value.message }, 400)),
+    Match.tag('AuthenticationError', (value) =>
+      jsonResponse({ error: value.message }, 401),
+    ),
+    Match.tag(
+      'NotFoundError',
+      'ResultUnavailableError',
+      'UnknownToolError',
+      'UnsupportedResourceError',
+      (value) => jsonResponse({ error: value.message }, 404),
+    ),
+    Match.tag(
+      'StorageConflictError',
+      'GenerationNotReadyError',
+      'ConnectionRequiredError',
+      (value) => jsonResponse({ error: value.message }, 409),
+    ),
+    Match.tag('BflError', (value) => jsonResponse({ error: value.message }, 502)),
+    Match.tag('CredentialConfigurationError', (value) =>
+      jsonResponse({ error: value.message }, 500),
+    ),
+    Match.tag('OperationError', (value) => jsonResponse({ error: value.message }, 503)),
+    Match.tag('ValidationError', 'MissingReferenceError', 'AttachmentError', (value) =>
+      jsonResponse({ error: value.message }, 400),
+    ),
+    Match.exhaustive,
   );
 }

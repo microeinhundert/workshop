@@ -1,3 +1,4 @@
+import { defectResponse } from './defect-response.ts';
 import { Effect, Layer, Schema } from 'effect';
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { CompositionService } from '../../application/composition-service.ts';
@@ -86,11 +87,9 @@ export function createHttpHandler(options: HttpOptions) {
           }),
         );
       }).pipe(
-        Effect.catchCause(() =>
-          Effect.succeed(
-            HttpServerResponse.fromWeb(
-              jsonResponse({ error: 'Studio request failed' }, 500),
-            ),
+        Effect.catchCause((cause) =>
+          defectResponse(cause, { method: source.method }, String(path)).pipe(
+            Effect.map(HttpServerResponse.fromWeb),
           ),
         ),
       ),

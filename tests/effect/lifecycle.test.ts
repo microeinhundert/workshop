@@ -137,22 +137,22 @@ it.effect('records a provider defect as an uncertain submission', () =>
     expect(fixture.jobs.get('request')?.toJSON().status).toBe('Unknown');
   }),
 );
-it.effect('saves a claimed submission before honoring interruption', () =>
+it.effect('records an interrupted submission before honoring cancellation', () =>
   Effect.gen(function* () {
     const entered = yield* Deferred.make<void>(),
-      release = yield* Deferred.make<void>();
+      cancelled = yield* Deferred.make<void>();
     const fixture = generationFixture(() =>
       Deferred.succeed(entered, undefined).pipe(
-        Effect.andThen(Deferred.await(release)),
-        Effect.as({ status: 'Pending', polling_url: 'https://api.bfl.ai/poll' }),
+        Effect.andThen(Effect.never),
+        Effect.ensuring(Deferred.succeed(cancelled, undefined)),
       ),
     );
     const submitting = yield* Effect.forkScoped(fixture.generate);
     yield* Deferred.await(entered);
     const interrupting = yield* Effect.forkScoped(Fiber.interrupt(submitting));
-    yield* Deferred.succeed(release, undefined);
+    yield* Deferred.await(cancelled);
     yield* Fiber.join(interrupting);
-    expect(fixture.jobs.get('request')?.toJSON().status).toBe('Pending');
+    expect(fixture.jobs.get('request')?.toJSON().status).toBe('Unknown');
   }),
 );
 it.effect('rejects invalid identifiers as a typed Result without throwing', () =>

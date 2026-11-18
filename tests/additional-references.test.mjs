@@ -374,7 +374,7 @@ describe('Removing an optional reference', () => {
           'bob',
         )
       ).status,
-      400,
+      404,
     );
   });
 

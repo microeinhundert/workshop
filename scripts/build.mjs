@@ -29,7 +29,7 @@ await build({
           namespace: 'studio-assets',
         }));
         builder.onLoad({ filter: /.*/, namespace: 'studio-assets' }, () => ({
-          contents: `export const browserScript=${JSON.stringify(frontend.script)};export const assetVersion=${JSON.stringify(frontend.version)};export const styles=${JSON.stringify(frontend.styles)};`,
+          contents: `export const browserScript=${JSON.stringify(frontend.script)};export const browserBoot=${JSON.stringify(frontend.boot)};export const browserChunks=${JSON.stringify(frontend.chunks)};export const assetVersion=${JSON.stringify(frontend.version)};export const styles=${JSON.stringify(frontend.styles)};`,
           loader: 'js',
         }));
       },

@@ -51,6 +51,10 @@ export function application(t) {
         }),
     },
     compositions: {
+      markSubmitted: (id, requestId, now) =>
+        Effect.sync(() => {
+          drafts.set(id, { ...drafts.get(id), lastJob: requestId, updated: now });
+        }),
       get: (id) =>
         Effect.sync(() => (drafts.has(id) ? new Composition(drafts.get(id)) : null)),
       save: (draft) =>

@@ -1,5 +1,12 @@
 import { Context, Effect, Layer, Result } from 'effect';
-import { Generations, Results, Credentials, Generator, Time } from './ports.ts';
+import {
+  Compositions,
+  Generations,
+  Results,
+  Credentials,
+  Generator,
+  Time,
+} from './ports.ts';
 import { DraftService } from './draft-service.ts';
 import { RecordAccess } from './record-access.ts';
 import { domain } from './effects.ts';
@@ -22,7 +29,8 @@ import { waitForGeneration } from './generation-polling.ts';
 import { resultDescriptor } from './result-descriptor.ts';
 
 const make = Effect.gen(function* () {
-  const jobs = yield* Generations,
+  const compositions = yield* Compositions,
+    jobs = yield* Generations,
     results = yield* Results,
     credentials = yield* Credentials;
   const generator = yield* Generator,
@@ -93,7 +101,7 @@ const make = Effect.gen(function* () {
       Generation.start(ref, input.snapshot, now, input.prompt, bulk),
     );
     // A claimed paid submission is never automatically retried, including interruption.
-    return yield* Effect.uninterruptible(
+    return yield* Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
         if (!(yield* jobs.claim(generation)))
           return (yield* jobs.get(ref))?.toJSON() || generation.toJSON();
@@ -103,28 +111,31 @@ const make = Effect.gen(function* () {
             requireGeneration(parent).pipe(Result.flatMap(requireVisibleGeneration)),
           );
         }
-        yield* generator
-          .submit(
+        yield* restore(
+          generator.submit(
             { prompt: input.prompt, images, resolution: input.snapshot.resolution },
             key,
-          )
-          .pipe(
-            Effect.matchCause({
-              onSuccess: (value) => {
-                generation.submitted(value);
-              },
-              onFailure: () => {
-                generation.uncertain();
-              },
-            }),
-          );
+          ),
+        ).pipe(
+          Effect.matchCause({
+            onSuccess: (value) => {
+              generation.submitted(value);
+            },
+            onFailure: () => {
+              generation.uncertain();
+            },
+          }),
+        );
         if ((yield* jobs.save(generation)) === false) {
           const saved = yield* jobs.get(ref);
           return (yield* domain(() => requireGeneration(saved))).toJSON();
         }
         if (!bulk) {
-          composition.markSubmitted(ref.requestId);
-          yield* drafts.save(composition);
+          yield* compositions.markSubmitted(
+            ref.draftId,
+            ref.requestId,
+            yield* time.timestamp,
+          );
         }
         return generation.toJSON();
       }),

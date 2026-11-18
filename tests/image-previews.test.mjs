@@ -170,7 +170,7 @@ describe('Resized private image previews', () => {
       user: 'bob',
       headers: { 'if-none-match': first.headers.get('etag') },
     });
-    assert.equal(response.status, 400);
+    assert.equal(response.status, 404);
   });
 
   for (const query of [
@@ -205,7 +205,7 @@ describe('Resized private image previews', () => {
     await f.tool('compose_delete_generation', ref);
     assert.equal(
       (await f.request(url(ref, '?width=320'), { method: 'GET' })).status,
-      400,
+      404,
     );
   });
 

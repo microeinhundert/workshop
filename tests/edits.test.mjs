@@ -28,7 +28,7 @@ describe('Follow-up editing', () => {
   it('rejects edits of an unfinished generation', async (t) => {
     const f = studio(t);
     const { ref } = await f.submitted();
-    assert.equal((await f.api('compose_edit', editArguments(ref))).status, 400);
+    assert.equal((await f.api('compose_edit', editArguments(ref))).status, 409);
   });
 
   it('records both source IDs in the child draft’s parent', async (t) => {
@@ -170,7 +170,7 @@ describe('Follow-up editing', () => {
     const f = studio(t);
     const { ref, childRef } = await historicalVersion(f);
     await f.tool('compose_delete_generation', ref);
-    assert.equal((await f.api('compose_edit', editArguments(childRef))).status, 400);
+    assert.equal((await f.api('compose_edit', editArguments(childRef))).status, 404);
   });
 
   it('rejects cyclic historical ancestry', async (t) => {
@@ -263,6 +263,6 @@ describe('Follow-up editing', () => {
   it('rejects edits from another user’s draft', async (t) => {
     const f = studio(t);
     const { ref } = await f.completed();
-    assert.equal((await f.api('compose_edit', editArguments(ref), 'bob')).status, 400);
+    assert.equal((await f.api('compose_edit', editArguments(ref), 'bob')).status, 404);
   });
 });

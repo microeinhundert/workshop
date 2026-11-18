@@ -1,4 +1,5 @@
-import { Effect, Semaphore } from 'effect';
+import { codecPermit } from './image-codec-runtime.ts';
+import { Effect } from 'effect';
 import type { ImageMetadata, ImageSource } from 'purejsimage/browser';
 import type { RangeImageSource, PreviewRenderer } from '../../application/ports.ts';
 import type { PreviewSpec } from '../../application/preview-policy.ts';
@@ -18,7 +19,6 @@ const limits = {
   maxFrames: 1,
 };
 // Shared per-isolate permit; interruption cannot overlap an unfinished codec pipeline.
-const codecPermit = Semaphore.makeUnsafe(1);
 
 // R2 ranges are buffered in bounded blocks, avoiding a request for every codec read.
 function bufferedSource(source: RangeImageSource): ImageSource {

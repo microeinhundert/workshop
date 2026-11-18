@@ -214,7 +214,7 @@ describe('Bulk progress and grouping', () => {
       method: 'GET',
       user: 'bob',
     });
-    assert.equal(response.status, 400);
+    assert.equal(response.status, 404);
   });
   it('rejects treating a group ID as an individual generation', async (t) => {
     const f = await setup(t);

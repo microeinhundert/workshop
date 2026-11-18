@@ -47,6 +47,12 @@ export class BflImageGenerator implements ImageGenerator {
       ).pipe(
         Effect.flatMap((response) => domain(() => requireAcceptedBflKey(response))),
       ),
+    ).pipe(
+      Effect.timeoutOrElse({
+        duration: '10 seconds',
+        orElse: () =>
+          Effect.fail(new BflError('BFL connection verification timed out')),
+      }),
     );
   }
   submit(
@@ -102,6 +108,16 @@ export class BflImageGenerator implements ImageGenerator {
           status: 'Pending',
           cost: value.cost ?? null,
         };
+      }),
+    ).pipe(
+      Effect.timeoutOrElse({
+        duration: '30 seconds',
+        orElse: () =>
+          Effect.fail(
+            new BflError(
+              'BFL submission timed out; outcome is uncertain. Resume the same request.',
+            ),
+          ),
       }),
     );
   }

@@ -37,6 +37,7 @@ export function generationFixture(submit: ImageGenerator['submit']) {
   const bytes = new Uint8Array([1]);
   const ports: Dependencies = {
     compositions: {
+      markSubmitted: () => Effect.void,
       get: () => Effect.sync(() => new Composition(draft.toJSON())),
       save: () => Effect.void,
       list: () => Effect.succeed([draft]),

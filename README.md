@@ -144,10 +144,10 @@ the host stops the assistant turn or the user closes the conversation.
 
 Application services are split by workflow under `worker/application/`, with
 `CompositionService` keeping the existing API entry point. Browser logic and styles
-are maintained under `worker/ui/`. `scripts/lib/compile-frontend.mjs` compiles one
-minified browser module and includes shared/page CSS in the Worker. Run a build
-before previewing browser-source changes. `/assets/studio.js?v=<hash>` serves the
-versioned first-party Remix hydration runtime from the same Site.
+are maintained under `worker/ui/`. `scripts/lib/compile-frontend.mjs` compiles separate
+minified boot and component entries with shared runtime chunks and includes shared/page CSS in the Worker. Run a build
+before previewing browser-source changes. `/assets/boot.js?v=<hash>` boots Remix and `/assets/studio.js?v=<hash>` serves
+side-effect-free client entries imported at their requested version from the same Site.
 
 Version detail pages show the generation prompt below the image. New jobs save the
 exact assembled BFL prompt before submission. This text stays with that generation

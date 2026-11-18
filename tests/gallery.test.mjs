@@ -50,7 +50,7 @@ describe('Generation gallery', () => {
   it('requires sign-in for the gallery page', async (t) => {
     assert.equal(
       (await studio(t).request('/generations', { method: 'GET', user: null })).status,
-      400,
+      401,
     );
   });
 
@@ -191,7 +191,7 @@ describe('Individual generation deletion', () => {
             method: 'GET',
           })
         ).status,
-        400,
+        404,
       );
     });
   }

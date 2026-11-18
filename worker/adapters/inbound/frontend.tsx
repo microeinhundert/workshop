@@ -1,5 +1,6 @@
+import { defectResponse, reportDefect } from './defect-response.ts';
 import { createMatcher } from 'remix/route-pattern/match';
-import { Effect, Result, Schema } from 'effect';
+import { Cause, Effect, Result, Schema } from 'effect';
 import { createController, createRouter } from 'remix/router';
 import { createElement } from 'remix/component';
 import type { RemixNode } from 'remix/component';
@@ -18,10 +19,12 @@ import { StudioDocument } from '../../ui/layout.tsx';
 import { studioRoutes } from '../../ui/routes.ts';
 import { requireApiWrite, requireAuthenticatedUser } from './guards.ts';
 import type { InboundFailure } from './errors.ts';
-import { errorResponse, jsonResponse, privatePage } from './responses.ts';
+import { errorResponse, privatePage } from './responses.ts';
 import { present } from './tool-presenter.ts';
 export interface FrontendAssets {
   script: string;
+  boot: string;
+  chunks: Record<string, string>;
   version: string;
   styles: Record<'shared' | 'gallery' | 'group' | 'connection' | 'result', string>;
 }
@@ -52,7 +55,7 @@ export function createStudioFrontend(options: FrontendOptions) {
       {
         title,
         nonce,
-        assetHref,
+        assetHref: `${studioRoutes.boot.href()}?v=${options.version}`,
         styles: options.styles.shared + '\n' + options.styles[kind],
         active: kind === 'connection' ? 'connection' : 'library',
       },
@@ -66,7 +69,9 @@ export function createStudioFrontend(options: FrontendOptions) {
         href: assetHref,
         exportName: entryId.split('#')[1]!,
       }),
-      onError: () => console.error('Studio page rendering failed'),
+      onError: (error) => {
+        Effect.runSync(reportDefect(Cause.die(error), request, 'remix/render'));
+      },
     });
     return privatePage(body, { nonce, status });
   };
@@ -84,8 +89,12 @@ export function createStudioFrontend(options: FrontendOptions) {
         return yield* program.pipe(Effect.provide(options.layerFor(user)));
       }).pipe(
         Effect.catch((error) => Effect.succeed(errorResponse(error))),
-        Effect.catchCause(() =>
-          Effect.succeed(jsonResponse({ error: 'Studio request failed' }, 500)),
+        Effect.catchCause((cause) =>
+          defectResponse(
+            cause,
+            request,
+            'remix/' + (new URL(request.url).pathname.split('/')[1] || 'home'),
+          ),
         ),
       ),
       { signal: request.signal },
@@ -107,7 +116,12 @@ export function createStudioFrontend(options: FrontendOptions) {
         status,
       );
     });
-  const connection = (request: Request, message?: string, error = false) =>
+  const connection = (
+    request: Request,
+    message?: string,
+    error = false,
+    status = error ? 400 : 200,
+  ) =>
     Effect.gen(function* () {
       const studio = yield* CompositionService,
         state = yield* studio.status();
@@ -116,7 +130,7 @@ export function createStudioFrontend(options: FrontendOptions) {
         'connection',
         'Connection',
         createElement(Connection, { connected: state.connected, message, error }),
-        error ? 400 : 200,
+        status,
       );
     });
   const group = (
@@ -182,13 +196,34 @@ export function createStudioFrontend(options: FrontendOptions) {
           bulk ? studio.deleteBulk(ref) : studio.deleteGeneration(ref),
         );
         if (Result.isFailure(result))
-          return yield* gallery(request, result.failure.message, 400);
+          return yield* gallery(
+            request,
+            result.failure.message,
+            errorResponse(result.failure).status,
+          );
         return new Response(null, {
           status: 303,
           headers: { location: destination, 'cache-control': 'private, no-store' },
         });
       }),
     );
+  const scriptResponse = (body: string, immutable: boolean) =>
+    new Response(body, {
+      headers: {
+        'content-type': 'text/javascript;charset=utf-8',
+        'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-store',
+        'x-content-type-options': 'nosniff',
+      },
+    });
+  const serveScript = (request: Request, body: string) => {
+    const version = new URL(request.url).searchParams.get('v');
+    return version && version !== options.version
+      ? new Response('Not found', {
+          status: 404,
+          headers: { 'cache-control': 'no-store' },
+        })
+      : scriptResponse(body, !!version);
+  };
   const router = createRouter();
   router.map(
     studioRoutes,
@@ -261,7 +296,12 @@ export function createStudioFrontend(options: FrontendOptions) {
                 return yield* connection(request, 'Enter a valid BFL API key.', true);
               const outcome = yield* Effect.result(studio.connect(key));
               if (Result.isFailure(outcome))
-                return yield* connection(request, outcome.failure.message, true);
+                return yield* connection(
+                  request,
+                  outcome.failure.message,
+                  true,
+                  errorResponse(outcome.failure).status,
+                );
               return new Response(null, {
                 status: 303,
                 headers: {
@@ -289,22 +329,18 @@ export function createStudioFrontend(options: FrontendOptions) {
           ),
         deleteGeneration: ({ request, params }) => remove(request, params, false),
         deleteGroup: ({ request, params }) => remove(request, params, true),
-        script: ({ request }) => {
-          const version = new URL(request.url).searchParams.get('v');
-          if (version && version !== options.version)
-            return new Response('Not found', {
-              status: 404,
-              headers: { 'cache-control': 'no-store' },
-            });
-          return new Response(options.script, {
-            headers: {
-              'content-type': 'text/javascript;charset=utf-8',
-              'cache-control': version
-                ? 'public, max-age=31536000, immutable'
-                : 'no-store',
-              'x-content-type-options': 'nosniff',
-            },
-          });
+        script: ({ request }) => serveScript(request, options.script),
+        boot: ({ request }) => serveScript(request, options.boot),
+        chunk: ({ params }) => {
+          const body = Object.hasOwn(options.chunks, params.name + '.js')
+            ? options.chunks[params.name + '.js']
+            : undefined;
+          return body === undefined
+            ? new Response('Not found', {
+                status: 404,
+                headers: { 'cache-control': 'no-store' },
+              })
+            : scriptResponse(body, true);
         },
       },
     }),
