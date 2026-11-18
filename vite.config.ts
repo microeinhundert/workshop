@@ -1,19 +1,19 @@
-import { fileURLToPath } from 'node:url';
-
-import { defineConfig, type Plugin } from 'vite-plus';
+import { defineConfig, type Plugin, type ViteUserConfig } from 'vite-plus';
 
 import { compileFrontend } from './scripts/lib/compile-frontend.ts';
 import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './scripts/lib/studio-assets.ts';
 
+type LintOverride = NonNullable<NonNullable<ViteUserConfig['lint']>['overrides']>[number];
+
 const GENERATED_PATHS = ['dist/**', 'worker/index.js'];
-const PROJECT_ROOT = fileURLToPath(new URL('.', import.meta.url));
-// Source layers from lowest to highest; a layer may import only itself and the layers before it.
-const SOURCE_LAYERS = ['shared', 'features/connections', 'features/drafts', 'features/generations', 'features/results', 'app'];
+const PROJECT_ROOT = import.meta.dirname;
 const RELATIVE_IMPORT_PATTERN = { group: ['./*', '../*'], message: 'Import through the @/ alias instead of a relative path.' };
 const RESOLVED_STUDIO_ASSETS_MODULE = `\0${STUDIO_ASSETS_MODULE}`;
+// Source layers from lowest to highest; a layer may import only itself and the layers before it.
+const SOURCE_LAYERS = ['shared', 'features/connections', 'features/drafts', 'features/generations', 'features/results', 'app'];
 
 /** Forbids each source layer from importing a layer above it. */
-const createLayerBoundaries = () => {
+const createLayerBoundaries = (): LintOverride[] => {
   return SOURCE_LAYERS.map((layer, index) => {
     const higherLayers = SOURCE_LAYERS.slice(index + 1).map((higher) => {
       return `@/${higher}/**`;
@@ -27,20 +27,23 @@ const createLayerBoundaries = () => {
 };
 
 /** Serves the compiled browser assets to tests that import the Worker from source. */
-function studioAssets(): Plugin {
+const studioAssets = (): Plugin => {
   return {
-    async load(id) {
+    load: async (id) => {
       if (id !== RESOLVED_STUDIO_ASSETS_MODULE) {
         return null;
       }
       return renderStudioAssetsModule(await compileFrontend(PROJECT_ROOT));
     },
     name: 'studio-assets',
-    resolveId(id) {
-      return id === STUDIO_ASSETS_MODULE ? RESOLVED_STUDIO_ASSETS_MODULE : null;
+    resolveId: (id) => {
+      if (id !== STUDIO_ASSETS_MODULE) {
+        return null;
+      }
+      return RESOLVED_STUDIO_ASSETS_MODULE;
     },
   };
-}
+};
 
 export default defineConfig({
   fmt: {
@@ -129,6 +132,7 @@ export default defineConfig({
       'eslint/prefer-named-capture-group': 'off',
       'eslint/sort-imports': 'off',
       'eslint/sort-vars': 'off',
+      'import/consistent-type-specifier-style': 'off',
       'import/exports-last': 'off',
       'import/group-exports': 'off',
       'import/max-dependencies': 'off',
@@ -144,21 +148,26 @@ export default defineConfig({
       'oxc/no-rest-spread-properties': 'off',
       'promise/avoid-new': 'off',
       'studio/no-return-ternary': 'error',
+      'typescript/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
       'typescript/explicit-function-return-type': 'off',
       'typescript/explicit-member-accessibility': 'off',
       'typescript/explicit-module-boundary-types': 'off',
       'typescript/no-invalid-void-type': 'off',
       'typescript/prefer-readonly-parameter-types': 'off',
+      'typescript/return-await': ['error', 'always'],
       'unicorn/import-style': 'off',
       'unicorn/max-nested-calls': 'off',
       'unicorn/no-array-callback-reference': 'off',
       'unicorn/no-array-method-this-argument': 'off',
       'unicorn/no-await-expression-member': 'off',
       'unicorn/no-null': 'off',
+      'unicorn/no-useless-undefined': ['error', { checkArguments: false }],
       'unicorn/number-literal-case': 'off',
       'vitest/no-importing-vitest-globals': 'off',
       'vitest/prefer-expect-assertions': 'off',
       'vitest/prefer-lowercase-title': 'off',
+      'vitest/prefer-to-be-falsy': 'off',
+      'vitest/prefer-to-be-truthy': 'off',
       'vitest/require-hook': 'off',
       'vitest/require-test-timeout': 'off',
     },
