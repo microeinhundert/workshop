@@ -1,0 +1,136 @@
+# Schema v4 (effect 4.1.4), from official sources
+
+All names verified against `node_modules/effect` 4.1.4 (runtime exports and `dist/Schema.d.ts`); behaviours marked "probed" were checked by running them in Node against the installed package.
+
+Sources: `node_modules/effect/ai-docs/src/01_effect/02_schema/10_schema-basics.ts`, `node_modules/effect/dist/Schema.d.ts` (JSDoc examples), https://effect.website/docs/v4/schema/introduction (and siblings: filters, transformations, classes, json-schema, arbitrary), https://github.com/Effect-TS/effect/blob/main/migration/schema.md, full guide https://github.com/Effect-TS/effect/blob/main/packages/effect/SCHEMA.md (read in chunks).
+
+## Principles
+
+- Schema is the single source of truth: derive types with `typeof S.Type` / `typeof S.Encoded` (or the class itself), never duplicate an interface.
+- Decode untrusted input once, where it enters (HTTP body, R2 object, provider response, form data); pass owned types inward.
+- Build decoders once at module scope (`const decodeUser = Schema.decodeUnknownEffect(User)`), not per call.
+- Inside effects use `*Effect` decoders (typed `SchemaError`); in pure `require*` code use `*Result`; `*Sync` only in tests or at foreign boundaries that already throw.
+
+## Primitives and composites
+
+- Primitives: `Schema.String`, `Number`, `Finite`, `Int`, `Natural`, `Boolean`, `BigInt`, `Null`, `Undefined`, `Void`, `Unknown`, `Never`, `NonEmptyString`, `Trimmed`, `Uint8Array`, `URL`, `Date`, `DateTimeUtc`, `Duration`, `Json`, `JsonObject`.
+- `Schema.Literal('a')`, `Schema.Literals(['a', 'b'])` (array form; `.pick([...])` available), `Schema.Enum`, `Schema.TemplateLiteral([...])`.
+- `Schema.Struct({ … })`, `Schema.Array(S)`, `Schema.NonEmptyArray(S)`, `Schema.Tuple([A, B])`, `Schema.Record(Key, Value)`, `Schema.Union([A, B])`, `Schema.NullOr(S)`, `Schema.UndefinedOr(S)`, `Schema.NullishOr(S)`, `Schema.Option(S)`, `Schema.suspend(() => S)` for recursion.
+- Struct keys: `Schema.optionalKey(S)` (key may be absent, exact), `Schema.optional(S)` (absent or `undefined`), `Schema.mutableKey`, `Schema.requiredKey`.
+- Struct helpers (probed): `.fields`, `.mapFields(f)`, `.make(input)` (throws on invalid), `.makeOption`, `.makeEffect`, `.annotate`, `.check`. Reshape with `S.mapFields(Struct.pick([...]))` / `Struct.omit` / `Struct.assign`, or `Schema.fieldsAssign`.
+- Mutability: `Schema.mutable(S)` for arrays/records you must mutate (rare; prefer immutable).
+
+## Classes and opaque types
+
+- `class User extends Schema.Class<User>('Studio/User')({ id: UserId, name: Schema.NonEmptyString }) {}`: decoded values are `User` instances; add getters/methods in the body. Statics (probed): `make`, `makeOption`, `makeEffect`, `extend`, `mapFields`, `fields`, `annotate`, `check`.
+- `Schema.TaggedClass<Self>()('Tag', fields)`: class with automatic `_tag`.
+- `Schema.Opaque<Self>()(Schema.Struct({ … }))`: nominal type without class instances (plain objects at runtime).
+- `Schema.TaggedError<Self>()('Tag', fields)` / `Schema.Error<Self>('Id')(fields)`: yieldable error classes (probed: instances are `Error`s with `_tag`; `Schema.is(E)` works). Use `cause: Schema.Defect()` for foreign causes.
+
+## Tagged unions
+
+```ts
+export const Job = Schema.TaggedUnion({
+  Pending: { submittedAt: Schema.DateTimeUtc },
+  Ready: { url: Schema.String },
+});
+
+const label = Job.match(job, {
+  Pending: () => {
+    return 'waiting';
+  },
+  Ready: (ready) => {
+    return ready.url;
+  },
+});
+```
+
+- `Schema.TaggedUnion({ Tag: fields })` builds `TaggedStruct`s; the result exposes (probed) `tag`, `cases`, `guards`, `isAnyOf([...])`, `match`, `matchOrElse`.
+- Existing union: `Schema.Union([A, B]).pipe(Schema.toTaggedUnion('_tag'))` (works with any discriminant key).
+- Single variant: `Schema.TaggedStruct('Tag', fields)`; `Schema.tag('Tag')` for a literal `_tag` field; `Schema.tagDefaultOmit`.
+- Gotcha (JSDoc): members must be fixed-length tuples; duplicate discriminants throw.
+- `Union.match` is exhaustive by construction; it satisfies the project rule "branching over a tagged union is exhaustive" as well as `Match.exhaustive`.
+
+## Brands
+
+- `const DraftId = Schema.String.pipe(Schema.check(Schema.isUUID()), Schema.brand('DraftId'))`; type `typeof DraftId.Type`.
+- `brand` only adds the nominal type; runtime validation comes from the checks before it (JSDoc gotcha). `DraftId.make(raw)` runs those checks and throws (probed); `DraftId.makeOption(raw)` returns `Option`.
+- `Schema.fromBrand(id, ctor)` applies a `Brand.Constructor`'s checks (`Brand.make`, `Brand.check`, `Brand.nominal` in `effect/Brand`).
+- Annotate brands for tools/JSON Schema: `.annotate({ description: '…' })`.
+
+## Checks (filters)
+
+- Attach: `S.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(120)))` or `S.check(...)`; checks keep the type.
+- Built-ins (all `is*`): strings `isMinLength`, `isMaxLength`, `isBetweenLength`, `isPattern(re)`, `isNonEmpty`, `isTrimmed`, `isUUID`, `isULID`, `isStartingWith`, `isEndingWith`, `isIncluding`, `isLowercased`, `isBase64`; numbers `isInt`, `isFinite`, `isGreaterThan`, `isLessThan`, `isBetween`, `isMultipleOf`, `isUint32`; arrays `isMinSize`, `isMaxSize`, `isUnique`; dates `isGreaterThanDate`, `isBetweenDate`.
+- Custom: `Schema.makeFilter((value) => …)`; return `true`/`undefined` to pass, a message string, `{ path, issue }`, or an array of issues to fail. Group with `Schema.makeFilterGroup`. Third argument `abort` stops further checks.
+- Narrowing refinement: `Schema.refine((value): value is T => …)`.
+- v3 → v4: `filter` → `check(makeFilter)`, `int()` → `isInt()`, `positive`/`nonNegative` removed (use `isGreaterThan(0)` / `isGreaterThanOrEqualTo(0)`), `pattern` → `isPattern`.
+
+## Transformations
+
+- Compose codecs: `From.pipe(Schema.decodeTo(To, { decode: SchemaGetter.transform(f), encode: SchemaGetter.transform(g) }))`; `decode` maps `From.Type → To.Encoded`.
+- Fallible/effectful steps: `SchemaGetter.transformEffect`, `SchemaGetter.checkEffect`, `SchemaGetter.fail`; optional keys: `SchemaGetter.transformOptional`, `SchemaGetter.withDefault`.
+- Ready-made transformations in `SchemaTransformation` (`trim`, `toLowerCase`, `numberFromString`, `snakeToCamel`, `passthrough`, …) and codecs in `Schema` (`NumberFromString`, `FiniteFromString`, `BooleanFromBit`, `DateTimeUtcFromString`, `DurationFromMillis`, `StringFromBase64`, `Uint8ArrayFromBase64`, `Uint8ArrayFromHex`, `URLFromString`, `OptionFromNullOr`, `OptionFromOptionalKey`, `Trim`).
+- `Schema.encodeTo(To, …)` is the mirror of `decodeTo`; `Schema.flip(S)` swaps directions.
+- Defaults: `Schema.withDecodingDefaultKey(Effect.succeed(v))` (absent key in input), `Schema.withDecodingDefault` (absent or `undefined`), `Schema.withConstructorDefault` (only for `make`). Probed: `withDecodingDefaultKey` fills missing keys on decode.
+- Error recovery: `Schema.catchDecoding`, `Schema.catchEncoding`.
+- Inspect the sides: `Schema.toType(S)`, `Schema.toEncoded(S)`, `Schema.revealCodec(S)`.
+
+## JSON, URL params and form data
+
+- JSON text: `Schema.fromJsonString(S)` decodes a string straight into `S.Type` (probed). Replaces `JSON.parse` + cast. Encoding produces the JSON string.
+- Generic JSON values: `Schema.Json`, `Schema.JsonObject`, `Schema.MutableJson`.
+- JSON-safe codec for non-JSON types (Dates, BigInts, Uint8Arrays): `Schema.toCodecJson(S)`.
+- Form data: `Schema.fromFormData(Schema.toCodecStringTree(S))` turns `FormData` (with bracket paths like `b[c]`) into typed values (probed with `Schema.Int`). Prefer it over `HttpServerRequest.schemaBodyForm`, which needs `FileSystem`/`Path` (absent on Workers).
+- URL search params: `Schema.fromURLSearchParams(S)`, `Schema.RecordFromUrlParams`, `Schema.JsonFromUrlParamsField`.
+- Bytes/text: `Schema.StringFromBase64`, `Schema.StringFromBase64Url`, `Schema.StringFromHex`, `Schema.StringFromUriComponent`.
+
+## Decoding and encoding API
+
+| Context           | Decode                                                 | Encode                                          |
+| ----------------- | ------------------------------------------------------ | ----------------------------------------------- |
+| Effect code       | `Schema.decodeUnknownEffect(S)`, `Schema.decodeEffect` | `Schema.encodeEffect(S)`, `encodeUnknownEffect` |
+| Pure (`Result`)   | `Schema.decodeUnknownResult(S)`                        | `Schema.encodeResult(S)`                        |
+| `Exit` / `Option` | `decodeUnknownExit`, `decodeUnknownOption`             | `encodeExit`, `encodeOption`                    |
+| Sync (throws)     | `Schema.decodeUnknownSync(S)`                          | `Schema.encodeSync(S)`                          |
+| Promise           | `decodeUnknownPromise`                                 | `encodePromise`                                 |
+| Guard / assertion | `Schema.is(S)(u)`, `Schema.asserts(S, u)`              |                                                 |
+
+- Failures are `Schema.SchemaError` with `.message` (formatted) and `.issue` (a `SchemaIssue.Issue` tree). Probed: `decodeUnknownResult` returns `Result.Failure` with a `SchemaError`.
+- Custom formatting: `SchemaIssue.makeFormatterStandardSchemaV1()`, `SchemaIssue.makeFormatterDefault()`.
+- Parse options per call (`SchemaAST.ParseOptions`): `{ errors: 'first' | 'all', onExcessProperty: 'ignore' | 'error', disableChecks }`; excess keys are ignored by default.
+- Map to a domain error at the boundary: `.pipe(Effect.mapError((error) => new ValidationError({ message: error.message })))`.
+- Interop: `Schema.toStandardSchemaV1(S)`, `Schema.toStandardJSONSchemaV1(S)`.
+
+## JSON Schema
+
+- `Schema.toJsonSchemaDocument(S, options?)` → `{ dialect: 'draft-2020-12', schema, definitions }` (probed). Descriptions come from `.annotate({ description, title, examples })`.
+- Other dialects/OpenAPI via `effect/JsonSchema` (`JsonSchema.toDocumentDraft07`, `toMultiDocumentOpenApi3_1`, `fromSchemaDraft2020_12`).
+- `effect/ai` `Tool.getJsonSchema(tool)` derives MCP/LLM tool schemas from the same Schema; annotate parameters instead of writing JSON Schema by hand.
+- v3 `JSONSchema.make` → `Schema.toJsonSchemaDocument`.
+
+## Testing schemas
+
+Sources: `node_modules/effect/dist/testing/TestSchema.d.ts`, `node_modules/@effect/vitest/dist/index.d.ts`, `ai-docs/src/09_testing/10_effect-tests.ts`
+
+```ts
+import { TestSchema } from 'effect/testing';
+
+it.effect('decodes a draft id', () => {
+  return Effect.gen(function* () {
+    const asserts = new TestSchema.Asserts(DraftId);
+
+    yield* asserts.decoding().succeedEffect('0198…');
+    yield* asserts.decoding().failEffect('x', 'Expected a UUID…');
+    yield* asserts.verifyRoundTripEffect();
+  });
+});
+```
+
+- `new TestSchema.Asserts(S)`: `.decoding()` and `.encoding()` with `succeed`/`fail` (Promise) and `succeedEffect`/`failEffect`; `.make()`; `.verifyRoundTripEffect()` (property-based decode∘encode); `.arbitrary().verifyGeneration()`. Marked `@stability unstable`. Failure message strings must match exactly; copy them from a first failing run.
+- Property tests: `it.prop('name', [Schema.String], ([value]) => { … })` (sync, return `false` or throw to falsify) and `it.effect.prop('name', [Schema.Int], ([n]) => Effect.gen(…))`. Arbitraries derive from schemas (checks respected); configure with `{ arbitrary: { numRuns } }` in the timeout/options argument.
+- Direct arbitraries: `Arbitrary.schema(S)`, `Arbitrary.sampleEffect` (`effect/Arbitrary`; v3 `Schema.Arbitrary`/`FastCheck` removed).
+
+## v3 → v4 quick map
+
+`Literal('a','b')` → `Literals(['a','b'])`; `Union(A,B)` → `Union([A,B])`; `Record({ key, value })` → `Record(key, value)`; `parseJson` → `fromJsonString`; `compose` → `decodeTo`; `transform`/`transformOrFail` → `decodeTo` + `SchemaGetter.transform`/`transformEffect`; `filter` → `check(makeFilter)`; `annotations` → `annotate`; `decodeUnknown` → `decodeUnknownEffect`; `decodeUnknownEither` → `decodeUnknownResult` (or `…Exit`); `optionalWith({ exact })` → `optionalKey`; `optionalWith({ default })` → `withDecodingDefault*`; `*FromSelf` → suffix dropped (`DateFromSelf` → `Date`); `Date` (string) → `DateFromString`; `ParseError` → `SchemaError` + `SchemaIssue`; `JSONSchema.make` → `toJsonSchemaDocument`; `Schema.Data`, `withDefaults`, `keyof` removed.

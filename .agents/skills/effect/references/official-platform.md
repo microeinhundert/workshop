@@ -1,0 +1,148 @@
+# Platform modules (effect 4.1.4), from official sources
+
+All modules below ship inside the `effect` package and are imported from subpaths (`effect/http`, `effect/rpc`, …). They are tagged `@stability unstable`: breaking changes may land in minor releases, so re-check signatures in `node_modules/effect/dist/<module>/*.d.ts` after every upgrade. Beta-era paths `effect/unstable/*` no longer exist ("no compatibility exports", MIGRATION.md). effect.website has no v4 guides for HTTP, RPC, reactivity or AI yet; the d.ts JSDoc and `ai-docs/src/50_http-client`, `51_http-server`, `71_ai` are the official references.
+
+## Cloudflare Workers caveats (all modules)
+
+Source: `node_modules/effect/dist/http/HttpRouter.d.ts` (`toWebHandler` Gotchas), `dist/ai/McpServer.d.ts` (`layerHttp`, `layerHttpRequestScoped`)
+
+- Build shared handlers at module scope (`HttpRouter.toWebHandler(appLayer)`); fibers started inside `fetch` capture that request's async context.
+- Layer construction must not need request-time I/O; bindings come from `env` (or `cloudflare:workers` `env`).
+- No indefinite background work: prefer request-local effects and request-scoped transports. Shared fibers need a sync scheduler: `Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync'))` provided to the app layer (JSDoc example).
+- Bound waits on shared work with request-local timeouts (`Effect.timeout`).
+- Pass `request.signal` when running per request: `Effect.runPromise(effect, { signal: request.signal })` (Studio pattern in `src/app/http/page-runtime.ts`).
+- Never import `@effect/platform-node` under `src/`; use `FetchHttpClient.layer`, `*.layerWebCrypto`.
+- `HttpServerRequest.schemaBodyForm` / `Multipart.toPersisted` need `FileSystem` + `Path`; on Workers decode `FormData` with `Schema.fromFormData` or stream parts with `Multipart.makeChannel` _(Workers suitability of `makeChannel` unverified)_.
+
+## effect/http: client
+
+Sources: `ai-docs/src/50_http-client/10_basics.ts`, `dist/http/HttpClient.d.ts`
+
+- Service: `HttpClient.HttpClient`; implementation `FetchHttpClient.layer` (uses global `fetch`; override with `FetchHttpClient.Fetch` / `FetchHttpClient.RequestInit`).
+- Configure once in a layer:
+
+```ts
+const makeProviderClient = Effect.gen(function* () {
+  const client = yield* HttpClient.HttpClient;
+
+  return client.pipe(
+    HttpClient.mapRequest(flow(HttpClientRequest.prependUrl(BFL_URL), HttpClientRequest.acceptJson)),
+    HttpClient.filterStatusOk,
+    HttpClient.retryTransient({ schedule: Schedule.exponential(100), times: 3 }),
+  );
+});
+```
+
+- Requests: `client.get(url, { urlParams, headers })`, `client.post`, `client.execute(request)`; build with `HttpClientRequest.post(url)`, `HttpClientRequest.bodyJson(value)` (effect, typed `HttpBodyError`) or `bodyJsonUnsafe`, `schemaBodyJson(S)`, `bodyFormData`, `bodyUint8Array`, `bodyStream`, `setHeader`, `bearerToken`, `setUrlParams`.
+- Responses: `HttpClientResponse.schemaBodyJson(S)`, `schemaJson`, `schemaHeaders`, `matchStatus({ 200: …, orElse })`, `filterStatusOk`, `HttpClientResponse.stream(effect)`; response members `status`, `headers`, `json`, `text`, `arrayBuffer`, `formData` (effects typed with `HttpClientError`).
+- Errors: `HttpClientError.HttpClientError` with reasons `TransportError`, `StatusCodeError`, `DecodeError`, `InvalidUrlError`, `EmptyBodyError`, `EncodeError`; `HttpClient.isTransientError`.
+- Extras: `HttpClient.timeout`, `HttpClient.withRateLimiter`, `HttpClient.withCircuitBreaker`, `HttpClient.followRedirects`, `HttpClient.withScope`, `HttpClient.tap`, `HttpClient.TracerPropagationEnabled` (Studio disables header propagation to third parties).
+- Map to domain errors right after decoding: `Effect.mapError((cause) => new ProviderError({ cause }))`.
+
+## effect/http: server pieces
+
+Sources: `dist/http/HttpServerResponse.d.ts`, `HttpServerRequest.d.ts`, `HttpRouter.d.ts`, `HttpEffect.d.ts`, `ai-docs/src/51_http-server/*`
+
+- Request (service `HttpServerRequest.HttpServerRequest`): `schemaBodyJson(S)`, `schemaBodyUrlParams(S)`, `schemaHeaders(S)`, `schemaCookies(S)`, `schemaSearchParams(S)`, `fromWeb(request)`, `toURL(request)`.
+- Response: `HttpServerResponse.json(value)` (effect) / `jsonUnsafe`, `schemaJson(S)(value)`, `text`, `html`, `raw`, `uint8Array`, `stream`, `empty`, `redirect`, `file`/`fileWeb`; modifiers `setStatus`, `setHeader`, `setHeaders`, `setCookie`; convert with `HttpServerResponse.toWeb(response)` / `fromWeb`.
+- Headers/URLs/cookies: `Headers.fromInput`, `Headers.get`, `Headers.set`, `Headers.parseRetryAfter`; `Url.fromString`, `Url.urlParams`; `UrlParams.getFirst`; `Cookies.*`; `Etag.layer`; `HttpStatus` _(module exported; members unverified)_.
+- Router: `HttpRouter.add(method, path, handler)`, `HttpRouter.addAll`, `HttpRouter.route`, `HttpRouter.params`, `HttpRouter.schemaPathParams(S)`, `HttpRouter.middleware`, `HttpRouter.cors`, `HttpRouter.prefixPath`, `HttpRouter.provideRequest(layer)`.
+- To Web handler:
+  - Layer-based: `const { handler, dispose } = HttpRouter.toWebHandler(AppLayer.pipe(Layer.provide(HttpServer.layerServices)))`.
+  - Single effect: `HttpEffect.toWebHandler(effect, middleware?)`, `HttpEffect.toWebHandlerLayer(effect, layer)`, `HttpEffect.fromWebHandler`.
+- Middleware: `HttpMiddleware.logger`, `HttpMiddleware.tracer`, `HttpMiddleware.cors`, `HttpMiddleware.compression`, `HttpMiddleware.xForwardedHeaders`.
+- Errors: `HttpServerError.RouteNotFound`, `RequestParseError`, `ResponseError`, `HttpServerError.causeResponse`.
+- Studio uses Remix for routing pages; `effect/http` handles the API, MCP, image and download paths (`src/app/http/http-handler.ts`). `effect/http-api` (`HttpApi`, `HttpApiBuilder`, `HttpApiTest`) is the schema-first alternative; the dependency policy prefers `effect/rpc` for browser data.
+
+## effect/rpc
+
+Sources: `dist/rpc/Rpc.d.ts`, `RpcGroup.d.ts`, `RpcServer.d.ts`, `RpcClient.d.ts`, `RpcTest.d.ts`, `RpcSerialization.d.ts`
+
+Contract (shared, domain layer only needs `effect`):
+
+```ts
+export class StudioRpcs extends RpcGroup.make(
+  Rpc.make('ReadDraft', { payload: { draftId: DraftId }, success: Draft, error: StudioFailure }),
+  Rpc.make('WatchGeneration', { payload: { ref: GenerationRef }, success: GenerationStatus, stream: true }),
+) {}
+```
+
+- `Rpc.make(tag, { payload, success, error, defect, stream, primaryKey })`; `payload` takes struct fields or a schema. Errors must be schemas, so they should be `Schema.TaggedError` classes (a reason to migrate off `Data.TaggedError`).
+- Group: `RpcGroup.make(...rpcs)`, `.add`, `.merge`, `.omit`, `.prefix`, `.middleware(M)`, `.annotate`.
+- Handlers: `StudioRpcs.toLayer(Effect.gen(function* () { … return StudioRpcs.of({ ReadDraft: …, WatchGeneration: … }) }))`; single handler `toLayerHandler(tag, handler)`; stream handlers return a `Stream`.
+- Server on Workers: `RpcServer.layerHttp({ group, path: '/rpc', protocol: 'http' })` inside an `HttpRouter` app served by `HttpRouter.toWebHandler`; or `RpcServer.toHttpEffect(group)` + `HttpEffect.toWebHandler`. Provide `RpcSerialization.layerNdjson` (needed for streams over HTTP) or `layerJson`.
+- Client: `RpcClient.make(group, { flatten })` with `RpcClient.layerProtocolHttp({ url: '/rpc' })` + `FetchHttpClient.layer` + same `RpcSerialization` layer. Calls: `client.ReadDraft({ draftId })`; flat client: `client('ReadDraft', payload)`. Client-only failure: `RpcClientError`.
+- Middleware: `RpcMiddleware.Service` (server side) and `RpcMiddleware.layerClient` (client side, e.g. headers); `RpcClient.withHeaders`.
+- Introspection: `OpenRpc` module.
+
+## effect/reactivity
+
+Sources: `dist/reactivity/AtomRpc.d.ts`, `Reactivity.d.ts`, `Atom.d.ts`, `AtomRegistry.d.ts`, `Hydration.d.ts`, `AsyncResult.d.ts`, MIGRATION.md (`@effect/experimental/Reactivity` → `effect/reactivity/Reactivity`)
+
+- `Reactivity` service (`Reactivity.layer`): key-based invalidation. `Reactivity.mutation(keys)(effect)` invalidates keys after success (not on failure); `Reactivity.query(keys)(effect)` → `Queue` of results rerun on invalidation; `Reactivity.stream(keys)(effect)` → `Stream`; `Reactivity.invalidate(keys)`.
+- Atoms: `Atom.make(valueOrEffect)`, `Atom.family(key => atom)`, `Atom.fn(effectFn)` (writable result function), `Atom.runtime(layer)` (atoms with services), `Atom.keepAlive`, `Atom.setIdleTTL`, `Atom.withReactivity(keys)`, `Atom.serializable({ key, schema })`, `Atom.refresh`, `Atom.swr` _(semantics of `swr` unverified)_.
+- Registry: `AtomRegistry.make()`; `registry.get(atom)`, `registry.mount(atom)` (returns unmount), `registry.subscribe(atom, f)` (returns unsubscribe), `registry.set`, `registry.refresh`, `registry.dispose()`.
+- Results: `AsyncResult` (`initial`, `success`, `failure`, `waiting`; `AsyncResult.match`, `AsyncResult.builder`, `AsyncResult.getOrElse`, `isWaiting`).
+- RPC binding:
+
+```ts
+export class StudioClient extends AtomRpc.Service<StudioClient>()('Studio/StudioClient', {
+  group: StudioRpcs,
+  protocol: RpcClient.layerProtocolHttp({ url: '/rpc' }).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson])),
+}) {}
+
+const draftAtom = StudioClient.query('ReadDraft', { draftId }, { reactivityKeys: ['draft', draftId] });
+const saveDraft = StudioClient.mutation('UpdateDraft'); // registry.set(saveDraft, { payload, reactivityKeys: ['draft', draftId] })
+```
+
+- `query(tag, payload, { headers, reactivityKeys, timeToLive, serializationKey })` → `Atom<AsyncResult<…>>` (streams → writable pull atom); `mutation(tag)` → `AtomResultFn` taking `{ payload, reactivityKeys, headers }`.
+- Hydration (server render → browser): mark atoms serializable (`serializationKey` on queries), then `Hydration.dehydrate(registry, { encodeInitialAs })` on the server and `Hydration.hydrate(registry, state)` in the browser; `Hydration.toValues` for JSON embedding.
+- Remix binding: mount atoms and subscribe in the component's setup, unmount/unsubscribe when the Remix `Handle` is disposed; call the handle's update on change _(Remix `Handle` API names unverified here; check `node_modules/remix/INDEX.md`)_.
+
+## effect/ai: MCP server, Tool, Toolkit
+
+Sources: `dist/ai/McpServer.d.ts`, `McpTest.d.ts`, `Tool.d.ts`, `Toolkit.d.ts`, `ai-docs/src/71_ai/20_tools.ts`
+
+- Tool: `Tool.make('Name', { description, parameters: Schema.Struct({…}), success, failure, failureMode: 'error' | 'return', dependencies: [CurrentUser] })`; no-arg tools may omit `parameters` (`Tool.EmptyParams`). Annotate with `.annotate(Tool.Title, '…')`, `Tool.Readonly`, `Tool.Destructive`, `Tool.Idempotent`, `Tool.OpenWorld`, `Tool.Meta` (e.g. `{ ui: { resourceUri } }` for ChatGPT app UIs). JSON Schema via `Tool.getJsonSchema`.
+- Toolkit: `const Tools = Toolkit.make(A, B)`; handlers `Tools.toLayer(Effect.gen(… return Tools.of({ A: Effect.fn('Tools.A')(function* (params) { … }) })))`; `Toolkit.merge`.
+- Server registration: `McpServer.toolkit(Tools)` (layer), `McpServer.resource({ uri, name, content })`, `McpServer.prompt`, `McpServer.skill`, `McpServer.visibility`, `McpServer.elicit` (not with request-scoped transport).
+- Transport on Workers: `McpServer.layerHttpRequestScoped({ name, version, path: '/mcp', protocols: [McpProtocol.v2026_07_28], registrations })`; it runs one server per POST with no background fibers and accepts only sessionless protocols. `McpServer.layerHttp` is the long-lived variant (sessions, subscriptions, `allowedOrigins`, `allowSessionTermination`).
+- Protocol versions: `McpProtocol.v2024_11_05`, `v2025_03_26`, `v2025_06_18`, `v2025_11_25`, `v2026_07_28`.
+- Per-request auth/user: `McpServer.middleware<{ provides: CurrentUser }>()((effect, { headers }) => …)`, provided with `Layer.provide(Auth.layer)` on the registrations; tools declare `dependencies: [CurrentUser]`.
+- Errors: MCP errors extend `McpSchema.McpErrorBase`; `McpSchema` holds all protocol schemas (`CallToolResult`, `TextContent`, `ToolAnnotations`, …).
+- Studio today hand-routes MCP JSON-RPC in `src/app/mcp/*`; `McpServer.layerHttpRequestScoped` + `Toolkit` is the native replacement to evaluate under the no-reimplementation rule.
+- LLM clients (`LanguageModel`, `Chat`) need provider packages (`@effect/ai-openai`, …) not installed here.
+
+## effect/crypto
+
+Sources: `dist/crypto/*.d.ts`; Studio usage `src/features/connections/api/credential-vault.ts`
+
+- Layers: `Aead.layerWebCrypto` (requires `SecureRandom`), `SecureRandom.layerWebCrypto`, `Digest.layerWebCrypto`, `Mac.layerWebCrypto`, `Kdf.layerWebCrypto`, `Signature.layerWebCrypto`, `WebCrypto.layer`.
+- AEAD: `Aead.key(Aead.aes256Gcm, bytes)` (also `aes128Gcm`, `chacha20Poly1305`, `xchacha20Poly1305`); service `Aead.Aead` with `generateKey`, `encrypt(key, plaintext, options)`, `decrypt(key, ciphertext, options)`; `Aead.fromCryptoKey`, `Aead.toBytes`.
+- Randomness: `SecureRandom.SecureRandom` service (`randomBytes(n)`, `intBetween`, `shuffle`, `ulid`); unsafe sync helpers `SecureRandom.uuidV4Unsafe`, `uuidV7Unsafe`, `ulidUnsafe`, `randomBytesUnsafe`.
+- Hash/MAC/KDF: `Digest.sha256` etc., `Mac.hmacSha256`, `Mac.timingSafeEqual`, `Kdf.hkdfSha256`, `Kdf.pbkdf2Sha256`.
+- Errors: `CryptoError.CryptoError` with reasons `DecryptionFailed`, `InvalidKey`, `InvalidArgument`, `Unsupported`, `NotExtractable`.
+- Schema keys: `Schema.AeadKey`, `Schema.AeadKeyFromBytes`, `Schema.MacKey`, … for decoding key material.
+
+## effect/encoding
+
+Sources: `dist/encoding/*.d.ts`, `ai-docs/src/03_stream/30_encoding.ts`
+
+- `Base64.encode(bytesOrString)` → `string`; `Base64.decode(string)` → `Result<Uint8Array, EncodingError>`; `Base64.decodeString`. Same shape for `Base64Url` (+ `encodePadded`) and `Hex` (+ `Hex.random`).
+- Streams: `Ndjson.decodeString`, `Ndjson.decodeSchemaString(S)()`, `Ndjson.encodeSchemaString(S)()` via `Stream.pipeThroughChannel`; `Sse.decode`, `Sse.decodeSchema`, `Sse.encode` for server-sent events; `SchemaBinary` (MsgPack-like).
+- Also: `Csv`, `Yaml`, `Toml`, `Json5`, `Jsonc`, `Ini`, `Xml`, `Tar`, `Zip` modules.
+- In schemas prefer `Schema.Uint8ArrayFromBase64`, `Schema.StringFromBase64`, `Schema.Uint8ArrayFromHex`.
+
+## Testing
+
+Sources: `node_modules/@effect/vitest/dist/index.d.ts`, `ai-docs/src/09_testing/*`, `dist/testing/*.d.ts`, `dist/rpc/RpcTest.d.ts`, `dist/ai/McpTest.d.ts`, https://effect.website/docs/v4/testing/testclock
+
+- `@effect/vitest`: `it.effect(name, () => Effect.gen(…))` (provides `Scope` and test services: `TestClock`, `TestConsole`; v3 `it.scoped` is gone), `it.live` (real clock/console), `it.effect.each(cases)(name, fn)`, `it.effect.prop`, `it.prop`, `it.flakyTest`, `it.layer(layer)(…)` / top-level `layer(layer, { buildPerTest, memoMap, excludeTestServices, timeout })('suite', (it) => { … })` (layer shared across the block unless `buildPerTest`). Modifiers: `.skip`, `.only`, `.skipIf`, `.runIf`, `.fails`.
+- Assertions: `assert` from `@effect/vitest`; `@effect/vitest/utils`: `assertSuccess`, `assertFailure`, `assertExitSuccess`, `assertExitFailure`, `assertSome`, `assertNone`, `assertEquals`, `deepStrictEqual`, `strictEqual`, `assertTrue`, `assertInclude`, `throws`.
+- `TestClock` (`effect/testing`): `TestClock.adjust('1 minute')`, `TestClock.setTime`, `TestClock.withLive`, `TestClock.layer()`. Fork the sleeping effect first (`Effect.forkChild`), then adjust, then `Fiber.join`.
+- `TestConsole`: `TestConsole.logLines`, `TestConsole.errorLines`, `TestConsole.layer`.
+- `TestSchema.Asserts`: see `official-schema.md`.
+- `RpcTest.makeClient(group, { flatten })`: in-memory client over the real server machinery without serialization; needs the group's handler layer (`Group.toLayer(…)`) and a `Scope` (provided by `it.effect`).
+- `McpTest.makeClient(registrations, { protocols: [McpProtocol.v2026_07_28] })`: in-memory MCP client (`client.listTools`, `client.callTool`, `client.readResource`, `client.getPrompt`).
+- `HttpApiTest.groups(Api, ['users'])` for `effect/http-api`; `HttpServer.layerTestClient` / `HttpServer.makeTestClient` for router tests.
+- Error assertions: `const error = yield* effect.pipe(Effect.flip)` then `assert.strictEqual(error._tag, 'NotFound')`.
