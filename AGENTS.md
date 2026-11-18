@@ -36,4 +36,5 @@ Standing requirements from the repository owner. They apply to every change. [CO
 
 - Research before adopting a library feature or pattern. Use the documentation of the installed versions (`node_modules/effect/AGENTS.md`, `node_modules/effect/ai-docs/`, `node_modules/remix/INDEX.md`, `node_modules/remix/guides/`), then run a second, independent research pass that looks for further native replacements the first pass missed.
 - After implementing, audit the result for remaining hand-written code that a dependency covers.
+- Learn from the official documentation, community guides and real open-source codebases of the libraries in use, and record the learnings as reusable playbooks under `.agents/skills/` (for Effect: [`.agents/skills/effect/`](.agents/skills/effect/SKILL.md)). Consult these playbooks before changing code that uses the library, and update them when new knowledge is gained.
 - A change is complete only when `npm run check` passes: format check, lint, type check, build and the full test suite.
