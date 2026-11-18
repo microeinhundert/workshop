@@ -1,24 +1,19 @@
-import { Effect } from 'effect';
-import { defineConfig, type Plugin } from 'vite-plus';
+import { cloudflare } from '@cloudflare/vite-plugin';
+import { defineConfig } from 'vite-plus';
 
-import { BUILD_SERVICES } from './scripts/lib/build-services.ts';
-import { compileFrontend } from './scripts/lib/compile-frontend.ts';
-import { renderStudioAssetsModule, STUDIO_ASSETS_MODULE } from './scripts/lib/studio-assets.ts';
-
-/**
- * Build outputs that are generated, never edited or checked by hand.
- */
-const GENERATED_PATHS = ['dist/**', 'worker/index.js'];
+import hosting from './.openai/hosting.json' with { type: 'json' };
+import { studioAssets } from './scripts/vite/studio-assets.ts';
+import { sites } from './tooling/vite/sites/sites-vite-plugin.ts';
 
 /**
- * Third-party lint rules copied into the repository; they keep their upstream style.
+ * Build outputs and local runtime state that are generated, never edited or checked by hand.
  */
-const VENDORED_PATHS = ['tooling/lint/anti-slop/**'];
+const GENERATED_PATHS = ['dist/**', '.wrangler/**'];
 
 /**
- * Absolute path of the project root.
+ * Third-party code copied into the repository; it keeps its upstream style.
  */
-const PROJECT_ROOT = import.meta.dirname;
+const VENDORED_PATHS = ['tooling/lint/anti-slop/**', 'tooling/vite/sites/**'];
 
 /**
  * Import pattern that bans relative paths in favor of the `@/` alias.
@@ -26,36 +21,26 @@ const PROJECT_ROOT = import.meta.dirname;
 const RELATIVE_IMPORT_PATTERN = { group: ['./*', '../*'], message: 'Import through the @/ alias instead of a relative path.' };
 
 /**
- * Vite-internal id of the virtual `studio:assets` module.
+ * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
+ * The R2 bucket name only names the local bucket that `vp dev` persists under `.wrangler/`.
  */
-const RESOLVED_STUDIO_ASSETS_MODULE = `\0${STUDIO_ASSETS_MODULE}`;
-
-/**
- * Serves the compiled browser assets to tests that import the Worker from source.
- */
-const studioAssets = (): Plugin => {
-  return {
-    load: async (id) => {
-      if (id !== RESOLVED_STUDIO_ASSETS_MODULE) {
-        return null;
-      }
-
-      const frontend = await Effect.runPromise(compileFrontend(PROJECT_ROOT).pipe(Effect.provide(BUILD_SERVICES)));
-
-      return renderStudioAssetsModule(frontend);
-    },
-    name: 'studio-assets',
-    resolveId: (id) => {
-      if (id !== STUDIO_ASSETS_MODULE) {
-        return null;
-      }
-
-      return RESOLVED_STUDIO_ASSETS_MODULE;
-    },
-  };
+const WORKER = {
+  compatibility_date: '2026-11-01',
+  main: './src/app/worker.ts',
+  name: 'studio',
+  r2_buckets: [{ binding: hosting.r2, bucket_name: 'studio-local' }],
 };
 
+/**
+ * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`
+ * with the hosting manifest in `dist/.openai`. Vitest imports the Worker from source in Node instead, so it skips both.
+ */
+const SITE_PLUGINS = process.env.VITEST === undefined ? [sites(), cloudflare({ config: WORKER, inspectorPort: false, viteEnvironment: { name: 'server' } })] : [];
+
 export default defineConfig({
+  build: {
+    license: true,
+  },
   fmt: {
     ignorePatterns: [...GENERATED_PATHS, ...VENDORED_PATHS, 'package-lock.json'],
     printWidth: 220,
@@ -125,7 +110,7 @@ export default defineConfig({
         },
       },
       {
-        files: ['src/app/worker.ts', 'worker/index.d.ts'],
+        files: ['src/app/worker.ts'],
         rules: {
           'import/no-default-export': 'off',
         },
@@ -256,7 +241,7 @@ export default defineConfig({
       perfectionist: { ignoreCase: true, order: 'asc', type: 'natural' },
     },
   },
-  plugins: [studioAssets()],
+  plugins: [studioAssets(), ...SITE_PLUGINS],
   resolve: {
     tsconfigPaths: true,
   },

@@ -4,5 +4,5 @@
     "types": ["node"]
   },
   "exclude": ["tooling/lint/anti-slop/**"],
-  "include": ["scripts/**/*.ts", "tests/**/*.ts", "tooling/**/*.ts", "vite.config.ts", "src/app/assets.d.ts", "worker/index.d.ts"]
+  "include": ["scripts/**/*.ts", "tests/**/*.ts", "tooling/**/*.ts", "vite.config.ts", "src/app/assets.d.ts"]
 }
