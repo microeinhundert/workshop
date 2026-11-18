@@ -34,6 +34,9 @@ Project rules that shape every snippet below: arrow functions with block bodies 
 - **Foreign promises**: `io(signal => …)` wraps `Effect.tryPromise` and classifies rejections.
 - **HTTP**: `effect/http` (`HttpServerRequest.schemaBodyJson`, `HttpServerResponse.*`, `HttpServerResponse.toWeb`) run per request with `Effect.runPromise(effect, { signal: request.signal })`.
 - **Crypto/encoding**: `Aead`, `SecureRandom` (`effect/crypto`), `Base64`, `Hex` (`effect/encoding`).
+- **Configuration**: `Config` against a per-request `ConfigProvider.fromUnknown(env)` in the request context (`src/shared/lib/worker-config.ts`, `src/app/worker.ts`); secrets as `Schema.Redacted`.
+- **Observability**: JSON `Logger` layer, `Effect.annotateLogs` on routes and pages, `ErrorReporter` for defects (`src/app/http/defect-response.ts`), `Metric` counters/timers for tools and provider calls (`src/shared/lib/observability.ts`).
+- **Domain events**: `DomainEvents` port (`src/shared/model/domain-events.ts`, `Schema.TaggedUnion`) on an unbounded `PubSub` with one logging subscriber started with the runtime (`src/shared/lib/domain-event-bus.ts`).
 - **Tests**: `@effect/vitest` (`it.effect`, `layer`), `@effect/vitest/utils` assertions, `TestClock` from `effect/testing`.
 
 ## Decision rules
@@ -174,6 +177,7 @@ Also: nested `Effect.provide` now reuses layers built by an enclosing provide; u
 
 - `src/` never imports `@effect/platform-node`; use `FetchHttpClient.layer`, `*.layerWebCrypto`, Web streams.
 - Build long-lived handlers (`HttpRouter.toWebHandler`) at module scope; layer construction must not need request-time I/O. Fibers started inside `fetch` capture that request's context (`HttpRouter.d.ts` Gotchas).
+- A runtime-scoped subscriber fiber is acceptable when it holds no timer or I/O object: it only waits, and each wake-up runs on a microtask of the request that woke it. Anything needing timers (`Logger.batched`, `LayerMap` idle TTL, metric/trace exporters) is not.
 - Do not leave background fibers running after the response; prefer request-scoped work (`McpServer.layerHttpRequestScoped`, `Effect.runPromise(…, { signal: request.signal })`).
 - `HttpServerRequest.schemaBodyForm` requires `FileSystem` and `Path`: not available on Workers. Decode `FormData` with `Schema.fromFormData` instead.
 
