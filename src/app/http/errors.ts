@@ -14,10 +14,10 @@ export class ForbiddenError extends taggedError('ForbiddenError') {
 }
 
 export class MethodNotAllowedError extends taggedError('MethodNotAllowedError') {
-  readonly body: null | string;
+  readonly body: string | null;
   override readonly httpStatus = 405;
-  constructor(body: null | string = null) {
-    super(body || 'Method not allowed');
+  constructor(body: string | null = null) {
+    super(body ?? 'Method not allowed');
     this.body = body;
   }
 }

@@ -6,7 +6,8 @@ import { R2Generations } from '@/features/generations/api/r2-generations';
 import { R2Results } from '@/features/results/api/r2-results';
 import { UserStorage } from '@/shared/api/r2-user-storage';
 
-export function storageAdapters(bucket: R2Bucket, userId: string) {
+/** Binds every R2-backed repository to one user's storage namespace. */
+export const storageAdapters = (bucket: R2Bucket, userId: string) => {
   const storage = new UserStorage(bucket, userId);
   return {
     compositions: new R2Compositions(storage),
@@ -15,4 +16,4 @@ export function storageAdapters(bucket: R2Bucket, userId: string) {
     results: new R2Results(storage),
     storage,
   };
-}
+};

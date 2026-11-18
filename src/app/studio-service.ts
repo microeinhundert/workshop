@@ -10,13 +10,26 @@ import { ResultService } from '@/features/results/lib/result-service';
 import type { GenerationRef } from '@/shared/model/identity';
 
 const make = Effect.gen(function* () {
+  const bulk = yield* BulkService;
+  const connection = yield* ConnectionService;
+  const drafts = yield* DraftService;
   const followUps = yield* FollowUpService;
-  const bulk = yield* BulkService,
-    drafts = yield* DraftService,
-    generations = yield* GenerationService;
-  const connection = yield* ConnectionService,
-    previews = yield* PreviewService,
-    results = yield* ResultService;
+  const generations = yield* GenerationService;
+  const previews = yield* PreviewService;
+  const results = yield* ResultService;
+
+  const poll = Effect.fn('Studio.poll')(function* (ref: GenerationRef, timeout?: number) {
+    const value = yield* generations.poll(ref, timeout);
+    yield* bulk.refreshMember(ref);
+    return value;
+  });
+
+  const waitForGeneration = Effect.fn('Studio.wait')(function* (ref: GenerationRef, seconds?: number) {
+    const value = yield* generations.waitForGeneration(ref, seconds);
+    yield* bulk.refreshMember(ref);
+    return value;
+  });
+
   return {
     attachImage: drafts.attachImage,
     bulkStatus: bulk.status,
@@ -32,11 +45,7 @@ const make = Effect.gen(function* () {
     history: generations.history,
     image: previews.image,
     listGenerations: generations.listGenerations,
-    poll: Effect.fn('Studio.poll')(function* (ref: GenerationRef, timeout?: number) {
-      const value = yield* generations.poll(ref, timeout);
-      yield* bulk.refreshMember(ref);
-      return value;
-    }),
+    poll,
     pollBulk: bulk.poll,
     preview: previews.preview,
     read: drafts.read,
@@ -45,11 +54,7 @@ const make = Effect.gen(function* () {
     resultChunk: results.resultChunk,
     status: drafts.status,
     update: drafts.update,
-    waitForGeneration: Effect.fn('Studio.wait')(function* (ref: GenerationRef, seconds = 0) {
-      const value = yield* generations.waitForGeneration(ref, seconds);
-      yield* bulk.refreshMember(ref);
-      return value;
-    }),
+    waitForGeneration,
   };
 });
 

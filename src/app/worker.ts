@@ -19,23 +19,31 @@ export interface Environment {
 
 export type Overrides = Partial<Pick<Dependencies, 'chatImages' | 'generator' | 'ids' | 'previewRenderer' | 'time'>>;
 
+const API_PATH_PATTERN = /^\/(?:mcp(?:\/|$)|api\/|image\/|download\/)/u;
+
+const randomIds: Dependencies['ids'] = {
+  next: Effect.sync(() => {
+    return crypto.randomUUID();
+  }),
+};
+
 /** Only the composition root selects platform adapters and supplies dependency layers. */
-export function createApplication(environment: Environment, overrides: Overrides = {}) {
-  const generator = overrides.generator || new BflImageGenerator();
-  const previewRenderer = overrides.previewRenderer || new ImagePreviewRenderer();
+export const createApplication = (environment: Environment, overrides: Overrides = {}) => {
+  const generator = overrides.generator ?? new BflImageGenerator();
+  const previewRenderer = overrides.previewRenderer ?? new ImagePreviewRenderer();
   const layerFor = (userId: string) => {
     const storage = storageAdapters(environment.BUCKET, userId);
     return studioLayer({
       ...storage,
-      chatImages: overrides.chatImages || new ChatImageSource(),
+      chatImages: overrides.chatImages ?? new ChatImageSource(),
       credentials: new EncryptedCredentialVault(storage.storage, {
-        userId,
         encryptionKey: environment.CREDENTIAL_ENCRYPTION_KEY,
+        userId,
       }),
       generator,
-      ids: overrides.ids || { next: Effect.sync(() => crypto.randomUUID()) },
+      ids: overrides.ids ?? randomIds,
       previewRenderer,
-      time: overrides.time || systemTime,
+      time: overrides.time ?? systemTime,
     });
   };
   const api = createHttpHandler({ layerFor });
@@ -48,13 +56,17 @@ export function createApplication(environment: Environment, overrides: Overrides
     version: assetVersion,
   });
   return async (request: Request) => {
-    const path = new URL(request.url).pathname;
-    return /^\/(?:mcp(?:\/|$)|api\/|image\/|download\/)/.test(path) ? api(request) : frontend(request);
+    if (API_PATH_PATTERN.test(new URL(request.url).pathname)) {
+      return await api(request);
+    }
+    return await frontend(request);
   };
-}
+};
 
-export default {
+const worker = {
   fetch: async (request: Request, environment: Environment) => {
-    return createApplication(environment)(request);
+    return await createApplication(environment)(request);
   },
 };
+
+export default worker;
