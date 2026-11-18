@@ -1,4 +1,4 @@
-import { Array, Context, type Duration, Effect, Layer, Option, Predicate, Result } from 'effect';
+import { Array, Context, DateTime, type Duration, Effect, Layer, Option, Predicate, Result } from 'effect';
 
 import { requireBflConnection } from '@/features/connections/lib/guards';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
@@ -17,7 +17,7 @@ import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import { isPresentText } from '@/shared/lib/text';
 import { encodeGenerationRef, GenerationRef, type Identifier } from '@/shared/model/identity';
-import { Credentials, type GenerationImages, Generator, Results, Time } from '@/shared/model/ports';
+import { Credentials, type GenerationImages, Generator, Results } from '@/shared/model/ports';
 import type { Resolution } from '@/shared/model/schemas';
 
 /**
@@ -75,7 +75,7 @@ type Restore = <Success, Failure, Requirements>(effect: Effect.Effect<Success, F
 /**
  * Fails unless the record is an individual generation, then turns it into a deletion tombstone.
  */
-const requireDeletableGeneration = (found: GenerationRecord | null, now: string) => {
+const requireDeletableGeneration = (found: GenerationRecord | null, now: DateTime.Utc) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found);
     const generation = yield* requireSingleGeneration(record);
@@ -108,7 +108,6 @@ const loadDependencies = Effect.gen(function* () {
     generator: yield* Generator,
     jobs: yield* Generations,
     results: yield* Results,
-    time: yield* Time,
   };
 });
 
@@ -174,7 +173,7 @@ const deleteOperation = (dependencies: GenerationDependencies) => {
   return Effect.fn('Generations.delete')(function* (ref: GenerationRef) {
     yield* dependencies.draftAccess.composition(ref.draftId);
     const found = yield* dependencies.jobs.get(ref);
-    const now = yield* dependencies.time.timestamp;
+    const now = yield* DateTime.now;
 
     const generation = yield* domain(() => {
       return requireDeletableGeneration(found, now);
@@ -205,7 +204,7 @@ const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (
 
   const images = yield* dependencies.drafts.loadReferences(composition.referenceImages);
   const key = yield* requireBflKey(dependencies, CONNECT_BFL);
-  const now = yield* dependencies.time.timestamp;
+  const now = yield* DateTime.now;
 
   const generation = Generation.start({ bulk, input: input.snapshot, now, ref, submittedPrompt: input.prompt });
 
@@ -231,7 +230,8 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (de
   }
 
   if (Predicate.isUndefined(bulk)) {
-    yield* dependencies.compositions.markSubmitted(ref.draftId, ref.requestId, yield* dependencies.time.timestamp);
+    const now = yield* DateTime.now;
+    yield* dependencies.compositions.markSubmitted(ref.draftId, ref.requestId, now);
   }
 
   return generation;
@@ -431,7 +431,7 @@ const make = Effect.gen(function* () {
     listGenerations: listOperation(dependencies),
     poll,
     waitForGeneration: (ref: GenerationRef, seconds = 0) => {
-      return waitForGeneration(ref, seconds, { check: poll, time: dependencies.time });
+      return waitForGeneration(ref, seconds, poll);
     },
   };
 });

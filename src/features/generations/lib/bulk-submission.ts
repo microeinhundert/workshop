@@ -1,4 +1,4 @@
-import { Effect, Predicate, Result } from 'effect';
+import { DateTime, Effect, Predicate, Result } from 'effect';
 
 import { requireBflConnection } from '@/features/connections/lib/guards';
 import type { Composition } from '@/features/drafts/model/composition';
@@ -8,7 +8,7 @@ import { requireGeneration, requireVisibleGeneration } from '@/features/generati
 import { BulkGeneration, requireBulkCount, requireMatchingBulkCount, requireUnreservedRequestId } from '@/features/generations/model/bulk-generation';
 import { type GenerationRecord, requireBulkGeneration } from '@/features/generations/model/generation-record';
 import { domain } from '@/shared/lib/effects';
-import type { GenerationRef } from '@/shared/model/identity';
+import { type GenerationRef, newIdentifier } from '@/shared/model/identity';
 
 /**
  * Shown when a group is requested before a BFL key was saved.
@@ -61,8 +61,8 @@ const claim = Effect.fn('Bulk.claim')(function* (dependencies: BulkDependencies,
   yield* domain(() => {
     return requireBflConnection(key, CONNECT_BFL);
   });
-  const memberIds = yield* Effect.replicateEffect(dependencies.ids.next, count);
-  const now = yield* dependencies.time.timestamp;
+  const memberIds = yield* Effect.replicateEffect(newIdentifier(dependencies.random), count);
+  const now = yield* DateTime.now;
 
   const candidate = yield* domain(() => {
     return BulkGeneration.create({ composition, count, memberIds, now, ref });

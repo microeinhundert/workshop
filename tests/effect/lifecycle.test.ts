@@ -7,7 +7,6 @@ import { generationRef } from '#tests/helpers/addresses.ts';
 import { application } from '#tests/helpers/application.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
-import { systemTime } from '@/shared/api/system-time';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { BflError, BflRequestFailed } from '@/shared/model/errors';
 import { type GenerationRef, requireGenerationRef } from '@/shared/model/identity';
@@ -123,11 +122,8 @@ describe('Generation polling lifecycle', () => {
       );
 
       const fiber = yield* Effect.forkScoped(
-        waitForGeneration(REF, 20, {
-          check: () => {
-            return check;
-          },
-          time: systemTime,
+        waitForGeneration(REF, 20, () => {
+          return check;
         }),
       );
 
@@ -139,7 +135,7 @@ describe('Generation polling lifecycle', () => {
   it.effect('stops polling when the page or request scope is interrupted', () => {
     return Effect.gen(function* () {
       const calls = yield* Ref.make(0);
-      const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 20, { check: countingPendingCheck(calls), time: systemTime }));
+      const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 20, countingPendingCheck(calls)));
       yield* TestClock.adjust('1 second');
       yield* Fiber.interrupt(fiber);
       yield* TestClock.adjust('30 seconds');
@@ -150,7 +146,7 @@ describe('Generation polling lifecycle', () => {
   it.effect('does not perform another status check after the deadline', () => {
     return Effect.gen(function* () {
       const calls = yield* Ref.make(0);
-      const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 1, { check: countingPendingCheck(calls), time: systemTime }));
+      const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 1, countingPendingCheck(calls)));
       yield* TestClock.adjust('1 second');
       yield* Fiber.join(fiber);
       strictEqual(yield* Ref.get(calls), 1);

@@ -1,10 +1,11 @@
-import { Effect, Option } from 'effect';
+import { Duration, Effect, Option } from 'effect';
 
 import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import worker, { createApplication, type Environment, type Overrides } from '@/app/worker';
+import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import type { PreviewRenderer } from '@/features/results/model/ports';
-import type { TimeSource } from '@/shared/model/ports';
 
+import { testClock } from './clock.ts';
 import type { Handler } from './transport.ts';
 
 /**
@@ -29,31 +30,46 @@ export interface HandlerOptions {
 const ENCRYPTION_KEY = 'ab'.repeat(32);
 
 /**
- * Time port driven by a test-owned polling clock.
+ * Sleeps on the test-owned polling clock once the pending work has settled, like a virtual clock that advances
+ * only when nothing else can run. A timer interrupted before then, such as the deadline of a provider call that
+ * already answered, never reaches the clock; deadlines longer than the polling interval never elapse at all.
  */
-const pollingTime = (clock: PollingClock): TimeSource => {
-  return {
-    millis: Effect.sync(() => {
-      return clock.now();
-    }),
-    sleep: (ms) => {
-      return Effect.promise(async () => {
-        await clock.sleep(ms);
+const pollingSleep = (clock: PollingClock) => {
+  return (duration: Duration.Duration) => {
+    if (Duration.isGreaterThan(duration, POLL_CHECK_INTERVAL)) {
+      return Effect.never;
+    }
+
+    return Effect.callback<void>((resume) => {
+      const timer = setTimeout(() => {
+        resume(
+          Effect.promise(async () => {
+            await clock.sleep(Duration.toMillis(duration));
+          }),
+        );
+      }, 0);
+
+      return Effect.sync(() => {
+        clearTimeout(timer);
       });
-    },
-    timestamp: Effect.sync(() => {
-      return new Date().toISOString();
-    }),
+    });
   };
+};
+
+/**
+ * Effect clock driven by a test-owned polling clock.
+ */
+const pollingTime = (clock: PollingClock) => {
+  return testClock({ now: Effect.sync(clock.now), nowUnsafe: clock.now, sleep: pollingSleep(clock) });
 };
 
 /**
  * Port overrides for the options a test set.
  */
 const createOverrides = (options: HandlerOptions): Overrides => {
-  const time = Option.map(Option.fromUndefinedOr(options.pollingClock), pollingTime);
+  const clock = Option.map(Option.fromUndefinedOr(options.pollingClock), pollingTime);
 
-  return { previewRenderer: options.previewRenderer, time: Option.getOrUndefined(time) };
+  return { clock: Option.getOrUndefined(clock), previewRenderer: options.previewRenderer };
 };
 
 /**

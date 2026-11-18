@@ -1,7 +1,7 @@
 import { Context, type Duration, type Effect } from 'effect';
 
 import type { StudioFailure } from '@/shared/model/errors';
-import type { GenerationRef, Identifier } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identity';
 import type { AttachmentFileInput, Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission, Resolution } from '@/shared/model/schemas';
 
 export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
@@ -69,12 +69,6 @@ export interface ChatImages {
   readonly download: (file: AttachmentFileInput) => Operation<ImageBytes>;
 }
 
-export interface TimeSource {
-  readonly millis: Effect.Effect<number>;
-  readonly sleep: (milliseconds: number) => Effect.Effect<void>;
-  readonly timestamp: Effect.Effect<string>;
-}
-
 export class Images extends Context.Service<Images, ImageStore>()('flux-person-compose-studio/shared/model/ports/Images') {}
 
 export class Results extends Context.Service<Results, ResultStore>()('flux-person-compose-studio/shared/model/ports/Results') {}
@@ -84,7 +78,3 @@ export class Credentials extends Context.Service<Credentials, CredentialVault>()
 export class Generator extends Context.Service<Generator, ImageGenerator>()('flux-person-compose-studio/shared/model/ports/Generator') {}
 
 export class Attachments extends Context.Service<Attachments, ChatImages>()('flux-person-compose-studio/shared/model/ports/Attachments') {}
-
-export class Time extends Context.Service<Time, TimeSource>()('flux-person-compose-studio/shared/model/ports/Time') {}
-
-export class Ids extends Context.Service<Ids, { readonly next: Effect.Effect<Identifier> }>()('flux-person-compose-studio/shared/model/ports/Ids') {}

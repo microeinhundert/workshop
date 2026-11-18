@@ -1,4 +1,4 @@
-import { Effect, Predicate, Result } from 'effect';
+import { type DateTime, Effect, Predicate, Result } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import type { CompositionRepository } from '@/features/drafts/model/ports';
@@ -96,7 +96,7 @@ export class R2Compositions implements CompositionRepository {
    * Records a submitted generation on the stored draft with a conditional write, retrying
    * when another request changed the draft at the same time.
    */
-  markSubmitted(id: string, requestId: string, now: string) {
+  markSubmitted(id: string, requestId: string, now: DateTime.Utc) {
     /**
      * One read-modify-write attempt that only succeeds when the draft is unchanged since it
      * was read.

@@ -1,4 +1,4 @@
-import { Array, Duration, Option, type Record, Result, Schema, String } from 'effect';
+import { Array, DateTime, Duration, Option, type Record, Result, Schema, String } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import type { Generation } from '@/features/generations/model/generation';
@@ -210,7 +210,7 @@ export interface BulkCreation {
   readonly composition: Composition;
   readonly count: number;
   readonly memberIds: readonly string[];
-  readonly now: string;
+  readonly now: DateTime.Utc;
   readonly ref: GenerationRef;
 }
 
@@ -219,8 +219,8 @@ export interface BulkCreation {
  * summary of its members.
  */
 export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly brand: unique symbol }>('BulkGeneration')({
-  created: Schema.String,
-  deleted_at: Schema.optional(Schema.String),
+  created: Schema.DateTimeUtcFromString,
+  deleted_at: Schema.optional(Schema.DateTimeUtcFromString),
   draft_id: IdentifierSchema,
   id: IdentifierSchema,
   kind: Schema.tag('bulk'),
@@ -292,7 +292,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
    * The tombstone of this group: identity and membership remain so members can still be cleaned up, while
    * its prompt and composition snapshot are purged.
    */
-  delete(now: string) {
+  delete(now: DateTime.Utc) {
     const { created, draft_id: draftId, id, members } = this;
 
     return BulkGeneration.make({ created, deleted_at: now, draft_id: draftId, id, members, status: 'Deleted' });
@@ -388,7 +388,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
       count: this.count,
       counts,
       cover_request_id: firstReadyRequestId(items),
-      created: this.created,
+      created: DateTime.formatIso(this.created),
       draft_id: this.draft_id,
       kind: 'bulk' as const,
       prompt: this.snapshot?.prompt ?? '',

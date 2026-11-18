@@ -1,4 +1,5 @@
-import { Effect } from 'effect';
+import { Clock, Layer, Option } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 'studio:assets';
 
 import { createStudioFrontend } from '@/app/http/frontend';
@@ -10,16 +11,13 @@ import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import type { ObjectBucket } from '@/shared/api/object-bucket';
-import { systemTime } from '@/shared/api/system-time';
-import { randomUuid } from '@/shared/lib/random-id';
-import { IdentifierSchema } from '@/shared/model/identity';
 
 export interface Environment {
   readonly BUCKET: ObjectBucket;
   readonly CREDENTIAL_ENCRYPTION_KEY?: string;
 }
 
-export type Overrides = Partial<Pick<Dependencies, 'chatImages' | 'generator' | 'ids' | 'previewRenderer' | 'time'>>;
+export type Overrides = Partial<Pick<Dependencies, 'chatImages' | 'generator' | 'previewRenderer' | 'random'>> & { readonly clock?: Clock.Clock };
 
 /**
  * Paths served by the Effect HTTP router (MCP, API, images and downloads); everything else is a Remix page or asset.
@@ -27,12 +25,22 @@ export type Overrides = Partial<Pick<Dependencies, 'chatImages' | 'generator' | 
 const API_PATH_PATTERN = /^\/(?:mcp(?:\/|$)|api\/|image\/|download\/)/u;
 
 /**
- * Production id source: random UUIDs, replaceable in tests for deterministic ids.
+ * Production randomness for record ids: the platform's Web Crypto `getRandomValues`.
  */
-const RANDOM_IDS: Dependencies['ids'] = {
-  next: Effect.map(randomUuid, (uuid) => {
-    return IdentifierSchema.make(uuid);
-  }),
+const WEB_CRYPTO_RANDOM = SecureRandom.make(SecureRandom.randomBytesUnsafe);
+
+/**
+ * The clock the Studio runs on: a test override, or Effect's default wall clock.
+ */
+const clockLayer = (overrides: Overrides) => {
+  return Option.match(Option.fromUndefinedOr(overrides.clock), {
+    onNone: () => {
+      return Layer.empty;
+    },
+    onSome: (clock) => {
+      return Layer.succeed(Clock.Clock, clock);
+    },
+  });
 };
 
 /**
@@ -49,7 +57,7 @@ const createLayerFactory = (environment: Environment, overrides: Overrides) => {
   const layerFor = (userId: string) => {
     const storage = storageAdapters(environment.BUCKET, userId);
 
-    return studioLayer({
+    const studio = studioLayer({
       ...storage,
       chatImages: overrides.chatImages ?? new ChatImageSource(),
       credentials: new EncryptedCredentialVault(storage.storage, {
@@ -57,10 +65,11 @@ const createLayerFactory = (environment: Environment, overrides: Overrides) => {
         userId,
       }),
       generator,
-      ids: overrides.ids ?? RANDOM_IDS,
       previewRenderer,
-      time: overrides.time ?? systemTime,
+      random: overrides.random ?? WEB_CRYPTO_RANDOM,
     });
+
+    return Layer.mergeAll(studio, clockLayer(overrides));
   };
 
   return layerFor;

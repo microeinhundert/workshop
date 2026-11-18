@@ -1,12 +1,12 @@
-import { Array, Effect, MutableHashMap, Option, Ref, Result } from 'effect';
+import { Array, Effect, MutableHashMap, Option, Result } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 import { vi } from 'vite-plus/test';
 
 import { type Dependencies, studioLayer } from '@/app/studio-layer';
 import { CompositionService } from '@/app/studio-service';
 import type { Composition } from '@/features/drafts/model/composition';
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
-import { systemTime } from '@/shared/api/system-time';
-import { type GenerationRef, IdentifierSchema } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identity';
 import type { ImageGenerator, StoredAsset } from '@/shared/model/ports';
 import type { ImageBytes } from '@/shared/model/schemas';
 
@@ -263,23 +263,6 @@ const createResults = (results: MutableHashMap.MutableHashMap<string, ImageBytes
 };
 
 /**
- * Deterministic `id-1`, `id-2`, ... identifiers.
- */
-const createSequentialIds = () => {
-  const sequence = Ref.makeUnsafe(0);
-
-  return {
-    next: Effect.gen(function* () {
-      const id = yield* Ref.updateAndGet(sequence, (count) => {
-        return count + 1;
-      });
-
-      return IdentifierSchema.make(`id-${id}`);
-    }),
-  };
-};
-
-/**
  * In-memory ports around a spy-able provider; time follows Effect's Clock, so `it.effect` drives it with `TestClock`.
  */
 const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
@@ -302,11 +285,10 @@ const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
     },
     generations: createGenerations(MutableHashMap.empty()),
     generator: createGenerator(bytes, submit),
-    ids: createSequentialIds(),
     images: createImages(MutableHashMap.empty()),
     previewRenderer: { inspect: unexpected, render: unexpected },
+    random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
     results: createResults(MutableHashMap.empty(), bytes),
-    time: systemTime,
   } satisfies Dependencies;
 };
 

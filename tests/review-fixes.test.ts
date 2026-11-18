@@ -1,6 +1,7 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, deepStrictEqual } from '@effect/vitest/utils';
-import { Deferred, Effect, Option, Schema, String } from 'effect';
+import { DateTime, Deferred, Effect, Option, Schema, String } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -109,10 +110,17 @@ const isConditionalWriteTo = (key: string) => {
 };
 
 /**
+ * Random source that crashes with a defect whose message carries private data.
+ */
+const failingRandomBytes = () => {
+  throw new TypeError('https://private.example/path?secret=key');
+};
+
+/**
  * Tool request that crashes on an id generator defect whose message carries private data.
  */
 const crashingToolRequest = async () => {
-  const handler = createApplication({ BUCKET: new MemoryBucket() }, { ids: { next: Effect.die(new TypeError('https://private.example/path?secret=key')) } });
+  const handler = createApplication({ BUCKET: new MemoryBucket() }, { random: SecureRandom.make(failingRandomBytes) });
 
   return await handler(
     new Request('https://studio.example/api/tool', {
@@ -161,7 +169,7 @@ describe('Reviewed submission and upload regressions', () => {
         return { ...record, resolution: '4k' };
       });
     });
-    await Effect.runPromise(storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', '2026-11-18T00:00:00.000Z'));
+    await Effect.runPromise(storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', DateTime.makeUnsafe('2026-11-18T00:00:00.000Z')));
     expect((await fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
   });
 

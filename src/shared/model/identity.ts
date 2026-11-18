@@ -1,4 +1,5 @@
 import { Effect, flow, Result, Schema } from 'effect';
+import type { SecureRandom } from 'effect/crypto';
 
 import { ValidationError } from '@/shared/model/domain-errors';
 import { OperationError } from '@/shared/model/errors';
@@ -18,6 +19,15 @@ export const IdentifierSchema = Schema.String.check(Schema.isPattern(IDENTIFIER_
  * A validated identifier of a user, draft, generation or image.
  */
 export type Identifier = typeof IdentifierSchema.Type;
+
+/**
+ * A fresh random identifier for a new draft, generation or image: a UUIDv4 from the secure random source.
+ */
+export const newIdentifier = (random: SecureRandom.SecureRandom['Service']) => {
+  return Effect.map(random.uuidV4(), (uuid) => {
+    return IdentifierSchema.make(uuid);
+  });
+};
 
 /**
  * The failure for untrusted text that is not an identifier.

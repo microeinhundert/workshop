@@ -1,4 +1,5 @@
 import { Effect, Option, Result } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { DraftService } from '@/features/drafts/lib/draft-service';
@@ -10,7 +11,7 @@ import { type GenerationRecord, requireBulkGeneration, requireSingleGeneration }
 import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import type { GenerationRef } from '@/shared/model/identity';
-import { Credentials, Ids, Time } from '@/shared/model/ports';
+import { Credentials } from '@/shared/model/ports';
 
 /**
  * How many member records are read from storage at once.
@@ -42,9 +43,8 @@ export const loadBulkDependencies = Effect.gen(function* () {
     draftAccess: yield* DraftAccess,
     drafts: yield* DraftService,
     generations: yield* GenerationService,
-    ids: yield* Ids,
+    random: yield* SecureRandom.SecureRandom,
     records: yield* Generations,
-    time: yield* Time,
   };
 });
 

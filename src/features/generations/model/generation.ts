@@ -1,4 +1,4 @@
-import { Option, Predicate, Result, Schema, String } from 'effect';
+import { DateTime, Option, Predicate, Result, Schema, String } from 'effect';
 
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { requireGenerationReady } from '@/features/generations/model/guards';
@@ -52,7 +52,7 @@ const observedError = (result: ProviderObservation) => {
 export interface GenerationStart {
   readonly bulk?: BatchMembership;
   readonly input: GenerationInput;
-  readonly now: string;
+  readonly now: DateTime.Utc;
   readonly ref: GenerationRef;
   readonly submittedPrompt: string;
 }
@@ -66,8 +66,8 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   batch_index: Schema.optional(Schema.Int),
   bfl_id: Schema.optional(Schema.String),
   cost: Schema.optional(Schema.Unknown),
-  created: Schema.String,
-  deleted_at: Schema.optional(Schema.String),
+  created: Schema.DateTimeUtcFromString,
+  deleted_at: Schema.optional(Schema.DateTimeUtcFromString),
   draft_id: IdentifierSchema,
   error: Schema.optional(Schema.NullOr(Schema.String)),
   id: IdentifierSchema,
@@ -129,7 +129,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * The tombstone of this generation: identity, creation, resolution and group membership remain, so it stays
    * deleted even if a late poll tries to save it, while its prompt, input and provider details are purged.
    */
-  delete(now: string) {
+  delete(now: DateTime.Utc) {
     if (this.isDeleted) {
       return this;
     }
@@ -151,7 +151,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    */
   gallerySummary() {
     return {
-      created: this.created,
+      created: DateTime.formatIso(this.created),
       draft_id: this.draft_id,
       prompt: this.input?.prompt ?? '',
       request_id: this.id,
@@ -214,7 +214,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   summary() {
     return {
       boxes: this.input?.boxes ?? null,
-      created: this.created,
+      created: DateTime.formatIso(this.created),
       parent: this.input?.parent ?? null,
       prompt: textOr(this.input?.prompt, null),
       request_id: this.id,

@@ -1,4 +1,4 @@
-import { Array, Predicate, Result, Schema, String } from 'effect';
+import { Array, DateTime, Predicate, Result, Schema, String } from 'effect';
 
 import { requireChoices, requireEditInstruction, requireOutfits, requireRevisedPrompt } from '@/features/drafts/model/guards';
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
@@ -58,7 +58,7 @@ const COMPOSITION_FIELDS = {
   revision_instruction: Schema.optional(Schema.String),
   revision_pending: Schema.Boolean,
   scene: Schema.optional(ImageReferenceSchema),
-  updated: Schema.String,
+  updated: Schema.DateTimeUtcFromString,
 };
 
 /**
@@ -77,7 +77,7 @@ export type CompositionChanges = Partial<Pick<CompositionFields, 'boxes' | 'choi
 interface BranchInput {
   readonly id: Identifier;
   readonly instruction: string;
-  readonly now: string;
+  readonly now: DateTime.Utc;
   readonly parent: ParentRef;
   readonly source: GenerationInput;
 }
@@ -250,7 +250,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
   /**
    * Starts an empty draft with the default replace-mode choices.
    */
-  static create(id: Identifier, now: string) {
+  static create(id: Identifier, now: DateTime.Utc) {
     return Composition.make({
       boxes: [],
       choices: { clothing: 'reference', mode: 'replace', pose: 'scene' },
@@ -305,7 +305,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
   /**
    * Records the request id of the generation submitted from this draft.
    */
-  markSubmitted(requestId: string, now: string) {
+  markSubmitted(requestId: string, now: DateTime.Utc) {
     return replaceFields(Composition, this, { lastJob: requestId, updated: now });
   }
 
@@ -346,14 +346,14 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       hasPerson: Predicate.isNotUndefined(this.person),
       hasScene: Predicate.isNotUndefined(this.scene),
       id: this.id,
-      updated: this.updated,
+      updated: DateTime.formatIso(this.updated),
     };
   }
 
   /**
    * The draft with an updated last-modified timestamp.
    */
-  touch(now: string) {
+  touch(now: DateTime.Utc) {
     return replaceFields(Composition, this, { updated: now });
   }
 

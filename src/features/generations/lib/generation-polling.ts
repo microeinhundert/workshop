@@ -1,4 +1,4 @@
-import { Duration, Effect, Number, Option, Predicate } from 'effect';
+import { Clock, Duration, Effect, Number, Option, Predicate } from 'effect';
 
 import { requirePollWait } from '@/features/generations/lib/guards';
 import { isGenerationPending } from '@/features/generations/model/generation';
@@ -6,7 +6,7 @@ import { POLL_CHECK_INTERVAL, POLL_REQUEST_TIMEOUT } from '@/features/generation
 import { domain } from '@/shared/lib/effects';
 import { isPresentText } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
-import type { Operation, TimeSource } from '@/shared/model/ports';
+import type { Operation } from '@/shared/model/ports';
 
 /**
  * The generation state a poll check returns: either the stored record or a ready result descriptor.
@@ -40,7 +40,6 @@ interface PollWindow {
   readonly check: PollCheck;
   readonly deadline: number;
   readonly ref: GenerationRef;
-  readonly time: TimeSource;
 }
 
 /**
@@ -94,15 +93,17 @@ const pollingResponse = (state: PollState) => {
  * Sleeps until the next check and runs it, or returns nothing when the deadline leaves no time for another
  * check.
  */
-const nextCheck = Effect.fn('Generations.nextCheck')(function* ({ check, deadline, ref, time }: PollWindow) {
-  const delay = Number.clamp(deadline - (yield* time.millis), { maximum: Duration.toMillis(POLL_CHECK_INTERVAL), minimum: 0 });
+const nextCheck = Effect.fn('Generations.nextCheck')(function* ({ check, deadline, ref }: PollWindow) {
+  const startedAt = yield* Clock.currentTimeMillis;
+  const delay = Number.clamp(deadline - startedAt, { maximum: Duration.toMillis(POLL_CHECK_INTERVAL), minimum: 0 });
 
   if (delay === 0) {
     return Option.none<PollState>();
   }
 
-  yield* time.sleep(delay);
-  const remaining = deadline - (yield* time.millis);
+  yield* Effect.sleep(Duration.millis(delay));
+  const wokeAt = yield* Clock.currentTimeMillis;
+  const remaining = deadline - wokeAt;
 
   if (remaining <= 0) {
     return Option.none<PollState>();
@@ -131,18 +132,10 @@ const checkUntilDeadline = (window: PollWindow, state: PollState): Operation<Pol
 };
 
 /**
- * The clock and status check a bounded wait polls with.
+ * Checks a generation and, when `seconds` is positive, keeps checking on the Effect clock within that window so
+ * clients can wait for a result in one call instead of polling rapidly.
  */
-interface PollingDependencies {
-  readonly check: PollCheck;
-  readonly time: TimeSource;
-}
-
-/**
- * Checks a generation and, when `seconds` is positive, keeps checking within that window so clients can
- * wait for a result in one call instead of polling rapidly.
- */
-export const waitForGeneration = (ref: GenerationRef, seconds: number, { check, time }: PollingDependencies) => {
+export const waitForGeneration = (ref: GenerationRef, seconds: number, check: PollCheck) => {
   return Effect.gen(function* () {
     yield* domain(() => {
       return requirePollWait(seconds);
@@ -155,9 +148,10 @@ export const waitForGeneration = (ref: GenerationRef, seconds: number, { check, 
     }
 
     const waitMs = Duration.toMillis(Duration.seconds(seconds));
-    const deadline = (yield* time.millis) + waitMs;
+    const startedAt = yield* Clock.currentTimeMillis;
+    const deadline = startedAt + waitMs;
     const first = yield* check(ref, requestTimeout(waitMs));
-    const state = yield* checkUntilDeadline({ check, deadline, ref, time }, first);
+    const state = yield* checkUntilDeadline({ check, deadline, ref }, first);
 
     return pollingResponse(state);
   });

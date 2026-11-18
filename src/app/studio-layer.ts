@@ -1,4 +1,5 @@
-import { type Effect, Layer } from 'effect';
+import { Layer } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 
 import { CompositionService, type StudioLayer } from '@/app/studio-service';
 import { ConnectionService } from '@/features/connections/lib/connection-service';
@@ -13,8 +14,7 @@ import { type GenerationRepository, Generations } from '@/features/generations/m
 import { PreviewService } from '@/features/results/lib/preview-service';
 import { ResultService } from '@/features/results/lib/result-service';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
-import type { Identifier } from '@/shared/model/identity';
-import { Attachments, type ChatImages, Credentials, type CredentialVault, Generator, Ids, type ImageGenerator, Images, type ImageStore, Results, type ResultStore, Time, type TimeSource } from '@/shared/model/ports';
+import { Attachments, type ChatImages, Credentials, type CredentialVault, Generator, type ImageGenerator, Images, type ImageStore, Results, type ResultStore } from '@/shared/model/ports';
 
 export interface Dependencies {
   readonly chatImages: ChatImages;
@@ -22,11 +22,10 @@ export interface Dependencies {
   readonly credentials: CredentialVault;
   readonly generations: GenerationRepository;
   readonly generator: ImageGenerator;
-  readonly ids: { readonly next: Effect.Effect<Identifier> };
   readonly images: ImageStore;
   readonly previewRenderer: PreviewRenderer;
+  readonly random: SecureRandom.SecureRandom['Service'];
   readonly results: ResultStore;
-  readonly time: TimeSource;
 }
 
 /**
@@ -42,8 +41,7 @@ const portsLayer = (ports: Dependencies) => {
     Layer.succeed(Generator, ports.generator),
     Layer.succeed(PreviewImages, ports.previewRenderer),
     Layer.succeed(Attachments, ports.chatImages),
-    Layer.succeed(Time, ports.time),
-    Layer.succeed(Ids, ports.ids),
+    Layer.succeed(SecureRandom.SecureRandom, ports.random),
   );
 };
 

@@ -1,4 +1,4 @@
-import { Effect, Predicate } from 'effect';
+import { DateTime, Effect, Predicate } from 'effect';
 
 import { type BulkDependencies, loadBatch, project } from '@/features/generations/lib/bulk-records';
 import { Generation } from '@/features/generations/model/generation';
@@ -61,7 +61,7 @@ const removeMember = Effect.fn('Bulk.removeMember')(function* (dependencies: Bul
     return;
   }
 
-  const deletedAt = yield* dependencies.time.timestamp;
+  const deletedAt = yield* DateTime.now;
   yield* dependencies.records.save(
     Generation.make({
       batch_id: batchRef.requestId,
@@ -83,7 +83,8 @@ export const deleteOperation = (dependencies: BulkDependencies) => {
   return Effect.fn('Bulk.delete')(function* (ref: GenerationRef) {
     const batch = yield* loadBatch(dependencies, ref, true);
     const { resolution } = batch.summary();
-    yield* dependencies.records.save(batch.delete(yield* dependencies.time.timestamp));
+    const now = yield* DateTime.now;
+    yield* dependencies.records.save(batch.delete(now));
 
     yield* Effect.forEach(
       batch.memberRefs,
