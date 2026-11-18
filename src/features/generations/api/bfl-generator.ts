@@ -1,10 +1,11 @@
-import { type Duration, Effect, Option, Record } from 'effect';
+import { type Duration, Effect, Option, Predicate, Record } from 'effect';
 import { HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { requireResolution } from '@/features/drafts/model/resolution';
 import {
   isSuccessfulStatus,
   requireAcceptedBflKey,
+  requireDeclaredResultSize,
   requireNoBflRedirect,
   requirePollingUrl,
   requireResultResponse,
@@ -16,10 +17,11 @@ import { readBounded } from '@/shared/api/byte-stream';
 import { execute, type Fetcher } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import { encodeBase64 } from '@/shared/lib/encoding';
-import { isPresentText } from '@/shared/lib/text';
+import { presentText } from '@/shared/lib/text';
 import { BflError } from '@/shared/model/errors';
 import type { GenerationImages, ImageGenerator } from '@/shared/model/ports';
 import { ProviderObservationSchema, ProviderSubmissionSchema } from '@/shared/model/schemas';
+import type { ProviderObservation } from '@/shared/model/types';
 
 /**
  * BFL endpoint used to verify a key without spending credits.
@@ -103,10 +105,23 @@ const encodeImage = Effect.fn('BflImageGenerator.encodeImage')(function* (image:
 });
 
 /**
- * The MIME type of a content-type header, without parameters such as charset.
+ * Whether the platform response carries no body at all, so there is nothing to download.
  */
-const contentMime = (contentType: string | undefined) => {
-  return contentType?.split(';')[0];
+const hasNoBody = (response: HttpClientResponse.HttpClientResponse) => {
+  return Option.exists(HttpClientResponse.toWeb(response), (native) => {
+    return Predicate.isNull(native.body);
+  });
+};
+
+/**
+ * The sample URL of a finished observation, absent while the job is not ready or has no sample.
+ */
+const readySample = (observation: ProviderObservation) => {
+  if (observation.status !== 'Ready') {
+    return Option.none<string>();
+  }
+
+  return presentText(observation.result?.sample);
 };
 
 /**
@@ -151,22 +166,16 @@ export class BflImageGenerator implements ImageGenerator {
         const response = yield* this.request(HttpClientRequest.get(url.href));
 
         const mime = yield* domain(() => {
-          return requireResultResponse(response, contentMime(response.headers['content-type']));
+          return requireResultResponse(response, response.headers['content-type']);
         });
 
-        const native = HttpClientResponse.toWeb(response);
-
-        if (Option.isSome(native) && native.value.body === null) {
+        if (hasNoBody(response)) {
           return yield* Effect.fail(new BflError(DOWNLOAD_FAILED));
         }
 
-        const length = response.headers['content-length'];
-
-        if (length !== undefined) {
-          yield* domain(() => {
-            return requireResultSize(Number(length));
-          });
-        }
+        yield* domain(() => {
+          return requireDeclaredResultSize(response.headers['content-length']);
+        });
 
         const data = yield* readBounded(response.stream, requireResultSize, (cause) => {
           return new BflError(DOWNLOAD_FAILED, { cause });
@@ -209,14 +218,14 @@ export class BflImageGenerator implements ImageGenerator {
   recoverUrl(url: string, key: string) {
     return Effect.gen({ self: this }, function* () {
       const observation = yield* this.poll(url, key, RECOVERY_POLL_TIMEOUT_MS);
-      const sample = observation.result?.sample;
+      const sample = readySample(observation);
 
-      if (observation.status !== 'Ready' || !isPresentText(sample)) {
+      if (Option.isNone(sample)) {
         return null;
       }
 
       const resultUrl = yield* domain(() => {
-        return requireResultUrl(sample);
+        return requireResultUrl(sample.value);
       });
 
       return resultUrl.href;

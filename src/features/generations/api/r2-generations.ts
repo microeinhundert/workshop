@@ -1,16 +1,16 @@
-import type { R2Conditional, R2Object } from '@cloudflare/workers-types';
-import { Effect, Predicate, Result } from 'effect';
+import type { R2Conditional, R2Object, R2ObjectBody } from '@cloudflare/workers-types';
+import { Array, Effect, Option, pipe, Predicate, Result, Schema } from 'effect';
 
 import { BulkGeneration } from '@/features/generations/model/bulk-generation';
 import { Generation } from '@/features/generations/model/generation';
 import type { GenerationRecord, GenerationRepository } from '@/features/generations/model/ports';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/effects';
-import { isPresentText } from '@/shared/lib/text';
+import { isPresentText, presentText } from '@/shared/lib/text';
 import { StorageConflictError } from '@/shared/model/errors';
 import { type GenerationRef, requireIdentifier } from '@/shared/model/identity';
 import type { Operation } from '@/shared/model/ports';
-import { JobSchema } from '@/shared/model/schemas';
+import { BulkSchema, JobSchema } from '@/shared/model/schemas';
 
 /**
  * Records listed per page, matching the gallery and history page size.
@@ -28,10 +28,15 @@ const SAVE_RETRIES = 3;
 type StoredJob = typeof JobSchema.Type;
 
 /**
+ * Whether a decoded record is a generation group rather than an individual generation.
+ */
+const isStoredGroup = Schema.is(BulkSchema);
+
+/**
  * Wraps a stored record in its domain class, telling groups and individual generations apart by kind.
  */
 const toGenerationRecord = (record: StoredJob): GenerationRecord => {
-  if ('kind' in record && record.kind === 'bulk') {
+  if (isStoredGroup(record)) {
     return new BulkGeneration(record);
   }
 
@@ -47,29 +52,42 @@ const isListedJob = (record: StoredJob) => {
     return false;
   }
 
-  return !('batch_id' in record && isPresentText(record.batch_id));
+  return isStoredGroup(record) || !isPresentText(record.batch_id);
+};
+
+/**
+ * Wraps the listed records in their domain classes, skipping deleted records and group members.
+ */
+const listedRecords = (records: readonly StoredJob[]) => {
+  return pipe(records, Array.filter(isListedJob), Array.map(toGenerationRecord));
 };
 
 /**
  * The R2 precondition that makes a save fail when the object changed since it was read.
  */
-const writeCondition = (object: null | R2Object): R2Conditional => {
-  if (object === null) {
-    return { etagDoesNotMatch: '*' };
-  }
-
-  return { etagMatches: object.etag };
+const writeCondition = (object: Option.Option<R2Object>): R2Conditional => {
+  return Option.match(object, {
+    onNone: () => {
+      return { etagDoesNotMatch: '*' };
+    },
+    onSome: (current) => {
+      return { etagMatches: current.etag };
+    },
+  });
 };
 
 /**
- * List options for a cursor, omitted when the cursor is empty.
+ * List options for one page, continuing from the cursor when it has content.
  */
-const cursorOption = (cursor: string | undefined) => {
-  if (!isPresentText(cursor)) {
-    return {};
-  }
-
-  return { cursor };
+const listOptions = (cursor: string | undefined) => {
+  return Option.match(presentText(cursor), {
+    onNone: () => {
+      return { limit: PAGE_LIMIT };
+    },
+    onSome: (next) => {
+      return { cursor: next, limit: PAGE_LIMIT };
+    },
+  });
 };
 
 /**
@@ -103,7 +121,7 @@ export class R2Generations implements GenerationRepository {
     return Effect.gen({ self: this }, function* () {
       const written = yield* this.storage.write(this.path(generation.ref), generation.toJSON(), { onlyIf: { etagDoesNotMatch: '*' } });
 
-      return written !== null;
+      return Predicate.isNotNull(written);
     });
   }
 
@@ -114,11 +132,22 @@ export class R2Generations implements GenerationRepository {
     return Effect.gen({ self: this }, function* () {
       const record = yield* this.storage.read(this.path(ref), JobSchema);
 
-      if (record === null) {
-        return null;
+      return Option.fromNullOr(record).pipe(Option.map(toGenerationRecord), Option.getOrNull);
+    });
+  }
+
+  /**
+   * Whether the stored object exists and holds a deletion tombstone.
+   */
+  isDeletedObject(object: Option.Option<R2ObjectBody>) {
+    return Effect.gen({ self: this }, function* () {
+      if (Option.isNone(object)) {
+        return false;
       }
 
-      return toGenerationRecord(record);
+      const current = yield* this.storage.decode(object.value, JobSchema);
+
+      return current.status === 'Deleted';
     });
   }
 
@@ -147,11 +176,11 @@ export class R2Generations implements GenerationRepository {
    */
   page(prefix: string, cursor?: string) {
     return Effect.gen({ self: this }, function* () {
-      const page = yield* this.storage.list(prefix, JobSchema, { limit: PAGE_LIMIT, ...cursorOption(cursor) });
+      const page = yield* this.storage.list(prefix, JobSchema, listOptions(cursor));
 
       return {
         cursor: page.cursor,
-        items: page.items.filter(isListedJob).map(toGenerationRecord),
+        items: listedRecords(page.items),
       };
     });
   }
@@ -170,19 +199,17 @@ export class R2Generations implements GenerationRepository {
   save(generation: GenerationRecord): Operation<boolean> {
     return Effect.gen({ self: this }, function* () {
       const path = this.path(generation.ref);
-      const object = yield* this.storage.blob(path);
+      const object = Option.fromNullOr(yield* this.storage.blob(path));
 
-      if (object !== null) {
-        const current = yield* this.storage.decode(object, JobSchema);
+      const isTombstoned = yield* this.isDeletedObject(object);
 
-        if (current.status === 'Deleted' && !generation.isDeleted) {
-          return false;
-        }
+      if (isTombstoned && !generation.isDeleted) {
+        return false;
       }
 
       const written = yield* this.storage.write(path, generation.toJSON(), { onlyIf: writeCondition(object) });
 
-      if (written === null) {
+      if (Predicate.isNull(written)) {
         return yield* Effect.fail(new StorageConflictError('Generation changed concurrently; retry the same operation'));
       }
 

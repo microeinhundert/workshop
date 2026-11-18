@@ -1,4 +1,4 @@
-import { Context, Effect, HashSet, Layer } from 'effect';
+import { Context, Effect, HashSet, Layer, Option } from 'effect';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { DraftService } from '@/features/drafts/lib/draft-service';
@@ -7,7 +7,7 @@ import { requireUnvisitedRevision } from '@/features/generations/lib/guards';
 import type { Generation } from '@/features/generations/model/generation';
 import { domain } from '@/shared/lib/effects';
 import { GenerationRef } from '@/shared/model/identity';
-import { Ids, Time } from '@/shared/model/ports';
+import { Ids, type Operation, Time } from '@/shared/model/ports';
 import type { ParentRef, ReferenceSet } from '@/shared/model/types';
 
 /**
@@ -39,6 +39,47 @@ const markVisited = (ref: GenerationRef, visited: HashSet.HashSet<string>) => {
 };
 
 /**
+ * Generation lookups the revision walk uses to load each parent.
+ */
+type RevisionAccess = (typeof GenerationAccess)['Service'];
+
+/**
+ * Walks parent revisions back to the generation that used the originally uploaded photos and returns its
+ * scene, so edits never compound artefacts from earlier generated images.
+ */
+const originalScene = (access: RevisionAccess, generation: Generation, visited: HashSet.HashSet<string>): Operation<ReferenceSet['scene']> => {
+  return Effect.gen(function* () {
+    const input = generation.inputSnapshot;
+
+    const parentPointer = Option.filter(Option.fromNullOr(input.parent), () => {
+      return input.reference_mode !== 'original';
+    });
+
+    if (Option.isNone(parentPointer)) {
+      return input.scene;
+    }
+
+    const ref = yield* parentRef(parentPointer.value);
+    const next = yield* markVisited(ref, visited);
+    const parent = yield* access.generation(ref, UNAVAILABLE_HISTORY);
+
+    return yield* originalScene(access, parent, next);
+  });
+};
+
+/**
+ * Restores the original references of a generation: its own person and optional references, with the
+ * scene of the revision that used the originally uploaded photos.
+ */
+const originalReferences = Effect.fn('FollowUps.originalReferences')(function* (access: RevisionAccess, generation: Generation) {
+  const { person, references = [] } = generation.inputSnapshot;
+  const scene = yield* originalScene(access, generation, HashSet.empty());
+  const original: ReferenceSet = { person, references, scene };
+
+  return original;
+});
+
+/**
  * Builds the follow-up service from draft and generation access plus ID and time sources.
  */
 const make = Effect.gen(function* () {
@@ -49,30 +90,6 @@ const make = Effect.gen(function* () {
   const time = yield* Time;
 
   /**
-   * Walks parent revisions back to the generation that used the originally uploaded photos, so edits never
-   * compound artefacts from earlier generated images.
-   */
-  const originalReferences = Effect.fn('FollowUps.originalReferences')(function* (initial: Generation) {
-    const { person, references = [] } = initial.inputSnapshot;
-    let generation = initial;
-    let visited = HashSet.empty<string>();
-
-    while (true) {
-      const input = generation.inputSnapshot;
-
-      if (input.parent === null || input.reference_mode === 'original') {
-        const original: ReferenceSet = { person, references, scene: input.scene };
-
-        return original;
-      }
-
-      const ref = yield* parentRef(input.parent);
-      visited = yield* markVisited(ref, visited);
-      generation = yield* generationAccess.generation(ref, UNAVAILABLE_HISTORY);
-    }
-  });
-
-  /**
    * Branches a new child draft that applies the instruction to a completed generation.
    */
   const edit = Effect.fn('FollowUps.edit')(function* (ref: GenerationRef, instruction: string) {
@@ -81,7 +98,7 @@ const make = Effect.gen(function* () {
     yield* domain(() => {
       return generation.requireReady(SELECT_COMPLETED);
     });
-    const references = yield* originalReferences(generation);
+    const references = yield* originalReferences(generationAccess, generation);
     const id = yield* ids.next;
     const now = yield* time.timestamp;
 

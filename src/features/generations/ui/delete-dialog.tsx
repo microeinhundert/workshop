@@ -1,4 +1,4 @@
-import { Effect, Option } from 'effect';
+import { Effect, Equal, Option, Predicate } from 'effect';
 import { type Handle, on, ref } from 'remix/component';
 
 import { refreshFrame, updateView } from '@/shared/ui/effects';
@@ -31,7 +31,7 @@ interface DialogState {
   cancel: HTMLButtonElement | undefined;
   dialog: HTMLDialogElement | undefined;
   error: string;
-  shown: null | string;
+  shown: Option.Option<string>;
 }
 
 /**
@@ -68,11 +68,9 @@ const GENERATION_DESCRIPTION = 'This permanently removes its saved image and his
  * Identifies the selected target, so the dialog reopens only when a different target is chosen.
  */
 const targetKey = (target: DeletionTarget | null) => {
-  if (target === null) {
-    return null;
-  }
-
-  return `${target.draft_id}/${target.request_id}`;
+  return Option.map(Option.fromNullOr(target), (selected) => {
+    return `${selected.draft_id}/${selected.request_id}`;
+  });
 };
 
 /**
@@ -104,7 +102,7 @@ const closeDialog = (handle: Handle<DeleteDialogProps>, state: DialogState) => {
   }
 
   state.dialog?.close();
-  state.shown = null;
+  state.shown = Option.none();
   handle.props.onClose();
 };
 
@@ -115,7 +113,7 @@ const closeDialog = (handle: Handle<DeleteDialogProps>, state: DialogState) => {
 const syncVisibility = (handle: Handle<DeleteDialogProps>, state: DialogState) => {
   const key = targetKey(handle.props.selected);
 
-  if (key !== null && key !== state.shown) {
+  if (Option.isSome(key) && !Equal.equals(key, state.shown)) {
     handle.queueTask(() => {
       state.shown = key;
       state.error = '';
@@ -124,10 +122,10 @@ const syncVisibility = (handle: Handle<DeleteDialogProps>, state: DialogState) =
     });
   }
 
-  if (key === null && state.shown !== null) {
+  if (Option.isNone(key) && Option.isSome(state.shown)) {
     handle.queueTask(() => {
       state.dialog?.close();
-      state.shown = null;
+      state.shown = Option.none();
     });
   }
 };
@@ -202,7 +200,7 @@ const deletionForm = (view: DialogView) => {
       mix={on('submit', (event, signal) => {
         event.preventDefault();
 
-        if (state.busy || item === null) {
+        if (state.busy || Predicate.isNull(item)) {
           return;
         }
 
@@ -256,7 +254,7 @@ const dialogView = (view: DialogView) => {
  * when the request fails.
  */
 export const DeleteDialog = (handle: Handle<DeleteDialogProps>) => {
-  const state: DialogState = { busy: false, cancel: undefined, dialog: undefined, error: '', shown: null };
+  const state: DialogState = { busy: false, cancel: undefined, dialog: undefined, error: '', shown: Option.none() };
 
   /**
    * Closes the dialog from the cancel button or the Escape key.

@@ -1,4 +1,4 @@
-import { Effect, Option, Record } from 'effect';
+import { Array, Effect, HashSet, Option, Predicate, Record } from 'effect';
 import { clientEntry, type Handle, on } from 'remix/component';
 
 import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
@@ -59,7 +59,7 @@ const DETAIL_PREVIEW_SIZES = 'auto, (max-width: 760px) calc(100vw - 44px), (max-
 /**
  * Member statuses that offer no delete button: already deleted, or not submitted yet.
  */
-const UNDELETABLE_STATUSES = new Set(['Deleted', 'Queued']);
+const UNDELETABLE_STATUSES = HashSet.make('Deleted', 'Queued');
 
 /**
  * Explanations shown in place of a preview for members that have no image.
@@ -130,7 +130,7 @@ const progress = (state: GroupState) => {
     return `${counts.queued} images are queued. Continue your ChatGPT conversation to submit the remaining items.`;
   }
 
-  if (state.poll_errors !== undefined && state.poll_errors.length > 0) {
+  if (Option.exists(Option.fromUndefinedOr(state.poll_errors), Array.isReadonlyArrayNonEmpty)) {
     return 'Some status checks could not complete. Saved images remain available; checking again…';
   }
 
@@ -154,7 +154,7 @@ const itemActions = (handle: Handle<GroupItemProps>) => {
           Download original
         </a>
       )}
-      {!UNDELETABLE_STATUSES.has(item.status) && (
+      {!HashSet.has(UNDELETABLE_STATUSES, item.status) && (
         <button
           aria-label={`Delete image ${item.index}`}
           class="text-button"
@@ -220,7 +220,7 @@ const pollRequest = (state: GroupState) => {
  */
 const refreshGroup = (handle: Handle<GroupProps>, view: GroupViewState) => {
   return Effect.gen(function* () {
-    if (view.busy || view.selected !== null) {
+    if (view.busy || Predicate.isNotNull(view.selected)) {
       return;
     }
 
@@ -246,15 +246,25 @@ const refreshGroup = (handle: Handle<GroupProps>, view: GroupViewState) => {
  * Refreshes the group at a fixed interval while it reports active polling, until the component is removed.
  */
 const autoRefresh = (handle: Handle<GroupProps>, refresh: Effect.Effect<void>) => {
-  return Effect.gen(function* () {
-    while (!handle.signal.aborted) {
-      yield* Effect.sleep(AUTO_REFRESH_INTERVAL);
+  /**
+   * Waits one interval, then refreshes when the group still reports active polling.
+   */
+  const tick = Effect.gen(function* () {
+    yield* Effect.sleep(AUTO_REFRESH_INTERVAL);
 
-      if (handle.props.state.polling.continue_polling) {
-        yield* refresh;
-      }
+    if (handle.props.state.polling.continue_polling) {
+      yield* refresh;
     }
   });
+
+  return tick.pipe(
+    Effect.repeat({
+      while: () => {
+        return !handle.signal.aborted;
+      },
+    }),
+    Effect.asVoid,
+  );
 };
 
 /**
@@ -318,7 +328,7 @@ const groupToolbar = ({ handle, refresh, view }: GroupPageView) => {
 const groupItems = ({ handle, select, view }: GroupPageView) => {
   return (
     <div aria-busy={view.busy ? 'true' : 'false'} aria-label="Images in this generation group" id="group-items">
-      {handle.props.state.items.map((item) => {
+      {Array.map(handle.props.state.items, (item) => {
         return <GroupItemView item={item} key={item.request_id} onDelete={select} />;
       })}
     </div>

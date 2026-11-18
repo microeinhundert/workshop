@@ -1,4 +1,4 @@
-import { HashSet, Result } from 'effect';
+import { HashSet, Option, Predicate, Result, Schema, String } from 'effect';
 
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
 import type { GenerationRecord } from '@/features/generations/model/ports';
@@ -18,32 +18,38 @@ const MAX_GALLERY_CURSOR_LENGTH = 4096;
 const MAX_REVISION_DEPTH = 100;
 
 /**
+ * Whether a download range offset is a non-negative safe integer.
+ */
+const isDownloadOffset = Schema.is(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)));
+
+/**
+ * Whether a polling wait is a whole number of seconds within the allowed window.
+ */
+const isPollWait = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_POLL_WAIT_SECONDS, minimum: 0 })));
+
+/**
  * Fails with a not-found error when no generation record exists for the request.
  */
 export const requireGeneration = (value: GenerationRecord | null, message = 'Job not found'): Result.Result<GenerationRecord, NotFoundError> => {
-  if (value === null) {
-    return Result.fail(new NotFoundError(message));
-  }
-
-  return Result.succeed(value);
+  return Result.fromOption(Option.fromNullOr(value), () => {
+    return new NotFoundError(message);
+  });
 };
 
 /**
  * Fails with a result-unavailable error until the generation's image has been stored.
  */
 export const requireStoredResult = <Value>(value: null | Value, message = 'Result not stored yet; poll the existing job'): Result.Result<Value, ResultUnavailableError> => {
-  if (value === null) {
-    return Result.fail(new ResultUnavailableError(message));
-  }
-
-  return Result.succeed(value);
+  return Result.fromOption(Option.fromNullOr(value), () => {
+    return new ResultUnavailableError(message);
+  });
 };
 
 /**
  * Fails unless a download range offset is a non-negative safe integer.
  */
 export const requireDownloadOffset = (offset: number): Result.Result<void, ValidationError> => {
-  if (!Number.isSafeInteger(offset) || offset < 0) {
+  if (!isDownloadOffset(offset)) {
     return Result.fail(new ValidationError('Invalid download offset'));
   }
 
@@ -54,7 +60,7 @@ export const requireDownloadOffset = (offset: number): Result.Result<void, Valid
  * Fails with a not-found error when the record is missing or deleted, so tombstones never leak to callers.
  */
 export const requireVisibleGeneration = (value: GenerationRecord | null): Result.Result<GenerationRecord, NotFoundError> => {
-  if (value === null || value.isDeleted) {
+  if (Predicate.isNull(value) || value.isDeleted) {
     return Result.fail(new NotFoundError('Generation deleted'));
   }
 
@@ -62,14 +68,14 @@ export const requireVisibleGeneration = (value: GenerationRecord | null): Result
 };
 
 /**
- * Fails when a gallery cursor is present but not a reasonably sized string.
+ * Fails when a gallery cursor is present but longer than any cursor storage issues.
  */
 export const requireGalleryCursor = (cursor: string | undefined): Result.Result<void, ValidationError> => {
-  if (cursor === undefined) {
-    return Result.void;
-  }
+  const isOversized = Option.exists(Option.fromUndefinedOr(cursor), (value) => {
+    return String.length(value) > MAX_GALLERY_CURSOR_LENGTH;
+  });
 
-  if (typeof cursor !== 'string' || cursor.length > MAX_GALLERY_CURSOR_LENGTH) {
+  if (isOversized) {
     return Result.fail(new ValidationError('Invalid generations cursor'));
   }
 
@@ -80,7 +86,7 @@ export const requireGalleryCursor = (cursor: string | undefined): Result.Result<
  * Fails unless the requested polling wait is a whole number of seconds within the allowed window.
  */
 export const requirePollWait = (seconds: number): Result.Result<void, ValidationError> => {
-  if (!Number.isInteger(seconds) || seconds < 0 || seconds > MAX_POLL_WAIT_SECONDS) {
+  if (!isPollWait(seconds)) {
     return Result.fail(new ValidationError(`Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds`));
   }
 
@@ -92,7 +98,8 @@ export const requirePollWait = (seconds: number): Result.Result<void, Validation
  * grows too deep.
  */
 export const requireUnvisitedRevision = (ref: GenerationRef, visited: HashSet.HashSet<string>): Result.Result<HashSet.HashSet<string>, ValidationError> => {
-  const key = JSON.stringify(ref.toJSON());
+  // Identifiers never contain a slash, so the joined key is unambiguous.
+  const key = `${ref.draftId}/${ref.requestId}`;
 
   if (HashSet.has(visited, key) || HashSet.size(visited) >= MAX_REVISION_DEPTH) {
     return Result.fail(new ValidationError('Original reference history is invalid or too deep'));
