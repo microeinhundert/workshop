@@ -29,14 +29,17 @@
 ## Dependencies
 
 - Never write what an installed library already provides. Check `package.json` and the libraries' full APIs (Effect, Remix, Vite+ / Vitest, `@effect/vitest`, `effect/testing`, `remix/component/test`) before writing a helper.
+- `tooling/lint/anti-slop/` vendors [anti-slop](https://github.com/dmmulroy/anti-slop) (provenance in its `UPSTREAM.md`); its generic and Effect rules are enabled in full. Parse unknown input at its boundary into owned types instead of passing `unknown` or `object` around, and justify every remaining type assertion with a safety comment.
 - The one deliberate exception is `scripts/lib/memory-bucket.ts`, an in-memory R2 subset. Miniflare's Node proxy diverges from real R2 (reading `body` consumes the object), and `@cloudflare/vitest-pool-workers` does not support Vitest 5.
 
 ## Effect
 
+- Effect is the standard library. Use its modules instead of native language and Node.js constructs: `Array`, `Record`, `Struct`, `String`, `Number`, `Order` and `Equivalence` for data; `Option` instead of `null`/`undefined` juggling; `Predicate`, `Match` and `Schema` instead of `typeof`/`instanceof` checks and hand-written shape tests; `Schema` JSON codecs instead of `JSON.parse`/`JSON.stringify`; `HashMap`/`HashSet` instead of `Map`/`Set`; `DateTime` and `Clock` instead of `Date`; `Effect.sleep` and `Schedule` instead of timers; `Console` instead of `console`.
+- Use Effect's first-party packages at the edges: `effect/http` for HTTP clients and responses, `effect/crypto` for cryptography and secure randomness, `effect/encoding` for Base64 and hex, `FileSystem`/`Path` with `@effect/platform-node` in scripts.
+- Native constructs remain only where a platform contract requires them: the Worker's `fetch(request)` entry, Remix components and rendering, Cloudflare bindings, and the R2 stand-in's Promise API.
 - Write effectful code with `Effect.gen` / `Effect.fn('Service.operation')(function* () { ... })` and `yield*`, not `pipe(Effect.flatMap(...))` chains. Short combinator tails such as `.pipe(Effect.asVoid)` or `Effect.provide` at a boundary are fine.
 - Pure fallible domain logic returns `Result` and is lifted with `domain(() => ...)`.
 - Every failure is a typed, tagged error from an `errors` module (built on `Data.TaggedError` via `taggedError`). Never `throw`, `Effect.die` or an untyped `Error` in application code. Defects are reserved for genuine programmer errors at foreign boundaries.
-- Use Effect's own modules before hand-writing an equivalent: `Array`, `Option`, `Record`, `Match`, `Schema`, `HashSet`, `Duration`, `Schedule`, `Clock`, `Context.Service` and `Layer`.
 - Model branching over unions with `Match` or exhaustive `switch` statements so a new variant fails to compile.
 
 ## Naming and comments
