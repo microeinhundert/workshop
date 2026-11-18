@@ -1,4 +1,4 @@
-import { Console, Effect, Predicate } from 'effect';
+import { Console, Effect } from 'effect';
 import { run } from 'remix/component';
 
 import { createStudioModuleLoader } from '@/app/ui/module-loader';
@@ -9,17 +9,10 @@ import { createStudioModuleLoader } from '@/app/ui/module-loader';
 const UPDATE_FAILURE_MESSAGE = 'Studio could not update the page. Please reload to try again.';
 
 /**
- * Dynamically imports a Studio script and narrows its namespace to an object,
- * treating anything that is not an object as a module without exports.
+ * Dynamically imports a Studio script; the module loader checks the requested export before using it.
  */
-const importStudioModule = async (url: string): Promise<object> => {
-  const studioModule: unknown = await import(url);
-
-  if (!Predicate.isObject(studioModule)) {
-    return {};
-  }
-
-  return studioModule;
+const importStudioModule = (url: string) => {
+  return import(url);
 };
 
 /**

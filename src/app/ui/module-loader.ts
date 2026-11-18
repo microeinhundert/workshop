@@ -55,8 +55,8 @@ export const createStudioModuleLoader = (origin: string, importModule: ImportMod
       catch: (cause) => {
         return StudioModuleError.make({ cause, message: 'Could not load the Studio script' });
       },
-      try: async () => {
-        return await importModule(url.href);
+      try: () => {
+        return importModule(url.href);
       },
     });
 
@@ -67,7 +67,7 @@ export const createStudioModuleLoader = (origin: string, importModule: ImportMod
     return studioModule[exportName];
   });
 
-  return async (moduleUrl, exportName) => {
-    return await Effect.runPromise(loadComponent(moduleUrl, exportName));
+  return (moduleUrl, exportName) => {
+    return Effect.runPromise(loadComponent(moduleUrl, exportName));
   };
 };

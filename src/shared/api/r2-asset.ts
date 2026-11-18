@@ -20,8 +20,8 @@ const isReadableStream = Schema.is(Schema.instanceOf(ReadableStream<Uint8Array>)
  * Buffers an object's whole body into bytes, for callers that need random access instead of a stream.
  */
 const readBytes = Effect.fn('R2Asset.readBytes')(function* (object: ObjectBody) {
-  const buffer = yield* io(async () => {
-    return await object.arrayBuffer();
+  const buffer = yield* io(() => {
+    return object.arrayBuffer();
   });
 
   return new Uint8Array(buffer);

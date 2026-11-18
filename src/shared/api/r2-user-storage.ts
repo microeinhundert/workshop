@@ -85,8 +85,8 @@ export class UserStorage {
    */
   decode<Value>(object: ObjectBody, schema: Schema.Codec<Value, unknown>) {
     return Effect.gen(function* () {
-      const json = yield* io(async () => {
-        return await object.json();
+      const json = yield* io(() => {
+        return object.json();
       });
 
       return yield* Schema.decodeEffect(schema)(json);
@@ -131,8 +131,8 @@ export class UserStorage {
    * Reads an object's size and HTTP metadata without its body, or null when it does not exist.
    */
   metadata(path: string) {
-    return io(async () => {
-      return await this.#bucket.head(this.key(path));
+    return io(() => {
+      return this.#bucket.head(this.key(path));
     });
   }
 
@@ -140,8 +140,8 @@ export class UserStorage {
    * Stores image bytes with their MIME type as the object's content type.
    */
   putBlob(path: string, image: ImageBytes) {
-    return io(async () => {
-      return await this.#bucket.put(this.key(path), image.data, { httpMetadata: { contentType: image.mime } });
+    return io(() => {
+      return this.#bucket.put(this.key(path), image.data, { httpMetadata: { contentType: image.mime } });
     }).pipe(Effect.asVoid);
   }
 
@@ -178,8 +178,8 @@ export class UserStorage {
         }),
       );
 
-      return yield* io(async () => {
-        return await this.#bucket.put(this.key(path), text, { httpMetadata: { contentType: 'application/json' }, onlyIf });
+      return yield* io(() => {
+        return this.#bucket.put(this.key(path), text, { httpMetadata: { contentType: 'application/json' }, onlyIf });
       });
     });
   }
@@ -188,8 +188,8 @@ export class UserStorage {
    * Deletes the object at a full bucket key.
    */
   #deleteObject(key: string) {
-    return io(async () => {
-      await this.#bucket.delete(key);
+    return io(() => {
+      return this.#bucket.delete(key);
     });
   }
 
@@ -197,8 +197,8 @@ export class UserStorage {
    * Reads the object at a full bucket key, or null when it does not exist.
    */
   #getObject(key: string, options?: ObjectReadOptions) {
-    return io(async () => {
-      return await this.#bucket.get(key, options);
+    return io(() => {
+      return this.#bucket.get(key, options);
     });
   }
 
@@ -206,8 +206,8 @@ export class UserStorage {
    * Lists one page of keys under a full bucket key prefix.
    */
   #listPage(options: ObjectListOptions) {
-    return io(async () => {
-      return await this.#bucket.list(options);
+    return io(() => {
+      return this.#bucket.list(options);
     });
   }
 

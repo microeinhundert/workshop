@@ -22,8 +22,8 @@ export const refreshFrame = (frame: Handle['frame'], options?: FrameReloadOption
     catch: (cause) => {
       return ViewRequestError.make({ cause, message: 'Could not update Studio. Check your connection and try again.' });
     },
-    try: async () => {
-      return await frame.reload(options);
+    try: () => {
+      return frame.reload(options);
     },
   });
 };
@@ -32,8 +32,8 @@ export const refreshFrame = (frame: Handle['frame'], options?: FrameReloadOption
  * Re-renders a component after its state changed.
  */
 export const updateView = (handle: Pick<Handle, 'update'>) => {
-  return Effect.promise(async () => {
-    return await handle.update();
+  return Effect.promise(() => {
+    return handle.update();
   });
 };
 

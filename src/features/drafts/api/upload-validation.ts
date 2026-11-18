@@ -77,10 +77,8 @@ const decodeEveryPixel = (codec: ImageCodec, createDecoder: DecoderFactory, sour
   return Effect.gen(function* () {
     const metadata = yield* Effect.tryPromise({
       catch: invalidImage,
-      try: async (signal) => {
-        const imageMetadata = await codec.metadata(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
-
-        return imageMetadata;
+      try: (signal) => {
+        return codec.metadata(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
       },
     });
 
@@ -88,10 +86,8 @@ const decodeEveryPixel = (codec: ImageCodec, createDecoder: DecoderFactory, sour
 
     const decoder = yield* Effect.tryPromise({
       catch: invalidImage,
-      try: async (signal) => {
-        const imageDecoder = await createDecoder(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
-
-        return imageDecoder;
+      try: (signal) => {
+        return createDecoder(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
       },
     });
 
