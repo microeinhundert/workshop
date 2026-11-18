@@ -2,6 +2,9 @@ import type { Generation } from '@/features/generations/model/generation';
 import { textOr } from '@/features/generations/model/text';
 import type { AssetMetadata } from '@/shared/model/ports';
 
+/**
+ * Describes a ready generation and its stored image, the response shape clients use to fetch the result.
+ */
 export const resultDescriptor = (generation: Generation, asset: AssetMetadata) => {
   return {
     draft_id: generation.ref.draftId,
