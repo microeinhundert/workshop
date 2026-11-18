@@ -116,7 +116,7 @@ export class EncryptedCredentialVault implements CredentialVault {
    */
   get() {
     return Effect.gen({ self: this }, function* () {
-      const saved = Option.fromNullOr(yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential));
+      const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential).pipe(Effect.map(Option.fromNullOr));
 
       if (Option.isNone(saved)) {
         return null;

@@ -89,7 +89,7 @@ export const deleteOperation = (dependencies: BulkDependencies) => {
       (member, index) => {
         return removeMember(dependencies, { batchRef: ref, index, member, resolution });
       },
-      { discard: true },
+      { concurrency: 1, discard: true },
     );
 
     return { ...ref.toJSON(), count: batch.count, deleted: true, kind: 'bulk', status: 'Deleted' };

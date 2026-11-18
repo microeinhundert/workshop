@@ -89,7 +89,7 @@ export class UserStorage {
         return await object.json();
       });
 
-      return yield* Schema.decodeUnknownEffect(schema)(json);
+      return yield* Schema.decodeEffect(schema)(json);
     }).pipe(
       Effect.mapError((cause) => {
         return OperationError.make({ cause, message: 'Saved Studio data is invalid' });

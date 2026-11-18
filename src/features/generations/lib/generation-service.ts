@@ -257,7 +257,8 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependen
   const isClaimed = yield* dependencies.jobs.claim(generation);
 
   if (!isClaimed) {
-    const claimed = Option.filter(Option.fromNullOr(yield* dependencies.jobs.get(generation.ref)), isSingleGeneration);
+    const stored = yield* dependencies.jobs.get(generation.ref).pipe(Effect.map(Option.fromNullOr));
+    const claimed = Option.filter(stored, isSingleGeneration);
 
     return Option.getOrElse(claimed, () => {
       return generation;
@@ -289,7 +290,7 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependen
 const submitOperation = (dependencies: GenerationDependencies) => {
   return Effect.fn('Generations.submit')(function* (ref: GenerationRef, bulk?: BulkSubmission) {
     const current = yield* dependencies.draftAccess.composition(ref.draftId);
-    const existing = Option.fromNullOr(yield* dependencies.jobs.get(ref));
+    const existing = yield* dependencies.jobs.get(ref).pipe(Effect.map(Option.fromNullOr));
 
     if (Option.isSome(existing)) {
       return yield* domain(() => {

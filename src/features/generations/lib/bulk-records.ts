@@ -69,7 +69,7 @@ export const loadBatch = Effect.fn('Bulk.load')(function* (dependencies: BulkDep
  * Loads one member generation, absent when it was not submitted yet.
  */
 const loadMember = Effect.fn('Bulk.loadMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
-  const record = Option.fromNullOr(yield* dependencies.records.get(ref));
+  const record = yield* dependencies.records.get(ref).pipe(Effect.map(Option.fromNullOr));
 
   if (Option.isNone(record)) {
     return Option.none<Generation>();

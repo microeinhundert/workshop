@@ -60,7 +60,8 @@ const decodeGroupState = Effect.fnUntraced(function* (data: StudioData, origin: 
 export const galleryPage = Effect.fnUntraced(function* (page: PageRequest, message?: string, status?: number) {
   const studio = yield* CompositionService;
   const cursor = Option.getOrUndefined(nonEmptySearchParam(page.url, 'cursor'));
-  const data = yield* present(yield* studio.listGenerations(cursor), page.url.origin);
+  const generations = yield* studio.listGenerations(cursor);
+  const data = yield* present(generations, page.url.origin);
 
   const gallery = yield* Schema.decodeUnknownEffect(GalleryPageSchema)(data).pipe(
     Effect.mapError(() => {
@@ -122,7 +123,9 @@ export const refreshedGroupPage = Effect.fnUntraced(function* (page: PageRequest
  * The page of the group addressed by the route.
  */
 const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  return yield* refreshedGroupPage(page, yield* refFrom(params));
+  const ref = yield* refFrom(params);
+
+  return yield* refreshedGroupPage(page, ref);
 });
 
 /**

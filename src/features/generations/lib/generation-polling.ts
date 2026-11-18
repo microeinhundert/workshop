@@ -108,7 +108,7 @@ const nextCheck = Effect.fn('Generations.nextCheck')(function* ({ check, deadlin
     return Option.none<PollState>();
   }
 
-  return Option.some(yield* check(ref, requestTimeout(remaining)));
+  return yield* check(ref, requestTimeout(remaining)).pipe(Effect.asSome);
 });
 
 /**

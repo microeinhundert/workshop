@@ -1,4 +1,4 @@
-import { Option, Predicate, Record } from 'effect';
+import { Effect, Option, Predicate, Record } from 'effect';
 
 import type { InboundFailure } from '@/app/http/errors';
 import type { StudioData } from '@/app/transport-data';
@@ -157,28 +157,31 @@ const groupLink = (data: StudioData): readonly ContentBlock[] => {
 /**
  * Builds the MCP tool result: a JSON text summary plus inline images and resource links.
  */
-export const toolResponse = (name: string, data: StudioData) => {
+export const toolResponse = Effect.fnUntraced(function* (name: string, data: StudioData) {
   const summary = summarize(name, data);
-  const content: readonly ContentBlock[] = [{ text: encodeJson(summary), type: 'text' }, ...imageBlocks(name, data), ...resultLink(name, data), ...groupLink(data)];
+  const text = yield* encodeJson(summary);
+  const content: readonly ContentBlock[] = [{ text, type: 'text' }, ...imageBlocks(name, data), ...resultLink(name, data), ...groupLink(data)];
 
   return {
     content,
     structuredContent: name === RESULT_CHUNK_TOOL ? { ...data, polling_url: undefined } : summary,
   };
-};
+});
 
 /**
  * Structured log event for a completed tool call.
  */
-export const toolCompletedEvent = (name: string, data: StudioData, response: ReturnType<typeof toolResponse>) => {
+export const toolCompletedEvent = Effect.fnUntraced(function* (name: string, data: StudioData, response: Effect.Success<ReturnType<typeof toolResponse>>) {
+  const responseText = yield* encodeJson(response);
+
   return {
     event: 'compose_tool_completed',
-    response_bytes: encodeJson(response).length,
+    response_bytes: responseText.length,
     result_bytes: positiveOrNull(Option.fromNullishOr(data.result?.size_bytes)),
     status: textOr(data.status, 'ok'),
     tool: name,
   };
-};
+});
 
 /**
  * Whether the attachment input is an object carrying a non-empty text field of the given name.

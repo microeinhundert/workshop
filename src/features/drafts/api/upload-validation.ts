@@ -65,15 +65,8 @@ const requireSingleFrame = (frames: number | undefined): Effect.Effect<void, Att
 /**
  * Returns the codec's decoder factory, failing when the codec cannot decode.
  */
-const requireDecoderFactory = (codec: ImageCodec): Effect.Effect<DecoderFactory, AttachmentError> => {
-  return Option.match(Option.fromUndefinedOr(codec.createDecoder?.bind(codec)), {
-    onNone: () => {
-      return Effect.fail(invalidImage());
-    },
-    onSome: (createDecoder) => {
-      return Effect.succeed(createDecoder);
-    },
-  });
+const requireDecoderFactory = (codec: ImageCodec) => {
+  return Effect.fromOption(Option.fromUndefinedOr(codec.createDecoder?.bind(codec))).pipe(Effect.mapError(invalidImage));
 };
 
 /**

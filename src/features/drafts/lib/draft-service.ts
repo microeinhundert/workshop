@@ -9,6 +9,7 @@ import { requireReferenceBudget, requireStoredReference } from '@/features/draft
 import type { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { domain } from '@/shared/lib/effects';
 import { textOr } from '@/shared/lib/text';
+import { OperationError } from '@/shared/model/errors';
 import { Attachments, Credentials, Ids, Images, Time } from '@/shared/model/ports';
 import type { AttachmentFileInput, ImageReference, ImageRole } from '@/shared/model/schemas';
 
@@ -51,7 +52,13 @@ type DraftDependencies = Effect.Success<typeof DRAFT_DEPENDENCIES>;
 /**
  * The wire form of a draft: its stored fields as plain data.
  */
-const encodeComposition = Schema.encodeSync(Composition);
+const encodeComposition = (composition: Composition) => {
+  return Schema.encodeEffect(Composition)(composition).pipe(
+    Effect.mapError((cause) => {
+      return OperationError.make({ cause, message: 'Studio could not present the draft' });
+    }),
+  );
+};
 
 /**
  * Converts the wire-format attach input into an attachment request whose reference key
@@ -176,9 +183,13 @@ const loadDraftReferences = (images: DraftDependencies['images']) => {
   return Effect.fn('Drafts.loadReferences')(function* (references: ReferenceImages) {
     const totalSize = yield* Ref.make(0);
 
-    const loadedEntries = yield* Effect.forEach(references.entries(), (entry) => {
-      return loadBudgetedReference(images, totalSize, entry);
-    });
+    const loadedEntries = yield* Effect.forEach(
+      references.entries(),
+      (entry) => {
+        return loadBudgetedReference(images, totalSize, entry);
+      },
+      { concurrency: 1 },
+    );
 
     return Record.fromEntries(loadedEntries);
   });
@@ -192,8 +203,9 @@ const saveDraft = (dependencies: DraftDependencies) => {
   return Effect.fn('Drafts.save')(function* (composition: Composition) {
     const touched = composition.touch(yield* dependencies.time.timestamp);
     yield* dependencies.compositions.save(touched);
+    const fields = yield* encodeComposition(touched);
 
-    return { ...encodeComposition(touched), reference_map: touched.referenceImages.mapping() };
+    return { ...fields, reference_map: touched.referenceImages.mapping() };
   });
 };
 
@@ -241,8 +253,9 @@ const readDraft = (dependencies: DraftDependencies) => {
     const composition = yield* dependencies.access.composition(id);
     const referenceMap = composition.referenceImages.mapping();
     const loadedImages = yield* loadReferences(composition.referenceImages);
+    const fields = yield* encodeComposition(composition);
 
-    return { ...encodeComposition(composition), images: loadedImages, reference_map: referenceMap };
+    return { ...fields, images: loadedImages, reference_map: referenceMap };
   });
 };
 

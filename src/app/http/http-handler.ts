@@ -4,7 +4,7 @@ import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse, Url, UrlPar
 import { defectResponse } from '@/app/http/defect-response';
 import type { InboundFailure } from '@/app/http/errors';
 import { requireApiWrite, requireAuthenticatedUser, requireDownloadAsset, requireDownloadPath, requireRequestMethod, requireRequestUrl } from '@/app/http/request-guards';
-import { errorResponse, imageResponse, jsonResponse, previewImageResponse } from '@/app/http/responses';
+import { errorResponse, imageResponse, JSON_RESPONSE_OPTIONS, previewImageResponse } from '@/app/http/responses';
 import { handleMcp, McpMessageSchema, type ProvideStudio } from '@/app/mcp/mcp-handler';
 import { present } from '@/app/mcp/tool-presenter';
 import { invokeTool } from '@/app/mcp/tool-router';
@@ -93,10 +93,10 @@ const handleMcpRequest = Effect.fnUntraced(function* (request: HttpServerRequest
   const result = yield* handleMcp(message, url.origin, provide);
 
   if (Option.isNone(result)) {
-    return jsonResponse({ error: { code: METHOD_NOT_FOUND_CODE, message: 'Method not found' }, id: message.id, jsonrpc: '2.0' });
+    return HttpServerResponse.jsonUnsafe({ error: { code: METHOD_NOT_FOUND_CODE, message: 'Method not found' }, id: message.id, jsonrpc: '2.0' }, JSON_RESPONSE_OPTIONS);
   }
 
-  return jsonResponse({ id: message.id, jsonrpc: '2.0', result: result.value });
+  return HttpServerResponse.jsonUnsafe({ id: message.id, jsonrpc: '2.0', result: result.value }, JSON_RESPONSE_OPTIONS);
 });
 
 /**
@@ -128,7 +128,9 @@ const handleDownloadRequest = Effect.fnUntraced(function* (request: HttpServerRe
     }),
   );
 
-  return imageResponse(yield* Effect.fromResult(requireDownloadAsset(asset)));
+  const download = yield* Effect.fromResult(requireDownloadAsset(asset));
+
+  return imageResponse(download);
 });
 
 /**
@@ -143,7 +145,7 @@ const connect = Effect.fnUntraced(function* (provide: ProvideStudio) {
     }),
   );
 
-  return jsonResponse(data);
+  return HttpServerResponse.jsonUnsafe(data, JSON_RESPONSE_OPTIONS);
 });
 
 /**
@@ -156,7 +158,7 @@ const disconnect = Effect.fnUntraced(function* (provide: ProvideStudio) {
     }),
   );
 
-  return jsonResponse(data);
+  return HttpServerResponse.jsonUnsafe(data, JSON_RESPONSE_OPTIONS);
 });
 
 /**
@@ -166,7 +168,9 @@ const callTool = Effect.fnUntraced(function* (url: URL, provide: ProvideStudio) 
   const body = yield* readBody(ToolRequestSchema);
   const data = yield* provide(invokeTool(body.name, body.arguments));
 
-  return jsonResponse(yield* present(data, url.origin));
+  const presented = yield* present(data, url.origin);
+
+  return HttpServerResponse.jsonUnsafe(presented, JSON_RESPONSE_OPTIONS);
 });
 
 /**
@@ -187,7 +191,7 @@ const handleApiRequest = Effect.fnUntraced(function* (request: HttpServerRequest
     return yield* callTool(url, provide);
   }
 
-  return HttpServerResponse.setStatus(jsonResponse({ error: 'Not found' }), 404);
+  return HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: 'Not found' }, JSON_RESPONSE_OPTIONS), 404);
 });
 
 /**

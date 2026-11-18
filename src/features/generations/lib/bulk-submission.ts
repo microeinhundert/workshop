@@ -108,7 +108,7 @@ const submitNextMembers = Effect.fn('Bulk.submitNextMembers')(function* (depende
         index: member.index + 1,
       });
     }),
-    { discard: true },
+    { concurrency: 1, discard: true },
   );
 });
 

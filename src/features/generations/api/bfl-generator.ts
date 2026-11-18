@@ -195,7 +195,7 @@ export class BflImageGenerator implements ImageGenerator {
         });
 
         if (hasNoBody(response)) {
-          return yield* Effect.fail(BflError.make({ message: DOWNLOAD_FAILED, reason: BflRequestFailed.make() }));
+          return yield* BflError.make({ message: DOWNLOAD_FAILED, reason: BflRequestFailed.make() });
         }
 
         yield* domain(() => {

@@ -35,7 +35,7 @@ const invalidArgumentsMessage = (name: ToolName) => {
  */
 const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio, input: Input) => Operation<StudioData>): ToolHandler => {
   return Effect.fn('Mcp.dispatch')(function* (name: ToolName, input: ToolArguments) {
-    const decoded = yield* Schema.decodeUnknownEffect(schema)(input).pipe(
+    const decoded = yield* Schema.decodeEffect(schema)(input).pipe(
       Effect.mapError(() => {
         return ValidationError.make({ message: invalidArgumentsMessage(name) });
       }),

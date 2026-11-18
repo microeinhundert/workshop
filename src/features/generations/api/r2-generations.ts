@@ -164,7 +164,7 @@ export class R2Generations implements GenerationRepository {
   save(generation: GenerationRecord): Operation<boolean> {
     return Effect.gen({ self: this }, function* () {
       const path = this.path(generation.ref);
-      const object = Option.fromNullOr(yield* this.storage.blob(path));
+      const object = yield* this.storage.blob(path).pipe(Effect.map(Option.fromNullOr));
 
       const isTombstoned = yield* this.isDeletedObject(object);
 
@@ -175,7 +175,7 @@ export class R2Generations implements GenerationRepository {
       const written = yield* this.storage.write({ onlyIf: writeCondition(object), path, schema: GenerationRecordSchema, value: generation });
 
       if (Predicate.isNull(written)) {
-        return yield* Effect.fail(StorageConflictError.make({ message: 'Generation changed concurrently; retry the same operation' }));
+        return yield* StorageConflictError.make({ message: 'Generation changed concurrently; retry the same operation' });
       }
 
       return true;

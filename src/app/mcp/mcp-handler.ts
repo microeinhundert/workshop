@@ -7,6 +7,7 @@ import { toolList } from '@/app/mcp/tool-contracts';
 import { present } from '@/app/mcp/tool-presenter';
 import { invokeTool } from '@/app/mcp/tool-router';
 import type { CompositionService } from '@/app/studio-service';
+import type { StudioData } from '@/app/transport-data';
 import { encodeJson } from '@/shared/lib/json-text';
 import { textOr } from '@/shared/lib/text';
 import type { ValidationError } from '@/shared/model/domain-errors';
@@ -82,13 +83,31 @@ const invokeAndPresent = Effect.fnUntraced(function* ({ arguments: input, name }
 /**
  * Logs the failure of an attachment call; other tool failures are already visible in the tool result.
  */
-const logToolFailure = (name: string, failure: InboundFailure | StudioFailure) => {
+const logToolFailure = Effect.fnUntraced(function* (name: string, failure: InboundFailure | StudioFailure) {
   if (name !== ATTACH_IMAGE_TOOL) {
-    return Effect.void;
+    return;
   }
 
-  return Console.warn(encodeJson(attachmentFailedEvent(failure)));
-};
+  const event = yield* failure.pipe(attachmentFailedEvent, encodeJson);
+  yield* Console.warn(event);
+});
+
+/**
+ * Logs the start of an attachment call with the shape of its file input, never its contents.
+ */
+const logAttachmentStart = Effect.fnUntraced(function* (input: McpParams['arguments']) {
+  const event = yield* encodeJson(attachmentStarted(input.file));
+  yield* Console.info(event);
+});
+
+/**
+ * Logs a completed tool call with the sizes of its response and result.
+ */
+const logToolCompletion = Effect.fnUntraced(function* (name: string, data: StudioData, response: Effect.Success<ReturnType<typeof toolResponse>>) {
+  const completed = yield* toolCompletedEvent(name, data, response);
+  const event = yield* encodeJson(completed);
+  yield* Console.info(event);
+});
 
 /**
  * Runs a `tools/call` request; tool failures become an MCP error result instead of a JSON-RPC error.
@@ -97,7 +116,7 @@ const callTool = Effect.fnUntraced(function* (params: McpParams, origin: string,
   const { arguments: input, name } = params;
 
   if (name === ATTACH_IMAGE_TOOL) {
-    yield* Console.info(encodeJson(attachmentStarted(input.file)));
+    yield* logAttachmentStart(input);
   }
 
   const outcome = yield* Effect.result(invokeAndPresent(params, origin, provide));
@@ -108,8 +127,8 @@ const callTool = Effect.fnUntraced(function* (params: McpParams, origin: string,
     return toolFailure(name, outcome.failure);
   }
 
-  const response = toolResponse(name, outcome.success);
-  yield* Console.info(encodeJson(toolCompletedEvent(name, outcome.success, response)));
+  const response = yield* toolResponse(name, outcome.success);
+  yield* logToolCompletion(name, outcome.success, response);
 
   return response;
 });
@@ -175,5 +194,7 @@ export const handleMcp = Effect.fnUntraced(function* (message: McpMessage, origi
     return Option.none<McpResult>();
   }
 
-  return Option.some<McpResult>(yield* callTool(params, origin, provide));
+  const result: McpResult = yield* callTool(params, origin, provide);
+
+  return Option.some(result);
 });
