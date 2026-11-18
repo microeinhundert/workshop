@@ -15,8 +15,8 @@ import { randomUuid } from '@/shared/lib/random-id';
 import { IdentifierSchema } from '@/shared/model/identity';
 
 export interface Environment {
-  BUCKET: ObjectBucket;
-  CREDENTIAL_ENCRYPTION_KEY?: string;
+  readonly BUCKET: ObjectBucket;
+  readonly CREDENTIAL_ENCRYPTION_KEY?: string;
 }
 
 export type Overrides = Partial<Pick<Dependencies, 'chatImages' | 'generator' | 'ids' | 'previewRenderer' | 'time'>>;

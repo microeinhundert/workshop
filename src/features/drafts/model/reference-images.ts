@@ -57,7 +57,7 @@ export class ReferenceImages extends Schema.Class<ReferenceImages>('ReferenceIma
    * Images in generation order as `[slot, image]` pairs: scene, person, then optional
    * references as `ref_image_2` onwards.
    */
-  entries(): (readonly [string, ImageReference])[] {
+  entries(): readonly (readonly [string, ImageReference])[] {
     return Array.map(this.slottedImages(), ({ image, slot }) => {
       return [slot, image] as const;
     });

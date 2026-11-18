@@ -5,9 +5,9 @@ import { imageDimensions, requireImageDimensions, requireImageFormat } from '@/f
 export { imageDimensions } from '@/features/drafts/model/image-guards';
 
 interface ImageUploadInput {
-  data: Uint8Array;
-  mime: string;
-  role: string;
+  readonly data: Uint8Array;
+  readonly mime: string;
+  readonly role: string;
 }
 
 /**

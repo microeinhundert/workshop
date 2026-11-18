@@ -13,15 +13,15 @@ const BULK_WORK_PER_CALL = 3;
  * A group member with its position and its generation, absent while it was not submitted yet.
  */
 export interface BulkMember {
-  index: number;
-  job: Option.Option<Generation>;
-  ref: GenerationRef;
+  readonly index: number;
+  readonly job: Option.Option<Generation>;
+  readonly ref: GenerationRef;
 }
 
 /**
  * Pairs each member reference with its position and loaded generation.
  */
-const bulkMembers = (batch: BulkGeneration, jobs: BulkMembers): BulkMember[] => {
+const bulkMembers = (batch: BulkGeneration, jobs: BulkMembers): readonly BulkMember[] => {
   return Array.map(batch.memberRefs, (ref, index) => {
     return { index, job: Option.flatten(Array.get(jobs, index)), ref };
   });

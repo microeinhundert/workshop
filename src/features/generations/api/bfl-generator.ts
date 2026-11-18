@@ -59,17 +59,17 @@ type GenerationImage = GenerationImages[string];
  * The prompt, reference images and resolution of one BFL submission.
  */
 interface SubmissionInput {
-  images: GenerationImages;
-  prompt: string;
-  resolution?: string;
+  readonly images: GenerationImages;
+  readonly prompt: string;
+  readonly resolution?: string;
 }
 
 /**
  * How long one BFL call may take, and the error message reported when it takes longer.
  */
 interface Deadline {
-  duration: Duration.Input;
-  message: string;
+  readonly duration: Duration.Input;
+  readonly message: string;
 }
 
 /**

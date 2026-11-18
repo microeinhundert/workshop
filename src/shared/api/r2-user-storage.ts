@@ -21,8 +21,8 @@ const STORAGE_CONCURRENCY = 6;
  * Pagination options of {@link UserStorage.list}.
  */
 interface ListOptions {
-  cursor?: string;
-  limit?: number;
+  readonly cursor?: string;
+  readonly limit?: number;
 }
 
 /**

@@ -12,20 +12,20 @@ import type { Operation, TimeSource } from '@/shared/model/ports';
  * The generation state a poll check returns: either the stored record or a ready result descriptor.
  */
 export interface PollState {
-  draft_id: string;
-  error?: null | string;
-  id: string;
-  message?: string;
-  polling_url?: string;
-  progress?: unknown;
-  resolution?: string;
-  result?: {
-    available: boolean;
-    fetch_url: null | string;
-    mime: string;
-    size_bytes: number;
+  readonly draft_id: string;
+  readonly error?: null | string;
+  readonly id: string;
+  readonly message?: string;
+  readonly polling_url?: string;
+  readonly progress?: unknown;
+  readonly resolution?: string;
+  readonly result?: {
+    readonly available: boolean;
+    readonly fetch_url: null | string;
+    readonly mime: string;
+    readonly size_bytes: number;
   };
-  status: string;
+  readonly status: string;
 }
 
 /**
@@ -37,10 +37,10 @@ type PollCheck = (ref: GenerationRef, timeout: Duration.Duration) => Operation<P
  * Everything a bounded wait needs to run further checks before its deadline.
  */
 interface PollWindow {
-  check: PollCheck;
-  deadline: number;
-  ref: GenerationRef;
-  time: TimeSource;
+  readonly check: PollCheck;
+  readonly deadline: number;
+  readonly ref: GenerationRef;
+  readonly time: TimeSource;
 }
 
 /**

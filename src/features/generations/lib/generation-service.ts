@@ -33,9 +33,9 @@ const RECONNECT_BFL = 'Reconnect BFL to resume';
  * Group context for a member submission: the group's composition snapshot and the member's position.
  */
 interface BulkSubmission {
-  composition: Composition;
-  id: Identifier;
-  index: number;
+  readonly composition: Composition;
+  readonly id: Identifier;
+  readonly index: number;
 }
 
 /**
@@ -43,27 +43,27 @@ interface BulkSubmission {
  * context when it belongs to a bulk generation.
  */
 interface SubmissionRequest {
-  bulk: BulkSubmission | undefined;
-  composition: Composition;
-  ref: GenerationRef;
+  readonly bulk: BulkSubmission | undefined;
+  readonly composition: Composition;
+  readonly ref: GenerationRef;
 }
 
 /**
  * One provider check: the BFL polling URL and the request timeout in milliseconds.
  */
 interface ProviderCheck {
-  pollingUrl: string;
-  timeout: Duration.Duration;
+  readonly pollingUrl: string;
+  readonly timeout: Duration.Duration;
 }
 
 /**
  * A validated generation ready to be claimed and sent to BFL.
  */
 interface PreparedSubmission {
-  bulk: BulkSubmission | undefined;
-  generation: Generation;
-  key: string;
-  submission: { images: GenerationImages; prompt: string; resolution: string };
+  readonly bulk: BulkSubmission | undefined;
+  readonly generation: Generation;
+  readonly key: string;
+  readonly submission: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: string };
 }
 
 /**

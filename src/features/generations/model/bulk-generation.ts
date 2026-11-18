@@ -74,7 +74,7 @@ type MemberStatus = 'Queued' | GenerationStatus;
 /**
  * Tallies member statuses into the summary counts shown for a group.
  */
-const countStatuses = (items: readonly { status: MemberStatus }[]): BulkCounts => {
+const countStatuses = (items: readonly { readonly status: MemberStatus }[]): BulkCounts => {
   const categories = Array.map(items, (item) => {
     return COUNT_CATEGORIES[item.status];
   });
@@ -113,7 +113,7 @@ const settledBulkStatus = (counts: BulkCounts): BulkStatus => {
 /**
  * The first ready member, whose image represents the group in the gallery, or `null` while none is ready.
  */
-const firstReadyRequestId = (items: readonly { request_id: string; status: MemberStatus }[]) => {
+const firstReadyRequestId = (items: readonly { readonly request_id: string; readonly status: MemberStatus }[]) => {
   return Array.findFirst(items, (item) => {
     return item.status === 'Ready';
   }).pipe(
@@ -208,11 +208,11 @@ export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<vo
  * Options for creating a new generation group.
  */
 export interface BulkCreation {
-  composition: Composition;
-  count: number;
-  memberIds: readonly string[];
-  now: string;
-  ref: GenerationRef;
+  readonly composition: Composition;
+  readonly count: number;
+  readonly memberIds: readonly string[];
+  readonly now: string;
+  readonly ref: GenerationRef;
 }
 
 /**

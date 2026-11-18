@@ -1,14 +1,15 @@
-import { Effect } from 'effect';
+import { Effect, MutableRef } from 'effect';
 import { clientEntry, type Handle, on, type RemixNode } from 'remix/component';
 
 import { refreshFrame, updateView } from '@/shared/ui/effects';
 import { PageFooter } from '@/shared/ui/page-layout';
 import { studioRoutes } from '@/shared/ui/routes';
+import { mergeState } from '@/shared/ui/state';
 
 interface ConnectionProps {
-  connected: boolean;
-  error?: boolean;
-  message?: string;
+  readonly connected: boolean;
+  readonly error?: boolean;
+  readonly message?: string;
 }
 
 /**
@@ -16,36 +17,36 @@ interface ConnectionProps {
  * last request failure to show instead of the server message.
  */
 interface ConnectionState {
-  error: string;
-  isBusy: boolean;
+  readonly error: string;
+  readonly isBusy: boolean;
 }
 
-type SubmitListener = (event: SubmitEvent & { currentTarget: HTMLFormElement }) => void;
+type SubmitListener = (event: SubmitEvent & { readonly currentTarget: HTMLFormElement }) => void;
 
 interface ConnectionCardProps {
-  connected: boolean;
-  error: string;
-  hasError: boolean;
-  isBusy: boolean;
-  message?: string;
-  onSubmit: SubmitListener;
+  readonly connected: boolean;
+  readonly error: string;
+  readonly hasError: boolean;
+  readonly isBusy: boolean;
+  readonly message?: string;
+  readonly onSubmit: SubmitListener;
 }
 
 interface KeyFormProps {
-  connected: boolean;
-  isBusy: boolean;
-  onSubmit: SubmitListener;
+  readonly connected: boolean;
+  readonly isBusy: boolean;
+  readonly onSubmit: SubmitListener;
 }
 
 interface DisconnectRowProps {
-  isBusy: boolean;
-  onSubmit: SubmitListener;
+  readonly isBusy: boolean;
+  readonly onSubmit: SubmitListener;
 }
 
 interface SetupStepProps {
-  children?: RemixNode;
-  number: string;
-  title: string;
+  readonly children?: RemixNode;
+  readonly number: string;
+  readonly title: string;
 }
 
 /**
@@ -79,12 +80,11 @@ const statusText = (error: string, message: string | undefined) => {
 /**
  * Registers the frame reload listeners for the component's lifetime.
  */
-const listenToFrameReloads = (handle: Handle<ConnectionProps>, state: ConnectionState) => {
+const listenToFrameReloads = (handle: Handle<ConnectionProps>, state: MutableRef.MutableRef<ConnectionState>) => {
   handle.frame.addEventListener(
     'reloadStart',
     () => {
-      state.isBusy = true;
-      state.error = '';
+      mergeState(state, { error: '', isBusy: true });
       void handle.update();
     },
     { signal: handle.signal },
@@ -92,7 +92,7 @@ const listenToFrameReloads = (handle: Handle<ConnectionProps>, state: Connection
   handle.frame.addEventListener(
     'reloadComplete',
     () => {
-      state.isBusy = false;
+      mergeState(state, { isBusy: false });
       void handle.update();
     },
     { signal: handle.signal },
@@ -105,7 +105,7 @@ const listenToFrameReloads = (handle: Handle<ConnectionProps>, state: Connection
  * The listeners are registered after the first commit, which only happens in the browser: server
  * rendering has no frame events and its lifetime signal is a stub that Workers reject.
  */
-const trackFrameReloads = (handle: Handle<ConnectionProps>, state: ConnectionState) => {
+const trackFrameReloads = (handle: Handle<ConnectionProps>, state: MutableRef.MutableRef<ConnectionState>) => {
   handle.queueTask(() => {
     listenToFrameReloads(handle, state);
   });
@@ -115,8 +115,8 @@ const trackFrameReloads = (handle: Handle<ConnectionProps>, state: ConnectionSta
  * Posts a connection form through a frame reload and shows the failure message when the
  * request cannot complete. The form is cleared first so the key never lingers in the page.
  */
-const submitForm = (handle: Handle<ConnectionProps>, state: ConnectionState, form: HTMLFormElement) => {
-  if (state.isBusy) {
+const submitForm = (handle: Handle<ConnectionProps>, state: MutableRef.MutableRef<ConnectionState>, form: HTMLFormElement) => {
+  if (MutableRef.get(state).isBusy) {
     return;
   }
 
@@ -126,7 +126,7 @@ const submitForm = (handle: Handle<ConnectionProps>, state: ConnectionState, for
   const request = refreshFrame(handle.frame, { body, method: 'POST', src: form.action }).pipe(
     Effect.catchTag('ViewRequestError', (failure) => {
       return Effect.gen(function* () {
-        state.error = failure.message;
+        mergeState(state, { error: failure.message });
         yield* updateView(handle);
       });
     }),
@@ -139,7 +139,7 @@ const submitForm = (handle: Handle<ConnectionProps>, state: ConnectionState, for
  * Creates the submit listener shared by the connect and disconnect forms, replacing the
  * browser's navigation with a frame reload.
  */
-const submitListener = (handle: Handle<ConnectionProps>, state: ConnectionState): SubmitListener => {
+const submitListener = (handle: Handle<ConnectionProps>, state: MutableRef.MutableRef<ConnectionState>): SubmitListener => {
   return (event) => {
     event.preventDefault();
     submitForm(handle, state, event.currentTarget);
@@ -311,19 +311,20 @@ const SetupGuide = () => {
  * Interactive connection page where the user saves, replaces or removes their BFL key.
  */
 export const Connection = clientEntry<ConnectionProps>('/assets/studio.js#Connection', (handle) => {
-  const state: ConnectionState = { error: '', isBusy: false };
+  const state = MutableRef.make<ConnectionState>({ error: '', isBusy: false });
   trackFrameReloads(handle, state);
   const onSubmit = submitListener(handle, state);
 
   return () => {
-    const hasError = state.error !== '' || handle.props.error === true;
+    const { error, isBusy } = MutableRef.get(state);
+    const hasError = error !== '' || handle.props.error === true;
 
     return (
       <main class="workspace" id="main">
         <div class="page connection-page">
           <ConnectionHeading />
           <div class="connection-layout">
-            <ConnectionCard connected={handle.props.connected} error={state.error} hasError={hasError} isBusy={state.isBusy} message={handle.props.message} onSubmit={onSubmit} />
+            <ConnectionCard connected={handle.props.connected} error={error} hasError={hasError} isBusy={isBusy} message={handle.props.message} onSubmit={onSubmit} />
             <SetupGuide />
           </div>
           <PageFooter />

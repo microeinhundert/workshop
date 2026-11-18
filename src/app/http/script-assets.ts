@@ -9,11 +9,11 @@ import { studioRoutes } from '@/shared/ui/routes';
  * the deployed version that versioned script URLs must name.
  */
 export interface FrontendAssets {
-  boot: string;
-  chunks: Record<string, string>;
-  script: string;
-  styles: Record<'connection' | 'gallery' | 'group' | 'result' | 'shared', string>;
-  version: string;
+  readonly boot: string;
+  readonly chunks: Record<string, string>;
+  readonly script: string;
+  readonly styles: Record<'connection' | 'gallery' | 'group' | 'result' | 'shared', string>;
+  readonly version: string;
 }
 
 /**

@@ -17,16 +17,16 @@ import type { Identifier } from '@/shared/model/identity';
 import { Attachments, type ChatImages, Credentials, type CredentialVault, Generator, Ids, type ImageGenerator, Images, type ImageStore, Results, type ResultStore, Time, type TimeSource } from '@/shared/model/ports';
 
 export interface Dependencies {
-  chatImages: ChatImages;
-  compositions: CompositionRepository;
-  credentials: CredentialVault;
-  generations: GenerationRepository;
-  generator: ImageGenerator;
-  ids: { next: Effect.Effect<Identifier> };
-  images: ImageStore;
-  previewRenderer: PreviewRenderer;
-  results: ResultStore;
-  time: TimeSource;
+  readonly chatImages: ChatImages;
+  readonly compositions: CompositionRepository;
+  readonly credentials: CredentialVault;
+  readonly generations: GenerationRepository;
+  readonly generator: ImageGenerator;
+  readonly ids: { readonly next: Effect.Effect<Identifier> };
+  readonly images: ImageStore;
+  readonly previewRenderer: PreviewRenderer;
+  readonly results: ResultStore;
+  readonly time: TimeSource;
 }
 
 /**

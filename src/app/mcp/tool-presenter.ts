@@ -20,9 +20,9 @@ const GALLERY_PREVIEW_WIDTH = 480;
  * Where a card is shown: the public origin, the draft that owns the card and the view it renders in.
  */
 interface CardContext {
-  draftId: string;
-  origin: string;
-  view: string;
+  readonly draftId: string;
+  readonly origin: string;
+  readonly view: string;
 }
 
 /**

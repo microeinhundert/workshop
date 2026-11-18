@@ -100,7 +100,7 @@ describe('Immutable domain state', () => {
 });
 
 describe('Atomic draft revisions', () => {
-  it.each<[string, CompositionChanges]>([
+  it.each<readonly [string, CompositionChanges]>([
     ['prompt', { prompt: 'short' }],
     ['layout', { boxes: [] }],
     ['choices', { choices: { description: 'x'.repeat(10_001) } }],
