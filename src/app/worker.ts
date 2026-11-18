@@ -1,5 +1,4 @@
 import type { R2Bucket } from '@cloudflare/workers-types';
-import { Effect } from 'effect';
 import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 'studio:assets';
 
 import { createStudioFrontend } from '@/app/http/frontend';
@@ -11,6 +10,7 @@ import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import { systemTime } from '@/shared/api/system-time';
+import { randomUuid } from '@/shared/lib/random-id';
 
 export interface Environment {
   BUCKET: R2Bucket;
@@ -27,11 +27,7 @@ const API_PATH_PATTERN = /^\/(?:mcp(?:\/|$)|api\/|image\/|download\/)/u;
 /**
  * Production id source: random UUIDs, replaceable in tests for deterministic ids.
  */
-const RANDOM_IDS: Dependencies['ids'] = {
-  next: Effect.sync(() => {
-    return crypto.randomUUID();
-  }),
-};
+const RANDOM_IDS: Dependencies['ids'] = { next: randomUuid };
 
 /**
  * Selects the platform adapters for this environment once and returns a factory that

@@ -1,3 +1,4 @@
+import { Result } from 'effect';
 import { Base64 } from 'effect/encoding';
 
 /**
@@ -9,10 +10,8 @@ export const encodeBase64 = (data: Uint8Array): string => {
 
 /**
  * Decodes Base64 text into bytes.
- * Malformed input raises a `DOMException` from `atob`; it is meant for text Studio encoded itself.
+ * It is meant for text Studio encoded itself; malformed input raises the codec's `EncodingError` as a defect.
  */
 export const decodeBase64 = (value: string): Uint8Array => {
-  return Uint8Array.from(atob(value), (character) => {
-    return character.codePointAt(0) ?? 0;
-  });
+  return Result.getOrThrow(Base64.decode(value));
 };

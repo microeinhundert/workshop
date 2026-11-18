@@ -1,8 +1,9 @@
-import { Effect, Struct } from 'effect';
+import { Array, Effect, Option, Predicate, Record, Struct } from 'effect';
 
 import type { GenerationCard, GroupItem, StudioData, TransportImage } from '@/app/transport-data';
 import { encodeBase64 } from '@/shared/lib/encoding';
 import { previewImageUrl } from '@/shared/lib/preview-images';
+import { presentText, textOr } from '@/shared/lib/text';
 import { OperationError } from '@/shared/model/errors';
 
 /**
@@ -47,14 +48,14 @@ const cardViewUrl = (item: GenerationCard, origin: string, draftId: string, view
  */
 const coverRequestId = (item: GenerationCard) => {
   if (item.kind === 'bulk') {
-    return item.cover_request_id ?? null;
+    return presentText(item.cover_request_id);
   }
 
   if (item.status === 'Ready') {
-    return item.request_id;
+    return presentText(item.request_id);
   }
 
-  return null;
+  return Option.none<string>();
 };
 
 /**
@@ -63,11 +64,11 @@ const coverRequestId = (item: GenerationCard) => {
 const cardImageUrl = (item: GenerationCard, origin: string, draftId: string, view: string) => {
   const coverId = coverRequestId(item);
 
-  if (coverId === null || coverId === '') {
+  if (Option.isNone(coverId)) {
     return {};
   }
 
-  return { image_url: previewImageUrl(`${origin}/image/${draftId}/${coverId}`, previewWidth(view), view) };
+  return { image_url: previewImageUrl(`${origin}/image/${draftId}/${coverId.value}`, previewWidth(view), view) };
 };
 
 /**
@@ -86,30 +87,27 @@ const generationLinks = (item: GenerationCard, origin: string, draftId: string, 
  * Adds detail-sized links to a group member, plus a download link once it is ready.
  */
 const groupItemLinks = (item: GroupItem, origin: string) => {
-  return {
-    ...generationLinks(item, origin, item.draft_id, 'detail'),
-    error: item.error,
-    index: item.index,
-    ...(item.status === 'Ready' ? { download_url: `${origin}/download/${item.draft_id}/${item.request_id}` } : {}),
-  };
+  const linked = { ...generationLinks(item, origin, item.draft_id, 'detail'), error: item.error, index: item.index };
+
+  if (item.status !== 'Ready') {
+    return linked;
+  }
+
+  return { ...linked, download_url: `${origin}/download/${item.draft_id}/${item.request_id}` };
 };
 
 /**
  * The draft that owns a card, falling back to the draft of the enclosing response.
  */
 const cardDraftId = (item: GenerationCard, data: StudioData) => {
-  if (item.draft_id !== undefined && item.draft_id !== '') {
-    return item.draft_id;
-  }
-
-  return data.draft_id ?? '';
+  return textOr(item.draft_id, textOr(data.draft_id, ''));
 };
 
 /**
  * Adds the gallery and connection page links to the Studio overview.
  */
 const withDirectoryLinks = (data: StudioData, origin: string): StudioData => {
-  if (!('connected' in data) || data.drafts === undefined) {
+  if (!Predicate.hasProperty(data, 'connected') || data.drafts === undefined) {
     return data;
   }
 
@@ -126,7 +124,7 @@ const withGenerationLinks = (data: StudioData, origin: string): StudioData => {
 
   return {
     ...data,
-    generations: data.generations.map((item) => {
+    generations: Array.map(data.generations, (item) => {
       return generationLinks(item, origin, cardDraftId(item, data));
     }),
   };
@@ -140,7 +138,7 @@ const withGroupLinks = (data: StudioData, origin: string): StudioData => {
     return data;
   }
 
-  const linked = { ...data, view_url: `${origin}/batches/${data.draft_id ?? ''}/${data.request_id ?? ''}` };
+  const linked = { ...data, view_url: `${origin}/batches/${textOr(data.draft_id, '')}/${textOr(data.request_id, '')}` };
 
   if (linked.items === undefined) {
     return linked;
@@ -148,7 +146,7 @@ const withGroupLinks = (data: StudioData, origin: string): StudioData => {
 
   return {
     ...linked,
-    items: linked.items.map((item) => {
+    items: Array.map(linked.items, (item) => {
       return groupItemLinks(item, origin);
     }),
   };
@@ -162,7 +160,7 @@ const withResultLinks = (data: StudioData, origin: string): StudioData => {
     return data;
   }
 
-  const resultPath = `${data.draft_id ?? ''}/${data.id ?? ''}`;
+  const resultPath = `${textOr(data.draft_id, '')}/${textOr(data.id, '')}`;
 
   return {
     ...data,
@@ -177,7 +175,7 @@ const encodeImage = Effect.fnUntraced(function* (role: string, image: TransportI
   const { asset, ...reference } = image;
 
   if (asset === undefined) {
-    return yield* Effect.fail(new OperationError('Saved reference bytes are unavailable'));
+    return yield* new OperationError('Saved reference bytes are unavailable');
   }
 
   const bytes = yield* asset.readBytes();
@@ -194,14 +192,14 @@ const withEncodedImages = Effect.fnUntraced(function* (data: StudioData) {
   }
 
   const images = yield* Effect.forEach(
-    Object.entries(data.images),
+    Record.toEntries(data.images),
     ([role, image]) => {
       return encodeImage(role, image);
     },
     { concurrency: 1 },
   );
 
-  return { ...data, images: Object.fromEntries(images) };
+  return { ...data, images: Record.fromEntries(images) };
 });
 
 /**

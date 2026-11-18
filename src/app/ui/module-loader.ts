@@ -1,9 +1,13 @@
 import { Effect, HashSet, Predicate } from 'effect';
+import { Url } from 'effect/http';
 import type { LoadModule } from 'remix/component';
 
 import { StudioModuleError } from '@/app/ui/errors';
 
-type ImportModule = (url: string) => Promise<Record<string, unknown>>;
+/**
+ * Imports a script and resolves its module namespace object.
+ */
+type ImportModule = (url: string) => Promise<object>;
 
 /**
  * Export names of the client components the server may ask the browser to hydrate.
@@ -19,14 +23,11 @@ const STUDIO_SCRIPT_PATH = '/assets/studio.js';
  * Resolves a module URL from the page against this origin, failing with a typed error when it is malformed.
  */
 const parseModuleUrl = (moduleUrl: string, origin: string) => {
-  return Effect.try({
-    catch: (cause) => {
+  return Effect.fromResult(Url.fromString(moduleUrl, origin)).pipe(
+    Effect.mapError((cause) => {
       return new StudioModuleError('Unknown Studio component', { cause });
-    },
-    try: () => {
-      return new URL(moduleUrl, origin);
-    },
-  });
+    }),
+  );
 };
 
 /**
@@ -59,13 +60,11 @@ export const createStudioModuleLoader = (origin: string, importModule: ImportMod
       },
     });
 
-    const component = studioModule[exportName];
-
-    if (!Predicate.isFunction(component)) {
+    if (!Predicate.hasProperty(studioModule, exportName) || !Predicate.isFunction(studioModule[exportName])) {
       return yield* new StudioModuleError('Invalid Studio component');
     }
 
-    return component;
+    return studioModule[exportName];
   });
 
   return async (moduleUrl, exportName) => {

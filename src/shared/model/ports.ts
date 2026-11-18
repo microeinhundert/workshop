@@ -2,7 +2,7 @@ import { Context, type Effect } from 'effect';
 
 import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
-import type { Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission } from '@/shared/model/types';
+import type { AttachmentFileInput, Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission } from '@/shared/model/types';
 
 export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
 
@@ -67,7 +67,7 @@ export interface ImageGenerator {
 }
 
 export interface ChatImages {
-  download: (file: unknown) => Operation<ImageBytes>;
+  download: (file: AttachmentFileInput) => Operation<ImageBytes>;
 }
 
 export interface TimeSource {

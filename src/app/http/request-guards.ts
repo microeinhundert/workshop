@@ -1,8 +1,15 @@
-import { Result } from 'effect';
+import { Option, Predicate, Result } from 'effect';
+import { Headers, type HttpServerRequest, Url } from 'effect/http';
 
 import { AuthenticationError, DownloadNotFoundError, ForbiddenError, MethodNotAllowedError, UnsupportedResourceError } from '@/app/http/errors';
-import type { ValidationError } from '@/shared/model/domain-errors';
+import { presentText } from '@/shared/lib/text';
+import { ValidationError } from '@/shared/model/domain-errors';
 import { requireIdentifier } from '@/shared/model/identity';
+
+/**
+ * The parts of an incoming request the guards inspect: its method and its lower-cased headers.
+ */
+export type GuardedRequest = Pick<HttpServerRequest.HttpServerRequest, 'headers' | 'method'>;
 
 /**
  * Header in which the ChatGPT host forwards the id of the signed-in user.
@@ -10,23 +17,34 @@ import { requireIdentifier } from '@/shared/model/identity';
 const AUTHENTICATED_USER_HEADER = 'oai-authenticated-user-id';
 
 /**
+ * Parses the absolute URL of an incoming request; the runtime only hands over valid URLs.
+ */
+export const requireRequestUrl = (href: string) => {
+  return Result.mapError(Url.fromString(href), () => {
+    return new ValidationError('Invalid request URL');
+  });
+};
+
+/**
  * Requires a signed-in user and validates the forwarded id before it is used as a storage namespace.
  */
-export const requireAuthenticatedUser = (request: Request): Result.Result<string, AuthenticationError | ValidationError> => {
-  const userId = request.headers.get(AUTHENTICATED_USER_HEADER);
+export const requireAuthenticatedUser = (request: GuardedRequest): Result.Result<string, AuthenticationError | ValidationError> => {
+  const userId = Option.flatMap(Headers.get(request.headers, AUTHENTICATED_USER_HEADER), presentText);
 
-  if (userId === null || userId === '') {
+  if (Option.isNone(userId)) {
     return Result.fail(new AuthenticationError('Sign in to your private Studio to continue'));
   }
 
-  return requireIdentifier(userId);
+  return requireIdentifier(userId.value);
 };
 
 /**
  * Requires a same-origin POST for state-changing requests, which blocks cross-site form and fetch writes.
  */
-export const requireApiWrite = (request: Request, url: URL) => {
-  if (request.method !== 'POST' || request.headers.get('origin') !== url.origin) {
+export const requireApiWrite = (request: GuardedRequest, url: URL) => {
+  const isSameOrigin = Option.contains(Headers.get(request.headers, 'origin'), url.origin);
+
+  if (request.method !== 'POST' || !isSameOrigin) {
     return Result.fail(new ForbiddenError());
   }
 
@@ -47,7 +65,7 @@ export const requireSupportedResourceMethod = (method: string) => {
 /**
  * Requires the given HTTP method; the optional body becomes the plain-text 405 response.
  */
-export const requireRequestMethod = (request: Request, method: string, body: null | string = null) => {
+export const requireRequestMethod = (request: GuardedRequest, method: string, body: null | string = null) => {
   if (request.method !== method) {
     return Result.fail(new MethodNotAllowedError(body));
   }
@@ -58,8 +76,8 @@ export const requireRequestMethod = (request: Request, method: string, body: nul
 /**
  * Requires a `/<kind>/<draftId>/<requestId>` path, split on slashes, before the ids are read from it.
  */
-export const requireDownloadPath = (parts: string[]) => {
-  if (parts.length !== 4) {
+export const requireDownloadPath = (parts: readonly string[]) => {
+  if (!Predicate.isTupleOf(parts, 4)) {
     return Result.fail(new DownloadNotFoundError('Not found'));
   }
 

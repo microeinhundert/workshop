@@ -9,10 +9,10 @@ import { createStudioModuleLoader } from '@/app/ui/module-loader';
 const UPDATE_FAILURE_MESSAGE = 'Studio could not update the page. Please reload to try again.';
 
 /**
- * Dynamically imports a Studio script and narrows its namespace to a record of exports,
+ * Dynamically imports a Studio script and narrows its namespace to an object,
  * treating anything that is not an object as a module without exports.
  */
-const importStudioModule = async (url: string): Promise<Record<string, unknown>> => {
+const importStudioModule = async (url: string): Promise<object> => {
   const studioModule: unknown = await import(url);
 
   if (!Predicate.isObject(studioModule)) {

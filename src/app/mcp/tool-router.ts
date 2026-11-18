@@ -2,6 +2,7 @@ import { Effect, Schema } from 'effect';
 
 import { UnknownToolError } from '@/app/http/errors';
 import { type ToolName, toolSchemas } from '@/app/mcp/tool-contracts';
+import { TOOL_NAMES } from '@/app/mcp/tool-metadata';
 import { CompositionService, type Studio } from '@/app/studio-service';
 import type { StudioData } from '@/app/transport-data';
 import { domain } from '@/shared/lib/effects';
@@ -10,7 +11,12 @@ import type { StudioFailure } from '@/shared/model/errors';
 import { GenerationRef } from '@/shared/model/identity';
 import type { Operation } from '@/shared/model/ports';
 
-type ToolHandler = (name: ToolName, input: unknown) => Effect.Effect<StudioData, StudioFailure, CompositionService>;
+/**
+ * The arguments object of a tool call, decoded from the request's JSON body.
+ */
+export type ToolArguments = Schema.JsonObject;
+
+type ToolHandler = (name: ToolName, input: ToolArguments) => Effect.Effect<StudioData, StudioFailure, CompositionService>;
 
 /**
  * The validation message for undecodable tool input; attachments list every field
@@ -28,7 +34,7 @@ const invalidArgumentsMessage = (name: ToolName) => {
  * Decode once at the boundary, then execute an operation with narrowed input.
  */
 const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio, input: Input) => Operation<StudioData>): ToolHandler => {
-  return Effect.fn('Mcp.dispatch')(function* (name: ToolName, input: unknown) {
+  return Effect.fn('Mcp.dispatch')(function* (name: ToolName, input: ToolArguments) {
     const decoded = yield* Schema.decodeUnknownEffect(schema)(input).pipe(
       Effect.mapError(() => {
         return new ValidationError(invalidArgumentsMessage(name));
@@ -126,18 +132,16 @@ const TOOL_HANDLERS = {
 } satisfies Record<ToolName, ToolHandler>;
 
 /**
- * Whether a requested name is one of the registered public tools.
+ * Whether a requested name is one of the public tools; inherited object keys such as `toString` are not.
  */
-const isToolName = (name: string): name is ToolName => {
-  return Object.hasOwn(TOOL_HANDLERS, name);
-};
+const isToolName = Schema.is(Schema.Literals(TOOL_NAMES));
 
 /**
  * Dispatches a tool call by name; unknown names fail with `UnknownToolError`.
  */
-export const invokeTool = Effect.fn('Mcp.invoke')(function* (name: string, input: unknown = {}) {
+export const invokeTool = Effect.fn('Mcp.invoke')(function* (name: string, input: ToolArguments = {}) {
   if (!isToolName(name)) {
-    return yield* Effect.fail(new UnknownToolError('Unknown tool'));
+    return yield* new UnknownToolError('Unknown tool');
   }
 
   return yield* TOOL_HANDLERS[name](name, input);

@@ -15,11 +15,6 @@ const mutableArray = <Item extends Schema.Constraint>(schema: Item) => {
 };
 
 /**
- * Any JSON object with string keys and unchecked values.
- */
-export const UnknownRecord = Schema.Record(Schema.String, Schema.Unknown);
-
-/**
  * Reference to the generation a composition was derived from.
  */
 export const ParentSchema = Schema.Struct({
@@ -78,7 +73,7 @@ const OutfitSchema = Schema.Struct({
  */
 const INPUT_FIELDS = {
   boxes: optional(mutableArray(LayoutRowSchema)),
-  choices: optional(UnknownRecord),
+  choices: optional(Schema.JsonObject),
   outfits: optional(mutableArray(OutfitSchema)),
   parent: optional(Schema.NullOr(ParentSchema)),
   person: optional(ImageReferenceSchema),
