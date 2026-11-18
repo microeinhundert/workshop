@@ -9,11 +9,7 @@ export type Fetcher = typeof globalThis.fetch;
 /**
  * Effect's fetch-based HTTP client, which reads the `fetch` to call from the running fiber.
  */
-const FETCH_CLIENT = Effect.runSync(
-  Effect.gen(function* () {
-    return yield* HttpClient.HttpClient;
-  }).pipe(Effect.provide(FetchHttpClient.layer)),
-);
+const FETCH_CLIENT = Effect.runSync(Effect.service(HttpClient.HttpClient).pipe(Effect.provide(FetchHttpClient.layer)));
 
 /**
  * An HTTP client that sends every request through the given `fetch` stub instead of the network.

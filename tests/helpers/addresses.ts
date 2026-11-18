@@ -81,5 +81,5 @@ export const viewUrl = (ref: WireRef) => {
  * Validated reference to a generation of the fixture user, from known-good test identifiers.
  */
 export const generationRef = (draftId: string, requestId: string) => {
-  return new GenerationRef({ draftId: IdentifierSchema.make(draftId), requestId: IdentifierSchema.make(requestId) });
+  return GenerationRef.make({ draftId: IdentifierSchema.make(draftId), requestId: IdentifierSchema.make(requestId) });
 };

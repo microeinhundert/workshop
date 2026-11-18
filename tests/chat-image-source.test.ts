@@ -55,9 +55,8 @@ const streamedFile = (chunks: readonly Uint8Array[], cancel?: () => void) => {
 /**
  * Network stub that fails with a private transport detail.
  */
-const failingNetwork = async () => {
-  await Promise.resolve();
-  throw new TypeError('private network detail');
+const failingNetwork = () => {
+  return vi.fn<typeof globalThis.fetch>().mockRejectedValue(new TypeError('private network detail'));
 };
 
 describe('Chat image downloads', () => {
@@ -123,7 +122,7 @@ describe('Chat image downloads', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(new ChatImageSource(stubClient(fetch)).download(imageFile()));
       assertInstanceOf(failure, AttachmentError);
-      deepStrictEqual(failure.reason, new AttachmentHttpFailure({ isRetryable: status !== 302, status }));
+      deepStrictEqual(failure.reason, AttachmentHttpFailure.make({ isRetryable: status !== 302, status }));
     });
   });
 
@@ -138,7 +137,7 @@ describe('Chat image downloads', () => {
 
   it.effect('hides internal network errors behind the retry message', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new ChatImageSource(stubClient(failingNetwork)).download(imageFile()));
+      const failure = yield* Effect.flip(new ChatImageSource(stubClient(failingNetwork())).download(imageFile()));
       strictEqual(failure.message, 'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.');
     });
   });
@@ -147,7 +146,7 @@ describe('Chat image downloads', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(downloadFrom(new ChatImageSource(stubClient(vi.fn<typeof fetch>())), 'https://untrusted.test/image.png'));
       assertInstanceOf(failure, AttachmentError);
-      deepStrictEqual(failure.reason, new AttachmentUrlRejected({ host: 'untrusted.test', rejection: 'untrusted_host' }));
+      deepStrictEqual(failure.reason, AttachmentUrlRejected.make({ host: 'untrusted.test', rejection: 'untrusted_host' }));
     });
   });
 

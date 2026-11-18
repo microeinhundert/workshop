@@ -1,4 +1,4 @@
-import { Array, DateTime, Equal, Result } from 'effect';
+import { Array, DateTime, Equal, Result, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
@@ -21,7 +21,7 @@ const image = (id: string) => {
  * Complete draft with layout, choices and both references.
  */
 const draft = () => {
-  return new Composition({
+  return Composition.make({
     boxes: layout(),
     choices: { pose: { id: 'seated' } },
     id: IdentifierSchema.make('draft'),
@@ -50,7 +50,7 @@ const replacementLayout = () => {
 const generation = () => {
   const { snapshot } = Result.getOrThrow(draft().generationInput());
 
-  return new Generation({
+  return Generation.make({
     created: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),
     draft_id: IdentifierSchema.make('draft'),
     id: IdentifierSchema.make('request'),
@@ -103,7 +103,7 @@ describe('Atomic draft revisions', () => {
   it.each<readonly [string, CompositionChanges]>([
     ['prompt', { prompt: 'short' }],
     ['layout', { boxes: [] }],
-    ['choices', { choices: { description: 'x'.repeat(10_001) } }],
+    ['choices', { choices: { description: String.repeat(10_001)('x') } }],
   ])('rejects the whole revision when %s validation fails', (_name, invalid) => {
     expect(draft().revise({ resolution: '4k', ...invalid })).toMatchObject({ failure: expect.any(ValidationError) });
   });
