@@ -5,7 +5,7 @@ import { requireSupportedResourceMethod } from '@/app/http/request-guards';
 import { attachmentFailedEvent, attachmentStarted, toolCompletedEvent, toolFailure, toolResponse } from '@/app/mcp/mcp-responses';
 import { toolList } from '@/app/mcp/tool-contracts';
 import { present } from '@/app/mcp/tool-presenter';
-import { invokeTool, type ToolArguments } from '@/app/mcp/tool-router';
+import { invokeTool } from '@/app/mcp/tool-router';
 import type { CompositionService } from '@/app/studio-service';
 import { encodeJson } from '@/shared/lib/json-text';
 import { textOr } from '@/shared/lib/text';
@@ -73,7 +73,7 @@ const DISCOVERY = { capabilities: { tools: {} }, resultType: 'complete', support
 /**
  * Invokes a tool for the current user and presents its data for the MCP transport.
  */
-const invokeAndPresent = Effect.fnUntraced(function* (name: string, input: ToolArguments, origin: string, provide: ProvideStudio) {
+const invokeAndPresent = Effect.fnUntraced(function* ({ arguments: input, name }: McpParams, origin: string, provide: ProvideStudio) {
   const data = yield* provide(invokeTool(name, input));
 
   return yield* present(data, origin);
@@ -100,7 +100,7 @@ const callTool = Effect.fnUntraced(function* (params: McpParams, origin: string,
     yield* Console.info(encodeJson(attachmentStarted(input.file)));
   }
 
-  const outcome = yield* Effect.result(invokeAndPresent(name, input, origin, provide));
+  const outcome = yield* Effect.result(invokeAndPresent(params, origin, provide));
 
   if (Result.isFailure(outcome)) {
     yield* logToolFailure(name, outcome.failure);

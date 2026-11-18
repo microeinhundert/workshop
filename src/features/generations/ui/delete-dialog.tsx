@@ -214,27 +214,29 @@ const deletionForm = (view: DialogView) => {
 };
 
 /**
+ * Keeps a reference to the dialog element and closes it on the Escape key.
+ */
+const dialogMixins = ({ close, state }: DialogView) => {
+  return [
+    ref<HTMLDialogElement>((node) => {
+      state.dialog = node;
+    }),
+    on<HTMLDialogElement>('cancel', (event) => {
+      event.preventDefault();
+      close();
+    }),
+  ];
+};
+
+/**
  * The modal dialog with its explanation, error message and confirmation form.
  */
 const dialogView = (view: DialogView) => {
-  const { close, handle, state } = view;
+  const { handle, state } = view;
   const item = handle.props.selected;
 
   return (
-    <dialog
-      aria-describedby="delete-description"
-      aria-labelledby="delete-title"
-      id="delete-dialog"
-      mix={[
-        ref((node) => {
-          state.dialog = node;
-        }),
-        on('cancel', (event) => {
-          event.preventDefault();
-          close();
-        }),
-      ]}
-    >
+    <dialog aria-describedby="delete-description" aria-labelledby="delete-title" id="delete-dialog" mix={dialogMixins(view)}>
       <span aria-hidden="true" class="dialog-icon">
         −
       </span>

@@ -145,27 +145,35 @@ const ResultHeading = (handle: Handle<ResultHeadingProps>) => {
 };
 
 /**
+ * The responsive preview image, sized to its native aspect ratio.
+ */
+const previewImage = ({ height, previewBase, width }: ResultFigureProps) => {
+  const ratio = width / height;
+
+  return (
+    <img
+      alt="Your completed FLUX person composition"
+      fetchpriority="high"
+      height={height}
+      sizes={previewSizes(width, ratio)}
+      src={previewImageUrl(previewBase, 960)}
+      srcset={previewSourceSet(previewBase)}
+      style={`--image-aspect: ${ratio.toFixed(6)}; --image-width: ${width}px`}
+      width={width}
+    />
+  );
+};
+
+/**
  * The responsive preview, sized to its native aspect ratio, with its format and file size.
  */
 const ResultFigure = (handle: Handle<ResultFigureProps>) => {
   return () => {
     const { props } = handle;
-    const ratio = props.width / props.height;
 
     return (
       <figure>
-        <div class="preview">
-          <img
-            alt="Your completed FLUX person composition"
-            fetchpriority="high"
-            height={props.height}
-            sizes={previewSizes(props.width, ratio)}
-            src={previewImageUrl(props.previewBase, 960)}
-            srcset={previewSourceSet(props.previewBase)}
-            style={`--image-aspect: ${ratio.toFixed(6)}; --image-width: ${props.width}px`}
-            width={props.width}
-          />
-        </div>
+        <div class="preview">{previewImage(props)}</div>
         <figcaption>
           <span class="image-credit">
             <span aria-hidden="true" class="privacy-dot" />

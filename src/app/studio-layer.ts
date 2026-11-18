@@ -47,11 +47,10 @@ const portsLayer = (ports: Dependencies) => {
 };
 
 /**
- * Wires the use-case services on top of the given adapters into one compile-time checked graph,
- * without a mutable service locator or an unmanaged per-user runtime.
+ * Stacks the draft, generation, result and preview services on top of the adapters; each service sees the
+ * services wired below it.
  */
-export const studioLayer = (ports: Dependencies): StudioLayer => {
-  const live = portsLayer(ports);
+const generationLayer = (live: ReturnType<typeof portsLayer>) => {
   const draftAccess = DraftAccess.layer.pipe(Layer.provideMerge(live));
   const generationAccess = GenerationAccess.layer.pipe(Layer.provideMerge(draftAccess));
   const drafts = DraftService.layer.pipe(Layer.provideMerge(generationAccess));
@@ -60,7 +59,17 @@ export const studioLayer = (ports: Dependencies): StudioLayer => {
   const bulk = BulkService.layer.pipe(Layer.provideMerge(generations));
   const results = ResultService.layer.pipe(Layer.provide(generationAccess));
   const previews = PreviewService.layer.pipe(Layer.provide(generationAccess));
+
+  return Layer.mergeAll(bulk, results, previews);
+};
+
+/**
+ * Wires the use-case services on top of the given adapters into one compile-time checked graph,
+ * without a mutable service locator or an unmanaged per-user runtime.
+ */
+export const studioLayer = (ports: Dependencies): StudioLayer => {
+  const live = portsLayer(ports);
   const connection = ConnectionService.layer.pipe(Layer.provide(live));
 
-  return CompositionService.layer.pipe(Layer.provide(Layer.mergeAll(bulk, results, previews, connection)));
+  return CompositionService.layer.pipe(Layer.provide(Layer.mergeAll(generationLayer(live), connection)));
 };

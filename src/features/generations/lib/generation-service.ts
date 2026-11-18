@@ -38,6 +38,24 @@ interface BulkSubmission {
 }
 
 /**
+ * A generation to validate before submission: its reference, the composition it renders and its group
+ * context when it belongs to a bulk generation.
+ */
+interface SubmissionRequest {
+  bulk: BulkSubmission | undefined;
+  composition: Composition;
+  ref: GenerationRef;
+}
+
+/**
+ * One provider check: the BFL polling URL and the request timeout in milliseconds.
+ */
+interface ProviderCheck {
+  pollingUrl: string;
+  timeout: number;
+}
+
+/**
  * A validated generation ready to be claimed and sent to BFL.
  */
 interface PreparedSubmission {
@@ -172,7 +190,7 @@ const deleteOperation = (dependencies: GenerationDependencies) => {
  * Validates a new submission and creates its generation record, checking scope, input, references and the
  * BFL connection before anything is claimed.
  */
-const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (dependencies: GenerationDependencies, ref: GenerationRef, composition: Composition, bulk: BulkSubmission | undefined) {
+const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (dependencies: GenerationDependencies, { bulk, composition, ref }: SubmissionRequest) {
   if (Predicate.isUndefined(bulk)) {
     yield* domain(() => {
       return requireUnreservedRequestId(ref);
@@ -283,7 +301,7 @@ const submitOperation = (dependencies: GenerationDependencies) => {
       return generation.toJSON();
     }
 
-    const prepared = yield* prepareSubmission(dependencies, ref, bulk?.composition ?? current, bulk);
+    const prepared = yield* prepareSubmission(dependencies, { bulk, composition: bulk?.composition ?? current, ref });
 
     // A claimed paid submission is never automatically retried, including interruption.
     return yield* Effect.uninterruptibleMask((restore) => {
@@ -333,7 +351,7 @@ const storedReadyResult = Effect.fn('Generations.storedReadyResult')(function* (
 /**
  * Asks BFL for the generation's progress and applies it, storing the image as soon as it is ready.
  */
-const observeProvider = Effect.fn('Generations.observeProvider')(function* (dependencies: GenerationDependencies, generation: Generation, pollingUrl: string, timeout: number) {
+const observeProvider = Effect.fn('Generations.observeProvider')(function* (dependencies: GenerationDependencies, generation: Generation, { pollingUrl, timeout }: ProviderCheck) {
   const key = yield* requireBflKey(dependencies, RECONNECT_BFL);
   const observation = yield* dependencies.generator.poll(pollingUrl, key, timeout);
   generation.observe(observation);
@@ -362,6 +380,27 @@ const saveObservation = Effect.fn('Generations.saveObservation')(function* (depe
 });
 
 /**
+ * Polls BFL for a generation without a stored result and saves the outcome, returning the stored result
+ * once it is ready.
+ */
+const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(function* (dependencies: GenerationDependencies, generation: Generation, timeout: number) {
+  const { pollingUrl } = generation;
+
+  if (!isPresentText(pollingUrl)) {
+    return generation.toJSON();
+  }
+
+  yield* observeProvider(dependencies, generation, { pollingUrl, timeout });
+  yield* saveObservation(dependencies, generation);
+
+  if (!generation.isReady) {
+    return generation.toJSON();
+  }
+
+  return yield* storedResultDescriptor(dependencies, generation);
+});
+
+/**
  * Builds the operation that checks a generation once: stored results return immediately, otherwise BFL is
  * polled and the outcome saved.
  */
@@ -374,20 +413,7 @@ const pollOperation = (dependencies: GenerationDependencies) => {
       return stored.value;
     }
 
-    const { pollingUrl } = generation;
-
-    if (!isPresentText(pollingUrl)) {
-      return generation.toJSON();
-    }
-
-    yield* observeProvider(dependencies, generation, pollingUrl, requestedTimeout ?? POLL_REQUEST_TIMEOUT_MS);
-    yield* saveObservation(dependencies, generation);
-
-    if (!generation.isReady) {
-      return generation.toJSON();
-    }
-
-    return yield* storedResultDescriptor(dependencies, generation);
+    return yield* refreshFromProvider(dependencies, generation, requestedTimeout ?? POLL_REQUEST_TIMEOUT_MS);
   });
 };
 

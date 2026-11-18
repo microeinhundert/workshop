@@ -366,6 +366,26 @@ const generationGrid = (items: readonly GenerationCard[], onDelete: (item: Gener
 };
 
 /**
+ * The page content: header, notice, the newest-first card grid and paging.
+ */
+const galleryPage = ({ message, page, requestCursor }: GalleryProps, onDelete: (item: GenerationCard) => void) => {
+  const items = newestFirst(page.generations);
+  const more = nextPageUrl(page.next_cursor);
+
+  return (
+    <div class="page">
+      {galleryTopline()}
+      {galleryHeader()}
+      {collectionToolbar(message, items.length, Option.isSome(more))}
+      {generationGrid(items, onDelete)}
+      {items.length === 0 && emptyState()}
+      {pagination(requestCursor, more)}
+      <PageFooter />
+    </div>
+  );
+};
+
+/**
  * The library page listing saved generations newest first, with paging and delete confirmation.
  */
 const GalleryView = (handle: Handle<GalleryProps>) => {
@@ -388,27 +408,16 @@ const GalleryView = (handle: Handle<GalleryProps>) => {
   };
 
   return () => {
-    const { message, page, requestCursor } = handle.props;
+    const { page } = handle.props;
 
     if (state.previous !== page) {
       state.previous = page;
       state.selected = null;
     }
 
-    const items = newestFirst(page.generations);
-    const more = nextPageUrl(page.next_cursor);
-
     return (
       <main class="workspace" id="main">
-        <div class="page">
-          {galleryTopline()}
-          {galleryHeader()}
-          {collectionToolbar(message, items.length, Option.isSome(more))}
-          {generationGrid(items, select)}
-          {items.length === 0 && emptyState()}
-          {pagination(requestCursor, more)}
-          <PageFooter />
-        </div>
+        {galleryPage(handle.props, select)}
         <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.generations.href()} selected={state.selected} />
       </main>
     );

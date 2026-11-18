@@ -90,6 +90,16 @@ class ReplacementRegion {
 }
 
 /**
+ * The validated parts a replacement layout is built from.
+ */
+interface ValidatedLayout {
+  caption: string;
+  layoutJson: string;
+  references: readonly OptionalReference[];
+  rows: LayoutRow[];
+}
+
+/**
  * A validated prompt and layout that render into the final provider prompt.
  */
 export class ReplacementLayout {
@@ -101,7 +111,7 @@ export class ReplacementLayout {
   /**
    * Freezes the validated caption, references and rows.
    */
-  private constructor(caption: string, references: readonly OptionalReference[], rows: LayoutRow[], layoutJson: string) {
+  private constructor({ caption, layoutJson, references, rows }: ValidatedLayout) {
     this.caption = caption;
     this.layoutJson = layoutJson;
     this.references = immutableSnapshot(references);
@@ -131,7 +141,7 @@ export class ReplacementLayout {
       const rows = yield* requireLayoutRows(boxes, imageCount);
       const layoutJson = yield* requireLayoutJson(rows);
 
-      return new ReplacementLayout(caption, references, rows, layoutJson);
+      return new ReplacementLayout({ caption, layoutJson, references, rows });
     });
   }
 

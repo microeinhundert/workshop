@@ -17,6 +17,15 @@ const DETAIL_PREVIEW_WIDTH = 960;
 const GALLERY_PREVIEW_WIDTH = 480;
 
 /**
+ * Where a card is shown: the public origin, the draft that owns the card and the view it renders in.
+ */
+interface CardContext {
+  draftId: string;
+  origin: string;
+  view: string;
+}
+
+/**
  * The preview width that fits a view.
  */
 const previewWidth = (view: string) => {
@@ -31,7 +40,7 @@ const previewWidth = (view: string) => {
  * The page a card opens: its group page for bulk cards, the result page for finished gallery
  * cards, and no link otherwise.
  */
-const cardViewUrl = (item: GenerationCard, origin: string, draftId: string, view: string) => {
+const cardViewUrl = (item: GenerationCard, { draftId, origin, view }: CardContext) => {
   if (item.kind === 'bulk') {
     return { view_url: `${origin}/batches/${draftId}/${item.request_id}` };
   }
@@ -61,7 +70,7 @@ const coverRequestId = (item: GenerationCard) => {
 /**
  * The preview image URL of a card, when it has a cover image.
  */
-const cardImageUrl = (item: GenerationCard, origin: string, draftId: string, view: string) => {
+const cardImageUrl = (item: GenerationCard, { draftId, origin, view }: CardContext) => {
   const coverId = coverRequestId(item);
 
   if (Option.isNone(coverId)) {
@@ -74,12 +83,12 @@ const cardImageUrl = (item: GenerationCard, origin: string, draftId: string, vie
 /**
  * Adds the owning draft id and the absolute page and image links to a generation card.
  */
-const generationLinks = (item: GenerationCard, origin: string, draftId: string, view = 'gallery') => {
+const generationLinks = (item: GenerationCard, context: CardContext) => {
   return {
     ...item,
-    draft_id: draftId,
-    ...cardViewUrl(item, origin, draftId, view),
-    ...cardImageUrl(item, origin, draftId, view),
+    draft_id: context.draftId,
+    ...cardViewUrl(item, context),
+    ...cardImageUrl(item, context),
   };
 };
 
@@ -87,7 +96,7 @@ const generationLinks = (item: GenerationCard, origin: string, draftId: string, 
  * Adds detail-sized links to a group member, plus a download link once it is ready.
  */
 const groupItemLinks = (item: GroupItem, origin: string) => {
-  const linked = { ...generationLinks(item, origin, item.draft_id, 'detail'), error: item.error, index: item.index };
+  const linked = { ...generationLinks(item, { draftId: item.draft_id, origin, view: 'detail' }), error: item.error, index: item.index };
 
   if (item.status !== 'Ready') {
     return linked;
@@ -125,7 +134,7 @@ const withGenerationLinks = (data: StudioData, origin: string): StudioData => {
   return {
     ...data,
     generations: Array.map(data.generations, (item) => {
-      return generationLinks(item, origin, cardDraftId(item, data));
+      return generationLinks(item, { draftId: cardDraftId(item, data), origin, view: 'gallery' });
     }),
   };
 };

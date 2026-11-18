@@ -99,19 +99,11 @@ const renderAndCachePreview = Effect.fnUntraced(function* (dependencies: Preview
 });
 
 /**
- * Builds the preview use cases: the detail page description and the cached preview images.
+ * Builds the operation that describes a finished generation for its detail page: result metadata, image
+ * dimensions and prompt.
  */
-const make = Effect.gen(function* () {
-  const dependencies: PreviewDependencies = {
-    generationAccess: yield* GenerationAccess,
-    renderer: yield* PreviewImages,
-    results: yield* Results,
-  };
-
-  /**
-   * Describes a finished generation for its detail page: result metadata, image dimensions and prompt.
-   */
-  const preview = Effect.fn('Previews.describe')(function* (ref: GenerationRef) {
+const describeOperation = (dependencies: PreviewDependencies) => {
+  return Effect.fn('Previews.describe')(function* (ref: GenerationRef) {
     const generation = yield* readyGeneration(dependencies, ref);
     const asset = yield* storedResultMetadata(dependencies.results, ref);
 
@@ -121,11 +113,14 @@ const make = Effect.gen(function* () {
       prompt_details: generation.promptDetails(),
     };
   });
+};
 
-  /**
-   * Returns the cached preview for a view and width, rendering and caching it on first request.
-   */
-  const image = Effect.fn('Previews.image')(function* (ref: GenerationRef, width?: number | string, view?: string) {
+/**
+ * Builds the operation that returns the cached preview for a view and width, rendering and caching it on
+ * first request.
+ */
+const imageOperation = (dependencies: PreviewDependencies) => {
+  return Effect.fn('Previews.image')(function* (ref: GenerationRef, width?: number | string, view?: string) {
     const spec = yield* domain(() => {
       return previewSpec(width, view);
     });
@@ -144,8 +139,19 @@ const make = Effect.gen(function* () {
       return requireStoredResult(cached);
     });
   });
+};
 
-  return { image, preview };
+/**
+ * Builds the preview use cases: the detail page description and the cached preview images.
+ */
+const make = Effect.gen(function* () {
+  const dependencies: PreviewDependencies = {
+    generationAccess: yield* GenerationAccess,
+    renderer: yield* PreviewImages,
+    results: yield* Results,
+  };
+
+  return { image: imageOperation(dependencies), preview: describeOperation(dependencies) };
 });
 
 export class PreviewService extends Context.Service<PreviewService, Effect.Success<typeof make>>()('Studio/PreviewService') {

@@ -200,37 +200,44 @@ const plainErrorResponse = (body: null | string, status: number) => {
 };
 
 /**
+ * Tags of the failures answered with a JSON error body; the remaining failures carry their own plain-text
+ * response.
+ */
+type JsonFailureTag = Exclude<(InboundFailure | StudioFailure)['_tag'], 'DownloadNotFoundError' | 'MethodNotAllowedError'>;
+
+/**
+ * HTTP status of every failure answered with a JSON error body. Listing every tag makes a new failure a
+ * compile-time error until its status is chosen.
+ */
+const JSON_ERROR_STATUSES: Readonly<Record<JsonFailureTag, number>> = {
+  AttachmentError: 400,
+  AuthenticationError: 401,
+  BflError: 502,
+  ConnectionRequiredError: 409,
+  CredentialConfigurationError: 500,
+  ForbiddenError: 403,
+  GenerationNotReadyError: 409,
+  MissingReferenceError: 400,
+  NotFoundError: 404,
+  OperationError: 503,
+  PreviewUnavailableError: 503,
+  ResultUnavailableError: 404,
+  StorageConflictError: 409,
+  UnknownToolError: 404,
+  UnsupportedResourceError: 404,
+  ValidationError: 400,
+};
+
+/**
  * Maps every typed inbound and Studio failure to its HTTP status and body.
  */
 export const errorResponse = (error: InboundFailure | StudioFailure) => {
   return Match.value(error).pipe(
-    Match.tag('AuthenticationError', (value) => {
-      return jsonErrorResponse(value.message, 401);
-    }),
-    Match.tag('BflError', (value) => {
-      return jsonErrorResponse(value.message, 502);
-    }),
-    Match.tag('CredentialConfigurationError', (value) => {
-      return jsonErrorResponse(value.message, 500);
-    }),
     Match.tag('DownloadNotFoundError', 'MethodNotAllowedError', (value) => {
       return plainErrorResponse(value.body, value.httpStatus);
     }),
-    Match.tag('ForbiddenError', (value) => {
-      return jsonErrorResponse(value.message, 403);
+    Match.orElse((value) => {
+      return jsonErrorResponse(value.message, JSON_ERROR_STATUSES[value._tag]);
     }),
-    Match.tag('NotFoundError', 'ResultUnavailableError', 'UnknownToolError', 'UnsupportedResourceError', (value) => {
-      return jsonErrorResponse(value.message, 404);
-    }),
-    Match.tag('OperationError', 'PreviewUnavailableError', (value) => {
-      return jsonErrorResponse(value.message, 503);
-    }),
-    Match.tag('ConnectionRequiredError', 'GenerationNotReadyError', 'StorageConflictError', (value) => {
-      return jsonErrorResponse(value.message, 409);
-    }),
-    Match.tag('AttachmentError', 'MissingReferenceError', 'ValidationError', (value) => {
-      return jsonErrorResponse(value.message, 400);
-    }),
-    Match.exhaustive,
   );
 };
