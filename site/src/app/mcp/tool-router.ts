@@ -3,8 +3,23 @@ import { Effect, Schema } from 'effect';
 import { UnknownToolError } from '@/app/http/errors';
 import { type ToolName, toolSchemas } from '@/app/mcp/tool-contracts';
 import { TOOL_NAMES } from '@/app/mcp/tool-metadata';
+import {
+  DELETION_OUTPUT,
+  DRAFT_OUTPUT,
+  DRAFT_READ_OUTPUT,
+  GALLERY_OUTPUT,
+  GROUP_DELETION_OUTPUT,
+  GROUP_OUTPUT,
+  HISTORY_OUTPUT,
+  OVERVIEW_OUTPUT,
+  POLL_OUTPUT,
+  RESULT_CHUNK_OUTPUT,
+  RESULT_OUTPUT,
+  SUBMISSION_OUTPUT,
+  type ToolOutput,
+  type ToolReply,
+} from '@/app/mcp/tool-outputs';
 import { CompositionService, type Studio, type StudioRequirements, type UserPorts } from '@/app/studio-service';
-import type { StudioData } from '@/app/transport-data';
 import { domain } from '@/shared/lib/effects';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
@@ -18,12 +33,17 @@ export type ToolArguments = Schema.JsonObject;
 /**
  * A tool's work on the facade, run on the signed-in user's repositories.
  */
-type ToolOperation = Effect.Effect<StudioData, StudioFailure, UserPorts>;
+type ToolOperation<Value> = Effect.Effect<Value, StudioFailure, UserPorts>;
+
+/**
+ * A tool's result, waiting for the public origin its links are built on.
+ */
+export type ToolResult = (origin: string) => Effect.Effect<ToolReply, StudioFailure>;
 
 /**
  * Runs one named tool with its raw arguments.
  */
-type ToolHandler = (name: ToolName, input: ToolArguments) => Effect.Effect<StudioData, StudioFailure, StudioRequirements>;
+type ToolHandler = (name: ToolName, input: ToolArguments) => Effect.Effect<ToolResult, StudioFailure, StudioRequirements>;
 
 /**
  * The validation message for undecodable tool input; attachments list every field
@@ -38,9 +58,9 @@ const invalidArgumentsMessage = (name: ToolName) => {
 };
 
 /**
- * Decode once at the boundary, then execute an operation with narrowed input.
+ * Decode once at the boundary, then execute an operation with narrowed input and keep its result for presentation.
  */
-const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio, input: Input) => ToolOperation): ToolHandler => {
+const inputTool = <Input, Value>(schema: Schema.Decoder<Input>, output: ToolOutput<Value>, action: (studio: Studio, input: Input) => ToolOperation<Value>): ToolHandler => {
   return Effect.fn('Mcp.dispatch')(function* (name: ToolName, input: ToolArguments) {
     const decoded = yield* Schema.decodeEffect(schema)(input).pipe(
       Effect.mapError(() => {
@@ -49,19 +69,23 @@ const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio
     );
 
     const studio = yield* CompositionService;
+    const value = yield* action(studio, decoded);
 
-    return yield* action(studio, decoded);
+    return (origin: string) => {
+      return output(value, origin);
+    };
   });
 };
 
 /**
  * Like `inputTool`, for tools addressing one generation by `draft_id` and `request_id`.
  */
-const referenceTool = <Input extends { readonly draft_id: string; readonly request_id: string }>(
+const referenceTool = <Input extends { readonly draft_id: string; readonly request_id: string }, Value>(
   schema: Schema.Decoder<Input>,
-  action: (studio: Studio, ref: GenerationRef, input: Input) => ToolOperation,
+  output: ToolOutput<Value>,
+  action: (studio: Studio, ref: GenerationRef, input: Input) => ToolOperation<Value>,
 ): ToolHandler => {
-  return inputTool(schema, (studio, input) => {
+  return inputTool(schema, output, (studio, input) => {
     return Effect.gen(function* () {
       const ref = yield* domain(() => {
         return requireGenerationRef(input.draft_id, input.request_id);
@@ -76,22 +100,22 @@ const referenceTool = <Input extends { readonly draft_id: string; readonly reque
  * Exhaustive registration: adding a public tool requires its typed implementation.
  */
 const TOOL_HANDLERS = {
-  compose_attach_image: inputTool(toolSchemas.compose_attach_image, (studio, input) => {
+  compose_attach_image: inputTool(toolSchemas.compose_attach_image, DRAFT_OUTPUT, (studio, input) => {
     return studio.attachImage(input.draft_id, input);
   }),
-  compose_bulk_status: referenceTool(toolSchemas.compose_bulk_status, (studio, ref) => {
+  compose_bulk_status: referenceTool(toolSchemas.compose_bulk_status, GROUP_OUTPUT, (studio, ref) => {
     return studio.bulkStatus(ref);
   }),
-  compose_create: inputTool(toolSchemas.compose_create, (studio) => {
+  compose_create: inputTool(toolSchemas.compose_create, DRAFT_OUTPUT, (studio) => {
     return studio.create();
   }),
-  compose_delete_bulk: referenceTool(toolSchemas.compose_delete_bulk, (studio, ref) => {
+  compose_delete_bulk: referenceTool(toolSchemas.compose_delete_bulk, GROUP_DELETION_OUTPUT, (studio, ref) => {
     return studio.deleteBulk(ref);
   }),
-  compose_delete_generation: referenceTool(toolSchemas.compose_delete_generation, (studio, ref) => {
+  compose_delete_generation: referenceTool(toolSchemas.compose_delete_generation, DELETION_OUTPUT, (studio, ref) => {
     return studio.deleteGeneration(ref);
   }),
-  compose_edit: inputTool(toolSchemas.compose_edit, (studio, input) => {
+  compose_edit: inputTool(toolSchemas.compose_edit, DRAFT_OUTPUT, (studio, input) => {
     return Effect.gen(function* () {
       const ref = yield* domain(() => {
         return requireGenerationRef(input.draft_id, input.source_request_id);
@@ -100,43 +124,43 @@ const TOOL_HANDLERS = {
       return yield* studio.edit(ref, input.instruction);
     });
   }),
-  compose_generate: referenceTool(toolSchemas.compose_generate, (studio, ref) => {
+  compose_generate: referenceTool(toolSchemas.compose_generate, SUBMISSION_OUTPUT, (studio, ref) => {
     return studio.generate(ref);
   }),
-  compose_generate_bulk: referenceTool(toolSchemas.compose_generate_bulk, (studio, ref, input) => {
+  compose_generate_bulk: referenceTool(toolSchemas.compose_generate_bulk, GROUP_OUTPUT, (studio, ref, input) => {
     return studio.generateBulk(ref, input.count);
   }),
-  compose_generations: inputTool(toolSchemas.compose_generations, (studio, input) => {
+  compose_generations: inputTool(toolSchemas.compose_generations, GALLERY_OUTPUT, (studio, input) => {
     return studio.listGenerations(input.cursor);
   }),
-  compose_history: inputTool(toolSchemas.compose_history, (studio, input) => {
+  compose_history: inputTool(toolSchemas.compose_history, HISTORY_OUTPUT, (studio, input) => {
     return studio.history(input.draft_id, input.cursor);
   }),
-  compose_open: inputTool(toolSchemas.compose_open, (studio, input) => {
+  compose_open: inputTool(toolSchemas.compose_open, OVERVIEW_OUTPUT, (studio, input) => {
     return studio.status(input.draft_id);
   }),
-  compose_poll: referenceTool(toolSchemas.compose_poll, (studio, ref, input) => {
+  compose_poll: referenceTool(toolSchemas.compose_poll, POLL_OUTPUT, (studio, ref, input) => {
     return studio.waitForGeneration(ref, input.wait_seconds);
   }),
-  compose_poll_bulk: referenceTool(toolSchemas.compose_poll_bulk, (studio, ref, input) => {
+  compose_poll_bulk: referenceTool(toolSchemas.compose_poll_bulk, GROUP_OUTPUT, (studio, ref, input) => {
     return studio.pollBulk(ref, input.poll_cursor);
   }),
-  compose_read: inputTool(toolSchemas.compose_read, (studio, input) => {
+  compose_read: inputTool(toolSchemas.compose_read, DRAFT_READ_OUTPUT, (studio, input) => {
     return studio.read(input.draft_id);
   }),
-  compose_remove_reference: inputTool(toolSchemas.compose_remove_reference, (studio, input) => {
+  compose_remove_reference: inputTool(toolSchemas.compose_remove_reference, DRAFT_OUTPUT, (studio, input) => {
     return studio.removeReference(input.draft_id, input.reference_key);
   }),
-  compose_result: referenceTool(toolSchemas.compose_result, (studio, ref) => {
+  compose_result: referenceTool(toolSchemas.compose_result, RESULT_OUTPUT, (studio, ref) => {
     return studio.result(ref);
   }),
-  compose_result_chunk: referenceTool(toolSchemas.compose_result_chunk, (studio, ref, input) => {
+  compose_result_chunk: referenceTool(toolSchemas.compose_result_chunk, RESULT_CHUNK_OUTPUT, (studio, ref, input) => {
     return studio.resultChunk(ref, input.offset);
   }),
-  compose_status: inputTool(toolSchemas.compose_status, (studio) => {
+  compose_status: inputTool(toolSchemas.compose_status, OVERVIEW_OUTPUT, (studio) => {
     return studio.status();
   }),
-  compose_update: inputTool(toolSchemas.compose_update, (studio, input) => {
+  compose_update: inputTool(toolSchemas.compose_update, DRAFT_OUTPUT, (studio, input) => {
     return studio.update(input.draft_id, input);
   }),
 } satisfies Record<ToolName, ToolHandler>;

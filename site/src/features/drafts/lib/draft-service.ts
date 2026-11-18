@@ -1,4 +1,4 @@
-import { Array, Context, DateTime, Effect, Layer, Record, Ref, Result, Schema } from 'effect';
+import { Array, Context, DateTime, Effect, Layer, Record, Ref, Result, Struct } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
@@ -10,7 +10,6 @@ import { requireReferenceBudget, requireStoredReference } from '@/features/draft
 import type { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { domain, perCall } from '@/shared/lib/effects';
 import { textOr } from '@/shared/lib/text';
-import { OperationError } from '@/shared/model/errors';
 import { newIdentifier } from '@/shared/model/identity';
 import { Attachments, Credentials, Images } from '@/shared/model/ports';
 import type { AttachmentFileInput, ImageReference, ImageRole } from '@/shared/model/schemas';
@@ -61,14 +60,10 @@ const DRAFT_PORTS = Effect.gen(function* () {
 type DraftDependencies = Effect.Success<typeof DRAFT_PORTS> & Effect.Success<typeof DRAFT_SERVICES>;
 
 /**
- * The wire form of a draft: its stored fields as plain data.
+ * The stored fields of a draft as plain data, ready to be extended into a draft view.
  */
-const encodeComposition = (composition: Composition) => {
-  return Schema.encodeEffect(Composition)(composition).pipe(
-    Effect.mapError((cause) => {
-      return OperationError.make({ cause, message: 'Studio could not present the draft' });
-    }),
-  );
+const storedFields = (composition: Composition) => {
+  return Struct.pick(composition, Struct.keys(Composition.fields));
 };
 
 /**
@@ -208,16 +203,15 @@ const loadDraftReferences = (images: DraftDependencies['images']) => {
 
 /**
  * Builds the operation that stamps a draft with the current time, persists it and returns
- * its wire representation including the reference map.
+ * it with its reference map.
  */
 const saveDraft = (dependencies: DraftDependencies) => {
   return Effect.fn('Drafts.save')(function* (composition: Composition) {
     const now = yield* DateTime.now;
     const touched = composition.touch(now);
     yield* dependencies.compositions.save(touched);
-    const fields = yield* encodeComposition(touched);
 
-    return { ...fields, reference_map: touched.referenceImages.mapping() };
+    return { ...storedFields(touched), reference_map: touched.referenceImages.mapping() };
   });
 };
 
@@ -265,9 +259,8 @@ const readDraft = (dependencies: DraftDependencies) => {
     const composition = yield* dependencies.access.composition(id);
     const referenceMap = composition.referenceImages.mapping();
     const loadedImages = yield* loadReferences(composition.referenceImages);
-    const fields = yield* encodeComposition(composition);
 
-    return { ...fields, images: loadedImages, reference_map: referenceMap };
+    return { ...storedFields(composition), images: loadedImages, reference_map: referenceMap };
   });
 };
 

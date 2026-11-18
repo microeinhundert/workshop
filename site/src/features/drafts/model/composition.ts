@@ -1,4 +1,4 @@
-import { Array, DateTime, Predicate, Result, Schema, String } from 'effect';
+import { Array, type DateTime, Predicate, Result, Schema, String } from 'effect';
 
 import { requireChoices, requireEditInstruction, requireOutfits, requireRevisedPrompt } from '@/features/drafts/model/guards';
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
@@ -346,7 +346,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       hasPerson: Predicate.isNotUndefined(this.person),
       hasScene: Predicate.isNotUndefined(this.scene),
       id: this.id,
-      updated: DateTime.formatIso(this.updated),
+      updated: this.updated,
     };
   }
 

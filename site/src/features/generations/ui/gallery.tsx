@@ -1,13 +1,23 @@
 import { Array, DateTime, HashSet, MutableRef, Option, Order, String } from 'effect';
 import { clientEntry, type Handle, on } from 'remix/component';
 
+import type { GalleryPageSchema, GenerationCardSchema } from '@/features/generations/model/gallery-views';
 import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
 import { GALLERY_PREVIEW_SIZES, previewSourceSet } from '@/shared/lib/preview-images';
 import { isPresentText, presentText, textOr } from '@/shared/lib/text';
-import type { GalleryPage, GenerationCard } from '@/shared/model/view-models';
 import { PageFooter } from '@/shared/ui/page-layout';
 import { PLUGIN_URL, studioRoutes } from '@/shared/ui/routes';
 import { mergeState } from '@/shared/ui/state';
+
+/**
+ * One page of the gallery as the page receives it.
+ */
+type GalleryPage = typeof GalleryPageSchema.Encoded;
+
+/**
+ * A gallery card as the page receives it.
+ */
+type GenerationCard = typeof GenerationCardSchema.Encoded;
 
 /**
  * Props of one gallery card: the generation or group it shows and the delete request handler.

@@ -191,7 +191,7 @@ const deleteOperation = (dependencies: GenerationDependencies) => {
     yield* dependencies.results.remove(ref);
     const wire = yield* encodeGenerationRef(ref);
 
-    return { ...wire, deleted: true, status: 'Deleted' };
+    return { ...wire, deleted: true as const, status: 'Deleted' as const };
   });
 };
 

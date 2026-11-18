@@ -1,4 +1,4 @@
-import { Array, DateTime, Duration, Option, type Record, Result, Schema, String } from 'effect';
+import { Array, type DateTime, Duration, Option, type Record, Result, Schema, String } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import type { Generation } from '@/features/generations/model/generation';
@@ -7,7 +7,7 @@ import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
 import { GenerationRef, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
-import { DEFAULT_RESOLUTION, type GenerationStatus } from '@/shared/model/schemas';
+import { DEFAULT_RESOLUTION, GenerationStatusSchema } from '@/shared/model/schemas';
 import { type BulkCounts, BulkCountsSchema } from '@/shared/model/view-models';
 
 /**
@@ -48,7 +48,7 @@ const COUNT_CATEGORIES: Record.ReadonlyRecord<MemberStatus, keyof BulkCounts> = 
 /**
  * Overall statuses of a generation group.
  */
-const BulkStatusSchema = Schema.Literals(['Queued', 'Generating', 'Needs attention', 'Partial', 'Failed', 'Ready', 'Empty', 'Deleted']);
+export const BulkStatusSchema = Schema.Literals(['Queued', 'Generating', 'Needs attention', 'Partial', 'Failed', 'Ready', 'Empty', 'Deleted']);
 
 /**
  * Overall status of a generation group.
@@ -66,9 +66,14 @@ const isBulkCount = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_B
 export type BulkMembers = readonly Option.Option<Generation>[];
 
 /**
+ * The statuses a group member shows: its generation's status, or queued before it is submitted.
+ */
+export const MemberStatusSchema = Schema.Literals([...GenerationStatusSchema.literals, 'Queued']);
+
+/**
  * The status a group member shows: its generation's status, or queued before it is submitted.
  */
-type MemberStatus = 'Queued' | GenerationStatus;
+type MemberStatus = typeof MemberStatusSchema.Type;
 
 /**
  * Tallies member statuses into the summary counts shown for a group.
@@ -388,7 +393,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
       count: this.count,
       counts,
       cover_request_id: firstReadyRequestId(items),
-      created: DateTime.formatIso(this.created),
+      created: this.created,
       draft_id: this.draft_id,
       kind: 'bulk' as const,
       prompt: this.snapshot?.prompt ?? '',
