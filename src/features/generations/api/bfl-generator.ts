@@ -16,10 +16,9 @@ import {
 import { readBounded } from '@/shared/api/byte-stream';
 import { outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
-import { encodeBase64 } from '@/shared/lib/encoding';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid, BflTimedOut } from '@/shared/model/errors';
 import { type GenerationImages, Generator, type ImageGenerator } from '@/shared/model/ports';
-import { ProviderObservationSchema, type Resolution } from '@/shared/model/schemas';
+import { ProviderObservationSchema, type Resolution, ResolutionSchema } from '@/shared/model/schemas';
 
 /**
  * BFL endpoint used to verify a key without spending credits.
@@ -42,6 +41,17 @@ const DEFAULT_POLL_TIMEOUT = Duration.seconds(15);
  * whole attempt. Paid submissions are never retried, and status polls are repeated by the polling schedule.
  */
 const TRANSIENT_RETRY = { schedule: Schedule.exponential('100 millis'), times: 2 };
+
+/**
+ * The JSON body of a submission; reference images travel as base64 in insertion order.
+ */
+const BflSubmissionBodySchema = Schema.Struct({
+  aspect_ratio: Schema.Literal('auto'),
+  grounding: Schema.Literal(false),
+  images: Schema.Array(Schema.Uint8ArrayFromBase64),
+  prompt: Schema.String,
+  resolution: ResolutionSchema,
+});
 
 /**
  * BFL's answer to an accepted submission.
@@ -118,13 +128,11 @@ const bflClient = <Failure, Requirements>(client: HttpClient.HttpClient.With<Fai
 };
 
 /**
- * Reads a reference image and encodes it as base64 for the JSON submission body.
+ * Reads the bytes of a reference image.
  */
-const encodeImage = Effect.fn('BflImageGenerator.encodeImage')(function* (image: GenerationImage) {
-  const bytes = yield* image.asset.readBytes;
-
-  return encodeBase64(bytes);
-});
+const imageBytes = (image: GenerationImage) => {
+  return image.asset.readBytes;
+};
 
 /**
  * Whether the platform response carries no body at all, so there is nothing to download.
@@ -154,10 +162,10 @@ const withDeadline = <Success, Failure, Requirements>(call: Effect.Effect<Succes
  * Encodes the reference images and builds the authenticated submission request.
  */
 const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolution }: SubmissionInput, key: Redacted.Redacted) {
-  const encoded = yield* Effect.forEach(Record.values(images), encodeImage, { concurrency: 1 });
+  const references = yield* Effect.forEach(Record.values(images), imageBytes, { concurrency: 1 });
 
-  return yield* HttpClientRequest.post(SUBMIT_URL, { headers: { 'content-type': 'application/json', ...keyHeader(key) } }).pipe(
-    HttpClientRequest.bodyJson({ aspect_ratio: 'auto', grounding: false, images: encoded, prompt, resolution }),
+  return yield* HttpClientRequest.post(SUBMIT_URL, { headers: keyHeader(key) }).pipe(
+    HttpClientRequest.schemaBodyJson(BflSubmissionBodySchema)({ aspect_ratio: 'auto', grounding: false, images: references, prompt, resolution }),
     Effect.mapError((cause) => {
       return BflError.make({ cause, message: 'Could not encode BFL submission', reason: BflRequestFailed.make() });
     }),

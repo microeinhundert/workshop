@@ -39,7 +39,8 @@ reads (key verification, result downloads) retry transient failures with
 `HttpClient.retryTransient` on an exponential `Schedule`; paid submissions and status polls are
 sent once. Deadlines stay `Effect.timeoutOrElse` around the scoped call because they must also
 bound body reads, which `HttpClient.timeout` does not cover. Untrusted provider and attachment
-URLs are parsed with `Url.fromString`.
+URLs are parsed with `Url.fromString`. The BFL submission body is encoded through its schema
+(`HttpClientRequest.schemaBodyJson`, reference bytes as `Schema.Uint8ArrayFromBase64`).
 
 BFL keys are `Redacted` from validation (`requireBflKey`) and the credential vault through
 the generator port; the adapter unwraps a key only to set the `x-key` header, which the
