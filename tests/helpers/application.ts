@@ -1,9 +1,9 @@
-import { Array, Context, Effect, Layer, MutableHashMap, Option, Record, Result } from 'effect';
+import { Array, Context, Effect, Layer, MutableHashMap, Option, Result } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { vi } from 'vite-plus/test';
 
 import { studioLayer } from '@/app/studio-layer';
-import { CompositionService, type Studio, type UserPorts } from '@/app/studio-service';
+import { CompositionService } from '@/app/studio-service';
 import type { Composition } from '@/features/drafts/model/composition';
 import { type CompositionRepository, Compositions } from '@/features/drafts/model/ports';
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
@@ -264,7 +264,7 @@ const createResults = (results: MutableHashMap.MutableHashMap<string, ImageBytes
 /**
  * In-memory ports around a spy-able provider; time follows Effect's Clock, so `it.effect` drives it with `TestClock`.
  */
-const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
+const createPorts = (bytes: Uint8Array) => {
   return {
     chatImages: {
       download: () => {
@@ -284,7 +284,7 @@ const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
       save: unexpected,
     },
     generations: createGenerations(MutableHashMap.empty()),
-    generator: createGenerator(bytes, submit),
+    generator: createGenerator(bytes, pendingSubmission),
     images: createImages(MutableHashMap.empty()),
     previewRenderer: { inspect: unexpected, render: unexpected },
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
@@ -296,13 +296,6 @@ const createPorts = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
  * The fixture ports.
  */
 type Ports = ReturnType<typeof createPorts>;
-
-/**
- * The facade with every operation already running on the fixture user's repositories.
- */
-type BoundStudio = {
-  readonly [Name in keyof Studio]: Studio[Name] extends (...args: infer Args) => Effect.Effect<infer Value, infer Failure, UserPorts> ? (...args: Args) => Effect.Effect<Value, Failure> : never;
-};
 
 /**
  * The fixture user's repositories, as the request context of the Worker would provide them.
@@ -328,63 +321,54 @@ const fixtureLayer = (ports: Ports) => {
 };
 
 /**
- * Binds every facade operation to the fixture user's repositories.
+ * What a test inspects and steers besides the facade: the result bytes the provider delivers, the provider spies
+ * and the in-memory ports.
  */
-const bindUser = (studio: Studio, user: Context.Context<UserPorts>) => {
-  const bound = Record.map(studio, (operation: (...args: readonly never[]) => Effect.Effect<unknown, unknown, UserPorts>) => {
-    return (...args: readonly never[]) => {
-      return operation(...args).pipe(Effect.provideContext(user));
-    };
-  });
-
-  // SAFETY: each bound operation forwards its arguments unchanged and only removes the user requirement it provides.
-  return bound as BoundStudio;
-};
+export class ApplicationFixture extends Context.Service<ApplicationFixture, { readonly bytes: Uint8Array; readonly generator: Ports['generator']; readonly ports: Ports }>()(
+  'flux-person-compose-studio/tests/helpers/application/ApplicationFixture',
+) {}
 
 /**
- * Application-level fixture: the composition use cases wired to in-memory ports.
- * `studio` resolves the service; `prepared` and `completed` set up a draft and its first generation.
+ * Application-level fixture: the composition use cases wired to fresh in-memory ports, with the fixture user's
+ * repositories provided as the Worker provides them per request. Suites build it per test with
+ * `layer(applicationLayer, { buildPerTest: true })`; a test steers the provider through `generator.submit`.
  */
-export const application = (submit: ImageGenerator['submit'] = pendingSubmission) => {
-  const bytes = png();
-  const ports = createPorts(bytes, submit);
+export const applicationLayer = Layer.unwrap(
+  Effect.sync(() => {
+    const bytes = png();
+    const ports = createPorts(bytes);
 
-  const user = userContext(ports);
+    return Layer.mergeAll(fixtureLayer(ports), Layer.succeedContext(userContext(ports)), Layer.succeed(ApplicationFixture, { bytes, generator: ports.generator, ports }));
+  }),
+);
 
-  const studio = Effect.gen(function* () {
-    return bindUser(yield* CompositionService, user);
-  }).pipe(Effect.provide(fixtureLayer(ports)));
+/**
+ * Creates a draft with both references and a layout, ready to generate.
+ */
+export const prepared = Effect.gen(function* () {
+  const app = yield* CompositionService;
+  const draft = yield* app.create();
 
-  /**
-   * Creates a draft with both references and a layout, ready to generate.
-   */
-  const prepared = Effect.gen(function* () {
-    const app = yield* studio;
-    const draft = yield* app.create();
+  yield* Effect.forEach(
+    ['scene', 'person'] as const,
+    (role) => {
+      return app.attachImage(draft.id, { file: {}, role });
+    },
+    { concurrency: 1, discard: true },
+  );
 
-    yield* Effect.forEach(
-      ['scene', 'person'] as const,
-      (role) => {
-        return app.attachImage(draft.id, { file: {}, role });
-      },
-      { discard: true },
-    );
+  yield* app.update(draft.id, { boxes: layout(), prompt: CAPTION });
 
-    yield* app.update(draft.id, { boxes: layout(), prompt: CAPTION });
+  return { app, draft, ref: generationRef(draft.id, 'request-1') };
+});
 
-    return { app, draft, ref: generationRef(draft.id, 'request-1') };
-  });
+/**
+ * Prepares a draft and polls its first generation to a stored result.
+ */
+export const completed = Effect.gen(function* () {
+  const setup = yield* prepared;
+  yield* setup.app.generate(setup.ref);
+  yield* setup.app.poll(setup.ref);
 
-  /**
-   * Prepares a draft and polls its first generation to a stored result.
-   */
-  const completed = Effect.gen(function* () {
-    const setup = yield* prepared;
-    yield* setup.app.generate(setup.ref);
-    yield* setup.app.poll(setup.ref);
-
-    return setup;
-  });
-
-  return { bytes, completed, generator: ports.generator, ports, prepared, studio, user };
-};
+  return setup;
+});
