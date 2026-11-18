@@ -37,7 +37,7 @@ export const domain = <Success, Failure>(operation: () => Result.Result<Success,
   });
 };
 
-/** Runs a foreign Promise, classifying its rejection as a Studio failure. */
+/** Runs a foreign asynchronous operation, classifying its rejection as a Studio failure. */
 export const io = <Success>(operation: (signal: AbortSignal) => PromiseLike<Success>): Effect.Effect<Success, StudioFailure> => {
   return Effect.tryPromise({ catch: failure, try: operation });
 };
