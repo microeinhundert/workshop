@@ -39,13 +39,13 @@ export type ParentRef = typeof ParentSchema.Type;
  * Reference to a stored image with its optional size and role metadata.
  */
 export const ImageReferenceSchema = Schema.Struct({
-  height: Schema.optional(Schema.Number),
+  height: Schema.optional(Schema.Int),
   id: Schema.String,
   key: Schema.optional(Schema.String),
   mime: Schema.optional(Schema.String),
   purpose: Schema.optional(Schema.String),
-  size_bytes: Schema.optional(Schema.Number),
-  width: Schema.optional(Schema.Number),
+  size_bytes: Schema.optional(Schema.Int),
+  width: Schema.optional(Schema.Int),
 });
 
 /**
@@ -70,7 +70,7 @@ export type OptionalReference = typeof OptionalReferenceSchema.Type;
 /**
  * Bounding box of a layout row as a tuple of four numbers.
  */
-const BoundingBoxSchema = Schema.Tuple([Schema.Number, Schema.Number, Schema.Number, Schema.Number]);
+const BoundingBoxSchema = Schema.Tuple([Schema.Finite, Schema.Finite, Schema.Finite, Schema.Finite]);
 
 /**
  * Bounding box of a layout row as a tuple of four numbers.
@@ -144,8 +144,8 @@ export type GenerationInput = typeof GenerationInputSchema.Type;
  * Pixel dimensions of an image.
  */
 export const DimensionsSchema = Schema.Struct({
-  height: Schema.Number,
-  width: Schema.Number,
+  height: Schema.Int,
+  width: Schema.Int,
 });
 
 /**

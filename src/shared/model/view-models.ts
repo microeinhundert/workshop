@@ -9,12 +9,12 @@ const optional = Schema.optionalKey;
  * Number of members of a bulk generation in each status.
  */
 export const BulkCountsSchema = Schema.Struct({
-  active: Schema.Number,
-  deleted: Schema.Number,
-  failed: Schema.Number,
-  queued: Schema.Number,
-  ready: Schema.Number,
-  unknown: Schema.Number,
+  active: Schema.Int,
+  deleted: Schema.Int,
+  failed: Schema.Int,
+  queued: Schema.Int,
+  ready: Schema.Int,
+  unknown: Schema.Int,
 });
 
 /**
@@ -62,7 +62,7 @@ const SingleCardSchema = Schema.Struct({
  */
 const BulkCardSchema = Schema.Struct({
   ...CARD_FIELDS,
-  count: Schema.Number,
+  count: Schema.Int,
   counts: BulkCountsSchema,
   cover_request_id: optional(Schema.NullOr(Schema.String)),
   kind: Schema.Literal('bulk'),
@@ -98,7 +98,7 @@ export const GroupItemSchema = Schema.Struct({
   ...CARD_FIELDS,
   download_url: optional(Schema.String),
   error: Schema.NullOr(Schema.String),
-  index: Schema.Number,
+  index: Schema.Int,
 });
 
 /**
@@ -109,7 +109,7 @@ export type GroupItem = typeof GroupItemSchema.Type;
 /**
  * An error that occurred while polling one bulk member, identified by the member's index.
  */
-const PollErrorSchema = Schema.Struct({ index: Schema.Number, message: Schema.String });
+const PollErrorSchema = Schema.Struct({ index: Schema.Int, message: Schema.String });
 
 /**
  * State of a bulk generation's group page, including how the browser should keep polling.
@@ -117,11 +117,11 @@ const PollErrorSchema = Schema.Struct({ index: Schema.Number, message: Schema.St
 export const GroupStateSchema = Schema.Struct({
   ...BulkCardSchema.fields,
   items: Schema.Array(GroupItemSchema),
-  next_poll_cursor: optional(Schema.Number),
+  next_poll_cursor: optional(Schema.Int),
   poll_errors: optional(Schema.Array(PollErrorSchema)),
   polling: Schema.Struct({
     continue_polling: Schema.Boolean,
-    retry_after_seconds: Schema.NullOr(Schema.Number),
+    retry_after_seconds: Schema.NullOr(Schema.Finite),
   }),
   prompt_details: PromptDetailsSchema,
   submission_remaining: Schema.Boolean,
