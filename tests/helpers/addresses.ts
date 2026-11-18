@@ -1,4 +1,4 @@
-import type { WireArguments } from './studio.ts';
+import type { WireArguments } from './wire.ts';
 
 /**
  * Wire-format reference to one generation, as tools, routes and stored records name it.

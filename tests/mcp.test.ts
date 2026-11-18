@@ -2,7 +2,8 @@ import { Array, Schema } from 'effect';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { imageFile } from './helpers/images.ts';
-import { studio, type WireArguments } from './helpers/studio.ts';
+import { studio } from './helpers/studio.ts';
+import type { WireArguments } from './helpers/wire.ts';
 
 /**
  * Parses one structured log line into its JSON fields.

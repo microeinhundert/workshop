@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vite-plus/test';
 import { generationPath, imageKey, jobKey } from './helpers/addresses.ts';
 import { storedBytes } from './helpers/bucket.ts';
 import { CAPTION, imageFile, layout, png } from './helpers/images.ts';
-import { type Studio, studio, type WireArguments } from './helpers/studio.ts';
+import { type Studio, studio } from './helpers/studio.ts';
 import { toolContract } from './helpers/tool-contracts.ts';
+import type { WireArguments } from './helpers/wire.ts';
 
 /**
  * Tool arguments that attach the outfit image as an optional reference, with changes.
@@ -73,7 +74,7 @@ const fullDraft = async (fixture: Studio) => {
   const draft = await fixture.draftWithImages();
 
   for (const index of Array.range(0, 7)) {
-    await fixture.attachReference(draft.id, `item_${index}`);
+    await fixture.attachReference(draft.id, { key: `item_${index}` });
   }
 
   return draft;
@@ -139,8 +140,8 @@ describe('Optional reference image attachments', () => {
 
   it('replaces a named reference in its existing slot', async () => {
     const { draft, fixture } = await prepared();
-    await fixture.attachReference(draft.id, 'shoes', 'Use these shoes', 'accessory');
-    expect(referenceKeys(await fixture.attachReference(draft.id, 'outfit', 'Use this new coat', 'accessory'))).toStrictEqual(['outfit', 'shoes']);
+    await fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use these shoes' });
+    expect(referenceKeys(await fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'outfit', purpose: 'Use this new coat' }))).toStrictEqual(['outfit', 'shoes']);
   });
 
   it('preserves the saved caption for prompt revision after an attachment', async () => {
@@ -187,7 +188,7 @@ describe('Optional reference image attachments', () => {
   it('allows replacing an optional image at full capacity', async () => {
     const fixture = studio();
     const draft = await fullDraft(fixture);
-    expect((await fixture.attachReference(draft.id, 'item_0')).references).toHaveLength(8);
+    expect((await fixture.attachReference(draft.id, { key: 'item_0' })).references).toHaveLength(8);
   });
 
   it('rejects another user before downloading an optional image', async () => {
@@ -226,7 +227,7 @@ describe('Optional reference image attachments', () => {
 describe('Optional references in generation and versioning', () => {
   it('sends scene, identity, then optional references in saved order', async () => {
     const { draft, fixture, ref } = await prepared();
-    await fixture.attachReference(draft.id, 'shoes', 'Use these shoes', 'accessory');
+    await fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use these shoes' });
     await fixture.tool('compose_update', { draft_id: draft.id, prompt: `${CAPTION} Outfit from <ref_image_2>; shoes from <ref_image_3>.` });
     await fixture.tool('compose_generate', ref);
     expect(latestSubmission(fixture).images).toStrictEqual([fixture.encodedImage('scene'), fixture.encodedImage('person'), fixture.encodedImage('outfit'), fixture.encodedImage('accessory')]);
@@ -271,7 +272,7 @@ describe('Optional references in generation and versioning', () => {
   it('keeps optional image snapshots in a fresh-version draft', async () => {
     const context = await completed();
     const before = (await context.fixture.tool('compose_read', { draft_id: context.draft.id })).references;
-    await context.fixture.attachReference(context.draft.id, 'outfit', 'A later replacement', 'accessory');
+    await context.fixture.attachReference(context.draft.id, { fileRole: 'accessory', key: 'outfit', purpose: 'A later replacement' });
     expect((await freshVersion(context)).references).toStrictEqual(before);
   });
 
@@ -301,13 +302,13 @@ describe('Optional references in generation and versioning', () => {
 describe('Removing an optional reference', () => {
   it('detaches only the named optional reference', async () => {
     const { draft, fixture } = await prepared();
-    await fixture.attachReference(draft.id, 'shoes', 'Use the shoes', 'accessory');
+    await fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use the shoes' });
     expect(referenceKeys(await removeOutfit(fixture, draft.id))).toStrictEqual(['shoes']);
   });
 
   it('returns the updated reference map after removal', async () => {
     const { draft, fixture } = await prepared();
-    await fixture.attachReference(draft.id, 'shoes', 'Use the shoes', 'accessory');
+    await fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use the shoes' });
     expect((await removeOutfit(fixture, draft.id)).reference_map).toContainEqual(expect.objectContaining({ key: 'shoes', tag: 'ref_image_2' }));
   });
 

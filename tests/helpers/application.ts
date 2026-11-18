@@ -45,6 +45,20 @@ const copyRecord = (record: GenerationRecord): GenerationRecord => {
 };
 
 /**
+ * View of the value stored under a key, or null when nothing is stored there.
+ */
+const lookup = <Key, Value, View>(map: MutableHashMap.MutableHashMap<Key, Value>, key: Key, view: (value: Value) => View) => {
+  return Option.getOrNull(Option.map(MutableHashMap.get(map, key), view));
+};
+
+/**
+ * Draft view of a stored composition record.
+ */
+const compositionOf = (record: CompositionRecord) => {
+  return new Composition(record);
+};
+
+/**
  * Stored asset view of in-memory image bytes.
  */
 const storedAsset = (image: ImageBytes): StoredAsset => {
@@ -93,21 +107,12 @@ const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Compos
   return {
     get: (id) => {
       return Effect.sync(() => {
-        return Option.match(MutableHashMap.get(drafts, id), {
-          onNone: () => {
-            return null;
-          },
-          onSome: (record) => {
-            return new Composition(record);
-          },
-        });
+        return lookup(drafts, id, compositionOf);
       });
     },
     list: () => {
       return Effect.sync(() => {
-        return Array.map(Array.fromIterable(MutableHashMap.values(drafts)), (record) => {
-          return new Composition(record);
-        });
+        return Array.map(Array.fromIterable(MutableHashMap.values(drafts)), compositionOf);
       });
     },
     markSubmitted: (id, requestId, now) => {
@@ -139,66 +144,74 @@ const visibleCopies = (jobs: MutableHashMap.MutableHashMap<string, GenerationRec
 };
 
 /**
+ * Single page of the visible generations a filter selects.
+ */
+const visiblePage = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>, include: (job: GenerationRecord) => boolean) => {
+  return Effect.sync(() => {
+    return { cursor: null, items: visibleCopies(jobs, include) };
+  });
+};
+
+/**
+ * Stores a generation only when none is stored under its reference yet.
+ */
+const createClaim = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): Dependencies['generations']['claim'] => {
+  return (job) => {
+    return Effect.sync(() => {
+      if (MutableHashMap.has(jobs, recordKey(job.ref))) {
+        return false;
+      }
+
+      MutableHashMap.set(jobs, recordKey(job.ref), copyRecord(job));
+
+      return true;
+    });
+  };
+};
+
+/**
+ * Stores a generation unless that would revive a deleted one.
+ */
+const createSave = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): Dependencies['generations']['save'] => {
+  return (job) => {
+    return Effect.sync(() => {
+      const isStoredDeleted = Option.exists(MutableHashMap.get(jobs, recordKey(job.ref)), (stored) => {
+        return stored.isDeleted;
+      });
+
+      if (isStoredDeleted && !job.isDeleted) {
+        return false;
+      }
+
+      MutableHashMap.set(jobs, recordKey(job.ref), copyRecord(job));
+
+      return true;
+    });
+  };
+};
+
+/**
  * In-memory generation repository with claim-once and tombstone semantics.
  */
 const createGenerations = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): Dependencies['generations'] => {
   return {
-    claim: (job) => {
-      return Effect.sync(() => {
-        if (MutableHashMap.has(jobs, recordKey(job.ref))) {
-          return false;
-        }
-
-        MutableHashMap.set(jobs, recordKey(job.ref), copyRecord(job));
-
-        return true;
-      });
-    },
+    claim: createClaim(jobs),
     get: (ref) => {
       return Effect.sync(() => {
-        return Option.match(MutableHashMap.get(jobs, recordKey(ref)), {
-          onNone: () => {
-            return null;
-          },
-          onSome: copyRecord,
-        });
+        return lookup(jobs, recordKey(ref), copyRecord);
       });
     },
     list: (draftId) => {
-      return Effect.sync(() => {
-        return {
-          cursor: null,
-          items: visibleCopies(jobs, (job) => {
-            return job.ref.draftId === draftId;
-          }),
-        };
+      return visiblePage(jobs, (job) => {
+        return job.ref.draftId === draftId;
       });
     },
     listAll: () => {
-      return Effect.sync(() => {
-        return {
-          cursor: null,
-          items: visibleCopies(jobs, () => {
-            return true;
-          }),
-        };
-      });
-    },
-    save: (job) => {
-      return Effect.sync(() => {
-        const isStoredDeleted = Option.exists(MutableHashMap.get(jobs, recordKey(job.ref)), (stored) => {
-          return stored.isDeleted;
-        });
-
-        if (isStoredDeleted && !job.isDeleted) {
-          return false;
-        }
-
-        MutableHashMap.set(jobs, recordKey(job.ref), copyRecord(job));
-
+      return visiblePage(jobs, () => {
         return true;
       });
     },
+    save: createSave(jobs),
   };
 };
 
@@ -209,12 +222,7 @@ const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>)
   return {
     get: (id) => {
       return Effect.sync(() => {
-        return Option.match(MutableHashMap.get(images, id), {
-          onNone: () => {
-            return null;
-          },
-          onSome: storedAsset,
-        });
+        return lookup(images, id, storedAsset);
       });
     },
     put: (id, image) => {
@@ -226,30 +234,32 @@ const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>)
 };
 
 /**
+ * Size and type of a stored result; every fixture result is the same PNG.
+ */
+const createHead = (results: MutableHashMap.MutableHashMap<string, ImageBytes>, bytes: Uint8Array): Dependencies['results']['head'] => {
+  return (ref) => {
+    return Effect.sync(() => {
+      if (!MutableHashMap.has(results, recordKey(ref))) {
+        return null;
+      }
+
+      return { mime: PNG_MIME, size: bytes.length };
+    });
+  };
+};
+
+/**
  * In-memory result store; preview operations are out of scope for use case tests.
  */
 const createResults = (results: MutableHashMap.MutableHashMap<string, ImageBytes>, bytes: Uint8Array): Dependencies['results'] => {
   return {
     get: (ref) => {
       return Effect.sync(() => {
-        return Option.match(MutableHashMap.get(results, recordKey(ref)), {
-          onNone: () => {
-            return null;
-          },
-          onSome: storedAsset,
-        });
+        return lookup(results, recordKey(ref), storedAsset);
       });
     },
     getPreview: unexpected,
-    head: (ref) => {
-      return Effect.sync(() => {
-        if (!MutableHashMap.has(results, recordKey(ref))) {
-          return null;
-        }
-
-        return { mime: PNG_MIME, size: bytes.length };
-      });
-    },
+    head: createHead(results, bytes),
     previewInfo: unexpected,
     put: (ref, image) => {
       return Effect.sync(() => {

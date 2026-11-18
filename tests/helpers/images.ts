@@ -4,7 +4,7 @@ import { Array, Bytes } from 'effect';
 
 import type { LayoutRow, NativeFile } from '@/shared/model/types';
 
-import type { WireArguments } from './studio.ts';
+import type { WireArguments } from './wire.ts';
 
 /**
  * Pixel and encoding parameters of a generated PNG.

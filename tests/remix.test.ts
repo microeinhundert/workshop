@@ -2,7 +2,8 @@ import { Option, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { deletionPath, generationPath, ORIGIN, type WireRef } from './helpers/addresses.ts';
-import { type RequestOptions, type Studio, studio } from './helpers/studio.ts';
+import { type Studio, studio } from './helpers/studio.ts';
+import type { RequestOptions } from './helpers/transport.ts';
 
 /**
  * Origin of a site that must not be able to drive Studio forms.

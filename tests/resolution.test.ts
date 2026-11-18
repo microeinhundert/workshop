@@ -12,8 +12,9 @@ import { draftKey, jobKey } from './helpers/addresses.ts';
 import { reviseJson, storedJson } from './helpers/bucket.ts';
 import { CAPTION } from './helpers/images.ts';
 import { imageResponse, respondWith } from './helpers/provider.ts';
-import { studio, type WireValue } from './helpers/studio.ts';
+import { studio } from './helpers/studio.ts';
 import { toolContract } from './helpers/tool-contracts.ts';
+import type { WireValue } from './helpers/wire.ts';
 
 /**
  * Every resolution class BFL accepts.
