@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import { draftKey, jobKey, resultKey, type WireRef } from './helpers/addresses.ts';
 import { reviseJson } from './helpers/bucket.ts';
 import { CAPTION, layout } from './helpers/images.ts';
-import { type Studio, studio, type WireArguments } from './helpers/studio.ts';
+import { type Studio, studio } from './helpers/studio.ts';
+import type { WireArguments } from './helpers/wire.ts';
 
 /**
  * Tool arguments that start a follow-up edit of a generation.
@@ -27,9 +28,8 @@ const editedCompletion = async () => {
 /**
  * Revises a follow-up draft and submits it as a fresh version.
  */
-const generateVersion = async (fixture: Studio, childId: string, update: WireArguments, requestId: string) => {
-  await fixture.tool('compose_update', { draft_id: childId, ...update });
-  const childRef: WireRef = { draft_id: childId, request_id: requestId };
+const generateVersion = async (fixture: Studio, childRef: WireRef, update: WireArguments) => {
+  await fixture.tool('compose_update', { draft_id: childRef.draft_id, ...update });
   await fixture.tool('compose_generate', childRef);
 
   return childRef;
@@ -47,7 +47,7 @@ const lastSubmission = (fixture: Studio) => {
  */
 const historicalVersion = async () => {
   const context = await editedCompletion();
-  const childRef = await generateVersion(context.fixture, context.child.id, { prompt: CAPTION }, 'old-edit');
+  const childRef = await generateVersion(context.fixture, { draft_id: context.child.id, request_id: 'old-edit' }, { prompt: CAPTION });
   await context.fixture.tool('compose_poll', childRef);
 
   const record = await reviseJson(context.fixture.bucket, jobKey(childRef), (stored) => {
@@ -97,7 +97,7 @@ describe('Follow-up editing', () => {
     ['identity', 'person', 1],
   ])('sends the original %s to BFL for a fresh version', async (_, role, index) => {
     const { child, fixture } = await editedCompletion();
-    await generateVersion(fixture, child.id, { boxes: layout(), prompt: CAPTION }, 'edit-1');
+    await generateVersion(fixture, { draft_id: child.id, request_id: 'edit-1' }, { boxes: layout(), prompt: CAPTION });
     expect(lastSubmission(fixture).images[index]).toBe(fixture.encodedImage(role));
   });
 
@@ -118,13 +118,13 @@ describe('Follow-up editing', () => {
   it('sends the complete revised prompt for the fresh version', async () => {
     const { child, fixture } = await editedCompletion();
     const revised = `${CAPTION} Her straight hair reaches her knees.`;
-    await generateVersion(fixture, child.id, { prompt: revised }, 'fresh-1');
+    await generateVersion(fixture, { draft_id: child.id, request_id: 'fresh-1' }, { prompt: revised });
     expect(lastSubmission(fixture).prompt).toContain(revised);
   });
 
   it('keeps original references across repeated prompt revisions', async () => {
     const { child, draft, fixture } = await editedCompletion();
-    const childRef = await generateVersion(fixture, child.id, { prompt: `${CAPTION} Her hair reaches her knees.` }, 'fresh-1');
+    const childRef = await generateVersion(fixture, { draft_id: child.id, request_id: 'fresh-1' }, { prompt: `${CAPTION} Her hair reaches her knees.` });
     await fixture.tool('compose_poll', childRef);
     expect((await fixture.tool('compose_edit', editArguments(childRef))).scene).toStrictEqual(draft.scene);
   });

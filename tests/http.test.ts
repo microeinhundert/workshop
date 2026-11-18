@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { isStored, storedText } from './helpers/bucket.ts';
 import { respondWith, untrustedRedirect } from './helpers/provider.ts';
-import { studio, TEST_KEY } from './helpers/studio.ts';
+import { studio } from './helpers/studio.ts';
+import { TEST_KEY } from './helpers/tool-calls.ts';
 
 /**
  * Storage key of the signed-in user's encrypted BFL key.
