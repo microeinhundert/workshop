@@ -1,4 +1,4 @@
-import { HashSet, Result } from 'effect';
+import { Array, HashSet, Number, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
 import { requirePromptReferences } from '@/features/drafts/model/reference-guards';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -29,11 +29,6 @@ const MAX_DESCRIPTION_LENGTH = 4000;
  * resolution.
  */
 const GRID_SIZE = 1000;
-
-/**
- * Sorted, comma-joined keys every layout row must have exactly.
- */
-const ROW_KEYS = 'desc,from,id,src_bbox,tgt_bbox';
 
 /**
  * Element ids are lowercase words ending in a numeric suffix such as `jacket_1`.
@@ -72,47 +67,55 @@ const check = (isValid: boolean, message: string): Result.Result<void, Validatio
 /**
  * Whether a value is an integer coordinate on the layout grid.
  */
-const isGridCoordinate = (value: number) => {
-  return Number.isInteger(value) && value >= 0 && value <= GRID_SIZE;
-};
+const isGridCoordinate = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: GRID_SIZE, minimum: 0 })));
+
+/**
+ * Compares two optional boxes coordinate by coordinate; two missing boxes are equal.
+ */
+const OPTIONAL_BOX_EQUIVALENCE = Option.makeEquivalence(Array.makeEquivalence(Number.Equivalence));
 
 /**
  * Whether a box is `[top, left, bottom, right]` on the grid with a positive area.
  */
 const isValidBox = (box: BoundingBox) => {
-  return Array.isArray(box) && box.length === 4 && box.every(isGridCoordinate) && box[0] < box[2] && box[1] < box[3];
-};
+  const [top, left, bottom, right] = box;
 
-/**
- * Whether a row is an object with exactly the expected keys.
- */
-const hasRowShape = (row: unknown) => {
-  return typeof row === 'object' && row !== null && Object.keys(row).toSorted().join(',') === ROW_KEYS;
+  return Array.every(box, isGridCoordinate) && top < bottom && left < right;
 };
 
 /**
  * Whether a row id is well formed, not an image tag and not used by an earlier row.
  */
-const isFreshElementId = (id: unknown, seenIds: HashSet.HashSet<string>) => {
-  return typeof id === 'string' && ELEMENT_ID_PATTERN.test(id) && !id.startsWith('ref_image_') && !HashSet.has(seenIds, id);
+const isFreshElementId = (id: string, seenIds: HashSet.HashSet<string>) => {
+  return ELEMENT_ID_PATTERN.test(id) && !String.startsWith('ref_image_')(id) && !HashSet.has(seenIds, id);
 };
 
 /**
  * Whether a row description is non-blank and within the length limit.
  */
-const isConcreteDescription = (description: unknown) => {
-  return typeof description === 'string' && description.trim() !== '' && description.length <= MAX_DESCRIPTION_LENGTH;
+const isConcreteDescription = (description: string) => {
+  return String.isNonEmpty(String.trim(description)) && String.length(description) <= MAX_DESCRIPTION_LENGTH;
+};
+
+/**
+ * Zero-based image index named by a `ref_image_N` tag.
+ */
+const taggedImageIndex = (tag: string) => {
+  return pipe(tag, String.slice(10), Number.parse);
 };
 
 /**
  * Whether a row's source is null (a new element) or the tag of an attached image.
  */
-const isAttachedSource = (from: unknown, count: number) => {
-  if (from === null) {
-    return true;
-  }
-
-  return typeof from === 'string' && SOURCE_REFERENCE_PATTERN.test(from) && Number(from.slice(10)) < count;
+const isAttachedSource = (from: null | string, count: number) => {
+  return Option.match(Option.fromNullOr(from), {
+    onNone: () => {
+      return true;
+    },
+    onSome: (tag) => {
+      return SOURCE_REFERENCE_PATTERN.test(tag) && Option.exists(taggedImageIndex(tag), Number.isLessThan(count));
+    },
+  });
 };
 
 /**
@@ -147,7 +150,7 @@ const requireOptionalBox = (box: BoundingBox | null) => {
  * confuse the model and are disabled.
  */
 const requireChangedRegion = (row: LayoutRow) => {
-  const isPreservation = row.from === 'ref_image_0' && JSON.stringify(row.src_bbox) === JSON.stringify(row.tgt_bbox);
+  const isPreservation = row.from === 'ref_image_0' && OPTIONAL_BOX_EQUIVALENCE(Option.fromNullOr(row.src_bbox), Option.fromNullOr(row.tgt_bbox));
 
   return check(!isPreservation, 'Preservation boxes are disabled. Use boxes only for changed regions; omit preservation instructions.');
 };
@@ -157,7 +160,6 @@ const requireChangedRegion = (row: LayoutRow) => {
  */
 const requireRow = (row: LayoutRow, count: number, seenIds: HashSet.HashSet<string>) => {
   return Result.gen(function* () {
-    yield* check(hasRowShape(row), 'Each row needs exactly id, from, src_bbox, tgt_bbox, desc');
     yield* check(isFreshElementId(row.id, seenIds), 'Use unique lowercase element IDs ending in _1, _2, etc.');
     yield* check(isConcreteDescription(row.desc), 'Each box needs a concrete description');
     yield* check(isAttachedSource(row.from, count), 'Box references must match an attached image in the draft reference_map');
@@ -170,12 +172,19 @@ const requireRow = (row: LayoutRow, count: number, seenIds: HashSet.HashSet<stri
 };
 
 /**
+ * Whether a prompt has a complete composition's length.
+ */
+const hasPromptLength = (value: string) => {
+  return String.length(String.trim(value)) >= MIN_PROMPT_LENGTH && String.length(value) <= MAX_PROMPT_LENGTH;
+};
+
+/**
  * Validates a composition prompt and returns it, checking its length, rejecting
  * `@mentions` and ensuring it cites only attached images.
  */
 export const requirePrompt = (value: string | undefined, count = 2) => {
   return Result.gen(function* () {
-    if (typeof value !== 'string' || value.trim().length < MIN_PROMPT_LENGTH || value.length > MAX_PROMPT_LENGTH) {
+    if (Predicate.isUndefined(value) || !hasPromptLength(value)) {
       return yield* invalid('Provide a complete composition prompt');
     }
 
@@ -190,21 +199,31 @@ export const requirePrompt = (value: string | undefined, count = 2) => {
 };
 
 /**
+ * Validates every layout row in order, each against the ids of the rows before it.
+ */
+const requireRowsInOrder = (rows: readonly LayoutRow[], count: number) => {
+  const noIds: Result.Result<HashSet.HashSet<string>, ValidationError> = Result.succeed(HashSet.empty());
+
+  return Array.reduce(rows, noIds, (seenIds, row) => {
+    return Result.flatMap(seenIds, (ids) => {
+      return Result.map(requireRow(row, count, ids), () => {
+        return HashSet.add(ids, row.id);
+      });
+    });
+  });
+};
+
+/**
  * Validates every layout row in order and returns a deep copy of the rows, so later
  * changes to the input cannot alter the saved layout.
  */
 export const requireLayoutRows = (rows: LayoutRow[] | undefined, count = 2) => {
   return Result.gen(function* () {
-    if (!Array.isArray(rows) || rows.length === 0 || rows.length > MAX_ROWS) {
+    if (Predicate.isUndefined(rows) || !Array.isArrayNonEmpty(rows) || Array.length(rows) > MAX_ROWS) {
       return yield* invalid('Save 1–64 measured bounding-box rows before generating');
     }
 
-    let seenIds = HashSet.empty<string>();
-
-    for (const row of rows) {
-      yield* requireRow(row, count, seenIds);
-      seenIds = HashSet.add(seenIds, row.id);
-    }
+    yield* requireRowsInOrder(rows, count);
 
     return structuredClone(rows);
   });

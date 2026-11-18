@@ -8,9 +8,7 @@ import { NotFoundError } from '@/shared/model/errors';
  * does not exist, so callers can treat a missing draft as a typed failure.
  */
 export const requireComposition = (value: Composition | null): Result.Result<Composition, NotFoundError> => {
-  if (value === null) {
-    return Result.fail(new NotFoundError('Composition not found'));
-  }
-
-  return Result.succeed(value);
+  return Result.fromNullishOr(value, () => {
+    return new NotFoundError('Composition not found');
+  });
 };

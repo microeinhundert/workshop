@@ -1,7 +1,7 @@
-import { Effect, Option } from 'effect';
-import { HttpClientRequest, HttpClientResponse } from 'effect/http';
+import { Effect, Result } from 'effect';
+import { HttpClientRequest } from 'effect/http';
 
-import { downloadFailed, requireAttachmentMime, requireAttachmentResponse, requireAttachmentSize, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
+import { decodeFileBinding, downloadFailed, requireAttachmentBody, requireAttachmentMime, requireAttachmentResponse, requireAttachmentSize, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
 import { validateUpload } from '@/features/drafts/api/upload-validation';
 import { readBounded } from '@/shared/api/byte-stream';
 import { execute } from '@/shared/api/http-client';
@@ -40,27 +40,24 @@ export class ChatImageSource implements ChatImages {
 
   /**
    * Downloads a native file input from a trusted host within the size limit and timeout
-   * and verifies the bytes decode as a valid image.
+   * and verifies the bytes decode as a valid image. The file input arrives unparsed from
+   * the tool call, so it is decoded here, where its precise diagnostics belong.
    */
-  download(file: unknown) {
+  readonly download: ChatImages['download'] = (file) => {
     /**
      * The download itself, run in a scope so the response stream is released even when a
      * check fails before the body is read.
      */
     const transfer = Effect.gen({ self: this }, function* () {
       const url = yield* domain(() => {
-        return requireAttachmentUrl(file);
+        return Result.flatMap(decodeFileBinding(file), requireAttachmentUrl);
       });
 
       const response = yield* execute(HttpClientRequest.get(url), this.fetcher).pipe(Effect.mapError(downloadFailed));
-      yield* domain(() => {
-        return requireAttachmentResponse(response);
-      });
-      const nativeResponse = HttpClientResponse.toWeb(response);
 
-      if (Option.isSome(nativeResponse) && nativeResponse.value.body === null) {
-        return yield* Effect.fail(downloadFailed());
-      }
+      yield* domain(() => {
+        return Result.andThen(requireAttachmentResponse(response), requireAttachmentBody(response));
+      });
 
       const data = yield* readBounded(response.stream, requireAttachmentSize, downloadFailed);
 
@@ -81,5 +78,5 @@ export class ChatImageSource implements ChatImages {
         },
       }),
     );
-  }
+  };
 }

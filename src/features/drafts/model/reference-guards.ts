@@ -1,4 +1,4 @@
-import { HashSet, Result } from 'effect';
+import { Array, HashSet, Iterable, Number, Option, pipe, Result, String } from 'effect';
 
 import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
 import type { OptionalReference } from '@/shared/model/types';
@@ -37,7 +37,7 @@ const REFERENCE_KEY_PATTERN = /^[a-z][a-z0-9_-]{0,39}$/u;
  * Whether an optional reference with the given key is attached.
  */
 const hasReferenceKey = (references: readonly OptionalReference[], key: string) => {
-  return references.some((reference) => {
+  return Array.some(references, (reference) => {
     return reference.key === key;
   });
 };
@@ -46,8 +46,8 @@ const hasReferenceKey = (references: readonly OptionalReference[], key: string) 
  * Validates an optional reference key, rejecting primary roles and image tags that would
  * make the reference map ambiguous.
  */
-export const requireReferenceKey = (key: unknown): Result.Result<string, ValidationError> => {
-  const isValidKey = typeof key === 'string' && REFERENCE_KEY_PATTERN.test(key) && !HashSet.has(PRIMARY_ROLES, key) && !key.startsWith('ref_image_');
+export const requireReferenceKey = (key: string): Result.Result<string, ValidationError> => {
+  const isValidKey = REFERENCE_KEY_PATTERN.test(key) && !HashSet.has(PRIMARY_ROLES, key) && !String.startsWith('ref_image_')(key);
 
   if (!isValidKey) {
     return Result.fail(new ValidationError('Use a short lowercase reference key, such as outfit or shoes'));
@@ -59,14 +59,14 @@ export const requireReferenceKey = (key: unknown): Result.Result<string, Validat
 /**
  * Validates what to use from a reference and returns it trimmed.
  */
-export const requireReferencePurpose = (purpose: unknown): Result.Result<string, ValidationError> => {
-  const isValidPurpose = typeof purpose === 'string' && purpose.trim() !== '' && purpose.length <= MAX_PURPOSE_LENGTH;
+export const requireReferencePurpose = (purpose: string): Result.Result<string, ValidationError> => {
+  const trimmed = String.trim(purpose);
 
-  if (!isValidPurpose) {
+  if (String.isEmpty(trimmed) || String.length(purpose) > MAX_PURPOSE_LENGTH) {
     return Result.fail(new ValidationError('Describe what to use from this reference in 1–500 characters'));
   }
 
-  return Result.succeed(purpose.trim());
+  return Result.succeed(trimmed);
 };
 
 /**
@@ -74,7 +74,7 @@ export const requireReferencePurpose = (purpose: unknown): Result.Result<string,
  * key is always allowed.
  */
 export const requireReferenceCapacity = (references: readonly OptionalReference[], key: string): Result.Result<void, MissingReferenceError | ValidationError> => {
-  if (references.length >= MAX_ADDITIONAL_REFERENCES && !hasReferenceKey(references, key)) {
+  if (Array.length(references) >= MAX_ADDITIONAL_REFERENCES && !hasReferenceKey(references, key)) {
     return Result.fail(new ValidationError('Use at most eight additional references (ten images including scene and person)'));
   }
 
@@ -107,12 +107,10 @@ export const requireReferenceBudget = (bytes: number): Result.Result<void, Valid
  * Fails with MissingReferenceError when a reference's stored image has vanished, so the
  * user attaches it again instead of generating with a gap.
  */
-export const requireStoredReference = <Asset>(asset: Asset | null | undefined): Result.Result<Asset, MissingReferenceError> => {
-  if (asset === null || asset === undefined) {
-    return Result.fail(new MissingReferenceError('A saved reference image is unavailable; attach it again before generating'));
-  }
-
-  return Result.succeed(asset);
+export const requireStoredReference = <Asset>(asset: Asset | null | undefined): Result.Result<NonNullable<Asset>, MissingReferenceError> => {
+  return Result.fromNullishOr(asset, () => {
+    return new MissingReferenceError('A saved reference image is unavailable; attach it again before generating');
+  });
 };
 
 /**
@@ -120,9 +118,13 @@ export const requireStoredReference = <Asset>(asset: Asset | null | undefined): 
  * images.
  */
 const citesMissingImage = (text: string, count: number) => {
-  return [...text.matchAll(PROMPT_REFERENCE_PATTERN)].some((match) => {
-    return Number(match[1]) >= count;
-  });
+  return pipe(
+    text,
+    String.matchAll(PROMPT_REFERENCE_PATTERN),
+    Iterable.some((match) => {
+      return pipe(Array.get(match, 1), Option.flatMap(Number.parse), Option.exists(Number.isGreaterThanOrEqualTo(count)));
+    }),
+  );
 };
 
 /**

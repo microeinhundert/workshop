@@ -1,8 +1,9 @@
-import { Result } from 'effect';
+import { Array, Result, Schema } from 'effect';
 
 import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
 import { requirePromptReferences } from '@/features/drafts/model/reference-guards';
 import { immutableSnapshot } from '@/shared/lib/snapshot';
+import { ValidationError } from '@/shared/model/domain-errors';
 import type { CompositionRecord, LayoutRow, OptionalReference } from '@/shared/model/types';
 
 export { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
@@ -19,6 +20,11 @@ const PRIMARY_IMAGE_COUNT = 2;
 const PROMPT_PREAMBLE = 'Edit <ref_image_0> (image 1) directly. Use <ref_image_1> (image 2) as the identity reference for the edited person.\n\n';
 
 /**
+ * Serializes the validated layout rows to the JSON text embedded in the prompt.
+ */
+const encodeLayoutRows = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown));
+
+/**
  * Prompt line telling the model what to use from the optional reference at the given
  * position; optional references follow the scene and person, so they start at image 3.
  */
@@ -31,13 +37,23 @@ const referenceLine = (reference: OptionalReference, index: number) => {
  * when the draft has none.
  */
 const referenceSection = (references: readonly OptionalReference[]) => {
-  if (references.length === 0) {
-    return '';
-  }
+  return Array.match(references, {
+    onEmpty: () => {
+      return '';
+    },
+    onNonEmpty: (attached) => {
+      return `${Array.join(Array.map(attached, referenceLine), '\n')}\n\n`;
+    },
+  });
+};
 
-  const lines = references.map(referenceLine);
-
-  return `${lines.join('\n')}\n\n`;
+/**
+ * Serializes layout rows for the prompt, failing when they cannot be represented as JSON.
+ */
+const requireLayoutJson = (rows: readonly LayoutRow[]) => {
+  return Result.mapError(encodeLayoutRows(rows), () => {
+    return new ValidationError('Save 1–64 measured bounding-box rows before generating');
+  });
 };
 
 /**
@@ -61,22 +77,15 @@ class ReplacementRegion {
     const { desc, from, id, tgt_bbox: targetBox } = this.#row;
     const tag = `<${id}>`;
 
-    if (targetBox === null) {
-      return `Remove ${tag} from <${String(from)}> and restore the scene behind it.`;
-    }
-
     if (from === null) {
       return `Create ${tag} in its target box: ${desc}.`;
     }
 
-    return `Place ${tag} from <${from}> in its target box: ${desc}.`;
-  }
+    if (targetBox === null) {
+      return `Remove ${tag} from <${from}> and restore the scene behind it.`;
+    }
 
-  /**
-   * Deep copy of the row, used when the layout is embedded in the prompt.
-   */
-  toJSON() {
-    return structuredClone(this.#row);
+    return `Place ${tag} from <${from}> in its target box: ${desc}.`;
   }
 }
 
@@ -85,17 +94,19 @@ class ReplacementRegion {
  */
 export class ReplacementLayout {
   readonly caption: string;
+  readonly layoutJson: string;
   readonly references: readonly OptionalReference[];
   readonly rows: readonly ReplacementRegion[];
 
   /**
    * Freezes the validated caption, references and rows.
    */
-  private constructor(caption: string, references: readonly OptionalReference[], rows: LayoutRow[]) {
+  private constructor(caption: string, references: readonly OptionalReference[], rows: LayoutRow[], layoutJson: string) {
     this.caption = caption;
+    this.layoutJson = layoutJson;
     this.references = immutableSnapshot(references);
     this.rows = Object.freeze(
-      rows.map((row) => {
+      Array.map(rows, (row) => {
         return new ReplacementRegion(row);
       }),
     );
@@ -108,16 +119,19 @@ export class ReplacementLayout {
    */
   static make({ boxes, prompt, references = [] }: Pick<CompositionRecord, 'boxes' | 'prompt' | 'references'>) {
     return Result.gen(function* () {
-      const imageCount = PRIMARY_IMAGE_COUNT + references.length;
+      const imageCount = PRIMARY_IMAGE_COUNT + Array.length(references);
       const caption = yield* requirePrompt(prompt, imageCount);
 
-      for (const reference of references) {
-        yield* requirePromptReferences(reference.purpose, imageCount);
-      }
+      yield* Result.all(
+        Array.map(references, (reference) => {
+          return requirePromptReferences(reference.purpose, imageCount);
+        }),
+      );
 
       const rows = yield* requireLayoutRows(boxes, imageCount);
+      const layoutJson = yield* requireLayoutJson(rows);
 
-      return new ReplacementLayout(caption, references, rows);
+      return new ReplacementLayout(caption, references, rows, layoutJson);
     });
   }
 
@@ -126,12 +140,10 @@ export class ReplacementLayout {
    * the layout rows as JSON.
    */
   toPrompt() {
-    const actions = this.rows
-      .map((region) => {
-        return region.instruction();
-      })
-      .join(' ');
+    const actions = Array.map(this.rows, (region) => {
+      return region.instruction();
+    });
 
-    return `${PROMPT_PREAMBLE}${referenceSection(this.references)}${this.caption}\n\n${actions}\n${JSON.stringify(this.rows)}`;
+    return `${PROMPT_PREAMBLE}${referenceSection(this.references)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
   }
 }

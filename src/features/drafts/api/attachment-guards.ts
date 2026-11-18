@@ -1,4 +1,5 @@
-import { HashSet, Option, Result, Schema } from 'effect';
+import { Array, Bytes, flow, HashSet, Number, Option, Result, Schema, String } from 'effect';
+import { Headers, HttpClientResponse } from 'effect/http';
 
 import { hasPngSignature } from '@/features/drafts/model/image-guards';
 import { AttachmentError } from '@/shared/model/errors';
@@ -39,12 +40,23 @@ const DIAGNOSTIC_PROTOCOLS = HashSet.make('https:', 'http:');
 const DIAGNOSTIC_HOST_PATTERN = /^[a-z0-9.:[\]-]{1,253}$/iu;
 
 /**
- * Shape of the native file input ChatGPT passes to a tool call.
+ * Leading bytes of every JPEG file: the start-of-image marker and the next marker prefix.
  */
-const FileBinding = Schema.Struct({
-  download_url: Schema.String,
-  file_id: Schema.String,
+const JPEG_SIGNATURE = Uint8Array.of(255, 216, 255);
+
+/**
+ * Native file input ChatGPT passes to a tool call: a non-blank file id and a download URL
+ * within the length limit.
+ */
+const FileBindingSchema = Schema.Struct({
+  download_url: Schema.String.check(Schema.isMaxLength(MAX_DOWNLOAD_URL_LENGTH)),
+  file_id: Schema.String.check(Schema.isPattern(/\S/u)),
 });
+
+/**
+ * A decoded native file input.
+ */
+type FileBinding = typeof FileBindingSchema.Type;
 
 /**
  * Retryable failure for an attachment download that could not complete.
@@ -67,17 +79,10 @@ const fileInputRequired = () => {
 };
 
 /**
- * Decodes the native file input, rejecting blank file ids and oversized download URLs.
+ * Decodes the native file input at the tool boundary, failing with a file-input diagnostic
+ * when it is missing, malformed, has a blank file id or an oversized download URL.
  */
-const requireFileBinding = (input: unknown) => {
-  const binding = Schema.decodeUnknownResult(FileBinding)(input);
-
-  if (Result.isFailure(binding) || binding.success.file_id.trim() === '' || binding.success.download_url.length > MAX_DOWNLOAD_URL_LENGTH) {
-    return Result.fail(fileInputRequired());
-  }
-
-  return Result.succeed(binding.success);
-};
+export const decodeFileBinding = flow(Schema.decodeUnknownResult(FileBindingSchema), Result.mapError(fileInputRequired));
 
 /**
  * Parses the download URL, failing with an attachment error when it is malformed.
@@ -99,8 +104,8 @@ const parseDownloadUrl = (downloadUrl: string) => {
 const isTrustedHost = (hostname: string) => {
   return (
     HashSet.has(TRUSTED_HOSTS, hostname) ||
-    TRUSTED_HOST_SUFFIXES.some((suffix) => {
-      return hostname.endsWith(suffix);
+    Array.some(TRUSTED_HOST_SUFFIXES, (suffix) => {
+      return String.endsWith(suffix)(hostname);
     })
   );
 };
@@ -135,54 +140,61 @@ const urlRejection = (url: URL): Option.Option<string> => {
 };
 
 /**
- * Host of a rejected URL when it is safe to include in the diagnostic, otherwise null.
+ * Host of a rejected URL when it is safe to include in the diagnostic.
  */
 const diagnosticHost = (url: URL) => {
-  if (!HashSet.has(DIAGNOSTIC_PROTOCOLS, url.protocol) || !DIAGNOSTIC_HOST_PATTERN.test(url.hostname)) {
-    return null;
-  }
-
-  return url.hostname;
+  return Option.liftPredicate(url.hostname, (hostname) => {
+    return HashSet.has(DIAGNOSTIC_PROTOCOLS, url.protocol) && DIAGNOSTIC_HOST_PATTERN.test(hostname);
+  });
 };
 
 /**
  * Diagnostic suffix naming the rejected host, or nothing when it is unknown.
  */
-const hostNote = (host: null | string) => {
-  if (host === null || host === '') {
-    return '';
-  }
+const hostNote = (host: Option.Option<string>) => {
+  return Option.match(host, {
+    onNone: () => {
+      return '';
+    },
+    onSome: (hostname) => {
+      return ` (host: ${hostname})`;
+    },
+  });
+};
 
-  return ` (host: ${host})`;
+/**
+ * Diagnostic attachment error explaining why Studio refused to fetch a download URL.
+ */
+const unsupportedUrl = (url: URL, rejection: string) => {
+  const host = diagnosticHost(url);
+
+  return new AttachmentError(
+    'ATTACHMENT_URL_UNSUPPORTED',
+    `Studio rejected the attachment URL: ${rejection}${hostNote(host)}. Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.`,
+    { stage: 'file_binding', urlHost: Option.getOrNull(host), urlRejection: rejection },
+  );
 };
 
 /**
  * Fails with a diagnostic attachment error when the download URL is not allowed.
  */
 const requireSupportedUrl = (url: URL): Result.Result<void, AttachmentError> => {
-  const rejection = urlRejection(url);
-
-  if (Option.isSome(rejection)) {
-    const host = diagnosticHost(url);
-
-    return Result.fail(
-      new AttachmentError(
-        'ATTACHMENT_URL_UNSUPPORTED',
-        `Studio rejected the attachment URL: ${rejection.value}${hostNote(host)}. Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.`,
-        { stage: 'file_binding', urlHost: host, urlRejection: rejection.value },
-      ),
-    );
-  }
-
-  return Result.void;
+  return Option.match(urlRejection(url), {
+    onNone: () => {
+      return Result.void;
+    },
+    onSome: (rejection) => {
+      return Result.fail(unsupportedUrl(url, rejection));
+    },
+  });
 };
 
 /**
- * Extracts the download URL from a native file input and checks that Studio may fetch it.
+ * Extracts the download URL from a decoded native file input and checks that Studio may
+ * fetch it.
  */
-export const requireAttachmentUrl = (input: unknown): Result.Result<string, AttachmentError> => {
+export const requireAttachmentUrl = (binding: FileBinding): Result.Result<string, AttachmentError> => {
   return Result.gen(function* () {
-    const binding = yield* requireFileBinding(input);
     const url = yield* parseDownloadUrl(binding.download_url);
     yield* requireSupportedUrl(url);
 
@@ -238,26 +250,33 @@ export const requireAttachmentSize = (size: number): Result.Result<void, Attachm
 /**
  * Checks a download response's status and declared length before its body is read.
  */
-export const requireAttachmentResponse = (response: { headers: Readonly<Record<string, string | undefined>>; status: number }) => {
+export const requireAttachmentResponse = (response: Pick<HttpClientResponse.HttpClientResponse, 'headers' | 'status'>) => {
   return Result.gen(function* () {
     yield* requireSuccessStatus(response.status);
-    const contentLength = Number(response.headers['content-length']);
+    const contentLength = Option.flatMap(Headers.get(response.headers, 'content-length'), Number.parse);
 
-    if (contentLength > MAX_BYTES) {
-      yield* requireAttachmentSize(contentLength);
-    }
+    yield* Option.match(contentLength, {
+      onNone: () => {
+        return Result.void;
+      },
+      onSome: requireAttachmentSize,
+    });
   });
 };
 
 /**
- * Fails with a download failure when the response has no body.
+ * Fails with a download failure when the underlying fetch response has no body.
  */
-export const requireAttachmentBody = (body: null | ReadableStream<Uint8Array>): Result.Result<ReadableStream<Uint8Array>, AttachmentError> => {
-  if (body === null) {
+export const requireAttachmentBody = (response: HttpClientResponse.HttpClientResponse): Result.Result<void, AttachmentError> => {
+  const hasNoBody = Option.exists(HttpClientResponse.toWeb(response), (nativeResponse) => {
+    return nativeResponse.body === null;
+  });
+
+  if (hasNoBody) {
     return Result.fail(downloadFailed());
   }
 
-  return Result.succeed(body);
+  return Result.void;
 };
 
 /**
@@ -268,7 +287,7 @@ const detectMime = (data: Uint8Array): Option.Option<string> => {
     return Option.some('image/png');
   }
 
-  if (data[0] === 255 && data[1] === 216 && data[2] === 255) {
+  if (Bytes.Equivalence(data.subarray(0, 3), JPEG_SIGNATURE)) {
     return Option.some('image/jpeg');
   }
 

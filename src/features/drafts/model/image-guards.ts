@@ -1,4 +1,4 @@
-import { HashSet, Option, Result } from 'effect';
+import { Array, Bytes, Data, HashSet, Iterable, Option, Result } from 'effect';
 
 import { requireImageRole } from '@/features/drafts/model/guards';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -12,6 +12,11 @@ export const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
  * Bytes needed to read the PNG signature and the complete IHDR chunk.
  */
 const PNG_HEADER_LENGTH = 45;
+
+/**
+ * Chunk type of the PNG header chunk, `IHDR` in ASCII.
+ */
+const PNG_IHDR_TYPE = Uint8Array.of(73, 72, 68, 82);
 
 /**
  * Data length of a valid IHDR chunk, which carries the image dimensions.
@@ -80,7 +85,7 @@ const readUint16 = (data: Uint8Array, offset: number) => {
  * Whether the bytes start with the PNG signature.
  */
 export const hasPngSignature = (data: Uint8Array) => {
-  return PNG_SIGNATURE.every((byte, index) => {
+  return Array.every(PNG_SIGNATURE, (byte, index) => {
     return data[index] === byte;
   });
 };
@@ -89,7 +94,7 @@ export const hasPngSignature = (data: Uint8Array) => {
  * Whether the bytes start with a PNG signature followed by a complete IHDR chunk.
  */
 const isPngHeader = (data: Uint8Array) => {
-  return data.length >= PNG_HEADER_LENGTH && hasPngSignature(data) && dataView(data).getUint32(8) === PNG_IHDR_LENGTH && String.fromCodePoint(...data.subarray(12, 16)) === 'IHDR';
+  return data.length >= PNG_HEADER_LENGTH && hasPngSignature(data) && dataView(data).getUint32(8) === PNG_IHDR_LENGTH && Bytes.Equivalence(data.subarray(12, 16), PNG_IHDR_TYPE);
 };
 
 /**
@@ -112,7 +117,15 @@ const pngSize = (data: Uint8Array): ImageSize => {
  * Outcome of inspecting one position of a JPEG: either the offset to continue at or the
  * final scan result.
  */
-type JpegScanStep = { readonly next: number } | { readonly size: Option.Option<ImageSize> };
+type JpegScanStep = Data.TaggedEnum<{
+  Continue: { readonly next: number };
+  Done: { readonly size: Option.Option<ImageSize> };
+}>;
+
+/**
+ * Constructors and matchers of {@link JpegScanStep}.
+ */
+const JPEG_SCAN_STEP = Data.taggedEnum<JpegScanStep>();
 
 /**
  * Interprets the JPEG marker at the given offset: stops at a frame header or scan end,
@@ -123,24 +136,24 @@ const jpegSegmentStep = (data: Uint8Array, markerOffset: number): JpegScanStep =
   const segmentOffset = markerOffset + 2;
 
   if (HashSet.has(JPEG_SCAN_END_MARKERS, marker)) {
-    return { size: Option.none() };
+    return JPEG_SCAN_STEP.Done({ size: Option.none() });
   }
 
   if (HashSet.has(JPEG_STANDALONE_MARKERS, marker)) {
-    return { next: segmentOffset };
+    return JPEG_SCAN_STEP.Continue({ next: segmentOffset });
   }
 
   if (HashSet.has(JPEG_FRAME_MARKERS, marker)) {
-    return { size: Option.some([readUint16(data, segmentOffset + 5), readUint16(data, segmentOffset + 3)]) };
+    return JPEG_SCAN_STEP.Done({ size: Option.some([readUint16(data, segmentOffset + 5), readUint16(data, segmentOffset + 3)]) });
   }
 
   const segmentLength = readUint16(data, segmentOffset);
 
   if (segmentLength < 2) {
-    return { size: Option.none() };
+    return JPEG_SCAN_STEP.Done({ size: Option.none() });
   }
 
-  return { next: segmentOffset + segmentLength };
+  return JPEG_SCAN_STEP.Continue({ next: segmentOffset + segmentLength });
 };
 
 /**
@@ -148,10 +161,35 @@ const jpegSegmentStep = (data: Uint8Array, markerOffset: number): JpegScanStep =
  */
 const jpegScanStep = (data: Uint8Array, offset: number): JpegScanStep => {
   if (data[offset] !== JPEG_MARKER_PREFIX) {
-    return { next: offset + 1 };
+    return JPEG_SCAN_STEP.Continue({ next: offset + 1 });
   }
 
   return jpegSegmentStep(data, offset);
+};
+
+/**
+ * Lazily inspects the JPEG markers from the first byte after the start-of-image marker,
+ * ending after the first final result or when too few bytes remain for a frame header.
+ */
+const jpegScanSteps = (data: Uint8Array) => {
+  return Iterable.unfold(2, (offset) => {
+    if (offset + 9 >= data.length) {
+      return Option.none();
+    }
+
+    const step = jpegScanStep(data, offset);
+
+    const nextOffset = JPEG_SCAN_STEP.$match(step, {
+      Continue: ({ next }) => {
+        return next;
+      },
+      Done: () => {
+        return data.length;
+      },
+    });
+
+    return Option.some([step, nextOffset] as const);
+  });
 };
 
 /**
@@ -159,19 +197,11 @@ const jpegScanStep = (data: Uint8Array, offset: number): JpegScanStep => {
  * without decoding the image.
  */
 const scanJpegSize = (data: Uint8Array): Option.Option<ImageSize> => {
-  let offset = 2;
+  const done = Iterable.findFirst(jpegScanSteps(data), JPEG_SCAN_STEP.$is('Done'));
 
-  while (offset + 9 < data.length) {
-    const step = jpegScanStep(data, offset);
-
-    if ('size' in step) {
-      return step.size;
-    }
-
-    offset = step.next;
-  }
-
-  return Option.none();
+  return Option.flatMap(done, ({ size }) => {
+    return size;
+  });
 };
 
 /**

@@ -1,4 +1,4 @@
-import { Effect, Stream } from 'effect';
+import { Effect, Option, Stream } from 'effect';
 import { MemorySource } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -47,10 +47,15 @@ const codecFor = (mime: string): ImageCodec => {
 };
 
 /**
- * Fails for animated images, which the provider cannot use.
+ * Fails for animated images, which the provider cannot use; a codec that reports no frame
+ * count decodes a still image.
  */
 const requireSingleFrame = (frames: number | undefined): Effect.Effect<void, AttachmentError> => {
-  if ((frames ?? 1) !== 1) {
+  const isAnimated = Option.exists(Option.fromUndefinedOr(frames), (count) => {
+    return count !== 1;
+  });
+
+  if (isAnimated) {
     return Effect.fail(invalidImage());
   }
 
@@ -61,13 +66,14 @@ const requireSingleFrame = (frames: number | undefined): Effect.Effect<void, Att
  * Returns the codec's decoder factory, failing when the codec cannot decode.
  */
 const requireDecoderFactory = (codec: ImageCodec): Effect.Effect<DecoderFactory, AttachmentError> => {
-  const createDecoder = codec.createDecoder?.bind(codec);
-
-  if (createDecoder === undefined) {
-    return Effect.fail(invalidImage());
-  }
-
-  return Effect.succeed(createDecoder);
+  return Option.match(Option.fromUndefinedOr(codec.createDecoder?.bind(codec)), {
+    onNone: () => {
+      return Effect.fail(invalidImage());
+    },
+    onSome: (createDecoder) => {
+      return Effect.succeed(createDecoder);
+    },
+  });
 };
 
 /**
