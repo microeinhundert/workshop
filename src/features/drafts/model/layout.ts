@@ -52,7 +52,7 @@ const referenceSection = (references: readonly OptionalReference[]) => {
  */
 const requireLayoutJson = (rows: readonly LayoutRow[]) => {
   return Result.mapError(encodeLayoutRows(rows), () => {
-    return new ValidationError('Save 1–64 measured bounding-box rows before generating');
+    return new ValidationError({ message: 'Save 1–64 measured bounding-box rows before generating' });
   });
 };
 

@@ -45,7 +45,7 @@ const requireDraftPath = (id: string) => {
  */
 const requireStoredDraft = <Stored>(stored: null | Stored): Result.Result<NonNullable<Stored>, NotFoundError> => {
   return Result.fromNullishOr(stored, () => {
-    return new NotFoundError('Composition not found');
+    return new NotFoundError({ message: 'Composition not found' });
   });
 };
 
@@ -54,7 +54,7 @@ const requireStoredDraft = <Stored>(stored: null | Stored): Result.Result<NonNul
  */
 const requireConditionalWrite = <Written>(written: null | Written): Result.Result<NonNullable<Written>, StorageConflictError> => {
   return Result.fromNullishOr(written, () => {
-    return new StorageConflictError('Draft changed concurrently; retry the same operation');
+    return new StorageConflictError({ message: 'Draft changed concurrently; retry the same operation' });
   });
 };
 

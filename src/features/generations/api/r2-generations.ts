@@ -210,7 +210,7 @@ export class R2Generations implements GenerationRepository {
       const written = yield* this.storage.write(path, generation.toJSON(), { onlyIf: writeCondition(object) });
 
       if (Predicate.isNull(written)) {
-        return yield* Effect.fail(new StorageConflictError('Generation changed concurrently; retry the same operation'));
+        return yield* Effect.fail(new StorageConflictError({ message: 'Generation changed concurrently; retry the same operation' }));
       }
 
       return true;

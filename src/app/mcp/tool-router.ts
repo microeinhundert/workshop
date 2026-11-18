@@ -37,7 +37,7 @@ const inputTool = <Input>(schema: Schema.Decoder<Input>, action: (studio: Studio
   return Effect.fn('Mcp.dispatch')(function* (name: ToolName, input: ToolArguments) {
     const decoded = yield* Schema.decodeUnknownEffect(schema)(input).pipe(
       Effect.mapError(() => {
-        return new ValidationError(invalidArgumentsMessage(name));
+        return new ValidationError({ message: invalidArgumentsMessage(name) });
       }),
     );
 
@@ -141,7 +141,7 @@ const isToolName = Schema.is(Schema.Literals(TOOL_NAMES));
  */
 export const invokeTool = Effect.fn('Mcp.invoke')(function* (name: string, input: ToolArguments = {}) {
   if (!isToolName(name)) {
-    return yield* new UnknownToolError('Unknown tool');
+    return yield* new UnknownToolError({ message: 'Unknown tool' });
   }
 
   return yield* TOOL_HANDLERS[name](name, input);

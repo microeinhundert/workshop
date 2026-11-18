@@ -13,7 +13,7 @@ const IDENTIFIER_PATTERN = /^[a-zA-Z0-9_-]{1,80}$/u;
  */
 export const requireIdentifier = (value: string): Result.Result<string, ValidationError> => {
   if (!IDENTIFIER_PATTERN.test(value)) {
-    return Result.fail(new ValidationError('Invalid identifier'));
+    return Result.fail(new ValidationError({ message: 'Invalid identifier' }));
   }
 
   return Result.succeed(value);

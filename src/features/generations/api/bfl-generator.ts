@@ -18,7 +18,7 @@ import { execute, type Fetcher } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import { encodeBase64 } from '@/shared/lib/encoding';
 import { presentText } from '@/shared/lib/text';
-import { BflError } from '@/shared/model/errors';
+import { BflError, BflRequestFailed, BflResponseInvalid, BflTimedOut } from '@/shared/model/errors';
 import type { GenerationImages, ImageGenerator } from '@/shared/model/ports';
 import { ProviderObservationSchema, ProviderSubmissionSchema } from '@/shared/model/schemas';
 import type { ProviderObservation } from '@/shared/model/types';
@@ -133,7 +133,7 @@ const withDeadline = <Success, Failure, Requirements>(call: Effect.Effect<Succes
     Effect.timeoutOrElse({
       duration,
       orElse: () => {
-        return Effect.fail(new BflError(message));
+        return Effect.fail(new BflError({ message, reason: new BflTimedOut() }));
       },
     }),
   );
@@ -151,7 +151,7 @@ const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolut
   return yield* HttpClientRequest.post(SUBMIT_URL, { headers: { 'content-type': 'application/json', 'x-key': key } }).pipe(
     HttpClientRequest.bodyJson({ aspect_ratio: 'auto', grounding: false, images: encoded, prompt, resolution }),
     Effect.mapError((cause) => {
-      return new BflError('Could not encode BFL submission', { cause });
+      return new BflError({ cause, message: 'Could not encode BFL submission', reason: new BflRequestFailed() });
     }),
   );
 });
@@ -162,7 +162,7 @@ const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolut
 const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
   const accepted = yield* HttpIncomingMessage.schemaBodyJson(ProviderSubmissionSchema)(response).pipe(
     Effect.mapError((cause) => {
-      return new BflError('Invalid BFL submission response', { cause });
+      return new BflError({ cause, message: 'Invalid BFL submission response', reason: new BflResponseInvalid() });
     }),
   );
 
@@ -204,7 +204,7 @@ export class BflImageGenerator implements ImageGenerator {
         });
 
         if (hasNoBody(response)) {
-          return yield* Effect.fail(new BflError(DOWNLOAD_FAILED));
+          return yield* Effect.fail(new BflError({ message: DOWNLOAD_FAILED, reason: new BflRequestFailed() }));
         }
 
         yield* domain(() => {
@@ -212,7 +212,7 @@ export class BflImageGenerator implements ImageGenerator {
         });
 
         const data = yield* readBounded(response.stream, requireResultSize, (cause) => {
-          return new BflError(DOWNLOAD_FAILED, { cause });
+          return new BflError({ cause, message: DOWNLOAD_FAILED, reason: new BflRequestFailed() });
         });
 
         return { data, mime };
@@ -238,7 +238,7 @@ export class BflImageGenerator implements ImageGenerator {
 
         return yield* HttpIncomingMessage.schemaBodyJson(ProviderObservationSchema)(response).pipe(
           Effect.mapError((cause) => {
-            return new BflError('Invalid BFL status response', { cause });
+            return new BflError({ cause, message: 'Invalid BFL status response', reason: new BflResponseInvalid() });
           }),
         );
       }),
@@ -273,7 +273,7 @@ export class BflImageGenerator implements ImageGenerator {
     return Effect.gen({ self: this }, function* () {
       const response = yield* execute(request, this.fetcher).pipe(
         Effect.mapError((cause) => {
-          return new BflError('BFL request failed; resume the same request', { cause });
+          return new BflError({ cause, message: 'BFL request failed; resume the same request', reason: new BflRequestFailed() });
         }),
       );
 

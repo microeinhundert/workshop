@@ -1,3 +1,6 @@
-import { taggedError } from '@/shared/lib/tagged-error';
+import { FAILURE_FIELDS, TaggedFailure } from '@/shared/model/domain-errors';
 
-export class StudioModuleError extends taggedError('StudioModuleError') {}
+/**
+ * A Studio browser component could not be resolved or loaded.
+ */
+export class StudioModuleError extends TaggedFailure<StudioModuleError>()('StudioModuleError', FAILURE_FIELDS) {}

@@ -245,7 +245,7 @@ export const imageDimensions = (data: Uint8Array, mime: string): Result.Result<I
   const size = imageSize(data, mime);
 
   if (Option.isNone(size)) {
-    return Result.fail(new ValidationError('Use a valid JPEG or PNG image'));
+    return Result.fail(new ValidationError({ message: 'Use a valid JPEG or PNG image' }));
   }
 
   return Result.succeed(size.value);
@@ -256,7 +256,7 @@ export const imageDimensions = (data: Uint8Array, mime: string): Result.Result<I
  */
 const requireImageMime = (mime: string): Result.Result<void, ValidationError> => {
   if (!HashSet.has(IMAGE_MIME_TYPES, mime)) {
-    return Result.fail(new ValidationError('Invalid image format'));
+    return Result.fail(new ValidationError({ message: 'Invalid image format' }));
   }
 
   return Result.void;
@@ -277,7 +277,7 @@ export const requireImageFormat = (role: string, mime: string) => {
  */
 export const requireImageDimensions = (width: number, height: number): Result.Result<void, ValidationError> => {
   if (width < MIN_IMAGE_SIDE || height < MIN_IMAGE_SIDE || width * height > MAX_IMAGE_PIXELS) {
-    return Result.fail(new ValidationError('Images must be at least 256×256 and at most 16 megapixels'));
+    return Result.fail(new ValidationError({ message: 'Images must be at least 256×256 and at most 16 megapixels' }));
   }
 
   return Result.void;

@@ -52,7 +52,7 @@ const SWAPPED_ORIENTATIONS = HashSet.make(5, 6, 7, 8);
  * The typed failure for any decode or encode problem; the original stays downloadable.
  */
 const previewUnavailable = (cause: unknown) => {
-  return new PreviewUnavailableError('Preview unavailable. The original image can still be downloaded.', { cause });
+  return new PreviewUnavailableError({ cause, message: 'Preview unavailable. The original image can still be downloaded.' });
 };
 
 /**

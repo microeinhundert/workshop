@@ -8,7 +8,7 @@ import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
 import { systemTime } from '@/shared/api/system-time';
 import { ValidationError } from '@/shared/model/domain-errors';
-import { BflError } from '@/shared/model/errors';
+import { BflError, BflRequestFailed } from '@/shared/model/errors';
 import { GenerationRef } from '@/shared/model/identity';
 
 /**
@@ -82,7 +82,7 @@ const cancellableBody = (cancelled: Ref.Ref<number>, pulled?: Deferred.Deferred<
  * Submission that fails with a typed provider error after the request may have been paid for.
  */
 const unavailableProvider = () => {
-  return Effect.fail(new BflError('Provider unavailable'));
+  return Effect.fail(new BflError({ message: 'Provider unavailable', reason: new BflRequestFailed() }));
 };
 
 /**

@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf } from '@effect/vitest/utils';
-import { Effect } from 'effect';
+import { Effect, Schema } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
@@ -13,9 +13,8 @@ import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { ImageUpload } from '@/features/drafts/model/image-upload';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { UserStorage } from '@/shared/api/r2-user-storage';
-import { isStudioFailure } from '@/shared/lib/effects';
 import { GenerationNotReadyError, MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
-import { AttachmentError, BflError, ConnectionRequiredError, CredentialConfigurationError, NotFoundError, ResultUnavailableError } from '@/shared/model/errors';
+import { AttachmentError, AttachmentTooLarge, BflError, ConnectionRequiredError, CredentialConfigurationError, NotFoundError, ResultUnavailableError, StudioFailureSchema } from '@/shared/model/errors';
 import { GenerationRef } from '@/shared/model/identity';
 
 import { application } from './helpers/application.ts';
@@ -121,10 +120,10 @@ describe('Typed Studio failures', () => {
   });
 
   it('gives custom failures their class name in diagnostics', () => {
-    expect(new NotFoundError('missing').name).toBe('NotFoundError');
+    expect(new NotFoundError({ message: 'missing' }).name).toBe('NotFoundError');
   });
 
   it('recognizes tagged application-owned failures', () => {
-    expect(isStudioFailure(new AttachmentError('ATTACHMENT_TEST', 'test'))).toBe(true);
+    expect(Schema.is(StudioFailureSchema)(new AttachmentError({ message: 'test', reason: new AttachmentTooLarge() }))).toBe(true);
   });
 });

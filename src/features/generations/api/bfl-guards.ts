@@ -1,6 +1,6 @@
 import { Array, HashSet, Number, Option, Result, Schema, String } from 'effect';
 
-import { BflError } from '@/shared/model/errors';
+import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '@/shared/model/errors';
 
 /**
  * The BFL API host that issues polling URLs.
@@ -37,7 +37,7 @@ const decodeContentLength = Schema.decodeUnknownResult(Schema.FiniteFromString);
  * The failure for a result whose size cannot be accepted.
  */
 const resultTooLarge = () => {
-  return new BflError('Result too large');
+  return new BflError({ message: 'Result too large', reason: new BflResponseInvalid() });
 };
 
 /**
@@ -87,13 +87,13 @@ const isResultHost = (hostname: string) => {
 const requireUrl = (value: string | undefined, message: string): Result.Result<URL, BflError> => {
   return Option.match(Option.fromUndefinedOr(value), {
     onNone: () => {
-      return Result.fail(new BflError(message, { cause: new TypeError('Expected URL') }));
+      return Result.fail(new BflError({ message, reason: new BflResponseInvalid() }));
     },
     onSome: (text) => {
       // The platform URL parser's TypeError is kept as the diagnostic cause.
       return Result.try({
         catch: (cause) => {
-          return new BflError(message, { cause });
+          return new BflError({ cause, message, reason: new BflResponseInvalid() });
         },
         try: () => {
           return new URL(text);
@@ -112,7 +112,7 @@ export const requirePollingUrl = (value: string) => {
     const url = yield* requireUrl(value, 'Invalid BFL polling host');
 
     if (url.protocol !== 'https:' || !isBflHost(url.hostname) || hasCredentials(url)) {
-      return yield* Result.fail(new BflError('Invalid BFL polling host'));
+      return yield* Result.fail(new BflError({ message: 'Invalid BFL polling host', reason: new BflResponseInvalid() }));
     }
 
     return url.href;
@@ -124,7 +124,7 @@ export const requirePollingUrl = (value: string) => {
  */
 export const requireNoBflRedirect = (response: StatusResponse): Result.Result<void, BflError> => {
   if (isRedirectStatus(response.status)) {
-    return Result.fail(new BflError('BFL returned an unexpected redirect. The request was stopped without forwarding credentials.'));
+    return Result.fail(new BflError({ message: 'BFL returned an unexpected redirect. The request was stopped without forwarding credentials.', reason: new BflResponseInvalid() }));
   }
 
   return Result.void;
@@ -135,7 +135,7 @@ export const requireNoBflRedirect = (response: StatusResponse): Result.Result<vo
  */
 export const requireAcceptedBflKey = (response: StatusResponse): Result.Result<void, BflError> => {
   if (!isSuccessfulStatus(response.status)) {
-    return Result.fail(new BflError(`BFL did not accept the key (HTTP ${response.status}).`));
+    return Result.fail(new BflError({ message: `BFL did not accept the key (HTTP ${response.status}).`, reason: new BflKeyRejected() }));
   }
 
   return Result.void;
@@ -146,7 +146,7 @@ export const requireAcceptedBflKey = (response: StatusResponse): Result.Result<v
  */
 export const requireSuccessfulPoll = (response: StatusResponse): Result.Result<void, BflError> => {
   if (!isSuccessfulStatus(response.status)) {
-    return Result.fail(new BflError('Polling failed; resume the same job later'));
+    return Result.fail(new BflError({ message: 'Polling failed; resume the same job later', reason: new BflRequestFailed() }));
   }
 
   return Result.void;
@@ -160,11 +160,11 @@ export const requireResultUrl = (value: string | undefined) => {
     const url = yield* requireUrl(value, 'Invalid BFL result URL');
 
     if (url.protocol !== 'https:' || hasCredentials(url)) {
-      return yield* Result.fail(new BflError('Invalid BFL result URL'));
+      return yield* Result.fail(new BflError({ message: 'Invalid BFL result URL', reason: new BflResponseInvalid() }));
     }
 
     if (!isResultHost(url.hostname)) {
-      return yield* Result.fail(new BflError('Unrecognized BFL download host; result remains at BFL'));
+      return yield* Result.fail(new BflError({ message: 'Unrecognized BFL download host; result remains at BFL', reason: new BflResponseInvalid() }));
     }
 
     return url;
@@ -189,7 +189,7 @@ export const requireResultResponse = (response: StatusResponse, contentType: str
   });
 
   if (!isSuccessfulStatus(response.status) || Option.isNone(mime)) {
-    return Result.fail(new BflError('Result download failed; resume this job'));
+    return Result.fail(new BflError({ message: 'Result download failed; resume this job', reason: new BflRequestFailed() }));
   }
 
   return Result.succeed(mime.value);

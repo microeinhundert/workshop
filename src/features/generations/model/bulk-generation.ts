@@ -171,7 +171,7 @@ const bulkStatus = (counts: BulkCounts) => {
  */
 export const requireBulkCount = (count: number): Result.Result<number, ValidationError> => {
   if (!isBulkCount(count)) {
-    return Result.fail(new ValidationError(`Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}`));
+    return Result.fail(new ValidationError({ message: `Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}` }));
   }
 
   return Result.succeed(count);
@@ -182,7 +182,7 @@ export const requireBulkCount = (count: number): Result.Result<number, Validatio
  */
 export const requireSingleGeneration = (record: BulkGeneration | Generation): Result.Result<Generation, ValidationError> => {
   if (record.isBulk) {
-    return Result.fail(new ValidationError('Use the bulk tools for this generation group'));
+    return Result.fail(new ValidationError({ message: 'Use the bulk tools for this generation group' }));
   }
 
   return Result.succeed(record);
@@ -193,7 +193,7 @@ export const requireSingleGeneration = (record: BulkGeneration | Generation): Re
  */
 export const requireBulkGeneration = (record: BulkGeneration | Generation): Result.Result<BulkGeneration, ValidationError> => {
   if (!record.isBulk) {
-    return Result.fail(new ValidationError('This request ID belongs to an individual generation'));
+    return Result.fail(new ValidationError({ message: 'This request ID belongs to an individual generation' }));
   }
 
   return Result.succeed(record);
@@ -204,7 +204,7 @@ export const requireBulkGeneration = (record: BulkGeneration | Generation): Resu
  */
 export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): Result.Result<void, ValidationError> => {
   if (batch.count !== count) {
-    return Result.fail(new ValidationError('This bulk request ID already has a different count. Resume it with its original count; use a new request ID only for a new requested group.'));
+    return Result.fail(new ValidationError({ message: 'This bulk request ID already has a different count. Resume it with its original count; use a new request ID only for a new requested group.' }));
   }
 
   return Result.void;
@@ -215,7 +215,7 @@ export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): 
  */
 export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<void, ValidationError> => {
   if (String.startsWith(BULK_MEMBER_PREFIX)(ref.requestId)) {
-    return Result.fail(new ValidationError('Bulk member IDs are reserved; resume submission through the original group'));
+    return Result.fail(new ValidationError({ message: 'Bulk member IDs are reserved; resume submission through the original group' }));
   }
 
   return Result.void;

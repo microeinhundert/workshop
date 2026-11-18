@@ -47,7 +47,7 @@ type RouteAction = (
 const readBody = <Body>(schema: Schema.Decoder<Body>) => {
   return HttpServerRequest.schemaBodyJson(schema).pipe(
     Effect.mapError(() => {
-      return new ValidationError('Invalid JSON request');
+      return new ValidationError({ message: 'Invalid JSON request' });
     }),
   );
 };
@@ -83,8 +83,7 @@ const generationRef = Effect.fnUntraced(function* (url: URL) {
  * Answers one JSON-RPC message; notifications are acknowledged without a body.
  */
 const handleMcpRequest = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest, url: URL, provide: ProvideStudio) {
-  const rejectionBody = request.method === 'GET' ? 'Method not allowed' : null;
-  yield* Effect.fromResult(requireRequestMethod(request, 'POST', rejectionBody));
+  yield* Effect.fromResult(requireRequestMethod(request, 'POST'));
   const message = yield* readBody(McpMessageSchema);
 
   if (String.startsWith('notifications/')(message.method)) {

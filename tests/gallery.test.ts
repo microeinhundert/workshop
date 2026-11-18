@@ -63,7 +63,9 @@ const storeLegacyResult = async (fixture: Studio, requestId: string) => {
  */
 const failFirstDeletion = (fixture: Studio) => {
   const remove = fixture.bucket.delete.bind(fixture.bucket);
-  vi.spyOn(fixture.bucket, 'delete').mockRejectedValueOnce(new StorageConflictError('Temporary storage failure')).mockImplementation(remove);
+  vi.spyOn(fixture.bucket, 'delete')
+    .mockRejectedValueOnce(new StorageConflictError({ message: 'Temporary storage failure' }))
+    .mockImplementation(remove);
 };
 
 /**

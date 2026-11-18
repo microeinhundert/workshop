@@ -9,6 +9,6 @@ import { NotFoundError } from '@/shared/model/errors';
  */
 export const requireComposition = (value: Composition | null): Result.Result<Composition, NotFoundError> => {
   return Result.fromNullishOr(value, () => {
-    return new NotFoundError('Composition not found');
+    return new NotFoundError({ message: 'Composition not found' });
   });
 };
