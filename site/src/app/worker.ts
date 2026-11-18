@@ -1,8 +1,9 @@
-import { Clock, Context, Effect, Layer, ManagedRuntime, Option, Scheduler } from 'effect';
+import { Clock, ConfigProvider, Context, Effect, ErrorReporter, Layer, Logger, ManagedRuntime, Option, Scheduler } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { FetchHttpClient, HttpRouter } from 'effect/http';
 import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 'studio:assets';
 
+import { defectReporter } from '@/app/http/defect-response';
 import { createStudioFrontend } from '@/app/http/frontend';
 import { apiRoutes } from '@/app/http/http-handler';
 import { type Environment, r2UserData } from '@/app/r2-storage';
@@ -12,6 +13,8 @@ import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
+import { domainEventBus, domainEventLog } from '@/shared/lib/domain-event-bus';
+import { measuredGenerator } from '@/shared/lib/observability';
 import { Attachments, type ChatImages, Generator, type ImageGenerator } from '@/shared/model/ports';
 
 /**
@@ -56,13 +59,20 @@ const selectLayer = <Identifier, Service, Failure, Requirements>(key: Context.Ke
 };
 
 /**
- * The platform the Studio runs on: HTTP over `fetch`, Web Crypto randomness and Effect's clock. Fibers yield on
+ * Structured logging for Workers Logs: one JSON line per entry on the console method of its level, with defects
+ * reported through the same loggers.
+ */
+const observabilityLayer = Layer.mergeAll(Logger.layer([Logger.withLeveledConsole(Logger.formatJson)]), ErrorReporter.layer([defectReporter]));
+
+/**
+ * The platform the Studio runs on: HTTP over `fetch`, Web Crypto randomness, Effect's clock and JSON logging. Fibers yield on
  * microtasks, so a request's continuations stay in that request's async context instead of a timer another request
  * scheduled in this shared runtime.
  */
 const platformLayer = (overrides: Overrides) => {
   return Layer.mergeAll(
     Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync')),
+    observabilityLayer,
     FetchHttpClient.layer,
     selectLayer(FetchHttpClient.Fetch, overrides.fetch, Layer.empty),
     selectLayer(Clock.Clock, overrides.clock, Layer.empty),
@@ -71,11 +81,27 @@ const platformLayer = (overrides: Overrides) => {
 };
 
 /**
+ * The provider adapter below, wrapped so every call is measured on the provider metrics.
+ */
+const MEASURED_GENERATOR = Effect.gen(function* () {
+  const generator = yield* Generator;
+
+  return measuredGenerator(generator);
+});
+
+/**
+ * The BFL provider adapter, with every call measured on the provider metrics.
+ */
+const measuredProvider = (overrides: Overrides) => {
+  return Layer.effect(Generator, MEASURED_GENERATOR).pipe(Layer.provide(selectLayer(Generator, overrides.generator, BflImageGenerator.layer)));
+};
+
+/**
  * The application-wide adapters: the BFL provider, chat image downloads, preview rendering and credential crypto.
  */
 const adapterLayer = (overrides: Overrides) => {
   return Layer.mergeAll(
-    selectLayer(Generator, overrides.generator, BflImageGenerator.layer),
+    measuredProvider(overrides),
     selectLayer(Attachments, overrides.chatImages, ChatImageSource.layer),
     Layer.succeed(PreviewImages, overrides.previewRenderer ?? new ImagePreviewRenderer()),
     Aead.layerWebCrypto,
@@ -83,16 +109,19 @@ const adapterLayer = (overrides: Overrides) => {
 };
 
 /**
- * Composes the whole application once: the Studio facade on its adapters and platform services.
+ * Composes the whole application once: the Studio facade on its adapters, the domain event bus with its logging
+ * subscriber, and the platform services.
  */
 export const applicationLayer = (overrides: Overrides) => {
-  return studioLayer.pipe(Layer.provideMerge(adapterLayer(overrides)), Layer.provideMerge(platformLayer(overrides)));
+  const events = domainEventLog.pipe(Layer.provideMerge(domainEventBus));
+
+  return studioLayer.pipe(Layer.provideMerge(Layer.mergeAll(adapterLayer(overrides), events)), Layer.provideMerge(platformLayer(overrides)));
 };
 
 /**
  * Builds the application runtime once and returns the Worker's fetch handler. API paths go to the Effect HTTP
  * router and everything else to the Remix frontend; both share the runtime's services and receive the request's
- * bindings as request context.
+ * bindings as request context: its storage and the configuration provider every `Config` of the request reads.
  */
 export const createApplication = (overrides: Overrides = {}) => {
   const memoMap = Layer.makeMemoMapUnsafe();
@@ -104,7 +133,7 @@ export const createApplication = (overrides: Overrides = {}) => {
   const assets = { boot: browserBoot, chunks: browserChunks, script: browserScript, styles, version: assetVersion };
 
   return (request: Request, environment: Environment) => {
-    const requestContext = Context.make(UserData, r2UserData(crypto, environment));
+    const requestContext = Context.make(UserData, r2UserData(crypto, environment)).pipe(Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)));
 
     if (API_PATH_PATTERN.test(new URL(request.url).pathname)) {
       return api.handler(request, requestContext);

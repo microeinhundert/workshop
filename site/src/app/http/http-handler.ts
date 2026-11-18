@@ -221,15 +221,12 @@ const respond = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServ
 });
 
 /**
- * Registers an action for every method on a path; defects become an opaque, logged 500.
+ * Registers an action for every method on a path; its logs carry the method and route, and defects become an opaque,
+ * reported 500.
  */
 const route = (path: HttpRouter.PathInput, action: RouteAction) => {
   return HttpRouter.add('*', path, (request) => {
-    return respond(request, action).pipe(
-      Effect.catchCause((cause) => {
-        return defectResponse(cause, { method: request.method }, path);
-      }),
-    );
+    return respond(request, action).pipe(Effect.catchCause(defectResponse), Effect.annotateLogs({ method: request.method, route: path }), Effect.withLogSpan('request'));
   });
 };
 
