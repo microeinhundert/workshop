@@ -13,6 +13,7 @@ import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
+import { domainEventBus, domainEventLog } from '@/shared/lib/domain-event-bus';
 import { measuredGenerator } from '@/shared/lib/observability';
 import { Attachments, type ChatImages, Generator, type ImageGenerator } from '@/shared/model/ports';
 
@@ -108,10 +109,13 @@ const adapterLayer = (overrides: Overrides) => {
 };
 
 /**
- * Composes the whole application once: the Studio facade on its adapters and platform services.
+ * Composes the whole application once: the Studio facade on its adapters, the domain event bus with its logging
+ * subscriber, and the platform services.
  */
 export const applicationLayer = (overrides: Overrides) => {
-  return studioLayer.pipe(Layer.provideMerge(adapterLayer(overrides)), Layer.provideMerge(platformLayer(overrides)));
+  const events = domainEventLog.pipe(Layer.provideMerge(domainEventBus));
+
+  return studioLayer.pipe(Layer.provideMerge(Layer.mergeAll(adapterLayer(overrides), events)), Layer.provideMerge(platformLayer(overrides)));
 };
 
 /**

@@ -1,0 +1,82 @@
+import { layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { Array, Effect, Layer, Logger, PubSub, Schema } from 'effect';
+import { TestConsole } from 'effect/testing';
+import { expect, vi } from 'vite-plus/test';
+
+import { domainEventBus, domainEventLog } from '@/shared/lib/domain-event-bus';
+import { DomainEvents, DomainEventSchema } from '@/shared/model/domain-events';
+import { GenerationRef, IdentifierSchema } from '@/shared/model/identity';
+
+import { applicationLayer, prepared } from './helpers/application.ts';
+import { studio } from './helpers/studio.ts';
+import { encodeJson } from './helpers/wire.ts';
+
+/**
+ * The tags of the events published since the subscription was taken.
+ */
+const publishedTags = Effect.fn('publishedTags')(function* (subscription: PubSub.Subscription<typeof DomainEventSchema.Type>) {
+  const events = yield* PubSub.takeAll(subscription);
+
+  return Array.map(events, (event) => {
+    return event._tag;
+  });
+});
+
+/**
+ * The logging subscriber on its bus, logging message and annotations to the test console.
+ */
+const loggedBus = domainEventLog.pipe(
+  Layer.provideMerge(domainEventBus),
+  Layer.provide(
+    Logger.layer([
+      Logger.withConsoleLog(
+        Logger.map(Logger.formatStructured, ({ annotations, message }) => {
+          return { annotations, message };
+        }),
+      ),
+    ]),
+  ),
+  Layer.provideMerge(TestConsole.layer),
+);
+
+layer(applicationLayer, { buildPerTest: true })('Domain events of the use cases', (it) => {
+  it.effect('announces a generation through submission, completion and deletion', () => {
+    return Effect.gen(function* () {
+      const events = yield* DomainEvents;
+      const subscription = yield* events.subscribe;
+      const { app, ref } = yield* prepared;
+      yield* app.generate(ref);
+      yield* app.poll(ref);
+      yield* app.deleteGeneration(ref);
+      const tags = yield* publishedTags(subscription);
+      deepStrictEqual(tags, ['GenerationSubmitted', 'GenerationCompleted', 'GenerationDeleted']);
+    });
+  });
+});
+
+layer(loggedBus)('Domain event log', (it) => {
+  it.effect('logs each published event with its encoded fields', () => {
+    return Effect.gen(function* () {
+      const events = yield* DomainEvents;
+      const ref = GenerationRef.make({ draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('request') });
+      const event = DomainEventSchema.cases.GenerationCompleted.make({ ref });
+      yield* events.publish(event);
+      yield* Effect.yieldNow;
+      const lines = yield* TestConsole.logLines;
+      const fields = yield* Schema.encodeEffect(DomainEventSchema)(event);
+      deepStrictEqual(lines, [{ annotations: fields, message: 'GenerationCompleted' }]);
+    });
+  });
+});
+
+layer(Layer.empty)('Domain event log of the Worker', (it) => {
+  it.effect('logs a connection change while answering the request', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
+      const logged = yield* encodeJson(vi.spyOn(console, 'info').mock.calls);
+      expect(logged).toContain('ConnectionChanged');
+    });
+  });
+});

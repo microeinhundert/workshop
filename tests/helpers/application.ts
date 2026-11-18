@@ -9,6 +9,7 @@ import { type CompositionRepository, Compositions } from '@/features/drafts/mode
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
 import { type GenerationRepository, Generations } from '@/features/generations/model/ports';
 import { PreviewImages } from '@/features/results/model/ports';
+import { domainEventBus } from '@/shared/lib/domain-event-bus';
 import type { GenerationRef } from '@/shared/model/identity';
 import { Attachments, Credentials, Generator, type ImageGenerator, Images, type ImageStore, Results, type ResultStore, type StoredAsset } from '@/shared/model/ports';
 import type { ImageBytes } from '@/shared/model/schemas';
@@ -310,13 +311,14 @@ const userContext = (ports: Ports) => {
 };
 
 /**
- * The Studio layer on the fixture's global adapters.
+ * The Studio layer on the fixture's global adapters, with the domain event bus a test may subscribe to.
  */
 const fixtureLayer = (ports: Ports) => {
   return studioLayer.pipe(
     Layer.provide(
       Layer.mergeAll(Layer.succeed(Generator, ports.generator), Layer.succeed(Attachments, ports.chatImages), Layer.succeed(PreviewImages, ports.previewRenderer), Layer.succeed(SecureRandom.SecureRandom, ports.random)),
     ),
+    Layer.provideMerge(domainEventBus),
   );
 };
 
