@@ -1,4 +1,4 @@
-import { Clock, Effect } from 'effect';
+import { Clock, DateTime, Effect } from 'effect';
 
 import type { TimeSource } from '@/shared/model/ports';
 
@@ -11,9 +11,5 @@ export const systemTime: TimeSource = {
   sleep: (milliseconds) => {
     return Effect.sleep(milliseconds);
   },
-  timestamp: Effect.gen(function* () {
-    const millis = yield* Clock.currentTimeMillis;
-
-    return new Date(millis).toISOString();
-  }),
+  timestamp: Effect.map(DateTime.now, DateTime.formatIso),
 };

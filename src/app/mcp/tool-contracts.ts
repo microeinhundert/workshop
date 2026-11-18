@@ -1,10 +1,10 @@
-import { Schema } from 'effect';
+import { Array, Schema } from 'effect';
 
 import { TOOL_NAMES, toolMetadata, type ToolName } from '@/app/mcp/tool-metadata';
 import { RESOLUTIONS } from '@/features/drafts/model/resolution';
 import { MAX_BULK_COUNT } from '@/features/generations/model/bulk-generation';
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
-import { LayoutRowSchema, UnknownRecord } from '@/shared/model/schemas';
+import { LayoutRowSchema } from '@/shared/model/schemas';
 
 export type { ToolName } from '@/app/mcp/tool-metadata';
 
@@ -13,6 +13,11 @@ export type { ToolName } from '@/app/mcp/tool-metadata';
  * optional so the adapter can report a precise diagnostic.
  */
 const ATTACH_IMAGE_REQUIRED_FIELDS = ['draft_id', 'role', 'file'];
+
+/**
+ * Publishes every object schema closed, so hosts reject properties a tool does not declare.
+ */
+const JSON_SCHEMA_OPTIONS: Schema.ToJsonSchemaOptions = { onExcessProperty: 'error' };
 
 /**
  * Input fields that address one generation.
@@ -53,7 +58,7 @@ export const toolSchemas = {
   // The adapter validates native binding and returns its precise attachment diagnostic.
   compose_attach_image: Schema.Struct({
     draft_id: Schema.String,
-    file: optional(Schema.Unknown),
+    file: optional(Schema.Json),
     purpose: optional(Schema.String),
     reference_key: optional(Schema.String),
     role: Schema.Literals(['scene', 'person', 'reference']),
@@ -95,7 +100,7 @@ export const toolSchemas = {
   compose_status: Schema.Struct({}),
   compose_update: Schema.Struct({
     boxes: optional(Schema.mutable(Schema.Array(LayoutRowSchema))),
-    choices: optional(UnknownRecord),
+    choices: optional(Schema.JsonObject),
     draft_id: Schema.String,
     outfits: optional(Schema.mutable(Schema.Array(OutfitSchema))),
     prompt: optional(Schema.String),
@@ -104,70 +109,26 @@ export const toolSchemas = {
 } satisfies Record<ToolName, Schema.Constraint>;
 
 /**
- * The JSON Schema emitted for a tool's input struct; an empty struct yields `{ not: { type: 'null' } }` instead of an object schema.
+ * The attachment input as published: decoding keeps `file` loose, but hosts are told to send a native file reference.
  */
-const ToolInputSchemaShape = Schema.Struct({
-  additionalProperties: optional(Schema.Boolean),
-  not: optional(Schema.Unknown),
-  properties: optional(UnknownRecord),
-  required: optional(Schema.Array(Schema.String)),
-  type: optional(Schema.String),
-});
+const PublishedAttachImageSchema = Schema.Struct({ ...toolSchemas.compose_attach_image.fields, file: NativeFileSchema });
 
 /**
- * Narrows a generated JSON Schema to the input schema shape.
+ * The closed JSON Schema of a tool's input.
  */
-const isToolInputSchema = Schema.is(ToolInputSchemaShape);
-
-/**
- * Published for a tool whose generated schema has no object shape.
- */
-const EMPTY_INPUT_SCHEMA: typeof ToolInputSchemaShape.Type = {};
-
-/**
- * Forbids undeclared properties on every object schema, recursively.
- */
-const closeObjects = (value: unknown): unknown => {
-  if (Array.isArray(value)) {
-    return value.map(closeObjects);
-  }
-
-  if (typeof value !== 'object' || value === null) {
-    return value;
-  }
-
-  const output: Record<string, unknown> = Object.fromEntries(
-    Object.entries(value).map(([key, child]) => {
-      return [key, closeObjects(child)];
-    }),
-  );
-
-  if (output.type !== 'object' || typeof output.properties !== 'object' || output.properties === null) {
-    return output;
-  }
-
-  return { ...output, additionalProperties: false };
+const closedJsonSchema = (schema: Schema.Constraint) => {
+  return Schema.toJsonSchemaDocument(schema, JSON_SCHEMA_OPTIONS).schema;
 };
 
 /**
  * The closed JSON input schema of a tool; the attachment tool also documents the native file shape.
  */
 const toolInputSchema = (name: ToolName) => {
-  const closed = closeObjects(Schema.toJsonSchemaDocument(toolSchemas[name]).schema);
-
-  if (!isToolInputSchema(closed)) {
-    return EMPTY_INPUT_SCHEMA;
-  }
-
   if (name !== 'compose_attach_image') {
-    return closed;
+    return closedJsonSchema(toolSchemas[name]);
   }
 
-  return {
-    ...closed,
-    properties: { ...closed.properties, file: closeObjects(Schema.toJsonSchemaDocument(NativeFileSchema).schema) },
-    required: ATTACH_IMAGE_REQUIRED_FIELDS,
-  };
+  return { ...closedJsonSchema(PublishedAttachImageSchema), required: ATTACH_IMAGE_REQUIRED_FIELDS };
 };
 
 /**
@@ -181,5 +142,5 @@ const describeTool = (name: ToolName) => {
  * Lists every public tool with its host metadata and closed JSON input schema.
  */
 export const toolList = () => {
-  return TOOL_NAMES.map(describeTool);
+  return Array.map(TOOL_NAMES, describeTool);
 };

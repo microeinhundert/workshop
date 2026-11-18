@@ -1,7 +1,8 @@
 import type { R2ObjectBody } from '@cloudflare/workers-types';
-import { Effect } from 'effect';
+import { Effect, Schema } from 'effect';
 
 import { io } from '@/shared/lib/effects';
+import { textOr } from '@/shared/lib/text';
 import { OperationError } from '@/shared/model/errors';
 import type { Operation, StoredAsset } from '@/shared/model/ports';
 
@@ -11,17 +12,9 @@ import type { Operation, StoredAsset } from '@/shared/model/ports';
 const DEFAULT_MIME_TYPE = 'application/octet-stream';
 
 /**
- * The stored content type of an object, or {@link DEFAULT_MIME_TYPE} when it is missing or empty.
+ * Whether an object body is a native byte stream that responses can pass through without buffering.
  */
-const mimeTypeOf = (object: R2ObjectBody) => {
-  const contentType = object.httpMetadata?.contentType;
-
-  if (contentType === undefined || contentType === '') {
-    return DEFAULT_MIME_TYPE;
-  }
-
-  return contentType;
-};
+const isReadableStream = Schema.is(Schema.instanceOf(ReadableStream<Uint8Array>));
 
 /**
  * Buffers an object's whole body into bytes, for callers that need random access instead of a stream.
@@ -37,6 +30,7 @@ const readBytes = Effect.fn('R2Asset.readBytes')(function* (object: R2ObjectBody
 /**
  * Converts an R2 object into a stored asset, or null when the object does not exist.
  * The native body stream is validated and kept as-is, so responses can stream it without buffering.
+ * Objects stored without a content type report {@link DEFAULT_MIME_TYPE}.
  */
 export const asset = (object: null | R2ObjectBody): Operation<null | StoredAsset> => {
   return Effect.gen(function* () {
@@ -46,14 +40,14 @@ export const asset = (object: null | R2ObjectBody): Operation<null | StoredAsset
 
     const { body } = object;
 
-    if (!(body instanceof ReadableStream)) {
+    if (!isReadableStream(body)) {
       return yield* new OperationError('Stored image body is not a readable stream');
     }
 
     return {
       body,
       etag: object.etag,
-      mime: mimeTypeOf(object),
+      mime: textOr(object.httpMetadata?.contentType, DEFAULT_MIME_TYPE),
       readBytes: () => {
         return readBytes(object);
       },

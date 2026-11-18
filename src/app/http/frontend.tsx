@@ -1,4 +1,5 @@
-import { Cause, Effect, Option, Record, Result, Schema } from 'effect';
+import { Array, Cause, Effect, Number, Option, Predicate, Record, Result, Schema, String } from 'effect';
+import { HttpServerRequest, HttpServerResponse, Url, UrlParams } from 'effect/http';
 import { createElement, type RemixNode } from 'remix/component';
 import { renderToStream } from 'remix/component/server';
 import { createMatcher } from 'remix/route-pattern/match';
@@ -6,7 +7,7 @@ import { createAction, createController, createRouter } from 'remix/router';
 
 import { defectResponse, reportDefect } from '@/app/http/defect-response';
 import type { InboundFailure } from '@/app/http/errors';
-import { requireApiWrite, requireAuthenticatedUser } from '@/app/http/request-guards';
+import { type GuardedRequest, requireApiWrite, requireAuthenticatedUser, requireRequestUrl } from '@/app/http/request-guards';
 import { errorResponse, privatePage } from '@/app/http/responses';
 import { present } from '@/app/mcp/tool-presenter';
 import { CompositionService, type Studio, type StudioLayer } from '@/app/studio-service';
@@ -15,6 +16,8 @@ import { Connection } from '@/features/connections/ui/connection';
 import { Gallery } from '@/features/generations/ui/gallery';
 import { Group } from '@/features/generations/ui/group';
 import { ResultView } from '@/features/results/ui/result';
+import { randomUuid } from '@/shared/lib/random-id';
+import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
 import { GenerationRef } from '@/shared/model/identity';
@@ -36,7 +39,7 @@ export interface FrontendOptions extends FrontendAssets {
 
 type PageKind = Exclude<keyof FrontendAssets['styles'], 'shared'>;
 
-type PageProgram = Effect.Effect<Response, InboundFailure | StudioFailure, CompositionService>;
+type PageProgram = Effect.Effect<HttpServerResponse.HttpServerResponse, InboundFailure | StudioFailure, CompositionService>;
 
 interface RefParams {
   draftId: string;
@@ -45,10 +48,13 @@ interface RefParams {
 
 /**
  * The request a page program answers, together with the assets its document links to.
+ * Remix renders from the native request; the guards read its Effect view and its parsed URL.
  */
 interface PageRequest {
   assets: FrontendAssets;
+  guarded: GuardedRequest;
   request: Request;
+  url: URL;
 }
 
 /**
@@ -81,6 +87,7 @@ const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 
 /**
  * Reads the submitted form, reporting an unreadable body as a validation error.
+ * Native forms arrive URL-encoded or as multipart data, which the platform parser handles alike.
  */
 const formBody = (request: Request) => {
   return Effect.tryPromise({
@@ -103,70 +110,67 @@ const refFrom = (params: RefParams) => {
 /**
  * Requires a same-origin POST before a form action changes anything.
  */
-const requireWrite = (request: Request) => {
-  return Effect.fromResult(requireApiWrite(request, new URL(request.url)));
+const requireWrite = (page: PageRequest) => {
+  return Effect.fromResult(requireApiWrite(page.guarded, page.url));
 };
 
 /**
- * A query parameter's value, treating an empty value like an absent one.
+ * A query parameter's first value, treating an empty value like an absent one.
  */
 const nonEmptySearchParam = (url: URL, name: string) => {
-  return Option.filter(Option.fromNullishOr(url.searchParams.get(name)), (value) => {
-    return value !== '';
-  });
+  return Option.filter(UrlParams.getFirst(Url.urlParams(url), name), String.isNonEmpty);
+};
+
+/**
+ * The URL of a native request, or nothing in the impossible case that the runtime handed over an invalid one.
+ */
+const requestUrl = (request: Request) => {
+  return Result.getSuccess(Url.fromString(request.url));
 };
 
 /**
  * The confirmation message named by the page's `notice` query parameter, if it is a known one.
  */
 const connectionNotice = (url: URL) => {
-  const notice = url.searchParams.get('notice');
-
-  if (notice === null) {
-    return Option.none<string>();
-  }
-
-  return Record.get(CONNECTION_NOTICES, notice);
+  return Option.flatMap(UrlParams.getFirst(Url.urlParams(url), 'notice'), (notice) => {
+    return Record.get(CONNECTION_NOTICES, notice);
+  });
 };
 
 /**
  * The route label of a defect report: the first path segment, never the ids that follow it.
  */
 const defectRoute = (request: Request) => {
-  const section = new URL(request.url).pathname.split('/')[1];
+  const section = Option.flatMap(requestUrl(request), (url) => {
+    return Option.flatMap(Array.get(String.split(url.pathname, '/'), 1), presentText);
+  });
 
-  if (section === undefined || section === '') {
+  if (Option.isNone(section)) {
     return 'remix/home';
   }
 
-  return `remix/${section}`;
+  return `remix/${section.value}`;
 };
 
 /**
  * Redirects a completed form submission so a reload does not submit it again.
  */
 const redirect = (location: string) => {
-  return new Response(null, {
-    headers: { 'cache-control': 'private, no-store', location },
-    status: 303,
-  });
+  return HttpServerResponse.redirect(location, { headers: { 'cache-control': 'private, no-store' }, status: 303 });
 };
 
 /**
  * The plain-text 404 for unknown or outdated script requests.
  */
 const notFound = () => {
-  return new Response('Not found', {
-    headers: { 'cache-control': 'no-store' },
-    status: 404,
-  });
+  return HttpServerResponse.raw('Not found', { headers: { 'cache-control': 'no-store' }, status: 404 });
 };
 
 /**
  * Serves a browser script; only versioned requests may be cached, and then forever.
  */
 const scriptResponse = (body: string, isImmutable: boolean) => {
-  return new Response(body, {
+  return HttpServerResponse.raw(body, {
     headers: {
       'cache-control': isImmutable ? IMMUTABLE_CACHE : 'no-store',
       'content-type': 'text/javascript;charset=utf-8',
@@ -179,14 +183,15 @@ const scriptResponse = (body: string, isImmutable: boolean) => {
  * Serves a top-level script, refusing a version other than the deployed one so stale pages fail loudly.
  */
 const serveScript = (assets: FrontendAssets, request: Request, body: string) => {
-  const version = new URL(request.url).searchParams.get('v');
-  const isVersioned = version !== null && version !== '';
+  const version = Option.flatMap(requestUrl(request), (url) => {
+    return nonEmptySearchParam(url, 'v');
+  });
 
-  if (isVersioned && version !== assets.version) {
+  if (Option.isSome(version) && version.value !== assets.version) {
     return notFound();
   }
 
-  return scriptResponse(body, isVersioned);
+  return scriptResponse(body, Option.isSome(version));
 };
 
 /**
@@ -203,11 +208,20 @@ const serveChunk = (assets: FrontendAssets, name: string) => {
 };
 
 /**
+ * The export a client entry id names after its `#`, or an empty name when it has none.
+ */
+const clientExportName = (entryId: string) => {
+  return Option.getOrElse(Array.get(String.split(entryId, '#'), 1), () => {
+    return '';
+  });
+};
+
+/**
  * Streams a page inside the Studio document; hydrated components load from the versioned Studio script.
  */
-const renderDocument = (page: PageRequest, view: PageView) => {
+const renderDocument = Effect.fnUntraced(function* (page: PageRequest, view: PageView) {
   const { assets, request } = page;
-  const nonce = crypto.randomUUID();
+  const nonce = yield* randomUuid;
 
   const html = createElement(
     StudioDocument,
@@ -228,23 +242,25 @@ const renderDocument = (page: PageRequest, view: PageView) => {
       Effect.runSync(reportDefect(Cause.die(error), request, 'remix/render'));
     },
     resolveClientEntry: (entryId) => {
-      return { exportName: entryId.split('#')[1] ?? '', href: `${studioRoutes.script.href()}?v=${assets.version}` };
+      return { exportName: clientExportName(entryId), href: `${studioRoutes.script.href()}?v=${assets.version}` };
     },
     signal: request.signal,
   });
 
   return privatePage(body, { nonce, status: view.status ?? 200 });
-};
+});
 
 /**
  * Runs a page program for the signed-in user and turns its typed failures into error responses.
  */
-const authorizedPage = Effect.fnUntraced(function* (options: FrontendOptions, request: Request, program: PageProgram) {
+const authorizedPage = Effect.fnUntraced(function* (options: FrontendOptions, request: Request, build: (page: PageRequest) => PageProgram) {
   const outcome = yield* Effect.result(
     Effect.gen(function* () {
-      const user = yield* Effect.fromResult(requireAuthenticatedUser(request));
+      const guarded = HttpServerRequest.fromWeb(request);
+      const url = yield* Effect.fromResult(requireRequestUrl(request.url));
+      const user = yield* Effect.fromResult(requireAuthenticatedUser(guarded));
 
-      return yield* program.pipe(Effect.provide(options.layerFor(user)));
+      return yield* build({ assets: options, guarded, request, url }).pipe(Effect.provide(options.layerFor(user)));
     }),
   );
 
@@ -259,15 +275,13 @@ const authorizedPage = Effect.fnUntraced(function* (options: FrontendOptions, re
  * Runs a page program at the Remix boundary; defects become an opaque, logged 500.
  */
 const runPage = async (options: FrontendOptions, request: Request, build: (page: PageRequest) => PageProgram) => {
-  const program = build({ assets: options, request });
-
-  const page = authorizedPage(options, request, program).pipe(
+  const page = authorizedPage(options, request, build).pipe(
     Effect.catchCause((cause) => {
       return defectResponse(cause, request, defectRoute(request));
     }),
   );
 
-  return await Effect.runPromise(page, { signal: request.signal });
+  return HttpServerResponse.toWeb(await Effect.runPromise(page, { signal: request.signal }));
 };
 
 /**
@@ -300,7 +314,7 @@ const isGroupMember = Effect.fnUntraced(function* (studio: Studio, group: Genera
     return false;
   }
 
-  return saved.success.items.some((item) => {
+  return Array.some(saved.success.items, (item) => {
     return item.request_id === member.requestId;
   });
 });
@@ -310,23 +324,24 @@ const isGroupMember = Effect.fnUntraced(function* (studio: Studio, group: Genera
  * Only a group that really contains the member is accepted, so the form cannot redirect elsewhere.
  */
 const groupReturnTarget = Effect.fnUntraced(function* (request: Request, studio: Studio, ref: GenerationRef, returnTo: FormDataEntryValue | null) {
-  if (typeof returnTo !== 'string' || !returnTo.startsWith('/batches/')) {
+  if (!Predicate.isString(returnTo) || !String.startsWith('/batches/')(returnTo)) {
     return Option.none<string>();
   }
 
-  const candidate = GROUP_MATCHER.match(returnTo, { baseURL: request.url });
+  const candidate = Option.fromNullishOr(GROUP_MATCHER.match(returnTo, { baseURL: request.url }));
 
-  if (candidate === null) {
+  if (Option.isNone(candidate)) {
     return Option.none<string>();
   }
 
-  const group = yield* refFrom(candidate.params);
+  const { params } = candidate.value;
+  const group = yield* refFrom(params);
 
   if (!(yield* isGroupMember(studio, group, ref))) {
     return Option.none<string>();
   }
 
-  return Option.some(studioRoutes.group.href(candidate.params));
+  return Option.some(studioRoutes.group.href(params));
 });
 
 /**
@@ -334,9 +349,8 @@ const groupReturnTarget = Effect.fnUntraced(function* (request: Request, studio:
  */
 const galleryPage = Effect.fnUntraced(function* (page: PageRequest, message?: string, status?: number) {
   const studio = yield* CompositionService;
-  const url = new URL(page.request.url);
-  const cursor = Option.getOrUndefined(nonEmptySearchParam(url, 'cursor'));
-  const data = yield* present(yield* studio.listGenerations(cursor), url.origin);
+  const cursor = Option.getOrUndefined(nonEmptySearchParam(page.url, 'cursor'));
+  const data = yield* present(yield* studio.listGenerations(cursor), page.url.origin);
 
   const gallery = yield* Schema.decodeUnknownEffect(GalleryPageSchema)(data).pipe(
     Effect.mapError(() => {
@@ -347,7 +361,7 @@ const galleryPage = Effect.fnUntraced(function* (page: PageRequest, message?: st
   // oxlint-disable-next-line eslint/sort-keys -- hydrated props are serialized into the page markup in this key order
   const node = createElement(Gallery, { message, page: gallery, requestCursor: cursor });
 
-  return renderDocument(page, { kind: 'gallery', node, status: status ?? 200, title: 'Your generations' });
+  return yield* renderDocument(page, { kind: 'gallery', node, status: status ?? 200, title: 'Your generations' });
 });
 
 /**
@@ -359,14 +373,14 @@ const connectionPage = Effect.fnUntraced(function* (page: PageRequest, message: 
   // oxlint-disable-next-line eslint/sort-keys -- hydrated props are serialized into the page markup in this key order
   const node = createElement(Connection, { connected: state.connected, error: failureStatus !== undefined, message });
 
-  return renderDocument(page, { kind: 'connection', node, status: failureStatus ?? 200, title: 'Connection' });
+  return yield* renderDocument(page, { kind: 'connection', node, status: failureStatus ?? 200, title: 'Connection' });
 });
 
 /**
  * Renders a generation group from its transport data.
  */
 const renderGroup = Effect.fnUntraced(function* (page: PageRequest, data: StudioData, message: string | undefined) {
-  const state = yield* decodeGroupState(data, new URL(page.request.url).origin).pipe(
+  const state = yield* decodeGroupState(data, page.url.origin).pipe(
     Effect.mapError(() => {
       return new ValidationError('Saved group data is invalid');
     }),
@@ -375,7 +389,7 @@ const renderGroup = Effect.fnUntraced(function* (page: PageRequest, data: Studio
   // oxlint-disable-next-line eslint/sort-keys -- hydrated props are serialized into the page markup in this key order
   const node = createElement(Group, { message, state });
 
-  return renderDocument(page, { kind: 'group', node, title: 'Generation group' });
+  return yield* renderDocument(page, { kind: 'group', node, title: 'Generation group' });
 });
 
 /**
@@ -402,12 +416,34 @@ const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPar
 });
 
 /**
+ * The member cursor submitted by the group page's refresh form.
+ * A missing or blank field starts from the first member; anything that is not a number stays NaN, which the poll rejects.
+ */
+const pollCursorFrom = (value: FormDataEntryValue | null) => {
+  if (value === null) {
+    return 0;
+  }
+
+  if (!Predicate.isString(value)) {
+    return globalThis.Number.NaN;
+  }
+
+  if (String.isEmpty(String.trim(value))) {
+    return 0;
+  }
+
+  return Option.getOrElse(Number.parse(value), () => {
+    return globalThis.Number.NaN;
+  });
+};
+
+/**
  * Handles the group page's refresh form, polling from the submitted member cursor.
  */
 const pollGroupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  yield* requireWrite(page.request);
+  yield* requireWrite(page);
   const body = yield* formBody(page.request);
-  const pollCursor = Number(body.get('poll_cursor') ?? 0);
+  const pollCursor = pollCursorFrom(body.get('poll_cursor'));
 
   return yield* refreshedGroupPage(page, yield* refFrom(params), pollCursor);
 });
@@ -429,19 +465,19 @@ const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPa
     ...preview.image_dimensions,
   });
 
-  return renderDocument(page, { kind: 'result', node, title: 'Your composition' });
+  return yield* renderDocument(page, { kind: 'result', node, title: 'Your composition' });
 });
 
 /**
  * Saves a submitted BFL API key; a rejected key re-renders the connection page with the reason.
  */
 const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
-  yield* requireWrite(page.request);
+  yield* requireWrite(page);
   const body = yield* formBody(page.request);
   const studio = yield* CompositionService;
   const key = body.get('key');
 
-  if (typeof key !== 'string') {
+  if (!Predicate.isString(key)) {
     return yield* connectionPage(page, 'Enter a valid BFL API key.', 400);
   }
 
@@ -458,7 +494,7 @@ const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
  * Removes the saved BFL API key and confirms it on the connection page.
  */
 const disconnectKey = Effect.fnUntraced(function* (page: PageRequest) {
-  yield* requireWrite(page.request);
+  yield* requireWrite(page);
   const studio = yield* CompositionService;
   yield* studio.disconnect();
 
@@ -468,7 +504,7 @@ const disconnectKey = Effect.fnUntraced(function* (page: PageRequest) {
 /**
  * Runs a deletion and redirects to the return target or the gallery; a failure re-renders the gallery with the reason.
  */
-const deleteAndRedirect = Effect.fnUntraced(function* (page: PageRequest, deletion: Effect.Effect<unknown, StudioFailure>, returnTarget: Option.Option<string>) {
+const deleteAndRedirect = Effect.fnUntraced(function* <Deleted>(page: PageRequest, deletion: Effect.Effect<Deleted, StudioFailure>, returnTarget: Option.Option<string>) {
   const outcome = yield* Effect.result(deletion);
 
   if (Result.isFailure(outcome)) {
@@ -486,7 +522,7 @@ const deleteAndRedirect = Effect.fnUntraced(function* (page: PageRequest, deleti
  * Deletes one generation, returning to its group page when the form came from there.
  */
 const deleteGeneration = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  yield* requireWrite(page.request);
+  yield* requireWrite(page);
   const ref = yield* refFrom(params);
   const body = yield* formBody(page.request);
   const studio = yield* CompositionService;
@@ -499,7 +535,7 @@ const deleteGeneration = Effect.fnUntraced(function* (page: PageRequest, params:
  * Deletes a whole generation group and returns to the gallery.
  */
 const deleteGroup = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  yield* requireWrite(page.request);
+  yield* requireWrite(page);
   const ref = yield* refFrom(params);
   // The form carries no fields, but an unreadable body is still rejected like on every other form action.
   yield* formBody(page.request);
@@ -514,13 +550,13 @@ const deleteGroup = Effect.fnUntraced(function* (page: PageRequest, params: RefP
 const scriptActions = (options: FrontendOptions) => {
   return {
     boot: createAction(studioRoutes.boot, ({ request }) => {
-      return serveScript(options, request, options.boot);
+      return HttpServerResponse.toWeb(serveScript(options, request, options.boot));
     }),
     chunk: createAction(studioRoutes.chunk, ({ params }) => {
-      return serveChunk(options, params.name);
+      return HttpServerResponse.toWeb(serveChunk(options, params.name));
     }),
     script: createAction(studioRoutes.script, ({ request }) => {
-      return serveScript(options, request, options.script);
+      return HttpServerResponse.toWeb(serveScript(options, request, options.script));
     }),
   };
 };
@@ -532,7 +568,7 @@ const pageActions = (options: FrontendOptions) => {
   return {
     connection: createAction(studioRoutes.connection, async ({ request }) => {
       return await runPage(options, request, (page) => {
-        return connectionPage(page, Option.getOrUndefined(connectionNotice(new URL(request.url))));
+        return connectionPage(page, Option.getOrUndefined(connectionNotice(page.url)));
       });
     }),
     generations: createAction(studioRoutes.generations, async ({ request }) => {

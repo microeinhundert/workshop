@@ -1,4 +1,4 @@
-import { Predicate, Result } from 'effect';
+import { Result } from 'effect';
 
 import { ValidationError } from '@/shared/model/domain-errors';
 
@@ -11,8 +11,8 @@ const IDENTIFIER_PATTERN = /^[a-zA-Z0-9_-]{1,80}$/u;
 /**
  * Accepts a short URL-safe identifier.
  */
-export const requireIdentifier = (value: unknown): Result.Result<string, ValidationError> => {
-  if (!Predicate.isString(value) || !IDENTIFIER_PATTERN.test(value)) {
+export const requireIdentifier = (value: string): Result.Result<string, ValidationError> => {
+  if (!IDENTIFIER_PATTERN.test(value)) {
     return Result.fail(new ValidationError('Invalid identifier'));
   }
 
@@ -21,14 +21,14 @@ export const requireIdentifier = (value: unknown): Result.Result<string, Validat
 
 /**
  * Identifies one generation request within a draft.
- * Construction is pure; all unknown input enters through make's Result.
+ * Construction is pure; all untrusted input enters through make's Result.
  */
 export class GenerationRef {
   readonly draftId: string;
   readonly requestId: string;
 
   /**
-   * Creates a frozen reference from already validated identifiers; use {@link GenerationRef.make} for unknown input.
+   * Creates a frozen reference from already validated identifiers; use {@link GenerationRef.make} for untrusted input.
    */
   constructor(draftId: string, requestId: string) {
     this.draftId = draftId;
@@ -39,7 +39,7 @@ export class GenerationRef {
   /**
    * Validates both identifiers and creates the reference, failing with a ValidationError on invalid input.
    */
-  static make(draftId: unknown, requestId: unknown) {
+  static make(draftId: string, requestId: string) {
     return Result.gen(function* () {
       return new GenerationRef(yield* requireIdentifier(draftId), yield* requireIdentifier(requestId));
     });

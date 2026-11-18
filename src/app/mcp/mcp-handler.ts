@@ -1,12 +1,14 @@
-import { Console, Effect, Option, Result } from 'effect';
+import { Console, Effect, Option, Result, Schema } from 'effect';
 
 import type { AuthenticationError, InboundFailure } from '@/app/http/errors';
 import { requireSupportedResourceMethod } from '@/app/http/request-guards';
 import { attachmentFailedEvent, attachmentStarted, toolCompletedEvent, toolFailure, toolResponse } from '@/app/mcp/mcp-responses';
 import { toolList } from '@/app/mcp/tool-contracts';
 import { present } from '@/app/mcp/tool-presenter';
-import { invokeTool } from '@/app/mcp/tool-router';
+import { invokeTool, type ToolArguments } from '@/app/mcp/tool-router';
 import type { CompositionService } from '@/app/studio-service';
+import { encodeJson } from '@/shared/lib/json-text';
+import { textOr } from '@/shared/lib/text';
 import type { ValidationError } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
 
@@ -25,15 +27,33 @@ const DEFAULT_PROTOCOL_VERSION = '2025-11-25';
  */
 const DISCOVERY_PROTOCOL_VERSION = '2026-07-28';
 
-export interface McpMessage {
-  id?: unknown;
-  method: string;
-  params?: {
-    arguments?: Record<string, unknown>;
-    name?: string;
-    protocolVersion?: string;
-  };
-}
+/**
+ * Parameters of a JSON-RPC message; absent parameters, tool names and tool arguments decode as empty.
+ */
+const McpParamsSchema = Schema.Struct({
+  arguments: Schema.JsonObject.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  name: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(''))),
+  protocolVersion: Schema.optionalKey(Schema.String),
+});
+
+/**
+ * The JSON-RPC message fields the MCP endpoint reads; anything else in the envelope is ignored.
+ */
+export const McpMessageSchema = Schema.Struct({
+  id: Schema.optionalKey(Schema.Json),
+  method: Schema.String,
+  params: McpParamsSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+});
+
+/**
+ * A decoded JSON-RPC message.
+ */
+export type McpMessage = typeof McpMessageSchema.Type;
+
+/**
+ * The parameters of a decoded JSON-RPC message.
+ */
+type McpParams = typeof McpParamsSchema.Type;
 
 /**
  * Runs a Studio program for the authenticated user of the current request.
@@ -41,26 +61,19 @@ export interface McpMessage {
 export type ProvideStudio = <Value, Failure>(effect: Effect.Effect<Value, Failure, CompositionService>) => Effect.Effect<Value, AuthenticationError | Failure | ValidationError>;
 
 /**
- * The JSON-RPC `result` object of a supported method.
+ * The `resources/list` result: the plugin publishes no resources.
  */
-type McpResult = object;
+const RESOURCE_LIST = { resources: [] };
 
 /**
- * The parameters of a JSON-RPC message, defaulted to an empty object when absent.
+ * The `server/discover` result: tool capability and the protocol versions this server speaks.
  */
-type McpParams = NonNullable<McpMessage['params']>;
-
-/**
- * Marks a method as supported by wrapping its JSON-RPC result.
- */
-const supported = (result: McpResult) => {
-  return Option.some(result);
-};
+const DISCOVERY = { capabilities: { tools: {} }, resultType: 'complete', supportedVersions: [DISCOVERY_PROTOCOL_VERSION] };
 
 /**
  * Invokes a tool for the current user and presents its data for the MCP transport.
  */
-const invokeAndPresent = Effect.fnUntraced(function* (name: string, input: Record<string, unknown>, origin: string, provide: ProvideStudio) {
+const invokeAndPresent = Effect.fnUntraced(function* (name: string, input: ToolArguments, origin: string, provide: ProvideStudio) {
   const data = yield* provide(invokeTool(name, input));
 
   return yield* present(data, origin);
@@ -74,18 +87,17 @@ const logToolFailure = (name: string, failure: InboundFailure | StudioFailure) =
     return Effect.void;
   }
 
-  return Console.warn(JSON.stringify(attachmentFailedEvent(failure)));
+  return Console.warn(encodeJson(attachmentFailedEvent(failure)));
 };
 
 /**
  * Runs a `tools/call` request; tool failures become an MCP error result instead of a JSON-RPC error.
  */
 const callTool = Effect.fnUntraced(function* (params: McpParams, origin: string, provide: ProvideStudio) {
-  const name = params.name ?? '';
-  const input = params.arguments ?? {};
+  const { arguments: input, name } = params;
 
   if (name === ATTACH_IMAGE_TOOL) {
-    yield* Console.info(JSON.stringify(attachmentStarted(params.arguments?.file)));
+    yield* Console.info(encodeJson(attachmentStarted(input.file)));
   }
 
   const outcome = yield* Effect.result(invokeAndPresent(name, input, origin, provide));
@@ -97,56 +109,51 @@ const callTool = Effect.fnUntraced(function* (params: McpParams, origin: string,
   }
 
   const response = toolResponse(name, outcome.success);
-  yield* Console.info(JSON.stringify(toolCompletedEvent(name, outcome.success, response)));
+  yield* Console.info(encodeJson(toolCompletedEvent(name, outcome.success, response)));
 
   return response;
 });
 
 /**
- * The protocol version to answer with: the client's requested version, or the default when it sent none.
- */
-const negotiatedProtocolVersion = (requested: string | undefined) => {
-  if (requested === undefined || requested === '') {
-    return DEFAULT_PROTOCOL_VERSION;
-  }
-
-  return requested;
-};
-
-/**
  * The `initialize` result: server identity, tool capability and negotiated protocol version.
+ * The client's requested protocol version is answered, or the default when it sent none.
  */
 const describeServer = (params: McpParams) => {
   return {
     capabilities: { tools: {} },
-    protocolVersion: negotiatedProtocolVersion(params.protocolVersion),
+    protocolVersion: textOr(params.protocolVersion, DEFAULT_PROTOCOL_VERSION),
     serverInfo: { name: 'flux-person-compose-studio', version: '1.0.0' },
   };
 };
 
 /**
+ * The JSON-RPC `result` of every supported method.
+ */
+type McpResult = Effect.Success<ReturnType<typeof callTool>> | ReturnType<typeof describeServer> | typeof DISCOVERY | typeof RESOURCE_LIST | { tools: ReturnType<typeof toolList> };
+
+/**
  * Answers the discovery and listing methods, which need neither a user nor Studio data.
  */
-const describeCapabilities = (method: string, params: McpParams) => {
+const describeCapabilities = (method: string, params: McpParams): Option.Option<McpResult> => {
   switch (method) {
     case 'initialize': {
-      return supported(describeServer(params));
+      return Option.some(describeServer(params));
     }
 
     case 'resources/list': {
-      return supported({ resources: [] });
+      return Option.some(RESOURCE_LIST);
     }
 
     case 'server/discover': {
-      return supported({ capabilities: { tools: {} }, resultType: 'complete', supportedVersions: [DISCOVERY_PROTOCOL_VERSION] });
+      return Option.some(DISCOVERY);
     }
 
     case 'tools/list': {
-      return supported({ tools: toolList() });
+      return Option.some({ tools: toolList() });
     }
 
     default: {
-      return Option.none<McpResult>();
+      return Option.none();
     }
   }
 };
@@ -155,7 +162,7 @@ const describeCapabilities = (method: string, params: McpParams) => {
  * Answers one JSON-RPC request; `Option.none()` means the method is not supported.
  */
 export const handleMcp = Effect.fnUntraced(function* (message: McpMessage, origin: string, provide: ProvideStudio) {
-  const { method, params = {} } = message;
+  const { method, params } = message;
   const capabilities = describeCapabilities(method, params);
 
   if (Option.isSome(capabilities)) {
@@ -168,5 +175,5 @@ export const handleMcp = Effect.fnUntraced(function* (message: McpMessage, origi
     return Option.none<McpResult>();
   }
 
-  return supported(yield* callTool(params, origin, provide));
+  return Option.some<McpResult>(yield* callTool(params, origin, provide));
 });

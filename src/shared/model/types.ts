@@ -1,3 +1,5 @@
+import type { Schema } from 'effect';
+
 import type { BulkCounts } from '@/shared/model/view-models';
 
 export type { BulkCounts, PromptDetails } from '@/shared/model/view-models';
@@ -6,7 +8,13 @@ export type { BulkCounts, PromptDetails } from '@/shared/model/view-models';
  * Free-form choices a user made while composing, keyed by option name.
  * Persisted records remain wire-compatible with the existing R2 data.
  */
-export type Choices = Record<string, unknown>;
+export type Choices = Schema.JsonObject;
+
+/**
+ * The `file` argument of an attachment call: absent, or whatever JSON the host sent.
+ * The attachment adapter validates it as a native file reference, so it can report a precise diagnostic.
+ */
+export type AttachmentFileInput = Schema.Json | undefined;
 
 export type ImageRole = 'person' | 'reference' | 'scene';
 
@@ -147,3 +155,16 @@ export interface NativeFile {
   file_name?: string;
   mime_type?: string;
 }
+
+/**
+ * A provider credential encrypted at rest: Base64 ciphertext and initialization vector.
+ */
+export interface EncryptedCredential {
+  data: string;
+  iv: string;
+}
+
+/**
+ * Every JSON record Studio keeps in R2: drafts, generation and bulk jobs, preview dimensions and the encrypted credential.
+ */
+export type StoredRecord = BulkRecord | CompositionRecord | Dimensions | EncryptedCredential | GenerationRecord;

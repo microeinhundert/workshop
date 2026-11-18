@@ -25,7 +25,7 @@ const STUDIO_FAILURE_TAGS = HashSet.make(
  * Recognizes the first-party failures Studio already classifies.
  */
 export const isStudioFailure = (cause: unknown): cause is StudioFailure => {
-  return cause instanceof Error && Predicate.hasProperty(cause, '_tag') && HashSet.has(STUDIO_FAILURE_TAGS, String(cause._tag));
+  return Predicate.isError(cause) && Predicate.hasProperty(cause, '_tag') && Predicate.isString(cause._tag) && HashSet.has(STUDIO_FAILURE_TAGS, cause._tag);
 };
 
 /**

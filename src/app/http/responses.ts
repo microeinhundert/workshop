@@ -1,7 +1,10 @@
-import { Effect, Match, Option, Record } from 'effect';
+import { Array, Effect, flow, Match, Option, Predicate, Record, String } from 'effect';
+import { HttpServerResponse } from 'effect/http';
 import { createHtmlResponse } from 'remix/response/html';
 
 import type { InboundFailure } from '@/app/http/errors';
+import { encodeJson } from '@/shared/lib/json-text';
+import { presentText } from '@/shared/lib/text';
 import type { StudioFailure } from '@/shared/model/errors';
 import type { StoredAsset } from '@/shared/model/ports';
 
@@ -16,20 +19,32 @@ const FILE_EXTENSIONS: Record.ReadonlyRecord<string, string> = { 'image/png': 'p
 const WEAK_ETAG_PREFIX = /^W\//u;
 
 /**
- * Serializes a JSON body that intermediaries must not cache.
+ * Wraps JSON text in a response that intermediaries must not cache.
+ * The body is a raw string, so the headers stay exactly the ones listed here.
  */
-export const jsonResponse = (value: unknown, status = 200) => {
-  return Response.json(value, {
+const jsonTextResponse = (text: string) => {
+  return HttpServerResponse.raw(text, {
     headers: { 'cache-control': 'no-store', 'content-type': 'application/json' },
-    status,
   });
+};
+
+/**
+ * Serializes a JSON body that intermediaries must not cache, answered with status 200.
+ */
+export const jsonResponse = flow(encodeJson, jsonTextResponse);
+
+/**
+ * A JSON error body carrying the failure's message, answered with the given status.
+ */
+const jsonErrorResponse = (message: string, status: number) => {
+  return HttpServerResponse.setStatus(jsonResponse({ error: message }), status);
 };
 
 /**
  * The page policy: only same-origin resources plus this response's nonce-tagged scripts and styles.
  */
 const contentSecurityPolicy = (nonce: string) => {
-  return [
+  const directives = [
     "default-src 'none'",
     "img-src 'self'",
     `script-src 'nonce-${nonce}' 'self'`,
@@ -39,14 +54,17 @@ const contentSecurityPolicy = (nonce: string) => {
     "form-action 'self'",
     "base-uri 'none'",
     "frame-ancestors 'self'",
-  ].join('; ');
+  ];
+
+  return Array.join(directives, '; ');
 };
 
 /**
  * Wraps rendered HTML in the private, uncached and locked-down headers every Studio page uses.
+ * Remix builds the streaming HTML response, which is passed through unchanged.
  */
 export const privatePage = (body: Parameters<typeof createHtmlResponse>[0], { nonce, status = 200 }: { nonce: string; status?: number }) => {
-  return createHtmlResponse(body, {
+  const page = createHtmlResponse(body, {
     headers: {
       'cache-control': 'private, no-store',
       'content-security-policy': contentSecurityPolicy(nonce),
@@ -56,6 +74,8 @@ export const privatePage = (body: Parameters<typeof createHtmlResponse>[0], { no
     },
     status,
   });
+
+  return HttpServerResponse.raw(page, { status });
 };
 
 /**
@@ -70,8 +90,8 @@ const fileExtension = (mime: string) => {
 /**
  * Copies in-memory bytes into a standalone buffer and passes streams through unchanged.
  */
-const responseBody = (asset: StoredAsset): BodyInit => {
-  if (asset.body instanceof Uint8Array) {
+const responseBody = (asset: StoredAsset) => {
+  if (Predicate.isUint8Array(asset.body)) {
     return new Uint8Array(asset.body).buffer;
   }
 
@@ -82,7 +102,7 @@ const responseBody = (asset: StoredAsset): BodyInit => {
  * Sends the original image as an attachment download.
  */
 export const imageResponse = (asset: StoredAsset) => {
-  return new Response(responseBody(asset), {
+  return HttpServerResponse.raw(responseBody(asset), {
     headers: {
       'cache-control': 'private, no-store',
       'content-disposition': `attachment; filename="flux-composition.${fileExtension(asset.mime)}"`,
@@ -93,14 +113,12 @@ export const imageResponse = (asset: StoredAsset) => {
 };
 
 /**
- * The stored ETag in its quoted HTTP form, when the asset has one.
+ * The stored ETag in its quoted, strong HTTP form, when the asset has one.
  */
 const quotedEtag = (asset: StoredAsset) => {
-  if (asset.etag === undefined || asset.etag === '') {
-    return Option.none<string>();
-  }
-
-  return Option.some(`"${asset.etag}"`);
+  return Option.map(presentText(asset.etag), (value) => {
+    return `"${value}"`;
+  });
 };
 
 /**
@@ -122,17 +140,22 @@ const previewHeaders = (asset: StoredAsset, etag: Option.Option<string>) => {
 };
 
 /**
- * Whether an `If-None-Match` header names the current ETag, either directly or through `*`.
+ * Whether one `If-None-Match` entry names the current ETag, either directly or through `*`.
  */
-const matchesEtag = (conditional: null | string, etag: string) => {
-  if (conditional === null) {
-    return false;
-  }
+const isMatchingEtag = (candidate: string, etag: string) => {
+  const tag = String.replace(WEAK_ETAG_PREFIX, '')(String.trim(candidate));
 
-  return conditional.split(',').some((candidate) => {
-    const tag = candidate.trim().replace(WEAK_ETAG_PREFIX, '');
+  return tag === '*' || tag === etag;
+};
 
-    return tag === '*' || tag === etag;
+/**
+ * Whether an `If-None-Match` header names the current ETag in any of its comma-separated entries.
+ */
+const matchesEtag = (conditional: Option.Option<string>, etag: string) => {
+  return Option.exists(conditional, (header) => {
+    return Array.some(String.split(header, ','), (candidate) => {
+      return isMatchingEtag(candidate, etag);
+    });
   });
 };
 
@@ -140,7 +163,7 @@ const matchesEtag = (conditional: null | string, etag: string) => {
  * Cancels an unread body stream so its storage read is released; in-memory bytes need no cleanup.
  */
 const discardBody = (asset: StoredAsset) => {
-  if (asset.body instanceof Uint8Array) {
+  if (Predicate.isUint8Array(asset.body)) {
     return Effect.void;
   }
 
@@ -154,20 +177,27 @@ const discardBody = (asset: StoredAsset) => {
 /**
  * Serves a preview image, answering 304 and releasing the unread body stream when the client copy is current.
  */
-export const previewImageResponse = Effect.fnUntraced(function* (asset: StoredAsset, conditional: null | string) {
+export const previewImageResponse = Effect.fnUntraced(function* (asset: StoredAsset, conditional: Option.Option<string>) {
   const etag = quotedEtag(asset);
   const headers = previewHeaders(asset, etag);
 
   if (Option.isSome(etag) && matchesEtag(conditional, etag.value)) {
     yield* discardBody(asset);
 
-    return new Response(null, { headers, status: 304 });
+    return HttpServerResponse.empty({ headers, status: 304 });
   }
 
-  return new Response(responseBody(asset), {
-    headers: { ...headers, 'content-length': String(asset.size) },
+  return HttpServerResponse.raw(responseBody(asset), {
+    headers: { ...headers, 'content-length': `${asset.size}` },
   });
 });
+
+/**
+ * A plain-text or empty response whose body is the error's own response text.
+ */
+const plainErrorResponse = (body: null | string, status: number) => {
+  return HttpServerResponse.raw(body, { status });
+};
 
 /**
  * Maps every typed inbound and Studio failure to its HTTP status and body.
@@ -175,31 +205,31 @@ export const previewImageResponse = Effect.fnUntraced(function* (asset: StoredAs
 export const errorResponse = (error: InboundFailure | StudioFailure) => {
   return Match.value(error).pipe(
     Match.tag('AuthenticationError', (value) => {
-      return jsonResponse({ error: value.message }, 401);
+      return jsonErrorResponse(value.message, 401);
     }),
     Match.tag('BflError', (value) => {
-      return jsonResponse({ error: value.message }, 502);
+      return jsonErrorResponse(value.message, 502);
     }),
     Match.tag('CredentialConfigurationError', (value) => {
-      return jsonResponse({ error: value.message }, 500);
+      return jsonErrorResponse(value.message, 500);
     }),
     Match.tag('DownloadNotFoundError', 'MethodNotAllowedError', (value) => {
-      return new Response(value.body, { status: value.httpStatus });
+      return plainErrorResponse(value.body, value.httpStatus);
     }),
     Match.tag('ForbiddenError', (value) => {
-      return jsonResponse({ error: value.message }, 403);
+      return jsonErrorResponse(value.message, 403);
     }),
     Match.tag('NotFoundError', 'ResultUnavailableError', 'UnknownToolError', 'UnsupportedResourceError', (value) => {
-      return jsonResponse({ error: value.message }, 404);
+      return jsonErrorResponse(value.message, 404);
     }),
     Match.tag('OperationError', 'PreviewUnavailableError', (value) => {
-      return jsonResponse({ error: value.message }, 503);
+      return jsonErrorResponse(value.message, 503);
     }),
     Match.tag('ConnectionRequiredError', 'GenerationNotReadyError', 'StorageConflictError', (value) => {
-      return jsonResponse({ error: value.message }, 409);
+      return jsonErrorResponse(value.message, 409);
     }),
     Match.tag('AttachmentError', 'MissingReferenceError', 'ValidationError', (value) => {
-      return jsonResponse({ error: value.message }, 400);
+      return jsonErrorResponse(value.message, 400);
     }),
     Match.exhaustive,
   );

@@ -1,3 +1,5 @@
+import { Array, String } from 'effect';
+
 /**
  * Every width, in pixels, at which a preview rendition of an image can be requested.
  */
@@ -7,7 +9,7 @@ export const PREVIEW_WIDTHS = Object.freeze([320, 384, 480, 640, 768, 800, 960, 
  * Preview widths offered in the gallery, capped at 1280 pixels because gallery cards are smaller than detail views.
  */
 export const GALLERY_PREVIEW_WIDTHS = Object.freeze(
-  PREVIEW_WIDTHS.filter((width) => {
+  Array.filter(PREVIEW_WIDTHS, (width) => {
     return width <= 1280;
   }),
 );
@@ -38,16 +40,16 @@ const previewWidthsFor = (view: string) => {
  * Builds the URL of one preview rendition of an image, replacing any query on the base URL.
  */
 export const previewImageUrl = (base: string, width: number, view = 'detail') => {
-  return `${base.split('?')[0]}?view=${view}&width=${width}`;
+  return `${Array.headNonEmpty(String.split(base, '?'))}?view=${view}&width=${width}`;
 };
 
 /**
  * Builds a `srcset` listing every preview width offered for a view.
  */
 export const previewSourceSet = (base: string, view = 'detail') => {
-  return previewWidthsFor(view)
-    .map((width) => {
-      return `${previewImageUrl(base, width, view)} ${width}w`;
-    })
-    .join(', ');
+  const sources = Array.map(previewWidthsFor(view), (width) => {
+    return `${previewImageUrl(base, width, view)} ${width}w`;
+  });
+
+  return Array.join(sources, ', ');
 };

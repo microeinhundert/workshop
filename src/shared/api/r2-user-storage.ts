@@ -1,10 +1,11 @@
-import type { R2Bucket, R2GetOptions, R2ObjectBody, R2PutOptions } from '@cloudflare/workers-types';
-import { Array, Effect, Schema } from 'effect';
+import type { R2Bucket, R2GetOptions, R2ListOptions, R2ObjectBody, R2PutOptions } from '@cloudflare/workers-types';
+import { Array, Effect, Option, Predicate, Schema } from 'effect';
 
 import { io } from '@/shared/lib/effects';
+import { encodeJson } from '@/shared/lib/json-text';
 import { OperationError } from '@/shared/model/errors';
 import type { Operation } from '@/shared/model/ports';
-import type { ImageBytes } from '@/shared/model/types';
+import type { ImageBytes, StoredRecord } from '@/shared/model/types';
 
 /**
  * Keys listed per page while removing a prefix, bounding how many deletions run per round.
@@ -24,6 +25,19 @@ interface ListOptions {
   cursor?: string;
   limit?: number;
 }
+
+/**
+ * Listing options of one removal round: a bounded page under the prefix, continuing after the cursor when there is one.
+ */
+const removalPageOptions = (prefix: string, cursor: Option.Option<string>) => {
+  const options: R2ListOptions = { limit: REMOVE_PAGE_SIZE, prefix };
+
+  if (Option.isSome(cursor)) {
+    options.cursor = cursor.value;
+  }
+
+  return options;
+};
 
 /**
  * One user's slice of the R2 bucket, addressed by paths relative to that user's root.
@@ -98,9 +112,7 @@ export class UserStorage {
 
       return {
         cursor: page.truncated ? page.cursor : null,
-        items: Array.filter(items, (item): item is Value => {
-          return item !== null;
-        }),
+        items: Array.filter(items, Predicate.isNotNull),
       };
     });
   }
@@ -141,16 +153,16 @@ export class UserStorage {
    * Deletes every object under a path, page by page.
    */
   removePrefix(path: string) {
-    return this.#removePages(this.key(path), undefined);
+    return this.#removePages(this.key(path), Option.none());
   }
 
   /**
    * Stores a value as a JSON record and resolves the written object, or null when a conditional write fails.
    * `options` can add R2 preconditions or override the JSON content type.
    */
-  write(path: string, value: unknown, options?: R2PutOptions) {
+  write(path: string, value: StoredRecord, options?: R2PutOptions) {
     return io(async () => {
-      return await this.#bucket.put(this.key(path), JSON.stringify(value), { httpMetadata: { contentType: 'application/json' }, ...options });
+      return await this.#bucket.put(this.key(path), encodeJson(value), { httpMetadata: { contentType: 'application/json' }, ...options });
     });
   }
 
@@ -175,7 +187,7 @@ export class UserStorage {
   /**
    * Lists one page of keys under a full bucket key prefix.
    */
-  #listPage(options: ListOptions & { prefix: string }) {
+  #listPage(options: R2ListOptions) {
     return io(async () => {
       return await this.#bucket.list(options);
     });
@@ -200,9 +212,9 @@ export class UserStorage {
    * Deletes the listed page of keys, then continues with the next page until the listing is complete.
    * R2 lists at most a page per call, so large prefixes are removed in several rounds.
    */
-  #removePages(prefix: string, cursor: string | undefined): Operation<void> {
+  #removePages(prefix: string, cursor: Option.Option<string>): Operation<void> {
     return Effect.gen({ self: this }, function* () {
-      const page = yield* this.#listPage({ limit: REMOVE_PAGE_SIZE, prefix, ...(cursor === undefined ? {} : { cursor }) });
+      const page = yield* this.#listPage(removalPageOptions(prefix, cursor));
       yield* Effect.forEach(
         page.objects,
         (object) => {
@@ -215,7 +227,7 @@ export class UserStorage {
         return;
       }
 
-      yield* this.#removePages(prefix, page.cursor);
+      yield* this.#removePages(prefix, Option.some(page.cursor));
     });
   }
 }
