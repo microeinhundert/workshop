@@ -37,7 +37,9 @@ export interface TransportImage extends ImageReference {
   data?: string;
 }
 
-/** Internal transport DTO: bytes/resources are encoded only by the inbound presenter. */
+/**
+ * Internal transport DTO: bytes/resources are encoded only by the inbound presenter.
+ */
 export interface StudioData {
   bytes?: Uint8Array;
   connected?: boolean;

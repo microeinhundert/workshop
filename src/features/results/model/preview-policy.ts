@@ -16,11 +16,17 @@ interface ViewPolicy {
   widths: readonly number[];
 }
 
+/**
+ * Supported widths, default width and JPEG quality of each preview view.
+ */
 const VIEW_POLICIES: Record.ReadonlyRecord<string, ViewPolicy> = {
   detail: { defaultWidth: 960, quality: 84, widths: PREVIEW_WIDTHS },
   gallery: { defaultWidth: 480, quality: 78, widths: GALLERY_PREVIEW_WIDTHS },
 };
 
+/**
+ * The requested width as a number, or the view's default when none was given.
+ */
 const requestedWidth = (width: number | string | undefined, policy: ViewPolicy) => {
   if (width === undefined) {
     return policy.defaultWidth;
@@ -28,7 +34,9 @@ const requestedWidth = (width: number | string | undefined, policy: ViewPolicy) 
   return Number(width);
 };
 
-/** Validates a preview request against the widths each view supports. */
+/**
+ * Validates a preview request against the widths each view supports.
+ */
 export const previewSpec = (width: number | string | undefined, view = 'detail'): Result.Result<PreviewSpec, ValidationError> => {
   const policy = Record.get(VIEW_POLICIES, view);
   if (Option.isNone(policy)) {

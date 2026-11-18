@@ -11,8 +11,14 @@ import { PreviewUnavailableError } from '@/shared/model/errors';
 import type { RangeImageSource } from '@/shared/model/ports';
 import type { Dimensions } from '@/shared/model/types';
 
+/**
+ * The codec library, limited to the formats the generator and uploads produce.
+ */
 const IMAGES = createImageLibrary({ codecs: [jpegCodec, pngCodec, webpCodec] });
 
+/**
+ * Decoding limits that keep a hostile or oversized original from exhausting Worker memory.
+ */
 const LIMITS = {
   maxDecodedBytes: 96 * 1024 * 1024,
   maxFrames: 1,
@@ -22,18 +28,36 @@ const LIMITS = {
   maxWidth: 8192,
 };
 
+/**
+ * Read blocks kept per source; codecs mostly read forward, so two blocks absorb small look-backs.
+ */
 const MAX_CACHED_BLOCKS = 2;
 
+/**
+ * Originals up to this size are served unchanged when they fit and are no larger than the rendered preview.
+ */
 const MAX_PASSTHROUGH_BYTES = 256 * 1024;
 
+/**
+ * Size of one buffered range read from storage.
+ */
 const READ_BLOCK_BYTES = 1024 * 1024;
 
+/**
+ * EXIF orientations that rotate the image by 90 degrees and so swap width and height.
+ */
 const SWAPPED_ORIENTATIONS = HashSet.make(5, 6, 7, 8);
 
+/**
+ * The typed failure for any decode or encode problem; the original stays downloadable.
+ */
 const previewUnavailable = (cause: unknown) => {
   return new PreviewUnavailableError('Preview unavailable. The original image can still be downloaded.', { cause });
 };
 
+/**
+ * Drops the least recently inserted block from the read cache.
+ */
 const evictOldest = (cache: Map<number, Uint8Array>) => {
   const oldest = cache.keys().next();
   if (oldest.done === true) {
@@ -42,10 +66,15 @@ const evictOldest = (cache: Map<number, Uint8Array>) => {
   cache.delete(oldest.value);
 };
 
-/** Buffers R2 range reads in bounded blocks, avoiding a request for every codec read. */
+/**
+ * Buffers R2 range reads in bounded blocks, avoiding a request for every codec read.
+ */
 const bufferedSource = (source: RangeImageSource): ImageSource => {
   const cache = new Map<number, Uint8Array>();
 
+  /**
+   * The block starting at `start`, read from storage only when it is not cached.
+   */
   const cachedBlock = Effect.fnUntraced(function* (start: number) {
     const cached = cache.get(start);
     if (cached !== undefined) {
@@ -59,6 +88,9 @@ const bufferedSource = (source: RangeImageSource): ImageSource => {
     return block;
   });
 
+  /**
+   * Serves a codec read from one cached block, or straight from storage when it spans blocks.
+   */
   const readRange = Effect.fnUntraced(function* (offset: number, length: number) {
     const amount = Math.min(length, source.size - offset);
     if (amount <= 0) {
@@ -81,6 +113,9 @@ const bufferedSource = (source: RangeImageSource): ImageSource => {
   };
 };
 
+/**
+ * The displayed dimensions of an image, after applying its EXIF orientation.
+ */
 const orientedDimensions = (metadata: ImageMetadata): Dimensions => {
   if (!HashSet.has(SWAPPED_ORIENTATIONS, metadata.orientation ?? 1)) {
     return { height: metadata.height, width: metadata.width };
@@ -88,6 +123,9 @@ const orientedDimensions = (metadata: ImageMetadata): Dimensions => {
   return { height: metadata.width, width: metadata.height };
 };
 
+/**
+ * Opens an original and reads its metadata and displayed size.
+ */
 const openImage = Effect.fnUntraced(function* (source: RangeImageSource) {
   const image = yield* Effect.tryPromise({
     catch: previewUnavailable,
@@ -104,7 +142,9 @@ const openImage = Effect.fnUntraced(function* (source: RangeImageSource) {
   return { image, metadata, size: orientedDimensions(metadata) };
 });
 
-/** The centered 4:5 region gallery previews are cropped to. */
+/**
+ * The centered 4:5 region gallery previews are cropped to.
+ */
 const galleryCrop = (size: Dimensions) => {
   const width = Math.min(size.width, Math.floor((size.height * 4) / 5));
   const height = Math.min(size.height, Math.floor((width * 5) / 4));
@@ -118,6 +158,9 @@ const galleryCrop = (size: Dimensions) => {
   };
 };
 
+/**
+ * Crops gallery previews to their 4:5 frame and reports the width left to scale from.
+ */
 const framePreview = (image: Image, size: Dimensions, spec: PreviewSpec) => {
   if (spec.view !== 'gallery') {
     return { availableWidth: size.width, framed: image };
@@ -126,6 +169,9 @@ const framePreview = (image: Image, size: Dimensions, spec: PreviewSpec) => {
   return { availableWidth: region.width, framed: image.crop(region) };
 };
 
+/**
+ * Encodes images with transparency as PNG and everything else as JPEG on white.
+ */
 const encodePreview = (image: Image, metadata: ImageMetadata, spec: PreviewSpec) => {
   if (metadata.hasAlpha) {
     return { encoded: image.png(), mime: 'image/png' };
@@ -133,6 +179,9 @@ const encodePreview = (image: Image, metadata: ImageMetadata, spec: PreviewSpec)
   return { encoded: image.jpeg({ background: '#ffffff', quality: spec.quality }), mime: 'image/jpeg' };
 };
 
+/**
+ * Whether the original already fits the requested preview without scaling or cropping.
+ */
 const fitsWithoutResize = (size: Dimensions, spec: PreviewSpec) => {
   if (size.width > spec.width) {
     return false;
@@ -140,6 +189,9 @@ const fitsWithoutResize = (size: Dimensions, spec: PreviewSpec) => {
   return spec.view !== 'gallery' || size.height <= (spec.width * 5) / 4;
 };
 
+/**
+ * Renders a preview, serving a small original unchanged when that is no larger than the preview.
+ */
 const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spec: PreviewSpec) {
   const { image, metadata, size } = yield* openImage(source);
   const { availableWidth, framed } = framePreview(image.autoOrient(), size, spec);
@@ -158,7 +210,13 @@ const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spe
   return { data, mime };
 });
 
+/**
+ * Preview renderer that decodes images in the Worker with purejsimage.
+ */
 export class ImagePreviewRenderer implements PreviewRenderer {
+  /**
+   * Reads the displayed dimensions of an original.
+   */
   inspect(source: RangeImageSource) {
     return Effect.gen(function* () {
       const { size } = yield* openImage(source);
@@ -166,6 +224,9 @@ export class ImagePreviewRenderer implements PreviewRenderer {
     });
   }
 
+  /**
+   * Renders a preview under the shared codec permit; rendering is uninterruptible so codec memory is always released.
+   */
   render(source: RangeImageSource, spec: PreviewSpec) {
     const rendered = renderPreview(source, spec).pipe(
       Effect.catchCause((cause) => {

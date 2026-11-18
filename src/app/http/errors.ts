@@ -8,6 +8,10 @@ export class UnsupportedResourceError extends taggedError('UnsupportedResourceEr
 
 export class ForbiddenError extends taggedError('ForbiddenError') {
   override readonly httpStatus = 403;
+
+  /**
+   * Rejects a cross-origin or non-POST write with the fixed message clients already rely on.
+   */
   constructor() {
     super('Forbidden');
   }
@@ -16,6 +20,10 @@ export class ForbiddenError extends taggedError('ForbiddenError') {
 export class MethodNotAllowedError extends taggedError('MethodNotAllowedError') {
   readonly body: null | string;
   override readonly httpStatus = 405;
+
+  /**
+   * Keeps the optional plain-text response body; without one the response has an empty body.
+   */
   constructor(body: null | string = null) {
     super(body ?? 'Method not allowed');
     this.body = body;
@@ -25,6 +33,10 @@ export class MethodNotAllowedError extends taggedError('MethodNotAllowedError') 
 export class DownloadNotFoundError extends taggedError('DownloadNotFoundError') {
   readonly body: string;
   override readonly httpStatus = 404;
+
+  /**
+   * Uses the message as the plain-text response body of the 404.
+   */
   constructor(message: string) {
     super(message);
     this.body = message;

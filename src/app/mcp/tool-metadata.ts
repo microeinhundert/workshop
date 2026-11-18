@@ -1,4 +1,6 @@
-/** Public tool names, in the order `tools/list` presents them. */
+/**
+ * Public tool names, in the order `tools/list` presents them.
+ */
 export const TOOL_NAMES = [
   'compose_open',
   'compose_status',
@@ -29,7 +31,9 @@ interface ToolMetadata {
   description: string;
 }
 
-/** Host annotations and descriptions; schemas live in tool-contracts.ts. */
+/**
+ * Host annotations and descriptions; schemas live in tool-contracts.ts.
+ */
 export const toolMetadata = {
   compose_attach_image: {
     _meta: {

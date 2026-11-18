@@ -8,16 +8,32 @@ import { LayoutRowSchema, UnknownRecord } from '@/shared/model/schemas';
 
 export type { ToolName } from '@/app/mcp/tool-metadata';
 
+/**
+ * Fields the published attachment schema marks as required, although decoding keeps `file`
+ * optional so the adapter can report a precise diagnostic.
+ */
 const ATTACH_IMAGE_REQUIRED_FIELDS = ['draft_id', 'role', 'file'];
 
+/**
+ * Input fields that address one generation.
+ */
 const REF_FIELDS = { draft_id: Schema.String, request_id: Schema.String };
 
+/**
+ * Shorthand for an optional struct key, which keeps the schema table below readable.
+ */
 const optional = Schema.optionalKey;
 
+/**
+ * An integer schema limited to an inclusive range.
+ */
 const boundedInteger = (minimum: number, maximum: number) => {
   return Schema.Int.check(Schema.isBetween({ maximum, minimum }));
 };
 
+/**
+ * The native file reference the ChatGPT host passes for an uploaded image.
+ */
 export const NativeFileSchema = Schema.Struct({
   download_url: Schema.String,
   file_id: Schema.String,
@@ -25,9 +41,14 @@ export const NativeFileSchema = Schema.Struct({
   mime_type: optional(Schema.String),
 });
 
-// oxlint-disable-next-line eslint/sort-keys -- field order defines the published JSON Schema `required` order
+/**
+ * One outfit entry of a draft update.
+ */
 const OutfitSchema = Schema.Struct({ description: Schema.String, title: Schema.String });
 
+/**
+ * Input schema of every public tool, used both to decode calls and to publish JSON Schemas.
+ */
 export const toolSchemas = {
   // The adapter validates native binding and returns its precise attachment diagnostic.
   compose_attach_image: Schema.Struct({
@@ -82,7 +103,9 @@ export const toolSchemas = {
   }),
 } satisfies Record<ToolName, Schema.Constraint>;
 
-/** The JSON Schema emitted for a tool's input struct; an empty struct yields `{ not: { type: 'null' } }` instead of an object schema. */
+/**
+ * The JSON Schema emitted for a tool's input struct; an empty struct yields `{ not: { type: 'null' } }` instead of an object schema.
+ */
 const ToolInputSchemaShape = Schema.Struct({
   additionalProperties: optional(Schema.Boolean),
   not: optional(Schema.Unknown),
@@ -91,11 +114,19 @@ const ToolInputSchemaShape = Schema.Struct({
   type: optional(Schema.String),
 });
 
+/**
+ * Narrows a generated JSON Schema to the input schema shape.
+ */
 const isToolInputSchema = Schema.is(ToolInputSchemaShape);
 
+/**
+ * Published for a tool whose generated schema has no object shape.
+ */
 const EMPTY_INPUT_SCHEMA: typeof ToolInputSchemaShape.Type = {};
 
-/** Forbids undeclared properties on every object schema, recursively. */
+/**
+ * Forbids undeclared properties on every object schema, recursively.
+ */
 const closeObjects = (value: unknown): unknown => {
   if (Array.isArray(value)) {
     return value.map(closeObjects);
@@ -114,6 +145,9 @@ const closeObjects = (value: unknown): unknown => {
   return { ...output, additionalProperties: false };
 };
 
+/**
+ * The closed JSON input schema of a tool; the attachment tool also documents the native file shape.
+ */
 const toolInputSchema = (name: ToolName) => {
   const closed = closeObjects(Schema.toJsonSchemaDocument(toolSchemas[name]).schema);
   if (!isToolInputSchema(closed)) {
@@ -129,11 +163,16 @@ const toolInputSchema = (name: ToolName) => {
   };
 };
 
+/**
+ * The `tools/list` entry of one tool.
+ */
 const describeTool = (name: ToolName) => {
   return { name, ...toolMetadata[name], inputSchema: toolInputSchema(name) };
 };
 
-/** Lists every public tool with its host metadata and closed JSON input schema. */
+/**
+ * Lists every public tool with its host metadata and closed JSON input schema.
+ */
 export const toolList = () => {
   return TOOL_NAMES.map(describeTool);
 };
