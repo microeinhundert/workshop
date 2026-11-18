@@ -12,7 +12,7 @@ import { sites } from './tooling/vite/sites/sites-vite-plugin.ts';
 const GENERATED_PATHS = ['dist/**', '.wrangler/**'];
 
 /**
- * Third-party files copied verbatim into the repository (lint rules, the Sites Vite plugin, agent skills and rules) and the `.claude` symlink mirror of `.agents`; they keep their upstream form.
+ * Third-party files copied verbatim into the repository (the Sites Vite plugin, agent skills and rules) and the `.claude` symlink mirror of `.agents`; they keep their upstream form.
  */
 const VENDORED_PATHS = [
   '.agents/VENDORED.md',
@@ -25,7 +25,6 @@ const VENDORED_PATHS = [
   '.agents/skills/workers-development/**',
   '.agents/skills/wrangler/**',
   '.claude/**',
-  'tooling/lint/anti-slop/**',
   'tooling/vite/sites/**',
 ];
 
@@ -256,7 +255,6 @@ export default defineConfig({
       'unicorn/number-literal-case': 'off',
       // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
       'unicorn/throw-new-error': 'off',
-      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectRule'] }],
       'vitest/no-importing-vitest-globals': 'off',
       'vitest/no-standalone-expect': ['error', { additionalTestBlockFunctions: ['it.effect', 'it.live', 'it.scoped', 'it.effect.each'] }],
       'vitest/prefer-called-once': 'off',
@@ -276,6 +274,8 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
+    // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them explicitly.
+    globals: true,
     include: ['tests/**/*.test.ts'],
     restoreMocks: true,
     unstubGlobals: true,

@@ -1,28 +1,66 @@
-import { defineRule } from "vite-plus/lint/plugins";
+import { Option } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { arrayMethodTarget, isKnownArrayExpression, unwrapArrayExpression } from "../shared/array-method.ts";
+import { arrayMethodTarget, type ArrayMethodTarget, isKnownArrayExpression, unwrapArrayExpression } from '../shared/array-method.ts';
 
-/** Reject eager array filter/map pipelines; lazy iterator helpers remain allowed. */
-export const noArrayFilterMapRule = defineRule({
-  meta: {
-    type: "suggestion",
-    docs: { description: "Disallow adjacent array filter/map passes in favor of lazy iterator helpers or a single transformation." },
-    messages: {
-      arrayFilterMap: "Avoid consecutive array `{{first}}` and `{{second}}` passes. Prefer `.values().{{first}}(...).{{second}}(...).toArray()` where iterator helpers are supported, or a single `flatMap`/mutating reducer. Preserve callback ordering, indexes, and filtering semantics.",
+/**
+ * Array method that must not directly precede each of the eager passes `filter` and `map`.
+ */
+const PRECEDING_PASS = { filter: 'map', map: 'filter' };
+
+/**
+ * The adjacent eager passes of a `filter(...).map(...)` or `map(...).filter(...)` chain, inner pass first.
+ */
+const adjacentPasses = (call: ESTree.CallExpression): Option.Option<readonly [ArrayMethodTarget, ArrayMethodTarget]> => {
+  const outer = arrayMethodTarget(call.callee);
+
+  if (Option.isNone(outer) || (outer.value.name !== 'map' && outer.value.name !== 'filter')) {
+    return Option.none();
+  }
+
+  const innerCall = unwrapArrayExpression(outer.value.object);
+
+  if (innerCall.type !== 'CallExpression') {
+    return Option.none();
+  }
+
+  const expectedInnerName = PRECEDING_PASS[outer.value.name];
+
+  return Option.map(
+    Option.filter(arrayMethodTarget(innerCall.callee), (inner) => {
+      return inner.name === expectedInnerName;
+    }),
+    (inner) => {
+      return [inner, outer.value] as const;
     },
-  },
-  createOnce(context) {
+  );
+};
+
+/**
+ * Rejects eager array filter/map pipelines; lazy iterator helpers remain allowed.
+ */
+export const noArrayFilterMap = defineRule({
+  create: (context) => {
     return {
-      CallExpression(node) {
-        const outer = arrayMethodTarget(node.callee);
-        if (outer === null || (outer.name !== "map" && outer.name !== "filter")) return;
-        const innerCall = unwrapArrayExpression(outer.object);
-        if (innerCall.type !== "CallExpression") return;
-        const inner = arrayMethodTarget(innerCall.callee);
-        if (inner === null || inner.name !== (outer.name === "map" ? "filter" : "map")) return;
-        if (!isKnownArrayExpression(context.sourceCode, inner.object)) return;
-        context.report({ node, messageId: "arrayFilterMap", data: { first: inner.name, second: outer.name } });
+      CallExpression: (node) => {
+        const passes = adjacentPasses(node);
+
+        if (Option.isNone(passes) || !isKnownArrayExpression(context.sourceCode, passes.value[0].object)) {
+          return;
+        }
+
+        const [inner, outer] = passes.value;
+
+        context.report({ data: { first: inner.name, second: outer.name }, messageId: 'arrayFilterMap', node });
       },
     };
+  },
+  meta: {
+    docs: { description: 'Disallow adjacent array filter/map passes in favor of lazy iterator helpers or a single transformation.' },
+    messages: {
+      arrayFilterMap:
+        'Avoid consecutive array `{{first}}` and `{{second}}` passes. Prefer `.values().{{first}}(...).{{second}}(...).toArray()` where iterator helpers are supported, or a single `flatMap`/mutating reducer. Preserve callback ordering, indexes, and filtering semantics.',
+    },
+    type: 'suggestion',
   },
 });

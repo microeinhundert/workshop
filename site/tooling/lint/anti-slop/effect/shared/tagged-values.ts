@@ -1,97 +1,134 @@
-import type { ESTree } from "vite-plus/lint/plugins";
+import { Array, HashSet, Option, Predicate } from 'effect';
+import type { ESTree } from 'vite-plus/lint/plugins';
 
-const equalityOperators = new Set(["==", "===", "!=", "!=="]);
-const broadEffectCatchMethods = new Set(["catch", "catchAll", "catchIf"]);
+import { isMemberNamed } from '../../shared/member-name.ts';
 
-export const isStringLiteral = (
-	node: ESTree.Node | null | undefined,
-): node is ESTree.StringLiteral =>
-	node?.type === "Literal" && typeof node.value === "string";
+/**
+ * Operators that compare two values for (in)equality.
+ */
+export const EQUALITY_OPERATORS = HashSet.make('!=', '!==', '==', '===');
 
-export const isTagMember = (
-	node: ESTree.Node | null | undefined,
-): node is ESTree.MemberExpression =>
-	node?.type === "MemberExpression" &&
-	((!node.computed &&
-		node.property.type === "Identifier" &&
-		node.property.name === "_tag") ||
-		(node.computed &&
-			isStringLiteral(node.property) &&
-			node.property.value === "_tag"));
+/**
+ * `Effect` error handlers that receive every failure rather than one tag.
+ */
+const BROAD_EFFECT_CATCH_METHODS = HashSet.make('catch', 'catchAll', 'catchIf');
 
-export const tagMemberFromComparison = (
-	node: ESTree.BinaryExpression,
-): ESTree.MemberExpression | undefined => {
-	if (!equalityOperators.has(node.operator)) return undefined;
-	if (isTagMember(node.left) && isStringLiteral(node.right)) return node.left;
-	if (isTagMember(node.right) && isStringLiteral(node.left)) return node.right;
-	return undefined;
+/**
+ * Whether a node is a string literal.
+ */
+export const isStringLiteral = (node: ESTree.Node | null | undefined): node is ESTree.StringLiteral => {
+  return node?.type === 'Literal' && Predicate.isString(node.value);
 };
 
-const isBroadEffectCatchCall = (
-	node: ESTree.Node | null | undefined,
-): node is ESTree.CallExpression =>
-	node?.type === "CallExpression" &&
-	node.callee.type === "MemberExpression" &&
-	node.callee.object.type === "Identifier" &&
-	node.callee.object.name === "Effect" &&
-	!node.callee.computed &&
-	node.callee.property.type === "Identifier" &&
-	broadEffectCatchMethods.has(node.callee.property.name);
+/**
+ * Whether a node reads the `_tag` discriminator, as `value._tag` or `value['_tag']`.
+ */
+export const isTagMember = (node: ESTree.Node | null | undefined): node is ESTree.MemberExpression => {
+  return node?.type === 'MemberExpression' && isMemberNamed(node, '_tag');
+};
 
+/**
+ * The `_tag` read that an equality comparison tests against a string literal, on either side.
+ */
+export const tagMemberFromComparison = (node: ESTree.BinaryExpression): Option.Option<ESTree.MemberExpression> => {
+  if (!HashSet.has(EQUALITY_OPERATORS, node.operator)) {
+    return Option.none();
+  }
+
+  if (isTagMember(node.left) && isStringLiteral(node.right)) {
+    return Option.some(node.left);
+  }
+
+  if (isTagMember(node.right) && isStringLiteral(node.left)) {
+    return Option.some(node.right);
+  }
+
+  return Option.none();
+};
+
+/**
+ * Whether a node calls `Effect.catch`, `Effect.catchAll` or `Effect.catchIf`.
+ */
+const isBroadEffectCatchCall = (node: ESTree.Node | null): node is ESTree.CallExpression => {
+  if (node?.type !== 'CallExpression' || node.callee.type !== 'MemberExpression' || node.callee.computed) {
+    return false;
+  }
+
+  const { object, property } = node.callee;
+
+  return object.type === 'Identifier' && object.name === 'Effect' && property.type === 'Identifier' && HashSet.has(BROAD_EFFECT_CATCH_METHODS, property.name);
+};
+
+/**
+ * Nearest function expression around a node; function declarations do not end the search.
+ */
+const enclosingFunctionExpression = (node: ESTree.Node): Option.Option<ESTree.ArrowFunctionExpression | ESTree.Function> => {
+  const { parent } = node;
+
+  if (parent === null) {
+    return Option.none();
+  }
+
+  if (parent.type === 'ArrowFunctionExpression' || parent.type === 'FunctionExpression') {
+    return Option.some(parent);
+  }
+
+  return enclosingFunctionExpression(parent);
+};
+
+/**
+ * Whether a node sits in a handler passed to a broad `Effect` catch call.
+ */
 export const isInsideBroadEffectHandler = (node: ESTree.Node): boolean => {
-	let current: ESTree.Node | null | undefined = node.parent;
-	while (current !== null && current !== undefined) {
-		if (
-			current.type === "ArrowFunctionExpression" ||
-			current.type === "FunctionExpression"
-		) {
-			return (
-				isBroadEffectCatchCall(current.parent) &&
-				current.parent.arguments.includes(current)
-			);
-		}
-		current = current.parent;
-	}
-	return false;
+  return Option.exists(enclosingFunctionExpression(node), (handler) => {
+    const call = handler.parent;
+
+    return (
+      isBroadEffectCatchCall(call) &&
+      Array.some(call.arguments, (argument) => {
+        return argument === handler;
+      })
+    );
+  });
 };
 
-export const isReasonTagMember = (node: ESTree.MemberExpression): boolean =>
-	node.object.type === "MemberExpression" &&
-	((!node.object.computed &&
-		node.object.property.type === "Identifier" &&
-		node.object.property.name === "reason") ||
-		(node.object.computed &&
-			isStringLiteral(node.object.property) &&
-			node.object.property.value === "reason"));
-
-export const propertyName = (
-	property: ESTree.ObjectProperty,
-): string | undefined => {
-	if (!property.computed && property.key.type === "Identifier") {
-		return property.key.name;
-	}
-	if (
-		property.key.type === "Literal" &&
-		typeof property.key.value === "string"
-	) {
-		return property.key.value;
-	}
-	return undefined;
+/**
+ * Whether a `_tag` read belongs to a nested `reason`, as in `error.reason._tag`.
+ */
+export const isReasonTagMember = (node: ESTree.MemberExpression): boolean => {
+  return node.object.type === 'MemberExpression' && isMemberNamed(node.object, 'reason');
 };
 
+/**
+ * Statically known key of an object property: a plain identifier key or a string literal key, computed or not.
+ */
+export const propertyName = (property: ESTree.ObjectProperty): Option.Option<string> => {
+  if (!property.computed && property.key.type === 'Identifier') {
+    return Option.some(property.key.name);
+  }
+
+  if (property.key.type === 'Literal' && Predicate.isString(property.key.value)) {
+    return Option.some(property.key.value);
+  }
+
+  return Option.none();
+};
+
+/**
+ * Whether an object literal is a pattern passed to `Match.when` or `Match.not`.
+ */
 export const isMatchPatternObject = (node: ESTree.ObjectExpression): boolean => {
-	const call = node.parent;
-	if (call?.type !== "CallExpression" || !call.arguments.includes(node)) {
-		return false;
-	}
-	const callee = call.callee;
-	return (
-		callee.type === "MemberExpression" &&
-		callee.object.type === "Identifier" &&
-		callee.object.name === "Match" &&
-		!callee.computed &&
-		callee.property.type === "Identifier" &&
-		(callee.property.name === "when" || callee.property.name === "not")
-	);
+  const call = node.parent;
+
+  if (call.type !== 'CallExpression' || call.callee.type !== 'MemberExpression' || call.callee.computed) {
+    return false;
+  }
+
+  const { object, property } = call.callee;
+
+  const isPatternArgument = Array.some(call.arguments, (argument) => {
+    return argument === node;
+  });
+
+  return isPatternArgument && object.type === 'Identifier' && object.name === 'Match' && property.type === 'Identifier' && (property.name === 'when' || property.name === 'not');
 };

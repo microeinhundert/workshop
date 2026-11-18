@@ -1,15 +1,12 @@
-import type { Rule } from 'vite-plus/lint/plugins';
 import { RuleTester } from 'vite-plus/lint/plugins-dev';
 
 /**
- * Lints TypeScript modules with the ECMAScript globals, as the Studio sources are linted.
+ * Runs Oxlint rule cases as Vitest tests (RuleTester picks up the global `describe` and `it` that `test.globals` installs), parsing every case as a TypeScript module with the ECMAScript globals,
+ * as the Studio sources are linted.
  */
-const TYPESCRIPT_TESTER = new RuleTester({ languageOptions: { env: { builtin: true }, parserOptions: { lang: 'ts' }, sourceType: 'module' } });
+export const ruleTester = new RuleTester({ languageOptions: { env: { builtin: true }, parserOptions: { lang: 'ts' }, sourceType: 'module' } });
 
 /**
- * Runs a custom lint rule over valid and invalid TypeScript cases, failing on the first case whose reports or fixes
- * differ from the expectation.
+ * Runs Oxlint rule cases as Vitest tests with the default parser options, which read cases as JavaScript.
  */
-export const expectRule = (name: string, rule: Rule, cases: RuleTester.TestCases) => {
-  TYPESCRIPT_TESTER.run(name, rule, cases);
-};
+export const scriptRuleTester = new RuleTester();

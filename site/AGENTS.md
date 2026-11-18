@@ -29,7 +29,7 @@ Standing requirements from the repository owner. They apply to every change. [CO
 - Types: derive types by inference instead of declaring them by hand. Data shapes come from their `Schema` (`typeof X.Type`), and operation results from their implementation (`Effect.Success<ReturnType<typeof operation>>`); do not write DTO interfaces that restate an existing schema or return type.
 - Documentation: every function and every module-scope constant, exported or not, has a multi-line JSDoc block comment (`/** … */`).
 - Layout: one blank line separates top-level statements (enforced by `anti-slop/require-readable-spacing`).
-- Ordering and quality rules stay enabled in full: Perfectionist sorting rules and the vendored [anti-slop](tooling/lint/anti-slop/UPSTREAM.md) rule sets.
+- Ordering and quality rules stay enabled in full: Perfectionist sorting rules and the [anti-slop](tooling/lint/anti-slop/UPSTREAM.md) rule sets, which the project owns: they follow these requirements like all other code, and upstream updates are merged into them, never copied over them.
 
 ## Testing requirements
 
@@ -59,7 +59,7 @@ The repository follows the open Agents conventions read by ChatGPT and Codex; Cl
   | [`workers-best-practices`](.agents/skills/workers-best-practices/SKILL.md) | Official Workers code review and production patterns       |
   | [`workers-development`](.agents/skills/workers-development/SKILL.md)       | Official Workers development workflow                      |
   | [`wrangler`](.agents/skills/wrangler/SKILL.md)                             | Official Wrangler and local Workers runtime configuration  |
-  | [`install-anti-slop`](.agents/skills/install-anti-slop/SKILL.md)           | Updating the vendored anti-slop lint rules                 |
+  | [`install-anti-slop`](.agents/skills/install-anti-slop/SKILL.md)           | Merging upstream anti-slop updates into the owned rules    |
 
   Official skills are vendored verbatim with their licenses; [`.agents/VENDORED.md`](.agents/VENDORED.md) records their sources and pinned revisions. Refresh them from upstream instead of editing them. The ChatGPT Sites skill comes with the Sites plugin in ChatGPT and Codex and is not vendored.
 
