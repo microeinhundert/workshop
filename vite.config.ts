@@ -244,6 +244,8 @@ export default defineConfig({
       'typescript/explicit-module-boundary-types': 'off',
       'typescript/no-invalid-void-type': 'off',
       'typescript/prefer-readonly-parameter-types': 'off',
+      // Requires `async` on Promise-returning functions, which `effecttsgo/async-function` bans; Promises appear only at foreign boundaries.
+      'typescript/promise-function-async': 'off',
       'typescript/return-await': ['error', 'always'],
       'unicorn/import-style': 'off',
       'unicorn/max-nested-calls': 'off',
