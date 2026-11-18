@@ -111,32 +111,54 @@ const isTrustedHost = (hostname: string) => {
 };
 
 /**
- * Reason a download URL is rejected, or none when Studio may fetch it. Only plain HTTPS
- * URLs on trusted hosts are fetched, so a tool call cannot make the worker request
+ * Rejection reasons for download URLs, each with the test that triggers it, in the order they are checked.
+ * Only plain HTTPS URLs on trusted hosts are fetched, so a tool call cannot make the worker request
  * arbitrary URLs.
  */
+const URL_REJECTIONS: readonly (readonly [string, (url: URL) => boolean])[] = [
+  [
+    'non_https_url',
+    (url) => {
+      return url.protocol !== 'https:';
+    },
+  ],
+  [
+    'untrusted_host',
+    (url) => {
+      return !isTrustedHost(url.hostname);
+    },
+  ],
+  [
+    'embedded_credentials',
+    (url) => {
+      return url.username !== '' || url.password !== '';
+    },
+  ],
+  [
+    'nonstandard_port',
+    (url) => {
+      return url.port !== '';
+    },
+  ],
+  [
+    'url_fragment',
+    (url) => {
+      return url.hash !== '';
+    },
+  ],
+];
+
+/**
+ * Reason a download URL is rejected, or none when Studio may fetch it.
+ */
 const urlRejection = (url: URL): Option.Option<string> => {
-  if (url.protocol !== 'https:') {
-    return Option.some('non_https_url');
-  }
+  const rejection = Array.findFirst(URL_REJECTIONS, ([, isRejected]) => {
+    return isRejected(url);
+  });
 
-  if (!isTrustedHost(url.hostname)) {
-    return Option.some('untrusted_host');
-  }
-
-  if (url.username !== '' || url.password !== '') {
-    return Option.some('embedded_credentials');
-  }
-
-  if (url.port !== '') {
-    return Option.some('nonstandard_port');
-  }
-
-  if (url.hash !== '') {
-    return Option.some('url_fragment');
-  }
-
-  return Option.none();
+  return Option.map(rejection, ([reason]) => {
+    return reason;
+  });
 };
 
 /**

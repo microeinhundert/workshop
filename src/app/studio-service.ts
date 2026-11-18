@@ -41,44 +41,73 @@ const makeGroupAwarePolling = Effect.gen(function* () {
 });
 
 /**
- * Builds the single application facade the inbound adapters talk to, combining the use cases
- * of every feature slice under one flat set of operation names.
+ * Connection, draft and follow-up use cases of the facade.
  */
-const make = Effect.gen(function* () {
-  const bulk = yield* BulkService;
+const makeDraftOperations = Effect.gen(function* () {
   const connection = yield* ConnectionService;
   const drafts = yield* DraftService;
   const followUps = yield* FollowUpService;
+
+  return {
+    attachImage: drafts.attachImage,
+    connect: connection.connect,
+    create: drafts.create,
+    disconnect: connection.disconnect,
+    edit: followUps.edit,
+    read: drafts.read,
+    removeReference: drafts.removeReference,
+    status: drafts.status,
+    update: drafts.update,
+  };
+});
+
+/**
+ * Generation and generation group use cases of the facade.
+ */
+const makeGenerationOperations = Effect.gen(function* () {
+  const bulk = yield* BulkService;
   const generations = yield* GenerationService;
   const polling = yield* makeGroupAwarePolling;
+
+  return {
+    bulkStatus: bulk.status,
+    deleteBulk: bulk.delete,
+    deleteGeneration: bulk.deleteItem,
+    generate: generations.generate,
+    generateBulk: bulk.generate,
+    history: generations.history,
+    listGenerations: generations.listGenerations,
+    poll: polling.poll,
+    pollBulk: bulk.poll,
+    waitForGeneration: polling.waitForGeneration,
+  };
+});
+
+/**
+ * Result and preview use cases of the facade.
+ */
+const makeResultOperations = Effect.gen(function* () {
   const previews = yield* PreviewService;
   const results = yield* ResultService;
 
   return {
-    attachImage: drafts.attachImage,
-    bulkStatus: bulk.status,
-    connect: connection.connect,
-    create: drafts.create,
-    deleteBulk: bulk.delete,
-    deleteGeneration: bulk.deleteItem,
-    disconnect: connection.disconnect,
     download: results.download,
-    edit: followUps.edit,
-    generate: generations.generate,
-    generateBulk: bulk.generate,
-    history: generations.history,
     image: previews.image,
-    listGenerations: generations.listGenerations,
-    poll: polling.poll,
-    pollBulk: bulk.poll,
     preview: previews.preview,
-    read: drafts.read,
-    removeReference: drafts.removeReference,
     result: results.result,
     resultChunk: results.resultChunk,
-    status: drafts.status,
-    update: drafts.update,
-    waitForGeneration: polling.waitForGeneration,
+  };
+});
+
+/**
+ * Builds the single application facade the inbound adapters talk to, combining the use cases
+ * of every feature slice under one flat set of operation names.
+ */
+const make = Effect.gen(function* () {
+  return {
+    ...(yield* makeDraftOperations),
+    ...(yield* makeGenerationOperations),
+    ...(yield* makeResultOperations),
   };
 });
 

@@ -148,6 +148,22 @@ const storeImage = Effect.fnUntraced(function* (dependencies: DraftDependencies,
 });
 
 /**
+ * Loads one role's reference with its stored asset and adds its size to the running total, failing once the
+ * total exceeds the combined reference budget.
+ */
+const loadBudgetedReference = Effect.fnUntraced(function* (images: DraftDependencies['images'], totalSize: Ref.Ref<number>, [role, reference]: readonly [string, ImageReference]) {
+  const asset = yield* loadStoredAsset(images, reference);
+
+  const loadedSize = yield* Ref.updateAndGet(totalSize, (size) => {
+    return size + asset.size;
+  });
+
+  yield* Effect.fromResult(requireReferenceBudget(loadedSize));
+
+  return [role, { ...reference, asset }] as const;
+});
+
+/**
  * Builds the operation that loads every reference of a draft with its stored asset,
  * failing as soon as the running total exceeds the combined reference budget.
  */
@@ -155,18 +171,8 @@ const loadDraftReferences = (images: DraftDependencies['images']) => {
   return Effect.fn('Drafts.loadReferences')(function* (references: ReferenceImages) {
     const totalSize = yield* Ref.make(0);
 
-    const loadedEntries = yield* Effect.forEach(references.entries(), ([role, reference]) => {
-      return Effect.gen(function* () {
-        const asset = yield* loadStoredAsset(images, reference);
-
-        const loadedSize = yield* Ref.updateAndGet(totalSize, (size) => {
-          return size + asset.size;
-        });
-
-        yield* Effect.fromResult(requireReferenceBudget(loadedSize));
-
-        return [role, { ...reference, asset }] as const;
-      });
+    const loadedEntries = yield* Effect.forEach(references.entries(), (entry) => {
+      return loadBudgetedReference(images, totalSize, entry);
     });
 
     return Record.fromEntries(loadedEntries);

@@ -140,6 +140,40 @@ const withDeadline = <Success, Failure, Requirements>(call: Effect.Effect<Succes
 };
 
 /**
+ * Validates the resolution, encodes the reference images and builds the authenticated submission request.
+ */
+const submissionRequest = Effect.fnUntraced(function* ({ images, prompt, resolution }: Required<SubmissionInput>, key: string) {
+  yield* domain(() => {
+    return requireResolution(resolution);
+  });
+  const encoded = yield* Effect.forEach(Record.values(images), encodeImage, { concurrency: 1 });
+
+  return yield* HttpClientRequest.post(SUBMIT_URL, { headers: { 'content-type': 'application/json', 'x-key': key } }).pipe(
+    HttpClientRequest.bodyJson({ aspect_ratio: 'auto', grounding: false, images: encoded, prompt, resolution }),
+    Effect.mapError((cause) => {
+      return new BflError('Could not encode BFL submission', { cause });
+    }),
+  );
+});
+
+/**
+ * Reads the response of an accepted submission into a pending provider submission.
+ */
+const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
+  const accepted = yield* HttpIncomingMessage.schemaBodyJson(ProviderSubmissionSchema)(response).pipe(
+    Effect.mapError((cause) => {
+      return new BflError('Invalid BFL submission response', { cause });
+    }),
+  );
+
+  const pollingUrl = yield* domain(() => {
+    return requirePollingUrl(accepted.polling_url);
+  });
+
+  return { bfl_id: accepted.id, cost: accepted.cost ?? null, polling_url: pollingUrl, status: 'Pending' };
+});
+
+/**
  * Talks to the BFL API: submits generations, polls their progress, downloads results and verifies keys.
  * Every call is time-boxed and refuses redirects so the key never leaks.
  */
@@ -258,18 +292,7 @@ export class BflImageGenerator implements ImageGenerator {
   submit({ images, prompt, resolution = '2k' }: SubmissionInput, key: string) {
     return withDeadline(
       Effect.gen({ self: this }, function* () {
-        yield* domain(() => {
-          return requireResolution(resolution);
-        });
-        const encoded = yield* Effect.forEach(Record.values(images), encodeImage, { concurrency: 1 });
-
-        const request = yield* HttpClientRequest.post(SUBMIT_URL, { headers: { 'content-type': 'application/json', 'x-key': key } }).pipe(
-          HttpClientRequest.bodyJson({ aspect_ratio: 'auto', grounding: false, images: encoded, prompt, resolution }),
-          Effect.mapError((cause) => {
-            return new BflError('Could not encode BFL submission', { cause });
-          }),
-        );
-
+        const request = yield* submissionRequest({ images, prompt, resolution }, key);
         const response = yield* this.request(request);
 
         if (!isSuccessfulStatus(response.status)) {
@@ -279,17 +302,7 @@ export class BflImageGenerator implements ImageGenerator {
           };
         }
 
-        const accepted = yield* HttpIncomingMessage.schemaBodyJson(ProviderSubmissionSchema)(response).pipe(
-          Effect.mapError((cause) => {
-            return new BflError('Invalid BFL submission response', { cause });
-          }),
-        );
-
-        const pollingUrl = yield* domain(() => {
-          return requirePollingUrl(accepted.polling_url);
-        });
-
-        return { bfl_id: accepted.id, cost: accepted.cost ?? null, polling_url: pollingUrl, status: 'Pending' };
+        return yield* acceptedSubmission(response);
       }),
       SUBMISSION_DEADLINE,
     );

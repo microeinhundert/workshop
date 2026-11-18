@@ -78,29 +78,29 @@ const findBlock = (cache: readonly CachedBlock[], start: number) => {
 };
 
 /**
+ * The block starting at `start`, read from storage only when it is not cached. Blocks are kept in insertion
+ * order and the oldest is evicted first.
+ */
+const cachedBlock = Effect.fnUntraced(function* (source: RangeImageSource, cache: MutableRef.MutableRef<readonly CachedBlock[]>, start: number) {
+  const cached = findBlock(MutableRef.get(cache), start);
+
+  if (Option.isSome(cached)) {
+    return cached.value;
+  }
+
+  const bytes = yield* source.read(start, Number.min(READ_BLOCK_BYTES, source.size - start));
+  MutableRef.update(cache, (blocks) => {
+    return Array.takeRight(Array.append(blocks, { bytes, start }), MAX_CACHED_BLOCKS);
+  });
+
+  return bytes;
+});
+
+/**
  * Buffers R2 range reads in bounded blocks, avoiding a request for every codec read.
  */
 const bufferedSource = (source: RangeImageSource): ImageSource => {
-  // Blocks in insertion order; the oldest is evicted first.
   const cache = MutableRef.make<readonly CachedBlock[]>([]);
-
-  /**
-   * The block starting at `start`, read from storage only when it is not cached.
-   */
-  const cachedBlock = Effect.fnUntraced(function* (start: number) {
-    const cached = findBlock(MutableRef.get(cache), start);
-
-    if (Option.isSome(cached)) {
-      return cached.value;
-    }
-
-    const bytes = yield* source.read(start, Number.min(READ_BLOCK_BYTES, source.size - start));
-    MutableRef.update(cache, (blocks) => {
-      return Array.takeRight(Array.append(blocks, { bytes, start }), MAX_CACHED_BLOCKS);
-    });
-
-    return bytes;
-  });
 
   /**
    * Serves a codec read from one cached block, or straight from storage when it spans blocks.
@@ -118,7 +118,7 @@ const bufferedSource = (source: RangeImageSource): ImageSource => {
       return yield* source.read(offset, amount);
     }
 
-    const block = yield* cachedBlock(start);
+    const block = yield* cachedBlock(source, cache, start);
 
     return block.subarray(offset - start, offset - start + amount);
   });

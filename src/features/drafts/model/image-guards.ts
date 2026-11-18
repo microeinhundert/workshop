@@ -128,25 +128,33 @@ type JpegScanStep = Data.TaggedEnum<{
 const JPEG_SCAN_STEP = Data.taggedEnum<JpegScanStep>();
 
 /**
- * Interprets the JPEG marker at the given offset: stops at a frame header or scan end,
- * skips standalone markers and jumps over any other segment by its declared length.
+ * Step for a marker with a fixed meaning: a scan end, a standalone marker or a frame header. Returns none
+ * for any other segment, which is skipped by its declared length.
  */
-const jpegSegmentStep = (data: Uint8Array, markerOffset: number): JpegScanStep => {
+const fixedMarkerStep = (data: Uint8Array, markerOffset: number): Option.Option<JpegScanStep> => {
   const marker = data[markerOffset + 1];
   const segmentOffset = markerOffset + 2;
 
   if (HashSet.has(JPEG_SCAN_END_MARKERS, marker)) {
-    return JPEG_SCAN_STEP.Done({ size: Option.none() });
+    return Option.some(JPEG_SCAN_STEP.Done({ size: Option.none() }));
   }
 
   if (HashSet.has(JPEG_STANDALONE_MARKERS, marker)) {
-    return JPEG_SCAN_STEP.Continue({ next: segmentOffset });
+    return Option.some(JPEG_SCAN_STEP.Continue({ next: segmentOffset }));
   }
 
   if (HashSet.has(JPEG_FRAME_MARKERS, marker)) {
-    return JPEG_SCAN_STEP.Done({ size: Option.some([readUint16(data, segmentOffset + 5), readUint16(data, segmentOffset + 3)]) });
+    return Option.some(JPEG_SCAN_STEP.Done({ size: Option.some([readUint16(data, segmentOffset + 5), readUint16(data, segmentOffset + 3)]) }));
   }
 
+  return Option.none();
+};
+
+/**
+ * Jumps over the segment at the given marker by its declared length, stopping at a malformed length.
+ */
+const segmentSkipStep = (data: Uint8Array, markerOffset: number): JpegScanStep => {
+  const segmentOffset = markerOffset + 2;
   const segmentLength = readUint16(data, segmentOffset);
 
   if (segmentLength < 2) {
@@ -154,6 +162,16 @@ const jpegSegmentStep = (data: Uint8Array, markerOffset: number): JpegScanStep =
   }
 
   return JPEG_SCAN_STEP.Continue({ next: segmentOffset + segmentLength });
+};
+
+/**
+ * Interprets the JPEG marker at the given offset: stops at a frame header or scan end,
+ * skips standalone markers and jumps over any other segment by its declared length.
+ */
+const jpegSegmentStep = (data: Uint8Array, markerOffset: number): JpegScanStep => {
+  return Option.getOrElse(fixedMarkerStep(data, markerOffset), () => {
+    return segmentSkipStep(data, markerOffset);
+  });
 };
 
 /**
