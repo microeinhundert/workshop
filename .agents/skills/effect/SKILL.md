@@ -28,7 +28,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
 ## How Studio uses Effect
 
 - **Services**: classes extending `Context.Service<Self, Shape>()('Studio/Name')` with `static readonly layer = Layer.effect(Self, make)`; ports in `*/model/ports.ts`, adapters in `*/api/`, use cases in `features/*/lib/`. Example: `src/features/generations/lib/generation-access.ts`.
-- **Composition root**: `src/app/studio-layer.ts` turns adapter instances into layers with `Layer.succeed` and stacks use-case layers with `Layer.provideMerge` / `Layer.provide`; `src/app/worker.ts` builds a layer per authenticated user.
+- **Composition root**: `src/app/studio-layer.ts` turns adapter instances into layers with `Layer.succeed` and stacks use-case layers with `Layer.provideMerge` / `Layer.provide`; `src/app/worker.ts` builds the application layer once per isolate and gives each request only a `Context` with its configuration and `UserData` (the user's repositories over the request's R2 binding); see ARCHITECTURE.md "Effect runtime".
 - **Errors**: tagged error classes in `errors` modules (`src/shared/model/errors.ts`, `domain-errors.ts`). They currently derive from `Data.TaggedError` via `src/shared/lib/tagged-error.ts`; the dependency policy names `Schema.TaggedError` as the target (schema-backed, serialisable over RPC).
 - **Pure domain logic**: `require*` functions return `Result`, combined with `Result.gen`, lifted with `domain(() => …)` from `src/shared/lib/effects.ts`.
 - **Foreign promises**: `io(signal => …)` wraps `Effect.tryPromise` and classifies rejections.
