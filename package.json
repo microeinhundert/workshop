@@ -9,16 +9,15 @@
   },
   "scripts": {
     "build": "vp build",
-    "check": "vp check && npm run typecheck && npm test",
+    "check": "effect-tsgo --tsrs-lint vp check && npm test",
     "dev": "vp dev",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "vp lint",
+    "lint": "effect-tsgo --tsrs-lint vp lint",
     "prepare": "effect-tsgo patch --typescript",
     "pretest": "npm run build",
     "test": "vp test",
-    "test:artifact": "vp test tests/artifact.test.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json"
+    "test:artifact": "vp test tests/artifact.test.ts"
   },
   "dependencies": {
     "effect": "4.1.4",
@@ -26,21 +25,22 @@
     "remix": "3.2.0"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.67.0",
-    "@cloudflare/workers-types": "5.20261117.1",
+    "@cloudflare/vite-plugin": "1.70.0",
+    "@cloudflare/workers-types": "5.20261118.1",
     "@effect/platform-node": "4.1.4",
-    "@effect/tsgo": "0.67.1",
+    "@effect/tsgo": "0.70.0",
     "@effect/vitest": "4.1.4",
     "@types/node": "26.6.6",
     "esbuild": "0.28.2",
-    "eslint-plugin-perfectionist": "5.13.0",
-    "oxc-parser": "0.121.0",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "oxc-parser": "0.159.0",
     "typescript": "7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
-    "vite-plus": "1.6.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vite-plus": "1.7.0",
+    "wrangler": "4.164.0"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
     "vitest": "5.1.0"
   },
   "engines": {

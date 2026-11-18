@@ -11,6 +11,7 @@ Standing requirements from the repository owner. They apply to every change. [CO
 
 ## Dependency policy
 
+- Keep every dependency on its latest stable release, pinned exactly; upgrade toolchain companions together (`vite-plus` with its `vite` alias and `vitest` override, `@effect/tsgo` with the TypeScript and Oxlint versions it supports). Pre-release versions are not used.
 - Do not implement functionality that an installed dependency already provides. Before writing a helper, search the dependency's exports and documentation. Unneeded code is treated as a defect.
 - Effect 4 is the standard library. Express data manipulation, control flow, concurrency, time, I/O, configuration and error handling with Effect modules instead of ECMAScript built-ins, Web APIs or Node.js APIs. Use the first-party packages that ship with `effect` (`effect/http`, `effect/rpc`, `effect/reactivity`, `effect/ai`, `effect/crypto`, `effect/encoding`, `effect/testing`) and, for local tooling only, `@effect/platform-node`, including their advanced facilities: services and layers, `Schema` as the single source of truth for types and codecs, `Schema.TaggedError`, `Redacted`, `Config`, `Schedule`, `Stream`, `RequestResolver`, `LayerMap`, `ManagedRuntime`, `PubSub` and tracing.
 - Remix 3 is the web framework. Routing, middleware, request parsing, response construction, header handling and UI components use Remix packages, under the same no-reimplementation rule.
@@ -18,11 +19,12 @@ Standing requirements from the repository owner. They apply to every change. [CO
 
 ## Code requirements
 
-- Tooling: Vite+ (`vp`) runs formatting (Oxfmt), linting (Oxlint, type-aware), type checking and tests (Vitest). Lint rules are errors; do not disable or downgrade them to make a change pass.
+- Tooling: Vite+ (`vp`) runs formatting (Oxfmt), linting (Oxlint, type-aware), type checking and tests (Vitest). Effect's language service (`@effect/tsgo`) adds its strict rule preset: lint and check run through `effect-tsgo --tsrs-lint vp …` (the `lint` and `check` scripts), and `tsc` and editors are patched by `npm install`. Lint rules are errors; do not disable or downgrade them to make a change pass.
 - Architecture: strict hexagonal (ports and adapters) layering, enforced by the custom Oxlint rule `studio/hexagonal-architecture`.
 - Functions: arrow function expressions only, each with a block body and an explicit `return`. Every function is single-purpose and within the lint-enforced size limits: cyclomatic complexity ≤ 10, ≤ 30 lines, ≤ 10 statements, ≤ 3 parameters, nesting depth ≤ 2; modules ≤ 300 lines. Code over a limit is split, never suppressed.
 - Control flow: guard clauses with early returns handle exceptional cases, and the normal result is returned last. Do not return conditional expressions; never nest them.
 - Effects: write effectful code with `Effect.gen` and `Effect.fn`. Every failure is a typed, tagged error value in the error channel.
+- Wire shapes: a `Schema` owns every shape that crosses a boundary — MCP tool inputs and outputs, RPC payloads and errors, HTTP JSON and form bodies, and persisted R2 records. Values are decoded and encoded through that schema at the boundary, and the boundary's types are the schema's types.
 - Types: derive types by inference instead of declaring them by hand. Data shapes come from their `Schema` (`typeof X.Type`), and operation results from their implementation (`Effect.Success<ReturnType<typeof operation>>`); do not write DTO interfaces that restate an existing schema or return type.
 - Documentation: every function and every module-scope constant, exported or not, has a multi-line JSDoc block comment (`/** … */`).
 - Layout: one blank line separates top-level statements (enforced by `anti-slop/require-readable-spacing`).

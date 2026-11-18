@@ -69,6 +69,7 @@
   | Binary encodings            | `effect/encoding` (`Base64`, `Hex`), `Schema.Uint8ArrayFromBase64`      | `atob`, `btoa`, manual hex parsing                |
   | File system (scripts)       | `FileSystem`, `Path` with `@effect/platform-node`                       | `node:fs`, `node:path`                            |
 
+- Effect's strict lint preset (`@effect/tsgo`, rules `effecttsgo/*`) is enabled in full, except `unstable-api-usage` and `api-stability-leak` (the unstable `effect/http`, `effect/rpc` and `effect/ai` modules are adopted deliberately and pinned exactly) and `unnecessary-arrow-block` (contradicts the block-body rule above).
 - Native constructs are permitted only where an external interface requires them: the Worker `fetch(request, env)` entry point, Remix component and rendering APIs, Cloudflare bindings, byte-level parsing of `Uint8Array`/`DataView`, and the Promise-based API of the R2 stand-in.
 - Effectful code is written with `Effect.gen` and with `Effect.fn('Service.operation')` (traced) or `Effect.fnUntraced`, using `yield*`. Do not chain `Effect.flatMap` through `pipe`, and do not write functions that only wrap and return an `Effect.gen`; a short combinator suffix (`.pipe(Effect.asVoid)`, `Effect.provide` at a boundary) is acceptable.
 - Pure, fallible domain logic returns `Result` and is lifted into an effect with `domain(() => …)`.
