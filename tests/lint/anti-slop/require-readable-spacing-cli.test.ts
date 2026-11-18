@@ -1,0 +1,106 @@
+import { NodeServices } from '@effect/platform-node';
+import { describe, expect, it } from '@effect/vitest';
+import { Effect, FileSystem, Path, Schema } from 'effect';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+
+/**
+ * Oxlint configuration that enables only the spacing rule from the project's plugin entry point.
+ */
+const OxlintConfig = Schema.fromJsonString(
+  Schema.Struct({
+    jsPlugins: Schema.Array(Schema.Struct({ name: Schema.String, specifier: Schema.String })),
+    rules: Schema.Record(Schema.String, Schema.String),
+  }),
+);
+
+/**
+ * Module whose documented binding needs a blank line before its comment.
+ */
+const DOCUMENTED_BINDINGS = 'export const a = 1;\n/** Attached to b. */\nexport const b = 2;\n';
+
+/**
+ * Function whose final return needs a blank line after the binding group.
+ */
+const GROUPED_BINDINGS = 'export function f() {\nconst a = 1;\nconst b = 2;\nreturn a + b;\n}\n';
+
+/**
+ * Paths of the temporary Oxlint configuration and the two modules it lints.
+ */
+interface Probe {
+  readonly config: string;
+  readonly first: string;
+  readonly second: string;
+}
+
+/**
+ * Probe directory with a spacing-only Oxlint configuration and two modules that violate it.
+ */
+const makeProbe = Effect.fn('makeProbe')(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: 'anti-slop-spacing-' });
+  const config = path.join(root, 'oxlint.json');
+  const first = path.join(root, 'first.ts');
+  const second = path.join(root, 'second.ts');
+  const specifier = path.resolve('tooling/lint/anti-slop/index.ts');
+
+  yield* fileSystem.writeFileString(config, Schema.encodeSync(OxlintConfig)({ jsPlugins: [{ name: 'anti-slop', specifier }], rules: { 'anti-slop/require-readable-spacing': 'error' } }));
+  yield* fileSystem.writeFileString(first, DOCUMENTED_BINDINGS);
+  yield* fileSystem.writeFileString(second, GROUPED_BINDINGS);
+
+  return { config, first, second };
+});
+
+/**
+ * Oxlint invocation on the probe files, with extra flags such as `--fix`.
+ */
+const oxlint = (probe: Probe, flags: readonly string[]) => {
+  return ChildProcess.make('node_modules/.bin/oxlint', ['--config', probe.config, ...flags, probe.first, probe.second]);
+};
+
+/**
+ * Exit code of an Oxlint run on the probe files.
+ */
+const lintExitCode = Effect.fn('lintExitCode')(function* (probe: Probe, flags: readonly string[]) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+  return yield* spawner.exitCode(oxlint(probe, flags));
+});
+
+/**
+ * Current contents of both probe files.
+ */
+const probeContents = Effect.fn('probeContents')(function* (probe: Probe) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  return [yield* fileSystem.readFileString(probe.first), yield* fileSystem.readFileString(probe.second)];
+});
+
+/**
+ * Probe contents after the spacing fix.
+ */
+const FIXED_CONTENTS = ['export const a = 1;\n\n/** Attached to b. */\nexport const b = 2;\n', 'export function f() {\nconst a = 1;\nconst b = 2;\n\nreturn a + b;\n}\n'];
+
+describe('anti-slop/require-readable-spacing through the Oxlint CLI', () => {
+  it.effect('rejects unspaced statements in multiple files', () => {
+    return Effect.gen(function* () {
+      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const probe = yield* makeProbe();
+
+      expect(yield* lintExitCode(probe, [])).toBe(1);
+      expect(yield* spawner.string(oxlint(probe, []), { includeStderr: true })).toMatch(/require-readable-spacing/u);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+  });
+
+  it.effect('fixes multiple files and leaves them stable', () => {
+    return Effect.gen(function* () {
+      const probe = yield* makeProbe();
+
+      expect(yield* lintExitCode(probe, ['--fix'])).toBe(0);
+      expect(yield* probeContents(probe)).toStrictEqual(FIXED_CONTENTS);
+      expect(yield* lintExitCode(probe, [])).toBe(0);
+      expect(yield* lintExitCode(probe, ['--fix'])).toBe(0);
+      expect(yield* probeContents(probe)).toStrictEqual(FIXED_CONTENTS);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+  });
+});

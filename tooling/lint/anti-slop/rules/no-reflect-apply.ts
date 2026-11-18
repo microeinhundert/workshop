@@ -1,28 +1,27 @@
-import { defineRule } from "vite-plus/lint/plugins";
+import { defineRule } from 'vite-plus/lint/plugins';
 
-import { isGlobalReflectMethodCall } from "../shared/reflect-method.ts";
+import { isGlobalReflectMethodCall } from '../shared/reflect-method.ts';
 
-/** Ban Reflect.apply, which bypasses ordinary typed function calls. */
-export const noReflectApplyRule = defineRule({
-  meta: {
-    type: "problem",
-    docs: {
-      description:
-        "Disallow Reflect.apply; call typed functions directly or model dynamic dispatch behind an interface.",
-    },
-    messages: {
-      reflectApply:
-        "Replace `Reflect.apply` with a typed function call. Model dynamic dispatch behind a named interface.",
-    },
-  },
-  createOnce(context) {
+/**
+ * Bans `Reflect.apply`, which bypasses ordinary typed function calls.
+ */
+export const noReflectApply = defineRule({
+  create: (context) => {
     return {
-      CallExpression(node) {
-        if (node.callee.type === "Super" || node.callee.type === "V8IntrinsicExpression") return;
-        if (isGlobalReflectMethodCall(context.sourceCode, node.callee, "apply")) {
-          context.report({ node, messageId: "reflectApply" });
+      CallExpression: (node) => {
+        if (!isGlobalReflectMethodCall(context.sourceCode, node.callee, 'apply')) {
+          return;
         }
+
+        context.report({ messageId: 'reflectApply', node });
       },
     };
+  },
+  meta: {
+    docs: { description: 'Disallow Reflect.apply; call typed functions directly or model dynamic dispatch behind an interface.' },
+    messages: {
+      reflectApply: 'Replace `Reflect.apply` with a typed function call. Model dynamic dispatch behind a named interface.',
+    },
+    type: 'problem',
   },
 });

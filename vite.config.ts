@@ -12,7 +12,7 @@ import { sites } from './tooling/vite/sites/sites-vite-plugin.ts';
 const GENERATED_PATHS = ['dist/**', '.wrangler/**'];
 
 /**
- * Third-party files copied verbatim into the repository (lint rules, the Sites Vite plugin, agent skills and rules) and the `.claude` symlink mirror of `.agents`; they keep their upstream form.
+ * Third-party files copied verbatim into the repository (the Sites Vite plugin, agent skills and rules) and the `.claude` symlink mirror of `.agents`; they keep their upstream form.
  */
 const VENDORED_PATHS = [
   '.agents/VENDORED.md',
@@ -25,7 +25,6 @@ const VENDORED_PATHS = [
   '.agents/skills/workers-development/**',
   '.agents/skills/wrangler/**',
   '.claude/**',
-  'tooling/lint/anti-slop/**',
   'tooling/vite/sites/**',
 ];
 

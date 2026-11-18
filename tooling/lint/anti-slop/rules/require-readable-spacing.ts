@@ -1,80 +1,44 @@
-import type { CreateRule, ESTree, SourceCode } from "vite-plus/lint/plugins";
+import { defineRule } from 'vite-plus/lint/plugins';
 
-import createPaddingLineRule from "../vendor/eslint-stylistic/padding-line-between-statements.ts";
+import { requiresBlankLine } from '../spacing/spacing-policy.ts';
+import { collectAdjacentStatements } from '../spacing/statement-lists.ts';
+import { firstLineLocation, hasBlankLineBetween, insertBlankLine } from '../spacing/tokens.ts';
 
-import type { NodeTestObject } from "../vendor/eslint-stylistic/padding-line-between-statements.ts";
+/**
+ * Requires blank lines between declarations and logical statement groups with whitespace-only fixes,
+ * keeping consecutive imports, undocumented single-line bindings and overload groups together.
+ */
+export const requireReadableSpacing = defineRule({
+  create: (context) => {
+    const { sourceCode } = context;
 
-/** A `const`/`let`/`var`/`using` declaration, optionally exported, written on one line. */
-function isSinglelineBinding(node: ESTree.Node): boolean {
-  const declaration = node.type === "ExportNamedDeclaration" ? node.declaration : node;
-  return declaration?.type === "VariableDeclaration" && node.loc.start.line === node.loc.end.line;
-}
+    return collectAdjacentStatements((adjacentStatements) => {
+      for (const statements of adjacentStatements) {
+        if (hasBlankLineBetween(statements.previous, statements.next, sourceCode) || !requiresBlankLine(statements, sourceCode)) {
+          continue;
+        }
 
-/** Comments above a statement belong to it; a comment trailing the previous line does not. */
-function hasLeadingComment(node: ESTree.Node, sourceCode: SourceCode): boolean {
-  const previousLine = sourceCode.getTokenBefore(node)?.loc.end.line;
-  return sourceCode
-    .getCommentsBefore(node)
-    .some((comment) => comment.loc.start.line !== previousLine);
-}
-
-const singlelineBinding: NodeTestObject = {
-  test: (node) => isSinglelineBinding(node),
-};
-
-const undocumentedSinglelineBinding: NodeTestObject = {
-  test: (node, sourceCode) => isSinglelineBinding(node) && !hasLeadingComment(node, sourceCode),
-};
-
-const paddingRule = createPaddingLineRule(
-  [
-    { blankLine: "always", prev: "import", next: "*" },
-    { blankLine: "always", prev: "*", next: { selector: "Program > :not(ImportDeclaration)" } },
-    { blankLine: "always", prev: { selector: "Program > :not(ImportDeclaration)" }, next: "*" },
-    { blankLine: "always", prev: "*", next: ["function", "class", "interface", "type"] },
-    { blankLine: "always", prev: ["function", "class", "interface", "type"], next: "*" },
-    {
-      blankLine: "always",
-      prev: "*",
-      next: ["multiline-const", "multiline-let", "multiline-var", "multiline-using"],
-    },
-    {
-      blankLine: "always",
-      prev: ["multiline-const", "multiline-let", "multiline-var", "multiline-using"],
-      next: "*",
-    },
-    { blankLine: "always", prev: "*", next: ["return", "if", "switch", "try", "for", "while", "do"] },
-    { blankLine: "always", prev: "block-like", next: "*" },
-    { blankLine: "any", prev: "import", next: "import" },
-    // Consecutive single-line bindings form one group at any scope, including
-    // module scope. A binding with its own leading comment starts a new group.
-    { blankLine: "any", prev: "singleline-binding", next: "undocumented-singleline-binding" },
-    {
-      blankLine: "any",
-      prev: {
-        selector:
-          ':matches(TSDeclareFunction, ExportNamedDeclaration[declaration.type="TSDeclareFunction"])',
-      },
-      next: {
-        selector:
-          ':matches(TSDeclareFunction, FunctionDeclaration, ExportNamedDeclaration[declaration.type="TSDeclareFunction"], ExportNamedDeclaration[declaration.type="FunctionDeclaration"])',
-      },
-    },
-  ],
-  {
-    "singleline-binding": singlelineBinding,
-    "undocumented-singleline-binding": undocumentedSinglelineBinding,
+        context.report({
+          fix: (fixer) => {
+            return insertBlankLine(fixer, statements, sourceCode);
+          },
+          loc: firstLineLocation(statements.next, sourceCode),
+          messageId: 'expectedBlankLine',
+          node: statements.next,
+        });
+      }
+    });
   },
-);
-
-/** Restore structural blank lines with whitespace-only fixes; keep single-line binding groups and overloads grouped. */
-export const requireReadableSpacingRule: CreateRule = {
-  ...paddingRule,
   meta: {
-    ...paddingRule.meta,
     docs: {
-      description: "Require readable spacing between declarations and logical statement groups.",
+      description: 'Require readable spacing between declarations and logical statement groups.',
+    },
+    fixable: 'whitespace',
+    hasSuggestions: false,
+    messages: {
+      expectedBlankLine: 'Expected blank line before this statement.',
     },
     schema: [],
+    type: 'layout',
   },
-};
+});
