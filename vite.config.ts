@@ -1,0 +1,116 @@
+import { defineConfig } from 'vite-plus';
+
+const GENERATED_PATHS = ['dist/**', 'worker/index.js'];
+
+export default defineConfig({
+  fmt: {
+    ignorePatterns: [...GENERATED_PATHS, 'package-lock.json'],
+    printWidth: 220,
+    singleQuote: true,
+    sortImports: true,
+    sortPackageJson: { sortScripts: true },
+  },
+  lint: {
+    categories: {
+      correctness: 'error',
+      pedantic: 'error',
+      perf: 'error',
+      restriction: 'error',
+      style: 'error',
+      suspicious: 'error',
+    },
+    ignorePatterns: GENERATED_PATHS,
+    options: {
+      typeAware: true,
+      typeCheck: true,
+    },
+    overrides: [
+      {
+        files: ['scripts/**', 'vite.config.ts'],
+        rules: {
+          'eslint/no-console': 'off',
+          'import/no-default-export': 'off',
+        },
+      },
+      {
+        files: ['src/app/worker.ts'],
+        rules: {
+          'import/no-default-export': 'off',
+        },
+      },
+    ],
+    plugins: ['eslint', 'import', 'jsdoc', 'oxc', 'promise', 'typescript', 'unicorn', 'vitest'],
+    rules: {
+      'eslint/capitalized-comments': 'off',
+      'eslint/class-methods-use-this': 'off',
+      'eslint/complexity': 'off',
+      'eslint/func-names': 'off',
+      'eslint/func-style': ['error', 'declaration', { allowArrowFunctions: true }],
+      'eslint/id-length': ['error', { exceptions: ['_'], min: 2 }],
+      'eslint/init-declarations': 'off',
+      'eslint/max-classes-per-file': 'off',
+      'eslint/max-lines': 'off',
+      'eslint/max-lines-per-function': 'off',
+      'eslint/max-params': 'off',
+      'eslint/max-statements': 'off',
+      'eslint/new-cap': 'off',
+      'eslint/no-await-in-loop': 'off',
+      'eslint/no-bitwise': 'off',
+      'eslint/no-continue': 'off',
+      'eslint/no-magic-numbers': 'off',
+      'eslint/no-plusplus': 'off',
+      'eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['./*', '../*'],
+              message: 'Import through the @/ alias instead of a relative path.',
+            },
+          ],
+        },
+      ],
+      'eslint/no-ternary': 'off',
+      'eslint/no-undefined': 'off',
+      'eslint/no-underscore-dangle': 'off',
+      'eslint/no-use-before-define': ['error', { classes: true, functions: false, variables: true }],
+      'eslint/no-void': ['error', { allowAsStatement: true }],
+      'eslint/prefer-destructuring': 'off',
+      'eslint/prefer-named-capture-group': 'off',
+      'eslint/sort-imports': 'off',
+      'eslint/sort-vars': 'off',
+      'import/exports-last': 'off',
+      'import/group-exports': 'off',
+      'import/max-dependencies': 'off',
+      'import/no-default-export': 'error',
+      'import/no-named-export': 'off',
+      'import/no-nodejs-modules': 'off',
+      'import/no-relative-parent-imports': 'off',
+      'import/prefer-default-export': 'off',
+      'jsdoc/require-param': 'off',
+      'jsdoc/require-returns': 'off',
+      'oxc/no-async-await': 'off',
+      'oxc/no-optional-chaining': 'off',
+      'oxc/no-rest-spread-properties': 'off',
+      'promise/avoid-new': 'off',
+      'typescript/explicit-function-return-type': 'off',
+      'typescript/explicit-member-accessibility': 'off',
+      'typescript/explicit-module-boundary-types': 'off',
+      'typescript/no-invalid-void-type': 'off',
+      'typescript/prefer-readonly-parameter-types': 'off',
+      'unicorn/import-style': 'off',
+      'unicorn/max-nested-calls': 'off',
+      'unicorn/no-array-callback-reference': 'off',
+      'unicorn/no-array-method-this-argument': 'off',
+      'unicorn/no-await-expression-member': 'off',
+      'unicorn/no-null': 'off',
+      'vitest/require-hook': 'off',
+    },
+  },
+  resolve: {
+    tsconfigPaths: true,
+  },
+  test: {
+    include: ['tests/**/*.test.ts'],
+  },
+});

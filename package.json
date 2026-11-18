@@ -4,28 +4,31 @@
   "type": "module",
   "scripts": {
     "build": "bash scripts/build.sh",
-    "validate": "node --test tests/artifact.test.mjs",
+    "check": "vp check && npm test",
     "dev": "node scripts/preview.mjs",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "vp lint",
     "pretest": "npm run build",
-    "test": "node --test tests/*.test.mjs",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.ui.json",
-    "test:effects": "vitest run",
-    "check": "npm run typecheck && npm test && npm run test:effects && npm run format:check"
+    "test": "vp test",
+    "test:artifact": "vp test tests/artifact.test.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261117.1",
     "@effect/vitest": "4.1.4",
     "@types/node": "26.6.6",
     "esbuild": "0.28.2",
-    "prettier": "3.6.2",
     "typescript": "7.0.2",
-    "vitest": "5.1.0"
+    "vite-plus": "1.6.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0"
   },
   "dependencies": {
     "effect": "4.1.4",
     "purejsimage": "0.17.0",
     "remix": "3.2.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
+    "vitest": "5.1.0"
   }
 }
