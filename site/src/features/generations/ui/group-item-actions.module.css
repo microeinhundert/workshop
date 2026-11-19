@@ -1,0 +1,11 @@
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+}
+
+.actions:empty {
+  display: none;
+}

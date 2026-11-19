@@ -1,0 +1,33 @@
+.guide {
+  padding: var(--space-5) 0 0;
+}
+
+.eyebrow {
+  margin-bottom: var(--space-4);
+}
+
+.title {
+  font-size: var(--font-size-heading-lg);
+}
+
+.returnLink {
+  display: inline-flex;
+  gap: var(--space-5);
+  align-items: center;
+  min-height: var(--size-touch);
+  font-size: var(--font-size-note);
+  text-decoration: none;
+  margin-left: var(--space-11);
+}
+
+@media (max-width: 1000px) {
+  .guide {
+    padding: var(--space-2) var(--space-2) 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .guide {
+    padding-inline: var(--space-1);
+  }
+}

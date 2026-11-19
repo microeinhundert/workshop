@@ -7,4 +7,4 @@ export { Gallery } from '@/features/generations/ui/gallery';
 
 export { Group } from '@/features/generations/ui/group';
 
-export { ResultView } from '@/features/results/ui/result';
+export { Result } from '@/features/results/ui/result';

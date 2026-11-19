@@ -12,6 +12,8 @@ import { dehydrateGenerations } from '@/shared/rpc/studio-client';
 import { useAtom } from '@/shared/ui/component-atoms';
 import { pageRegistry } from '@/shared/ui/page-registry';
 
+import card from '@/features/generations/ui/generation-card.module.css';
+
 /**
  * The counter the probe component shows.
  */
@@ -62,7 +64,7 @@ describe('Component atom binding', () => {
       const fetch = vi.spyOn(globalThis, 'fetch');
       const view = render(createElement(Gallery, { cursor: '', hydration: dehydrateGenerations('', SEEDED_PAGE) }));
       yield* Effect.sleep('20 millis');
-      expect([view.$('.prompt')?.textContent, fetch.mock.calls.length]).toStrictEqual(['A seeded composition', 0]);
+      expect([view.$(`.${card.prompt}`)?.textContent, fetch.mock.calls.length]).toStrictEqual(['A seeded composition', 0]);
       view.cleanup();
     });
   });

@@ -9,7 +9,7 @@ Installed version: `remix@3.2.0`. Read the vendored [`remix`](../remix/SKILL.md)
 
 ## Routing
 
-- One route map (`studioRoutes`, `src/shared/ui/routes.ts`) built with `route`, `get`, `post` from `remix/routes`. A string leaf (`mcp: '/mcp'`) matches any method. Params are named (`get('/assets/:name.js')`), wildcards too (`*path`); optional segments use parentheses (`post('/rpc(/)')`).
+- One route map (`studioRoutes`, `src/shared/routes/studio-routes.ts`) built with `route`, `get`, `post` from `remix/routes`. A string leaf (`mcp: '/mcp'`) matches any method. Params are named (`get('/image/:draftId/:requestId')`), wildcards too (`get('/assets/*file')`); a `:param` stops at `/` **and** `.`, so a whole file name needs a wildcard (or `:name.js`); optional segments use parentheses (`post('/rpc(/)')`).
 - Group leaves by controller. `createController(map, { middleware, actions })` owns only the **direct** leaves of `map`, and controller middleware is the only way to get typed action context: inside `createController`, an action object's own `middleware` is typed with `readonly AnyMiddleware[]`, so its context additions (`context.formData`, narrowed `context.auth`) are lost. Put `requireChatGptUser`/`formData()` on the controller, or register single routes with `router.map(route, action)`, which does infer action middleware.
 - `router.map(studioRoutes.pages, controller)` per group; `createRouter({ defaultHandler, middleware })` sets the 404. Remix answers a wrong method with `405 Method Not Allowed: <METHOD>` and an `Allow` header, and serves `HEAD` from `GET` routes with the body stripped.
 - Typed context: derive it from the middleware tuple (`createMiddleware(...)` + `MiddlewareContext<typeof tuple>`) and register it with `declare module 'remix' { interface RouterTypes { context: StudioContext } }` so `createController` defaults to it.
@@ -32,6 +32,9 @@ Installed version: `remix@3.2.0`. Read the vendored [`remix`](../remix/SKILL.md)
 - Client entry props must be serializable (`SerializableProps`); pass dehydrated atoms (`Hydration.DehydratedAtom[]`) and plain ids, never functions or class instances.
 - Prefetch in-app links with `data-rmx-prefetch="intent"` (typed on anchors) or `prefetch(src)`; `viewport` prefetches eagerly.
 - `navigate(href)` performs client navigation from code.
+- Behavior that needs the host element after commit is a `createMixin` (`modal` in `src/shared/ui/modal.ts`): `handle.queueTask((node) => …)` hands the element, `{ ssr: false }` skips the server, and mixin arguments are a mutable tuple (`Types.Mutable<readonly [open: boolean]>`); type arguments are not inferred from the inner function. Mix several with `mix={[modal(open), escape]}`.
+- `style` accepts typed custom properties (`style={{ '--image-width': `${width}px` }}`); CSP then needs `style-src-attr 'unsafe-inline'`.
+- Styles: CSS modules (`x.module.css`, default import) with one `generateScopedName` shared by the Worker build, the browser build and Vitest (`test.css.modules.classNameStrategy: 'scoped'`; Vitest's default `stable` strategy produces different names). The browser build (`cssCodeSplit: false`) emits one stylesheet that `StudioDocument` links with the CSP nonce; server-only components reach it only when an entry imports them, so the document shell is a build entry. Vite application builds drop entry exports unless `preserveEntrySignatures: 'exports-only'` is set; the Studio entry needs its exports for hydration.
 - `remix/component/test` `render(node)` needs a DOM; Studio runs those tests under `// @vitest-environment happy-dom` and drives updates with `act`.
 
 ## Responses
@@ -46,5 +49,5 @@ Installed version: `remix@3.2.0`. Read the vendored [`remix`](../remix/SKILL.md)
 - Actions return `Response | Promise<Response>`. Run Effect programs at that boundary only (`runStudioProgram` in `src/app/http/effect-boundary.ts`), with typed failures mapped in one exhaustive place and defects reported.
 - Synchronous Remix callbacks (`logger` `log`, `render` `onError`) run Effects with the runtime's `runSync` and the request's services.
 - Wrap `router.fetch` so a thrown middleware error becomes the reported 500 instead of a rejected Worker promise.
-- Components never run Effects themselves: `src/shared/ui/component-atoms.ts` (`useAtom`, `useQuery`, `useState`) and `component-effects.ts` (`handler`, `action`, `formHandler`, `mutate`, `navigateTo`) bind atoms and Effect programs to the `Handle`.
+- Components never run Effects themselves: `src/shared/ui/component-atoms.ts` (`useAtom`, `useQuery`, `useState`) and `component-programs.ts` (`onEvent`, `onSubmit`, `preventDefault`, `mutate`, `navigateTo`) bind atoms and Effect programs to the `Handle`. `onEvent` wraps Remix `on`: its typed event comes from `Parameters<Parameters<typeof on<Target, Name>>[1]>[0]`, and `Target` defaults to `HTMLElement` so `'click'` type-checks without type arguments.
 - A web `Response` from Remix can be extended immutably with `HttpServerResponse.raw(response)` + `setHeader` + `toWeb`.

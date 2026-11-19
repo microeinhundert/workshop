@@ -1,0 +1,5 @@
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-8) 0 0;
+}

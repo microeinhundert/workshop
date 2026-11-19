@@ -1,0 +1,30 @@
+.step {
+  display: flex;
+  gap: var(--space-4-5);
+  margin-bottom: var(--space-7);
+}
+
+.number {
+  font-size: var(--font-size-label);
+  color: var(--color-accent);
+  border: var(--size-border) solid var(--color-accent-line);
+  border-radius: var(--radius-round);
+  width: var(--size-step);
+  height: var(--size-step);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.title {
+  font-size: var(--font-size-small);
+  margin: var(--space-0-5) 0 var(--space-1-5);
+  font-weight: var(--font-weight-medium);
+}
+
+.step p {
+  font-size: var(--font-size-body-small);
+  color: var(--color-muted);
+  line-height: var(--line-height-loose);
+  max-width: var(--size-measure-narrow);
+}

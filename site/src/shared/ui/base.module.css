@@ -1,0 +1,102 @@
+/*
+ * Element defaults every page starts from, scoped to the document (`.document` is the class of `<html>`), in the
+ * `base` layer that component modules outrank.
+ */
+@layer base {
+  .document * {
+    box-sizing: border-box;
+  }
+
+  .document body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font: var(--font-size-body) / var(--line-height-body) var(--font-family-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .document a {
+    color: inherit;
+    text-underline-offset: var(--space-1);
+  }
+
+  .document button,
+  .document input {
+    font: inherit;
+  }
+
+  .document button,
+  .document a,
+  .document input,
+  .document summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .document button {
+    cursor: pointer;
+  }
+
+  .document button:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: wait;
+  }
+
+  .document a:focus-visible,
+  .document button:focus-visible,
+  .document input:focus-visible,
+  .document summary:focus-visible {
+    outline: var(--size-focus-ring) solid var(--color-accent);
+    outline-offset: var(--space-1);
+  }
+
+  .document p,
+  .document h1,
+  .document h2,
+  .document h3,
+  .document figure {
+    margin: 0;
+  }
+
+  .document h1 {
+    font-size: var(--font-size-display);
+    line-height: var(--line-height-display);
+    letter-spacing: var(--tracking-display);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .document h2 {
+    font-size: var(--font-size-heading-sm);
+    line-height: var(--line-height-heading);
+    letter-spacing: var(--tracking-heading);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .document h3 {
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .document svg {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    flex-shrink: 0;
+  }
+
+  .document [hidden] {
+    display: none !important;
+  }
+
+  .document ::selection {
+    background: var(--color-selection);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .document *,
+    .document *::before,
+    .document *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

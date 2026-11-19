@@ -92,3 +92,31 @@ export const noticeTone = (view: ConnectionNotice) => {
 
   return 'success';
 };
+
+/**
+ * The page while a connection change is being verified: the forms are disabled and the notice stays.
+ */
+export const changeStarted = (view: ConnectionView): ConnectionView => {
+  return { ...view, busy: true };
+};
+
+/**
+ * The page after a connection change failed: the saved state stays and the notice explains the failure.
+ */
+export const changeFailed = (view: ConnectionView, reason: string): ConnectionView => {
+  return { ...view, busy: false, failed: true, message: reason };
+};
+
+/**
+ * The page after a connection change succeeded: whether a key is now saved, with the change's confirmation.
+ */
+export const changeSucceeded = (connected: boolean, confirmation: string): ConnectionView => {
+  return { busy: false, connected, failed: false, message: confirmation };
+};
+
+/**
+ * The page after the form submitted a key that is not even well-formed; nothing was sent.
+ */
+export const keyRejected = (view: ConnectionView): ConnectionView => {
+  return { ...view, failed: true, message: INVALID_KEY_NOTICE };
+};

@@ -10,6 +10,8 @@ import { type Studio, studio } from './helpers/studio.ts';
 import { TEST_KEY } from './helpers/tool-calls.ts';
 import { responseText } from './helpers/transport.ts';
 
+import actions from '@/features/generations/ui/generation-card-actions.module.css';
+
 /**
  * Generation record of the shared test draft; it is pending unless a status is given.
  */
@@ -114,7 +116,7 @@ describe('Server-owned Remix library state', () => {
       const fixture = yield* studio();
       yield* save(fixture, { created: '2026-11-18', id: 'job' });
       const page = yield* html(fixture);
-      expect(Array.fromIterable(String.matchAll(/<article>/gu)(page))).toHaveLength(1);
+      expect(Array.fromIterable(String.matchAll(/<article\b/gu)(page))).toHaveLength(1);
     });
   });
 
@@ -154,7 +156,7 @@ describe('Server-owned Remix library state', () => {
       const client = yield* fixture.rpc();
       yield* client.DeleteGeneration(first.ref);
       const page = yield* html(fixture);
-      expect(capturesOf(page, /<a\b(?=[^>]*\bclass="view")(?=[^>]*\bhref="([^"]+)")[^>]*>/gu)).toStrictEqual([viewUrl(second.ref)]);
+      expect(capturesOf(page, new RegExp(`<a\\b(?=[^>]*\\bclass="${actions.view}")(?=[^>]*\\bhref="([^"]+)")[^>]*>`, 'gu'))).toStrictEqual([viewUrl(second.ref)]);
     });
   });
 });

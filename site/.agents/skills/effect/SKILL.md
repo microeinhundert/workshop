@@ -38,6 +38,8 @@ Project rules that shape every snippet below: arrow functions with block bodies 
 - **Observability**: JSON `Logger` layer, `Effect.annotateLogs` on routes and pages, `ErrorReporter` for defects (`src/app/http/defect-response.ts`), `Metric` counters/timers for tools and provider calls (`src/shared/lib/observability.ts`).
 - **Domain events**: `DomainEvents` port (`src/shared/model/domain-events.ts`, `Schema.TaggedUnion`) on an unbounded `PubSub` with one logging subscriber started with the runtime (`src/shared/lib/domain-event-bus.ts`).
 - **Tests**: `@effect/vitest` (`it.effect`, `layer`), `@effect/vitest/utils` assertions, `TestClock` from `effect/testing`.
+- **Browser components**: `src/shared/ui/component-programs.ts` runs a component's `ComponentProgram` (`Effect<void, never, AtomRegistry>`) with `Effect.runFork(program.pipe(Effect.provideService(AtomRegistry.AtomRegistry, pageRegistry)), { signal: handle.signal })`. `runFork` evaluates synchronously until the first async boundary, so `Effect.sync(() => event.preventDefault())` at the start of a program still cancels the browser default. Pass programs as values (`Effect.suspend(() => …)` when they read props at run time) and let children run them through `onEvent`; `mutate` = `Effect.scoped` + `Atom.mount` + `Atom.set` + `Atom.getResult(…, { suspendOnWaiting: true })`.
+- **Option in generators**: `yield* option` does not type-check inside `Effect.gen` here; lift it with `yield* Effect.fromOption(option)` (fails with `NoSuchElementError`).
 
 ## Decision rules
 

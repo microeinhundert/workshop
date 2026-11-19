@@ -49,7 +49,7 @@ npm run dev          # vp dev: the Worker in workerd with local R2 and emulated 
 ## Remix frontend
 
 The complete frontend uses Remix 3.2.0, its own component runtime rather than
-React or React Router. `src/shared/ui/routes.ts` is the typed URL contract;
+React or React Router. `src/shared/routes/studio-routes.ts` is the typed URL contract;
 `src/app/http/frontend.tsx` maps it to Remix controllers backed directly by
 Effect use cases. Gallery, group, connection and result pages arrive with their
 saved data already rendered. No browser JSON bootstrap or legacy imperative page
@@ -172,8 +172,9 @@ before reserving a paid request. Native uploads and reference removal never subm
 to BFL. Reference metadata includes size_bytes; legacy assets use storage metadata.
 
 The Studio opens on the private gallery at `/` and `/generations`; connection setup
-remains at `/connect`. All three views share navigation and design tokens from
-`src/shared/ui/page-layout.tsx` and `src/shared/ui/shared.css`, rendered through Remix components. The responsive navigation rail becomes a compact header
+remains at `/connect`. All views share the document shell and navigation from
+`src/shared/ui/studio-document.tsx` and the design tokens in `src/shared/ui/tokens.module.css`; every component
+styles itself with a CSS module of its own. The responsive navigation rail becomes a compact header
 on mobile. The gallery retains pagination and confirmed deletion; result details
 retain the image download and full prompt. Connection status is read from Studio
 and supports keyboard form submission without exposing or retaining the key input.

@@ -7,7 +7,7 @@ import { type FileDelivery, storedFileResponse } from '@/app/http/file-responses
 import { type FrontendOptions, type PageRequest, refFrom, type RefParams, userAction } from '@/app/http/page-runtime';
 import { requireDownloadAsset } from '@/app/http/request-guards';
 import { CompositionService } from '@/app/studio-service';
-import { studioRoutes } from '@/shared/ui/routes';
+import { studioRoutes } from '@/shared/routes/studio-routes';
 
 /**
  * Previews are revalidated on every view because they can be regenerated.

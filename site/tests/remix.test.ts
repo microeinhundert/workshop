@@ -49,7 +49,7 @@ describe('Server rendering on the Workers runtime', () => {
       const response = yield* fixture.get('/connect');
       listeners.mockRestore();
       const text = yield* responseText(response);
-      expect([response.status, text]).toStrictEqual([200, expect.stringContaining('connection-page')]);
+      expect([response.status, text]).toStrictEqual([200, expect.stringContaining('A direct connection')]);
     });
   });
 });
