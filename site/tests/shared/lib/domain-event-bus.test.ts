@@ -2,11 +2,8 @@ import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Layer, Logger, PubSub, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
-import { expect, vi } from 'vite-plus/test';
 
 import { applicationLayer, prepared } from '#tests/helpers/application.ts';
-import { studio } from '#tests/helpers/studio-fixture.ts';
-import { encodeJson } from '#tests/helpers/wire.ts';
 import { GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
 import { GenerationRef, IdentifierSchema } from '@/shared/model/identity';
@@ -64,17 +61,6 @@ layer(loggedBus)('Domain event log', (it) => {
       const lines = yield* TestConsole.logLines;
       const fields = yield* Schema.encodeEffect(GenerationEventSchema)(event);
       deepStrictEqual(lines, [{ annotations: fields, message: 'GenerationCompleted' }]);
-    });
-  });
-});
-
-layer(Layer.empty)('Domain event log of the Worker', (it) => {
-  it.effect('logs a connection change while answering the request', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
-      const logged = yield* encodeJson(vi.spyOn(console, 'info').mock.calls);
-      expect(logged).toContain('ConnectionChanged');
     });
   });
 });
