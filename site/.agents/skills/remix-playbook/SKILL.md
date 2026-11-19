@@ -41,7 +41,7 @@ Installed version: `remix@3.2.0`. Read the vendored [`remix`](../remix/SKILL.md)
 
 - `createRedirectResponse(location, { status: 303, headers })`, `context.render(node, { status, headers })`.
 - `createFileResponse(file, request, options)` accepts any `FileLike` (`name`, `size`, `type`, `lastModified`, `stream()`, `arrayBuffer()`, `slice().stream()`); the type is not exported, so let it infer. `LazyFile`/`LazyContent` require `ReadableStream<Uint8Array<ArrayBuffer>>`, which R2 body streams do not satisfy without a cast. Use `etag: 'strong'` with a `digest` that returns a stored hash instead of hashing, and `lastModified: false` when no real modification time exists (otherwise `If-Modified-Since` misfires). Ranges are on by default for non-compressible types. The helper never touches `stream()` for `304`/`412`/`416`, so cancel an already opened storage stream yourself.
-- Header values: `SuperHeaders` (`cacheControl: { private: true, noStore: true }`, `referrerPolicy`, `xContentTypeOptions`) and `ContentDisposition` from `remix/headers`. `remix/mime` maps types to content types but has no type-to-extension lookup.
+- Header values: `SuperHeaders` (`cacheControl: { private: true, noStore: true }`, `referrerPolicy`, `xContentTypeOptions`) and `ContentDisposition` from `remix/headers`. `remix/mime` maps types to content types but has no type-to-extension lookup; use `Mime.getExtension` from `effect/http`.
 - `createHtmlResponse`/`render()` set `text/html; charset=UTF-8`; file responses use `mimeTypeToContentType` (`text/javascript; charset=utf-8`).
 
 ## Effect integration

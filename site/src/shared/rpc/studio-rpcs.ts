@@ -6,6 +6,7 @@ import { GenerationDeletionSchema } from '@/features/generations/model/generatio
 import { BulkDeletionSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 import { ResultInfoSchema } from '@/features/results/model/result-views';
 import { StudioFailureSchema } from '@/shared/model/errors';
+import { GenerationAddressSchema } from '@/shared/model/identity';
 import { ConnectionStateSchema } from '@/shared/model/view-models';
 
 /**
@@ -14,14 +15,14 @@ import { ConnectionStateSchema } from '@/shared/model/view-models';
 export const STUDIO_RPC_PATH = '/rpc';
 
 /**
- * The generation or group a call addresses, in the wire form of every Studio view; the server validates both ids.
- */
-export const GenerationAddressSchema = Schema.Struct({ draft_id: Schema.String, request_id: Schema.String });
-
-/**
  * The BFL API key a user connects with, also posted by the connection page's form.
  */
 export const ConnectionRequestSchema = Schema.Struct({ key: Schema.String });
+
+/**
+ * The connection page's form, which posts a {@link ConnectionRequestSchema}.
+ */
+export const ConnectionFormSchema = Schema.fromFormData(ConnectionRequestSchema);
 
 /**
  * The calls Studio pages make to the Worker, each answered for the signed-in user. Successes are the view

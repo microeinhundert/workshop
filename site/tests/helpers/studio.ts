@@ -19,9 +19,6 @@ export interface StudioOptions extends HandlerOptions {
 }
 
 /**
- * The Studio fixture one test owns.
- */
-/**
  * Silences the Worker's structured logs while keeping them inspectable through `vi.spyOn(console, level)`.
  */
 const silenceConsole = Effect.sync(() => {

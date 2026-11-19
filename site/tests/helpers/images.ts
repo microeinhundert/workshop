@@ -1,6 +1,6 @@
 import { crc32, deflateSync } from 'node:zlib';
 
-import { Array, Bytes, type Types } from 'effect';
+import { Array, Bytes } from 'effect';
 
 import type { LayoutRow } from '@/shared/model/schemas';
 
@@ -10,7 +10,7 @@ import type { WireArguments } from './wire.ts';
  * Pixel and encoding parameters of a generated PNG.
  */
 interface PngOptions {
-  readonly alpha?: number;
+  readonly alpha?: number | undefined;
   readonly color?: number;
   readonly compression?: number;
   readonly height?: number;
@@ -89,10 +89,9 @@ export const imageFile = (role = 'scene') => {
 };
 
 /**
- * Valid replacement layout for the default scene and person references.
- * It is typed mutable because the draft operations under test still accept `LayoutRow[]`.
+ * Valid replacement layout for the default scene and person references: the person row, then a synthesized hair row.
  */
-export const layout = (): Types.Mutable<readonly LayoutWireRow[]> => {
+export const layout = (): readonly [person: LayoutWireRow, hair: LayoutWireRow] => {
   return [
     {
       desc: 'The reference person wearing a blue jacket',

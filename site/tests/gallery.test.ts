@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef, String, Struct } from 'effect';
+import { Array, Effect, MutableRef, Record, String, Struct } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { Generation } from '@/features/generations/model/generation';
@@ -139,7 +139,9 @@ describe('Generation gallery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      expect((yield* fixture.tool('compose_generations')).generations[0].view_url).toBe(viewUrl(ref));
+      const { generations } = yield* fixture.tool('compose_generations');
+      const card = yield* Effect.fromOption(Array.head(generations));
+      expect(card.view_url).toBe(viewUrl(ref));
     });
   });
 
@@ -147,7 +149,9 @@ describe('Generation gallery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* fixture.submitted;
-      expect((yield* fixture.tool('compose_generations')).generations[0].image_url).toBeUndefined();
+      const { generations } = yield* fixture.tool('compose_generations');
+      const card = yield* Effect.fromOption(Array.head(generations));
+      expect(card.image_url).toBeUndefined();
     });
   });
 
@@ -217,7 +221,8 @@ describe('Individual generation deletion', () => {
       const { ref } = yield* fixture.completed;
       const child = yield* fixture.tool('compose_edit', { draft_id: ref.draft_id, instruction: 'Extend the hair', source_request_id: ref.request_id });
       yield* fixture.tool('compose_delete_generation', ref);
-      expect((yield* fixture.tool('compose_read', { draft_id: child.id })).images.scene.id).toMatch(/./u);
+      const scene = yield* Effect.fromOption(Record.get((yield* fixture.tool('compose_read', { draft_id: child.id })).images, 'scene'));
+      expect(scene.id).toMatch(/./u);
     });
   });
 
@@ -292,7 +297,9 @@ describe('Generation history preview links', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      expect((yield* fixture.tool('compose_history', { draft_id: ref.draft_id })).generations[0].view_url).toBe(viewUrl(ref));
+      const history = yield* fixture.tool('compose_history', { draft_id: ref.draft_id });
+      const entry = yield* Effect.fromOption(Array.head(history.generations));
+      expect(entry.view_url).toBe(viewUrl(ref));
     });
   });
 });

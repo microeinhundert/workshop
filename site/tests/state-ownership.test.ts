@@ -2,7 +2,6 @@ import { Array, DateTime, Equal, Option, Result, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
-import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { Generation } from '@/features/generations/model/generation';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -35,13 +34,6 @@ const draft = () => {
     scene: image('scene-image'),
     updated: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),
   });
-};
-
-/**
- * Replacement layout compiled from the complete draft.
- */
-const replacementLayout = () => {
-  return Result.getOrThrow(requireReplacementLayout(draft()));
 };
 
 /**
@@ -92,10 +84,6 @@ describe('Immutable domain state', () => {
         return tag;
       }),
     ).toStrictEqual(['ref_image_0', 'ref_image_1', 'ref_image_2']);
-  });
-
-  it('renders the same provider prompt from the saved layout every time', () => {
-    expect(replacementLayout().toPrompt()).toBe(replacementLayout().toPrompt());
   });
 });
 

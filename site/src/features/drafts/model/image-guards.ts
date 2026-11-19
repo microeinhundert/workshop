@@ -63,7 +63,7 @@ const MIN_IMAGE_SIDE = 256;
 /**
  * Largest pixel count accepted, matching the provider's input limit.
  */
-const MAX_IMAGE_PIXELS = 16_000_000;
+export const MAX_IMAGE_PIXELS = 16_000_000;
 
 type ImageSize = readonly [width: number, height: number];
 
@@ -78,7 +78,7 @@ const dataView = (data: Uint8Array) => {
  * Reads a big-endian 16-bit integer, the byte order JPEG segments use.
  */
 const readUint16 = (data: Uint8Array, offset: number) => {
-  return data[offset] * 256 + data[offset + 1];
+  return dataView(data).getUint16(offset);
 };
 
 /**
@@ -98,10 +98,25 @@ const isPngHeader = (data: Uint8Array) => {
 };
 
 /**
- * Whether the bytes start with the JPEG start-of-image marker.
+ * Whether the bytes start with the JPEG start-of-image marker followed by the prefix of the next marker.
  */
 const isJpegStart = (data: Uint8Array) => {
-  return data[0] === JPEG_MARKER_PREFIX && data[1] === JPEG_START_OF_IMAGE;
+  return Bytes.Equivalence(data.subarray(0, 3), Uint8Array.of(JPEG_MARKER_PREFIX, JPEG_START_OF_IMAGE, JPEG_MARKER_PREFIX));
+};
+
+/**
+ * Detects PNG or JPEG from the leading bytes, ignoring any declared content type.
+ */
+export const detectImageMime = (data: Uint8Array): Option.Option<string> => {
+  if (hasPngSignature(data)) {
+    return Option.some('image/png');
+  }
+
+  if (isJpegStart(data)) {
+    return Option.some('image/jpeg');
+  }
+
+  return Option.none();
 };
 
 /**

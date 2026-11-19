@@ -14,10 +14,10 @@ import type { GenerationRef } from '@/shared/model/identity';
  */
 interface PendingState {
   readonly draft_id: string;
-  readonly error?: null | string;
+  readonly error?: null | string | undefined;
   readonly id: string;
-  readonly message?: string;
-  readonly polling_url?: string;
+  readonly message?: string | undefined;
+  readonly polling_url?: string | undefined;
   readonly progress?: unknown;
   readonly status: string;
 }

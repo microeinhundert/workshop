@@ -6,6 +6,6 @@ import { SecureRandom } from 'effect/crypto';
 const SECURE_RANDOM = SecureRandom.make(SecureRandom.randomBytesUnsafe);
 
 /**
- * A fresh random UUIDv4 on every run, used for record ids, CSP nonces and defect report ids.
+ * A fresh random UUIDv4 on every run, naming a reported defect where the request services cannot be read.
  */
 export const randomUuid = SECURE_RANDOM.uuidV4();

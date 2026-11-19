@@ -73,3 +73,15 @@ export const requireGenerationRef = (draftId: string, requestId: string) => {
     return GenerationRef.make({ draftId: yield* requireIdentifier(draftId), requestId: yield* requireIdentifier(requestId) });
   });
 };
+
+/**
+ * The generation or group a call addresses, in the wire form of every Studio view; its ids are not yet validated.
+ */
+export const GenerationAddressSchema = Schema.Struct({ draft_id: Schema.String, request_id: Schema.String });
+
+/**
+ * Validates the ids of an untrusted generation address and creates the reference.
+ */
+export const requireGenerationAddress = (address: typeof GenerationAddressSchema.Type) => {
+  return requireGenerationRef(address.draft_id, address.request_id);
+};

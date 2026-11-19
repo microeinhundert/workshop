@@ -3,7 +3,6 @@ import { HttpClient, HttpClientRequest, HttpClientResponse, HttpIncomingMessage 
 
 import {
   downloadFailed,
-  isRedirectStatus,
   requireDeclaredResultSize,
   requirePollingUrl,
   requireResultMime,
@@ -14,7 +13,7 @@ import {
   unexpectedRedirect,
 } from '@/features/generations/api/bfl-guards';
 import { readBounded } from '@/shared/api/byte-stream';
-import { outboundClient } from '@/shared/api/http-client';
+import { isRedirectStatus, outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid, BflTimedOut } from '@/shared/model/errors';
 import { type GenerationImages, Generator, type ImageGenerator } from '@/shared/model/ports';

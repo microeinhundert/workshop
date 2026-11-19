@@ -44,6 +44,19 @@ const referenceArguments = (type: ESTree.TSType, name: string): Option.Option<re
 };
 
 /**
+ * Key and value type arguments of a `Record<Key, Value>` reference.
+ */
+const recordArguments = (type: ESTree.TSType): Option.Option<readonly [key: ESTree.TSType, value: ESTree.TSType]> => {
+  return Option.flatMap(referenceArguments(type, 'Record'), (parameters) => {
+    if (parameters.length !== 2) {
+      return Option.none();
+    }
+
+    return Option.all([Array.head(parameters), Array.last(parameters)]);
+  });
+};
+
+/**
  * First type argument of a `Readonly<...>` reference.
  */
 const readonlyInner = (type: ESTree.TSType): Option.Option<ESTree.TSType> => {
@@ -75,6 +88,21 @@ const isBroadRecordKeyType = (type: ESTree.TSType): boolean => {
 };
 
 /**
+ * Whether an index signature maps one broad key to a top value.
+ */
+const isBroadIndexSignature = (member: ESTree.TSSignature): boolean => {
+  if (member.type !== 'TSIndexSignature' || member.parameters.length !== 1) {
+    return false;
+  }
+
+  const hasBroadKey = Option.exists(Array.head(member.parameters), (parameter) => {
+    return isBroadRecordKeyType(parameter.typeAnnotation.typeAnnotation);
+  });
+
+  return hasBroadKey && isUnknownOrAnyType(member.typeAnnotation.typeAnnotation);
+};
+
+/**
  * Whether a type literal consists of one index signature that maps a broad key to a top value.
  */
 const isBroadIndexSignatureLiteral = (type: ESTree.TSType): boolean => {
@@ -82,13 +110,7 @@ const isBroadIndexSignatureLiteral = (type: ESTree.TSType): boolean => {
     return false;
   }
 
-  const [member] = type.members;
-
-  if (member.type !== 'TSIndexSignature' || member.parameters.length !== 1) {
-    return false;
-  }
-
-  return isBroadRecordKeyType(member.parameters[0].typeAnnotation.typeAnnotation) && isUnknownOrAnyType(member.typeAnnotation.typeAnnotation);
+  return Option.exists(Array.head(type.members), isBroadIndexSignature);
 };
 
 /**
@@ -102,8 +124,8 @@ const isBroadRecordType = (type: ESTree.TSType): boolean => {
   }
 
   if (unwrapped.type === 'TSTypeReference') {
-    return Option.exists(referenceArguments(unwrapped, 'Record'), (parameters) => {
-      return parameters.length === 2 && isBroadRecordKeyType(parameters[0]) && isUnknownOrAnyType(parameters[1]);
+    return Option.exists(recordArguments(unwrapped), ([key, value]) => {
+      return isBroadRecordKeyType(key) && isUnknownOrAnyType(value);
     });
   }
 
@@ -184,7 +206,7 @@ export const isDefinitelyNarrowerRecordType = (type: ESTree.TSType): boolean => 
     return Option.exists(readonlyInner(unwrapped), isDefinitelyNarrowerRecordType);
   }
 
-  return Option.exists(referenceArguments(unwrapped, 'Record'), (parameters) => {
-    return parameters.length === 2 && !isUnknownOrAnyType(parameters[1]);
+  return Option.exists(recordArguments(unwrapped), ([, value]) => {
+    return !isUnknownOrAnyType(value);
   });
 };

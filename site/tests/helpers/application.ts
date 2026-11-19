@@ -2,19 +2,20 @@ import { Array, Context, Effect, Layer, MutableHashMap, Option, Redacted, Result
 import { SecureRandom } from 'effect/crypto';
 import { vi } from 'vite-plus/test';
 
+import { RpcCaller } from '@/app/rpc/rpc-handlers';
 import { studioLayer } from '@/app/studio-layer';
-import { CompositionService } from '@/app/studio-service';
+import { CompositionService, UserData } from '@/app/studio-service';
 import type { Composition } from '@/features/drafts/model/composition';
 import { type CompositionRepository, Compositions } from '@/features/drafts/model/ports';
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
 import { type GenerationRepository, Generations } from '@/features/generations/model/ports';
 import { PreviewImages } from '@/features/results/model/ports';
 import { domainEventBus } from '@/shared/lib/domain-event-bus';
-import type { GenerationRef } from '@/shared/model/identity';
+import { type GenerationRef, IdentifierSchema } from '@/shared/model/identity';
 import { Attachments, Credentials, Generator, type ImageGenerator, Images, type ImageStore, Results, type ResultStore, type StoredAsset } from '@/shared/model/ports';
 import type { ImageBytes } from '@/shared/model/schemas';
 
-import { generationRef } from './addresses.ts';
+import { generationRef, ORIGIN } from './addresses.ts';
 import { CAPTION, layout, png } from './images.ts';
 
 /**
@@ -311,6 +312,22 @@ const userContext = (ports: Ports) => {
 };
 
 /**
+ * The request services of the fixture user: their repositories, opened for whichever user a request names, and the
+ * RPC caller the Worker derives from the signed-in request.
+ */
+const requestLayer = (ports: Ports) => {
+  return Layer.mergeAll(
+    Layer.succeedContext(userContext(ports)),
+    Layer.succeed(UserData, {
+      open: () => {
+        return Effect.succeed(userContext(ports));
+      },
+    }),
+    Layer.succeed(RpcCaller, { origin: ORIGIN, userId: IdentifierSchema.make('alice') }),
+  );
+};
+
+/**
  * The Studio layer on the fixture's global adapters, with the domain event bus a test may subscribe to.
  */
 const fixtureLayer = (ports: Ports) => {
@@ -332,7 +349,7 @@ export class ApplicationFixture extends Context.Service<ApplicationFixture, { re
 
 /**
  * Application-level fixture: the composition use cases wired to fresh in-memory ports, with the fixture user's
- * repositories provided as the Worker provides them per request. Suites build it per test with
+ * repositories and RPC caller provided as the Worker provides them per request. Suites build it per test with
  * `layer(applicationLayer, { buildPerTest: true })`; a test steers the provider through `generator.submit`.
  */
 export const applicationLayer = Layer.unwrap(
@@ -340,7 +357,7 @@ export const applicationLayer = Layer.unwrap(
     const bytes = png();
     const ports = createPorts(bytes);
 
-    return Layer.mergeAll(fixtureLayer(ports), Layer.succeedContext(userContext(ports)), Layer.succeed(ApplicationFixture, { bytes, generator: ports.generator, ports }));
+    return Layer.mergeAll(fixtureLayer(ports), requestLayer(ports), Layer.succeed(ApplicationFixture, { bytes, generator: ports.generator, ports }));
   }),
 );
 

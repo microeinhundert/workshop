@@ -59,7 +59,7 @@ export function sites({ mockAuth = true } = {}): Plugin {
           );
           url = new URL(request.url ?? "/", authority);
         } catch {
-          if (authPaths.has((request.url ?? "/").split("?")[0])) {
+          if (authPaths.has((request.url ?? "/").split("?")[0] ?? "/")) {
             respond(response, 403);
           } else {
             next();

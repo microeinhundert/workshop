@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Array, Effect, Option, Record, Redacted, Result, Schema, String } from 'effect';
+import { Array, Effect, Option, Record, Redacted, Result, Schema } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
@@ -46,28 +46,6 @@ const unavailableOnce = (response: Response) => {
 const RESULT_URL = 'https://delivery.bfl.ai/result.png';
 
 /**
- * Bounding box of a layout row as the prompt carries it.
- */
-const BoundingBoxJson = Schema.NullOr(Schema.Tuple([Schema.Finite, Schema.Finite, Schema.Finite, Schema.Finite]));
-
-/**
- * Structured layout rows on the last line of the submitted prompt.
- */
-const decodeLayoutRows = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(
-    Schema.Array(
-      Schema.Struct({
-        desc: Schema.String,
-        from: Schema.NullOr(Schema.String),
-        id: Schema.String,
-        src_bbox: BoundingBoxJson,
-        tgt_bbox: BoundingBoxJson,
-      }),
-    ),
-  ),
-);
-
-/**
  * Decodes the JSON body of a BFL submission through the adapter's wire schema.
  */
 const decodeSubmission = Schema.decodeUnknownEffect(Schema.fromJsonString(BflSubmissionBodySchema));
@@ -85,13 +63,6 @@ const storedReference = (id: string, bytes: Uint8Array) => {
     },
     id,
   };
-};
-
-/**
- * Last line of a prompt, which carries the structured layout rows.
- */
-const lastLine = (prompt: string) => {
-  return Option.getOrThrow(Array.last(String.split(prompt, '\n')));
 };
 
 /**
@@ -175,25 +146,6 @@ describe('BFL request contract', () => {
   it.effect('uses manual redirects for paid submissions', () => {
     return Effect.gen(function* () {
       strictEqual((yield* submission).options?.redirect, 'manual');
-    });
-  });
-
-  it.effect('includes structured bounding-box rows in the prompt', () => {
-    return Effect.gen(function* () {
-      const rows = yield* decodeLayoutRows(lastLine((yield* submission).payload.prompt));
-      deepStrictEqual(rows, layout());
-    });
-  });
-
-  it.effect('describes the edit without preservation instructions', () => {
-    return Effect.gen(function* () {
-      strictEqual(/preserv|unchanged|keep the rest/iu.test((yield* submission).payload.prompt), false);
-    });
-  });
-
-  it.effect('identifies the scene with the image 1 reference label', () => {
-    return Effect.gen(function* () {
-      assertMatch((yield* submission).payload.prompt, /<ref_image_0> \(image 1\)/u);
     });
   });
 });

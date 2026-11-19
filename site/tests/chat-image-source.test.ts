@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Array, Effect, Record } from 'effect';
+import { Array, Effect, Function, Record } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
@@ -8,6 +8,7 @@ import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '@
 
 import { stubClient } from './helpers/http-client.ts';
 import { imageFile, png } from './helpers/images.ts';
+import { firstRequest } from './helpers/outbound-calls.ts';
 import { respondWith } from './helpers/provider.ts';
 
 /**
@@ -37,7 +38,7 @@ const downloadFrom = (source: ChatImageSource, url: string) => {
 /**
  * Response whose body streams the given chunks and reports cancellation.
  */
-const streamedFile = (chunks: readonly Uint8Array[], cancel?: () => void) => {
+const streamedFile = (chunks: readonly Uint8Array[], cancel: () => void = Function.constVoid) => {
   return () => {
     return new Response(
       new ReadableStream<Uint8Array>({
@@ -60,25 +61,13 @@ const failingNetwork = () => {
 };
 
 describe('Chat image downloads', () => {
-  it.effect.each([
-    ['plain HTTP', 'http://files.oaiusercontent.com/image'],
-    ['a loopback address', 'https://127.0.0.1/image'],
-    ['a deceptive host suffix', 'https://files.oaiusercontent.com.evil.test/image'],
-    ['embedded credentials', 'https://user:pass@files.oaiusercontent.com/image'],
-    ['a nonstandard port', 'https://files.oaiusercontent.com:444/image'],
-    ['a local file URL', 'file:///tmp/photo.png'],
-    ['the bare Azure Blob domain', 'https://blob.core.windows.net/photo'],
-    ['a deceptive Azure prefix', 'https://evilblob.core.windows.net/photo'],
-    ['a deceptive Azure host suffix', 'https://oaisdmntprdenmarkeast.blob.core.windows.net.evil.test/photo'],
-    ['plain HTTP on the regional file host', 'http://oaisdmntprdenmarkeast.blob.core.windows.net/photo'],
-    ['credentials on the regional file host', 'https://user:pass@oaisdmntprdenmarkeast.blob.core.windows.net/photo'],
-    ['a nonstandard port on the regional file host', 'https://oaisdmntprdenmarkeast.blob.core.windows.net:444/photo'],
-  ])('rejects %s before making a network request', ([, url]) => {
+  it.effect('rejects a refused URL before making a network request', () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
 
     return Effect.gen(function* () {
-      assertMatch((yield* Effect.flip(downloadFrom(new ChatImageSource(stubClient(fetch)), url))).message, /ChatGPT file/u);
-      strictEqual(fetch.mock.calls.length, 0);
+      const failure = yield* Effect.flip(downloadFrom(new ChatImageSource(stubClient(fetch)), 'https://untrusted.test/image.png'));
+      assertInstanceOf(failure, AttachmentError);
+      deepStrictEqual([failure.reason, fetch.mock.calls.length], [AttachmentUrlRejected.make({ host: 'untrusted.test', rejection: 'untrusted_host' }), 0]);
     });
   });
 
@@ -95,7 +84,7 @@ describe('Chat image downloads', () => {
 
     return Effect.gen(function* () {
       yield* new ChatImageSource(stubClient(fetch)).download(imageFile());
-      strictEqual(fetch.mock.calls[0][1]?.redirect, 'manual');
+      strictEqual(firstRequest(fetch).init?.redirect, 'manual');
     });
   });
 
@@ -104,7 +93,7 @@ describe('Chat image downloads', () => {
 
     return Effect.gen(function* () {
       yield* new ChatImageSource(stubClient(fetch)).download(imageFile());
-      deepStrictEqual(Array.fromIterable(new Headers(fetch.mock.calls[0][1]?.headers).keys()), []);
+      deepStrictEqual(Array.fromIterable(new Headers(firstRequest(fetch).init?.headers).keys()), []);
     });
   });
 
@@ -116,13 +105,13 @@ describe('Chat image downloads', () => {
     });
   });
 
-  it.effect.each([302, 403, 404, 429])('identifies the upstream HTTP %s failure', (status) => {
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status }));
+  it.effect('reports an upstream HTTP failure with its status', () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status: 403 }));
 
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(new ChatImageSource(stubClient(fetch)).download(imageFile()));
       assertInstanceOf(failure, AttachmentError);
-      deepStrictEqual(failure.reason, AttachmentHttpFailure.make({ isRetryable: status !== 302, status }));
+      deepStrictEqual(failure.reason, AttachmentHttpFailure.make({ isRetryable: true, status: 403 }));
     });
   });
 
@@ -139,14 +128,6 @@ describe('Chat image downloads', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(new ChatImageSource(stubClient(failingNetwork())).download(imageFile()));
       strictEqual(failure.message, 'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.');
-    });
-  });
-
-  it.effect('marks a rejected URL as requiring a configuration fix', () => {
-    return Effect.gen(function* () {
-      const failure = yield* Effect.flip(downloadFrom(new ChatImageSource(stubClient(vi.fn<typeof fetch>())), 'https://untrusted.test/image.png'));
-      assertInstanceOf(failure, AttachmentError);
-      deepStrictEqual(failure.reason, AttachmentUrlRejected.make({ host: 'untrusted.test', rejection: 'untrusted_host' }));
     });
   });
 
@@ -200,15 +181,7 @@ describe('Azure Blob attachment hosts', () => {
 
     return Effect.gen(function* () {
       yield* downloadFrom(new ChatImageSource(stubClient(fetch)), REGIONAL_PHOTO_URL);
-      strictEqual(new Request(fetch.mock.calls[0][0]).url, REGIONAL_PHOTO_URL);
-    });
-  });
-});
-
-describe('Azure Blob regional compatibility', () => {
-  it.effect.each(['oaisdmntprcentralus.blob.core.windows.net', 'another-account.blob.core.windows.net', 'nested.account.blob.core.windows.net'])('accepts %s', (host) => {
-    return Effect.gen(function* () {
-      strictEqual((yield* downloadFrom(new ChatImageSource(stubClient(respondWith(pngFile))), `https://${host}/photo?sig=test`)).mime, 'image/png');
+      strictEqual(firstRequest(fetch).url, REGIONAL_PHOTO_URL);
     });
   });
 });

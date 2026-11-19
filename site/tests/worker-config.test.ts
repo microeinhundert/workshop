@@ -1,7 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, assertNone, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Config, ConfigProvider, Context, Effect, Layer, Option, Redacted, String } from 'effect';
-import { Aead, SecureRandom } from 'effect/crypto';
+import { Config, ConfigProvider, Context, Effect, Option, Redacted, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
@@ -11,6 +10,7 @@ import { credentialEncryptionKey } from '@/shared/lib/worker-config';
 import { CredentialConfigurationError } from '@/shared/model/errors';
 import { Credentials } from '@/shared/model/ports';
 
+import { UNUSED_CRYPTO } from './helpers/crypto.ts';
 import { rpcClients } from './helpers/rpc-client.ts';
 
 /**
@@ -33,15 +33,6 @@ const listWithKey = Effect.fn('listWithKey')(function* (key: string) {
 
   return yield* client.ListGenerations({});
 }, Effect.scoped);
-
-/**
- * Web Crypto services for vaults whose tests never reach encryption.
- */
-const UNUSED_CRYPTO = Effect.runSync(
-  Effect.gen(function* () {
-    return { aead: yield* Aead.Aead, random: yield* SecureRandom.SecureRandom };
-  }).pipe(Effect.provide(Aead.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto)))),
-);
 
 /**
  * The credential vault a request opens for alice on Worker bindings whose credential key is the given value.

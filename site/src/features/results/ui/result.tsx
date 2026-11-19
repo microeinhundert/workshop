@@ -1,10 +1,10 @@
-import { Option } from 'effect';
+import { Option, Struct } from 'effect';
 import { AsyncResult, type Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
 import { ResultContent } from '@/features/results/ui/result-content';
+import type { GenerationAddressSchema } from '@/shared/model/identity';
 import { resultInfoQuery } from '@/shared/rpc/studio-client';
-import type { GenerationAddressSchema } from '@/shared/rpc/studio-rpcs';
 import { studioClientEntry } from '@/shared/ui/client-entry';
 import { useQuery } from '@/shared/ui/component-atoms';
 import { Workspace } from '@/shared/ui/workspace';
@@ -25,17 +25,10 @@ const infoQuery = (props: ResultProps) => {
 };
 
 /**
- * The query results the server loaded for the page.
- */
-const seededResults = (props: ResultProps) => {
-  return props.hydration;
-};
-
-/**
  * The detail page of one finished generation: preview, download, prompt and saving help.
  */
 const ResultPage = (handle: Handle<ResultProps>) => {
-  const info = useQuery(handle, infoQuery, seededResults);
+  const info = useQuery(handle, infoQuery, Struct.get('hydration'));
 
   return () => {
     return (

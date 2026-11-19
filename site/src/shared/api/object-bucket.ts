@@ -11,7 +11,7 @@ export interface ObjectHttpMetadata {
  * Size and HTTP metadata of a stored object, as a metadata-only read returns them.
  */
 export interface ObjectMetadata {
-  readonly httpMetadata?: ObjectHttpMetadata;
+  readonly httpMetadata?: ObjectHttpMetadata | undefined;
   readonly size: number;
 }
 
@@ -59,7 +59,7 @@ export interface ObjectWriteCondition {
  */
 export interface ObjectWriteOptions {
   readonly httpMetadata?: ObjectHttpMetadata;
-  readonly onlyIf?: ObjectWriteCondition;
+  readonly onlyIf?: ObjectWriteCondition | undefined;
 }
 
 /**

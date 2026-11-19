@@ -24,13 +24,6 @@ const GROUP_DESCRIPTION = 'This permanently removes every saved image in this gr
 const GENERATION_DESCRIPTION = 'This permanently removes its saved image and history entry. Drafts and reference photos stay. This does not cancel a BFL job or refund its charge.';
 
 /**
- * Identifies a target, so a dialog reopens only when a different target is chosen.
- */
-export const targetKey = (target: DeletionTarget) => {
-  return `${target.draft_id}/${target.request_id}`;
-};
-
-/**
  * The confirmation heading, naming the group size when a group is being deleted.
  */
 export const deletionTitle = (target: DeletionTarget) => {

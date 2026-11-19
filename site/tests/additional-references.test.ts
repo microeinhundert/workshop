@@ -107,7 +107,8 @@ describe('Optional reference image attachments', () => {
       const fixture = yield* studio();
       const withImages = yield* fixture.draftWithImages;
       const saved = yield* fixture.attachReference(withImages.id);
-      expect(storedBytes(fixture.bucket, imageKey(saved.references[0].id))).toStrictEqual(Option.some(fixture.images.outfit));
+      const outfit = yield* Effect.fromOption(Array.head(saved.references));
+      expect(storedBytes(fixture.bucket, imageKey(outfit.id))).toStrictEqual(Option.some(fixture.images.outfit));
     });
   });
 
@@ -125,9 +126,10 @@ describe('Optional reference image attachments', () => {
       const fixture = yield* studio();
       const withImages = yield* fixture.draftWithImages;
       const saved = yield* fixture.attachReference(withImages.id);
+      const outfit = yield* Effect.fromOption(Array.head(saved.references));
       expect(Array.last(saved.reference_map)).toStrictEqual(
         Option.some({
-          id: saved.references[0].id,
+          id: outfit.id,
           image_number: 3,
           key: 'outfit',
           purpose: 'Use the clothing cut and fabric',
@@ -330,7 +332,8 @@ describe('Optional references in generation and versioning', () => {
       const child = yield* freshVersion(context);
       yield* context.fixture.tool('compose_update', { draft_id: child.id, prompt: `${CAPTION} Use the outfit in <ref_image_2> with a new pose.` });
       yield* context.fixture.tool('compose_generate', { draft_id: child.id, request_id: 'fresh-outfit' });
-      expect((yield* latestSubmission(context.fixture)).images[2]).toStrictEqual(context.fixture.images.outfit);
+      const submission = yield* latestSubmission(context.fixture);
+      expect(Array.get(submission.images, 2)).toStrictEqual(Option.some(context.fixture.images.outfit));
     });
   });
 
@@ -338,7 +341,8 @@ describe('Optional references in generation and versioning', () => {
     return Effect.gen(function* () {
       const { draft, fixture, ref } = yield* prepared;
       const read = yield* fixture.tool('compose_read', { draft_id: draft.id });
-      yield* removeStored(fixture.bucket, imageKey(read.references[0].id));
+      const outfit = yield* Effect.fromOption(Array.head(read.references));
+      yield* removeStored(fixture.bucket, imageKey(outfit.id));
       yield* fixture.call('compose_generate', ref);
       expect(isStored(fixture.bucket, jobKey(ref))).toBe(false);
     });
@@ -383,7 +387,9 @@ describe('Removing an optional reference', () => {
     return Effect.gen(function* () {
       const context = yield* completed;
       yield* removeOutfit(context.fixture, context.draft.id);
-      expect((yield* freshVersion(context)).references[0].key).toBe('outfit');
+      const version = yield* freshVersion(context);
+      const reference = yield* Effect.fromOption(Array.head(version.references));
+      expect(reference.key).toBe('outfit');
     });
   });
 

@@ -1,6 +1,6 @@
 import { Array, Number, Option, Predicate, Record, Result } from 'effect';
 
-import { GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '@/shared/lib/preview-images';
+import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '@/shared/lib/preview-images';
 import { ValidationError } from '@/shared/model/domain-errors';
 
 export interface PreviewSpec {
@@ -20,8 +20,8 @@ interface ViewPolicy {
  * Supported widths, default width and JPEG quality of each preview view.
  */
 const VIEW_POLICIES: Record.ReadonlyRecord<string, ViewPolicy> = {
-  detail: { defaultWidth: 960, quality: 84, widths: PREVIEW_WIDTHS },
-  gallery: { defaultWidth: 480, quality: 78, widths: GALLERY_PREVIEW_WIDTHS },
+  detail: { defaultWidth: DETAIL_PREVIEW_WIDTH, quality: 84, widths: PREVIEW_WIDTHS },
+  gallery: { defaultWidth: GALLERY_PREVIEW_WIDTH, quality: 78, widths: GALLERY_PREVIEW_WIDTHS },
 };
 
 /**
