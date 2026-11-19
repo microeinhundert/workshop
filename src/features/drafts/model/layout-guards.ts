@@ -1,6 +1,7 @@
-import { Array, Function, HashSet, Number, Option, pipe, Predicate, Result, Schema, String } from 'effect';
+import { Array, Function, HashSet, Number, Option, Predicate, Result, Schema, String } from 'effect';
 
 import { requirePromptReferences } from '@/features/drafts/model/reference-guards';
+import { isReferenceTagLike, referenceTag, SOURCE_REFERENCE_PATTERN, taggedImageIndex } from '@/features/drafts/model/reference-tags';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { BoundingBox, LayoutRow } from '@/shared/model/schemas';
 
@@ -40,11 +41,6 @@ const ELEMENT_ID_PATTERN = /^[a-z][a-z0-9_]*_[0-9]+$/u;
  * number instead.
  */
 const MENTION_PATTERN = /@[A-Za-z_][\w-]*/u;
-
-/**
- * Matches the `ref_image_N` tags a row may name as its source image.
- */
-const SOURCE_REFERENCE_PATTERN = /^ref_image_[0-9]$/u;
 
 /**
  * Fails with a ValidationError carrying the given message.
@@ -87,7 +83,7 @@ const isValidBox = (box: BoundingBox) => {
  * Whether a row id is well formed, not an image tag and not used by an earlier row.
  */
 const isFreshElementId = (id: string, seenIds: HashSet.HashSet<string>) => {
-  return ELEMENT_ID_PATTERN.test(id) && !String.startsWith('ref_image_')(id) && !HashSet.has(seenIds, id);
+  return ELEMENT_ID_PATTERN.test(id) && !isReferenceTagLike(id) && !HashSet.has(seenIds, id);
 };
 
 /**
@@ -95,13 +91,6 @@ const isFreshElementId = (id: string, seenIds: HashSet.HashSet<string>) => {
  */
 const isConcreteDescription = (description: string) => {
   return String.isNonEmpty(String.trim(description)) && String.length(description) <= MAX_DESCRIPTION_LENGTH;
-};
-
-/**
- * Zero-based image index named by a `ref_image_N` tag.
- */
-const taggedImageIndex = (tag: string) => {
-  return pipe(tag, String.slice(10), Number.parse);
 };
 
 /**
@@ -148,7 +137,7 @@ const requireOptionalBox = (box: BoundingBox | null) => {
  * confuse the model and are disabled.
  */
 const requireChangedRegion = (row: LayoutRow) => {
-  const isPreservation = row.from === 'ref_image_0' && OPTIONAL_BOX_EQUIVALENCE(Option.fromNullOr(row.src_bbox), Option.fromNullOr(row.tgt_bbox));
+  const isPreservation = row.from === referenceTag(0) && OPTIONAL_BOX_EQUIVALENCE(Option.fromNullOr(row.src_bbox), Option.fromNullOr(row.tgt_bbox));
 
   return check(!isPreservation, 'Preservation boxes are disabled. Use boxes only for changed regions; omit preservation instructions.');
 };

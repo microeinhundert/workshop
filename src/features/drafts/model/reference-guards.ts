@@ -1,5 +1,6 @@
-import { Array, ByteSize, HashSet, Iterable, Number, Option, pipe, Result, String } from 'effect';
+import { Array, ByteSize, Iterable, Number, Option, pipe, Result, String } from 'effect';
 
+import { isReferenceTagLike, PRIMARY_ROLES, PROMPT_REFERENCE_PATTERN } from '@/features/drafts/model/reference-tags';
 import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
 import type { OptionalReference } from '@/shared/model/schemas';
 
@@ -17,16 +18,6 @@ const MAX_REFERENCE_SIZE = ByteSize.mebibytes(20);
  * Longest description of what to use from a reference.
  */
 const MAX_PURPOSE_LENGTH = 500;
-
-/**
- * Roles reserved for the primary images, which optional references cannot use as keys.
- */
-const PRIMARY_ROLES = HashSet.make('scene', 'person');
-
-/**
- * Matches every `ref_image_N` citation in a prompt and captures its image index.
- */
-const PROMPT_REFERENCE_PATTERN = /ref_image_(\d+)/gu;
 
 /**
  * Reference keys are short lowercase identifiers such as `outfit` or `shoes`.
@@ -47,7 +38,7 @@ const hasReferenceKey = (references: readonly OptionalReference[], key: string) 
  * make the reference map ambiguous.
  */
 export const requireReferenceKey = (key: string): Result.Result<string, ValidationError> => {
-  const isValidKey = REFERENCE_KEY_PATTERN.test(key) && !HashSet.has(PRIMARY_ROLES, key) && !String.startsWith('ref_image_')(key);
+  const isValidKey = REFERENCE_KEY_PATTERN.test(key) && !Array.contains(PRIMARY_ROLES, key) && !isReferenceTagLike(key);
 
   if (!isValidKey) {
     return Result.fail(ValidationError.make({ message: 'Use a short lowercase reference key, such as outfit or shoes' }));

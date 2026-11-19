@@ -5,6 +5,7 @@ import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
 import { requireReferenceCapacity, requireReferenceExists, requireReferenceKey, requireReferencePurpose } from '@/features/drafts/model/reference-guards';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
+import { PRIMARY_IMAGE_COUNT } from '@/features/drafts/model/reference-tags';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { type Identifier, IdentifierSchema } from '@/shared/model/identity';
 import {
@@ -25,11 +26,6 @@ import {
   ParentSchema,
   ResolutionSchema,
 } from '@/shared/model/schemas';
-
-/**
- * Scene and person always occupy the first two image slots, ahead of optional references.
- */
-const PRIMARY_IMAGE_COUNT = 2;
 
 /**
  * Outfit titles are clipped to this length instead of being rejected.
