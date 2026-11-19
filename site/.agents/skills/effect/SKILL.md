@@ -139,7 +139,9 @@ Outbound wire shapes: return domain values from use cases and encode them at the
 - Spreading a `Schema.Class` instance is rejected by `typescript/no-misused-spread`; take its fields with
   `Struct.pick(instance, Struct.keys(Class.fields))`.
 - `effect/ai` `McpSchema` (`CallToolResult`, `TextContent`, `ImageContent`, `ResourceLink`) builds MCP tool
-  results with `.make(...)`; `McpServer` uses a tool's `success` schema as `structuredContent`.
+  results with `.make(...)`; `McpServer` uses a tool's `success` schema as `structuredContent`. Plain JSON
+  tools go through `Toolkit` + `McpServer.toolkit`; a result with images or resource links needs
+  `McpServer.addTool` (see `references/official-platform.md` for the 4.1.4 MCP wire details).
 
 Other anti-patterns:
 

@@ -3,7 +3,7 @@ import { clientEntry, type Handle, on, type RemixNode } from 'remix/component';
 
 import { refreshFrame, updateView } from '@/shared/ui/effects';
 import { PageFooter } from '@/shared/ui/page-layout';
-import { studioRoutes } from '@/shared/ui/routes';
+import { studioClientEntry, studioRoutes } from '@/shared/ui/routes';
 import { mergeState } from '@/shared/ui/state';
 
 interface ConnectionProps {
@@ -180,7 +180,7 @@ const ConnectionHeading = () => {
 const KeyForm = (handle: Handle<KeyFormProps>) => {
   return () => {
     return (
-      <form action={studioRoutes.connect.href()} id="connection-form" method="post" mix={on('submit', handle.props.onSubmit)}>
+      <form action={studioRoutes.forms.connect.href()} id="connection-form" method="post" mix={on('submit', handle.props.onSubmit)}>
         <label for="key">API key</label>
         <input
           aria-describedby="key-help"
@@ -214,7 +214,7 @@ const DisconnectRow = (handle: Handle<DisconnectRowProps>) => {
     return (
       <div class="disconnect-row" id="disconnect-row">
         <span>A key is securely saved.</span>
-        <form action={studioRoutes.disconnect.href()} method="post" mix={on('submit', handle.props.onSubmit)}>
+        <form action={studioRoutes.forms.disconnect.href()} method="post" mix={on('submit', handle.props.onSubmit)}>
           <button class="text-button" disabled={handle.props.isBusy} id="disconnect" type="submit">
             Remove saved key
           </button>
@@ -299,7 +299,7 @@ const SetupGuide = () => {
             <p>Return to your conversation and say “BFL is connected.” Your drafts and references will be waiting.</p>
           </SetupStep>
         </ol>
-        <a class="return-link" href={studioRoutes.generations.href()}>
+        <a class="return-link" href={studioRoutes.pages.generations.href()}>
           Explore your generations ↗
         </a>
       </section>
@@ -310,7 +310,7 @@ const SetupGuide = () => {
 /**
  * Interactive connection page where the user saves, replaces or removes their BFL key.
  */
-export const Connection = clientEntry<ConnectionProps>('/assets/studio.js#Connection', (handle) => {
+export const Connection = clientEntry<ConnectionProps>(studioClientEntry('Connection'), (handle) => {
   const state = MutableRef.make<ConnectionState>({ error: '', isBusy: false });
   trackFrameReloads(handle, state);
   const onSubmit = submitListener(handle, state);

@@ -1,9 +1,12 @@
-import { Array, Effect, Number, Option, Predicate, Result, String } from 'effect';
+import { Array, Effect, Option, Result, String } from 'effect';
+import { formData } from 'remix/middleware/form-data';
 import { createMatcher } from 'remix/route-pattern/match';
-import { createAction } from 'remix/router';
+import { createController } from 'remix/router';
 
+import { requireChatGptUser } from '@/app/http/chatgpt-identity';
+import { ConnectionForm, decodeForm, DeletionForm, PollGroupForm } from '@/app/http/form-bodies';
 import { connectionPage, galleryPage, refreshedGroupPage } from '@/app/http/page-programs';
-import { formBody, type FrontendOptions, type PageRequest, redirect, refFrom, type RefParams, requireWrite, runPage } from '@/app/http/page-runtime';
+import { type FrontendOptions, type PageRequest, redirect, refFrom, type RefParams, userAction } from '@/app/http/page-runtime';
 import { errorResponse } from '@/app/http/responses';
 import { CompositionService, type UserPorts } from '@/app/studio-service';
 import type { StudioFailure } from '@/shared/model/errors';
@@ -13,7 +16,7 @@ import { studioRoutes } from '@/shared/ui/routes';
 /**
  * Matches a group page path, used to validate where a delete form asks to return to.
  */
-const GROUP_MATCHER = createMatcher(studioRoutes.group.pattern);
+const GROUP_MATCHER = createMatcher(studioRoutes.pages.group.pattern);
 
 /**
  * Whether a generation belongs to a saved group; an unreadable group counts as not containing it.
@@ -34,12 +37,12 @@ const isGroupMember = Effect.fnUntraced(function* (group: GenerationRef, member:
 /**
  * The route parameters of the group page a delete form asks to return to, when it names one.
  */
-const requestedGroup = (page: PageRequest, returnTo: FormDataEntryValue | null) => {
-  if (!Predicate.isString(returnTo) || !String.startsWith('/batches/')(returnTo)) {
+const requestedGroup = (page: PageRequest, returnTo: string | undefined) => {
+  if (returnTo === undefined || !String.startsWith('/batches/')(returnTo)) {
     return Option.none<RefParams>();
   }
 
-  return Option.map(Option.fromNullishOr(GROUP_MATCHER.match(returnTo, { baseURL: page.request.url })), (match) => {
+  return Option.map(Option.fromNullishOr(GROUP_MATCHER.match(returnTo, { baseURL: page.url })), (match) => {
     return match.params;
   });
 };
@@ -48,7 +51,7 @@ const requestedGroup = (page: PageRequest, returnTo: FormDataEntryValue | null) 
  * Returns to the owning group page after deleting one of its members, when the form asked for it.
  * Only a group that really contains the member is accepted, so the form cannot redirect elsewhere.
  */
-const groupReturnTarget = Effect.fnUntraced(function* (page: PageRequest, ref: GenerationRef, returnTo: FormDataEntryValue | null) {
+const groupReturnTarget = Effect.fnUntraced(function* (page: PageRequest, ref: GenerationRef, returnTo: string | undefined) {
   const params = requestedGroup(page, returnTo);
 
   if (Option.isNone(params)) {
@@ -62,75 +65,47 @@ const groupReturnTarget = Effect.fnUntraced(function* (page: PageRequest, ref: G
     return Option.none<string>();
   }
 
-  return Option.some(studioRoutes.group.href({ ...params.value }));
+  return Option.some(studioRoutes.pages.group.href({ ...params.value }));
 });
-
-/**
- * The member cursor submitted by the group page's refresh form.
- * A missing or blank field starts from the first member; anything that is not a number stays NaN, which the poll rejects.
- */
-const pollCursorFrom = (value: FormDataEntryValue | null) => {
-  if (value === null) {
-    return 0;
-  }
-
-  if (!Predicate.isString(value)) {
-    return globalThis.Number.NaN;
-  }
-
-  if (String.isEmpty(String.trim(value))) {
-    return 0;
-  }
-
-  return Option.getOrElse(Number.parse(value), () => {
-    return globalThis.Number.NaN;
-  });
-};
 
 /**
  * Handles the group page's refresh form, polling from the submitted member cursor.
  */
 const pollGroupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  yield* requireWrite(page);
-  const body = yield* formBody(page.request);
-  const pollCursor = pollCursorFrom(body.get('poll_cursor'));
-
   const ref = yield* refFrom(params);
+  const form = yield* decodeForm(PollGroupForm, page.form);
 
-  return yield* refreshedGroupPage(page, ref, pollCursor);
+  return yield* refreshedGroupPage(page, ref, form.poll_cursor ?? 0);
 });
 
 /**
  * Saves a submitted BFL API key; a rejected key re-renders the connection page with the reason.
  */
 const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
-  yield* requireWrite(page);
-  const body = yield* formBody(page.request);
-  const studio = yield* CompositionService;
-  const key = body.get('key');
+  const form = yield* Effect.result(decodeForm(ConnectionForm, page.form));
 
-  if (!Predicate.isString(key)) {
+  if (Result.isFailure(form)) {
     return yield* connectionPage(page, 'Enter a valid BFL API key.', 400);
   }
 
-  const outcome = yield* Effect.result(studio.connect(key));
+  const studio = yield* CompositionService;
+  const outcome = yield* Effect.result(studio.connect(form.success.key));
 
   if (Result.isFailure(outcome)) {
     return yield* connectionPage(page, outcome.failure.message, errorResponse(outcome.failure).status);
   }
 
-  return redirect(`${studioRoutes.connection.href()}?notice=connected`);
+  return redirect(`${studioRoutes.pages.connection.href()}?notice=connected`);
 });
 
 /**
  * Removes the saved BFL API key and confirms it on the connection page.
  */
-const disconnectKey = Effect.fnUntraced(function* (page: PageRequest) {
-  yield* requireWrite(page);
+const disconnectKey = Effect.fnUntraced(function* () {
   const studio = yield* CompositionService;
   yield* studio.disconnect();
 
-  return redirect(`${studioRoutes.connection.href()}?notice=removed`);
+  return redirect(`${studioRoutes.pages.connection.href()}?notice=removed`);
 });
 
 /**
@@ -145,7 +120,7 @@ const deleteAndRedirect = Effect.fnUntraced(function* <Deleted>(page: PageReques
 
   return redirect(
     Option.getOrElse(returnTarget, () => {
-      return studioRoutes.generations.href();
+      return studioRoutes.pages.generations.href();
     }),
   );
 });
@@ -154,11 +129,10 @@ const deleteAndRedirect = Effect.fnUntraced(function* <Deleted>(page: PageReques
  * Deletes one generation, returning to its group page when the form came from there.
  */
 const deleteGeneration = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  yield* requireWrite(page);
   const ref = yield* refFrom(params);
-  const body = yield* formBody(page.request);
+  const form = yield* decodeForm(DeletionForm, page.form);
   const studio = yield* CompositionService;
-  const returnTarget = yield* groupReturnTarget(page, ref, body.get('returnTo'));
+  const returnTarget = yield* groupReturnTarget(page, ref, form.returnTo);
 
   return yield* deleteAndRedirect(page, studio.deleteGeneration(ref), returnTarget);
 });
@@ -167,40 +141,27 @@ const deleteGeneration = Effect.fnUntraced(function* (page: PageRequest, params:
  * Deletes a whole generation group and returns to the gallery.
  */
 const deleteGroup = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  yield* requireWrite(page);
   const ref = yield* refFrom(params);
-  // The form carries no fields, but an unreadable body is still rejected like on every other form action.
-  yield* formBody(page.request);
   const studio = yield* CompositionService;
 
   return yield* deleteAndRedirect(page, studio.deleteBulk(ref), Option.none());
 });
 
 /**
- * Actions handling the Studio's native form submissions.
+ * The controller of the Studio's native form submissions: signed-in users only, with the parsed form. Cross-origin
+ * submissions never reach it, and an unreadable body parses as an empty form that the form schemas reject.
  */
-export const formActions = (options: FrontendOptions) => {
-  return {
-    connect: createAction(studioRoutes.connect, ({ request }) => {
-      return runPage(options, request, connectKey);
-    }),
-    deleteGeneration: createAction(studioRoutes.deleteGeneration, ({ params, request }) => {
-      return runPage(options, request, (page) => {
-        return deleteGeneration(page, params);
-      });
-    }),
-    deleteGroup: createAction(studioRoutes.deleteGroup, ({ params, request }) => {
-      return runPage(options, request, (page) => {
-        return deleteGroup(page, params);
-      });
-    }),
-    disconnect: createAction(studioRoutes.disconnect, ({ request }) => {
-      return runPage(options, request, disconnectKey);
-    }),
-    pollGroup: createAction(studioRoutes.pollGroup, ({ params, request }) => {
-      return runPage(options, request, (page) => {
-        return pollGroupPage(page, params);
-      });
-    }),
-  };
+export const formsController = (options: FrontendOptions) => {
+  const { forms } = studioRoutes;
+
+  return createController(forms, {
+    actions: {
+      connect: userAction(options, forms.connect, connectKey),
+      deleteGeneration: userAction(options, forms.deleteGeneration, deleteGeneration),
+      deleteGroup: userAction(options, forms.deleteGroup, deleteGroup),
+      disconnect: userAction(options, forms.disconnect, disconnectKey),
+      pollGroup: userAction(options, forms.pollGroup, pollGroupPage),
+    },
+    middleware: [requireChatGptUser, formData({ suppressErrors: true })],
+  });
 };

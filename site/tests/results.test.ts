@@ -227,7 +227,7 @@ describe('Private Studio result viewer', () => {
 
   it.effect('serves the result page as HTML', () => {
     return Effect.gen(function* () {
-      expect((yield* completedPage('results')).headers.get('content-type')).toBe('text/html;charset=utf-8');
+      expect((yield* completedPage('results')).headers.get('content-type')).toBe('text/html; charset=UTF-8');
     });
   });
 

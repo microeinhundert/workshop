@@ -1,191 +1,14 @@
-import { Array, Effect, Match, Option, Predicate, Record, String } from 'effect';
+import { Match, type Record } from 'effect';
 import { HttpServerResponse } from 'effect/http';
-import { createHtmlResponse } from 'remix/response/html';
 
 import type { InboundFailure } from '@/app/http/errors';
-import { presentText } from '@/shared/lib/text';
-import { OperationError, type StudioFailure } from '@/shared/model/errors';
-import type { StoredAsset } from '@/shared/model/ports';
+import type { StudioFailure } from '@/shared/model/errors';
 
 /**
- * File extensions used in download names; any other image type is saved as `.jpg`.
- */
-const FILE_EXTENSIONS: Record.ReadonlyRecord<string, string> = { 'image/png': 'png', 'image/webp': 'webp' };
-
-/**
- * Weak validator prefix, ignored when comparing `If-None-Match` entries with a preview's strong ETag.
- */
-const WEAK_ETAG_PREFIX = /^W\//u;
-
-/**
- * Options of every JSON response: intermediaries must not cache it.
+ * Options of every API, error and not-found response: intermediaries must not cache it.
  * Studio only answers with acyclic data without BigInts, which `HttpServerResponse.jsonUnsafe` always serializes.
  */
-export const JSON_RESPONSE_OPTIONS = { headers: { 'cache-control': 'no-store' } };
-
-/**
- * A JSON error body carrying the failure's message, answered with the given status.
- */
-const jsonErrorResponse = (message: string, status: number) => {
-  return HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: message }, JSON_RESPONSE_OPTIONS), status);
-};
-
-/**
- * The page policy: only same-origin resources plus this response's nonce-tagged scripts and styles.
- */
-const contentSecurityPolicy = (nonce: string) => {
-  const directives = [
-    "default-src 'none'",
-    "img-src 'self'",
-    `script-src 'nonce-${nonce}' 'self'`,
-    `style-src 'nonce-${nonce}'`,
-    "style-src-attr 'unsafe-inline'",
-    "connect-src 'self'",
-    "form-action 'self'",
-    "base-uri 'none'",
-    "frame-ancestors 'self'",
-  ];
-
-  return Array.join(directives, '; ');
-};
-
-/**
- * Wraps rendered HTML in the private, uncached and locked-down headers every Studio page uses.
- * Remix builds the streaming HTML response, which is passed through unchanged.
- */
-export const privatePage = (body: Parameters<typeof createHtmlResponse>[0], { nonce, status = 200 }: { readonly nonce: string; readonly status?: number }) => {
-  const page = createHtmlResponse(body, {
-    headers: {
-      'cache-control': 'private, no-store',
-      'content-security-policy': contentSecurityPolicy(nonce),
-      'content-type': 'text/html;charset=utf-8',
-      'referrer-policy': 'no-referrer',
-      'x-content-type-options': 'nosniff',
-    },
-    status,
-  });
-
-  return HttpServerResponse.raw(page, { status });
-};
-
-/**
- * The download file extension for an image MIME type.
- */
-const fileExtension = (mime: string) => {
-  return Option.getOrElse(Record.get(FILE_EXTENSIONS, mime), () => {
-    return 'jpg';
-  });
-};
-
-/**
- * Copies in-memory bytes into a standalone buffer and passes streams through unchanged.
- */
-const responseBody = (asset: StoredAsset) => {
-  if (Predicate.isUint8Array(asset.body)) {
-    return new Uint8Array(asset.body).buffer;
-  }
-
-  return asset.body;
-};
-
-/**
- * Sends the original image as an attachment download.
- */
-export const imageResponse = (asset: StoredAsset) => {
-  return HttpServerResponse.raw(responseBody(asset), {
-    headers: {
-      'cache-control': 'private, no-store',
-      'content-disposition': `attachment; filename="flux-composition.${fileExtension(asset.mime)}"`,
-      'content-type': asset.mime,
-      'x-content-type-options': 'nosniff',
-    },
-  });
-};
-
-/**
- * The stored ETag in its quoted, strong HTTP form, when the asset has one.
- */
-const quotedEtag = (asset: StoredAsset) => {
-  return Option.map(presentText(asset.etag), (value) => {
-    return `"${value}"`;
-  });
-};
-
-/**
- * Inline preview headers; previews are revalidated on every view because they can be regenerated.
- */
-const previewHeaders = (asset: StoredAsset, etag: Option.Option<string>) => {
-  const headers = {
-    'cache-control': 'private, no-cache',
-    'content-disposition': `inline; filename="flux-preview.${fileExtension(asset.mime)}"`,
-    'content-type': asset.mime,
-    'x-content-type-options': 'nosniff',
-  };
-
-  if (Option.isNone(etag)) {
-    return headers;
-  }
-
-  return { ...headers, etag: etag.value };
-};
-
-/**
- * Whether one `If-None-Match` entry names the current ETag, either directly or through `*`.
- */
-const isMatchingEtag = (candidate: string, etag: string) => {
-  const tag = String.replace(WEAK_ETAG_PREFIX, '')(String.trim(candidate));
-
-  return tag === '*' || tag === etag;
-};
-
-/**
- * Whether an `If-None-Match` header names the current ETag in any of its comma-separated entries.
- */
-const matchesEtag = (conditional: Option.Option<string>, etag: string) => {
-  return Option.exists(conditional, (header) => {
-    return Array.some(String.split(header, ','), (candidate) => {
-      return isMatchingEtag(candidate, etag);
-    });
-  });
-};
-
-/**
- * Cancels an unread body stream so its storage read is released; in-memory bytes need no cleanup.
- */
-const discardBody = (asset: StoredAsset) => {
-  if (Predicate.isUint8Array(asset.body)) {
-    return Effect.void;
-  }
-
-  const stream = asset.body;
-
-  return Effect.tryPromise({
-    catch: (cause) => {
-      return OperationError.make({ cause, message: 'Studio could not release a stored image stream' });
-    },
-    try: () => {
-      return stream.cancel();
-    },
-  }).pipe(Effect.ignore);
-};
-
-/**
- * Serves a preview image, answering 304 and releasing the unread body stream when the client copy is current.
- */
-export const previewImageResponse = Effect.fnUntraced(function* (asset: StoredAsset, conditional: Option.Option<string>) {
-  const etag = quotedEtag(asset);
-  const headers = previewHeaders(asset, etag);
-
-  if (Option.isSome(etag) && matchesEtag(conditional, etag.value)) {
-    yield* discardBody(asset);
-
-    return HttpServerResponse.empty({ headers, status: 304 });
-  }
-
-  return HttpServerResponse.raw(responseBody(asset), {
-    headers: { ...headers, 'content-length': `${asset.size}` },
-  });
-});
+export const UNCACHED_RESPONSE_OPTIONS = { headers: { 'cache-control': 'no-store' } };
 
 /**
  * HTTP status of every typed failure. Listing every tag makes a new failure a compile-time error until its
@@ -200,7 +23,6 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
   DownloadNotFoundError: 404,
   ForbiddenError: 403,
   GenerationNotReadyError: 409,
-  MethodNotAllowedError: 405,
   MissingReferenceError: 400,
   NotFoundError: 404,
   OperationError: 503,
@@ -208,23 +30,36 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
   ResultUnavailableError: 404,
   StorageConflictError: 409,
   UnknownToolError: 404,
-  UnsupportedResourceError: 404,
   ValidationError: 400,
 };
 
 /**
- * Maps every typed inbound and Studio failure to its HTTP status; missing downloads and wrong methods answer
+ * Maps every typed inbound and Studio failure to its HTTP response; missing downloads and wrong methods answer
  * with their message as plain text, every other failure with a JSON error body.
  */
 export const errorResponse = (error: InboundFailure | StudioFailure) => {
   const status = ERROR_STATUSES[error._tag];
 
   return Match.value(error).pipe(
-    Match.tag('DownloadNotFoundError', 'MethodNotAllowedError', (plain) => {
+    Match.tag('DownloadNotFoundError', (plain) => {
       return HttpServerResponse.text(plain.message, { status });
     }),
     Match.orElse((failure) => {
-      return jsonErrorResponse(failure.message, status);
+      return HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: failure.message }, UNCACHED_RESPONSE_OPTIONS), status);
     }),
   );
+};
+
+/**
+ * The web response of a typed failure, for the Remix side of the Worker.
+ */
+export const failureResponse = (error: InboundFailure | StudioFailure) => {
+  return HttpServerResponse.toWeb(errorResponse(error));
+};
+
+/**
+ * The plain-text 404 of every path, script or file the Worker does not serve.
+ */
+export const notFoundResponse = () => {
+  return HttpServerResponse.toWeb(HttpServerResponse.text('Not found', { ...UNCACHED_RESPONSE_OPTIONS, status: 404 }));
 };

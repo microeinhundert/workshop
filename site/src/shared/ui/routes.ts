@@ -1,23 +1,52 @@
 import { get, post, route } from 'remix/routes';
 
 /**
- * The shared URL contract for page controllers, links and native forms.
+ * The shared URL contract of every path the Worker serves, grouped by the controller that owns it: browser scripts,
+ * result files, native form actions, pages and the platform endpoints. Links, forms, redirects and the router all
+ * build on it.
  */
 export const studioRoutes = route({
-  boot: get('/assets/boot.js'),
-  chunk: get('/assets/:name.js'),
-  connect: post('/actions/connection'),
-  connection: get('/connect'),
-  deleteGeneration: post('/actions/generations/:draftId/:requestId/delete'),
-  deleteGroup: post('/actions/groups/:draftId/:requestId/delete'),
-  disconnect: post('/actions/disconnect'),
-  generations: get('/generations'),
-  group: get('/batches/:draftId/:requestId'),
-  home: get('/'),
-  pollGroup: post('/batches/:draftId/:requestId'),
-  result: get('/results/:draftId/:requestId'),
-  script: get('/assets/studio.js'),
+  assets: {
+    boot: get('/assets/boot.js'),
+    chunk: get('/assets/:name.js'),
+    script: get('/assets/studio.js'),
+  },
+  files: {
+    download: get('/download/:draftId/:requestId'),
+    image: get('/image/:draftId/:requestId'),
+  },
+  forms: {
+    connect: post('/actions/connection'),
+    deleteGeneration: post('/actions/generations/:draftId/:requestId/delete'),
+    deleteGroup: post('/actions/groups/:draftId/:requestId/delete'),
+    disconnect: post('/actions/disconnect'),
+    pollGroup: post('/batches/:draftId/:requestId'),
+  },
+  pages: {
+    connection: get('/connect'),
+    generations: get('/generations'),
+    group: get('/batches/:draftId/:requestId'),
+    home: get('/'),
+    result: get('/results/:draftId/:requestId'),
+  },
+  platform: {
+    api: post('/api/*path'),
+    mcp: '/mcp',
+  },
 });
+
+/**
+ * Source id of the browser module that exports every hydrated component; the renderer resolves it to the
+ * deployed, versioned Studio script.
+ */
+export const STUDIO_CLIENT_SOURCE = 'file:src/app/ui/client-components.ts';
+
+/**
+ * The client entry id of a hydrated component exported by the Studio client module.
+ */
+export const studioClientEntry = (exportName: string) => {
+  return `${STUDIO_CLIENT_SOURCE}#${exportName}`;
+};
 
 /**
  * Where ChatGPT users install the Studio plugin.

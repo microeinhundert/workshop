@@ -1,9 +1,10 @@
 import { Effect, Option, Record, Result, Schema } from 'effect';
 import { Url, UrlParams } from 'effect/http';
 import { createElement } from 'remix/component';
-import { createAction } from 'remix/router';
+import { createController } from 'remix/router';
 
-import { type FrontendOptions, type PageRequest, refFrom, type RefParams, renderDocument, runPage } from '@/app/http/page-runtime';
+import { requireChatGptUser } from '@/app/http/chatgpt-identity';
+import { type FrontendOptions, type PageRequest, refFrom, type RefParams, renderDocument, userAction } from '@/app/http/page-runtime';
 import { nonEmptySearchParam } from '@/app/http/script-assets';
 import { presentGallery, presentGroup } from '@/app/mcp/tool-presenter';
 import { CompositionService, type Studio } from '@/app/studio-service';
@@ -149,30 +150,33 @@ const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPa
 });
 
 /**
- * Actions rendering the Studio pages.
+ * The connection page with the confirmation named by its `notice` query parameter.
  */
-export const pageActions = (options: FrontendOptions) => {
-  return {
-    connection: createAction(studioRoutes.connection, ({ request }) => {
-      return runPage(options, request, (page) => {
-        return connectionPage(page, Option.getOrUndefined(connectionNotice(page.url)));
-      });
-    }),
-    generations: createAction(studioRoutes.generations, ({ request }) => {
-      return runPage(options, request, galleryPage);
-    }),
-    group: createAction(studioRoutes.group, ({ params, request }) => {
-      return runPage(options, request, (page) => {
-        return groupPage(page, params);
-      });
-    }),
-    home: createAction(studioRoutes.home, ({ request }) => {
-      return runPage(options, request, galleryPage);
-    }),
-    result: createAction(studioRoutes.result, ({ params, request }) => {
-      return runPage(options, request, (page) => {
-        return resultPage(page, params);
-      });
-    }),
-  };
+const noticedConnectionPage = (page: PageRequest) => {
+  return connectionPage(page, Option.getOrUndefined(connectionNotice(page.url)));
+};
+
+/**
+ * The gallery page without a failure message.
+ */
+const libraryPage = (page: PageRequest) => {
+  return galleryPage(page);
+};
+
+/**
+ * The controller of the Studio pages, which only signed-in users may open.
+ */
+export const pagesController = (options: FrontendOptions) => {
+  const { pages } = studioRoutes;
+
+  return createController(pages, {
+    actions: {
+      connection: userAction(options, pages.connection, noticedConnectionPage),
+      generations: userAction(options, pages.generations, libraryPage),
+      group: userAction(options, pages.group, groupPage),
+      home: userAction(options, pages.home, libraryPage),
+      result: userAction(options, pages.result, resultPage),
+    },
+    middleware: [requireChatGptUser],
+  });
 };
