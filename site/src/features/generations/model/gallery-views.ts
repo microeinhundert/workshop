@@ -11,7 +11,7 @@ import { withWireRef } from '@/shared/model/identity';
  * The input a card shows of what its generation was made from, narrowed to the given input fields.
  */
 const shownInput = <const Keys extends readonly (keyof typeof GenerationInputSchema.fields)[]>(keys: Keys) => {
-  return Schema.optional(Schema.Struct(Struct.pick(GenerationInputSchema.fields, keys)));
+  return Schema.optionalKey(Schema.Struct(Struct.pick(GenerationInputSchema.fields, keys)));
 };
 
 /**

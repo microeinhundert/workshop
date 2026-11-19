@@ -4,13 +4,13 @@ import { Schema } from 'effect';
  * Reference to a stored image with its optional size and role metadata.
  */
 export const ImageReferenceSchema = Schema.Struct({
-  height: Schema.optional(Schema.Int),
+  height: Schema.optionalKey(Schema.Int),
   id: Schema.String,
-  key: Schema.optional(Schema.String),
-  mime: Schema.optional(Schema.String),
-  purpose: Schema.optional(Schema.String),
-  size_bytes: Schema.optional(Schema.Int),
-  width: Schema.optional(Schema.Int),
+  key: Schema.optionalKey(Schema.String),
+  mime: Schema.optionalKey(Schema.String),
+  purpose: Schema.optionalKey(Schema.String),
+  size_bytes: Schema.optionalKey(Schema.Int),
+  width: Schema.optionalKey(Schema.Int),
 });
 
 /**

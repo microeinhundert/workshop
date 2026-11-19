@@ -63,25 +63,32 @@ const requireGenerationReady = (ready: boolean, message: string): Result.Result<
 };
 
 /**
+ * What the tombstone of a generation keeps: its identity, creation, resolution and group membership.
+ */
+const tombstoneFields = (generation: Generation) => {
+  return Struct.pick(generation, ['batch_id', 'batch_index', 'created', 'draftId', 'requestId', 'resolution']);
+};
+
+/**
  * One individual generation: its saved input, provider progress and stored result, with the state
  * transitions the application may apply to it. Every transition returns a new generation.
  */
 export class Generation extends Schema.Class<Generation, { readonly brand: unique symbol }>('Generation')({
-  ...Struct.map(BATCH_MEMBERSHIP_FIELDS, Schema.optional),
+  ...Struct.map(BATCH_MEMBERSHIP_FIELDS, Schema.optionalKey),
   ...GenerationRefSchema.fields,
-  bfl_id: Schema.optional(Schema.String),
+  bfl_id: Schema.optionalKey(Schema.String),
   cost: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   created: Schema.DateTimeUtcFromString,
-  deleted_at: Schema.optional(Schema.DateTimeUtcFromString),
+  deleted_at: Schema.optionalKey(Schema.DateTimeUtcFromString),
   error: Schema.OptionFromOptionalKey(Schema.String).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
-  input: Schema.optional(GenerationInputSchema),
-  message: Schema.optional(Schema.String),
-  polling_url: Schema.optional(Schema.String),
+  input: Schema.optionalKey(GenerationInputSchema),
+  message: Schema.optionalKey(Schema.String),
+  polling_url: Schema.optionalKey(Schema.String),
   progress: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   resolution: ResolutionSchema,
-  result_source_url: Schema.optional(Schema.String),
+  result_source_url: Schema.optionalKey(Schema.String),
   status: GenerationStatusSchema,
-  submitted_prompt: Schema.optional(Schema.String),
+  submitted_prompt: Schema.optionalKey(Schema.String),
 }) {
   /**
    * Whether the generation was deleted and only a tombstone remains.
@@ -135,7 +142,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
       return this;
     }
 
-    return Generation.make({ ...Struct.pick(this, ['batch_id', 'batch_index', 'created', 'draftId', 'requestId', 'resolution']), deleted_at: now, status: 'Deleted' });
+    return Generation.make({ ...tombstoneFields(this), deleted_at: now, status: 'Deleted' });
   }
 
   /**

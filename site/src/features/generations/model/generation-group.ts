@@ -69,14 +69,14 @@ interface GroupCreation {
 export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly brand: unique symbol }>('GenerationGroup')({
   ...GenerationRefSchema.fields,
   created: Schema.DateTimeUtcFromString,
-  deleted_at: Schema.optional(Schema.DateTimeUtcFromString),
-  input: Schema.optional(Composition),
+  deleted_at: Schema.optionalKey(Schema.DateTimeUtcFromString),
+  input: Schema.optionalKey(Composition),
   kind: Schema.tag('bulk'),
   members: Schema.Array(IdentifierSchema),
-  projection: Schema.optional(Schema.Struct({ counts: GroupCountsSchema, cover_request_id: Schema.OptionFromOptionalKey(Schema.String), status: GroupStatusSchema })),
+  projection: Schema.optionalKey(Schema.Struct({ counts: GroupCountsSchema, cover_request_id: Schema.OptionFromOptionalKey(Schema.String), status: GroupStatusSchema })),
   resolution: ResolutionSchema,
   status: GroupStatusSchema,
-  submitted_prompt: Schema.optional(Schema.String),
+  submitted_prompt: Schema.optionalKey(Schema.String),
 }) {
   /**
    * Number of members in the group.

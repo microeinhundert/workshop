@@ -1,4 +1,4 @@
-import { Array, Iterable, Option, pipe, Predicate, Result, Schema, String } from 'effect';
+import { Array, Iterable, Option, pipe, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import type { ImageRole } from '@/features/drafts/model/image-role';
 import { textOr } from '@/shared/lib/text';
@@ -59,9 +59,9 @@ export type OptionalReference = typeof OptionalReferenceSchema.Type;
  * The attached images of a draft or generation input: scene, person and optional references.
  */
 export const ReferenceSetSchema = Schema.Struct({
-  person: Schema.optional(ImageReferenceSchema),
+  person: Schema.optionalKey(ImageReferenceSchema),
   references: Schema.Array(OptionalReferenceSchema),
-  scene: Schema.optional(ImageReferenceSchema),
+  scene: Schema.optionalKey(ImageReferenceSchema),
 });
 
 /**
@@ -349,6 +349,6 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
 /**
  * The attached images of a draft or generation input, in generation order.
  */
-export const referenceImagesOf = ({ person, references, scene }: ReferenceSet) => {
-  return ReferenceImages.make({ person, references, scene });
+export const referenceImagesOf = (set: ReferenceSet) => {
+  return ReferenceImages.make(Struct.pick(set, ['person', 'references', 'scene']));
 };
