@@ -259,12 +259,24 @@ server's result and the page makes no request on load.
   image renders its fallback once it fails to load.
 - `modal.ts`: a `createMixin` that shows its `<dialog>` host with `showModal()` while its argument is true, after
   commit; it never runs on the server.
+- `page-frame.tsx`: `<PageFrame result content topline width empty?>` is every page's chrome. It takes the page's
+  query result (an `AsyncResult` with a `StreamFailure`), `content(value)` for the loaded value, the top line
+  (`PAGE_TOPLINE.Section({ privacy, section })` or `PAGE_TOPLINE.Back({ privacy })`, the one "← Back to generations" link), the
+  column width, an optional `heading` for pages whose heading does not depend on the value (the gallery and
+  connection headings stay visible while loading or after a failure) and an optional empty placeholder
+  (`{ placeholder, when }`, shown after the content). It owns the main
+  landmark, the column, the top line, the footer and the page notice: `queryNotice` (`shared/model/call-display.ts`,
+  beside `callFailureMessage` and the `CallFailure`/`StreamFailure` types)
+  says the page is loading while nothing is known and reports a failed query in one place on every page, above
+  the last loaded content when there is one. Pages without a query (the connection page) pass their view as a
+  success.
 
 Pages: the gallery pages through `?cursor=` links (new props switch the query); the group page shows the latest of
-its saved state and live progress, following progress while the group generates or after Refresh; the result page
+its saved state and live progress (`latestGroupResult` in `model/group-display.ts` combines them into the one result
+the frame shows), following progress while the group generates or after Refresh; the result page
 reads `ResultInfo`; the connection page runs `Connect`/`Disconnect`. The **Deletion flow**
 (`features/generations/ui/deletion-flow.tsx`) is mounted once per page that deletes (`<DeletionFlow page="gallery">`
-around the page content): it owns the selected target, the confirmation dialog (`delete-dialog.tsx`), the tracked
+around the page's `PageFrame`): it owns the selected target, the confirmation dialog (`delete-dialog.tsx`), the tracked
 `DeleteGeneration`/`DeleteGroup` mutation and what follows a deletion (`leavesPage` in `model/deletion-target.ts`:
 deleting a group from its own page returns to the gallery, every other deletion closes the dialog). Item actions
 ask for a deletion with the `deletionRequest(handle, target)` mixin, which reaches the flow through component context. Display logic (labels, states, notices) lives in

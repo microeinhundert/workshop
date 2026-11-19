@@ -1,4 +1,3 @@
-import type { Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import type { GroupStateSchema } from '@/features/generations/model/group-views';
@@ -6,23 +5,15 @@ import { GroupHeader } from '@/features/generations/ui/group-header';
 import { GroupItems } from '@/features/generations/ui/group-items';
 import { GroupPrompt } from '@/features/generations/ui/group-prompt';
 import { GroupToolbar } from '@/features/generations/ui/group-toolbar';
-import { studioRoutes } from '@/shared/routes/studio-routes';
-import type { StreamFailure } from '@/shared/rpc/studio-client';
 import type { ComponentProgram } from '@/shared/ui/component-programs';
-import { Page } from '@/shared/ui/page';
-import { PageFooter } from '@/shared/ui/page-footer';
-import { PageTopline } from '@/shared/ui/page-topline';
-import { PrivateLabel } from '@/shared/ui/private-label';
 
 import styles from '@/features/generations/ui/group-content.module.css';
 
 /**
- * Props of {@link GroupContent}: the group, whether an update is running, why the last one failed, and the
- * program that refreshes the group.
+ * Props of {@link GroupContent}: the group, whether an update is running, and the program that refreshes the group.
  */
 interface GroupContentProps {
   readonly busy: boolean;
-  readonly failure: Option.Option<StreamFailure>;
   readonly group: typeof GroupStateSchema.Type;
   readonly onRefresh: ComponentProgram;
 }
@@ -32,23 +23,16 @@ interface GroupContentProps {
  */
 export const GroupContent = (handle: Handle<GroupContentProps>) => {
   return () => {
-    const { busy, failure, group, onRefresh } = handle.props;
+    const { busy, group, onRefresh } = handle.props;
 
     return (
-      <Page width="library">
-        <PageTopline>
-          <a data-rmx-prefetch="intent" href={studioRoutes.pages.generations.href()}>
-            ← Back to generations
-          </a>
-          <PrivateLabel>Private generation group</PrivateLabel>
-        </PageTopline>
+      <>
         <GroupHeader group={group} />
-        <GroupToolbar busy={busy} failure={failure} group={group} onRefresh={onRefresh} />
+        <GroupToolbar busy={busy} group={group} onRefresh={onRefresh} />
         <GroupItems busy={busy} items={group.items} />
         <GroupPrompt group={group} />
         <p class={styles.saveNote}>Download saves the untouched full-resolution original. On iPhone or iPad, choose Save Image or Save to Files in the share sheet when available.</p>
-        <PageFooter />
-      </Page>
+      </>
     );
   };
 };

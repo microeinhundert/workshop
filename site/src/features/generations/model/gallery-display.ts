@@ -1,6 +1,6 @@
 import { Array, DateTime, Option, Order, String } from 'effect';
 
-import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
+import type { GalleryPageSchema, GenerationCardSchema } from '@/features/generations/model/gallery-views';
 import { isGenerationPending, isGenerationReady } from '@/features/generations/model/generation';
 import { isPresentText } from '@/shared/lib/text';
 
@@ -116,4 +116,11 @@ export const collectionNotice = (count: number, nextCursor: Option.Option<string
   const more = Option.isSome(nextCursor) ? ' · more available' : '';
 
   return `${count} generation${plural} shown${more}`;
+};
+
+/**
+ * Whether a gallery page lists no generations, so it invites a first composition.
+ */
+export const isEmptyCollection = (page: typeof GalleryPageSchema.Type) => {
+  return Array.isReadonlyArrayEmpty(page.generations);
 };

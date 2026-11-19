@@ -111,10 +111,24 @@ export const isGenerating = (group: GroupState) => {
 };
 
 /**
- * The latest known state of a group: its live progress once that has produced a state, its saved state otherwise.
+ * The group a page shows: the latest known state (live progress once it has produced one, the saved state
+ * otherwise), failed with the cause of the live progress's failure, or else the saved state's, whatever its kind.
  */
-export const latestGroupState = <Failure, ProgressFailure>(saved: AsyncResult.AsyncResult<GroupState, Failure>, progress: AsyncResult.AsyncResult<GroupState, ProgressFailure>) => {
-  return Option.orElse(AsyncResult.value(progress), () => {
+export const latestGroupResult = <Failure>(saved: AsyncResult.AsyncResult<GroupState, Failure>, progress: AsyncResult.AsyncResult<GroupState, Failure>): AsyncResult.AsyncResult<GroupState, Failure> => {
+  const latest = Option.orElse(AsyncResult.value(progress), () => {
     return AsyncResult.value(saved);
+  });
+
+  const failing = Array.findFirst([progress, saved], AsyncResult.isFailure);
+
+  if (Option.isSome(failing)) {
+    return AsyncResult.failure(failing.value.cause, { previousSuccess: Option.map(latest, AsyncResult.success) });
+  }
+
+  return Option.match(latest, {
+    onNone: () => {
+      return AsyncResult.initial();
+    },
+    onSome: AsyncResult.success,
   });
 };

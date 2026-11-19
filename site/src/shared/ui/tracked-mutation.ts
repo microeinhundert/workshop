@@ -1,7 +1,7 @@
 import { Effect, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 
-import { callFailureMessage, type StreamFailure } from '@/shared/rpc/studio-client';
+import { callFailureMessage, type StreamFailure } from '@/shared/model/call-display';
 import { type ComponentHandle, useState } from '@/shared/ui/component-atoms';
 import { type ComponentProgram, mutate } from '@/shared/ui/component-programs';
 

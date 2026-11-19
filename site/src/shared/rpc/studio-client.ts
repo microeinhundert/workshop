@@ -1,9 +1,10 @@
-import { type Cause, Function, Layer, Option, Predicate, Schema, Stream } from 'effect';
+import { Function, Layer, Option, Schema, Stream } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { AsyncResult, Atom, AtomRegistry, AtomRpc, Hydration } from 'effect/reactivity';
-import { type Rpc, RpcClient, RpcClientError, RpcSerialization } from 'effect/rpc';
+import { type Rpc, RpcClient, RpcSerialization } from 'effect/rpc';
 
-import { StudioFailureSchema } from '@/shared/model/errors';
+import { type CallFailure, CallFailureSchema } from '@/shared/model/call-display';
+import type { StudioFailureSchema } from '@/shared/model/errors';
 import type { GenerationAddressSchema } from '@/shared/model/identity';
 import { GroupStatus, ListGenerations, ResultInfo, STUDIO_RPC_PATH, StudioRpcs } from '@/shared/rpc/studio-rpcs';
 
@@ -36,36 +37,9 @@ type PayloadCodec = Schema.ConstraintEncoder<unknown> & Schema.Top;
 type SuccessCodec = ResultCodec & Schema.Top;
 
 /**
- * Every failure a Studio call can end with: a Studio failure the Worker answered, or a failed request.
- */
-const CallFailureSchema = Schema.Union([StudioFailureSchema, RpcClientError.RpcClientError]);
-
-/**
- * A failure a Studio call ended with.
- */
-export type CallFailure = typeof CallFailureSchema.Type;
-
-/**
- * A failure a streamed Studio call ended with, including a stream that ended before its first value.
- */
-export type StreamFailure = CallFailure | Cause.NoSuchElementError;
-
-/**
  * Reactivity keys of the queries that show saved generations; every deletion invalidates them.
  */
 export const GENERATION_KEYS = ['generations'];
-
-/**
- * The message a page shows when a call failed: the Studio failure's own message, or a hint to check the connection
- * when the request itself failed.
- */
-export const callFailureMessage = (failure: StreamFailure) => {
-  if (Predicate.isTagged(failure, 'RpcClientError')) {
-    return 'Could not update Studio. Check your connection and try again.';
-  }
-
-  return failure.message;
-};
 
 /**
  * The client of the Studio RPCs as the pages use it: over HTTP to the Worker's RPC endpoint on this origin, with
