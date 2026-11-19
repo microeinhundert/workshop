@@ -10,6 +10,7 @@ import { BulkDeletionSchema, GroupProgressSchema } from '@/features/generations/
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
 import { ResultChunkSchema } from '@/features/results/model/result-views';
 import { StudioFailureSchema } from '@/shared/model/errors';
+import { GenerationAddressSchema } from '@/shared/model/identity';
 import { ImageRoleSchema, LayoutRowSchema, OutfitSchema, ResolutionSchema } from '@/shared/model/schemas';
 
 /**
@@ -42,11 +43,6 @@ const DELETING_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.Destructive, true), Cont
  * Hints of a tool that submits paid work to the external image provider.
  */
 const PROVIDER_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.OpenWorld, true));
-
-/**
- * Input fields that address one generation.
- */
-const REF_FIELDS = { draft_id: Schema.String, request_id: Schema.String };
 
 /**
  * Input fields that name the draft and slot an attachment goes to, in the order the published schema requires them.
@@ -126,7 +122,7 @@ export const ComposeDeleteGeneration = Tool.make('compose_delete_generation', {
   description:
     'Delete one generation’s saved image and history entry. Preserves drafts and reference images. Keeps a minimal deletion marker to prevent request-ID reuse. Does not cancel BFL jobs or refund charges. Use only when the user requests deletion of the selected generation.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct(REF_FIELDS),
+  parameters: GenerationAddressSchema,
   success: GenerationDeletionSchema,
 }).annotateMerge(DELETING_TOOL);
 
@@ -208,7 +204,7 @@ export const ComposeEdit = Tool.make('compose_edit', {
 export const ComposeGenerate = Tool.make('compose_generate', {
   description: 'Submit one paid FLUX 3 Image generation for this draft. Never retry with a different request_id after an uncertain response.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct(REF_FIELDS),
+  parameters: GenerationAddressSchema,
   success: SubmittedGenerationSummarySchema,
 }).annotateMerge(PROVIDER_TOOL);
 
@@ -218,7 +214,7 @@ export const ComposeGenerate = Tool.make('compose_generate', {
 export const ComposeResult = Tool.make('compose_result', {
   description: 'Get the private Studio image preview page (result.view_url) and download link for a completed image; return the view_url to the user. No new generation',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct(REF_FIELDS),
+  parameters: GenerationAddressSchema,
   success: StoredResultSchema,
 }).annotateMerge(READING_TOOL);
 
@@ -228,7 +224,7 @@ export const ComposeResult = Tool.make('compose_result', {
 export const ComposeResultChunk = Tool.make('compose_result_chunk', {
   description: 'Recover a stored image in bounded 48 KiB chunks when direct download is unavailable. Reassemble locally; do not print the data.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({ ...REF_FIELDS, offset: Schema.Natural }),
+  parameters: Schema.Struct({ ...GenerationAddressSchema.fields, offset: Schema.Natural }),
   success: ResultChunkSchema,
 }).annotateMerge(READING_TOOL);
 
@@ -239,7 +235,7 @@ export const ComposePoll = Tool.make('compose_poll', {
   description:
     'Poll an existing generation without submitting a new one. Set wait_seconds:20 to check periodically for up to 20 seconds. When polling.continue_polling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result and deliver its view_url.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({ ...REF_FIELDS, wait_seconds: optional(boundedInteger(0, MAX_POLL_WAIT_SECONDS)) }),
+  parameters: Schema.Struct({ ...GenerationAddressSchema.fields, wait_seconds: optional(boundedInteger(0, MAX_POLL_WAIT_SECONDS)) }),
   success: PollOutcomeSchema,
 }).annotateMerge(STUDIO_TOOL);
 
@@ -250,7 +246,7 @@ export const ComposeGenerateBulk = Tool.make('compose_generate_bulk', {
   description:
     'Submit a user-requested group of 1–50 paid BFL images using one frozen draft snapshot. Starts at most three unsubmitted members per call. When submission_remaining is true, call again with the SAME draft_id, request_id and count. Each member has a stable ID; never replace a group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({ ...REF_FIELDS, count: boundedInteger(1, MAX_BULK_COUNT) }),
+  parameters: Schema.Struct({ ...GenerationAddressSchema.fields, count: boundedInteger(1, MAX_BULK_COUNT) }),
   success: GroupProgressSchema,
 }).annotateMerge(PROVIDER_TOOL);
 
@@ -260,7 +256,7 @@ export const ComposeGenerateBulk = Tool.make('compose_generate_bulk', {
 export const ComposeBulkStatus = Tool.make('compose_bulk_status', {
   description: 'Read one saved generation group, progress counts and ordered member IDs without contacting BFL or submitting anything. Returns its single Studio group detail URL.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct(REF_FIELDS),
+  parameters: GenerationAddressSchema,
   success: GroupProgressSchema,
 }).annotateMerge(READING_TOOL);
 
@@ -271,7 +267,7 @@ export const ComposeDeleteBulk = Tool.make('compose_delete_bulk', {
   description:
     'Delete a user-selected generation group and all its saved member images/history. Reserves all member IDs, including unsubmitted slots, to prevent future submission on retry. Does not cancel or refund provider jobs. Preserves drafts/references.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct(REF_FIELDS),
+  parameters: GenerationAddressSchema,
   success: BulkDeletionSchema,
 }).annotateMerge(DELETING_TOOL);
 
@@ -282,6 +278,6 @@ export const ComposePollBulk = Tool.make('compose_poll_bulk', {
   description:
     'Check up to three already-submitted members of a group. Never submits or charges. Continue with next_poll_cursor while polling.continue_polling is true. Queued slots require compose_generate_bulk with the original count and IDs. Deliver the group view_url.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({ ...REF_FIELDS, poll_cursor: optional(boundedInteger(0, MAX_BULK_COUNT - 1)) }),
+  parameters: Schema.Struct({ ...GenerationAddressSchema.fields, poll_cursor: optional(boundedInteger(0, MAX_BULK_COUNT - 1)) }),
   success: GroupProgressSchema,
 }).annotateMerge(STUDIO_TOOL);

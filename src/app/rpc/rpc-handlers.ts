@@ -8,8 +8,8 @@ import type { GroupStateSchema } from '@/features/generations/model/group-views'
 import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import { domain } from '@/shared/lib/effects';
 import type { StudioFailure } from '@/shared/model/errors';
-import { type Identifier, requireGenerationRef } from '@/shared/model/identity';
-import { type GenerationAddressSchema, StudioRpcs } from '@/shared/rpc/studio-rpcs';
+import { type GenerationAddressSchema, type Identifier, requireGenerationAddress } from '@/shared/model/identity';
+import { StudioRpcs } from '@/shared/rpc/studio-rpcs';
 
 /**
  * The generation or group an RPC addresses, as its payload carries it.
@@ -53,7 +53,7 @@ const answer = Effect.fnUntraced(function* <Input, Value, Presented>(operation: 
  */
 const refOf = (address: GenerationAddress) => {
   return domain(() => {
-    return requireGenerationRef(address.draft_id, address.request_id);
+    return requireGenerationAddress(address);
   });
 };
 

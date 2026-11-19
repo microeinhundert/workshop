@@ -7,7 +7,8 @@ import { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { GroupStateSchema } from '@/features/generations/model/group-views';
 import { ResultInfoSchema } from '@/features/results/model/result-views';
 import { StudioFailureSchema } from '@/shared/model/errors';
-import { type GenerationAddressSchema, STUDIO_RPC_PATH, StudioRpcs } from '@/shared/rpc/studio-rpcs';
+import type { GenerationAddressSchema } from '@/shared/model/identity';
+import { STUDIO_RPC_PATH, StudioRpcs } from '@/shared/rpc/studio-rpcs';
 
 /**
  * The generation or group a query addresses.
