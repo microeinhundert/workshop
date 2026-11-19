@@ -2,7 +2,8 @@ import { Data, Function, Match, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';
 
-import { type QueryNotice, queryNotice, type StreamFailure } from '@/shared/model/call-display';
+import { queryNotice, type StreamFailure } from '@/shared/model/call-display';
+import type { PageNotice } from '@/shared/model/page-notice';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 import { classNames } from '@/shared/ui/class-names';
 import { PrivacyDot } from '@/shared/ui/privacy-dot';
@@ -120,7 +121,7 @@ export const PageFrameTopline = (handle: Handle<PageFrameToplineProps>) => {
  * The live notice about a page's query, empty while there is nothing to report. The status region stays rendered
  * while empty, so screen readers announce the text that later appears in it.
  */
-export const PageFrameNotice = (handle: Handle<{ readonly notice: Option.Option<QueryNotice> }>) => {
+export const PageFrameNotice = (handle: Handle<{ readonly notice: Option.Option<PageNotice> }>) => {
   return () => {
     const { notice } = handle.props;
     const isFailure = Option.exists(notice, Struct.get('failed'));
@@ -156,7 +157,7 @@ export const PageFrameFooter = () => {
 interface PageFrameLayoutProps {
   readonly children?: RemixNode;
   readonly heading?: RemixNode;
-  readonly notice: Option.Option<QueryNotice>;
+  readonly notice: Option.Option<PageNotice>;
   readonly topline: PageTopline;
   readonly width: PageWidth;
 }

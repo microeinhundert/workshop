@@ -3,6 +3,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { RpcClientError } from 'effect/rpc';
 
 import { StudioFailureSchema } from '@/shared/model/errors';
+import type { PageNotice } from '@/shared/model/page-notice';
 
 /**
  * Every failure a Studio call can end with: a Studio failure the Worker answered, or a failed request.
@@ -50,18 +51,10 @@ export const causeFailureMessage = (cause: Cause.Cause<StreamFailure>) => {
 const LOADING_MESSAGE = 'Loading…';
 
 /**
- * What a page says about its query: why it failed, or that it is still loading, with whether it reports a failure.
- */
-export interface QueryNotice {
-  readonly failed: boolean;
-  readonly message: string;
-}
-
-/**
  * The notice a page shows about its query's result: why the query failed, also while an earlier result is still
  * shown; that it is loading while nothing is known yet; nothing once its result is shown without trouble.
  */
-export const queryNotice = <Value>(result: AsyncResult.AsyncResult<Value, StreamFailure>): Option.Option<QueryNotice> => {
+export const queryNotice = <Value>(result: AsyncResult.AsyncResult<Value, StreamFailure>): Option.Option<PageNotice> => {
   if (AsyncResult.isFailure(result)) {
     return Option.some({ failed: true, message: causeFailureMessage(result.cause) });
   }

@@ -298,7 +298,8 @@ server's result and the page makes no request on load.
   connection headings stay visible while loading or after a failure) and an optional empty placeholder
   (`{ placeholder, when }`, shown after the content). It owns the main
   landmark, the column, the top line, the footer and the page notice: `queryNotice` (`shared/model/call-display.ts`,
-  beside `callFailureMessage` and the `CallFailure`/`StreamFailure` types)
+  beside `callFailureMessage` and the `CallFailure`/`StreamFailure` types; a `PageNotice` of `shared/model/page-notice.ts`,
+  which the connection notice extends)
   says the page is loading while nothing is known and reports a failed query in one place on every page, above
   the last loaded content when there is one. Its `role="status"` region stays rendered while empty (only its margin
   depends on content), so screen readers announce text that appears in it. Pages without a query (the connection
@@ -456,8 +457,10 @@ Each draft concept owns its schemas and rules in its own `features/drafts/model/
 `layout-rows.ts` (layout row validation), `composition-prompt.ts` (prompt validation),
 `replacement-layout.ts` (provider prompt assembly), `image-header.ts` (PNG/JPEG header reading),
 `image-size-limits.ts`, `image-upload.ts` (the validated upload), `resolution.ts`,
-`composition-choices.ts`, `composition-outfits.ts` and `composition.ts` (the draft record, revisions,
-branching and the attach checks that run before a download). The attachment adapter
+`composition-choices.ts`, `composition-outfits.ts`, `composition-fields.ts` (the stored draft fields, built on the
+reference set; `generation-input.ts` picks its snapshot from them), `attachment-request.ts` (the attach tool input,
+decoded into the request the use case takes) and `composition.ts` (the draft record, its `CompositionChangesSchema`,
+revisions, branching and the attach checks that run before a download). The attachment adapter
 `features/drafts/api/chat-image-source.ts` keeps the download itself; its file-input decoding, URL
 policy, size limit, HTTP failure diagnostics, format check and full decode live beside it in
 `attachment-file-binding.ts`, `attachment-url-guard.ts`, `attachment-download-limit.ts`,

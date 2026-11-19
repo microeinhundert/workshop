@@ -1,4 +1,4 @@
-import { Effect, MutableRef } from 'effect';
+import { Effect, MutableRef, Struct } from 'effect';
 
 import { studio } from './studio-fixture.ts';
 import type { ToolSuccess } from './tool-results.ts';
@@ -12,7 +12,7 @@ export const setup = Effect.fn('setup')(function* (count: number) {
   const args = { count, draft_id: ref.draft_id, request_id: 'group-request' };
   const group = yield* fixture.tool('compose_generate_bulk', args);
 
-  return { args, fixture, group, ref: { draft_id: args.draft_id, request_id: args.request_id } };
+  return { args, fixture, group, ref: Struct.pick(args, ['draft_id', 'request_id']) };
 });
 
 /**
