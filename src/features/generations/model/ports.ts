@@ -1,4 +1,4 @@
-import { Context } from 'effect';
+import { Context, type Option } from 'effect';
 
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
 import type { GenerationRef } from '@/shared/model/identity';
@@ -6,7 +6,7 @@ import type { Operation, Page } from '@/shared/model/ports';
 
 export interface GenerationRepository {
   readonly claim: (value: GenerationRecord) => Operation<boolean>;
-  readonly get: (ref: GenerationRef) => Operation<GenerationRecord | null>;
+  readonly get: (ref: GenerationRef) => Operation<Option.Option<GenerationRecord>>;
   readonly list: (draft: string, cursor?: string) => Operation<Page<GenerationRecord>>;
   readonly listAll: (cursor?: string) => Operation<Page<GenerationRecord>>;
   readonly save: (value: GenerationRecord) => Operation<boolean>;

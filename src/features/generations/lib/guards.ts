@@ -1,4 +1,4 @@
-import { Option, Predicate, Result, Schema, String } from 'effect';
+import { Option, Result, Schema, String } from 'effect';
 
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
@@ -23,8 +23,8 @@ const isPollWait = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_PO
 /**
  * Fails with a not-found error when no generation record exists for the request.
  */
-export const requireGeneration = (value: GenerationRecord | null, message = 'Job not found'): Result.Result<GenerationRecord, NotFoundError> => {
-  return Result.fromOption(Option.fromNullOr(value), () => {
+export const requireGeneration = (value: Option.Option<GenerationRecord>, message = 'Job not found'): Result.Result<GenerationRecord, NotFoundError> => {
+  return Result.fromOption(value, () => {
     return NotFoundError.make({ message });
   });
 };
@@ -32,8 +32,8 @@ export const requireGeneration = (value: GenerationRecord | null, message = 'Job
 /**
  * Fails with a result-unavailable error until the generation's image has been stored.
  */
-export const requireStoredResult = <Value>(value: null | Value, message = 'Result not stored yet; poll the existing job'): Result.Result<Value, ResultUnavailableError> => {
-  return Result.fromOption(Option.fromNullOr(value), () => {
+export const requireStoredResult = <Value>(value: Option.Option<Value>, message = 'Result not stored yet; poll the existing job'): Result.Result<Value, ResultUnavailableError> => {
+  return Result.fromOption(value, () => {
     return ResultUnavailableError.make({ message });
   });
 };
@@ -50,10 +50,10 @@ export const requireDownloadOffset = (offset: number): Result.Result<void, Valid
 };
 
 /**
- * Fails with a not-found error when the record is missing or deleted, so tombstones never leak to callers.
+ * Fails with a not-found error when the record is deleted, so tombstones never leak to callers.
  */
-export const requireVisibleGeneration = (value: GenerationRecord | null): Result.Result<GenerationRecord, NotFoundError> => {
-  if (Predicate.isNull(value) || value.isDeleted) {
+export const requireVisibleGeneration = (value: GenerationRecord): Result.Result<GenerationRecord, NotFoundError> => {
+  if (value.isDeleted) {
     return Result.fail(NotFoundError.make({ message: 'Generation deleted' }));
   }
 

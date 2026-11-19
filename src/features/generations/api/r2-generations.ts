@@ -8,7 +8,6 @@ import { domain } from '@/shared/lib/effects';
 import { presentText } from '@/shared/lib/text';
 import { StorageConflictError } from '@/shared/model/errors';
 import { type GenerationRef, requireIdentifier } from '@/shared/model/identity';
-import type { Operation } from '@/shared/model/ports';
 
 /**
  * Records listed per page, matching the gallery and history page size.
@@ -78,6 +77,74 @@ export class R2Generations implements GenerationRepository {
   readonly storage: UserStorage;
 
   /**
+   * Writes a new record only when none exists yet, returning whether this caller won the claim.
+   */
+  readonly claim = Effect.fn('R2Generations.claim')({ self: this }, function* (generation: GenerationRecord) {
+    const written = yield* this.storage.write({ onlyIf: { etagDoesNotMatch: '*' }, path: this.path(generation.ref), schema: GenerationRecordSchema, value: generation });
+
+    return Option.isSome(written);
+  });
+
+  /**
+   * Whether the stored object exists and holds a deletion tombstone.
+   */
+  readonly isDeletedObject = Effect.fnUntraced({ self: this }, function* (object: Option.Option<ObjectBody>) {
+    if (Option.isNone(object)) {
+      return false;
+    }
+
+    const current = yield* this.storage.decode(object.value, GenerationRecordSchema);
+
+    return current.isDeleted;
+  });
+
+  /**
+   * Reads one page of visible records under a storage prefix.
+   */
+  readonly page = Effect.fnUntraced({ self: this }, function* (prefix: string, cursor?: string) {
+    const page = yield* this.storage.list(prefix, GenerationRecordSchema, listOptions(cursor));
+
+    return { cursor: page.cursor, items: Array.filter(page.items, isListedJob) };
+  });
+
+  /**
+   * Lists one draft's visible records.
+   */
+  readonly list = Effect.fn('R2Generations.list')({ self: this }, function* (draft: string, cursor?: string) {
+    const prefix = yield* domain(() => {
+      return draftPrefix(draft);
+    });
+
+    return yield* this.page(prefix, cursor);
+  });
+
+  /**
+   * Overwrites a record with optimistic concurrency, retrying lost races. Returns `false` instead of
+   * resurrecting a record that was deleted meanwhile.
+   */
+  readonly save = Effect.fn('R2Generations.save')(
+    { self: this },
+    function* (generation: GenerationRecord) {
+      const path = this.path(generation.ref);
+      const object = yield* this.storage.blob(path);
+      const isTombstoned = yield* this.isDeletedObject(object);
+
+      if (isTombstoned && !generation.isDeleted) {
+        return false;
+      }
+
+      const written = yield* this.storage.write({ onlyIf: writeCondition(object), path, schema: GenerationRecordSchema, value: generation });
+
+      if (Option.isNone(written)) {
+        return yield* StorageConflictError.make({ message: 'Generation changed concurrently; retry the same operation' });
+      }
+
+      return true;
+    },
+    Effect.retry({ times: SAVE_RETRIES, while: Predicate.isTagged('StorageConflictError') }),
+  );
+
+  /**
    * Creates the repository over the given user storage.
    */
   constructor(storage: UserStorage) {
@@ -85,51 +152,10 @@ export class R2Generations implements GenerationRepository {
   }
 
   /**
-   * Writes a new record only when none exists yet, returning whether this caller won the claim.
-   */
-  claim(generation: GenerationRecord) {
-    return Effect.gen({ self: this }, function* () {
-      const written = yield* this.storage.write({ onlyIf: { etagDoesNotMatch: '*' }, path: this.path(generation.ref), schema: GenerationRecordSchema, value: generation });
-
-      return Predicate.isNotNull(written);
-    });
-  }
-
-  /**
-   * Reads one record, or `null` when it does not exist.
+   * Reads one record, or none when it does not exist.
    */
   get(ref: GenerationRef) {
-    return Effect.gen({ self: this }, function* () {
-      return yield* this.storage.read(this.path(ref), GenerationRecordSchema);
-    });
-  }
-
-  /**
-   * Whether the stored object exists and holds a deletion tombstone.
-   */
-  isDeletedObject(object: Option.Option<ObjectBody>) {
-    return Effect.gen({ self: this }, function* () {
-      if (Option.isNone(object)) {
-        return false;
-      }
-
-      const current = yield* this.storage.decode(object.value, GenerationRecordSchema);
-
-      return current.isDeleted;
-    });
-  }
-
-  /**
-   * Lists one draft's visible records.
-   */
-  list(draft: string, cursor?: string) {
-    return Effect.gen({ self: this }, function* () {
-      const prefix = yield* domain(() => {
-        return draftPrefix(draft);
-      });
-
-      return yield* this.page(prefix, cursor);
-    });
+    return this.storage.read(this.path(ref), GenerationRecordSchema);
   }
 
   /**
@@ -140,45 +166,9 @@ export class R2Generations implements GenerationRepository {
   }
 
   /**
-   * Reads one page of visible records under a storage prefix.
-   */
-  page(prefix: string, cursor?: string) {
-    return Effect.gen({ self: this }, function* () {
-      const page = yield* this.storage.list(prefix, GenerationRecordSchema, listOptions(cursor));
-
-      return { cursor: page.cursor, items: Array.filter(page.items, isListedJob) };
-    });
-  }
-
-  /**
    * The storage key of a record.
    */
   path(ref: GenerationRef) {
     return `jobs/${ref.draftId}/${ref.requestId}`;
-  }
-
-  /**
-   * Overwrites a record with optimistic concurrency, retrying lost races. Returns `false` instead of
-   * resurrecting a record that was deleted meanwhile.
-   */
-  save(generation: GenerationRecord): Operation<boolean> {
-    return Effect.gen({ self: this }, function* () {
-      const path = this.path(generation.ref);
-      const object = yield* this.storage.blob(path).pipe(Effect.map(Option.fromNullOr));
-
-      const isTombstoned = yield* this.isDeletedObject(object);
-
-      if (isTombstoned && !generation.isDeleted) {
-        return false;
-      }
-
-      const written = yield* this.storage.write({ onlyIf: writeCondition(object), path, schema: GenerationRecordSchema, value: generation });
-
-      if (Predicate.isNull(written)) {
-        return yield* StorageConflictError.make({ message: 'Generation changed concurrently; retry the same operation' });
-      }
-
-      return true;
-    }).pipe(Effect.retry({ times: SAVE_RETRIES, while: Predicate.isTagged('StorageConflictError') }));
   }
 }

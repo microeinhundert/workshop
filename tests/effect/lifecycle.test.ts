@@ -1,6 +1,6 @@
 import { describe, layer } from '@effect/vitest';
 import { assertInstanceOf, strictEqual } from '@effect/vitest/utils';
-import { Deferred, Effect, Fiber, Ref } from 'effect';
+import { Deferred, Effect, Fiber, Option, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 import { vi } from 'vite-plus/test';
 
@@ -108,7 +108,7 @@ const storedStatus = Effect.fn('storedStatus')(function* (ref: GenerationRef) {
   const fixture = yield* ApplicationFixture;
   const stored = yield* fixture.ports.generations.get(ref);
 
-  return stored?.status;
+  return Option.getOrUndefined(Option.map(stored, Struct.get('status')));
 });
 
 // Every case runs on its own application fixture; the polling and download cases leave it unused.

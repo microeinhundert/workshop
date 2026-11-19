@@ -31,31 +31,27 @@ export class R2Images implements ImageStore {
   readonly storage: UserStorage;
 
   /**
-   * Stores images in the given user storage.
-   */
-  constructor(storage: UserStorage) {
-    this.storage = storage;
-  }
-
-  /**
    * Loads an image's stored asset.
    */
-  get(id: string) {
-    return Effect.gen({ self: this }, function* () {
-      const path = yield* requireImagePath(id);
-      const object = yield* this.storage.blob(path);
+  readonly get = Effect.fn('R2Images.get')({ self: this }, function* (id: string) {
+    const path = yield* requireImagePath(id);
+    const object = yield* this.storage.blob(path);
 
-      return yield* asset(object);
-    });
-  }
+    return yield* asset(object);
+  });
 
   /**
    * Stores an image's bytes under the given id.
    */
-  put(id: string, image: ImageBytes) {
-    return Effect.gen({ self: this }, function* () {
-      const path = yield* requireImagePath(id);
-      yield* this.storage.putBlob(path, image);
-    });
+  readonly put = Effect.fn('R2Images.put')({ self: this }, function* (id: string, image: ImageBytes) {
+    const path = yield* requireImagePath(id);
+    yield* this.storage.putBlob(path, image);
+  });
+
+  /**
+   * Stores images in the given user storage.
+   */
+  constructor(storage: UserStorage) {
+    this.storage = storage;
   }
 }

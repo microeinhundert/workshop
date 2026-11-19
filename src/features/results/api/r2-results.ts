@@ -1,26 +1,12 @@
 import { Effect, Option } from 'effect';
 
 import type { ObjectMetadata } from '@/shared/api/object-bucket';
-import { asset } from '@/shared/api/r2-asset';
+import { asset, DEFAULT_MIME_TYPE } from '@/shared/api/r2-asset';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
-import { presentText } from '@/shared/lib/text';
+import { textOr } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { AssetMetadata, ByteRange, ResultStore } from '@/shared/model/ports';
 import { type Dimensions, DimensionsSchema, type ImageBytes } from '@/shared/model/schemas';
-
-/**
- * Content type reported for a stored object that has none.
- */
-const DEFAULT_MIME = 'application/octet-stream';
-
-/**
- * The stored content type, or the generic binary type when it is missing.
- */
-const contentType = (value: string | undefined) => {
-  return Option.getOrElse(presentText(value), () => {
-    return DEFAULT_MIME;
-  });
-};
 
 /**
  * Read options for an optional byte range; a full read passes none.
@@ -37,7 +23,7 @@ const rangeOptions = (range: ByteRange | undefined) => {
  * Size and type of a stored object, as the result store reports them.
  */
 const assetMetadata = (object: ObjectMetadata): AssetMetadata => {
-  return { mime: contentType(object.httpMetadata?.contentType), size: object.size };
+  return { mime: textOr(object.httpMetadata?.contentType, DEFAULT_MIME_TYPE), size: object.size };
 };
 
 /**
@@ -47,6 +33,32 @@ export class R2Results implements ResultStore {
   readonly storage: UserStorage;
 
   /**
+   * Reads the original, or a byte range of it.
+   */
+  readonly get = Effect.fn('R2Results.get')({ self: this }, function* (ref: GenerationRef, range?: ByteRange) {
+    const found = yield* this.storage.blob(this.path(ref), rangeOptions(range));
+
+    return yield* asset(found);
+  });
+
+  /**
+   * Reads a cached preview by its versioned key.
+   */
+  readonly getPreview = Effect.fn('R2Results.getPreview')({ self: this }, function* (ref: GenerationRef, key: string) {
+    const found = yield* this.storage.blob(`${this.previewPrefix(ref)}${key}`);
+
+    return yield* asset(found);
+  });
+
+  /**
+   * Deletes the original and its previews.
+   */
+  readonly remove = Effect.fn('R2Results.remove')({ self: this }, function* (ref: GenerationRef) {
+    yield* this.removePreviews(ref);
+    yield* this.storage.remove(this.path(ref));
+  });
+
+  /**
    * Binds the store to one user's storage namespace.
    */
   constructor(storage: UserStorage) {
@@ -54,39 +66,10 @@ export class R2Results implements ResultStore {
   }
 
   /**
-   * Reads the original, or a byte range of it.
-   */
-  get(ref: GenerationRef, range?: ByteRange) {
-    return Effect.gen({ self: this }, function* () {
-      const found = yield* this.storage.blob(this.path(ref), rangeOptions(range));
-
-      return yield* asset(found);
-    });
-  }
-
-  /**
-   * Reads a cached preview by its versioned key.
-   */
-  getPreview(ref: GenerationRef, key: string) {
-    const { storage } = this;
-    const previewPath = `${this.previewPrefix(ref)}${key}`;
-
-    return Effect.gen(function* () {
-      const found = yield* storage.blob(previewPath);
-
-      return yield* asset(found);
-    });
-  }
-
-  /**
    * Reads the original's size and type without its body.
    */
   head(ref: GenerationRef) {
-    return Effect.gen({ self: this }, function* () {
-      const found = yield* this.storage.metadata(this.path(ref));
-
-      return Option.fromNullOr(found).pipe(Option.map(assetMetadata), Option.getOrNull);
-    });
+    return this.storage.metadata(this.path(ref)).pipe(Effect.map(Option.map(assetMetadata)));
   }
 
   /**
@@ -122,16 +105,6 @@ export class R2Results implements ResultStore {
    */
   putPreview(ref: GenerationRef, key: string, image: ImageBytes) {
     return this.storage.putBlob(`${this.previewPrefix(ref)}${key}`, image);
-  }
-
-  /**
-   * Deletes the original and its previews.
-   */
-  remove(ref: GenerationRef) {
-    return Effect.gen({ self: this }, function* () {
-      yield* this.removePreviews(ref);
-      yield* this.storage.remove(this.path(ref));
-    });
   }
 
   /**

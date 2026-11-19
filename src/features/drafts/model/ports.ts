@@ -1,10 +1,10 @@
-import { Context, type DateTime } from 'effect';
+import { Context, type DateTime, type Option } from 'effect';
 
 import type { Composition } from '@/features/drafts/model/composition';
 import type { Operation } from '@/shared/model/ports';
 
 export interface CompositionRepository {
-  readonly get: (id: string) => Operation<Composition | null>;
+  readonly get: (id: string) => Operation<Option.Option<Composition>>;
   readonly list: Operation<readonly Composition[]>;
   readonly markSubmitted: (id: string, requestId: string, now: DateTime.Utc) => Operation<void>;
   readonly save: (value: Composition) => Operation<void>;

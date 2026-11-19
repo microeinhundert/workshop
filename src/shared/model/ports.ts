@@ -1,4 +1,4 @@
-import { Context, type Duration, type Effect, type Redacted } from 'effect';
+import { Context, type Duration, type Effect, type Option, type Redacted } from 'effect';
 
 import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
@@ -35,15 +35,15 @@ export interface RangeImageSource {
 export type GenerationImages = Record<string, ImageReference & { readonly asset: StoredAsset }>;
 
 export interface ImageStore {
-  readonly get: (id: string) => Operation<null | StoredAsset>;
+  readonly get: (id: string) => Operation<Option.Option<StoredAsset>>;
   readonly put: (id: string, value: ImageBytes) => Operation<void>;
 }
 
 export interface ResultStore {
-  readonly get: (ref: GenerationRef, range?: ByteRange) => Operation<null | StoredAsset>;
-  readonly getPreview: (ref: GenerationRef, key: string) => Operation<null | StoredAsset>;
-  readonly head: (ref: GenerationRef) => Operation<AssetMetadata | null>;
-  readonly previewInfo: (ref: GenerationRef, version: string) => Operation<Dimensions | null>;
+  readonly get: (ref: GenerationRef, range?: ByteRange) => Operation<Option.Option<StoredAsset>>;
+  readonly getPreview: (ref: GenerationRef, key: string) => Operation<Option.Option<StoredAsset>>;
+  readonly head: (ref: GenerationRef) => Operation<Option.Option<AssetMetadata>>;
+  readonly previewInfo: (ref: GenerationRef, version: string) => Operation<Option.Option<Dimensions>>;
   readonly put: (ref: GenerationRef, value: ImageBytes) => Operation<void>;
   readonly putPreview: (ref: GenerationRef, key: string, value: ImageBytes) => Operation<void>;
   readonly remove: (ref: GenerationRef) => Operation<void>;
@@ -53,7 +53,7 @@ export interface ResultStore {
 
 export interface CredentialVault {
   readonly configured: Operation<boolean>;
-  readonly get: Operation<null | Redacted.Redacted>;
+  readonly get: Operation<Option.Option<Redacted.Redacted>>;
   readonly remove: Operation<void>;
   readonly save: (value: Redacted.Redacted) => Operation<void>;
 }

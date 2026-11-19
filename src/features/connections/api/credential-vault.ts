@@ -71,38 +71,74 @@ const aesAlgorithm = (keyBytes: Uint8Array) => {
  */
 export class EncryptedCredentialVault implements CredentialVault {
   readonly crypto: VaultCrypto;
+
   readonly encryptionKey: VaultOptions['encryptionKey'];
+
+  /**
+   * Reads and imports the configured hex encryption key, failing with a configuration error when the
+   * worker has none or it is malformed.
+   */
+  readonly key = Effect.fn('CredentialVault.key')({ self: this }, function* () {
+    const configured = yield* this.encryptionKey;
+
+    const hexKey = yield* domain(() => {
+      return requireEncryptionKey(configured);
+    });
+
+    const keyBytes = yield* Effect.fromResult(Hex.decode(Redacted.value(hexKey))).pipe(Effect.mapError(failure));
+
+    return yield* Aead.key(aesAlgorithm(keyBytes), keyBytes).pipe(Effect.mapError(failure));
+  });
+
   readonly storage: UserStorage;
+
+  /**
+   * Reads and decrypts the saved key, or returns none when the user has none. The key stays redacted until it is
+   * placed in a provider request header.
+   */
+  readonly get = Effect.gen({ self: this }, function* () {
+    const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential);
+
+    if (Option.isNone(saved)) {
+      return Option.none();
+    }
+
+    const key = yield* this.key();
+    const plaintext = yield* this.open(key, saved.value);
+
+    return Option.some(Redacted.make(new TextDecoder().decode(plaintext)));
+  });
+
+  /**
+   * Encrypts text with the key under a fresh random IV and returns the ciphertext with that IV.
+   */
+  readonly seal = Effect.fn('CredentialVault.seal')(
+    { self: this },
+    function* (key: Aead.Key, plaintext: Uint8Array) {
+      const iv = yield* this.crypto.random.randomBytes(IV_BYTES);
+      const data = yield* this.crypto.aead.encrypt(key, plaintext, { aad: this.additionalData(), nonce: iv });
+
+      return { data, iv };
+    },
+    Effect.mapError(failure),
+  );
+
+  /**
+   * Encrypts the key with a fresh random IV and saves the Base64 ciphertext with that IV.
+   */
+  readonly save = Effect.fn('CredentialVault.save')({ self: this }, function* (value: Redacted.Redacted) {
+    const key = yield* this.key();
+    const sealed = yield* this.seal(key, new TextEncoder().encode(Redacted.value(value)));
+    yield* this.storage.write({ path: CREDENTIAL_PATH, schema: EncryptedCredential, value: sealed });
+  });
+
   readonly userId: string;
 
   /**
    * Reports whether an encrypted key is saved, without decrypting it.
    */
   get configured() {
-    return Effect.gen({ self: this }, function* () {
-      const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential);
-
-      return saved !== null;
-    });
-  }
-
-  /**
-   * Reads and decrypts the saved key, or returns null when the user has none. The key stays redacted until it is
-   * placed in a provider request header.
-   */
-  get get() {
-    return Effect.gen({ self: this }, function* () {
-      const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential).pipe(Effect.map(Option.fromNullOr));
-
-      if (Option.isNone(saved)) {
-        return null;
-      }
-
-      const key = yield* this.key();
-      const plaintext = yield* this.open(key, saved.value);
-
-      return Redacted.make(new TextDecoder().decode(plaintext));
-    });
+    return this.storage.read(CREDENTIAL_PATH, EncryptedCredential).pipe(Effect.map(Option.isSome));
   }
 
   /**
@@ -130,50 +166,9 @@ export class EncryptedCredentialVault implements CredentialVault {
   }
 
   /**
-   * Reads and imports the configured hex encryption key, failing with a configuration error when the
-   * worker has none or it is malformed.
-   */
-  key() {
-    return Effect.gen({ self: this }, function* () {
-      const configured = yield* this.encryptionKey;
-
-      const hexKey = yield* domain(() => {
-        return requireEncryptionKey(configured);
-      });
-
-      const keyBytes = yield* Effect.fromResult(Hex.decode(Redacted.value(hexKey))).pipe(Effect.mapError(failure));
-
-      return yield* Aead.key(aesAlgorithm(keyBytes), keyBytes).pipe(Effect.mapError(failure));
-    });
-  }
-
-  /**
    * Decrypts a stored credential, failing when the ciphertext, IV or bound user do not match.
    */
   open(key: Aead.Key, sealed: typeof EncryptedCredential.Type) {
     return this.crypto.aead.decrypt(key, sealed.data, { aad: this.additionalData(), nonce: sealed.iv }).pipe(Effect.mapError(failure));
-  }
-
-  /**
-   * Encrypts the key with a fresh random IV and saves the Base64 ciphertext with that IV.
-   */
-  save(value: Redacted.Redacted) {
-    return Effect.gen({ self: this }, function* () {
-      const key = yield* this.key();
-      const sealed = yield* this.seal(key, new TextEncoder().encode(Redacted.value(value)));
-      yield* this.storage.write({ path: CREDENTIAL_PATH, schema: EncryptedCredential, value: sealed });
-    });
-  }
-
-  /**
-   * Encrypts text with the key under a fresh random IV and returns the ciphertext with that IV.
-   */
-  seal(key: Aead.Key, plaintext: Uint8Array) {
-    return Effect.gen({ self: this }, function* () {
-      const iv = yield* this.crypto.random.randomBytes(IV_BYTES);
-      const data = yield* this.crypto.aead.encrypt(key, plaintext, { aad: this.additionalData(), nonce: iv });
-
-      return { data, iv };
-    }).pipe(Effect.mapError(failure));
   }
 }

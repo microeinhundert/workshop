@@ -107,8 +107,8 @@ export const requireReferenceBudget = (bytes: number): Result.Result<void, Valid
  * Fails with MissingReferenceError when a reference's stored image has vanished, so the
  * user attaches it again instead of generating with a gap.
  */
-export const requireStoredReference = <Asset>(asset: Asset | null | undefined): Result.Result<NonNullable<Asset>, MissingReferenceError> => {
-  return Result.fromNullishOr(asset, () => {
+export const requireStoredReference = <Asset>(asset: Option.Option<Asset>): Result.Result<Asset, MissingReferenceError> => {
+  return Result.fromOption(asset, () => {
     return MissingReferenceError.make({ message: 'A saved reference image is unavailable; attach it again before generating' });
   });
 };

@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Number, Predicate } from 'effect';
+import { Context, Effect, Layer, Number, Option } from 'effect';
 
 import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { requireStoredResult } from '@/features/generations/lib/guards';
@@ -73,8 +73,8 @@ const imageInfo = Effect.fn('Previews.info')(function* (dependencies: PreviewDep
   const { generationAccess, renderer, results } = dependencies;
   const saved = yield* results.previewInfo(ref, PREVIEW_VERSION);
 
-  if (Predicate.isNotNull(saved)) {
-    return saved;
+  if (Option.isSome(saved)) {
+    return saved.value;
   }
 
   const dimensions = yield* renderer.inspect(rangeImageSource(results, ref, asset));
@@ -131,8 +131,8 @@ const imageOperation = (dependencies: PreviewDependencies) => {
     yield* readyGeneration(dependencies, ref);
     const saved = yield* dependencies.results.getPreview(ref, spec.key);
 
-    if (Predicate.isNotNull(saved)) {
-      return saved;
+    if (Option.isSome(saved)) {
+      return saved.value;
     }
 
     yield* renderAndCachePreview(dependencies, ref, spec);

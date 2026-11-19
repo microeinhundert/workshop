@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 
 import type { ObjectBody } from '@/shared/api/object-bucket';
 import { io } from '@/shared/lib/effects';
@@ -9,7 +9,7 @@ import type { Operation, StoredAsset } from '@/shared/model/ports';
 /**
  * MIME type reported for objects stored without a content type.
  */
-const DEFAULT_MIME_TYPE = 'application/octet-stream';
+export const DEFAULT_MIME_TYPE = 'application/octet-stream';
 
 /**
  * Whether an object body is a native byte stream that responses can pass through without buffering.
@@ -28,28 +28,29 @@ const readBytes = Effect.fn('R2Asset.readBytes')(function* (object: ObjectBody) 
 });
 
 /**
- * Converts an R2 object into a stored asset, or null when the object does not exist.
+ * Converts an existing R2 object into a stored asset.
  * The native body stream is validated and kept as-is, so responses can stream it without buffering.
  * Objects stored without a content type report {@link DEFAULT_MIME_TYPE}.
  */
-export const asset = (object: null | ObjectBody): Operation<null | StoredAsset> => {
-  return Effect.gen(function* () {
-    if (object === null) {
-      return null;
-    }
+const storedAsset = Effect.fnUntraced(function* (object: ObjectBody) {
+  const { body } = object;
 
-    const { body } = object;
+  if (!isReadableStream(body)) {
+    return yield* OperationError.make({ message: 'Stored image body is not a readable stream' });
+  }
 
-    if (!isReadableStream(body)) {
-      return yield* OperationError.make({ message: 'Stored image body is not a readable stream' });
-    }
+  return {
+    body,
+    etag: object.etag,
+    mime: textOr(object.httpMetadata?.contentType, DEFAULT_MIME_TYPE),
+    readBytes: readBytes(object),
+    size: object.size,
+  };
+});
 
-    return {
-      body,
-      etag: object.etag,
-      mime: textOr(object.httpMetadata?.contentType, DEFAULT_MIME_TYPE),
-      readBytes: readBytes(object),
-      size: object.size,
-    };
-  });
+/**
+ * Converts an R2 object into a stored asset, or none when the object does not exist.
+ */
+export const asset = (object: Option.Option<ObjectBody>): Operation<Option.Option<StoredAsset>> => {
+  return Effect.transposeOption(Option.map(object, storedAsset));
 };
