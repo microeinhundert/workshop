@@ -7,6 +7,7 @@ import type { GenerationGroup } from '@/features/generations/model/generation-gr
 import { isGenerationReady } from '@/features/generations/model/generation-status';
 import type { StoredResultSchema } from '@/features/generations/model/generation-views';
 import type { GroupDeletionSchema, GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
+import type { PreviewViewSchema } from '@/features/results/model/preview-policy';
 import type { ResultInfoSchema } from '@/features/results/model/result-views';
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, previewImageUrl } from '@/shared/lib/preview-images';
 import { presentText } from '@/shared/lib/text';
@@ -38,7 +39,7 @@ type GenerationParams = Parameters<typeof studioRoutes.files.image.href>[0];
 interface PreviewContext {
   readonly draftId: string;
   readonly origin: string;
-  readonly view: 'detail' | 'gallery';
+  readonly view: typeof PreviewViewSchema.Type;
 }
 
 /**
