@@ -6,8 +6,8 @@ import { requireBflKey } from '@/features/generations/lib/submission-preparation
 import { DerivedFileSchema } from '@/features/generations/model/derived-file';
 import type { Generation } from '@/features/generations/model/generation';
 import { type GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
+import type { Generator } from '@/features/generations/model/image-generator';
 import { POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
-import type { Generator } from '@/features/generations/model/ports';
 import { isPresentText } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
 

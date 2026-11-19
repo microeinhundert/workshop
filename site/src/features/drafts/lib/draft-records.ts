@@ -1,7 +1,7 @@
 import { DateTime, Effect, Struct } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
-import type { Compositions } from '@/features/drafts/model/ports';
+import type { Compositions } from '@/features/drafts/model/composition-repository';
 
 /**
  * The collaborators saving a draft needs: the signed-in user's composition repository.

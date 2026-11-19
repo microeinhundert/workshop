@@ -9,8 +9,8 @@ import { replaceFields } from '@/shared/lib/schema-fields';
 import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
+import { GroupCountsSchema } from '@/shared/model/group-counts';
 import { GenerationRef, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
-import { GroupCountsSchema } from '@/shared/model/view-models';
 
 /**
  * Largest group a single request may ask for, bounding paid BFL submissions per request ID.

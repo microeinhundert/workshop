@@ -27,7 +27,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
 
 ## How Studio uses Effect
 
-- **Services**: classes extending `Context.Service<Self, Shape>()('Studio/Name')` with `static readonly layer = Layer.effect(Self, make)`; ports in `*/model/ports.ts`, adapters in `*/api/`, use cases in `features/*/lib/`. Example: `src/features/generations/lib/generation-access.ts`.
+- **Services**: classes extending `Context.Service<Self, Shape>()('Studio/Name')` with `static readonly layer = Layer.effect(Self, make)`; ports in `*/model/`, one per file named after it (`generation-repository.ts`), adapters in `*/api/`, use cases in `features/*/lib/`. Example: `src/features/generations/lib/generation-access.ts`.
 - **Composition root**: `src/app/studio-layer.ts` turns adapter instances into layers with `Layer.succeed` and stacks use-case layers with `Layer.provideMerge` / `Layer.provide`; `src/app/worker.ts` builds the application layer once per isolate and gives each request only a `Context` with its configuration and `UserData` (the user's repositories over the request's R2 binding); see ARCHITECTURE.md "Effect runtime".
 - **Errors**: tagged error classes in `errors` modules (`src/shared/model/errors.ts`, `domain-errors.ts`). They are `Schema.TaggedError` classes (schema-backed, serialisable over RPC), unions of them are `Schema.Union`s such as `StudioFailureSchema`.
 - **Pure domain logic**: `require*` functions return `Result`, combined with `Result.gen`, lifted with `domain(() => …)` from `src/shared/lib/effects.ts`.

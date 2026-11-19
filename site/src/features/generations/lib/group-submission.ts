@@ -2,14 +2,14 @@ import { DateTime, Effect, Option, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import type { Composition } from '@/features/drafts/model/composition';
+import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/generation-guards';
 import type { SubmissionServices, submitOperations } from '@/features/generations/lib/generation-submission';
 import { unsubmittedSlice } from '@/features/generations/lib/group-members';
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '@/features/generations/lib/group-records';
-import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
 import { prepareSubmission } from '@/features/generations/lib/submission-preparation';
 import { GenerationGroup, requireGroupCount, requireMatchingGroupCount, requireUnreservedRequestId } from '@/features/generations/model/generation-group';
 import { type GenerationRecord, requireGenerationGroup } from '@/features/generations/model/generation-record';
-import { Generations } from '@/features/generations/model/ports';
+import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/effects';
 import { type GenerationRef, newIdentifier } from '@/shared/model/identity';
 

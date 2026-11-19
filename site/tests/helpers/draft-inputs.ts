@@ -1,4 +1,4 @@
-import type { LayoutRow } from '@/features/drafts/model/layout';
+import type { LayoutRow } from '@/features/drafts/model/layout-rows';
 
 import type { WireArguments } from './wire.ts';
 

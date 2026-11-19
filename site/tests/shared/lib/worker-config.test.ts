@@ -9,8 +9,8 @@ import { rpcClients } from '#tests/helpers/rpc-client.ts';
 import { r2UserData } from '@/app/r2-storage';
 import { createApplication } from '@/app/worker';
 import { credentialEncryptionKey } from '@/shared/lib/worker-config';
+import { Credentials } from '@/shared/model/credential-vault';
 import { CredentialConfigurationError } from '@/shared/model/errors';
-import { Credentials } from '@/shared/model/ports';
 
 /**
  * Reads the credential encryption key from the given Worker bindings.

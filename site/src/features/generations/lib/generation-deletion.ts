@@ -1,14 +1,14 @@
 import { DateTime, Effect, Option } from 'effect';
 
 import type { Resolution } from '@/features/drafts/model/composition-settings';
+import { requireStoredGeneration } from '@/features/generations/lib/generation-guards';
 import { loadGroup, type RecordServices, refreshGroupOf } from '@/features/generations/lib/group-records';
-import { requireStoredGeneration } from '@/features/generations/lib/guards';
 import { Generation } from '@/features/generations/model/generation';
 import { GenerationEventSchema } from '@/features/generations/model/generation-events';
-import { Generations } from '@/features/generations/model/ports';
+import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/effects';
 import { encodeGenerationRef, type GenerationRef } from '@/shared/model/identity';
-import { Results } from '@/shared/model/ports';
+import { Results } from '@/shared/model/result-store';
 
 /**
  * A member slot to remove while deleting its group.

@@ -2,13 +2,15 @@ import { Context, Effect, Layer, Stream } from 'effect';
 
 import { ConnectionService } from '@/features/connections/lib/connection-service';
 import { DraftService } from '@/features/drafts/lib/draft-service';
-import type { Compositions } from '@/features/drafts/model/ports';
+import type { Compositions } from '@/features/drafts/model/composition-repository';
 import { FollowUpService } from '@/features/generations/lib/follow-up-service';
 import { GenerationService } from '@/features/generations/lib/generation-service';
-import type { Generations } from '@/features/generations/model/ports';
+import type { Generations } from '@/features/generations/model/generation-repository';
 import { PreviewService } from '@/features/results/lib/preview-service';
 import { ResultService } from '@/features/results/lib/result-service';
-import type { Credentials, Images, Results } from '@/shared/model/ports';
+import type { Credentials } from '@/shared/model/credential-vault';
+import type { Images } from '@/shared/model/image-store';
+import type { Results } from '@/shared/model/result-store';
 
 /**
  * Connection, draft and follow-up use cases of the facade.

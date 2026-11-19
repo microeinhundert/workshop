@@ -12,7 +12,7 @@ import { Gallery } from '@/features/generations/ui/gallery';
 import { Group } from '@/features/generations/ui/group';
 import { GroupHeader } from '@/features/generations/ui/group-header';
 import { NotFoundError } from '@/shared/model/errors';
-import { galleryQuery, groupStatusQuery } from '@/shared/rpc/studio-client';
+import { galleryQuery, groupStatusQuery } from '@/shared/rpc/studio-queries';
 
 /**
  * The Worker behind the page's Studio RPCs.

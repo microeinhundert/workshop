@@ -4,14 +4,15 @@ import { vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type { Composition } from '@/features/drafts/model/composition';
-import type { CompositionRepository } from '@/features/drafts/model/ports';
+import type { CompositionRepository } from '@/features/drafts/model/composition-repository';
 import { R2Generations } from '@/features/generations/api/r2-generations';
-import type { ImageGenerator } from '@/features/generations/model/ports';
+import type { ImageGenerator } from '@/features/generations/model/image-generator';
 import { R2Results } from '@/features/results/api/r2-results';
-import type { PreviewRenderer } from '@/features/results/model/ports';
+import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
 import { UserStorage } from '@/shared/api/r2-user-storage';
+import type { ImageStore } from '@/shared/model/image-store';
 import type { ImageBytes } from '@/shared/model/images';
-import type { ImageStore, StoredAsset } from '@/shared/model/ports';
+import type { StoredAsset } from '@/shared/model/stored-asset';
 
 /**
  * MIME type of every fixture image.

@@ -5,8 +5,8 @@ import { Hex } from 'effect/encoding';
 import { requireEncryptionKey } from '@/features/connections/api/credential-guards';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain, failure } from '@/shared/lib/effects';
+import type { CredentialVault } from '@/shared/model/credential-vault';
 import type { CredentialConfigurationError } from '@/shared/model/errors';
-import type { CredentialVault } from '@/shared/model/ports';
 
 /**
  * Storage path of the encrypted BFL key inside the user's private storage.

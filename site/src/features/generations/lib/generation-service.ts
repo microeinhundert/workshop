@@ -3,6 +3,7 @@ import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { DraftService } from '@/features/drafts/lib/draft-service';
+import { requireGalleryCursor } from '@/features/generations/lib/gallery-cursor';
 import { deleteGroupOperation, deleteOperation } from '@/features/generations/lib/generation-deletion';
 import { observeOperation } from '@/features/generations/lib/generation-observation';
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
@@ -10,10 +11,10 @@ import { submitOperations } from '@/features/generations/lib/generation-submissi
 import { groupProgressOperation, groupStatusOperation, pollGroupOperation } from '@/features/generations/lib/group-polling';
 import { refreshGroupOf } from '@/features/generations/lib/group-records';
 import { submitGroupOperation } from '@/features/generations/lib/group-submission';
-import { requireGalleryCursor } from '@/features/generations/lib/guards';
 import { StoredResult } from '@/features/generations/lib/stored-result';
 import { GenerationEvents } from '@/features/generations/model/generation-events';
-import { Generations, Generator } from '@/features/generations/model/ports';
+import { Generations } from '@/features/generations/model/generation-repository';
+import { Generator } from '@/features/generations/model/image-generator';
 import { domain } from '@/shared/lib/effects';
 import type { GenerationRef } from '@/shared/model/identity';
 

@@ -1,7 +1,7 @@
 import { type Duration, Effect, Schedule } from 'effect';
 import { HttpClient } from 'effect/http';
 
-import { unexpectedRedirect } from '@/features/generations/api/bfl-guards';
+import { unexpectedRedirect } from '@/features/generations/api/bfl-url-guard';
 import { isRedirectStatus, outboundClient } from '@/shared/api/http-client';
 import { BflError, BflRequestFailed, BflTimedOut } from '@/shared/model/errors';
 

@@ -1,9 +1,11 @@
 import { Array, type DateTime, Predicate, Result, Schema, String } from 'effect';
 
+import { requirePrompt } from '@/features/drafts/model/composition-prompt';
 import { type Choices, ChoicesSchema, DEFAULT_RESOLUTION, type Outfit, OutfitSchema, requireChoices, requireOutfits, type Resolution, ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { type GenerationInput, type ParentRef, ParentSchema } from '@/features/drafts/model/generation-input';
-import { type LayoutRow, LayoutRowSchema, requireLayoutRows, requirePrompt, requireReplacementLayout } from '@/features/drafts/model/layout';
+import { type LayoutRow, LayoutRowSchema, requireLayoutRows } from '@/features/drafts/model/layout-rows';
 import { type ImageRole, type OptionalReference, OptionalReferenceSchema, type ReferenceImages, referenceImagesOf, requireImageRole } from '@/features/drafts/model/reference-images';
+import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { type Identifier, IdentifierSchema } from '@/shared/model/identity';

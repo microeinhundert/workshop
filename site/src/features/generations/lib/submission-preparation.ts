@@ -4,7 +4,7 @@ import { requireBflConnection } from '@/features/connections/lib/guards';
 import type { DraftService } from '@/features/drafts/lib/draft-service';
 import type { Composition } from '@/features/drafts/model/composition';
 import { domain } from '@/shared/lib/effects';
-import { Credentials } from '@/shared/model/ports';
+import { Credentials } from '@/shared/model/credential-vault';
 
 /**
  * Shown when a new generation or group is requested before a BFL key was saved.

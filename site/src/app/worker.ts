@@ -14,16 +14,16 @@ import { UserData } from '@/app/studio-service';
 import { Viewer } from '@/app/views/viewer';
 import { measuredKeyVerifier } from '@/features/connections/lib/measured-key-verifier';
 import { ConnectionEvents, ConnectionEventSchema } from '@/features/connections/model/connection-events';
-import { KeyVerification } from '@/features/connections/model/ports';
+import { KeyVerification } from '@/features/connections/model/key-verification';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { measuredGenerator } from '@/features/generations/lib/measured-generator';
 import { GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
-import { Generator } from '@/features/generations/model/ports';
+import { Generator } from '@/features/generations/model/image-generator';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
-import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
+import { PreviewImages, type PreviewRenderer } from '@/features/results/model/preview-renderer';
 import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
-import { Attachments, type ChatImages } from '@/shared/model/ports';
+import { Attachments, type ChatImages } from '@/shared/model/chat-images';
 
 /**
  * Platform services and adapters a test may replace instead of the deployed defaults.

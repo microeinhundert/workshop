@@ -8,8 +8,8 @@ import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { bodyText, respondWith } from '#tests/helpers/fetch-stub.ts';
 import { type Fetcher, stubClient } from '#tests/helpers/http-client.ts';
 import { type Resolution, RESOLUTIONS } from '@/features/drafts/model/composition-settings';
-import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
+import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { BflSubmissionBodySchema } from '@/features/generations/api/bfl-requests';
 

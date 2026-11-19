@@ -1,8 +1,8 @@
 import { Effect, Number, Record, Ref, Struct } from 'effect';
 
 import { type ReferenceImages, requireReferenceBudget, requireStoredReference } from '@/features/drafts/model/reference-images';
+import type { Images } from '@/shared/model/image-store';
 import type { ImageReference } from '@/shared/model/images';
-import type { Images } from '@/shared/model/ports';
 
 /**
  * The signed-in user's image store, which holds the bytes and sizes of every reference.

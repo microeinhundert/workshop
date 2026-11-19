@@ -2,7 +2,7 @@ import { Effect, Record, Redacted, Schema } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
 import { type Resolution, ResolutionSchema } from '@/features/drafts/model/composition-settings';
-import type { GenerationImages } from '@/features/generations/model/ports';
+import type { GenerationImages } from '@/features/generations/model/image-generator';
 import { BflError, BflRequestFailed } from '@/shared/model/errors';
 
 /**

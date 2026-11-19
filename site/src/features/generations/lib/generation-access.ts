@@ -1,9 +1,9 @@
 import { Context, Effect, Layer, type Option, Result } from 'effect';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
-import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
+import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/generation-guards';
 import { type GenerationRecord, requireSingleGeneration } from '@/features/generations/model/generation-record';
-import { Generations } from '@/features/generations/model/ports';
+import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/effects';
 import type { GenerationRef } from '@/shared/model/identity';
 

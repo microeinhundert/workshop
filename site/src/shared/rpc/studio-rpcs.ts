@@ -5,9 +5,9 @@ import { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { GenerationDeletionSchema } from '@/features/generations/model/generation-views';
 import { GroupDeletionSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 import { ResultInfoSchema } from '@/features/results/model/result-views';
+import { ConnectionStateSchema } from '@/shared/model/connection-state';
 import { StudioFailureSchema } from '@/shared/model/errors';
 import { GenerationAddressSchema } from '@/shared/model/identity';
-import { ConnectionStateSchema } from '@/shared/model/view-models';
 
 /**
  * Path of the Worker endpoint that answers the calls; the browser client posts to it with a trailing slash.

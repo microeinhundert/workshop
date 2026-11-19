@@ -1,8 +1,9 @@
 import { Effect, Function, Schema } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
-import { downloadFailed, requirePollingUrl, requireResultMime, RESULT_LIMIT } from '@/features/generations/api/bfl-guards';
-import { ProviderObservationSchema } from '@/features/generations/model/generation-status';
+import { downloadFailed, requireResultMime, RESULT_LIMIT } from '@/features/generations/api/bfl-result-limit';
+import { requirePollingUrl } from '@/features/generations/api/bfl-url-guard';
+import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { domain } from '@/shared/lib/effects';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '@/shared/model/errors';

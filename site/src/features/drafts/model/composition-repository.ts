@@ -1,7 +1,7 @@
 import { Context, type DateTime, type Option } from 'effect';
 
 import type { Composition } from '@/features/drafts/model/composition';
-import type { Operation } from '@/shared/model/ports';
+import type { Operation } from '@/shared/model/operation';
 
 export interface CompositionRepository {
   readonly get: (id: string) => Operation<Option.Option<Composition>>;
@@ -16,4 +16,4 @@ export interface CompositionRepository {
  *
  * @effect-leakable-service
  */
-export class Compositions extends Context.Service<Compositions, CompositionRepository>()('flux-person-compose-studio/features/drafts/model/ports/Compositions') {}
+export class Compositions extends Context.Service<Compositions, CompositionRepository>()('flux-person-compose-studio/features/drafts/model/composition-repository/Compositions') {}

@@ -4,7 +4,7 @@ import { expect } from 'vite-plus/test';
 
 import { counted } from '#tests/helpers/metrics.ts';
 import { measuredKeyVerifier } from '@/features/connections/lib/measured-key-verifier';
-import type { KeyVerifier } from '@/features/connections/model/ports';
+import type { KeyVerifier } from '@/features/connections/model/key-verification';
 import { measureToolCall } from '@/shared/lib/observability';
 import { OperationError } from '@/shared/model/errors';
 

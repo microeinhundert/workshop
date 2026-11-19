@@ -4,11 +4,12 @@ import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { saveLiveRecord } from '@/features/generations/lib/live-records';
 import { type DerivedFile, derivedFileRef, DerivedFileSchema } from '@/features/generations/model/derived-file';
 import type { Generation } from '@/features/generations/model/generation';
-import { requireStoredResult } from '@/features/generations/model/guards';
+import { requireStoredResult } from '@/features/generations/model/stored-result-guard';
 import { domain } from '@/shared/lib/effects';
 import { textOr } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
-import { type AssetMetadata, type RangeImageSource, Results, type ResultStore } from '@/shared/model/ports';
+import { Results, type ResultStore } from '@/shared/model/result-store';
+import type { AssetMetadata, RangeImageSource } from '@/shared/model/stored-asset';
 
 /**
  * Exposes a stored original as a ranged byte source: each read is clamped to the end of the original, and a read at

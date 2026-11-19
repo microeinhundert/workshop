@@ -2,9 +2,9 @@ import { Context, Effect, Layer } from 'effect';
 
 import { requireBflKey } from '@/features/connections/lib/guards';
 import { ConnectionEvents, ConnectionEventSchema } from '@/features/connections/model/connection-events';
-import { KeyVerification } from '@/features/connections/model/ports';
+import { KeyVerification } from '@/features/connections/model/key-verification';
 import { domain } from '@/shared/lib/effects';
-import { Credentials } from '@/shared/model/ports';
+import { Credentials } from '@/shared/model/credential-vault';
 
 /**
  * Builds the connection service from the credential vault, the provider's key check and the connection event bus.

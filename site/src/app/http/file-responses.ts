@@ -5,7 +5,7 @@ import { createFileResponse, type FileResponseOptions } from 'remix/response/fil
 
 import { presentText } from '@/shared/lib/text';
 import { OperationError } from '@/shared/model/errors';
-import type { StoredAsset } from '@/shared/model/ports';
+import type { StoredAsset } from '@/shared/model/stored-asset';
 
 /**
  * How a stored image is delivered: as an inline preview or an attachment download, under a base name and cache

@@ -6,11 +6,13 @@ import { attachDraftImage } from '@/features/drafts/lib/draft-attachment';
 import { draftView, saveDraft } from '@/features/drafts/lib/draft-records';
 import { loadDraftReferences } from '@/features/drafts/lib/draft-references';
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
-import { Compositions } from '@/features/drafts/model/ports';
+import { Compositions } from '@/features/drafts/model/composition-repository';
 import { domain, perCall } from '@/shared/lib/effects';
 import { textOr } from '@/shared/lib/text';
+import { Attachments } from '@/shared/model/chat-images';
+import { Credentials } from '@/shared/model/credential-vault';
 import { newIdentifier } from '@/shared/model/identity';
-import { Attachments, Credentials, Images } from '@/shared/model/ports';
+import { Images } from '@/shared/model/image-store';
 
 /**
  * Resolves the services the draft use cases share once, when the service layer is built.

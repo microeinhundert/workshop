@@ -9,7 +9,7 @@ import { applicationLayer, completed, prepared } from '#tests/helpers/applicatio
 import { studioRpcHandlers } from '@/app/rpc/rpc-handlers';
 import { PAGE_HYDRATION } from '@/app/views/page-seeds';
 import { asViewer } from '@/app/views/viewer';
-import { galleryQuery, groupStatusQuery, resultInfoQuery } from '@/shared/rpc/studio-client';
+import { galleryQuery, groupStatusQuery, resultInfoQuery } from '@/shared/rpc/studio-queries';
 import { StudioRpcs } from '@/shared/rpc/studio-rpcs';
 
 /**

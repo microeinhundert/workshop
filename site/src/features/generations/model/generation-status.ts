@@ -1,9 +1,6 @@
 import { Schema } from 'effect';
 
-/**
- * Statuses BFL reports for a submitted job.
- */
-const ProviderStatusSchema = Schema.Literals(['Pending', 'Reasoning', 'Generating', 'Ready', 'Error', 'Failed', 'Content Moderated', 'Request Moderated', 'Task not found']);
+import { ProviderStatusSchema } from '@/features/generations/model/provider-outcome';
 
 /**
  * Lifecycle of a generation: the provider statuses plus the states Studio itself assigns while submitting,
@@ -12,31 +9,11 @@ const ProviderStatusSchema = Schema.Literals(['Pending', 'Reasoning', 'Generatin
 export const GenerationStatusSchema = Schema.Literals([...ProviderStatusSchema.literals, 'Submitting', 'Unknown', 'Rejected', 'Deleted']);
 
 /**
- * The outcome of a submission: BFL accepted it and returned its polling URL, or rejected it before any paid
- * work started.
+ * Whether a status shows a finished generation whose result is stored.
  */
-const ProviderSubmissionSchema = Schema.Union([
-  Schema.Struct({ bfl_id: Schema.String, cost: Schema.Unknown, polling_url: Schema.String, status: Schema.Literal('Pending') }),
-  Schema.Struct({ message: Schema.String, status: Schema.Literal('Rejected') }),
-]);
+export const isGenerationReady = Schema.is(Schema.Literal('Ready'));
 
 /**
- * The outcome of a submission: BFL accepted it or rejected it before any paid work started.
+ * Whether a status can still progress on its own, without a new paid submission.
  */
-export type ProviderSubmission = typeof ProviderSubmissionSchema.Type;
-
-/**
- * The image provider's response when polling a generation's status.
- */
-export const ProviderObservationSchema = Schema.Struct({
-  details: Schema.optional(Schema.Struct({ error: Schema.optional(Schema.Unknown) })),
-  error: Schema.optional(Schema.Unknown),
-  progress: Schema.optional(Schema.Unknown),
-  result: Schema.optional(Schema.Struct({ sample: Schema.optional(Schema.String) })),
-  status: ProviderStatusSchema,
-});
-
-/**
- * The image provider's response when polling a generation's status.
- */
-export type ProviderObservation = typeof ProviderObservationSchema.Type;
+export const isGenerationPending = Schema.is(Schema.Literals(['Pending', 'Reasoning', 'Generating']));

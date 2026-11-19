@@ -4,7 +4,7 @@ import { Tool } from 'effect/ai';
 import { AuthenticationError } from '@/app/http/errors';
 import { OutfitSchema, ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { DraftReadSummarySchema, DraftViewSchema, StudioOverviewSchema } from '@/features/drafts/model/draft-views';
-import { LayoutRowSchema } from '@/features/drafts/model/layout';
+import { LayoutRowSchema } from '@/features/drafts/model/layout-rows';
 import { ImageRoleSchema } from '@/features/drafts/model/reference-images';
 import { GalleryPageSchema, HistoryPageSchema } from '@/features/generations/model/gallery-views';
 import { MAX_GROUP_COUNT } from '@/features/generations/model/generation-group';

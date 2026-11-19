@@ -13,7 +13,7 @@ import { Gallery } from '@/features/generations/ui/gallery';
 import { Group } from '@/features/generations/ui/group';
 import { Result } from '@/features/results/ui/result';
 import { studioRoutes } from '@/shared/routes/studio-routes';
-import { galleryPosition } from '@/shared/rpc/studio-client';
+import { galleryPosition } from '@/shared/rpc/studio-queries';
 
 /**
  * The confirmation named by the connection page's `notice` query parameter, if it is a known one.

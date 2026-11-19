@@ -9,7 +9,7 @@ import { finishedResult } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 import { Result } from '@/features/results/ui/result';
 import { NotFoundError } from '@/shared/model/errors';
-import { resultInfoQuery } from '@/shared/rpc/studio-client';
+import { resultInfoQuery } from '@/shared/rpc/studio-queries';
 
 /**
  * The Worker behind the page's Studio RPCs.

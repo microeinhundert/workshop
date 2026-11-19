@@ -1,6 +1,6 @@
 import { Context, type Redacted } from 'effect';
 
-import type { Operation } from '@/shared/model/ports';
+import type { Operation } from '@/shared/model/operation';
 
 export interface KeyVerifier {
   readonly verify: (key: Redacted.Redacted) => Operation<void>;
@@ -9,4 +9,4 @@ export interface KeyVerifier {
 /**
  * The image provider's key check, which confirms a key works before the connection saves it.
  */
-export class KeyVerification extends Context.Service<KeyVerification, KeyVerifier>()('flux-person-compose-studio/features/connections/model/ports/KeyVerification') {}
+export class KeyVerification extends Context.Service<KeyVerification, KeyVerifier>()('flux-person-compose-studio/features/connections/model/key-verification/KeyVerification') {}

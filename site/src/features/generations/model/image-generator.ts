@@ -1,0 +1,17 @@
+import { Context, type Duration, type Redacted } from 'effect';
+
+import type { Resolution } from '@/features/drafts/model/composition-settings';
+import type { ProviderObservation, ProviderSubmission } from '@/features/generations/model/provider-outcome';
+import type { ImageBytes, ImageReference } from '@/shared/model/images';
+import type { Operation } from '@/shared/model/operation';
+import type { StoredAsset } from '@/shared/model/stored-asset';
+
+export type GenerationImages = Record<string, ImageReference & { readonly asset: StoredAsset }>;
+
+export interface ImageGenerator {
+  readonly download: (url: string | undefined) => Operation<ImageBytes>;
+  readonly poll: (url: string, key: Redacted.Redacted, timeout?: Duration.Duration) => Operation<ProviderObservation>;
+  readonly submit: (input: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: Resolution }, key: Redacted.Redacted) => Operation<ProviderSubmission>;
+}
+
+export class Generator extends Context.Service<Generator, ImageGenerator>()('flux-person-compose-studio/features/generations/model/image-generator/Generator') {}

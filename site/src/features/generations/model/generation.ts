@@ -3,13 +3,13 @@ import { type DateTime, Option, Predicate, Result, Schema, String } from 'effect
 import { ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { type GenerationInput, GenerationInputSchema } from '@/features/drafts/model/generation-input';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
-import { GenerationStatusSchema, type ProviderObservation, type ProviderSubmission } from '@/features/generations/model/generation-status';
-import { requireGenerationReady } from '@/features/generations/model/guards';
+import { GenerationStatusSchema, isGenerationReady } from '@/features/generations/model/generation-status';
+import type { ProviderObservation, ProviderSubmission } from '@/features/generations/model/provider-outcome';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { textOr } from '@/shared/lib/text';
 import { GenerationNotReadyError } from '@/shared/model/domain-errors';
 import { GenerationRef, type Identifier, IdentifierSchema } from '@/shared/model/identity';
-import type { PromptDetails } from '@/shared/model/view-models';
+import type { PromptDetails } from '@/shared/model/prompt-details';
 
 /**
  * Longest provider error message kept on a record, so a verbose BFL failure cannot bloat stored jobs.
@@ -60,9 +60,16 @@ interface GenerationStart {
 }
 
 /**
- * Whether a status shows a finished generation whose result is stored.
+ * Fails with the given message unless the generation has finished, guarding operations that need a stored
+ * result such as follow-up edits and previews.
  */
-export const isGenerationReady = Schema.is(Schema.Literal('Ready'));
+const requireGenerationReady = (ready: boolean, message: string): Result.Result<void, GenerationNotReadyError> => {
+  if (!ready) {
+    return Result.fail(GenerationNotReadyError.make({ message }));
+  }
+
+  return Result.void;
+};
 
 /**
  * One individual generation: its saved input, provider progress and stored result, with the state
@@ -238,8 +245,3 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
     return replaceFields(Generation, this, { message: UNCERTAIN_SUBMISSION, status: 'Unknown' });
   }
 }
-
-/**
- * Whether a status can still progress on its own, without a new paid submission.
- */
-export const isGenerationPending = Schema.is(Schema.Literals(['Pending', 'Reasoning', 'Generating']));

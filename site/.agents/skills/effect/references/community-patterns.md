@@ -72,7 +72,7 @@ export const layer = Layer.effect(Drafts, make);
 - **Don'ts.**
   - No `make = Effect.succeed(...)`. Use `Layer.succeed` / `Layer.sync` for pure services (t3code).
   - No `yield* (yield* Foo).bar()`. Bind the service to a variable first (opencode AGENTS.md).
-- **Fit for Studio?** Yes, this is the target shape. It matches Studio's role layout: ports in `*/model/ports.ts`, adapters in `*/api/`, layers in `app/studio-layer.ts`. Keep the tag in the port module and the `layer` in the adapter module.
+- **Fit for Studio?** Yes, this is the target shape. It matches Studio's role layout: ports in `*/model/`, one per file named after it (`generation-repository.ts`), adapters in `*/api/`, layers in `app/studio-layer.ts`. Keep the tag in the port module and the `layer` in the adapter module.
 
 ### 1.2 Composition root: build the graph once, provide at the edge
 

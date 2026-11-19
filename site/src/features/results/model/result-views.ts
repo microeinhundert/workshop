@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { PromptDetailsSchema } from '@/shared/model/view-models';
+import { PromptDetailsSchema } from '@/shared/model/prompt-details';
 
 /**
  * Where a chunk of a stored result sits: its offsets, the result's total size and whether it is the last one.

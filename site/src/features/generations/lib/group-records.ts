@@ -1,12 +1,12 @@
 import { Effect, flow, Option, Result, Struct } from 'effect';
 
 import type { DraftAccess } from '@/features/drafts/lib/draft-access';
-import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
+import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/generation-guards';
 import { saveLiveRecord } from '@/features/generations/lib/live-records';
 import { type GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import type { GenerationGroup } from '@/features/generations/model/generation-group';
 import { type GenerationRecord, isSingleGeneration, requireGenerationGroup, requireSingleGeneration } from '@/features/generations/model/generation-record';
-import { Generations } from '@/features/generations/model/ports';
+import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/effects';
 import { GenerationRef } from '@/shared/model/identity';
 

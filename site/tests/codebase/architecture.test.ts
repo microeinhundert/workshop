@@ -341,7 +341,7 @@ describe('Architecture rules', () => {
     ['src/shared/rpc/studio-rpcs.ts', '@/shared/model/errors'],
     ['src/features/connections/ui/connection.tsx', '@/shared/rpc/studio-rpcs'],
     ['src/app/rpc/rpc-handlers.ts', '@/shared/rpc/studio-rpcs'],
-    ['src/app/views/page-seeds.ts', '@/shared/rpc/studio-client'],
+    ['src/app/views/page-seeds.ts', '@/shared/rpc/studio-queries'],
     ['src/app/views/view-links.ts', '@/shared/routes/studio-routes'],
   ])('lets %s import %s', (source, specifier) => {
     expect(dependencyViolation(source, specifier)).toStrictEqual(Option.none());

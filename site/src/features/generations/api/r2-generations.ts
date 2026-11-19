@@ -1,7 +1,7 @@
 import { Array, Effect, Option, Predicate, Result } from 'effect';
 
 import { type GenerationRecord, GenerationRecordSchema, isListedRecord } from '@/features/generations/model/generation-record';
-import type { GenerationRepository } from '@/features/generations/model/ports';
+import type { GenerationRepository } from '@/features/generations/model/generation-repository';
 import { refusedSave, WRITTEN } from '@/features/generations/model/save-outcome';
 import type { ObjectBody, ObjectVersion, ObjectWriteCondition } from '@/shared/api/object-bucket';
 import type { UserStorage } from '@/shared/api/r2-user-storage';

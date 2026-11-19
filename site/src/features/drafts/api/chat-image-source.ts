@@ -4,15 +4,19 @@ import { MemorySource } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
 
-import { ATTACHMENT_LIMIT, attachmentHttpFailure, decodeFileBinding, downloadFailed, requireAttachmentMime, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
-import { MAX_IMAGE_PIXELS, requireImageSize } from '@/features/drafts/model/image-upload';
+import { ATTACHMENT_LIMIT, downloadFailed } from '@/features/drafts/api/attachment-download-limit';
+import { decodeFileBinding } from '@/features/drafts/api/attachment-file-binding';
+import { attachmentHttpFailure } from '@/features/drafts/api/attachment-http-failure';
+import { requireAttachmentMime } from '@/features/drafts/api/attachment-mime-guard';
+import { requireAttachmentUrl } from '@/features/drafts/api/attachment-url-guard';
+import { MAX_IMAGE_PIXELS, requireImageSize } from '@/features/drafts/model/image-size-limits';
 import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { isSuccessfulStatus, outboundClient } from '@/shared/api/http-client';
 import { codecPermit } from '@/shared/api/image-codec-runtime';
 import { domain } from '@/shared/lib/effects';
+import { Attachments, type ChatImages } from '@/shared/model/chat-images';
 import { AttachmentError, AttachmentImageInvalid } from '@/shared/model/errors';
 import type { AttachmentFileInput } from '@/shared/model/images';
-import { Attachments, type ChatImages } from '@/shared/model/ports';
 
 type ImageCodec = typeof pngCodec;
 

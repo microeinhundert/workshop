@@ -1,4 +1,4 @@
-import type { ImageGenerator } from '@/features/generations/model/ports';
+import type { ImageGenerator } from '@/features/generations/model/image-generator';
 import { measureProviderCall } from '@/shared/lib/observability';
 
 /**

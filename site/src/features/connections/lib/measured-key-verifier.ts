@@ -1,4 +1,4 @@
-import type { KeyVerifier } from '@/features/connections/model/ports';
+import type { KeyVerifier } from '@/features/connections/model/key-verification';
 import { measureProviderCall } from '@/shared/lib/observability';
 
 /**

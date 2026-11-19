@@ -6,7 +6,7 @@ import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
 import { webpCodec } from 'purejsimage/codecs/webp';
 
-import { imageDimensions } from '@/features/drafts/model/image-upload';
+import { imageDimensions } from '@/features/drafts/model/image-header';
 
 /**
  * Pixel and encoding parameters of a generated PNG.

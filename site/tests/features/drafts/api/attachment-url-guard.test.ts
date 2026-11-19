@@ -2,15 +2,8 @@ import { describe, it } from '@effect/vitest';
 import { Equal, Option, Result, Schema } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { png } from '#tests/helpers/images.ts';
-import { ATTACHMENT_LIMIT, attachmentHttpFailure, requireAttachmentMime, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
-import { requireDownloadSize } from '@/shared/api/bounded-download';
-import { AttachmentHttpFailure, AttachmentUrlRejected } from '@/shared/model/errors';
-
-/**
- * Largest attachment the guards accept, in bytes.
- */
-const UPLOAD_LIMIT = 9 * 1024 * 1024;
+import { requireAttachmentUrl } from '@/features/drafts/api/attachment-url-guard';
+import { AttachmentUrlRejected } from '@/shared/model/errors';
 
 /**
  * The diagnostic of a download URL Studio refuses to fetch, or nothing when it may fetch it.
@@ -45,16 +38,6 @@ const rejectedHostOf = (downloadUrl: string) => {
  * Ports a URL can name that differ from the HTTPS default.
  */
 const NonstandardPort = Schema.Int.check(Schema.isBetween({ maximum: 65_535, minimum: 444 }));
-
-/**
- * HTTP statuses a file host can answer a download with that are not a success.
- */
-const FailureStatus = Schema.Int.check(Schema.isBetween({ maximum: 599, minimum: 300 }));
-
-/**
- * Attachment sizes up to twice the upload limit.
- */
-const AttachmentSize = Schema.Int.check(Schema.isBetween({ maximum: UPLOAD_LIMIT * 2, minimum: 0 }));
 
 describe('Attachment download URLs', () => {
   it.each([
@@ -95,25 +78,5 @@ describe('Attachment download URLs', () => {
 
   it.prop('rejects every port other than the HTTPS default', { port: NonstandardPort }, ({ port }) => {
     return Equal.equals(rejectionReasonOf(`https://files.oaiusercontent.com:${port}/photo`), Option.some('nonstandard_port'));
-  });
-});
-
-describe('Attachment download failures', () => {
-  it.prop('marks every failed status except a redirect as retryable', { status: FailureStatus }, ({ status }) => {
-    return Equal.equals(attachmentHttpFailure({ status }).reason, AttachmentHttpFailure.make({ isRetryable: status >= 400, status }));
-  });
-});
-
-describe('Attachment content', () => {
-  it.prop('accepts exactly the attachments within the 9 MiB limit', { size: AttachmentSize }, ({ size }) => {
-    return Result.isSuccess(requireDownloadSize(ATTACHMENT_LIMIT, size)) === size <= UPLOAD_LIMIT;
-  });
-
-  it('identifies PNG content by its signature', () => {
-    expect(requireAttachmentMime(png())).toStrictEqual(Result.succeed('image/png'));
-  });
-
-  it('rejects HTML content as an unsupported format', () => {
-    expect(Result.isFailure(requireAttachmentMime(new TextEncoder().encode('<html>Not an image</html>')))).toBe(true);
   });
 });

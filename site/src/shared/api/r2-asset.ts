@@ -4,7 +4,8 @@ import type { ObjectBody } from '@/shared/api/object-bucket';
 import { io } from '@/shared/lib/effects';
 import { textOr } from '@/shared/lib/text';
 import { OperationError } from '@/shared/model/errors';
-import type { Operation, StoredAsset } from '@/shared/model/ports';
+import type { Operation } from '@/shared/model/operation';
+import type { StoredAsset } from '@/shared/model/stored-asset';
 
 /**
  * MIME type reported for objects stored without a content type.

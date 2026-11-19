@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
-import { Generations } from '@/features/generations/model/ports';
+import { Generations } from '@/features/generations/model/generation-repository';
 import { requireWritten } from '@/features/generations/model/save-outcome';
 import { domain } from '@/shared/lib/effects';
 

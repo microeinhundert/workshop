@@ -1,7 +1,8 @@
 import { Array, Function, Option, pipe } from 'effect';
 
-import { type Generation, isGenerationPending } from '@/features/generations/model/generation';
+import type { Generation } from '@/features/generations/model/generation';
 import type { GenerationGroup, GroupMemberJobs } from '@/features/generations/model/generation-group';
+import { isGenerationPending } from '@/features/generations/model/generation-status';
 import type { GenerationRef } from '@/shared/model/identity';
 
 /**

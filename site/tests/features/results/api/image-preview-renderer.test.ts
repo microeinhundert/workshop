@@ -6,7 +6,7 @@ import { expect, vi } from 'vite-plus/test';
 import { dimensionsOf, metadataOf, openImage, png } from '#tests/helpers/images.ts';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import type { PreviewSpec } from '@/features/results/model/preview-policy';
-import type { RangeImageSource } from '@/shared/model/ports';
+import type { RangeImageSource } from '@/shared/model/stored-asset';
 
 /**
  * EXIF APP1 segment that rotates a JPEG by 90 degrees (orientation 6).

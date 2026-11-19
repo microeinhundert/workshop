@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, type Option, Result } from 'effect';
 
 import type { Composition } from '@/features/drafts/model/composition';
-import { Compositions } from '@/features/drafts/model/ports';
+import { Compositions } from '@/features/drafts/model/composition-repository';
 import { domain } from '@/shared/lib/effects';
 import { NotFoundError } from '@/shared/model/errors';
 

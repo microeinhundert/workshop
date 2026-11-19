@@ -4,7 +4,7 @@ import { vi } from 'vite-plus/test';
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type { Environment } from '@/app/r2-storage';
 import { createApplication, type Overrides } from '@/app/worker';
-import type { PreviewRenderer } from '@/features/results/model/ports';
+import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
 
 import { type PollingClock, workerPollingClock } from './controlled-clock.ts';
 import { png } from './images.ts';
