@@ -1,9 +1,11 @@
 import { Array, Effect, Predicate } from 'effect';
+import { McpSchema } from 'effect/ai';
 
 import { OWNER } from './addresses.ts';
 import type { rpcClients } from './rpc-client.ts';
+import { blocksOf, decodeReplyResult, decodeToolSuccess, McpReplySchema, summaryText, type ToolName } from './tool-results.ts';
 import { responseJson, type Send } from './transport.ts';
-import { encodeJson, type WireArguments } from './wire.ts';
+import type { WireArguments } from './wire.ts';
 
 /**
  * BFL key the fixture connects with.
@@ -30,7 +32,7 @@ const mcpHeaders = (method: string, params: WireArguments) => {
 
 /**
  * Sends one JSON-RPC message to the MCP endpoint the way a server-side MCP client does, without a browser origin,
- * and succeeds with its parsed reply.
+ * and succeeds with its decoded reply.
  */
 const createMcp = (send: Send) => {
   return Effect.fn('Studio.mcp')(function* (method: string, params: WireArguments = {}, user: null | string = OWNER) {
@@ -38,36 +40,36 @@ const createMcp = (send: Send) => {
     const body = { id: 1, jsonrpc: '2.0', method, params: { ...params, _meta } };
     const response = yield* send('/mcp', { body, headers: mcpHeaders(method, params), requestOrigin: null, user });
 
-    return yield* responseJson(response);
+    return yield* responseJson(response, McpReplySchema);
   });
 };
 
 /**
- * Calls a tool through MCP and succeeds with its result.
+ * Calls a tool through MCP and succeeds with its result; a call the server rejects fails the test loudly.
  */
 const createCall = (mcp: ReturnType<typeof createMcp>) => {
   return Effect.fn('Studio.call')(function* (name: string, args: WireArguments = {}, user: null | string = OWNER) {
-    const response = yield* mcp('tools/call', { arguments: args, name }, user);
+    const reply = yield* mcp('tools/call', { arguments: args, name }, user);
 
-    return response.result;
+    return yield* decodeReplyResult(reply, McpSchema.CallToolResult);
   });
 };
 
 /**
- * Calls a tool that must succeed and succeeds with its structured content; the fixture dies loudly when setup is
- * wrong.
+ * Calls a tool that must succeed and succeeds with its structured content, decoded through the tool's success
+ * schema; the fixture dies loudly when setup is wrong.
  */
 const createTool = (call: ReturnType<typeof createCall>) => {
-  return Effect.fn('Studio.tool')(function* (name: string, args: WireArguments = {}, user: null | string = OWNER) {
+  return Effect.fn('Studio.tool')(function* <Name extends ToolName>(name: Name, args: WireArguments = {}, user: null | string = OWNER) {
     const result = yield* call(name, args, user);
 
-    if (result === undefined || result.isError === true) {
-      const reply = yield* encodeJson(result);
+    if (result.isError === true) {
+      const reply = yield* summaryText(result);
 
       return yield* Effect.die(`Tool call failed: ${name} ${reply}`);
     }
 
-    return result.structuredContent;
+    return yield* decodeToolSuccess(name, result);
   });
 };
 
@@ -76,40 +78,33 @@ const createTool = (call: ReturnType<typeof createCall>) => {
  * message of the JSON-RPC error that refused undecodable arguments.
  */
 const createToolError = (mcp: ReturnType<typeof createMcp>) => {
-  return Effect.fn('Studio.toolError')(function* (name: string, args: WireArguments = {}, user: null | string = OWNER) {
-    const response = yield* mcp('tools/call', { arguments: args, name }, user);
+  return Effect.fn('Studio.toolError')(function* (name: ToolName, args: WireArguments = {}, user: null | string = OWNER) {
+    const reply = yield* mcp('tools/call', { arguments: args, name }, user);
 
-    if (response.error !== undefined) {
-      return { message: response.error.message };
+    if (reply.error !== undefined) {
+      return { message: reply.error.message };
     }
 
-    if (response.result.isError !== true) {
+    const result = yield* decodeReplyResult(reply, McpSchema.CallToolResult);
+
+    if (result.isError !== true) {
       return yield* Effect.die(`Tool call unexpectedly succeeded: ${name}`);
     }
 
-    return { message: response.result.content[0].text };
+    return { message: yield* summaryText(result) };
   });
 };
 
 /**
- * The base64 data of a content block that carries an image, or nothing for any other block.
- */
-const imageDataOf = (block: any): readonly string[] => {
-  if (block.type !== 'image') {
-    return [];
-  }
-
-  return [block.data];
-};
-
-/**
- * Reads a draft over MCP and succeeds with the base64 data of the images it delivers as image content.
+ * Reads a draft over MCP and succeeds with the bytes of the images it delivers as image content.
  */
 const createReadImages = (call: ReturnType<typeof createCall>) => {
   return Effect.fn('Studio.readImages')(function* (draftId: string) {
     const result = yield* call('compose_read', { draft_id: draftId });
 
-    return Array.flatMap(result.content, imageDataOf);
+    return Array.map(blocksOf(result, McpSchema.ImageContent), (image) => {
+      return image.data;
+    });
   });
 };
 

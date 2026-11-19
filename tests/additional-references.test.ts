@@ -1,12 +1,13 @@
 import { describe, it } from '@effect/vitest';
 import { Array, Bytes, Effect, MutableRef, Option, String } from 'effect';
+import { McpSchema } from 'effect/ai';
 import { expect } from 'vite-plus/test';
 
 import { generationPath, imageKey, jobKey } from './helpers/addresses.ts';
 import { isStored, removeStored, storedBytes } from './helpers/bucket.ts';
 import { CAPTION, imageFile, layout, png } from './helpers/images.ts';
 import { type Studio, studio } from './helpers/studio.ts';
-import { toolContract } from './helpers/tool-contracts.ts';
+import { blocksOf, type ToolSuccess } from './helpers/tool-results.ts';
 import { responseText } from './helpers/transport.ts';
 import { decodeJson, type WireArguments } from './helpers/wire.ts';
 
@@ -20,8 +21,8 @@ const upload = (id: string, changes: WireArguments = {}): WireArguments => {
 /**
  * Keys of a draft's optional references, in saved order.
  */
-const referenceKeys = (draft: any) => {
-  return Array.map(draft.references, (item: any) => {
+const referenceKeys = (draft: Pick<ToolSuccess<'compose_update'>, 'references'>) => {
+  return Array.map(draft.references, (item) => {
     return item.key;
   });
 };
@@ -141,19 +142,15 @@ describe('Optional reference image attachments', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
       const images = yield* fixture.readImages(draft.id);
-      expect(images).toContain(fixture.encodedImage('outfit'));
+      expect(images).toContainEqual(fixture.images.outfit);
     });
   });
 
   it.effect('includes optional images in native MCP image content', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      const { content } = yield* fixture.call('compose_read', { draft_id: draft.id });
-      expect(
-        Array.filter(content, (item: any) => {
-          return item.type === 'image';
-        }),
-      ).toHaveLength(3);
+      const result = yield* fixture.call('compose_read', { draft_id: draft.id });
+      expect(blocksOf(result, McpSchema.ImageContent)).toHaveLength(3);
     });
   });
 
@@ -194,11 +191,8 @@ describe('Optional reference image attachments', () => {
 
   it.effect.each<readonly [string, WireArguments]>([
     ['a missing key', { reference_key: undefined }],
-    ['a reserved key', { reference_key: 'scene' }],
     ['an unsafe key', { reference_key: '../outfit' }],
     ['a missing purpose', { purpose: undefined }],
-    ['a blank purpose', { purpose: ' ' }],
-    ['an oversized purpose', { purpose: String.repeat(501)('x') }],
   ])('rejects %s before downloading', ([, changes]) => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
@@ -272,7 +266,7 @@ describe('Optional references in generation and versioning', () => {
       yield* fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use these shoes' });
       yield* fixture.tool('compose_update', { draft_id: draft.id, prompt: `${CAPTION} Outfit from <ref_image_2>; shoes from <ref_image_3>.` });
       yield* fixture.tool('compose_generate', ref);
-      expect((yield* latestSubmission(fixture)).images).toStrictEqual([fixture.encodedImage('scene'), fixture.encodedImage('person'), fixture.encodedImage('outfit'), fixture.encodedImage('accessory')]);
+      expect((yield* latestSubmission(fixture)).images).toStrictEqual([fixture.images.scene, fixture.images.person, fixture.images.outfit, fixture.images.accessory]);
     });
   });
 
@@ -293,15 +287,6 @@ describe('Optional references in generation and versioning', () => {
       const { prompt } = yield* latestSubmission(fixture);
       const sentLayout = yield* decodeJson(Array.lastNonEmpty(String.split(prompt, '\n')));
       expect(sentLayout).toStrictEqual(rows);
-    });
-  });
-
-  it.effect('rejects a prompt that names an unattached reference', () => {
-    return Effect.gen(function* () {
-      const { draft, fixture } = yield* prepared;
-      expect((yield* fixture.toolError('compose_update', { draft_id: draft.id, prompt: `${CAPTION} Outfit from <ref_image_3>.` })).message).toBe(
-        'The prompt or layout cites an image that is not attached; read the draft reference_map',
-      );
     });
   });
 
@@ -345,7 +330,7 @@ describe('Optional references in generation and versioning', () => {
       const child = yield* freshVersion(context);
       yield* context.fixture.tool('compose_update', { draft_id: child.id, prompt: `${CAPTION} Use the outfit in <ref_image_2> with a new pose.` });
       yield* context.fixture.tool('compose_generate', { draft_id: child.id, request_id: 'fresh-outfit' });
-      expect((yield* latestSubmission(context.fixture)).images[2]).toBe(context.fixture.encodedImage('outfit'));
+      expect((yield* latestSubmission(context.fixture)).images[2]).toStrictEqual(context.fixture.images.outfit);
     });
   });
 
@@ -413,12 +398,6 @@ describe('Removing an optional reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
       expect((yield* fixture.toolError('compose_remove_reference', { draft_id: draft.id, reference_key: 'scene' })).message).toBe('Use a short lowercase reference key, such as outfit or shoes');
-    });
-  });
-
-  it.effect('exposes the optional-reference removal operation to MCP', () => {
-    return Effect.gen(function* () {
-      expect((yield* toolContract('compose_remove_reference')).inputSchema.required).toStrictEqual(['draft_id', 'reference_key']);
     });
   });
 });

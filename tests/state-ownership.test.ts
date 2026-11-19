@@ -1,4 +1,4 @@
-import { Array, DateTime, Equal, Result, String } from 'effect';
+import { Array, DateTime, Equal, Option, Result, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
@@ -105,6 +105,6 @@ describe('Atomic draft revisions', () => {
     ['layout', { boxes: [] }],
     ['choices', { choices: { description: String.repeat(10_001)('x') } }],
   ])('rejects the whole revision when %s validation fails', (_name, invalid) => {
-    expect(draft().revise({ resolution: '4k', ...invalid })).toMatchObject({ failure: expect.any(ValidationError) });
+    expect(Option.getOrUndefined(Result.getFailure(draft().revise({ resolution: '4k', ...invalid })))).toBeInstanceOf(ValidationError);
   });
 });

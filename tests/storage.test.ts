@@ -39,12 +39,14 @@ const adapters = (bucket: MemoryBucket) => {
 };
 
 /**
- * Stored object, untyped so tests can pass it as a platform R2 body and corrupt it.
+ * Stored object as the platform R2 binding returns it; a missing object fails the test.
  */
-const r2Object = (bucket: MemoryBucket, key: string): Effect.Effect<any> => {
-  return Effect.promise(() => {
+const r2Object = (bucket: MemoryBucket, key: string) => {
+  const stored = Effect.promise(() => {
     return bucket.get(key);
   });
+
+  return Effect.flatMap(stored, Effect.fromNullishOr);
 };
 
 /**
@@ -208,7 +210,7 @@ describe('Native R2 image streams', () => {
       const bucket = new MemoryBucket();
       yield* storeObject(bucket, 'image', Uint8Array.of(1));
       const object = yield* r2Object(bucket, 'image');
-      const failure = yield* Effect.flip(asset({ ...object, body: Uint8Array.of(1) }));
+      const failure = yield* Effect.flip(asset({ ...object, body: null }));
       expect(failure).toBeInstanceOf(OperationError);
     });
   });

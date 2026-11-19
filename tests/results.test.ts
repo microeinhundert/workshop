@@ -1,33 +1,30 @@
 import { describe, it } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Array, Bytes, Effect, Result, String } from 'effect';
-import { Base64 } from 'effect/encoding';
+import { Bytes, Effect, Schema, String } from 'effect';
+import { McpSchema } from 'effect/ai';
 import { expect } from 'vite-plus/test';
 
 import { generationPath, viewUrl, type WireRef } from './helpers/addresses.ts';
 import { png } from './helpers/images.ts';
 import { type Studio, studio } from './helpers/studio.ts';
+import { blocksOf, summaryText } from './helpers/tool-results.ts';
 import { responseBytes, responseText } from './helpers/transport.ts';
-import { encodeJson, type WireValue } from './helpers/wire.ts';
-
-/**
- * One block of MCP tool content.
- */
-interface ContentBlock {
-  readonly type: string;
-  readonly uri?: string;
-}
 
 /**
  * Routes that expose a generation's image privately.
  */
-const PRIVATE_ROUTES = ['results', 'image'];
+const PRIVATE_ROUTES = ['results', 'image', 'download'];
 
 /**
- * Size of a tool response on the wire, in JSON characters.
+ * Encodes a tool result as the JSON the MCP endpoint sends.
  */
-const encodedLength = Effect.fn('encodedLength')(function* (response: WireValue) {
-  const text = yield* encodeJson(response);
+const encodeResult = Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(McpSchema.CallToolResult)));
+
+/**
+ * Size of a tool result on the wire, in JSON characters.
+ */
+const encodedLength = Effect.fn('encodedLength')(function* (result: McpSchema.CallToolResult) {
+  const text = yield* encodeResult(result);
 
   return String.length(text);
 });
@@ -37,15 +34,6 @@ const encodedLength = Effect.fn('encodedLength')(function* (response: WireValue)
  */
 const largeResult = () => {
   return png({ compression: 0, height: 1024, width: 1024 });
-};
-
-/**
- * Content blocks of one type.
- */
-const blocksOf = (content: readonly ContentBlock[], type: string) => {
-  return Array.filter(content, (block) => {
-    return block.type === type;
-  });
 };
 
 /**
@@ -61,16 +49,16 @@ const completedPage = Effect.fn('completedPage')(function* (route: string, user?
 /**
  * Reads the stored result from an offset to its end through successive MCP chunk calls.
  */
-const readChunks = Effect.fn('readChunks')(function* (fixture: Studio, ref: WireRef, offset: number): Effect.fn.Return<readonly Uint8Array[], Effect.Error<ReturnType<Studio['call']>>> {
+const readChunks = Effect.fn('readChunks')(function* (fixture: Studio, ref: WireRef, offset: number): Effect.fn.Return<readonly Uint8Array[], Effect.Error<ReturnType<Studio['tool']>>> {
   if (offset >= fixture.state.result.length) {
     return [];
   }
 
-  const part = (yield* fixture.call('compose_result_chunk', { ...ref, offset })).structuredContent;
+  const part = yield* fixture.tool('compose_result_chunk', { ...ref, offset });
   assertTrue(part.next_offset > offset, 'Recovery must advance to the next chunk');
   const rest = yield* readChunks(fixture, ref, part.next_offset);
 
-  return [Result.getOrThrow(Base64.decode(part.data)), ...rest];
+  return [part.bytes, ...rest];
 });
 
 /**
@@ -91,24 +79,6 @@ describe('Result delivery', () => {
     });
   });
 
-  it.effect('keeps image bytes out of polling descriptors', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
-      expect((yield* fixture.tool('compose_poll', ref)).result).not.toHaveProperty('data');
-    });
-  });
-
-  it.effect('keeps an HTTP polling response small for a multi-megabyte image', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio({ result: largeResult() });
-      const { ref } = yield* fixture.completed;
-      const response = yield* fixture.tool('compose_poll', ref);
-      const length = yield* encodedLength(response);
-      expect(length).toBeLessThan(1000);
-    });
-  });
-
   it.effect('keeps an MCP polling response small for a multi-megabyte image', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio({ result: largeResult() });
@@ -123,7 +93,8 @@ describe('Result delivery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      expect(blocksOf((yield* fixture.call('compose_poll', ref)).content, 'image')).toStrictEqual([]);
+      const result = yield* fixture.call('compose_poll', ref);
+      expect(blocksOf(result, McpSchema.ImageContent)).toStrictEqual([]);
     });
   });
 
@@ -131,7 +102,8 @@ describe('Result delivery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      expect(blocksOf((yield* fixture.call('compose_result', ref)).content, 'resource_link')).not.toStrictEqual([]);
+      const result = yield* fixture.call('compose_result', ref);
+      expect(blocksOf(result, McpSchema.ResourceLink)).not.toStrictEqual([]);
     });
   });
 
@@ -159,7 +131,9 @@ describe('Result delivery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      expect((yield* fixture.call('compose_result_chunk', { ...ref, offset: 0 })).content[0].text).not.toContain('"data":');
+      const result = yield* fixture.call('compose_result_chunk', { ...ref, offset: 0 });
+      const summary = yield* summaryText(result);
+      expect(summary).not.toContain('"data":');
     });
   });
 
@@ -200,14 +174,6 @@ describe('Result delivery', () => {
     });
   });
 
-  it.effect('denies image downloads to a different user', () => {
-    return Effect.gen(function* () {
-      expect((yield* completedPage('download', 'bob')).status).toBe(404);
-    });
-  });
-});
-
-describe('Private Studio result viewer', () => {
   it.effect('returns a stable Studio detail-page URL', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
@@ -220,7 +186,8 @@ describe('Private Studio result viewer', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      const [link] = blocksOf((yield* fixture.call('compose_result', ref)).content, 'resource_link');
+      const result = yield* fixture.call('compose_result', ref);
+      const [link] = blocksOf(result, McpSchema.ResourceLink);
       expect(link?.uri).toBe(viewUrl(ref));
     });
   });

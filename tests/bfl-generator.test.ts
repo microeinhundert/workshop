@@ -1,11 +1,11 @@
 import { describe, it } from '@effect/vitest';
 import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Option, Record, Redacted, Result, Schema, String } from 'effect';
-import { Base64 } from 'effect/encoding';
 import { vi } from 'vite-plus/test';
 
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
-import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
+import { BflImageGenerator, BflSubmissionBodySchema } from '@/features/generations/api/bfl-generator';
+import { type Resolution, RESOLUTIONS } from '@/shared/model/schemas';
 
 import { type Fetcher, stubClient } from './helpers/http-client.ts';
 import { CAPTION, layout } from './helpers/images.ts';
@@ -68,18 +68,9 @@ const decodeLayoutRows = Schema.decodeUnknownEffect(
 );
 
 /**
- * The JSON body of a BFL submission, with the fields the contract tests check.
+ * Decodes the JSON body of a BFL submission through the adapter's wire schema.
  */
-const decodeSubmission = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(
-    Schema.Struct({
-      aspect_ratio: Schema.String,
-      images: Schema.Array(Schema.String),
-      prompt: Schema.String,
-      resolution: Schema.String,
-    }),
-  ),
-);
+const decodeSubmission = Schema.decodeUnknownEffect(Schema.fromJsonString(BflSubmissionBodySchema));
 
 /**
  * Stored PNG reference image whose bytes the provider reads.
@@ -111,9 +102,9 @@ const tinyImage = () => {
 };
 
 /**
- * Submits the default composition and captures the request the provider sent.
+ * Submits the default composition at a resolution class and captures the request the provider sent.
  */
-const submission = Effect.gen(function* () {
+const submissionAt = Effect.fn('submissionAt')(function* (resolution: Resolution) {
   const fetch = respondWith(acceptedSubmission);
   yield* new BflImageGenerator(stubClient(fetch)).submit(
     {
@@ -123,7 +114,7 @@ const submission = Effect.gen(function* () {
         ['person', storedReference('person', PERSON)],
       ]),
       prompt: Result.getOrThrow(requireReplacementLayout({ boxes: layout(), prompt: CAPTION, references: [] })).toPrompt(),
-      resolution: '2k',
+      resolution,
     },
     TEST_KEY,
   );
@@ -132,6 +123,11 @@ const submission = Effect.gen(function* () {
 
   return { options, payload, url: new Request(url).url };
 });
+
+/**
+ * Submits the default composition at 2k and captures the request the provider sent.
+ */
+const submission = submissionAt('2k');
 
 /**
  * Downloads a result image through a fetch stub and returns the request options it received.
@@ -152,9 +148,9 @@ describe('BFL request contract', () => {
     });
   });
 
-  it.effect('requests 2k resolution', () => {
+  it.effect.each(RESOLUTIONS)('requests the %s resolution class unchanged', (resolution) => {
     return Effect.gen(function* () {
-      strictEqual((yield* submission).payload.resolution, '2k');
+      strictEqual((yield* submissionAt(resolution)).payload.resolution, resolution);
     });
   });
 
@@ -166,7 +162,7 @@ describe('BFL request contract', () => {
 
   it.effect('orders the scene before the identity reference', () => {
     return Effect.gen(function* () {
-      deepStrictEqual((yield* submission).payload.images, [Base64.encode(SCENE), Base64.encode(PERSON)]);
+      deepStrictEqual((yield* submission).payload.images, [SCENE, PERSON]);
     });
   });
 

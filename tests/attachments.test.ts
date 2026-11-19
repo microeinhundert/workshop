@@ -18,20 +18,21 @@ type Role = 'person' | 'scene';
 const ROLES: readonly Role[] = ['scene', 'person'];
 
 /**
- * Creates an empty draft and attaches the fixture image of one role.
+ * Creates an empty draft and attaches the fixture image of one role, returning the saved image.
  */
 const attachedTo = Effect.fn('attachedTo')(function* (role: Role) {
   const fixture = yield* studio();
   const draft = yield* fixture.tool('compose_create');
   const attached = yield* fixture.attach(draft.id, role);
+  const image = yield* Effect.fromNullishOr(attached[role]);
 
-  return { attached, draft, fixture };
+  return { draft, fixture, image };
 });
 
 /**
  * Creates an empty draft and attempts an attachment to it as the given user.
  */
-const attachmentAttempt = Effect.fn('attachmentAttempt')(function* (user: string, role = 'scene') {
+const attachmentAttempt = Effect.fn('attachmentAttempt')(function* (user: string, role: string) {
   const fixture = yield* studio();
   const draft = yield* fixture.tool('compose_create');
   const failure = yield* fixture.toolError('compose_attach_image', { draft_id: draft.id, file: imageFile(), role }, user);
@@ -42,15 +43,15 @@ const attachmentAttempt = Effect.fn('attachmentAttempt')(function* (user: string
 describe('Draft image attachments', () => {
   it.effect.each(ROLES)('saves a %s attachment on the intended draft', (role) => {
     return Effect.gen(function* () {
-      const { attached, draft, fixture } = yield* attachedTo(role);
-      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).images[role].id).toBe(attached[role].id);
+      const { draft, fixture, image } = yield* attachedTo(role);
+      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).images[role]?.id).toBe(image.id);
     });
   });
 
   it.effect.each(ROLES)('stores the downloaded %s bytes', (role) => {
     return Effect.gen(function* () {
-      const { attached, fixture } = yield* attachedTo(role);
-      expect(storedBytes(fixture.bucket, imageKey(attached[role].id))).toStrictEqual(Option.some(fixture.images[role]));
+      const { fixture, image } = yield* attachedTo(role);
+      expect(storedBytes(fixture.bucket, imageKey(image.id))).toStrictEqual(Option.some(fixture.images[role]));
     });
   });
 
@@ -59,8 +60,8 @@ describe('Draft image attachments', () => {
     ['person', 512],
   ])('returns the saved %s image dimensions and format', ([role, height]) => {
     return Effect.gen(function* () {
-      const { attached } = yield* attachedTo(role);
-      expect(attached[role]).toMatchObject({ height, mime: 'image/png', width: 512 });
+      const { image } = yield* attachedTo(role);
+      expect([image.height, image.mime, image.width]).toStrictEqual([height, 'image/png', 512]);
     });
   });
 
@@ -68,7 +69,7 @@ describe('Draft image attachments', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const draft = yield* fixture.draftWithImages;
-      expect(draft.scene.id).not.toBe(draft.person.id);
+      expect(draft.scene?.id).not.toBe(draft.person?.id);
     });
   });
 
@@ -90,7 +91,7 @@ describe('Draft image attachments', () => {
 
   it.effect('authorizes draft ownership before downloading an attachment', () => {
     return Effect.gen(function* () {
-      const { failure, fixture } = yield* attachmentAttempt('bob');
+      const { failure, fixture } = yield* attachmentAttempt('bob', 'scene');
       expect(failure.message).toBe('Composition not found');
       expect(fixture.fetch).not.toHaveBeenCalled();
     });
@@ -100,8 +101,8 @@ describe('Draft image attachments', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const draft = yield* fixture.tool('compose_create');
-      const result = yield* fixture.call('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' }, null);
-      expect(result.content[0].text).toMatch(/Sign in/u);
+      const failure = yield* fixture.toolError('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' }, null);
+      expect(failure.message).toMatch(/Sign in/u);
       expect(fixture.fetch).not.toHaveBeenCalled();
     });
   });
@@ -161,7 +162,8 @@ describe('Regional ChatGPT attachment persistence', () => {
       fixture.fetch.mockResolvedValue(new Response(fixture.images.scene));
       const file = { ...imageFile(), download_url: 'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private' };
       const attached = yield* fixture.tool('compose_attach_image', { draft_id: draft.id, file, role: 'scene' });
-      expect(storedBytes(fixture.bucket, imageKey(attached.scene.id))).toStrictEqual(Option.some(fixture.images.scene));
+      const scene = yield* Effect.fromNullishOr(attached.scene);
+      expect(storedBytes(fixture.bucket, imageKey(scene.id))).toStrictEqual(Option.some(fixture.images.scene));
     });
   });
 });

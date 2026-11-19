@@ -1,4 +1,4 @@
-import { Array, Effect, Option } from 'effect';
+import { Array, Effect } from 'effect';
 import { McpProtocol, McpTest } from 'effect/ai';
 
 import { studioTools } from '@/app/mcp/mcp-server';
@@ -14,16 +14,12 @@ export const publishedTools = Effect.gen(function* () {
 });
 
 /**
- * Published MCP contract of one tool, untyped so tests can probe its JSON schema.
+ * Published MCP contract of one tool, or nothing when no tool of that name is published.
  */
 export const toolContract = Effect.fn('toolContract')(function* (name: string) {
   const tools = yield* publishedTools;
 
-  const contract: any = Option.getOrUndefined(
-    Array.findFirst(tools, (tool) => {
-      return tool.name === name;
-    }),
-  );
-
-  return contract;
+  return Array.findFirst(tools, (tool) => {
+    return tool.name === name;
+  });
 });

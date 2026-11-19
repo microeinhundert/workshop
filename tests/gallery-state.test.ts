@@ -2,7 +2,9 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect, Option, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { jobKey, viewUrl } from './helpers/addresses.ts';
+import type { Generation } from '@/features/generations/model/generation';
+
+import { jobRecord, viewUrl } from './helpers/addresses.ts';
 import { storedJson, storeJson } from './helpers/bucket.ts';
 import { type Studio, studio } from './helpers/studio.ts';
 import { TEST_KEY } from './helpers/tool-calls.ts';
@@ -14,14 +16,14 @@ import { responseText } from './helpers/transport.ts';
 interface SavedGeneration {
   readonly created: string;
   readonly id: string;
-  readonly status?: string;
+  readonly status?: Generation['status'];
 }
 
 /**
  * Stores a generation record of the shared test draft.
  */
 const save = (fixture: Studio, { created, id, status = 'Pending' }: SavedGeneration) => {
-  return storeJson(fixture.bucket, jobKey({ draft_id: 'draft', request_id: id }), { created, draft_id: 'draft', id, resolution: '2k', status });
+  return storeJson(fixture.bucket, jobRecord({ draft_id: 'draft', request_id: id }), { created, draft_id: 'draft', id, resolution: '2k', status });
 };
 
 /**
@@ -38,10 +40,10 @@ const saveMany = (fixture: Studio, count: number) => {
 };
 
 /**
- * HTML of a Studio page.
+ * HTML of a Studio page, the library unless another path is given.
  */
-const html = Effect.fn('html')(function* (fixture: Studio, path = '/generations') {
-  const response = yield* fixture.get(path);
+const html = Effect.fn('html')(function* (fixture: Studio, path?: string) {
+  const response = yield* fixture.get(path ?? '/generations');
 
   return yield* responseText(response);
 });
@@ -79,10 +81,10 @@ describe('Server-owned Remix library state', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* save(fixture, { created: '2026-11-15', id: 'old' });
-      const key = jobKey({ draft_id: 'draft', request_id: 'old' });
-      const before = yield* storedJson(fixture.bucket, key);
+      const record = jobRecord({ draft_id: 'draft', request_id: 'old' });
+      const before = yield* storedJson(fixture.bucket, record);
       yield* html(fixture);
-      const after = yield* storedJson(fixture.bucket, key);
+      const after = yield* storedJson(fixture.bucket, record);
       expect(after).toStrictEqual(before);
     });
   });
@@ -100,8 +102,9 @@ describe('Server-owned Remix library state', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* saveMany(fixture, 55);
-      const first = yield* fixture.tool('compose_generations');
-      const page = yield* html(fixture, `/generations?cursor=${encodeURIComponent(first.next_cursor)}`);
+      const { next_cursor: cursor } = yield* fixture.tool('compose_generations');
+      const nextCursor = yield* Effect.fromNullishOr(cursor);
+      const page = yield* html(fixture, `/generations?cursor=${encodeURIComponent(nextCursor)}`);
       expect(page).toMatch(/5 generations shown/u);
     });
   });
