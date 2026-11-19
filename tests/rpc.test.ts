@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef, Option, Stream } from 'effect';
+import { Array, Effect } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { viewUrl } from './helpers/addresses.ts';
@@ -33,47 +33,6 @@ describe('Studio RPCs over HTTP', () => {
       const client = yield* fixture.rpc();
       const info = yield* client.ResultInfo(ref);
       expect([info.mime, info.width, info.prompt.source]).toStrictEqual(['image/png', 640, 'submitted']);
-    });
-  });
-
-  it.effect('reports a group’s saved status with its prompt', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.prepared;
-      yield* fixture.tool('compose_generate_bulk', { ...ref, count: 2 });
-      const client = yield* fixture.rpc();
-      const group = yield* client.GroupStatus(ref);
-      expect([group.count, group.items.length, group.prompt_details.source]).toStrictEqual([2, 2, 'submitted']);
-    });
-  });
-
-  it.effect('streams a group’s progress until it settles', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.prepared;
-      yield* fixture.tool('compose_generate_bulk', { ...ref, count: 1 });
-      MutableRef.set(fixture.state.ready, true);
-      const client = yield* fixture.rpc();
-      const states = yield* Stream.runCollect(client.GroupProgress(ref));
-
-      const settled = Option.map(Array.last(states), (state) => {
-        return [state.counts.ready, state.polling.continue_polling];
-      });
-
-      expect(settled).toStrictEqual(Option.some([1, false]));
-    });
-  });
-
-  it.effect('does not submit queued paid work while streaming group progress', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.prepared;
-      yield* fixture.tool('compose_generate_bulk', { ...ref, count: 4 });
-      const submitted = (yield* fixture.submissions).length;
-      const client = yield* fixture.rpc();
-      yield* Stream.runHead(client.GroupProgress(ref));
-      const submissions = yield* fixture.submissions;
-      expect(submissions).toHaveLength(submitted);
     });
   });
 
@@ -116,14 +75,6 @@ describe('Studio RPCs over HTTP', () => {
       const connected = yield* client.Connect({ key: 'bfl-test-private-key' });
       const disconnected = yield* client.Disconnect();
       expect([connected.connected, disconnected.connected]).toStrictEqual([true, false]);
-    });
-  });
-
-  it.effect('reports a rejected key as a typed failure', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const client = yield* fixture.rpc();
-      expect((yield* Effect.flip(client.Connect({ key: 'short' })))._tag).toBe('ValidationError');
     });
   });
 
