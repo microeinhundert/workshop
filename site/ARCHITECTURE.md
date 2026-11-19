@@ -239,7 +239,7 @@ so the seed loader is supplied there: `PAGE_HYDRATION` (`app/views/page-seeds.ts
 linked view its RPC handler answers with, runs that view for the payload and dehydrates it with the query's `seed`
 (`Hydration.dehydrate` of a value atom with the query's key and codec). Page programs only ask
 `PAGE_HYDRATION.gallery(position)`, `.group(address)` or `.result(address)` for their `hydration` prop and never name
-a key or a presenter; `tests/rpc-handlers.test.ts` checks that a seed equals the RPC's answer. In the browser the
+a key or a presenter; `tests/app/rpc/rpc-handlers.test.ts` checks that a seed equals the RPC's answer. In the browser the
 dehydrated atoms are hydrated into the page registry before the component subscribes, so the query starts from the
 server's result and the page makes no request on load.
 
@@ -355,7 +355,7 @@ Source layers depend only downward: `src/shared` → `features/connections` → 
 - `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.
 - `src/app/http`, `src/app/mcp` and `src/app/rpc` own inbound parsing, authorization, cross-origin protection and serialization; `src/app/worker.ts` is the composition root.
 
-Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.config.ts`). `tests/architecture.test.ts` checks the bundled dependency graph, including the browser entry points, and rejects circular production imports.
+Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.config.ts`). `tests/codebase/architecture.test.ts` checks the bundled dependency graph, including the browser entry points, and rejects circular production imports.
 
 ## Source map
 

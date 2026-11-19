@@ -14,7 +14,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the compl
 | `src/shared/`           | Primitives, record models, ports, the RPC contract and the shared UI framework      |
 | `scripts/`              | Embedded browser-asset Vite plugin and the in-memory R2 stand-in for tests          |
 | `tooling/`              | Project-specific Oxlint rules and the vendored Sites Vite plugin                    |
-| `tests/`                | Vite+ test suites and typed fixtures in `tests/helpers/`                            |
+| `tests/`                | Vite+ suites mirroring `src/` paths; typed fixtures in `tests/helpers/`             |
 | `.openai/hosting.json`  | Hosting identity and storage bindings; no secret values                             |
 
 Layers depend only downward: `shared` → `connections` → `drafts` → `generations` → `results` → `app`. Lint enforces the order and the `@/` import alias. See [CONVENTIONS.md](CONVENTIONS.md) for the code rules and [ARCHITECTURE.md](ARCHITECTURE.md) for ports and runtime boundaries.

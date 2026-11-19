@@ -1,0 +1,56 @@
+// @vitest-environment happy-dom
+import { describe, it } from '@effect/vitest';
+import { Array, Effect, Exit, Option } from 'effect';
+import { createElement } from 'remix/component';
+import { expect } from 'vite-plus/test';
+
+import { quiet, renderScoped, settled } from '#tests/helpers/component-views.ts';
+import { finishedGroup } from '#tests/helpers/page-views.ts';
+import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
+import { Group } from '@/features/generations/ui/group';
+import { NotFoundError } from '@/shared/model/errors';
+import { groupStatusQuery } from '@/shared/rpc/studio-client';
+
+/**
+ * The Worker behind the page's Studio RPCs.
+ */
+const WORKER = stubStudioWorker();
+
+/**
+ * The Studio failure the Worker answers with when the group no longer exists.
+ */
+const GONE = NotFoundError.make({ message: 'This group no longer exists.' });
+
+describe('Group page', () => {
+  it.live('shows the saved group with the way back to the generations', () => {
+    return Effect.gen(function* () {
+      WORKER.serve({});
+      const address = { draft_id: 'draft', request_id: 'saved-group' };
+      const view = yield* renderScoped(createElement(Group, { address, hydration: groupStatusQuery.seed(address, finishedGroup(address)) }));
+      yield* settled(() => {
+        return view.$('#group-summary') !== null;
+      });
+      yield* quiet(() => {
+        return Array.isReadonlyArrayNonEmpty(WORKER.called());
+      });
+      expect([view.$('#group-summary')?.textContent, view.$('#notice')?.textContent, Option.fromNullishOr(view.$('main a')?.getAttribute('href')), WORKER.called()]).toStrictEqual([
+        '1 images · 1 ready · 2k resolution',
+        'Your group is ready.',
+        Option.some('/generations'),
+        [],
+      ]);
+    });
+  });
+
+  it.live('reports why the group could not be loaded inside the page', () => {
+    return Effect.gen(function* () {
+      WORKER.serve({ GroupStatus: Exit.fail(GONE) });
+      const address = { draft_id: 'draft', request_id: 'missing-group' };
+      const view = yield* renderScoped(createElement(Group, { address, hydration: [] }));
+      yield* settled(() => {
+        return view.$('#page-notice')?.textContent === GONE.message;
+      });
+      expect([view.$('#page-notice')?.textContent, view.$('#group-summary'), view.$('footer') !== null]).toStrictEqual([GONE.message, null, true]);
+    });
+  });
+});
