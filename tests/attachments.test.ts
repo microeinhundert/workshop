@@ -34,9 +34,9 @@ const attachedTo = Effect.fn('attachedTo')(function* (role: Role) {
 const attachmentAttempt = Effect.fn('attachmentAttempt')(function* (user: string, role = 'scene') {
   const fixture = yield* studio();
   const draft = yield* fixture.tool('compose_create');
-  const response = yield* fixture.api('compose_attach_image', { draft_id: draft.id, file: imageFile(), role }, user);
+  const failure = yield* fixture.toolError('compose_attach_image', { draft_id: draft.id, file: imageFile(), role }, user);
 
-  return { fixture, response };
+  return { failure, fixture };
 });
 
 describe('Draft image attachments', () => {
@@ -90,8 +90,8 @@ describe('Draft image attachments', () => {
 
   it.effect('authorizes draft ownership before downloading an attachment', () => {
     return Effect.gen(function* () {
-      const { fixture, response } = yield* attachmentAttempt('bob');
-      expect(response.status).toBe(404);
+      const { failure, fixture } = yield* attachmentAttempt('bob');
+      expect(failure.message).toBe('Composition not found');
       expect(fixture.fetch).not.toHaveBeenCalled();
     });
   });
@@ -108,8 +108,8 @@ describe('Draft image attachments', () => {
 
   it.effect('rejects an invalid role before downloading', () => {
     return Effect.gen(function* () {
-      const { fixture, response } = yield* attachmentAttempt('alice', 'invalid');
-      expect(response.body.error).toMatch(/role/u);
+      const { failure, fixture } = yield* attachmentAttempt('alice', 'invalid');
+      expect(failure.message).toMatch(/role/u);
       expect(fixture.fetch).not.toHaveBeenCalled();
     });
   });
@@ -138,7 +138,7 @@ describe('Draft image attachments', () => {
       const fixture = yield* studio();
       const draft = yield* fixture.draftWithImages;
       fixture.fetch.mockResolvedValue(respond());
-      yield* fixture.api('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' });
+      yield* fixture.call('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' });
       const read = yield* fixture.tool('compose_read', { draft_id: draft.id });
       expect({ person: read.person, scene: read.scene }).toStrictEqual({ person: draft.person, scene: draft.scene });
     });

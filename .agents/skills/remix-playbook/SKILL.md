@@ -9,7 +9,7 @@ Installed version: `remix@3.2.0`. Read the vendored [`remix`](../remix/SKILL.md)
 
 ## Routing
 
-- One route map (`studioRoutes`, `src/shared/ui/routes.ts`) built with `route`, `get`, `post` from `remix/routes`. A string leaf (`mcp: '/mcp'`) matches any method. Wildcards are named: `post('/api/*path')`.
+- One route map (`studioRoutes`, `src/shared/ui/routes.ts`) built with `route`, `get`, `post` from `remix/routes`. A string leaf (`mcp: '/mcp'`) matches any method. Params are named (`get('/assets/:name.js')`), wildcards too (`*path`); optional segments use parentheses (`post('/rpc(/)')`).
 - Group leaves by controller. `createController(map, { middleware, actions })` owns only the **direct** leaves of `map`, and controller middleware is the only way to get typed action context: inside `createController`, an action object's own `middleware` is typed with `readonly AnyMiddleware[]`, so its context additions (`context.formData`, narrowed `context.auth`) are lost. Put `requireChatGptUser`/`formData()` on the controller, or register single routes with `router.map(route, action)`, which does infer action middleware.
 - `router.map(studioRoutes.pages, controller)` per group; `createRouter({ defaultHandler, middleware })` sets the 404. Remix answers a wrong method with `405 Method Not Allowed: <METHOD>` and an `Allow` header, and serves `HEAD` from `GET` routes with the body stripped.
 - Typed context: derive it from the middleware tuple (`createMiddleware(...)` + `MiddlewareContext<typeof tuple>`) and register it with `declare module 'remix' { interface RouterTypes { context: StudioContext } }` so `createController` defaults to it.
@@ -25,6 +25,15 @@ Installed version: `remix@3.2.0`. Read the vendored [`remix`](../remix/SKILL.md)
 - `formData({ suppressErrors: true })`: GET/HEAD and non-form bodies get an empty `FormData`; malformed bodies become empty instead of throwing (multipart limit errors still throw). Decode with `Schema.fromFormData(...)`, adding `Schema.toCodecStringTree` for numbers; repeated keys decode as arrays.
 - `render({ assets, onError })`: `assets.getScriptEntry` is consulted only for client entry ids starting with `file:`; any other id is used verbatim as the module URL. Studio's `clientEntry(studioClientEntry('Gallery'), ...)` ids resolve to the versioned bundle URL. An empty `importMap: { imports: {} }` emits no import map.
 
+## Components
+
+- `handle.queueTask(task)` runs after commit and only in the browser; the server render never runs it. `handle.update()` throws during render and on the server, so subscriptions start in a queued task.
+- A `clientEntry` keeps its instance across client navigation and receives new props; derive anything prop-dependent in the render function, not in setup.
+- Client entry props must be serializable (`SerializableProps`); pass dehydrated atoms (`Hydration.DehydratedAtom[]`) and plain ids, never functions or class instances.
+- Prefetch in-app links with `data-rmx-prefetch="intent"` (typed on anchors) or `prefetch(src)`; `viewport` prefetches eagerly.
+- `navigate(href)` performs client navigation from code.
+- `remix/component/test` `render(node)` needs a DOM; Studio runs those tests under `// @vitest-environment happy-dom` and drives updates with `act`.
+
 ## Responses
 
 - `createRedirectResponse(location, { status: 303, headers })`, `context.render(node, { status, headers })`.
@@ -37,4 +46,5 @@ Installed version: `remix@3.2.0`. Read the vendored [`remix`](../remix/SKILL.md)
 - Actions return `Response | Promise<Response>`. Run Effect programs at that boundary only (`runStudioProgram` in `src/app/http/effect-boundary.ts`), with typed failures mapped in one exhaustive place and defects reported.
 - Synchronous Remix callbacks (`logger` `log`, `render` `onError`) run Effects with the runtime's `runSync` and the request's services.
 - Wrap `router.fetch` so a thrown middleware error becomes the reported 500 instead of a rejected Worker promise.
+- Components never run Effects themselves: `src/shared/ui/component-atoms.ts` (`useAtom`, `useQuery`, `useState`) and `component-effects.ts` (`handler`, `action`, `formHandler`, `mutate`, `navigateTo`) bind atoms and Effect programs to the `Handle`.
 - A web `Response` from Remix can be extended immutably with `HttpServerResponse.raw(response)` + `setHeader` + `toWeb`.

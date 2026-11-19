@@ -1,0 +1,65 @@
+import { Effect, flow, Option } from 'effect';
+import { HttpClient, HttpClientRequest } from 'effect/http';
+import { RpcClient, RpcSerialization } from 'effect/rpc';
+
+import { StudioRpcs } from '@/shared/rpc/studio-rpcs';
+import { studioRoutes } from '@/shared/ui/routes';
+
+import { ORIGIN, OWNER } from './addresses.ts';
+import { stubClient } from './http-client.ts';
+import type { Handler } from './transport.ts';
+
+/**
+ * Who a fixture RPC client calls as: the signed-in user, or nobody, and the origin a browser would report.
+ */
+export interface RpcCallerOptions {
+  readonly requestOrigin?: string;
+  readonly user?: null | string;
+}
+
+/**
+ * Absolute URL of the Studio RPC endpoint on the fixture origin.
+ */
+const RPC_URL = `${ORIGIN}${studioRoutes.data.rpc.href()}`;
+
+/**
+ * The headers a browser and the Sites platform add to an RPC request from a Studio page.
+ */
+const callerHeaders = ({ requestOrigin = ORIGIN, user = OWNER }: RpcCallerOptions) => {
+  const signedIn = Option.match(Option.fromNullOr(user), {
+    onNone: () => {
+      return {};
+    },
+    onSome: (id) => {
+      return { 'oai-authenticated-user-id': id };
+    },
+  });
+
+  return { ...signedIn, origin: requestOrigin };
+};
+
+/**
+ * An HTTP client that sends RPC requests as the caller to the fixture's Worker handler instead of the network.
+ */
+const callerClient = (handler: Handler, options: RpcCallerOptions) => {
+  /**
+   * Answers a request with the fixture's Worker.
+   */
+  const fetch: typeof globalThis.fetch = (input, init) => {
+    return handler(new Request(input, init));
+  };
+
+  return HttpClient.mapRequest(stubClient(fetch), flow(HttpClientRequest.prependUrl(RPC_URL), HttpClientRequest.setHeaders(callerHeaders(options))));
+};
+
+/**
+ * Creates RPC clients of the Studio contract that call the fixture's Worker over HTTP, as Studio pages do.
+ */
+export const rpcClients = (handler: Handler) => {
+  return (options: RpcCallerOptions = {}) => {
+    return RpcClient.make(StudioRpcs).pipe(
+      Effect.provideServiceEffect(RpcClient.Protocol, RpcClient.makeProtocolHttp(callerClient(handler, options))),
+      Effect.provideService(RpcSerialization.RpcSerialization, RpcSerialization.ndjson),
+    );
+  };
+};

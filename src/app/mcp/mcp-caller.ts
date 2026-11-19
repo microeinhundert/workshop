@@ -4,17 +4,9 @@ import { HttpServerRequest } from 'effect/http';
 
 import type { AuthenticationError } from '@/app/http/errors';
 import { requireAuthenticatedUser, requireRequestUrl } from '@/app/http/request-guards';
-import { asUser, CompositionService, type RequestServices, type StudioRequirements, UserData } from '@/app/studio-service';
+import { asUser, CompositionService, type StudioRequirements, UserData } from '@/app/studio-service';
 import { measureToolCall } from '@/shared/lib/observability';
 import type { ValidationError } from '@/shared/model/domain-errors';
-import type { CredentialConfigurationError } from '@/shared/model/errors';
-
-/**
- * Runs a Studio program for the authenticated user of the current request.
- */
-export type ProvideStudio = <Value, Failure>(
-  effect: Effect.Effect<Value, Failure, StudioRequirements>,
-) => Effect.Effect<Value, AuthenticationError | CredentialConfigurationError | Failure | ValidationError, RequestServices>;
 
 /**
  * Who calls an MCP tool: the public origin the tool's links are built on, and a runner that executes Studio

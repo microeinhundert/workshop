@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect, Option, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { deletionPath, jobKey, viewUrl } from './helpers/addresses.ts';
+import { jobKey, viewUrl } from './helpers/addresses.ts';
 import { storedJson, storeJson } from './helpers/bucket.ts';
 import { type Studio, studio } from './helpers/studio.ts';
 import { TEST_KEY } from './helpers/tool-calls.ts';
@@ -148,7 +148,8 @@ describe('Server-owned Remix library state', () => {
       const fixture = yield* studio();
       const first = yield* fixture.completed;
       const second = yield* fixture.completed;
-      yield* fixture.request(deletionPath(first.ref), { body: new URLSearchParams({ returnTo: '/generations' }) });
+      const client = yield* fixture.rpc();
+      yield* client.DeleteGeneration(first.ref);
       const page = yield* html(fixture);
       expect(capturesOf(page, /<a\b(?=[^>]*\bclass="view")(?=[^>]*\bhref="([^"]+)")[^>]*>/gu)).toStrictEqual([viewUrl(second.ref)]);
     });

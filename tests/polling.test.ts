@@ -186,7 +186,7 @@ describe('Automatic generation polling', () => {
     return Effect.gen(function* () {
       const { fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
-      expect((yield* fixture.api('compose_poll', { ...ref, wait_seconds: seconds })).status).toBe(400);
+      expect((yield* fixture.toolError('compose_poll', { ...ref, wait_seconds: seconds })).message).toMatch(/^Invalid parameters for tool 'compose_poll'/u);
     });
   });
 

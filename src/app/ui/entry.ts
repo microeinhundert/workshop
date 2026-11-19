@@ -2,6 +2,7 @@ import { Console, Effect } from 'effect';
 import { run } from 'remix/component';
 
 import { createStudioModuleLoader } from '@/app/ui/module-loader';
+import { pageRegistry } from '@/shared/ui/page-registry';
 
 /**
  * Logged when a hydrated component fails to update, so the console tells the user how to recover.
@@ -26,6 +27,7 @@ app.addEventListener('error', () => {
 
 window.addEventListener('pagehide', () => {
   app.dispose();
+  pageRegistry.dispose();
 });
 
 window.addEventListener('pageshow', (event) => {

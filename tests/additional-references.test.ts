@@ -140,7 +140,8 @@ describe('Optional reference image attachments', () => {
   it.effect('returns optional image bytes when reading the draft', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).images.ref_image_2.data).toBe(fixture.encodedImage('outfit'));
+      const images = yield* fixture.readImages(draft.id);
+      expect(images).toContain(fixture.encodedImage('outfit'));
     });
   });
 
@@ -178,7 +179,7 @@ describe('Optional reference image attachments', () => {
       const fixture = yield* studio();
       const { draft, ref } = yield* fixture.prepared;
       yield* fixture.attachReference(draft.id);
-      expect((yield* fixture.api('compose_generate', ref)).status).toBe(400);
+      expect((yield* fixture.toolError('compose_generate', ref)).message).toBe('Save the complete revised composition prompt before generating this fresh version');
     });
   });
 
@@ -202,7 +203,7 @@ describe('Optional reference image attachments', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const draft = yield* fixture.tool('compose_create');
-      yield* fixture.api('compose_attach_image', upload(draft.id, changes));
+      yield* fixture.call('compose_attach_image', upload(draft.id, changes));
       expect(fixture.fetch).not.toHaveBeenCalled();
     });
   });
@@ -212,7 +213,7 @@ describe('Optional reference image attachments', () => {
       const fixture = yield* studio();
       const draft = yield* fullDraft(fixture);
       fixture.fetch.mockClear();
-      yield* fixture.api('compose_attach_image', upload(draft.id, { reference_key: 'ninth' }));
+      yield* fixture.call('compose_attach_image', upload(draft.id, { reference_key: 'ninth' }));
       expect(fixture.fetch).not.toHaveBeenCalled();
     });
   });
@@ -230,7 +231,7 @@ describe('Optional reference image attachments', () => {
       const fixture = yield* studio();
       const draft = yield* fixture.draftWithImages;
       fixture.fetch.mockClear();
-      yield* fixture.api('compose_attach_image', upload(draft.id), 'bob');
+      yield* fixture.call('compose_attach_image', upload(draft.id), 'bob');
       expect(fixture.fetch).not.toHaveBeenCalled();
     });
   });
@@ -240,7 +241,7 @@ describe('Optional reference image attachments', () => {
       const { draft, fixture } = yield* prepared;
       const before = (yield* fixture.tool('compose_read', { draft_id: draft.id })).references;
       fixture.replaceImage('outfit', new TextEncoder().encode('not an image'));
-      yield* fixture.api('compose_attach_image', upload(draft.id));
+      yield* fixture.call('compose_attach_image', upload(draft.id));
       expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).references).toStrictEqual(before);
     });
   });
@@ -259,7 +260,7 @@ describe('Optional reference image attachments', () => {
       }
 
       const draft = yield* fixture.draftWithImages;
-      expect((yield* fixture.api('compose_attach_image', upload(draft.id))).body.error).toMatch(/20 MiB/u);
+      expect((yield* fixture.toolError('compose_attach_image', upload(draft.id))).message).toMatch(/20 MiB/u);
     });
   });
 });
@@ -298,14 +299,16 @@ describe('Optional references in generation and versioning', () => {
   it.effect('rejects a prompt that names an unattached reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      expect((yield* fixture.api('compose_update', { draft_id: draft.id, prompt: `${CAPTION} Outfit from <ref_image_3>.` })).status).toBe(400);
+      expect((yield* fixture.toolError('compose_update', { draft_id: draft.id, prompt: `${CAPTION} Outfit from <ref_image_3>.` })).message).toBe(
+        'The prompt or layout cites an image that is not attached; read the draft reference_map',
+      );
     });
   });
 
   it.effect('rejects a box that names an unattached reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      expect((yield* fixture.api('compose_update', { boxes: [{ ...layout()[0], from: 'ref_image_3' }], draft_id: draft.id })).status).toBe(400);
+      expect((yield* fixture.toolError('compose_update', { boxes: [{ ...layout()[0], from: 'ref_image_3' }], draft_id: draft.id })).message).toBe('Box references must match an attached image in the draft reference_map');
     });
   });
 
@@ -323,7 +326,7 @@ describe('Optional references in generation and versioning', () => {
       const fixture = yield* studio();
       const draft = yield* fixture.draftWithImages;
       fixture.replaceImage('outfit', png({ width: 128 }));
-      expect((yield* fixture.api('compose_attach_image', upload(draft.id))).status).toBe(400);
+      expect((yield* fixture.toolError('compose_attach_image', upload(draft.id))).message).toBe('Images must be at least 256×256 and at most 16 megapixels');
     });
   });
 
@@ -351,7 +354,7 @@ describe('Optional references in generation and versioning', () => {
       const { draft, fixture, ref } = yield* prepared;
       const read = yield* fixture.tool('compose_read', { draft_id: draft.id });
       yield* removeStored(fixture.bucket, imageKey(read.references[0].id));
-      yield* fixture.api('compose_generate', ref);
+      yield* fixture.call('compose_generate', ref);
       expect(isStored(fixture.bucket, jobKey(ref))).toBe(false);
     });
   });
@@ -387,7 +390,7 @@ describe('Removing an optional reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture, ref } = yield* prepared;
       yield* removeOutfit(fixture, draft.id);
-      expect((yield* fixture.api('compose_generate', ref)).status).toBe(400);
+      expect((yield* fixture.toolError('compose_generate', ref)).message).toBe('Save the complete revised composition prompt before generating this fresh version');
     });
   });
 
@@ -402,14 +405,14 @@ describe('Removing an optional reference', () => {
   it.effect('does not allow another user to remove a reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      expect((yield* fixture.api('compose_remove_reference', { draft_id: draft.id, reference_key: 'outfit' }, 'bob')).status).toBe(404);
+      expect((yield* fixture.toolError('compose_remove_reference', { draft_id: draft.id, reference_key: 'outfit' }, 'bob')).message).toBe('Composition not found');
     });
   });
 
   it.effect('rejects removing a scene as an optional reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      expect((yield* fixture.api('compose_remove_reference', { draft_id: draft.id, reference_key: 'scene' })).status).toBe(400);
+      expect((yield* fixture.toolError('compose_remove_reference', { draft_id: draft.id, reference_key: 'scene' })).message).toBe('Use a short lowercase reference key, such as outfit or shoes');
     });
   });
 

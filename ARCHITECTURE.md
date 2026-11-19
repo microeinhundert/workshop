@@ -12,8 +12,8 @@ and use cases use `Effect.fn` and `Effect.gen`. Pure fallible domain operations
 return `Result`, lifted with `Effect.fromResult` at the application boundary.
 Expected errors are tagged unions; defects remain distinct from typed failures.
 
-First-party `effect/http` provides the JSON API routes, Fetch clients, response streams and
-Schema body decoding; `effect/ai` (`McpServer`, `Tool`, `Toolkit`) serves MCP; Remix is the web layer in front of both (see "Web layer"). `Schema` owns MCP input contracts, every tool output, the page
+First-party `effect/http` provides the Fetch clients, response streams and
+Schema body decoding; `effect/ai` (`McpServer`, `Tool`, `Toolkit`) serves MCP; `effect/rpc` serves the pages' data calls and `effect/reactivity` caches them in the browser; Remix is the web layer in front of both (see "Web layer"). `Schema` owns MCP input contracts, every tool output, the page
 view models and persisted record decoding. `Result` represents pure validation and
 recoverable per-item polling outcomes. No asynchronous legacy application is
 wrapped behind a Promise facade.
@@ -22,7 +22,7 @@ The Worker composes the application layer once per isolate (`createApplication` 
 `app/worker.ts`): the use cases, the BFL and chat image adapters on `HttpClient`
 (`FetchHttpClient.layer`), preview rendering, `Aead`/`SecureRandom` on Web Crypto,
 Effect's `Clock` and a microtask `Scheduler`. Remix actions run their programs on a `ManagedRuntime`
-of that layer through the request's `EffectBoundary`; the MCP and JSON API routes run on
+of that layer through the request's `EffectBoundary`; the MCP and RPC routes run on
 `HttpRouter.toWebHandler` sharing its memo map. Nothing
 request-bound lives in that graph: each request provides only a `UserData` opener
 bound to its Worker bindings and a `ConfigProvider.fromUnknown` over those bindings,
@@ -105,13 +105,14 @@ result streams remain usable by the HTTP response and original download route.
 One Remix router (`app/http/studio-router.ts`) serves every request the Worker receives. The typed route map
 `studioRoutes` (`shared/ui/routes.ts`) names every path, grouped by the controller that owns it:
 
-| Group      | Paths                                                           | Controller middleware                 |
-| ---------- | --------------------------------------------------------------- | ------------------------------------- |
-| `assets`   | `/assets/boot.js`, `/assets/studio.js`, `/assets/:name.js`      | none                                  |
-| `files`    | `/image/:draftId/:requestId`, `/download/:draftId/:requestId`   | `requireChatGptUser`                  |
-| `forms`    | `/actions/...`, `POST /batches/:draftId/:requestId`             | `requireChatGptUser`, `formData()`    |
-| `pages`    | `/`, `/generations`, `/connect`, `/batches/...`, `/results/...` | `requireChatGptUser`                  |
-| `platform` | `/mcp` (any method), `POST /api/*path`                          | none; delegated to the Effect handler |
+| Group      | Paths                                                           | Controller middleware                                     |
+| ---------- | --------------------------------------------------------------- | --------------------------------------------------------- |
+| `assets`   | `/assets/boot.js`, `/assets/studio.js`, `/assets/:name.js`      | none                                                      |
+| `data`     | `POST /rpc` (and `/rpc/`)                                       | `requireChatGptUser`; delegated to the Effect RPC handler |
+| `files`    | `/image/:draftId/:requestId`, `/download/:draftId/:requestId`   | `requireChatGptUser`                                      |
+| `forms`    | `POST /actions/connection`, `POST /actions/disconnect`          | `requireChatGptUser`, `formData()`                        |
+| `pages`    | `/`, `/generations`, `/connect`, `/batches/...`, `/results/...` | `requireChatGptUser`                                      |
+| `platform` | `/mcp` (any method)                                             | none; delegated to the Effect handler                     |
 
 Any other path gets the router's `defaultHandler`, a plain-text `Not found` 404. Links, forms and redirects build
 URLs from the same map (`studioRoutes.pages.group.href(...)`).
@@ -135,8 +136,9 @@ Router middleware, in order (`app/http/studio-middleware.ts`):
    reports rendering failures as defects.
 
 `formData({ suppressErrors: true })` runs only on the `forms` controller. Form bodies are decoded with
-`Schema.fromFormData` (`app/http/form-bodies.ts`); the connection form shares `ConnectionRequestSchema` with
-`POST /api/connect`, and the group refresh form reuses the `compose_poll_bulk` tool's `poll_cursor` schema.
+`Schema.fromFormData` (`app/http/form-bodies.ts`); the connection form shares `ConnectionRequestSchema` with the
+`Connect` RPC. The connection forms are the only native forms: they are progressive enhancement, posting to the server
+without JavaScript and calling the RPCs with it. Deletions and group refreshes need JavaScript and have no form.
 
 **Effect boundary.** The Worker builds the router per request, because the request's bindings (storage and
 configuration) are only known then; the router itself is cheap. `EffectBoundary` (`app/http/effect-boundary.ts`)
@@ -152,10 +154,69 @@ image is served as a file-like view of its R2 object: the storage ETag as a stro
 copy, single byte ranges (`206`, read from the buffered bytes), `HEAD`, `nosniff` and a `ContentDisposition` header.
 A storage stream the response does not send (a `304`) is cancelled so its read is released.
 
-**Platform endpoints.** `/mcp` and `/api/*path` delegate to the Effect HTTP handler (`app/http/http-handler.ts`),
-which authenticates per operation: the platform lists MCP tools without a signed-in user. The `/mcp` mount is a thin
-delegation, so the effect/ai `McpServer` route layer replaces the hand-rolled JSON-RPC handler without touching the
-router. `/api/*` is removed once `/rpc` exists.
+**Platform endpoint.** `/mcp` delegates to the `effect/ai` MCP handler (`app/mcp/mcp-server.ts`), which
+authenticates per operation: the platform lists MCP tools without a signed-in user. There is no JSON API; pages call
+the Studio RPCs.
+
+## RPC contract
+
+`shared/rpc/studio-rpcs.ts` defines `StudioRpcs`, the `RpcGroup` Studio pages call. It is the `contract` role: it
+lives in `shared` so every slice's components can call it, yet describes its calls with the view schemas of every
+slice (the one role allowed to span layers). Successes are the same view schemas the MCP tools present, and every
+call fails with `StudioFailureSchema`:
+
+| RPC                | Payload                   | Success                                    |
+| ------------------ | ------------------------- | ------------------------------------------ |
+| `ListGenerations`  | optional `cursor`         | `GalleryPageSchema`                        |
+| `GroupStatus`      | `GenerationAddressSchema` | `GroupStateSchema` (saved state)           |
+| `GroupProgress`    | `GenerationAddressSchema` | stream of `GroupStateSchema` until settled |
+| `ResultInfo`       | `GenerationAddressSchema` | `ResultInfoSchema`                         |
+| `DeleteGeneration` | `GenerationAddressSchema` | `GenerationDeletionSchema`                 |
+| `DeleteGroup`      | `GenerationAddressSchema` | `BulkDeletionSchema`                       |
+| `Connect`          | `ConnectionRequestSchema` | `ConnectionStateSchema`                    |
+| `Disconnect`       | none                      | `ConnectionStateSchema`                    |
+
+The Remix `data` controller admits signed-in, same-origin callers (`requireChatGptUser`, `cop()`) and hands the
+request with an `RpcCaller` (the user and the public origin) to the Effect handler (`app/rpc/rpc-server.ts`). Each
+request runs `RpcServer.toHttpEffect(StudioRpcs)` with NDJSON framing in its own scope, so no fiber outlives the
+response. The handlers (`app/rpc/rpc-handlers.ts`, `StudioRpcs.toLayer`) reuse the tool operations: they run the use
+case as the caller and present it on the caller's origin. `GroupProgress` is a `Stream.paginate` of
+`compose_poll_bulk` polls, paused by the polling interval between polls and ending once the group settles; it never
+submits queued work. Failures travel as their tagged errors; a defect's cause is encoded by `Schema.Defect`
+(its name and message, never a stack).
+
+## Client data layer
+
+The browser calls the contract through `StudioClient` (`shared/rpc/studio-client.ts`), an `AtomRpc.Service` over
+`RpcClient.layerProtocolHttp` with `FetchHttpClient` and NDJSON. It defines the pages' queries as atom families:
+`generationsQuery(cursor)`, `groupStatusQuery(address)`, `resultInfoQuery(address)` and the stream atom
+`groupProgressQuery(address)`. Queries carry the reactivity key `generations`; the delete mutations invalidate it, so
+the gallery and group refetch after a deletion and the progress stream restarts.
+
+**Server seeding.** Seeded queries are `Atom.serializable` with `skipInitialRun`. A page program loads the same value
+the query would, and `dehydrateGenerations`/`dehydrateGroup`/`dehydrateResultInfo` dehydrate it under the query's
+key (`Hydration.dehydrate` of a value atom with the query's key and codec, `AsyncResult.Schema` of the success and
+`StudioFailure | RpcClientError`). The dehydrated atoms travel as the client entry's `hydration` prop; in the browser
+they are hydrated into the page registry before the component subscribes, so the query starts from the server's
+result and the page makes no request on load.
+
+**Component binding** (`shared/ui/`) is the only place components meet Effect:
+
+- `page-registry.ts`: one `AtomRegistry` per page, disposed on `pagehide` (`app/ui/entry.ts`).
+- `component-atoms.ts`: `useAtom(handle, { atom, initial, prepare })` returns a reader for the render function. The
+  props select the atom; after commit (`handle.queueTask`, which never runs on the server) the component subscribes
+  through the registry, re-renders with `handle.update()` on every value, switches atoms when new props select
+  another (client navigation keeps the instance), and unsubscribes when `handle.signal` aborts. Until subscribed the
+  reader returns `initial`. `useQuery` adds hydration and decodes the seed for the server render; `useState` gives
+  a component its own state atom.
+- `component-effects.ts`: `handler`, `action` and `formHandler` turn Effect programs (requiring only the
+  `AtomRegistry`) into event handlers run on the page registry and interrupted with the component; `mutate` runs an
+  `AtomRpc` mutation to completion with its reactivity keys; `navigateTo` wraps Remix `navigate`.
+
+Pages: the gallery pages through `?cursor=` links (new props switch the query); the group page shows the latest of
+its saved state and live progress, following progress while the group generates or after Refresh; the result page
+reads `ResultInfo`; the connection page runs `Connect`/`Disconnect`. Display logic (labels, states, notices) lives in
+each slice's `model/*-display.ts`. In-app links carry `data-rmx-prefetch="intent"`.
 
 ## Hosting platform: ChatGPT Sites
 
@@ -187,7 +248,7 @@ Source layers depend only downward: `src/shared` → `features/connections` → 
 - `lib/` holds Effect services and use cases; it depends on ports, never on adapters.
 - `api/` holds outbound adapters and owns R2 paths, encryption, external requests and provider limits.
 - `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.
-- `src/app/http` and `src/app/mcp` own inbound parsing, authorization, cross-origin protection and serialization; `src/app/worker.ts` is the composition root.
+- `src/app/http`, `src/app/mcp` and `src/app/rpc` own inbound parsing, authorization, cross-origin protection and serialization; `src/app/worker.ts` is the composition root.
 
 Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.config.ts`). `tests/architecture.test.ts` checks the bundled dependency graph, including the browser entry points, and rejects circular production imports.
 
@@ -198,6 +259,7 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 | Composition root   | `app/worker.ts`, `app/studio-layer.ts`            | Adapter selection, dependency layers and the Worker entry point             |
 | Application facade | `app/studio-service.ts`                           | Stable entry point for the tool operations                                  |
 | HTTP               | `app/http/`                                       | Remix router and middleware, Effect boundary, pages, forms and files        |
+| RPC                | `app/rpc/`, `shared/rpc/`                         | The pages' RPC contract, its handlers and the browser client                |
 | MCP                | `app/mcp/`                                        | `effect/ai` MCP server, tool definitions, operations and presentation       |
 | Connections        | `features/connections/`                           | Credential validation, verification, encrypted storage and the setup page   |
 | Drafts             | `features/drafts/`                                | Draft revisions, reference ordering, image invariants, layouts and uploads  |
@@ -215,13 +277,11 @@ Use cases return domain values (records, `DateTime`, bytes); a schema in the own
 read drafts and the Studio overview; `features/generations/model/gallery-views.ts`,
 `group-views.ts` and `generation-views.ts` cover gallery and history cards, group pages,
 submissions, poll outcomes, stored results and deletions; `features/results/model/result-views.ts`
-covers result chunks (bytes encode to base64 `data`). `app/mcp/tool-presenter.ts` adds the absolute
+covers result chunks (bytes encode to base64 `data`) and the result page's `ResultInfoSchema`. `app/mcp/tool-presenter.ts` adds the absolute
 Studio links and loads reference image bytes. Each tool's `Tool.make` success schema
 (`app/mcp/tool-definitions.ts`) owns its MCP `structuredContent`, which drops private fields such as
-the BFL polling URL or a group's prompt; `app/mcp/tool-operations.ts` pairs each tool with the
-complete JSON schema the Studio API answers with. Page programs present the same values and encode
-them through the gallery and group schemas, so components receive each schema's `Encoded` form as
-hydrated props.
+the BFL polling URL or a group's prompt. The RPCs answer with the complete view schemas; page programs
+present the same values and dehydrate them into the page, so components work on each schema's `Type`.
 
 ## MCP server
 
@@ -251,9 +311,8 @@ and (for `tools/call`) `Mcp-Name` headers and the client profile in `params._met
   annotates its logs with the tool name and logs its completion. `addTool` handlers cannot declare
   request-level requirements, so tools read the caller with `Effect.serviceOption`; a missing
   caller is a wiring defect.
-- **Operations** (`tool-operations.ts`) are shared with `POST /api/tool`: `invokeTool`
-  (`tool-router.ts`) decodes the same input, runs the same use case and answers with the complete
-  JSON instead of the MCP result.
+- **Operations** (`tool-operations.ts`) pair each tool's input schema with its use case and presentation;
+  the MCP tools and the RPC handlers share them.
 - **Tests** reach the wire through HTTP (`tests/helpers/tool-calls.ts` speaks the stateless
   protocol) and the published contracts through `McpTest.makeClient(studioTools, …)`.
 

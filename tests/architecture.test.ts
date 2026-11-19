@@ -334,3 +334,28 @@ describe('Architectural boundaries', () => {
     expect(dependencyCycles()).toStrictEqual([]);
   });
 });
+
+describe('Architecture rules', () => {
+  it.each([
+    ['src/shared/rpc/studio-rpcs.ts', '@/features/generations/model/gallery-views'],
+    ['src/shared/rpc/studio-rpcs.ts', '@/shared/model/errors'],
+    ['src/features/connections/ui/connection.tsx', '@/shared/rpc/studio-rpcs'],
+    ['src/app/rpc/rpc-handlers.ts', '@/shared/rpc/studio-rpcs'],
+  ])('lets %s import %s', (source, specifier) => {
+    expect(dependencyViolation(source, specifier)).toStrictEqual(Option.none());
+  });
+
+  it.each([
+    ['src/shared/rpc/studio-rpcs.ts', '@/features/generations/lib/generation-service'],
+    ['src/shared/rpc/studio-rpcs.ts', '@/shared/ui/routes'],
+    ['src/shared/rpc/studio-rpcs.ts', 'remix/component'],
+    ['src/shared/ui/routes.ts', '@/features/generations/model/gallery-views'],
+    ['src/features/generations/model/gallery-views.ts', '@/shared/rpc/studio-rpcs'],
+  ])('keeps %s from importing %s', (source, specifier) => {
+    expect(Option.isSome(dependencyViolation(source, specifier))).toBe(true);
+  });
+
+  it('classifies the RPC contract as a contract and the RPC server as inbound', () => {
+    expect([classifySource('src/shared/rpc/studio-rpcs.ts'), classifySource('src/app/rpc/rpc-server.ts')]).toStrictEqual([Option.some({ layer: 0, role: 'contract' }), Option.some({ layer: 5, role: 'inbound' })]);
+  });
+});

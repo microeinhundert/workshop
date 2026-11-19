@@ -1,0 +1,123 @@
+import { Array, DateTime, HashSet, Option, Order, String } from 'effect';
+
+import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
+import { isPresentText } from '@/shared/lib/text';
+
+/**
+ * A gallery card: one generation, or a group of them.
+ */
+type GenerationCard = typeof GenerationCardSchema.Type;
+
+/**
+ * Longest prompt excerpt shown on a card, keeping cards a uniform height.
+ */
+const PROMPT_PREVIEW_LENGTH = 180;
+
+/**
+ * Card statuses shown as still in progress rather than failed.
+ */
+const PENDING_CARD_STATUSES = HashSet.make('Pending', 'Reasoning', 'Generating', 'Submitting');
+
+/**
+ * Date format for card dates; formatted in UTC so server and browser render the same text.
+ */
+const CREATED_DATE_FORMAT = { day: 'numeric', locale: 'en-GB', month: 'short', year: 'numeric' } satisfies Intl.DateTimeFormatOptions & { readonly locale: string };
+
+/**
+ * Cards ordered by creation time, newest first.
+ */
+const NEWEST_FIRST = Order.flip(
+  Order.mapInput(DateTime.Order, (card: GenerationCard) => {
+    return card.created;
+  }),
+);
+
+/**
+ * Whether a card shows a group of generations.
+ */
+export const isGroupCard = (card: GenerationCard) => {
+  return card.kind === 'bulk';
+};
+
+/**
+ * Orders cards by creation time, newest first.
+ */
+export const newestFirst = (cards: readonly GenerationCard[]) => {
+  return Array.sort(cards, NEWEST_FIRST);
+};
+
+/**
+ * The creation date shown on a card.
+ */
+export const createdDate = (card: GenerationCard) => {
+  return DateTime.formatUtc(card.created, CREATED_DATE_FORMAT);
+};
+
+/**
+ * The visual state of a card's status pill: ready, still pending, or an error.
+ */
+export const cardState = (card: GenerationCard) => {
+  if (card.status === 'Ready') {
+    return 'ready';
+  }
+
+  if (HashSet.has(PENDING_CARD_STATUSES, card.status)) {
+    return 'pending';
+  }
+
+  return 'error';
+};
+
+/**
+ * The card's title, naming whether it shows a group or a single composition.
+ */
+export const cardTitle = (card: GenerationCard) => {
+  if (isGroupCard(card)) {
+    return 'Generation group';
+  }
+
+  return 'Person composition';
+};
+
+/**
+ * The label of the card's view link.
+ */
+export const viewLabel = (card: GenerationCard) => {
+  if (isGroupCard(card)) {
+    return 'View group';
+  }
+
+  return 'View composition';
+};
+
+/**
+ * Accessible label of a card's delete button, naming its date so screen reader users can tell cards apart.
+ */
+export const deleteLabel = (card: GenerationCard) => {
+  if (isGroupCard(card)) {
+    return `Delete group from ${createdDate(card)}`;
+  }
+
+  return `Delete generation from ${createdDate(card)}`;
+};
+
+/**
+ * The prompt excerpt shown on a card, or a placeholder when no caption was saved.
+ */
+export const promptPreview = (card: GenerationCard) => {
+  if (!isPresentText(card.prompt)) {
+    return 'No caption saved';
+  }
+
+  return String.takeLeft(card.prompt, PROMPT_PREVIEW_LENGTH);
+};
+
+/**
+ * Status line summarising how many generations a page shows and whether more exist.
+ */
+export const collectionNotice = (count: number, nextCursor: Option.Option<string>) => {
+  const plural = count === 1 ? '' : 's';
+  const more = Option.isSome(nextCursor) ? ' · more available' : '';
+
+  return `${count} generation${plural} shown${more}`;
+};

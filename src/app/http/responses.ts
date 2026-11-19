@@ -29,7 +29,6 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
   PreviewUnavailableError: 503,
   ResultUnavailableError: 404,
   StorageConflictError: 409,
-  UnknownToolError: 404,
   ValidationError: 400,
 };
 

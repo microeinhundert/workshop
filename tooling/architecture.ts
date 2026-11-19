@@ -9,7 +9,7 @@ export const SOURCE_LAYERS = ['shared', 'features/connections', 'features/drafts
 /**
  * Hexagonal role of a source module, derived from its path.
  */
-export type SourceRole = 'application' | 'composition' | 'domain' | 'inbound' | 'kernel' | 'outbound' | 'presentation';
+export type SourceRole = 'application' | 'composition' | 'contract' | 'domain' | 'inbound' | 'kernel' | 'outbound' | 'presentation';
 
 /**
  * What a module in one role may depend on.
@@ -45,13 +45,20 @@ export interface SourceModule {
  */
 export const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule> = {
   application: { packages: ['effect'], roles: ['application', 'domain', 'kernel'] },
-  composition: { packages: ['*'], roles: ['application', 'composition', 'domain', 'inbound', 'kernel', 'outbound', 'presentation'] },
+  composition: { packages: ['*'], roles: ['application', 'composition', 'contract', 'domain', 'inbound', 'kernel', 'outbound', 'presentation'] },
+  contract: { packages: ['effect'], roles: ['contract', 'domain', 'kernel'] },
   domain: { packages: ['effect'], roles: ['domain', 'kernel'] },
-  inbound: { packages: ['effect', 'remix'], roles: ['application', 'domain', 'inbound', 'kernel', 'presentation'] },
+  inbound: { packages: ['effect', 'remix'], roles: ['application', 'contract', 'domain', 'inbound', 'kernel', 'presentation'] },
   kernel: { packages: ['effect'], roles: ['domain', 'kernel'] },
   outbound: { packages: ['@cloudflare/workers-types', 'effect', 'purejsimage'], roles: ['domain', 'kernel', 'outbound'] },
-  presentation: { packages: ['effect', 'remix'], roles: ['domain', 'kernel', 'presentation'] },
+  presentation: { packages: ['effect', 'remix'], roles: ['contract', 'domain', 'kernel', 'presentation'] },
 };
+
+/**
+ * Roles whose modules span the feature layers: the browser-to-server contract lives in `shared` so that every
+ * slice's components can call it, yet describes its calls with the view schemas of every slice's domain.
+ */
+const LAYER_SPANNING_ROLES: readonly SourceRole[] = ['contract'];
 
 /**
  * Modules of the app layer whose role is not implied by a folder name.
@@ -68,7 +75,8 @@ const APP_MODULE_ROLES = HashMap.fromIterable<string, SourceRole>([
  * Folder names that imply a role, checked in order.
  */
 const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
-  [/^src\/app\/(?:http|mcp)\//u, 'inbound'],
+  [/^src\/app\/(?:http|mcp|rpc)\//u, 'inbound'],
+  [/^src\/shared\/rpc\//u, 'contract'],
   [/^src\/(?:.+\/)?ui\//u, 'presentation'],
   [/^src\/(?:.+\/)?model\//u, 'domain'],
   [/^src\/shared\/lib\//u, 'kernel'],
@@ -124,7 +132,7 @@ export const packageOf = (specifier: string): string => {
  * Explains why an internal dependency breaks the layer order or role rules, or returns none when it is allowed.
  */
 const internalViolation = (source: SourceModule, target: SourceModule, targetPath: string): Option.Option<string> => {
-  if (target.layer > source.layer) {
+  if (target.layer > source.layer && !Array.contains(LAYER_SPANNING_ROLES, source.role)) {
     return Option.some(`${targetPath} belongs to a higher layer (${SOURCE_LAYERS[target.layer]}).`);
   }
 

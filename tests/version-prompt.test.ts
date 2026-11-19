@@ -5,6 +5,7 @@ import { expect } from 'vite-plus/test';
 import { generationPath, jobKey, type WireRef } from './helpers/addresses.ts';
 import { reviseJson, storedJson } from './helpers/bucket.ts';
 import { type Studio, studio } from './helpers/studio.ts';
+import { submission } from './helpers/submissions.ts';
 import { responseText } from './helpers/transport.ts';
 
 /**
@@ -68,21 +69,12 @@ const storePrompt = (fixture: Studio, ref: WireRef, prompt: string) => {
   });
 };
 
-/**
- * Prompt of the first paid BFL submission.
- */
-const firstSubmittedPrompt = Effect.fn('firstSubmittedPrompt')(function* (fixture: Studio) {
-  const submissions = yield* fixture.submissions;
-
-  return submissions[0].prompt;
-});
-
 describe('Version generation prompts', () => {
   it.effect('stores exactly the prompt sent in the BFL request', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.submitted;
-      const sent = yield* firstSubmittedPrompt(fixture);
+      const sent = (yield* submission(fixture, 'first')).prompt;
       expect((yield* storedJson(fixture.bucket, jobKey(ref))).submitted_prompt).toBe(sent);
     });
   });
@@ -92,7 +84,7 @@ describe('Version generation prompts', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
       const displayed = yield* displayedPrompt(fixture, ref);
-      const sent = yield* firstSubmittedPrompt(fixture);
+      const sent = (yield* submission(fixture, 'first')).prompt;
       expect(displayed).toBe(sent);
     });
   });
@@ -112,7 +104,7 @@ describe('Version generation prompts', () => {
       const { ref } = yield* fixture.completed;
       yield* fixture.tool('compose_update', { draft_id: ref.draft_id, prompt: 'An entirely different caption for a future generation in this same draft.' });
       const displayed = yield* displayedPrompt(fixture, ref);
-      const sent = yield* firstSubmittedPrompt(fixture);
+      const sent = (yield* submission(fixture, 'first')).prompt;
       expect(displayed).toBe(sent);
     });
   });

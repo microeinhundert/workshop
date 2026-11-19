@@ -12,7 +12,7 @@ type ImportModule = (url: string) => Promise<object>;
 /**
  * Export names of the client components the server may ask the browser to hydrate.
  */
-const STUDIO_COMPONENTS = HashSet.make('Connection', 'Gallery', 'Group');
+const STUDIO_COMPONENTS = HashSet.make('Connection', 'Gallery', 'Group', 'ResultView');
 
 /**
  * Path of the bundled Studio script that exports the hydratable components.
