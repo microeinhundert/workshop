@@ -1,17 +1,45 @@
 import { describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import { Array, Effect, Option, Result, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
+import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { requireLayoutRows } from '@/features/drafts/model/layout-guards';
-import type { LayoutRow } from '@/shared/model/schemas';
+import { type LayoutRow, LayoutRowSchema } from '@/shared/model/schemas';
 
-import { layout } from './helpers/images.ts';
+import { CAPTION, layout } from './helpers/images.ts';
 import { studio } from './helpers/studio.ts';
 
 /**
- * First row of the valid default layout.
+ * First row of the valid default layout: the reference person placed in the scene.
  */
-const [PERSON_ROW] = layout();
+const PERSON_ROW: LayoutRow = {
+  desc: 'The reference person wearing a blue jacket',
+  from: 'ref_image_1',
+  id: 'person_1',
+  src_bbox: [50, 100, 950, 900],
+  tgt_bbox: [100, 300, 900, 700],
+};
+
+/**
+ * Decodes the layout rows the last line of a provider prompt carries.
+ */
+const decodeLayoutLine = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(LayoutRowSchema)));
+
+/**
+ * The provider prompt of the default caption over the given layout rows.
+ */
+const promptOf = (boxes: readonly LayoutRow[]) => {
+  return Result.map(requireReplacementLayout({ boxes, prompt: CAPTION, references: [] }), (replacement) => {
+    return replacement.toPrompt();
+  });
+};
+
+/**
+ * The layout rows on the last line of the default layout's provider prompt.
+ */
+const promptedRows = (prompt: string) => {
+  return Option.flatMap(Array.last(String.split(prompt, '\n')), decodeLayoutLine);
+};
 
 describe('Bounding-box validation', () => {
   it.each<readonly [string, readonly LayoutRow[]]>([
@@ -36,5 +64,31 @@ describe('Bounding-box validation', () => {
       expect(failure.message).toBe('Save 1–64 measured bounding-box rows before generating');
       expect(fixture.requests('bfl.ai')).toHaveLength(0);
     });
+  });
+});
+
+describe('Provider prompt assembly', () => {
+  it('ends with the structured layout rows', () => {
+    expect(Result.map(promptOf(layout()), promptedRows)).toStrictEqual(Result.succeed(Option.some(layout())));
+  });
+
+  it('labels the scene as image 1', () => {
+    expect(Result.map(promptOf(layout()), String.includes('<ref_image_0> (image 1)'))).toStrictEqual(Result.succeed(true));
+  });
+
+  it('describes the edit without preservation instructions', () => {
+    expect(
+      Result.map(promptOf(layout()), (prompt) => {
+        return /preserv|unchanged|keep the rest/iu.test(prompt);
+      }),
+    ).toStrictEqual(Result.succeed(false));
+  });
+
+  it.each<readonly [string, LayoutRow]>([
+    ['Place <person_1> from <ref_image_1> in its target box', PERSON_ROW],
+    ['Create <hair_1> in its target box', { desc: 'Hair to the knees', from: null, id: 'hair_1', src_bbox: null, tgt_bbox: [150, 330, 850, 680] }],
+    ['Remove <lamp_1> from <ref_image_0> and restore the scene behind it', { desc: 'A floor lamp', from: 'ref_image_0', id: 'lamp_1', src_bbox: [0, 0, 100, 400], tgt_bbox: null }],
+  ])('instructs the provider to %s', (instruction, row) => {
+    expect(Result.map(promptOf([row]), String.includes(instruction))).toStrictEqual(Result.succeed(true));
   });
 });

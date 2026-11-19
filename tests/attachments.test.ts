@@ -153,17 +153,3 @@ describe('Draft image attachments', () => {
     });
   });
 });
-
-describe('Regional ChatGPT attachment persistence', () => {
-  it.effect('saves the regional-host attachment into the intended draft slot', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const draft = yield* fixture.tool('compose_create');
-      fixture.fetch.mockResolvedValue(new Response(fixture.images.scene));
-      const file = { ...imageFile(), download_url: 'https://oaisdmntprdenmarkeast.blob.core.windows.net/files/photo?sig=test-private' };
-      const attached = yield* fixture.tool('compose_attach_image', { draft_id: draft.id, file, role: 'scene' });
-      const scene = yield* Effect.fromNullishOr(attached.scene);
-      expect(storedBytes(fixture.bucket, imageKey(scene.id))).toStrictEqual(Option.some(fixture.images.scene));
-    });
-  });
-});

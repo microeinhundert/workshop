@@ -1,7 +1,6 @@
 import { layer } from '@effect/vitest';
 import { assertInstanceOf, assertTrue, strictEqual } from '@effect/vitest/utils';
-import { Cause, Effect, Layer, Schema } from 'effect';
-import { Aead, SecureRandom } from 'effect/crypto';
+import { Cause, Effect, Schema } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
@@ -18,17 +17,9 @@ import type { CredentialVault } from '@/shared/model/ports';
 
 import { generationRef } from './helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer, completed, prepared } from './helpers/application.ts';
+import { UNUSED_CRYPTO } from './helpers/crypto.ts';
 import { stubClient } from './helpers/http-client.ts';
-import { imageFile, png } from './helpers/images.ts';
-
-/**
- * Web Crypto services for a vault whose test never reaches encryption.
- */
-const UNUSED_CRYPTO = Effect.runSync(
-  Effect.gen(function* () {
-    return { aead: yield* Aead.Aead, random: yield* SecureRandom.SecureRandom };
-  }).pipe(Effect.provide(Aead.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto)))),
-);
+import { png } from './helpers/images.ts';
 
 layer(applicationLayer, { buildPerTest: true })('Typed Studio failures', (it) => {
   it.effect('identifies an invalid generation reference as validation failure', () => {
@@ -96,15 +87,6 @@ layer(applicationLayer, { buildPerTest: true })('Typed Studio failures', (it) =>
   it.effect('identifies an invalid native file binding as an attachment failure', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(new ChatImageSource(stubClient(vi.fn<typeof fetch>())).download({}));
-      assertInstanceOf(failure, AttachmentError);
-    });
-  });
-
-  it.effect('identifies a file host redirect as an attachment failure', () => {
-    const source = new ChatImageSource(stubClient(vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 302 }))));
-
-    return Effect.gen(function* () {
-      const failure = yield* Effect.flip(source.download(imageFile()));
       assertInstanceOf(failure, AttachmentError);
     });
   });

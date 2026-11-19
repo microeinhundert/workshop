@@ -155,7 +155,8 @@ describe('Resolution overrides', () => {
       yield* fixture.tool('compose_update', { draft_id: draft.id, prompt: `${CAPTION} The coat has a printed label reading 4K.` });
       yield* fixture.tool('compose_generate', ref);
       const submissions = yield* fixture.submissions;
-      expect(submissions[0].resolution).toBe('2k');
+      const submission = yield* Effect.fromOption(Array.head(submissions));
+      expect(submission.resolution).toBe('2k');
     });
   });
 
@@ -187,7 +188,9 @@ describe('Resolution overrides', () => {
   it.effect('reports the submitted resolution in version history', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* completed('4k');
-      expect((yield* fixture.tool('compose_history', { draft_id: draft.id })).generations[0].resolution).toBe('4k');
+      const history = yield* fixture.tool('compose_history', { draft_id: draft.id });
+      const entry = yield* Effect.fromOption(Array.head(history.generations));
+      expect(entry.resolution).toBe('4k');
     });
   });
 

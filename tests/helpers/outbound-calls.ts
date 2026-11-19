@@ -1,4 +1,4 @@
-import { Array, Effect, Schema, String } from 'effect';
+import { Array, Effect, Option, Schema, String } from 'effect';
 import type { MockInstance } from 'vite-plus/test';
 
 import { BflSubmissionBodySchema } from '@/features/generations/api/bfl-generator';
@@ -51,4 +51,11 @@ export const createSubmissions = (requests: RequestsMatching) => {
       { concurrency: 1 },
     );
   });
+};
+
+/**
+ * The first outbound call a fetch spy captured; a test whose code under test sent nothing fails loudly.
+ */
+export const firstRequest = (fetch: MockInstance<typeof globalThis.fetch>) => {
+  return Option.getOrThrow(Array.head(createRequests(fetch)('')));
 };
