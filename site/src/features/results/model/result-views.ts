@@ -7,7 +7,7 @@ import { PromptDetailsSchema } from '@/shared/model/view-models';
  */
 const CHUNK_POSITION_FIELDS = {
   eof: Schema.Boolean,
-  mime: Schema.optionalKey(Schema.String),
+  mime: Schema.String,
   next_offset: Schema.Int,
   offset: Schema.Int,
   total_bytes: Schema.Int,

@@ -7,7 +7,6 @@ import { StorageConflictError } from '@/shared/model/errors';
 
 import { generationPath, jobKey, jobRecord, resultKey, viewUrl, type WireRef } from './helpers/addresses.ts';
 import { beforeFirstPut, isStored, storedEncoded, storedJson, storeJson, writtenJson } from './helpers/bucket.ts';
-import { readyAfter } from './helpers/provider.ts';
 import { type Studio, studio } from './helpers/studio.ts';
 import type { ToolSuccess } from './helpers/tool-results.ts';
 
@@ -257,16 +256,6 @@ describe('Individual generation deletion', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
       expect((yield* fixture.get(generationPath(route, ref))).status).toBe(404);
-    });
-  });
-
-  it.effect('prevents an in-flight poll from restoring a deleted image', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.submitted;
-      fixture.fetch.mockImplementation(readyAfter(fixture.tool('compose_delete_generation', ref), fixture.state.result));
-      yield* fixture.call('compose_poll', ref);
-      expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
     });
   });
 

@@ -20,11 +20,6 @@ export class AuthenticationError extends Schema.TaggedError<AuthenticationError,
 export class ForbiddenError extends Schema.TaggedError<ForbiddenError, { readonly brand: unique symbol }>()('ForbiddenError', fixedMessageFields('Forbidden')) {}
 
 /**
- * A download or preview route found nothing to send; the message becomes the plain-text body of the 404.
- */
-export class DownloadNotFoundError extends Schema.TaggedError<DownloadNotFoundError, { readonly brand: unique symbol }>()('DownloadNotFoundError', FAILURE_FIELDS) {}
-
-/**
  * Every failure the inbound adapters raise themselves.
  */
-export type InboundFailure = AuthenticationError | DownloadNotFoundError | ForbiddenError;
+export type InboundFailure = AuthenticationError | ForbiddenError;

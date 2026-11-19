@@ -5,7 +5,6 @@ import { createController } from 'remix/router';
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
 import { type FileDelivery, storedFileResponse } from '@/app/http/file-responses';
 import { type FrontendOptions, type PageRequest, refFrom, type RefParams, userAction } from '@/app/http/page-runtime';
-import { requireDownloadAsset } from '@/app/http/request-guards';
 import { CompositionService } from '@/app/studio-service';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 
@@ -43,8 +42,7 @@ const previewImage = Effect.fnUntraced(function* (page: PageRequest, params: Ref
 const originalDownload = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
   const ref = yield* refFrom(params);
   const studio = yield* CompositionService;
-  const stored = yield* studio.download(ref);
-  const asset = yield* Effect.fromResult(requireDownloadAsset(stored));
+  const asset = yield* studio.download(ref);
 
   return yield* storedFileResponse(asset, page.request, DOWNLOAD_DELIVERY);
 });

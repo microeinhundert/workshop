@@ -6,6 +6,7 @@ import { expect, vi } from 'vite-plus/test';
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { storageAdapters } from '@/app/r2-storage';
 import { Generation } from '@/features/generations/model/generation';
+import { SaveOutcomeSchema, WRITTEN } from '@/features/generations/model/save-outcome';
 import { asset } from '@/shared/api/r2-asset';
 import { OperationError, StorageConflictError } from '@/shared/model/errors';
 
@@ -153,8 +154,8 @@ describe('Conditional generation writes', () => {
     vi.spyOn(bucket, 'put').mockResolvedValueOnce(null);
 
     return Effect.gen(function* () {
-      const isSaved = yield* adapters(bucket).generations.save(job());
-      expect(isSaved).toBe(true);
+      const outcome = yield* adapters(bucket).generations.save(job());
+      expect(outcome).toStrictEqual(WRITTEN);
     });
   });
 
@@ -174,8 +175,8 @@ describe('Conditional generation writes', () => {
     const put = losingToDeletion(bucket);
 
     return Effect.gen(function* () {
-      const isSaved = yield* adapters(bucket).generations.save(job());
-      expect(isSaved).toBe(false);
+      const outcome = yield* adapters(bucket).generations.save(job());
+      expect(SaveOutcomeSchema.guards.Deleted(outcome)).toBe(true);
       expect(put).toHaveBeenCalledTimes(1);
     });
   });

@@ -1,19 +1,27 @@
 import { DateTime, Effect, Option, Result } from 'effect';
+import type { SecureRandom } from 'effect/crypto';
 
-import { requireBflConnection } from '@/features/connections/lib/guards';
 import type { Composition } from '@/features/drafts/model/composition';
 import { unsubmittedSlice } from '@/features/generations/lib/bulk-members';
-import { type BulkDependencies, loadBatch, loadMembers, project } from '@/features/generations/lib/bulk-records';
+import { loadGroup, loadMembers, projectGroup, type RecordServices } from '@/features/generations/lib/bulk-records';
+import type { SubmissionServices, submitOperations } from '@/features/generations/lib/generation-submission';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
+import { prepareSubmission } from '@/features/generations/lib/submission-preparation';
 import { BulkGeneration, requireBulkCount, requireMatchingBulkCount, requireUnreservedRequestId } from '@/features/generations/model/bulk-generation';
 import { type GenerationRecord, requireBulkGeneration } from '@/features/generations/model/generation-record';
+import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import { type GenerationRef, newIdentifier } from '@/shared/model/identity';
 
 /**
- * Shown when a group is requested before a BFL key was saved.
+ * The collaborators a group submission uses: the record steps, draft references for the pre-claim checks, secure
+ * randomness for member IDs and the member submission it repeats.
  */
-const CONNECT_BFL = 'Connect BFL on the private setup page first';
+export interface GroupSubmissionServices extends RecordServices {
+  readonly drafts: SubmissionServices['drafts'];
+  readonly random: SecureRandom.SecureRandom['Service'];
+  readonly submitMember: ReturnType<typeof submitOperations>['submitMember'];
+}
 
 /**
  * A new group to claim: its reference, the composition its members render and how many members it has.
@@ -49,50 +57,44 @@ const requireResumableBatch = (found: Option.Option<GenerationRecord>, count: nu
 };
 
 /**
- * Creates and claims a new group after the same input, reference and BFL checks a single submission makes.
- * A concurrent claim of the same request ID wins silently.
+ * Creates and claims a new group after the same pre-claim checks a single submission makes. A concurrent claim of the
+ * same request ID wins silently.
  */
-const claim = Effect.fn('Bulk.claim')(function* (dependencies: BulkDependencies, { composition, count, ref }: GroupClaim) {
-  yield* domain(() => {
-    return composition.generationInput();
-  });
-  yield* dependencies.drafts.loadReferences(composition.referenceImages);
-  const key = yield* dependencies.credentials.get;
-  yield* domain(() => {
-    return requireBflConnection(key, CONNECT_BFL);
-  });
-  const memberIds = yield* Effect.replicateEffect(newIdentifier(dependencies.random), count);
+const claimGroup = Effect.fn('Generations.claimGroup')(function* (services: GroupSubmissionServices, { composition, count, ref }: GroupClaim) {
+  yield* prepareSubmission(services.drafts, composition);
+  const memberIds = yield* Effect.replicateEffect(newIdentifier(services.random), count);
   const now = yield* DateTime.now;
 
   const candidate = yield* domain(() => {
     return BulkGeneration.create({ composition, count, memberIds, now, ref });
   });
 
-  yield* dependencies.records.claim(candidate);
+  const generations = yield* Generations;
+  yield* generations.claim(candidate);
 });
 
 /**
  * Returns the stored record for the request ID, claiming a new group first when none exists.
  */
-const findOrClaim = Effect.fn('Bulk.findOrClaim')(function* (dependencies: BulkDependencies, ref: GenerationRef, count: number) {
-  const composition = yield* dependencies.draftAccess.composition(ref.draftId);
-  const existing = yield* dependencies.records.get(ref);
+const findOrClaim = Effect.fn('Generations.findOrClaim')(function* (services: GroupSubmissionServices, ref: GenerationRef, count: number) {
+  const composition = yield* services.draftAccess.composition(ref.draftId);
+  const generations = yield* Generations;
+  const existing = yield* generations.get(ref);
 
   if (Option.isSome(existing)) {
     return existing;
   }
 
-  yield* claim(dependencies, { composition, count, ref });
+  yield* claimGroup(services, { composition, count, ref });
 
-  return yield* dependencies.records.get(ref);
+  return yield* generations.get(ref);
 });
 
 /**
- * Submits the next slice of unsubmitted members, re-checking before each one that the group was not
- * deleted.
+ * Submits the next slice of unsubmitted members, re-checking before each one that the group was not deleted.
  */
-const submitNextMembers = Effect.fn('Bulk.submitNextMembers')(function* (dependencies: BulkDependencies, batch: BulkGeneration) {
-  const jobs = yield* loadMembers(dependencies, batch);
+const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* (services: GroupSubmissionServices, batch: BulkGeneration) {
+  const jobs = yield* loadMembers(batch);
 
   const composition = yield* domain(() => {
     return batch.requireSnapshot();
@@ -101,12 +103,8 @@ const submitNextMembers = Effect.fn('Bulk.submitNextMembers')(function* (depende
   yield* Effect.forEach(
     unsubmittedSlice(batch, jobs),
     Effect.fnUntraced(function* (member) {
-      yield* loadBatch(dependencies, batch.ref);
-      yield* dependencies.generations.generate(member.ref, {
-        composition,
-        id: batch.ref.requestId,
-        index: member.index + 1,
-      });
+      yield* loadGroup(services.draftAccess, batch.ref);
+      yield* services.submitMember(member.ref, { composition, id: batch.ref.requestId, index: member.index + 1 });
     }),
     { concurrency: 1, discard: true },
   );
@@ -115,19 +113,19 @@ const submitNextMembers = Effect.fn('Bulk.submitNextMembers')(function* (depende
 /**
  * Builds the operation that creates or resumes a group and submits its next slice of members.
  */
-export const generateOperation = (dependencies: BulkDependencies) => {
-  return Effect.fn('Bulk.generate')(function* (ref: GenerationRef, count: number) {
+export const submitGroupOperation = (services: GroupSubmissionServices) => {
+  return Effect.fn('Generations.submitGroup')(function* (ref: GenerationRef, count: number) {
     yield* domain(() => {
       return requireBulkRequest(ref, count);
     });
-    const found = yield* findOrClaim(dependencies, ref, count);
+    const found = yield* findOrClaim(services, ref, count);
 
     const batch = yield* domain(() => {
       return requireResumableBatch(found, count);
     });
 
-    yield* submitNextMembers(dependencies, batch);
+    yield* submitNextMembers(services, batch);
 
-    return yield* project(dependencies, batch);
+    return yield* projectGroup(services.events, batch);
   });
 };

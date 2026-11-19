@@ -1,7 +1,8 @@
 import { Array, Effect, Option, Predicate, Result } from 'effect';
 
-import { type GenerationRecord, GenerationRecordSchema, isBulkGeneration } from '@/features/generations/model/generation-record';
+import { type GenerationRecord, GenerationRecordSchema, isListedRecord } from '@/features/generations/model/generation-record';
 import type { GenerationRepository } from '@/features/generations/model/ports';
+import { refusedSave, WRITTEN } from '@/features/generations/model/save-outcome';
 import type { ObjectBody, ObjectVersion, ObjectWriteCondition } from '@/shared/api/object-bucket';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/effects';
@@ -18,18 +19,6 @@ const PAGE_LIMIT = 50;
  * How often a save retries after losing a concurrent write race before giving up.
  */
 const SAVE_RETRIES = 3;
-
-/**
- * Whether a record belongs in listings: deleted records and group members are hidden, since members show
- * through their group.
- */
-const isListedJob = (record: GenerationRecord) => {
-  if (record.isDeleted) {
-    return false;
-  }
-
-  return isBulkGeneration(record) || Predicate.isUndefined(record.batch_id);
-};
 
 /**
  * The R2 precondition that makes a save fail when the object changed since it was read.
@@ -86,16 +75,14 @@ export class R2Generations implements GenerationRepository {
   });
 
   /**
-   * Whether the stored object exists and holds a deletion tombstone.
+   * Decodes the record the stored object currently holds, or none when no object is stored.
    */
-  readonly isDeletedObject = Effect.fnUntraced({ self: this }, function* (object: Option.Option<ObjectBody>) {
-    if (Option.isNone(object)) {
-      return false;
-    }
-
-    const current = yield* this.storage.decode(object.value, GenerationRecordSchema);
-
-    return current.isDeleted;
+  readonly currentRecord = Effect.fnUntraced({ self: this }, function* (object: Option.Option<ObjectBody>) {
+    return yield* Effect.transposeOption(
+      Option.map(object, (found) => {
+        return this.storage.decode(found, GenerationRecordSchema);
+      }),
+    );
   });
 
   /**
@@ -104,7 +91,7 @@ export class R2Generations implements GenerationRepository {
   readonly page = Effect.fnUntraced({ self: this }, function* (prefix: string, cursor?: string) {
     const page = yield* this.storage.list(prefix, GenerationRecordSchema, listOptions(cursor));
 
-    return { cursor: page.cursor, items: Array.filter(page.items, isListedJob) };
+    return { cursor: page.cursor, items: Array.filter(page.items, isListedRecord) };
   });
 
   /**
@@ -119,18 +106,19 @@ export class R2Generations implements GenerationRepository {
   });
 
   /**
-   * Overwrites a record with optimistic concurrency, retrying lost races. Returns `false` instead of
-   * resurrecting a record that was deleted meanwhile.
+   * Overwrites a record with optimistic concurrency, retrying lost races. A save the domain refuses, such as one that
+   * would resurrect a deleted record, reports why instead of writing.
    */
   readonly save = Effect.fn('R2Generations.save')(
     { self: this },
     function* (generation: GenerationRecord) {
       const path = this.path(generation.ref);
       const object = yield* this.storage.blob(path);
-      const isTombstoned = yield* this.isDeletedObject(object);
+      const stored = yield* this.currentRecord(object);
+      const refusal = refusedSave(stored, generation);
 
-      if (isTombstoned && !generation.isDeleted) {
-        return false;
+      if (Option.isSome(refusal)) {
+        return refusal.value;
       }
 
       const written = yield* this.storage.write({ onlyIf: writeCondition(object), path, schema: GenerationRecordSchema, value: generation });
@@ -139,7 +127,7 @@ export class R2Generations implements GenerationRepository {
         return yield* StorageConflictError.make({ message: 'Generation changed concurrently; retry the same operation' });
       }
 
-      return true;
+      return WRITTEN;
     },
     Effect.retry({ times: SAVE_RETRIES, while: Predicate.isTagged('StorageConflictError') }),
   );

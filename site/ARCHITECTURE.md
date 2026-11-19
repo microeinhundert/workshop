@@ -27,8 +27,8 @@ of that layer through the request's `EffectBoundary`; the MCP and RPC routes run
 request-bound lives in that graph: each request provides only a `UserData` opener
 bound to its Worker bindings and a `ConfigProvider.fromUnknown` over those bindings,
 and inbound adapters open the signed-in user's R2 repositories and credential vault
-from it (`asUser`). Use cases resolve these request-scoped ports per call (`perCall`)
-instead of capturing them when built. Time comes from `Clock`/`DateTime`, ids from
+from it (`asUser`). Use cases resolve these request-scoped ports per call, either through
+`perCall` or by yielding the port inside each step, instead of capturing them when built. Time comes from `Clock`/`DateTime`, ids from
 `SecureRandom`.
 
 Configuration is read through `Config` against the request's provider
@@ -376,10 +376,34 @@ responses stay compact, and completion returns the existing stored-result DTO.
 
 Gallery listing reads user-scoped job pages directly, independent of the limited
 draft listing. Deletion writes a minimal tombstone before removing result bytes,
-purges prompt/provider metadata and reserves the paid request ID. Conditional ETag
-writes prevent an in-flight poll from replacing a tombstone; late downloads are
-purged. A failed purge can be retried. Drafts, uploaded references and
+purges prompt/provider metadata and reserves the paid request ID. The generation
+record model owns the tombstone rule (`model/save-outcome.ts`): a deleted record is
+never replaced by a live one, and listings hide tombstones and group members
+(`isListedRecord`). The repository's `save` reports a `SaveOutcome`, `Written` or
+`Deleted` with the tombstone, so use cases branch on it instead of reading the record
+again; conditional ETag writes keep the rule under concurrent writers, and late
+downloads are purged. A failed purge can be retried. Drafts, uploaded references and
 existing follow-up drafts remain independent of the deleted result.
+
+`StoredResult` (`features/generations/lib/stored-result.ts`) is the one module for a
+generation's stored original and the files derived from it. `ready(ref)` checks access and
+readiness and returns the ready result: the generation, the original's size and type, a
+clamped ranged byte source (`bytes`) and the whole original for delivery; `lookup(ref)` checks
+access the same way and returns the generation with its ready result as an `Option`, for
+polling. Every operation checks access, so no caller reads a stored result it may not see.
+`store(file)` writes a `DerivedFile` (`model/derived-file.ts`: an `Original` with the generation
+record that points at it, a `Preview` variant or its `PreviewInfo` dimensions) and then confirms
+the generation still exists: an original saves its record, a preview re-checks generation access.
+A deletion found by that check purges the generation's stored files and fails as not found.
+Every live record save — observed progress, the record behind a stored original, a group's
+projected summary — goes through `saveLiveRecord` (`lib/live-records.ts`), which fails as not
+found on the `Deleted` outcome. `resultDescriptor` (same module) describes a ready result for
+polling and the result tool.
+Observation, result descriptors, MCP chunks, downloads and previews all reach stored results
+through it, so readiness, ranged reads and the delete race have one implementation. It lives in
+the generations slice because the stored result is part of the generation lifecycle and the
+layer order puts generations below results; the result slice keeps only its own chunk policy
+(`features/results/model/result-chunks.ts`).
 
 Result access checks ownership before returning private streamed bytes or viewer
 HTML. Existing R2 paths and encrypted keys remain supported.
@@ -425,6 +449,11 @@ routes. The browser bundle never imports application services or storage adapter
 `npm test` builds first, then runs model/service, HTTP/MCP, provider, storage,
 browser-client, dependency-boundary and deployment-artifact checks. Tests use
 isolated mocked providers and real image fixtures without buying generations.
+The application harness runs the real `R2Generations` over `MemoryBucket`, so use case
+tests exercise the production claim, tombstone and listing rules.
+Generation and group rules (idempotent submission, bounded slices, projection refresh,
+deletion races) are tested through that harness at the facade; the Worker suites keep
+only routing, ownership and wire-contract cases.
 `npm run lint` checks strict contracts, unused declarations and the code conventions.
 `npm run test:effects` uses first-party `@effect/vitest` and `TestClock` to verify
 interruption, deadlines, transport cleanup and paid-submission persistence.
@@ -442,7 +471,8 @@ so missing or excessive inputs cannot reserve or submit a paid job. Provider ima
 encoding is sequential, using the same ordered collection as prompt assembly.
 
 `PreviewService` owns private preview selection and variant caching, separately
-from original download delivery. The outbound image-preview renderer adapts a
+from original download delivery; it reads originals and caches variants through
+`StoredResult`. The outbound image-preview renderer adapts a
 bounded range-readable source to the pure-JavaScript codec library. It inspects
 orientation-aware dimensions, crops/resizes without enlargement and emits small
 JPEG or alpha-preserving PNG variants. Policy/URL helpers are shared by HTTP
@@ -452,11 +482,11 @@ purged on deletion, including cache writes that finish after a deletion marker.
 The HTTP adapter revalidates authorization before conditional preview responses.
 Original files are never overwritten or re-encoded for downloads.
 
-R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Prefix removal streams the listing with `Stream.paginate` (one page requested as the previous is consumed) and deletes each page of keys in one batched R2 `delete` call. Existing object keys, conditional claims and deletion tombstones stay compatible. No new persistence schema or migration is introduced.
+R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Prefix removal streams the listing with `Stream.paginate` (one page requested as the previous is consumed) and deletes each page of keys in one batched R2 `delete` call. `R2Generations` applies the domain's replacement and listing rules to stored records rather than defining them.
 
 ## Bulk generations
 
-`BulkGeneration` owns immutable group membership and a complete frozen draft snapshot. `BulkService` coordinates up to three new child submissions or existing-job status checks per call. Each child uses the same existing conditional claim, provider adapter, result storage and deletion protection as single generation. A group request requires a user-supplied count from 1 to 50. Repeating its ID resumes only unclaimed slots; changing its count is rejected. Uncertain/failed children are never resubmitted automatically.
+`BulkGeneration` owns immutable group membership and a complete frozen draft snapshot. Groups are part of the one generations module, `GenerationService` (`features/generations/lib/generation-service.ts`): its interface submits, polls, waits for, lists and deletes generations by reference (`submit`, `poll`, `wait`, `delete`, `list`, `history`) and groups (`submitGroup`, `pollGroup`, `groupStatus`, `deleteGroup`), and the facade maps its operations one to one. The module keeps the group projection itself: polling, waiting for or deleting a member re-projects its group, so no caller has to. The other files in `features/generations/lib/` (`generation-*`, `bulk-*`, `submission-preparation.ts`) are its private implementation; each step takes only the collaborators it uses and yields the request's repositories itself. A group call submits or checks at most three members. Each member uses the same conditional claim, provider adapter, result storage and deletion protection as a single generation, and single and group submissions share one pre-claim check (`prepareSubmission`: complete input, stored references, BFL connection) before anything is claimed. A group request requires a user-supplied count from 1 to 50. Repeating its ID resumes only unclaimed slots; changing its count is rejected. Uncertain/failed children are never resubmitted automatically.
 
 Group records use the existing user/draft `jobs/` namespace with `kind: bulk`. Members retain `batch_id` and `batch_index`; repository pages filter members and project the group as one library/history entry. The group caches only its latest progress projection for listings, avoiding a fan-out over every member of every group. Detail/status reads compute current member state. Sparse pages preserve cursors. Existing single records and result paths stay compatible.
 

@@ -1,47 +1,14 @@
-import { Context, type Duration, Effect, Layer } from 'effect';
+import { Context, Effect, Layer } from 'effect';
 
 import { ConnectionService } from '@/features/connections/lib/connection-service';
 import { DraftService } from '@/features/drafts/lib/draft-service';
 import type { Compositions } from '@/features/drafts/model/ports';
-import { BulkService } from '@/features/generations/lib/bulk-service';
 import { FollowUpService } from '@/features/generations/lib/follow-up-service';
 import { GenerationService } from '@/features/generations/lib/generation-service';
 import type { Generations } from '@/features/generations/model/ports';
 import { PreviewService } from '@/features/results/lib/preview-service';
 import { ResultService } from '@/features/results/lib/result-service';
-import type { GenerationRef } from '@/shared/model/identity';
 import type { Credentials, Images, Results } from '@/shared/model/ports';
-
-/**
- * Polling use cases that also refresh the generation group a polled member belongs to,
- * so a group page reflects a member's progress without being polled itself.
- */
-const makeGroupAwarePolling = Effect.gen(function* () {
-  const bulk = yield* BulkService;
-  const generations = yield* GenerationService;
-
-  /**
-   * Polls the provider once for a generation, then refreshes its group summary.
-   */
-  const poll = Effect.fn('Studio.poll')(function* (ref: GenerationRef, timeout?: Duration.Duration) {
-    const value = yield* generations.poll(ref, timeout);
-    yield* bulk.refreshMember(ref);
-
-    return value;
-  });
-
-  /**
-   * Waits up to the given number of seconds for a generation to settle, then refreshes its group summary.
-   */
-  const waitForGeneration = Effect.fn('Studio.wait')(function* (ref: GenerationRef, seconds?: number) {
-    const value = yield* generations.waitForGeneration(ref, seconds);
-    yield* bulk.refreshMember(ref);
-
-    return value;
-  });
-
-  return { poll, waitForGeneration };
-});
 
 /**
  * Connection, draft and follow-up use cases of the facade.
@@ -68,21 +35,19 @@ const makeDraftOperations = Effect.gen(function* () {
  * Generation and generation group use cases of the facade.
  */
 const makeGenerationOperations = Effect.gen(function* () {
-  const bulk = yield* BulkService;
   const generations = yield* GenerationService;
-  const polling = yield* makeGroupAwarePolling;
 
   return {
-    bulkStatus: bulk.status,
-    deleteBulk: bulk.delete,
-    deleteGeneration: bulk.deleteItem,
-    generate: generations.generate,
-    generateBulk: bulk.generate,
+    bulkStatus: generations.groupStatus,
+    deleteBulk: generations.deleteGroup,
+    deleteGeneration: generations.delete,
+    generate: generations.submit,
+    generateBulk: generations.submitGroup,
     history: generations.history,
-    listGenerations: generations.listGenerations,
-    poll: polling.poll,
-    pollBulk: bulk.poll,
-    waitForGeneration: polling.waitForGeneration,
+    listGenerations: generations.list,
+    poll: generations.poll,
+    pollBulk: generations.pollGroup,
+    waitForGeneration: generations.wait,
   };
 });
 

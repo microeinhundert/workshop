@@ -1,4 +1,4 @@
-import { Array, Effect, MutableRef, Option } from 'effect';
+import { Effect, MutableRef } from 'effect';
 
 import { studio } from './studio.ts';
 import type { ToolSuccess } from './tool-results.ts';
@@ -16,11 +16,6 @@ export const setup = Effect.fn('setup')(function* (count: number) {
 });
 
 /**
- * A started bulk group and its fixture.
- */
-export type BulkSetup = Effect.Success<ReturnType<typeof setup>>;
-
-/**
  * A generation group as the bulk tools answer it.
  */
 export type Group = ToolSuccess<'compose_generate_bulk'>;
@@ -29,20 +24,6 @@ export type Group = ToolSuccess<'compose_generate_bulk'>;
  * One member of a generation group.
  */
 export type GroupMember = Group['items'][number];
-
-/**
- * Last member of a group, the one still queued after the first submission window.
- */
-export const lastItem = (group: Group) => {
-  return Option.getOrThrow(Array.last(group.items));
-};
-
-/**
- * The generation reference of a group member, as the single-generation tools address it.
- */
-export const memberRef = (item: GroupMember) => {
-  return { draft_id: item.draft_id, request_id: item.request_id };
-};
 
 /**
  * Bulk group whose members are polled to ready.

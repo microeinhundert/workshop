@@ -1,14 +1,15 @@
-import { type Duration, Effect, Option, Result } from 'effect';
+import { type Duration, Effect, Option } from 'effect';
 
-import { type GenerationDependencies, requireBflKey } from '@/features/generations/lib/generation-dependencies';
-import { requireGeneration, requireStoredResult, requireVisibleGeneration } from '@/features/generations/lib/guards';
-import { resultDescriptor } from '@/features/generations/lib/result-descriptor';
+import { saveLiveRecord } from '@/features/generations/lib/live-records';
+import { resultDescriptor, type StoredResult } from '@/features/generations/lib/stored-result';
+import { requireBflKey } from '@/features/generations/lib/submission-preparation';
+import { DerivedFileSchema } from '@/features/generations/model/derived-file';
 import type { Generation } from '@/features/generations/model/generation';
 import { POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
-import { domain } from '@/shared/lib/effects';
 import { isPresentText } from '@/shared/lib/text';
-import { DomainEventSchema } from '@/shared/model/domain-events';
+import { type DomainEvents, DomainEventSchema } from '@/shared/model/domain-events';
 import type { GenerationRef } from '@/shared/model/identity';
+import type { Generator } from '@/shared/model/ports';
 
 /**
  * Shown when polling a submitted job finds the BFL key missing, which blocks resuming it.
@@ -16,7 +17,17 @@ import type { GenerationRef } from '@/shared/model/identity';
 const RECONNECT_BFL = 'Reconnect BFL to resume';
 
 /**
- * One provider check: the BFL polling URL and the request timeout in milliseconds.
+ * The collaborators an observation uses: the provider it asks, the stored result it fills and domain events to
+ * announce completion.
+ */
+export interface ObservationServices {
+  readonly events: (typeof DomainEvents)['Service'];
+  readonly generator: (typeof Generator)['Service'];
+  readonly storedResult: (typeof StoredResult)['Service'];
+}
+
+/**
+ * One provider check: the BFL polling URL and the request timeout.
  */
 interface ProviderCheck {
   readonly pollingUrl: string;
@@ -24,103 +35,69 @@ interface ProviderCheck {
 }
 
 /**
- * Downloads the finished image from BFL into result storage and records where it came from.
+ * Downloads the finished image from BFL and stores it together with the generation record that points at it, unless
+ * the generation was deleted meanwhile.
  */
-const storeResult = Effect.fn('Generations.storeResult')(function* (dependencies: GenerationDependencies, generation: Generation, sample: string | undefined) {
-  const image = yield* dependencies.generator.download(sample);
-  yield* dependencies.results.put(generation.ref, image);
+const storeResult = Effect.fn('Generations.storeResult')(function* (services: ObservationServices, generation: Generation, sample: string | undefined) {
+  const image = yield* services.generator.download(sample);
+  const downloaded = generation.downloaded(sample ?? '');
+  yield* services.storedResult.store(DerivedFileSchema.cases.Original.make({ generation: downloaded, image }));
 
-  return generation.downloaded(sample ?? '');
+  return downloaded;
 });
 
 /**
- * Describes an already ready generation from storage, or returns nothing when it still needs a provider
- * check.
+ * Asks BFL for the generation's progress and saves it, storing the image as soon as it is ready.
  */
-const storedReadyResult = Effect.fn('Generations.storedReadyResult')(function* (dependencies: GenerationDependencies, generation: Generation) {
-  if (!generation.isReady) {
-    return Option.none();
-  }
-
-  const asset = yield* dependencies.results.head(generation.ref);
-
-  return Option.map(asset, (storedAsset) => {
-    return resultDescriptor(generation, storedAsset);
-  });
-});
-
-/**
- * Asks BFL for the generation's progress and applies it, storing the image as soon as it is ready.
- */
-const observeProvider = Effect.fn('Generations.observeProvider')(function* (dependencies: GenerationDependencies, generation: Generation, { pollingUrl, timeout }: ProviderCheck) {
-  const key = yield* requireBflKey(dependencies, RECONNECT_BFL);
-  const observation = yield* dependencies.generator.poll(pollingUrl, key, timeout);
+const observeProvider = Effect.fn('Generations.observeProvider')(function* (services: ObservationServices, generation: Generation, { pollingUrl, timeout }: ProviderCheck) {
+  const key = yield* requireBflKey(RECONNECT_BFL);
+  const observation = yield* services.generator.poll(pollingUrl, key, timeout);
   const observed = generation.observe(observation);
 
   if (!observed.isReady) {
+    yield* saveLiveRecord(observed);
+
     return observed;
   }
 
-  return yield* storeResult(dependencies, observed, observation.result?.sample);
+  return yield* storeResult(services, observed, observation.result?.sample);
 });
 
 /**
- * Saves an observed generation. When it was deleted meanwhile, the freshly stored image is removed again and
- * the poll fails as not found.
- */
-const saveObservation = Effect.fn('Generations.saveObservation')(function* (dependencies: GenerationDependencies, generation: Generation) {
-  const isSaved = yield* dependencies.jobs.save(generation);
-
-  if (isSaved) {
-    return;
-  }
-
-  yield* dependencies.results.remove(generation.ref);
-  const deleted = yield* dependencies.jobs.get(generation.ref);
-  yield* domain(() => {
-    return Result.flatMap(requireGeneration(deleted, 'Generation deleted'), requireVisibleGeneration);
-  });
-});
-
-/**
- * Polls BFL for a generation without a stored result and saves the outcome, announcing and returning the stored
+ * Polls BFL for a generation without a stored result and saves the outcome, announcing and describing the stored
  * result once it is ready.
  */
-const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(function* (dependencies: GenerationDependencies, generation: Generation, timeout: Duration.Duration) {
+const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(function* (services: ObservationServices, generation: Generation, timeout: Duration.Duration) {
   const { polling_url: pollingUrl } = generation;
 
   if (!isPresentText(pollingUrl)) {
     return generation;
   }
 
-  const observed = yield* observeProvider(dependencies, generation, { pollingUrl, timeout });
-  yield* saveObservation(dependencies, observed);
+  const observed = yield* observeProvider(services, generation, { pollingUrl, timeout });
 
   if (!observed.isReady) {
     return observed;
   }
 
-  yield* dependencies.events.publish(DomainEventSchema.cases.GenerationCompleted.make({ ref: observed.ref }));
-  const stored = yield* storedReadyResult(dependencies, observed);
+  yield* services.events.publish(DomainEventSchema.cases.GenerationCompleted.make({ ref: observed.ref }));
+  const ready = yield* services.storedResult.ready(observed.ref);
 
-  return yield* domain(() => {
-    return requireStoredResult(stored);
-  });
+  return resultDescriptor(ready);
 });
 
 /**
- * Builds the operation that checks a generation once: stored results return immediately, otherwise BFL is
- * polled and the outcome saved.
+ * Builds the check of one generation: a stored result is described immediately, otherwise BFL is polled and the
+ * outcome saved. It leaves the generation's group alone, so a group poll can check several members and project once.
  */
-export const pollOperation = (dependencies: GenerationDependencies) => {
-  return Effect.fn('Generations.poll')(function* (ref: GenerationRef, requestedTimeout?: Duration.Duration) {
-    const generation = yield* dependencies.generationAccess.generation(ref);
-    const stored = yield* storedReadyResult(dependencies, generation);
+export const observeOperation = (services: ObservationServices) => {
+  return Effect.fn('Generations.observe')(function* (ref: GenerationRef, requestedTimeout?: Duration.Duration) {
+    const { generation, result } = yield* services.storedResult.lookup(ref);
 
-    if (Option.isSome(stored)) {
-      return stored.value;
+    if (Option.isSome(result)) {
+      return resultDescriptor(result.value);
     }
 
-    return yield* refreshFromProvider(dependencies, generation, requestedTimeout ?? POLL_REQUEST_TIMEOUT);
+    return yield* refreshFromProvider(services, generation, requestedTimeout ?? POLL_REQUEST_TIMEOUT);
   });
 };

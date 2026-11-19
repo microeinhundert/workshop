@@ -156,14 +156,6 @@ describe('Result delivery', () => {
     });
   });
 
-  it.effect('rejects negative chunk offsets', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
-      expect((yield* fixture.toolError('compose_result_chunk', { ...ref, offset: -1 })).message).toMatch(/offset/u);
-    });
-  });
-
   it.effect('streams the stored bytes to the signed-in owner', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();

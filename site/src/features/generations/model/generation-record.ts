@@ -1,4 +1,4 @@
-import { Result, Schema } from 'effect';
+import { Predicate, Result, Schema } from 'effect';
 
 import { BulkGeneration } from '@/features/generations/model/bulk-generation';
 import { Generation } from '@/features/generations/model/generation';
@@ -23,6 +23,18 @@ export const isBulkGeneration = Schema.is(BulkGeneration);
  * Whether a stored job is an individual generation.
  */
 export const isSingleGeneration = Schema.is(Generation);
+
+/**
+ * Whether a record belongs in listings: tombstones are hidden, and so are group members, which show through their
+ * group.
+ */
+export const isListedRecord = (record: GenerationRecord) => {
+  if (record.isDeleted) {
+    return false;
+  }
+
+  return isBulkGeneration(record) || Predicate.isUndefined(record.batch_id);
+};
 
 /**
  * Fails unless the record is an individual generation, so group records stay behind the bulk tools.

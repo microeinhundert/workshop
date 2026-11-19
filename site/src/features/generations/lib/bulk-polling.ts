@@ -1,7 +1,8 @@
 import { Array, Duration, Effect, Result, Schema } from 'effect';
 
 import { type BulkMember, nextPollCursor, pendingSlice } from '@/features/generations/lib/bulk-members';
-import { type BulkDependencies, loadBatch, loadMembers, project } from '@/features/generations/lib/bulk-records';
+import { loadGroup, loadMembers, projectGroup, type RecordServices } from '@/features/generations/lib/bulk-records';
+import type { observeOperation } from '@/features/generations/lib/generation-observation';
 import { MAX_BULK_COUNT } from '@/features/generations/model/bulk-generation';
 import { domain } from '@/shared/lib/effects';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -18,6 +19,11 @@ const MEMBER_POLL_TIMEOUT = Duration.seconds(5);
 const isPollCursor = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_BULK_COUNT - 1, minimum: 0 })));
 
 /**
+ * Checks one generation without touching its group.
+ */
+type Observe = ReturnType<typeof observeOperation>;
+
+/**
  * Fails unless the poll cursor names a valid member position.
  */
 const requirePollCursor = (cursor: number): Result.Result<number, ValidationError> => {
@@ -29,11 +35,11 @@ const requirePollCursor = (cursor: number): Result.Result<number, ValidationErro
 };
 
 /**
- * Polls one member, turning its failure into a per-member error so one bad member cannot fail the whole
- * group poll.
+ * Checks one member, turning its failure into a per-member error so one bad member cannot fail the whole group
+ * poll.
  */
-const pollMember = Effect.fn('Bulk.pollMember')(function* (dependencies: BulkDependencies, member: BulkMember) {
-  const outcome = yield* Effect.result(dependencies.generations.poll(member.ref, MEMBER_POLL_TIMEOUT));
+const pollMember = Effect.fn('Generations.pollMember')(function* (observe: Observe, member: BulkMember) {
+  const outcome = yield* Effect.result(observe(member.ref, MEMBER_POLL_TIMEOUT));
 
   return Result.mapError(outcome, (failure) => {
     return { index: member.index + 1, message: failure.message };
@@ -41,38 +47,41 @@ const pollMember = Effect.fn('Bulk.pollMember')(function* (dependencies: BulkDep
 });
 
 /**
- * Polls the given members one after another, collecting each member's outcome.
+ * Builds the operation that checks the next slice of pending members, projects the group once and returns it with a
+ * cursor for the following poll. Queued members are never submitted here.
  */
-const pollMembers = (dependencies: BulkDependencies, members: readonly BulkMember[]) => {
-  return Effect.forEach(
-    members,
-    (member) => {
-      return pollMember(dependencies, member);
-    },
-    { concurrency: 1 },
-  );
-};
-
-/**
- * Builds the operation that polls the next slice of pending members and returns the refreshed group with a
- * cursor for the following poll.
- */
-export const pollOperation = (dependencies: BulkDependencies) => {
-  return Effect.fn('Bulk.poll')(function* (ref: GenerationRef, requestedCursor?: number) {
+export const pollGroupOperation = (services: RecordServices, observe: Observe) => {
+  return Effect.fn('Generations.pollGroup')(function* (ref: GenerationRef, requestedCursor?: number) {
     const cursor = yield* domain(() => {
       return requirePollCursor(requestedCursor ?? 0);
     });
 
-    const batch = yield* loadBatch(dependencies, ref);
-    const jobs = yield* loadMembers(dependencies, batch);
+    const batch = yield* loadGroup(services.draftAccess, ref);
+    const jobs = yield* loadMembers(batch);
     const selected = pendingSlice(batch, jobs, cursor);
-    const outcomes = yield* pollMembers(dependencies, selected);
-    const detail = yield* project(dependencies, batch);
 
-    return {
-      ...detail,
-      next_poll_cursor: nextPollCursor(selected, batch.count),
-      poll_errors: Array.getFailures(outcomes),
-    };
+    const outcomes = yield* Effect.forEach(
+      selected,
+      (member) => {
+        return pollMember(observe, member);
+      },
+      { concurrency: 1 },
+    );
+
+    const detail = yield* projectGroup(services.events, batch);
+
+    return { ...detail, next_poll_cursor: nextPollCursor(selected, batch.count), poll_errors: Array.getFailures(outcomes) };
+  });
+};
+
+/**
+ * Builds the operation that reports a group's current state from its members without contacting BFL.
+ */
+export const groupStatusOperation = (draftAccess: RecordServices['draftAccess']) => {
+  return Effect.fn('Generations.groupStatus')(function* (ref: GenerationRef) {
+    const batch = yield* loadGroup(draftAccess, ref);
+    const jobs = yield* loadMembers(batch);
+
+    return batch.detail(jobs);
   });
 };

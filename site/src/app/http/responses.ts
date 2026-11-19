@@ -1,4 +1,4 @@
-import { Match, type Record } from 'effect';
+import type { Record } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
 import type { InboundFailure } from '@/app/http/errors';
@@ -20,7 +20,6 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
   BflError: 502,
   ConnectionRequiredError: 409,
   CredentialConfigurationError: 500,
-  DownloadNotFoundError: 404,
   ForbiddenError: 403,
   GenerationNotReadyError: 409,
   MissingReferenceError: 400,
@@ -33,20 +32,10 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
 };
 
 /**
- * Maps every typed inbound and Studio failure to its HTTP response; missing downloads and wrong methods answer
- * with their message as plain text, every other failure with a JSON error body.
+ * Maps every typed inbound and Studio failure to its HTTP response: its status with a JSON error body.
  */
 export const errorResponse = (error: InboundFailure | StudioFailure) => {
-  const status = ERROR_STATUSES[error._tag];
-
-  return Match.value(error).pipe(
-    Match.tag('DownloadNotFoundError', (plain) => {
-      return HttpServerResponse.text(plain.message, { status });
-    }),
-    Match.orElse((failure) => {
-      return HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: failure.message }, UNCACHED_RESPONSE_OPTIONS), status);
-    }),
-  );
+  return HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: error.message }, UNCACHED_RESPONSE_OPTIONS), ERROR_STATUSES[error._tag]);
 };
 
 /**
