@@ -9,6 +9,16 @@ import { encodeJson, type WireValue } from './wire.ts';
 export type RequestBody = FormData | URLSearchParams | WireValue;
 
 /**
+ * Whether a request body is a multipart form.
+ */
+const isFormData = Schema.is(Schema.instanceOf(FormData));
+
+/**
+ * Whether a request body is a URL-encoded form.
+ */
+const isUrlEncodedForm = Schema.is(Schema.instanceOf(URLSearchParams));
+
+/**
  * How a fixture request is sent.
  */
 export interface RequestOptions {
@@ -28,11 +38,11 @@ export type Handler = (incoming: Request) => Promise<Response>;
  * Content type matching a request body's encoding; multipart forms set their own boundary type.
  */
 const contentType = (body: RequestBody): Option.Option<string> => {
-  if (body instanceof FormData) {
+  if (isFormData(body)) {
     return Option.none();
   }
 
-  if (body instanceof URLSearchParams) {
+  if (isUrlEncodedForm(body)) {
     return Option.some('application/x-www-form-urlencoded;charset=UTF-8');
   }
 
@@ -43,7 +53,7 @@ const contentType = (body: RequestBody): Option.Option<string> => {
  * Encodes a request body; forms pass through and everything else is sent as JSON.
  */
 const encodeBody = (body: RequestBody) => {
-  if (body instanceof URLSearchParams || body instanceof FormData) {
+  if (isUrlEncodedForm(body) || isFormData(body)) {
     return Effect.succeed<BodyInit>(body);
   }
 

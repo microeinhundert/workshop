@@ -1,4 +1,4 @@
-import { Array, Effect, MutableRef, Option } from 'effect';
+import { Array, Effect, MutableRef, Option, Record } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { imageFile, png } from './images.ts';
@@ -46,34 +46,44 @@ const attachmentRole = (url: string) => {
 };
 
 /**
- * Answers BFL traffic from the provider state.
+ * The job status BFL reports for the fixture's job: pending until the test marks it ready.
+ */
+const jobStatus = (state: ProviderState) => {
+  if (!MutableRef.get(state.ready)) {
+    return pendingStatus();
+  }
+
+  return readyStatus();
+};
+
+/**
+ * The BFL endpoints the fixture answers, each with the response it builds from the provider state.
+ */
+const providerResponders = (state: ProviderState): Record.ReadonlyRecord<string, () => Response> => {
+  return {
+    [BFL_CREDITS_URL]: () => {
+      return Response.json({ credits: 100 });
+    },
+    [BFL_POLL_URL]: () => {
+      return jobStatus(state);
+    },
+    [BFL_RESULT_URL]: () => {
+      return imageResponse(state.result);
+    },
+    [BFL_SUBMIT_URL]: acceptedSubmission,
+  };
+};
+
+/**
+ * Answers BFL traffic from the provider state; any other request is a test defect.
  */
 const providerResponse = (state: ProviderState, url: string): Effect.Effect<Response> => {
-  switch (url) {
-    case BFL_CREDITS_URL: {
-      return Effect.succeed(Response.json({ credits: 100 }));
-    }
-
-    case BFL_POLL_URL: {
-      if (!MutableRef.get(state.ready)) {
-        return Effect.succeed(pendingStatus());
-      }
-
-      return Effect.succeed(readyStatus());
-    }
-
-    case BFL_RESULT_URL: {
-      return Effect.succeed(imageResponse(state.result));
-    }
-
-    case BFL_SUBMIT_URL: {
-      return Effect.succeed(acceptedSubmission());
-    }
-
-    default: {
+  return Option.match(Record.get(providerResponders(state), url), {
+    onNone: () => {
       return Effect.die(`Unexpected test network request: ${url}`);
-    }
-  }
+    },
+    onSome: Effect.sync,
+  });
 };
 
 /**
