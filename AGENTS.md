@@ -55,6 +55,7 @@ The repository follows the open Agents conventions read by ChatGPT and Codex; Cl
   | [`effect`](.agents/skills/effect/SKILL.md)                                 | Studio's Effect playbook (official docs and community)     |
   | [`effect-ts`](.agents/skills/effect-ts/SKILL.md)                           | Official Effect setup guidance                             |
   | [`remix`](.agents/skills/remix/SKILL.md)                                   | Official Remix 3 app development                           |
+  | [`remix-playbook`](.agents/skills/remix-playbook/SKILL.md)                 | Studio's Remix web layer playbook (router, middleware)     |
   | [`cloudflare`](.agents/skills/cloudflare/SKILL.md)                         | Official Cloudflare platform reference (R2, bindings, ...) |
   | [`workers-best-practices`](.agents/skills/workers-best-practices/SKILL.md) | Official Workers code review and production patterns       |
   | [`workers-development`](.agents/skills/workers-development/SKILL.md)       | Official Workers development workflow                      |

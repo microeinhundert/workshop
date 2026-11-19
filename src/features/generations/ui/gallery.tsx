@@ -6,7 +6,7 @@ import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/del
 import { GALLERY_PREVIEW_SIZES, previewSourceSet } from '@/shared/lib/preview-images';
 import { isPresentText, presentText, textOr } from '@/shared/lib/text';
 import { PageFooter } from '@/shared/ui/page-layout';
-import { PLUGIN_URL, studioRoutes } from '@/shared/ui/routes';
+import { PLUGIN_URL, studioClientEntry, studioRoutes } from '@/shared/ui/routes';
 import { mergeState } from '@/shared/ui/state';
 
 /**
@@ -147,7 +147,7 @@ const newestFirst = (generations: readonly GenerationCard[]) => {
  */
 const nextPageUrl = (nextCursor: null | string) => {
   return Option.map(presentText(nextCursor), (cursor) => {
-    return `${studioRoutes.generations.href()}?cursor=${encodeURIComponent(cursor)}`;
+    return `${studioRoutes.pages.generations.href()}?cursor=${encodeURIComponent(cursor)}`;
   });
 };
 
@@ -336,7 +336,7 @@ const pagination = (requestCursor: string | undefined, more: Option.Option<strin
   return (
     <div class="pagination">
       {isPresentText(requestCursor) && (
-        <a class="button button-secondary" href={studioRoutes.generations.href()}>
+        <a class="button button-secondary" href={studioRoutes.pages.generations.href()}>
           Back to newest
         </a>
       )}
@@ -428,7 +428,7 @@ const GalleryView = (handle: Handle<GalleryProps>) => {
     return (
       <main class="workspace" id="main">
         {galleryPage(handle.props, select)}
-        <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.generations.href()} selected={MutableRef.get(state).selected} />
+        <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.pages.generations.href()} selected={MutableRef.get(state).selected} />
       </main>
     );
   };
@@ -437,4 +437,4 @@ const GalleryView = (handle: Handle<GalleryProps>) => {
 /**
  * The gallery page, hydrated in the browser from the Studio client bundle.
  */
-export const Gallery = clientEntry('/assets/studio.js#Gallery', GalleryView);
+export const Gallery = clientEntry(studioClientEntry('Gallery'), GalleryView);

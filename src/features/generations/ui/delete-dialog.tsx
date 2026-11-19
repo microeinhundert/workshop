@@ -78,7 +78,7 @@ const targetKey = (target: DeletionTarget | null) => {
  * The form action that deletes the target, which differs for groups and single generations.
  */
 const deletionAction = (target: DeletionTarget) => {
-  const route = target.kind === 'bulk' ? studioRoutes.deleteGroup : studioRoutes.deleteGeneration;
+  const route = target.kind === 'bulk' ? studioRoutes.forms.deleteGroup : studioRoutes.forms.deleteGeneration;
 
   return route.href({ draftId: target.draft_id, requestId: target.request_id });
 };

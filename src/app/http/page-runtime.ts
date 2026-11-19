@@ -1,44 +1,29 @@
-import { Array, Cause, Effect, Option, Result, String } from 'effect';
-import { HttpServerRequest, HttpServerResponse } from 'effect/http';
+import { Effect } from 'effect';
 import { createElement, type RemixNode } from 'remix/component';
-import { renderToStream } from 'remix/component/server';
+import { SuperHeaders, type SuperHeadersInit } from 'remix/headers';
+import type { GoodAuth } from 'remix/middleware/auth';
+import { CspNonce } from 'remix/middleware/csp';
+import type { RenderFunction } from 'remix/middleware/render';
+import { createRedirectResponse } from 'remix/response/redirect';
+import type { RoutePattern } from 'remix/route-pattern';
 
-import { defectResponse, reportDefect } from '@/app/http/defect-response';
-import type { InboundFailure } from '@/app/http/errors';
-import { type GuardedRequest, requireApiWrite, requireAuthenticatedUser, requireRequestUrl } from '@/app/http/request-guards';
-import { errorResponse, privatePage } from '@/app/http/responses';
-import { clientExportName, type FrontendAssets, requestUrl } from '@/app/http/script-assets';
-import { asUser, type RequestServices, type StudioRequirements } from '@/app/studio-service';
-import { randomUuid } from '@/shared/lib/random-id';
-import { presentText } from '@/shared/lib/text';
-import { ValidationError } from '@/shared/model/domain-errors';
-import type { StudioFailure } from '@/shared/model/errors';
-import { requireGenerationRef } from '@/shared/model/identity';
+import { type EffectBoundary, runStudioProgram, type StudioProgram } from '@/app/http/effect-boundary';
+import { bootHref, type FrontendAssets } from '@/app/http/script-assets';
+import { type Identifier, requireGenerationRef } from '@/shared/model/identity';
 import { StudioDocument } from '@/shared/ui/page-layout';
-import { studioRoutes } from '@/shared/ui/routes';
 
 /**
- * Runs a finished page program on the application runtime, with the current request's bindings, until the
- * request's signal aborts it.
+ * What the Studio actions need besides their request: the browser bundle and the request's Effect boundary.
  */
-export type PageRunner = (program: Effect.Effect<Response, never, RequestServices>, signal: AbortSignal) => Promise<Response>;
-
-/**
- * The browser bundle together with the runner the pages of one request run on.
- */
-export interface FrontendOptions extends FrontendAssets {
-  readonly run: PageRunner;
+export interface FrontendOptions {
+  readonly assets: FrontendAssets;
+  readonly boundary: EffectBoundary;
 }
 
 /**
  * The page kinds that have their own stylesheet.
  */
 type PageKind = Exclude<keyof FrontendAssets['styles'], 'shared'>;
-
-/**
- * A page or form program: answers one request using the signed-in user's Studio.
- */
-export type PageProgram = Effect.Effect<HttpServerResponse.HttpServerResponse, InboundFailure | StudioFailure, StudioRequirements>;
 
 /**
  * The draft and request ids of a generation route.
@@ -49,12 +34,14 @@ export interface RefParams {
 }
 
 /**
- * The request a page program answers, together with the assets its document links to.
- * Remix renders from the native request; the guards read its Effect view and its parsed URL.
+ * The request a page or form program answers: its URL, the renderer and CSP nonce of its document, the assets
+ * that document links to and the submitted form, which is empty for a page.
  */
 export interface PageRequest {
   readonly assets: FrontendAssets;
-  readonly guarded: GuardedRequest;
+  readonly form: FormData;
+  readonly nonce: string;
+  readonly render: RenderFunction;
   readonly request: Request;
   readonly url: URL;
 }
@@ -70,19 +57,26 @@ interface PageView {
 }
 
 /**
- * Reads the submitted form, reporting an unreadable body as a validation error.
- * Native forms arrive URL-encoded or as multipart data, which the platform parser handles alike.
+ * The parts of a signed-in user's request context the Studio actions read.
  */
-export const formBody = (request: Request) => {
-  return Effect.tryPromise({
-    catch: () => {
-      return ValidationError.make({ message: 'Invalid Studio form' });
-    },
-    try: () => {
-      return request.formData();
-    },
-  });
-};
+interface UserContext<Params> {
+  readonly auth: GoodAuth<Identifier>;
+  readonly get: (key: typeof CspNonce) => string;
+  readonly params: Params;
+  readonly render: RenderFunction;
+  readonly request: Request;
+  readonly url: URL;
+}
+
+/**
+ * Builds the program of one Studio action from its request and route parameters.
+ */
+type ProgramBuilder<Params> = (page: PageRequest, params: Params) => StudioProgram;
+
+/**
+ * Headers of every Studio page: private and uncached, because pages carry user data and a per-request nonce.
+ */
+const PAGE_HEADERS: SuperHeadersInit = { cacheControl: { noStore: true, private: true }, referrerPolicy: 'no-referrer', xContentTypeOptions: 'nosniff' };
 
 /**
  * Validates the draft and request ids of a page route.
@@ -92,111 +86,42 @@ export const refFrom = (params: RefParams) => {
 };
 
 /**
- * Requires a same-origin POST before a form action changes anything.
- */
-export const requireWrite = (page: PageRequest) => {
-  return Effect.fromResult(requireApiWrite(page.guarded, page.url));
-};
-
-/**
  * Redirects a completed form submission so a reload does not submit it again.
  */
 export const redirect = (location: string) => {
-  return HttpServerResponse.redirect(location, { headers: { 'cache-control': 'private, no-store' }, status: 303 });
-};
-
-/**
- * The route label of a page's logs: the first path segment, never the ids that follow it.
- */
-const pageRoute = (request: Request) => {
-  const section = Option.flatMap(requestUrl(request), (url) => {
-    return Option.flatMap(Array.get(String.split(url.pathname, '/'), 1), presentText);
-  });
-
-  if (Option.isNone(section)) {
-    return 'remix/home';
-  }
-
-  return `remix/${section.value}`;
+  return createRedirectResponse(location, { headers: new SuperHeaders({ cacheControl: { noStore: true, private: true } }), status: 303 });
 };
 
 /**
  * Streams a page inside the Studio document; hydrated components load from the versioned Studio script.
  */
-export const renderDocument = Effect.fnUntraced(function* (page: PageRequest, view: PageView) {
-  const { assets, request } = page;
-  const nonce = yield* randomUuid;
-  const context = yield* Effect.context();
-  const runSync = Effect.runSyncWith(context);
-
-  const html = createElement(
+export const renderDocument = (page: PageRequest, view: PageView) => {
+  const document = createElement(
     StudioDocument,
     {
       active: view.kind === 'connection' ? 'connection' : 'library',
-      assetHref: `${studioRoutes.boot.href()}?v=${assets.version}`,
-      nonce,
-      styles: `${assets.styles.shared}\n${assets.styles[view.kind]}`,
+      assetHref: bootHref(page.assets),
+      nonce: page.nonce,
+      styles: `${page.assets.styles.shared}\n${page.assets.styles[view.kind]}`,
       title: view.title,
     },
     view.node,
   );
 
-  const body = renderToStream(html, {
-    frameSrc: request.url,
-    nonce,
-    onError: (error) => {
-      runSync(reportDefect(Cause.die(error)).pipe(Effect.annotateLogs({ route: 'remix/render' })));
-    },
-    resolveClientEntry: (entryId) => {
-      return { exportName: clientExportName(entryId), href: `${studioRoutes.script.href()}?v=${assets.version}` };
-    },
-    signal: request.signal,
+  return Effect.sync(() => {
+    return page.render(document, { headers: new SuperHeaders(PAGE_HEADERS), status: view.status ?? 200 });
   });
-
-  return privatePage(body, { nonce, status: view.status ?? 200 });
-});
+};
 
 /**
- * Builds a page program for the request it answers.
+ * The action answering a signed-in user's request with the program built for it, logged under the route's pattern.
+ * Its controller admits only signed-in users and parses the form of a form action.
  */
-type PageBuilder = (page: PageRequest) => PageProgram;
+export const userAction = <Params>(options: FrontendOptions, route: { readonly pattern: RoutePattern }, build: ProgramBuilder<Params>) => {
+  return (context: UserContext<Params> & { readonly formData?: FormData }) => {
+    const page = { assets: options.assets, form: context.formData ?? new FormData(), nonce: context.get(CspNonce), render: context.render, request: context.request, url: context.url };
+    const target = { request: context.request, route: route.pattern.source, userId: context.auth.identity };
 
-/**
- * Authenticates the request and runs the page program on the signed-in user's Studio layer.
- */
-const userPage = Effect.fnUntraced(function* (options: FrontendOptions, request: Request, build: PageBuilder) {
-  const guarded = HttpServerRequest.fromWeb(request);
-  const url = yield* Effect.fromResult(requireRequestUrl(request.url));
-  const user = yield* Effect.fromResult(requireAuthenticatedUser(guarded));
-
-  return yield* asUser(user, build({ assets: options, guarded, request, url }));
-});
-
-/**
- * Runs a page program for the signed-in user and turns its typed failures into error responses.
- */
-const authorizedPage = Effect.fnUntraced(function* (options: FrontendOptions, request: Request, build: PageBuilder) {
-  const outcome = yield* Effect.result(userPage(options, request, build));
-
-  if (Result.isFailure(outcome)) {
-    return errorResponse(outcome.failure);
-  }
-
-  return outcome.success;
-});
-
-/**
- * Runs a page program at the Remix boundary in its own span; its logs carry the method and route, and defects become
- * an opaque, reported 500.
- */
-export const runPage = (options: FrontendOptions, request: Request, build: PageBuilder) => {
-  const page = authorizedPage(options, request, build).pipe(
-    Effect.catchCause(defectResponse),
-    Effect.map(HttpServerResponse.toWeb),
-    Effect.annotateLogs({ method: request.method, route: pageRoute(request) }),
-    Effect.withLogSpan('request'),
-    Effect.withSpan('Page.run'),
-  );
-
-  return options.run(page, request.signal);
+    return runStudioProgram(options.boundary, target, build(page, context.params));
+  };
 };

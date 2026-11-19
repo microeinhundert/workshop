@@ -1,21 +1,16 @@
 import { Effect, Layer, Option, Result, Schema, String } from 'effect';
-import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse, Url, UrlParams } from 'effect/http';
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 
 import { defectResponse } from '@/app/http/defect-response';
 import type { InboundFailure } from '@/app/http/errors';
-import { requireApiWrite, requireAuthenticatedUser, requireDownloadAsset, requireDownloadPath, requireRequestMethod, requireRequestUrl } from '@/app/http/request-guards';
-import { errorResponse, imageResponse, JSON_RESPONSE_OPTIONS, previewImageResponse } from '@/app/http/responses';
+import { ConnectionRequestSchema } from '@/app/http/form-bodies';
+import { requireAuthenticatedUser, requireRequestMethod, requireRequestUrl } from '@/app/http/request-guards';
+import { errorResponse, UNCACHED_RESPONSE_OPTIONS } from '@/app/http/responses';
 import { handleMcp, McpMessageSchema, type ProvideStudio } from '@/app/mcp/mcp-handler';
 import { invokeTool } from '@/app/mcp/tool-router';
 import { asUser, CompositionService, type RequestServices, type Studio, type UserPorts } from '@/app/studio-service';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
-import { requireGenerationRef } from '@/shared/model/identity';
-
-/**
- * Body of `POST /api/connect`: the user's BFL API key.
- */
-const ConnectRequestSchema = Schema.Struct({ key: Schema.String });
 
 /**
  * Body of `POST /api/tool`, which lets Studio pages call the same tools as the MCP client; absent arguments decode as empty.
@@ -59,22 +54,6 @@ const withStudio = <Value, Failure>(operation: (studio: Studio) => Effect.Effect
 };
 
 /**
- * A query parameter's first value, or `undefined` when it is absent.
- */
-const searchParam = (url: URL, name: string) => {
-  return Option.getOrUndefined(UrlParams.getFirst(Url.urlParams(url), name));
-};
-
-/**
- * Reads the generation addressed by an `/image/<draftId>/<requestId>` or `/download/...` path.
- */
-const generationRef = Effect.fnUntraced(function* (url: URL) {
-  const parts = yield* Effect.fromResult(requireDownloadPath(String.split(url.pathname, '/')));
-
-  return yield* Effect.fromResult(requireGenerationRef(parts[2], parts[3]));
-});
-
-/**
  * Answers one JSON-RPC message; notifications are acknowledged without a body.
  */
 const handleMcpRequest = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest, url: URL, provide: ProvideStudio) {
@@ -88,51 +67,17 @@ const handleMcpRequest = Effect.fnUntraced(function* (request: HttpServerRequest
   const result = yield* handleMcp(message, url.origin, provide);
 
   if (Option.isNone(result)) {
-    return HttpServerResponse.jsonUnsafe({ error: { code: METHOD_NOT_FOUND_CODE, message: 'Method not found' }, id: message.id, jsonrpc: '2.0' }, JSON_RESPONSE_OPTIONS);
+    return HttpServerResponse.jsonUnsafe({ error: { code: METHOD_NOT_FOUND_CODE, message: 'Method not found' }, id: message.id, jsonrpc: '2.0' }, UNCACHED_RESPONSE_OPTIONS);
   }
 
-  return HttpServerResponse.jsonUnsafe({ id: message.id, jsonrpc: '2.0', result: result.value }, JSON_RESPONSE_OPTIONS);
-});
-
-/**
- * Serves a cached or freshly rendered preview of a finished generation.
- */
-const handleImageRequest = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest, url: URL, provide: ProvideStudio) {
-  yield* Effect.fromResult(requireRequestMethod(request, 'GET'));
-  const ref = yield* generationRef(url);
-
-  const asset = yield* provide(
-    withStudio((studio) => {
-      return studio.image(ref, searchParam(url, 'width'), searchParam(url, 'view'));
-    }),
-  );
-
-  return yield* previewImageResponse(asset, Headers.get(request.headers, 'if-none-match'));
-});
-
-/**
- * Streams the original image of a finished generation as a download.
- */
-const handleDownloadRequest = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest, url: URL, provide: ProvideStudio) {
-  yield* Effect.fromResult(requireRequestMethod(request, 'GET'));
-  const ref = yield* generationRef(url);
-
-  const asset = yield* provide(
-    withStudio((studio) => {
-      return studio.download(ref);
-    }),
-  );
-
-  const download = yield* Effect.fromResult(requireDownloadAsset(asset));
-
-  return imageResponse(download);
+  return HttpServerResponse.jsonUnsafe({ id: message.id, jsonrpc: '2.0', result: result.value }, UNCACHED_RESPONSE_OPTIONS);
 });
 
 /**
  * Saves the BFL API key sent in the request body.
  */
 const connect = Effect.fnUntraced(function* (provide: ProvideStudio) {
-  const body = yield* readBody(ConnectRequestSchema);
+  const body = yield* readBody(ConnectionRequestSchema);
 
   const data = yield* provide(
     withStudio((studio) => {
@@ -140,7 +85,7 @@ const connect = Effect.fnUntraced(function* (provide: ProvideStudio) {
     }),
   );
 
-  return HttpServerResponse.jsonUnsafe(data, JSON_RESPONSE_OPTIONS);
+  return HttpServerResponse.jsonUnsafe(data, UNCACHED_RESPONSE_OPTIONS);
 });
 
 /**
@@ -153,7 +98,7 @@ const disconnect = Effect.fnUntraced(function* (provide: ProvideStudio) {
     }),
   );
 
-  return HttpServerResponse.jsonUnsafe(data, JSON_RESPONSE_OPTIONS);
+  return HttpServerResponse.jsonUnsafe(data, UNCACHED_RESPONSE_OPTIONS);
 });
 
 /**
@@ -164,28 +109,7 @@ const callTool = Effect.fnUntraced(function* (url: URL, provide: ProvideStudio) 
   const present = yield* provide(invokeTool(body.name, body.arguments));
   const reply = yield* present(url.origin);
 
-  return HttpServerResponse.text(reply.json, { ...JSON_RESPONSE_OPTIONS, contentType: 'application/json' });
-});
-
-/**
- * Dispatches the same-origin JSON API used by Studio pages.
- */
-const handleApiRequest = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest, url: URL, provide: ProvideStudio) {
-  yield* Effect.fromResult(requireApiWrite(request, url));
-
-  if (url.pathname === '/api/connect') {
-    return yield* connect(provide);
-  }
-
-  if (url.pathname === '/api/disconnect') {
-    return yield* disconnect(provide);
-  }
-
-  if (url.pathname === '/api/tool') {
-    return yield* callTool(url, provide);
-  }
-
-  return HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: 'Not found' }, JSON_RESPONSE_OPTIONS), 404);
+  return HttpServerResponse.text(reply.json, { ...UNCACHED_RESPONSE_OPTIONS, contentType: 'application/json' });
 });
 
 /**
@@ -194,7 +118,7 @@ const handleApiRequest = Effect.fnUntraced(function* (request: HttpServerRequest
 const provideFor = (request: HttpServerRequest.HttpServerRequest): ProvideStudio => {
   return (program) => {
     return Effect.gen(function* () {
-      const user = yield* Effect.fromResult(requireAuthenticatedUser(request));
+      const user = yield* Effect.fromResult(requireAuthenticatedUser(request.headers));
 
       return yield* asUser(user, program);
     });
@@ -221,22 +145,38 @@ const respond = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServ
 });
 
 /**
- * Registers an action for every method on a path; its logs carry the method and route, and defects become an opaque,
+ * Registers an action for one method and path; its logs carry the method and route, and defects become an opaque,
  * reported 500.
  */
-const route = (path: HttpRouter.PathInput, action: RouteAction) => {
-  return HttpRouter.add('*', path, (request) => {
+const route = (method: '*' | 'POST', path: HttpRouter.PathInput, action: RouteAction) => {
+  return HttpRouter.add(method, path, (request) => {
     return respond(request, action).pipe(Effect.catchCause(defectResponse), Effect.annotateLogs({ method: request.method, route: path }), Effect.withLogSpan('request'));
   });
 };
 
 /**
- * The router of every API path (MCP, API, images and downloads), with a plain-text 404 for anything else.
+ * The MCP endpoint: stateless JSON-RPC over `POST /mcp`.
  */
-export const apiRoutes = Layer.mergeAll(
-  route('/mcp', handleMcpRequest),
-  route('/image/*', handleImageRequest),
-  route('/download/*', handleDownloadRequest),
-  route('/api/*', handleApiRequest),
-  HttpRouter.add('*', '*', HttpServerResponse.raw('Not found', { status: 404 })),
+const mcpRoutes = route('*', '/mcp', handleMcpRequest);
+
+/**
+ * The same-origin JSON API used by Studio pages, with a JSON 404 for any other API path; the Remix router admits
+ * only same-origin `POST` requests here.
+ */
+const studioApiRoutes = Layer.mergeAll(
+  route('POST', '/api/connect', (_request, _url, provide) => {
+    return connect(provide);
+  }),
+  route('POST', '/api/disconnect', (_request, _url, provide) => {
+    return disconnect(provide);
+  }),
+  route('POST', '/api/tool', (_request, url, provide) => {
+    return callTool(url, provide);
+  }),
+  HttpRouter.add('*', '*', HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: 'Not found' }, UNCACHED_RESPONSE_OPTIONS), 404)),
 );
+
+/**
+ * The Effect HTTP routes the Remix router delegates `/mcp` and `/api/*` to.
+ */
+export const apiRoutes = Layer.mergeAll(mcpRoutes, studioApiRoutes);

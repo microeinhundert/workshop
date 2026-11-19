@@ -1,7 +1,7 @@
 import { Cause, Effect, ErrorReporter, HashSet } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
-import { JSON_RESPONSE_OPTIONS } from '@/app/http/responses';
+import { UNCACHED_RESPONSE_OPTIONS } from '@/app/http/responses';
 import { randomUuid } from '@/shared/lib/random-id';
 
 /**
@@ -52,7 +52,7 @@ export const defectResponse = Effect.fnUntraced(function* (cause: Cause.Cause<un
 
   const requestId = yield* reportDefect(cause);
 
-  const response = HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: 'Studio request failed', request_id: requestId }, JSON_RESPONSE_OPTIONS), 500);
+  const response = HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: 'Studio request failed', request_id: requestId }, UNCACHED_RESPONSE_OPTIONS), 500);
 
   return HttpServerResponse.setHeader(response, 'x-request-id', requestId);
 });

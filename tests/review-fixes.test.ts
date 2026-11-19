@@ -295,7 +295,7 @@ describe('HTTP failure classification and diagnostics', () => {
       const record = yield* Schema.decodeUnknownEffect(ErrorLog)(logged);
       expect(record.annotations.request_id).toBe(response.headers.get('x-request-id'));
       expect(record.annotations.error_type).toBe('TypeError');
-      expect(record.annotations.route).toBe('/api/*');
+      expect(record.annotations.route).toBe('/api/tool');
       const text = yield* encodeJson(logged);
       expect(text).not.toMatch(/secret|private\.example|key/u);
     });
