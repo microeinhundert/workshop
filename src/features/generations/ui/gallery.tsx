@@ -1,4 +1,4 @@
-import { Option } from 'effect';
+import { Option, Struct } from 'effect';
 import { AsyncResult, type Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
@@ -46,18 +46,11 @@ const pageQuery = (props: GalleryProps) => {
 };
 
 /**
- * The query results the server loaded for the page.
- */
-const seededResults = (props: GalleryProps) => {
-  return props.hydration;
-};
-
-/**
  * The library page listing saved generations newest first, with paging and delete confirmation; deleting a card
  * refreshes the page in place.
  */
 const GalleryPage = (handle: Handle<GalleryProps>) => {
-  const generations = useQuery(handle, pageQuery, seededResults);
+  const generations = useQuery(handle, pageQuery, Struct.get('hydration'));
   const selection = useDeletionSelection(handle);
 
   /**

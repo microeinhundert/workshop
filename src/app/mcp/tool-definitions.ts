@@ -10,7 +10,7 @@ import { BulkDeletionSchema, GroupProgressSchema } from '@/features/generations/
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
 import { ResultChunkSchema } from '@/features/results/model/result-views';
 import { StudioFailureSchema } from '@/shared/model/errors';
-import { LayoutRowSchema, ResolutionSchema } from '@/shared/model/schemas';
+import { LayoutRowSchema, OutfitSchema, ResolutionSchema } from '@/shared/model/schemas';
 
 /**
  * Shorthand for an optional struct key, which keeps the parameter schemas below readable.
@@ -80,11 +80,6 @@ const NativeFileSchema = Schema.Struct({
  * for a missing or malformed native file, while the published schema tells hosts to send a native file reference.
  */
 export const AttachImageInputSchema = Schema.Struct({ ...ATTACHMENT_TARGET_FIELDS, file: optional(Schema.Json), ...REFERENCE_FIELDS });
-
-/**
- * One outfit entry of a draft update.
- */
-const OutfitSchema = Schema.Struct({ description: Schema.String, title: Schema.String });
 
 /**
  * Reads connection and composition status, optionally focused on one draft.
