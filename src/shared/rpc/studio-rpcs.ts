@@ -20,6 +20,11 @@ export const STUDIO_RPC_PATH = '/rpc';
 export const ConnectionRequestSchema = Schema.Struct({ key: Schema.String });
 
 /**
+ * The connection page's form, which posts a {@link ConnectionRequestSchema}.
+ */
+export const ConnectionFormSchema = Schema.fromFormData(ConnectionRequestSchema);
+
+/**
  * The calls Studio pages make to the Worker, each answered for the signed-in user. Successes are the view
  * schemas the pages render; failures are Studio's tagged errors.
  */
