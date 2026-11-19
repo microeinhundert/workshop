@@ -45,6 +45,12 @@
 - Object keys, interface and type members, union members, class members, JSX props, named imports and exports and `switch` cases are sorted in natural ascending order (Perfectionist rules). Where order is semantically significant, construct the value from an ordered sequence instead of an object literal.
 - In `async` functions, returned promises are always awaited (`typescript/return-await: always`). Type-only imports use `import type`; mixed imports mark types inline (`typescript/consistent-type-imports`).
 
+## Type safety
+
+- TypeScript runs `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noUncheckedSideEffectImports`, `noUnusedLocals`, `noUnusedParameters`, `allowUnreachableCode: false` and `allowUnusedLabels: false` (`tsconfig.base.json`).
+- Indexed reads return `T | undefined`: read through `Array.head`, `Array.get`, `Record.get` (an `Option`) or destructure a tuple type; in effectful tests lift the `Option` with `Effect.fromOption`. An optional member that may receive an explicit `undefined` declares it (`readonly cursor?: string | undefined`).
+- `noPropertyAccessFromIndexSignature` stays off: it would force bracket access on index-signature types such as JSON Schema documents and Remix route params without adding safety.
+
 ## Immutability
 
 Data is immutable: a value is never changed after construction; a change produces a new value. Lint enforces this at the type level and at every write site.

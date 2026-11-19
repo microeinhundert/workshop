@@ -50,12 +50,12 @@ npm run dev          # vp dev: the Worker in workerd with local R2 and emulated 
 
 The complete frontend uses Remix 3.2.0, its own component runtime rather than
 React or React Router. `src/shared/routes/studio-routes.ts` is the typed URL contract;
-`src/app/http/frontend.tsx` maps it to Remix controllers backed directly by
+`src/app/http/studio-router.ts` maps it to Remix controllers backed directly by
 Effect use cases. Gallery, group, connection and result pages arrive with their
 saved data already rendered. No browser JSON bootstrap or legacy imperative page
 controller remains.
 
-Native forms handle connection changes and confirmed deletion. Every POST checks
+Native forms handle connection changes; deletions and group refreshes call the RPCs. Every POST checks
 same-origin CSRF and authenticated ownership before its use case runs. Successful
 mutations redirect to a safe GET; form errors render actionable private HTML.
 Remix `clientEntry`, `run`, `on` and `ref` progressively hydrate the dialogs and
