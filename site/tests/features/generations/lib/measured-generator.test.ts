@@ -3,7 +3,7 @@ import { Effect, Option, Redacted } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { counted } from '#tests/helpers/metrics.ts';
-import { DEFAULT_RESOLUTION } from '@/features/drafts/model/composition-settings';
+import { DEFAULT_RESOLUTION } from '@/features/drafts/model/resolution';
 import { measuredGenerator } from '@/features/generations/lib/measured-generator';
 import type { ImageGenerator } from '@/features/generations/model/image-generator';
 import { OperationError } from '@/shared/model/errors';

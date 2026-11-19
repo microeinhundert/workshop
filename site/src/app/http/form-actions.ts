@@ -9,8 +9,8 @@ import { type FrontendOptions, type PageRequest, redirect, userAction } from '@/
 import { errorResponse } from '@/app/http/responses';
 import { CompositionService } from '@/app/studio-service';
 import { INVALID_KEY_NOTICE } from '@/features/connections/model/connection-display';
+import { ConnectionFormSchema } from '@/shared/model/connection-request';
 import { studioRoutes } from '@/shared/routes/studio-routes';
-import { ConnectionFormSchema } from '@/shared/rpc/studio-rpcs';
 
 /**
  * Saves a submitted BFL API key; a rejected key re-renders the connection page with the reason.

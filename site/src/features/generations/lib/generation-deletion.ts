@@ -1,12 +1,12 @@
 import { DateTime, Effect, Option } from 'effect';
 
-import type { Resolution } from '@/features/drafts/model/composition-settings';
+import type { Resolution } from '@/features/drafts/model/resolution';
 import { requireStoredGeneration } from '@/features/generations/lib/generation-guards';
 import { loadGroup, type RecordServices, refreshGroupOf } from '@/features/generations/lib/group-records';
 import { Generation } from '@/features/generations/model/generation';
 import { GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { Generations } from '@/features/generations/model/generation-repository';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 import { encodeGenerationRef, type GenerationRef } from '@/shared/model/identity';
 import { Results } from '@/shared/model/result-store';
 

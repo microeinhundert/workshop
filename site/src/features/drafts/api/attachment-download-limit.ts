@@ -1,5 +1,5 @@
 import type { DownloadLimit } from '@/shared/api/bounded-download';
-import { AttachmentDownloadFailed, AttachmentError, AttachmentTooLarge } from '@/shared/model/errors';
+import { AttachmentDownloadFailed, AttachmentError, AttachmentTooLarge } from '@/shared/model/attachment-errors';
 
 /**
  * Largest attachment Studio downloads from ChatGPT, in bytes (9 MiB).

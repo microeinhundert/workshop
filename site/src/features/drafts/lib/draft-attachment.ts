@@ -2,13 +2,14 @@ import { Effect, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import type { DraftAccess } from '@/features/drafts/lib/draft-access';
-import { saveDraft } from '@/features/drafts/lib/draft-records';
 import { storedSize } from '@/features/drafts/lib/draft-references';
+import { saveDraft } from '@/features/drafts/lib/draft-save';
 import type { Composition } from '@/features/drafts/model/composition';
 import type { Compositions } from '@/features/drafts/model/composition-repository';
+import type { ImageRole } from '@/features/drafts/model/image-role';
 import { ImageUpload } from '@/features/drafts/model/image-upload';
-import { type ImageRole, requireReferenceBudget } from '@/features/drafts/model/reference-images';
-import { domain } from '@/shared/lib/effects';
+import { requireReferenceBudget } from '@/features/drafts/model/reference-budget';
+import { domain } from '@/shared/lib/domain-effect';
 import type { Attachments } from '@/shared/model/chat-images';
 import { newIdentifier } from '@/shared/model/identity';
 import type { Images } from '@/shared/model/image-store';

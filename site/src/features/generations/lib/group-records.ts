@@ -7,7 +7,7 @@ import { type GenerationEvents, GenerationEventSchema } from '@/features/generat
 import type { GenerationGroup } from '@/features/generations/model/generation-group';
 import { type GenerationRecord, isSingleGeneration, requireGenerationGroup, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/generation-repository';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 import { GenerationRef } from '@/shared/model/identity';
 
 /**

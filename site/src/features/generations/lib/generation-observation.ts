@@ -1,8 +1,8 @@
 import { type Duration, Effect, Option } from 'effect';
 
+import { requireBflKey } from '@/features/generations/lib/bfl-key-lookup';
 import { saveLiveRecord } from '@/features/generations/lib/live-records';
 import { resultDescriptor, type StoredResult } from '@/features/generations/lib/stored-result';
-import { requireBflKey } from '@/features/generations/lib/submission-preparation';
 import { DerivedFileSchema } from '@/features/generations/model/derived-file';
 import type { Generation } from '@/features/generations/model/generation';
 import { type GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';

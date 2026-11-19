@@ -1,11 +1,14 @@
 import { Array, type DateTime, Predicate, Result, Schema, String } from 'effect';
 
+import { type Choices, ChoicesSchema, requireChoices } from '@/features/drafts/model/composition-choices';
+import { type Outfit, OutfitSchema, requireOutfits } from '@/features/drafts/model/composition-outfits';
 import { requirePrompt } from '@/features/drafts/model/composition-prompt';
-import { type Choices, ChoicesSchema, DEFAULT_RESOLUTION, type Outfit, OutfitSchema, requireChoices, requireOutfits, type Resolution, ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { type GenerationInput, type ParentRef, ParentSchema } from '@/features/drafts/model/generation-input';
+import { type ImageRole, requireImageRole } from '@/features/drafts/model/image-role';
 import { type LayoutRow, LayoutRowSchema, requireLayoutRows } from '@/features/drafts/model/layout-rows';
-import { type ImageRole, type OptionalReference, OptionalReferenceSchema, type ReferenceImages, referenceImagesOf, requireImageRole } from '@/features/drafts/model/reference-images';
+import { type OptionalReference, OptionalReferenceSchema, type ReferenceImages, referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
+import { DEFAULT_RESOLUTION, type Resolution, ResolutionSchema } from '@/features/drafts/model/resolution';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { type Identifier, IdentifierSchema } from '@/shared/model/identity';

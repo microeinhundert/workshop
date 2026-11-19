@@ -4,7 +4,7 @@ import { Array, Effect, Fiber, MutableRef, Option, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ApplicationFixture, applicationLayer, expectSubmissions, keepPending, listedCover, memberRef, startedGroup, statusChecks } from '#tests/helpers/application.ts';
-import { BflError, BflRequestFailed } from '@/shared/model/errors';
+import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 
 /**
  * Makes the provider give every accepted submission its own polling URL, numbered in submission order, so a test

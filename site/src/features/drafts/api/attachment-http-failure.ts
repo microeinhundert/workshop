@@ -1,7 +1,7 @@
 import { type HttpClientResponse, HttpStatus } from 'effect/http';
 
-import { isRedirectStatus } from '@/shared/api/http-client';
-import { AttachmentError, AttachmentHttpFailure } from '@/shared/model/errors';
+import { isRedirectStatus } from '@/shared/api/http-status';
+import { AttachmentError, AttachmentHttpFailure } from '@/shared/model/attachment-errors';
 
 /**
  * User-facing guidance for a failed download, tailored to redirects and rate limits.

@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { Equal, Schema } from 'effect';
 
 import { attachmentHttpFailure } from '@/features/drafts/api/attachment-http-failure';
-import { AttachmentHttpFailure } from '@/shared/model/errors';
+import { AttachmentHttpFailure } from '@/shared/model/attachment-errors';
 
 /**
  * HTTP statuses a file host can answer a download with that are not a success.

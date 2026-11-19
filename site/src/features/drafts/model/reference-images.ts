@@ -1,5 +1,6 @@
-import { Array, ByteSize, Iterable, Option, pipe, Predicate, Result, Schema, String } from 'effect';
+import { Array, Iterable, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
+import type { ImageRole } from '@/features/drafts/model/image-role';
 import { textOr } from '@/shared/lib/text';
 import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
 import { type ImageReference, ImageReferenceSchema } from '@/shared/model/images';
@@ -31,11 +32,6 @@ const isReferenceTagLike = String.startsWith(REFERENCE_TAG_PREFIX);
 const MAX_ADDITIONAL_REFERENCES = 8;
 
 /**
- * Combined size limit of all reference images sent with one generation.
- */
-const MAX_REFERENCE_SIZE = ByteSize.mebibytes(20);
-
-/**
  * Longest description of what to use from a reference.
  */
 const MAX_PURPOSE_LENGTH = 500;
@@ -44,16 +40,6 @@ const MAX_PURPOSE_LENGTH = 500;
  * Reference keys are short lowercase identifiers such as `outfit` or `shoes`.
  */
 const REFERENCE_KEY_PATTERN = /^[a-z][a-z0-9_-]{0,39}$/u;
-
-/**
- * Roles an uploaded image can take on a draft.
- */
-export const ImageRoleSchema = Schema.Literals(['scene', 'person', 'reference']);
-
-/**
- * Roles an uploaded image can take on a draft.
- */
-export type ImageRole = typeof ImageRoleSchema.Type;
 
 /**
  * Additional reference image, which always carries its prompt key and purpose.
@@ -82,11 +68,6 @@ export const ReferenceSetSchema = Schema.Struct({
  * The attached images of a draft or generation input: scene, person and optional references.
  */
 export type ReferenceSet = typeof ReferenceSetSchema.Type;
-
-/**
- * Type guard for the roles an uploaded image can take.
- */
-const isImageRole = Schema.is(ImageRoleSchema);
 
 /**
  * A numbered image slot: the tag that cites it and its one-based image number.
@@ -357,36 +338,4 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
  */
 export const referenceImagesOf = ({ person, references, scene }: ReferenceSet) => {
   return ReferenceImages.make({ person, references, scene });
-};
-
-/**
- * Validates a requested image role.
- */
-export const requireImageRole = (role: string): Result.Result<ImageRole, ValidationError> => {
-  if (!isImageRole(role)) {
-    return Result.fail(ValidationError.make({ message: 'Invalid image role' }));
-  }
-
-  return Result.succeed(role);
-};
-
-/**
- * Fails when the combined size of the reference images exceeds the budget.
- */
-export const requireReferenceBudget = (bytes: number): Result.Result<void, ValidationError> => {
-  if (ByteSize.isGreaterThan(ByteSize.bytes(bytes), MAX_REFERENCE_SIZE)) {
-    return Result.fail(ValidationError.make({ message: 'Combined reference images must be at most 20 MiB; use smaller images or remove an optional reference' }));
-  }
-
-  return Result.void;
-};
-
-/**
- * Fails with MissingReferenceError when a reference's stored image has vanished, so the
- * user attaches it again instead of generating with a gap.
- */
-export const requireStoredReference = <Asset>(asset: Option.Option<Asset>): Result.Result<Asset, MissingReferenceError> => {
-  return Result.fromOption(asset, () => {
-    return MissingReferenceError.make({ message: 'A saved reference image is unavailable; attach it again before generating' });
-  });
 };

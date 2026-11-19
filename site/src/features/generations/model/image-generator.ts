@@ -1,6 +1,6 @@
 import { Context, type Duration, type Redacted } from 'effect';
 
-import type { Resolution } from '@/features/drafts/model/composition-settings';
+import type { Resolution } from '@/features/drafts/model/resolution';
 import type { ProviderObservation, ProviderSubmission } from '@/features/generations/model/provider-outcome';
 import type { ImageBytes, ImageReference } from '@/shared/model/images';
 import type { Operation } from '@/shared/model/operation';

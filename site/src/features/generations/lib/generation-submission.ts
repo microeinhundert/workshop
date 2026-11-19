@@ -4,17 +4,17 @@ import type { DraftAccess } from '@/features/drafts/lib/draft-access';
 import type { DraftService } from '@/features/drafts/lib/draft-service';
 import type { Composition } from '@/features/drafts/model/composition';
 import { Compositions } from '@/features/drafts/model/composition-repository';
-import type { Resolution } from '@/features/drafts/model/composition-settings';
+import type { Resolution } from '@/features/drafts/model/resolution';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/generation-guards';
 import { prepareSubmission } from '@/features/generations/lib/submission-preparation';
 import { Generation } from '@/features/generations/model/generation';
 import { type GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
-import { requireUnreservedRequestId } from '@/features/generations/model/generation-group';
 import { isSingleGeneration, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/generation-repository';
+import { requireUnreservedRequestId } from '@/features/generations/model/group-request';
 import type { GenerationImages, Generator } from '@/features/generations/model/image-generator';
 import { SaveOutcomeSchema } from '@/features/generations/model/save-outcome';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 import { GenerationRef, type Identifier } from '@/shared/model/identity';
 
 /**

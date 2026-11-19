@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { describe, it } from '@effect/vitest';
-import { Effect, Exit } from 'effect';
-import { Atom, AtomRegistry } from 'effect/reactivity';
+import { Effect } from 'effect';
+import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
 import { render } from 'remix/component/test';
 import { expect, onTestFinished } from 'vite-plus/test';
 
 import { renderScoped } from '#tests/helpers/component-views.ts';
-import { type ComponentProgram, mutate, onEvent, onSubmit, preventDefault } from '@/shared/ui/component-programs';
+import { type ComponentProgram, onEvent, onSubmit, preventDefault } from '@/shared/ui/component-programs';
 import { modal } from '@/shared/ui/modal';
 import { pageRegistry } from '@/shared/ui/page-registry';
 
@@ -104,15 +104,6 @@ const increment = (count: number) => {
   return count + 1;
 };
 
-/**
- * Runs a program with a fresh atom registry.
- */
-const withRegistry = <Success, Failure>(program: Effect.Effect<Success, Failure, AtomRegistry.AtomRegistry>) => {
-  return Effect.suspend(() => {
-    return program.pipe(Effect.provideService(AtomRegistry.AtomRegistry, AtomRegistry.make()));
-  });
-};
-
 describe('Event programs', () => {
   it('runs the program on the page registry for every event', () => {
     const clicks = Atom.make(0).pipe(Atom.keepAlive);
@@ -154,30 +145,6 @@ describe('Form programs', () => {
     field?.setRangeText('secret-key');
     const navigationCancelled = cancelled(view.$('form'), new Event('submit', { cancelable: true }));
     expect([navigationCancelled, pageRegistry.get(SUBMITTED_KEY), field?.value]).toStrictEqual([true, 'secret-key', '']);
-  });
-});
-
-describe('Mutation programs', () => {
-  it.effect('succeeds with the result of the mutation', () => {
-    return Effect.gen(function* () {
-      const double = Atom.fn((value: number) => {
-        return Effect.succeed(value * 2);
-      });
-
-      const result = yield* withRegistry(mutate(double, 21));
-      expect(result).toBe(42);
-    });
-  });
-
-  it.effect('fails with the failure of the mutation', () => {
-    return Effect.gen(function* () {
-      const reject = Atom.fn((reason: string) => {
-        return Effect.fail(reason);
-      });
-
-      const exit = yield* Effect.exit(withRegistry(mutate(reject, 'refused')));
-      expect(exit).toStrictEqual(Exit.fail('refused'));
-    });
   });
 });
 

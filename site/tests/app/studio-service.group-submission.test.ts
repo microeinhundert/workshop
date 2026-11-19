@@ -4,8 +4,8 @@ import { Array, Effect, HashSet } from 'effect';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer, expectSubmissions, type Group, memberRef, prepared, startedGroup } from '#tests/helpers/application.ts';
+import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 import { ValidationError } from '@/shared/model/domain-errors';
-import { BflError, BflRequestFailed } from '@/shared/model/errors';
 
 /**
  * Request IDs of every member of a group, in group order.

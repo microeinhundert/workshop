@@ -10,9 +10,9 @@ import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { respondWith } from '#tests/helpers/fetch-stub.ts';
 import { type Fetcher, stubClient } from '#tests/helpers/http-client.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
-import { RESOLUTIONS, ResolutionSchema } from '@/features/drafts/model/composition-settings';
+import { RESOLUTIONS, ResolutionSchema } from '@/features/drafts/model/resolution';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
-import { BflError } from '@/shared/model/errors';
+import { BflError } from '@/shared/model/bfl-errors';
 
 /**
  * Whether a value is a resolution class the provider supports.

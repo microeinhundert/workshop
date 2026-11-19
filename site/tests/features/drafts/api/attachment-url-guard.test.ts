@@ -3,7 +3,7 @@ import { Equal, Option, Result, Schema } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { requireAttachmentUrl } from '@/features/drafts/api/attachment-url-guard';
-import { AttachmentUrlRejected } from '@/shared/model/errors';
+import { AttachmentUrlRejected } from '@/shared/model/attachment-errors';
 
 /**
  * The diagnostic of a download URL Studio refuses to fetch, or nothing when it may fetch it.

@@ -1,7 +1,7 @@
 import { HashSet, Result } from 'effect';
 
+import { requireImageRole } from '@/features/drafts/model/image-role';
 import { requireImageSize } from '@/features/drafts/model/image-size-limits';
-import { requireImageRole } from '@/features/drafts/model/reference-images';
 import { ValidationError } from '@/shared/model/domain-errors';
 
 /**

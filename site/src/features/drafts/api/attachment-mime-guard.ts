@@ -1,7 +1,7 @@
 import { Result } from 'effect';
 
 import { detectImageMime } from '@/features/drafts/model/image-header';
-import { AttachmentError, AttachmentFormatUnsupported } from '@/shared/model/errors';
+import { AttachmentError, AttachmentFormatUnsupported } from '@/shared/model/attachment-errors';
 
 /**
  * Fails unless the downloaded bytes are a PNG or JPEG and returns the detected type.

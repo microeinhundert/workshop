@@ -6,7 +6,7 @@ import type { Generation } from '@/features/generations/model/generation';
 import { isSingleGeneration } from '@/features/generations/model/generation-record';
 import { isGenerationPending } from '@/features/generations/model/generation-status';
 import { POLL_CHECK_INTERVAL, POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 import { isPresentText } from '@/shared/lib/text';
 import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';

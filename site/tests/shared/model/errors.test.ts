@@ -15,9 +15,11 @@ import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { ImageUpload } from '@/features/drafts/model/image-upload';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { UserStorage } from '@/shared/api/r2-user-storage';
+import { AttachmentError, AttachmentTooLarge } from '@/shared/model/attachment-errors';
+import { BflError } from '@/shared/model/bfl-errors';
 import type { CredentialVault } from '@/shared/model/credential-vault';
 import { GenerationNotReadyError, MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
-import { AttachmentError, AttachmentTooLarge, BflError, ConnectionRequiredError, CredentialConfigurationError, NotFoundError, ResultUnavailableError, StudioFailureSchema } from '@/shared/model/errors';
+import { ConnectionRequiredError, CredentialConfigurationError, NotFoundError, ResultUnavailableError, StudioFailureSchema } from '@/shared/model/errors';
 import { requireGenerationRef } from '@/shared/model/identity';
 
 layer(applicationLayer, { buildPerTest: true })('Typed Studio failures', (it) => {

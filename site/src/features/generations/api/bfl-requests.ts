@@ -1,9 +1,10 @@
-import { Effect, Record, Redacted, Schema } from 'effect';
+import { Effect, Record, type Redacted, Schema } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
-import { type Resolution, ResolutionSchema } from '@/features/drafts/model/composition-settings';
+import { type Resolution, ResolutionSchema } from '@/features/drafts/model/resolution';
+import { keyHeader } from '@/features/generations/api/bfl-key-header';
 import type { GenerationImages } from '@/features/generations/model/image-generator';
-import { BflError, BflRequestFailed } from '@/shared/model/errors';
+import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 
 /**
  * BFL endpoint that accepts new image generations.
@@ -34,13 +35,6 @@ export interface SubmissionInput {
   readonly prompt: string;
   readonly resolution: Resolution;
 }
-
-/**
- * The header that authenticates a BFL call; the only place the redacted key is unwrapped.
- */
-export const keyHeader = (key: Redacted.Redacted) => {
-  return { 'x-key': Redacted.value(key) };
-};
 
 /**
  * Reads the bytes of a reference image.

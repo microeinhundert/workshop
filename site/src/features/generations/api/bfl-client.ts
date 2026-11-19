@@ -1,9 +1,10 @@
-import { type Duration, Effect, Schedule } from 'effect';
+import { Effect, Schedule } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { unexpectedRedirect } from '@/features/generations/api/bfl-url-guard';
-import { isRedirectStatus, outboundClient } from '@/shared/api/http-client';
-import { BflError, BflRequestFailed, BflTimedOut } from '@/shared/model/errors';
+import { outboundClient } from '@/shared/api/http-client';
+import { isRedirectStatus } from '@/shared/api/http-status';
+import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 
 /**
  * Retries of an idempotent read (key verification, result download) after a transient failure or response
@@ -11,14 +12,6 @@ import { BflError, BflRequestFailed, BflTimedOut } from '@/shared/model/errors';
  * whole attempt. Paid submissions are never retried, and status polls are repeated by the polling schedule.
  */
 const TRANSIENT_RETRY = { schedule: Schedule.exponential('100 millis'), times: 2 };
-
-/**
- * How long one BFL call may take, and the error message reported when it takes longer.
- */
-export interface Deadline {
-  readonly duration: Duration.Input;
-  readonly message: string;
-}
 
 /**
  * The failure of a BFL call whose request could not be completed; the same request may be resumed.
@@ -48,21 +41,4 @@ export const bflClients = (client: HttpClient.HttpClient) => {
   const outbound = outboundClient(client);
 
   return { client: bflClient(outbound), retryingClient: bflClient(HttpClient.retryTransient(outbound, TRANSIENT_RETRY)) };
-};
-
-/**
- * Runs a scoped BFL call and fails with a `BflError` when it exceeds its deadline, so a hanging provider
- * cannot hold a request open. The deadline covers reading and decoding the body, which a client timeout would not.
- */
-export const withDeadline = ({ duration, message }: Deadline) => {
-  return <Success, Failure, Requirements>(call: Effect.Effect<Success, Failure, Requirements>) => {
-    return Effect.scoped(call).pipe(
-      Effect.timeoutOrElse({
-        duration,
-        orElse: () => {
-          return Effect.fail(BflError.make({ message, reason: BflTimedOut.make() }));
-        },
-      }),
-    );
-  };
 };

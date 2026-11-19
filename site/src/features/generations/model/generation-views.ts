@@ -1,6 +1,6 @@
 import { Schema, Struct } from 'effect';
 
-import { ResolutionSchema } from '@/features/drafts/model/composition-settings';
+import { ResolutionSchema } from '@/features/drafts/model/resolution';
 import { Generation } from '@/features/generations/model/generation';
 
 /**

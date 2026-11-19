@@ -7,10 +7,11 @@ import type { SubmissionServices, submitOperations } from '@/features/generation
 import { unsubmittedSlice } from '@/features/generations/lib/group-members';
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '@/features/generations/lib/group-records';
 import { prepareSubmission } from '@/features/generations/lib/submission-preparation';
-import { GenerationGroup, requireGroupCount, requireMatchingGroupCount, requireUnreservedRequestId } from '@/features/generations/model/generation-group';
+import { GenerationGroup, requireMatchingGroupCount } from '@/features/generations/model/generation-group';
 import { type GenerationRecord, requireGenerationGroup } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/generation-repository';
-import { domain } from '@/shared/lib/effects';
+import { requireGroupCount, requireUnreservedRequestId } from '@/features/generations/model/group-request';
+import { domain } from '@/shared/lib/domain-effect';
 import { type GenerationRef, newIdentifier } from '@/shared/model/identity';
 
 /**

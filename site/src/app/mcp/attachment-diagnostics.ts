@@ -3,7 +3,8 @@ import { McpSchema } from 'effect/ai';
 
 import type { AuthenticationError } from '@/app/http/errors';
 import { isPresentText } from '@/shared/lib/text';
-import { type AttachmentReason, AttachmentReasonSchema, type StudioFailure } from '@/shared/model/errors';
+import { type AttachmentReason, AttachmentReasonSchema } from '@/shared/model/attachment-errors';
+import type { StudioFailure } from '@/shared/model/errors';
 import type { AttachmentFileInput } from '@/shared/model/images';
 
 /**

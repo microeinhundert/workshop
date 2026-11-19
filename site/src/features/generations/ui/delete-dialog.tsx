@@ -1,7 +1,8 @@
 import { Effect, Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
-import { deletionChoices, deletionDescription, type DeletionTarget, deletionTitle } from '@/features/generations/model/deletion-target';
+import { deletionChoices, deletionDescription, deletionTitle } from '@/features/generations/model/deletion-copy';
+import type { DeletionTarget } from '@/features/generations/model/deletion-target';
 import { isBusy, type MutationProgress, progressFailure } from '@/shared/model/mutation-progress';
 import { Button } from '@/shared/ui/button';
 import { classNames } from '@/shared/ui/class-names';

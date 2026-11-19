@@ -3,7 +3,8 @@ import { expect } from 'vite-plus/test';
 
 import { AuthenticationError } from '@/app/http/errors';
 import { errorResponse } from '@/app/http/responses';
-import { BflError, BflRequestFailed, CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/errors';
+import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
+import { CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/errors';
 
 describe('HTTP failure classification', () => {
   it.each([

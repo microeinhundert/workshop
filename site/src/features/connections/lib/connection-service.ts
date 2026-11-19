@@ -1,9 +1,9 @@
 import { Context, Effect, Layer } from 'effect';
 
-import { requireBflKey } from '@/features/connections/lib/guards';
+import { requireBflKey } from '@/features/connections/lib/bfl-key-input';
 import { ConnectionEvents, ConnectionEventSchema } from '@/features/connections/model/connection-events';
 import { KeyVerification } from '@/features/connections/model/key-verification';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 import { Credentials } from '@/shared/model/credential-vault';
 
 /**

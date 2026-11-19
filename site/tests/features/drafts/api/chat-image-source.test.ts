@@ -8,7 +8,7 @@ import { firstRequest, respondWith } from '#tests/helpers/fetch-stub.ts';
 import { stubClient } from '#tests/helpers/http-client.ts';
 import { png } from '#tests/helpers/images.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
-import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '@/shared/model/errors';
+import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '@/shared/model/attachment-errors';
 
 /**
  * Signed download URL on a regional Azure Blob file host.

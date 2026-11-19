@@ -3,11 +3,13 @@ import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { attachDraftImage } from '@/features/drafts/lib/draft-attachment';
-import { draftView, saveDraft } from '@/features/drafts/lib/draft-records';
 import { loadDraftReferences } from '@/features/drafts/lib/draft-references';
+import { saveDraft } from '@/features/drafts/lib/draft-save';
+import { draftView } from '@/features/drafts/lib/draft-view';
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
 import { Compositions } from '@/features/drafts/model/composition-repository';
-import { domain, perCall } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
+import { perCall } from '@/shared/lib/per-call';
 import { textOr } from '@/shared/lib/text';
 import { Attachments } from '@/shared/model/chat-images';
 import { Credentials } from '@/shared/model/credential-vault';

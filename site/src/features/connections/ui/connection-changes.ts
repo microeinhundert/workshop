@@ -2,9 +2,9 @@ import { Effect, Option, Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
 
 import { CONNECTED_NOTICE, type ConnectionNotice, connectionView, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '@/features/connections/model/connection-display';
+import { ConnectionFormSchema } from '@/shared/model/connection-request';
 import type { ConnectionStateSchema } from '@/shared/model/connection-state';
 import { StudioClient } from '@/shared/rpc/studio-client';
-import { ConnectionFormSchema } from '@/shared/rpc/studio-rpcs';
 import { type ComponentHandle, useState } from '@/shared/ui/component-atoms';
 import { type TrackedMutation, useTrackedMutation } from '@/shared/ui/tracked-mutation';
 

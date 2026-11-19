@@ -7,8 +7,8 @@ import { vi } from 'vite-plus/test';
 import { ApplicationFixture, applicationLayer, keepPending, prepared, submitted } from '#tests/helpers/application.ts';
 import { stubClient } from '#tests/helpers/http-client.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
+import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 import { ValidationError } from '@/shared/model/domain-errors';
-import { BflError, BflRequestFailed } from '@/shared/model/errors';
 import { type GenerationRef, requireGenerationRef } from '@/shared/model/identity';
 
 /**

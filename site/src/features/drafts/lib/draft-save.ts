@@ -1,6 +1,7 @@
-import { DateTime, Effect, Struct } from 'effect';
+import { DateTime, Effect } from 'effect';
 
-import { Composition } from '@/features/drafts/model/composition';
+import { draftView } from '@/features/drafts/lib/draft-view';
+import type { Composition } from '@/features/drafts/model/composition';
 import type { Compositions } from '@/features/drafts/model/composition-repository';
 
 /**
@@ -9,14 +10,6 @@ import type { Compositions } from '@/features/drafts/model/composition-repositor
 interface SaveServices {
   readonly compositions: Compositions['Service'];
 }
-
-/**
- * The stored fields of a draft as plain data together with its reference map, the view every draft operation
- * returns.
- */
-export const draftView = (composition: Composition) => {
-  return { ...Struct.pick(composition, Struct.keys(Composition.fields)), reference_map: composition.referenceImages.mapping() };
-};
 
 /**
  * Builds the operation that stamps a draft with the current time, persists it and returns

@@ -8,7 +8,8 @@ import { GenerationAddressSchema } from '@/shared/model/identity';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 import { GENERATION_KEYS, StudioClient } from '@/shared/rpc/studio-client';
 import { useState } from '@/shared/ui/component-atoms';
-import { type ComponentProgram, navigateTo, onEvent } from '@/shared/ui/component-programs';
+import { type ComponentProgram, onEvent } from '@/shared/ui/component-programs';
+import { navigateTo } from '@/shared/ui/page-navigation';
 import { type TrackedMutation, useTrackedMutation } from '@/shared/ui/tracked-mutation';
 
 /**

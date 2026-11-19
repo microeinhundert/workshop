@@ -1,6 +1,8 @@
 import { Effect, Number, Record, Ref, Struct } from 'effect';
 
-import { type ReferenceImages, requireReferenceBudget, requireStoredReference } from '@/features/drafts/model/reference-images';
+import { requireReferenceBudget } from '@/features/drafts/model/reference-budget';
+import type { ReferenceImages } from '@/features/drafts/model/reference-images';
+import { requireStoredReference } from '@/features/drafts/model/stored-reference-guard';
 import type { Images } from '@/shared/model/image-store';
 import type { ImageReference } from '@/shared/model/images';
 

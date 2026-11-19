@@ -4,7 +4,7 @@ import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/generation-guards';
 import { type GenerationRecord, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/generation-repository';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 import type { GenerationRef } from '@/shared/model/identity';
 
 /**

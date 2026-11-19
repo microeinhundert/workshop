@@ -3,7 +3,7 @@ import { Array, Effect, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { publishedTools, toolContract } from '#tests/helpers/tool-contracts.ts';
-import { RESOLUTIONS } from '@/features/drafts/model/composition-settings';
+import { RESOLUTIONS } from '@/features/drafts/model/resolution';
 
 /**
  * Published contract of the native file attachment tool.

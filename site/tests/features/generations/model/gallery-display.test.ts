@@ -2,7 +2,6 @@ import { describe, it } from '@effect/vitest';
 import { Array, DateTime, Equal, Option, Order, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { deletionChoices, deletionDescription, deletionTitle, generationDeletion, groupDeletion, leavesPage } from '@/features/generations/model/deletion-target';
 import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema, GroupCardSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationStatusSchema } from '@/features/generations/model/generation-status';
@@ -124,35 +123,5 @@ describe('Gallery notice', () => {
     [3, Option.some('next'), '3 generations shown · more available'],
   ])('summarises %d shown generations', (count, nextCursor, notice) => {
     expect(collectionNotice(count, nextCursor)).toBe(notice);
-  });
-});
-
-describe('Deletion targets', () => {
-  it('names the group size and explains what deleting a group leaves alone', () => {
-    const target = groupDeletion({ count: 4, draft_id: 'draft', request_id: 'group' });
-
-    expect([deletionTitle(target), deletionChoices(target), deletionDescription(target)]).toStrictEqual([
-      'Delete this 4-image group?',
-      { confirm: 'Delete group', keep: 'Keep group' },
-      expect.stringContaining('Running BFL jobs are not cancelled or refunded.'),
-    ]);
-  });
-
-  it('explains what deleting a single generation leaves alone', () => {
-    const target = generationDeletion({ draft_id: 'draft', request_id: 'job' });
-
-    expect([deletionTitle(target), deletionChoices(target), deletionDescription(target)]).toStrictEqual([
-      'Delete this generation?',
-      { confirm: 'Delete generation', keep: 'Keep generation' },
-      expect.stringContaining('does not cancel a BFL job or refund its charge'),
-    ]);
-  });
-
-  it.each([
-    { leaves: false, page: 'gallery', target: groupDeletion({ count: 2, draft_id: 'draft', request_id: 'group' }) },
-    { leaves: true, page: 'group', target: groupDeletion({ count: 2, draft_id: 'draft', request_id: 'group' }) },
-    { leaves: false, page: 'group', target: generationDeletion({ draft_id: 'draft', request_id: 'job' }) },
-  ] as const)('leaves the $page page after deleting a $target._tag: $leaves', ({ leaves, page, target }) => {
-    expect(leavesPage(target, page)).toBe(leaves);
   });
 });

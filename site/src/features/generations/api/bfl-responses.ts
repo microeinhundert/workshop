@@ -5,8 +5,8 @@ import { downloadFailed, requireResultMime, RESULT_LIMIT } from '@/features/gene
 import { requirePollingUrl } from '@/features/generations/api/bfl-url-guard';
 import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import { checkDownload, readDownload } from '@/shared/api/bounded-download';
-import { domain } from '@/shared/lib/effects';
-import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '@/shared/model/errors';
+import { domain } from '@/shared/lib/domain-effect';
+import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '@/shared/model/bfl-errors';
 
 /**
  * BFL's answer to an accepted submission; a response without a cost reports it as `null`.

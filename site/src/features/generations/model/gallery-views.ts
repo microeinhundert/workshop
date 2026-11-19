@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
-import { ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { ParentSchema } from '@/features/drafts/model/generation-input';
 import { LayoutRowSchema } from '@/features/drafts/model/layout-rows';
+import { ResolutionSchema } from '@/features/drafts/model/resolution';
 import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 import { GroupStatusSchema } from '@/features/generations/model/group-status';
 import { GroupCountsSchema } from '@/shared/model/group-counts';

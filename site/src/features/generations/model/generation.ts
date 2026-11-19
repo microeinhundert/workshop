@@ -1,8 +1,8 @@
 import { type DateTime, Option, Predicate, Result, Schema, String } from 'effect';
 
-import { ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { type GenerationInput, GenerationInputSchema } from '@/features/drafts/model/generation-input';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
+import { ResolutionSchema } from '@/features/drafts/model/resolution';
 import { GenerationStatusSchema, isGenerationReady } from '@/features/generations/model/generation-status';
 import type { ProviderObservation, ProviderSubmission } from '@/features/generations/model/provider-outcome';
 import { replaceFields } from '@/shared/lib/schema-fields';

@@ -3,8 +3,9 @@ import { Atom } from 'effect/reactivity';
 
 import { causeFailureMessage, type StreamFailure } from '@/shared/model/call-display';
 import { BUSY, failedFor, IDLE, isBusy, withoutFailure } from '@/shared/model/mutation-progress';
+import { mutate } from '@/shared/ui/atom-mutation';
 import { type ComponentHandle, useState } from '@/shared/ui/component-atoms';
-import { type ComponentProgram, mutate } from '@/shared/ui/component-programs';
+import type { ComponentProgram } from '@/shared/ui/component-programs';
 
 /**
  * Gives a component one tracked mutation: `run` performs a Studio RPC mutation and continues with its success,

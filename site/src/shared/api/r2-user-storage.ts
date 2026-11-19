@@ -1,7 +1,7 @@
 import { Array, Effect, Option, Schema, Stream } from 'effect';
 
 import type { ObjectBody, ObjectBucket, ObjectListing, ObjectListOptions, ObjectReadOptions, ObjectVersion, ObjectWriteCondition } from '@/shared/api/object-bucket';
-import { io } from '@/shared/lib/effects';
+import { io } from '@/shared/lib/studio-failure';
 import { OperationError, type StudioFailure } from '@/shared/model/errors';
 import type { ImageBytes } from '@/shared/model/images';
 import type { Page } from '@/shared/model/operation';

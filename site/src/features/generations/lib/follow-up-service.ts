@@ -5,7 +5,7 @@ import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { DraftService } from '@/features/drafts/lib/draft-service';
 import { Composition } from '@/features/drafts/model/composition';
 import { GenerationAccess } from '@/features/generations/lib/generation-access';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 import { encodeGenerationRef, type GenerationRef, newIdentifier } from '@/shared/model/identity';
 
 /**

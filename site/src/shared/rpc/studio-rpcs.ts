@@ -5,6 +5,7 @@ import { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { GenerationDeletionSchema } from '@/features/generations/model/generation-views';
 import { GroupDeletionSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 import { ResultInfoSchema } from '@/features/results/model/result-views';
+import { ConnectionRequestSchema } from '@/shared/model/connection-request';
 import { ConnectionStateSchema } from '@/shared/model/connection-state';
 import { StudioFailureSchema } from '@/shared/model/errors';
 import { GenerationAddressSchema } from '@/shared/model/identity';
@@ -13,16 +14,6 @@ import { GenerationAddressSchema } from '@/shared/model/identity';
  * Path of the Worker endpoint that answers the calls; the browser client posts to it with a trailing slash.
  */
 export const STUDIO_RPC_PATH = '/rpc';
-
-/**
- * The BFL API key a user connects with, also posted by the connection page's form.
- */
-export const ConnectionRequestSchema = Schema.Struct({ key: Schema.String });
-
-/**
- * The connection page's form, which posts a {@link ConnectionRequestSchema}.
- */
-export const ConnectionFormSchema = Schema.fromFormData(ConnectionRequestSchema);
 
 /**
  * One page of the gallery, from the cursor of its payload or from the newest generation when the payload has none.

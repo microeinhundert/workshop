@@ -5,7 +5,7 @@ import { saveLiveRecord } from '@/features/generations/lib/live-records';
 import { type DerivedFile, derivedFileRef, DerivedFileSchema } from '@/features/generations/model/derived-file';
 import type { Generation } from '@/features/generations/model/generation';
 import { requireStoredResult } from '@/features/generations/model/stored-result-guard';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 import { textOr } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
 import { Results, type ResultStore } from '@/shared/model/result-store';
