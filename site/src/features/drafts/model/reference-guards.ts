@@ -1,8 +1,8 @@
 import { Array, ByteSize, type Option, Result, String } from 'effect';
 
 import { ReferenceImages } from '@/features/drafts/model/reference-images';
+import type { OptionalReference } from '@/features/drafts/model/reference-set';
 import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
-import type { OptionalReference } from '@/shared/model/schemas';
 
 /**
  * Most optional references a draft may carry next to the scene and person.

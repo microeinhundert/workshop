@@ -14,8 +14,8 @@ import { SaveOutcomeSchema } from '@/features/generations/model/save-outcome';
 import { domain } from '@/shared/lib/effects';
 import { type DomainEvents, DomainEventSchema } from '@/shared/model/domain-events';
 import { GenerationRef, type Identifier } from '@/shared/model/identity';
+import type { Resolution } from '@/shared/model/image-provider';
 import type { GenerationImages, Generator } from '@/shared/model/ports';
-import type { Resolution } from '@/shared/model/schemas';
 
 /**
  * The collaborators a submission uses: draft access and references for its input, the provider it pays, and domain

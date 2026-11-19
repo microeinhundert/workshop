@@ -8,11 +8,12 @@ import { ImageUpload } from '@/features/drafts/model/image-upload';
 import { Compositions } from '@/features/drafts/model/ports';
 import { requireReferenceBudget, requireStoredReference } from '@/features/drafts/model/reference-guards';
 import type { ReferenceImages } from '@/features/drafts/model/reference-images';
+import type { ImageRole } from '@/features/drafts/model/reference-set';
 import { domain, perCall } from '@/shared/lib/effects';
 import { textOr } from '@/shared/lib/text';
 import { newIdentifier } from '@/shared/model/identity';
+import type { AttachmentFileInput, ImageReference } from '@/shared/model/images';
 import { Attachments, Credentials, Images } from '@/shared/model/ports';
-import type { AttachmentFileInput, ImageReference, ImageRole } from '@/shared/model/schemas';
 
 interface AttachImageInput {
   readonly file?: AttachmentFileInput;

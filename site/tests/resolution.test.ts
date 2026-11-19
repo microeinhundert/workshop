@@ -5,7 +5,7 @@ import { expect, vi } from 'vite-plus/test';
 
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { BflError } from '@/shared/model/errors';
-import { RESOLUTIONS, ResolutionSchema } from '@/shared/model/schemas';
+import { RESOLUTIONS, ResolutionSchema } from '@/shared/model/image-provider';
 
 import { jobRecord } from './helpers/addresses.ts';
 import { storedJson } from './helpers/bucket.ts';

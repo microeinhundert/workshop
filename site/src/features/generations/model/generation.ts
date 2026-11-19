@@ -1,12 +1,13 @@
 import { type DateTime, Option, Predicate, Result, Schema, String } from 'effect';
 
+import { type GenerationInput, GenerationInputSchema } from '@/features/drafts/model/generation-input';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { requireGenerationReady } from '@/features/generations/model/guards';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { textOr } from '@/shared/lib/text';
 import { GenerationNotReadyError } from '@/shared/model/domain-errors';
 import { GenerationRef, type Identifier, IdentifierSchema } from '@/shared/model/identity';
-import { type GenerationInput, GenerationInputSchema, GenerationStatusSchema, type ProviderObservation, type ProviderSubmission, ResolutionSchema } from '@/shared/model/schemas';
+import { GenerationStatusSchema, type ProviderObservation, type ProviderSubmission, ResolutionSchema } from '@/shared/model/image-provider';
 import type { PromptDetails } from '@/shared/model/view-models';
 
 /**

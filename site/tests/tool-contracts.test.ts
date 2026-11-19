@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Predicate, Schema } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { RESOLUTIONS } from '@/shared/model/schemas';
+import { RESOLUTIONS } from '@/shared/model/image-provider';
 
 import { publishedTools, toolContract } from './helpers/tool-contracts.ts';
 

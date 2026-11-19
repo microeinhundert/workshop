@@ -7,8 +7,8 @@ import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import { DomainEventSchema } from '@/shared/model/domain-events';
 import { encodeGenerationRef, type GenerationRef } from '@/shared/model/identity';
+import type { Resolution } from '@/shared/model/image-provider';
 import { Results } from '@/shared/model/ports';
-import type { Resolution } from '@/shared/model/schemas';
 
 /**
  * A member slot to remove while deleting its group.

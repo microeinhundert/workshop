@@ -5,8 +5,8 @@ import { isGenerationReady } from '@/features/generations/model/generation';
 import type { GenerationGroup } from '@/features/generations/model/generation-group';
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, previewImageUrl } from '@/shared/lib/preview-images';
 import { presentText, textOr } from '@/shared/lib/text';
+import type { ImageReference } from '@/shared/model/images';
 import type { StoredAsset } from '@/shared/model/ports';
-import type { ImageReference } from '@/shared/model/schemas';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 
 /**

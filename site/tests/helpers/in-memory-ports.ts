@@ -9,8 +9,8 @@ import { R2Generations } from '@/features/generations/api/r2-generations';
 import { R2Results } from '@/features/results/api/r2-results';
 import type { PreviewRenderer } from '@/features/results/model/ports';
 import { UserStorage } from '@/shared/api/r2-user-storage';
+import type { ImageBytes } from '@/shared/model/images';
 import type { ImageGenerator, ImageStore, StoredAsset } from '@/shared/model/ports';
-import type { ImageBytes } from '@/shared/model/schemas';
 
 /**
  * MIME type of every fixture image.

@@ -1,7 +1,9 @@
 import { Array, Predicate, Result, Schema, String } from 'effect';
 
+import type { Choices, Outfit } from '@/features/drafts/model/composition-settings';
+import { type ImageRole, ImageRoleSchema, type ReferenceSet } from '@/features/drafts/model/reference-set';
 import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
-import { type Choices, type ImageReference, type ImageRole, ImageRoleSchema, type Outfit, type ReferenceSet } from '@/shared/model/schemas';
+import type { ImageReference } from '@/shared/model/images';
 
 /**
  * Largest serialized size of the styling choices object.

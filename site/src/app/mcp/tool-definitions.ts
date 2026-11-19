@@ -2,7 +2,10 @@ import { Context, Schema } from 'effect';
 import { Tool } from 'effect/ai';
 
 import { AuthenticationError } from '@/app/http/errors';
+import { OutfitSchema } from '@/features/drafts/model/composition-settings';
 import { DraftReadSummarySchema, DraftViewSchema, StudioOverviewSchema } from '@/features/drafts/model/draft-views';
+import { LayoutRowSchema } from '@/features/drafts/model/layout-row';
+import { ImageRoleSchema } from '@/features/drafts/model/reference-set';
 import { GalleryPageSchema, HistoryPageSchema } from '@/features/generations/model/gallery-views';
 import { MAX_GROUP_COUNT } from '@/features/generations/model/generation-group';
 import { GenerationDeletionSchema, PollOutcomeSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '@/features/generations/model/generation-views';
@@ -11,7 +14,7 @@ import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-poli
 import { ResultChunkSchema } from '@/features/results/model/result-views';
 import { StudioFailureSchema } from '@/shared/model/errors';
 import { GenerationAddressSchema } from '@/shared/model/identity';
-import { ImageRoleSchema, LayoutRowSchema, OutfitSchema, ResolutionSchema } from '@/shared/model/schemas';
+import { ResolutionSchema } from '@/shared/model/image-provider';
 
 /**
  * Shorthand for an optional struct key, which keeps the parameter schemas below readable.

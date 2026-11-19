@@ -6,8 +6,8 @@ import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { isRedirectStatus, outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid, BflTimedOut } from '@/shared/model/errors';
+import { ProviderObservationSchema, type Resolution, ResolutionSchema } from '@/shared/model/image-provider';
 import { type GenerationImages, Generator, type ImageGenerator } from '@/shared/model/ports';
-import { ProviderObservationSchema, type Resolution, ResolutionSchema } from '@/shared/model/schemas';
 
 /**
  * BFL endpoint used to verify a key without spending credits.

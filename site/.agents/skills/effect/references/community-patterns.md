@@ -210,7 +210,7 @@ export const PromptText = Schema.NonEmptyString.check(Schema.isTrimmed(), Schema
 
 - opencode attaches `statics(schema => ({ create: () => schema.make('ses_' + ...) }))` for id creation ⚠️. `statics` is a house helper, not Effect.
 
-**Fit for Studio?** Yes, for ids, prompt text and storage keys in `shared/model/identity.ts` / `schemas.ts`.
+**Fit for Studio?** Yes, for ids, prompt text and storage keys in `shared/model/identity.ts` and the owning slice's `model/`.
 
 ### 3.2 Records, variants and tagged unions
 

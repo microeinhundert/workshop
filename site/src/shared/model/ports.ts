@@ -2,7 +2,8 @@ import { Context, type Duration, type Effect, type Option, type Redacted } from 
 
 import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
-import type { AttachmentFileInput, Dimensions, ImageBytes, ImageReference, ProviderObservation, ProviderSubmission, Resolution } from '@/shared/model/schemas';
+import type { ProviderObservation, ProviderSubmission, Resolution } from '@/shared/model/image-provider';
+import type { AttachmentFileInput, Dimensions, ImageBytes, ImageReference } from '@/shared/model/images';
 
 export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
 

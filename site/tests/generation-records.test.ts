@@ -7,7 +7,7 @@ import { GenerationGroup } from '@/features/generations/model/generation-group';
 import { isListedRecord } from '@/features/generations/model/generation-record';
 import { refusedSave, requireWritten, SaveOutcomeSchema, WRITTEN } from '@/features/generations/model/save-outcome';
 import { IdentifierSchema } from '@/shared/model/identity';
-import { GenerationStatusSchema } from '@/shared/model/schemas';
+import { GenerationStatusSchema } from '@/shared/model/image-provider';
 
 /**
  * When every record under test was created.

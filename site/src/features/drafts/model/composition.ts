@@ -1,31 +1,18 @@
 import { Array, type DateTime, Predicate, Result, Schema, String } from 'effect';
 
+import { type Choices, ChoicesSchema, DEFAULT_RESOLUTION, type Outfit, OutfitSchema } from '@/features/drafts/model/composition-settings';
+import { type GenerationInput, type ParentRef, ParentSchema } from '@/features/drafts/model/generation-input';
 import { requireChoices, requireEditInstruction, requireOutfits, requireRevisedPrompt } from '@/features/drafts/model/guards';
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
+import { type LayoutRow, LayoutRowSchema } from '@/features/drafts/model/layout-row';
 import { requireReferenceCapacity, requireReferenceExists, requireReferenceKey, requireReferencePurpose } from '@/features/drafts/model/reference-guards';
 import { type ReferenceImages, referenceImagesOf } from '@/features/drafts/model/reference-images';
+import { type ImageRole, type OptionalReference, OptionalReferenceSchema } from '@/features/drafts/model/reference-set';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { type Identifier, IdentifierSchema } from '@/shared/model/identity';
-import {
-  type Choices,
-  ChoicesSchema,
-  DEFAULT_RESOLUTION,
-  type GenerationInput,
-  type ImageReference,
-  ImageReferenceSchema,
-  type ImageRole,
-  type LayoutRow,
-  LayoutRowSchema,
-  type OptionalReference,
-  OptionalReferenceSchema,
-  type Outfit,
-  OutfitSchema,
-  type ParentRef,
-  ParentSchema,
-  type Resolution,
-  ResolutionSchema,
-} from '@/shared/model/schemas';
+import { type Resolution, ResolutionSchema } from '@/shared/model/image-provider';
+import { type ImageReference, ImageReferenceSchema } from '@/shared/model/images';
 
 /**
  * Outfit titles are clipped to this length instead of being rejected.

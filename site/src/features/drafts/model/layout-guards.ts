@@ -1,8 +1,8 @@
 import { Array, HashSet, Number, Option, Predicate, Result, Schema, String } from 'effect';
 
+import type { BoundingBox, LayoutRow } from '@/features/drafts/model/layout-row';
 import { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { ValidationError } from '@/shared/model/domain-errors';
-import type { BoundingBox, LayoutRow } from '@/shared/model/schemas';
 
 /**
  * Shortest prompt accepted; shorter text cannot describe a complete composition.

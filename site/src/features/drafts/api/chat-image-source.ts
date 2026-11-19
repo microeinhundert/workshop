@@ -7,8 +7,8 @@ import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { isSuccessfulStatus, outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import type { AttachmentError } from '@/shared/model/errors';
+import type { AttachmentFileInput } from '@/shared/model/images';
 import { Attachments, type ChatImages } from '@/shared/model/ports';
-import type { AttachmentFileInput } from '@/shared/model/schemas';
 
 /**
  * Longest time an attachment download may take before it counts as failed.

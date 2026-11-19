@@ -1,9 +1,10 @@
 import { Array, Iterable, Option, pipe, Result, Schema, String } from 'effect';
 
 import { requireReferencePair } from '@/features/drafts/model/guards';
+import { type OptionalReference, type ReferenceSet, ReferenceSetSchema } from '@/features/drafts/model/reference-set';
 import { textOr } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
-import { type ImageReference, type OptionalReference, type ReferenceSet, ReferenceSetSchema } from '@/shared/model/schemas';
+import type { ImageReference } from '@/shared/model/images';
 
 /**
  * The roles of the primary images in generation order: the scene is image 1, the person image 2. Optional references

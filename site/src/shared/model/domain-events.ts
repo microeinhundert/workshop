@@ -1,7 +1,7 @@
 import { Context, type Effect, type PubSub, Schema, type Scope } from 'effect';
 
 import { GenerationRefWire } from '@/shared/model/identity';
-import { GenerationStatusSchema } from '@/shared/model/schemas';
+import { GenerationStatusSchema } from '@/shared/model/image-provider';
 import { GroupCountsSchema } from '@/shared/model/view-models';
 
 /**

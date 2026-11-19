@@ -4,8 +4,8 @@ import { expect } from 'vite-plus/test';
 
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { requireLayoutRows } from '@/features/drafts/model/layout-guards';
+import { type LayoutRow, LayoutRowSchema } from '@/features/drafts/model/layout-row';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
-import { type LayoutRow, LayoutRowSchema } from '@/shared/model/schemas';
 
 import { CAPTION, layout } from './helpers/images.ts';
 import { studio } from './helpers/studio.ts';

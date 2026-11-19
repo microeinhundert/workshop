@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
-import { ImageReferenceSchema } from '@/shared/model/schemas';
+import { ImageReferenceSchema } from '@/shared/model/images';
 
 /**
  * One attached image of a draft with the tag and number the prompt refers to it by.

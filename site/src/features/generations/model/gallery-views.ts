@@ -1,7 +1,9 @@
 import { Schema } from 'effect';
 
+import { ParentSchema } from '@/features/drafts/model/generation-input';
+import { LayoutRowSchema } from '@/features/drafts/model/layout-row';
 import { GroupStatusSchema } from '@/features/generations/model/generation-group';
-import { GenerationStatusSchema, LayoutRowSchema, ParentSchema, ResolutionSchema } from '@/shared/model/schemas';
+import { GenerationStatusSchema, ResolutionSchema } from '@/shared/model/image-provider';
 import { GroupCountsSchema } from '@/shared/model/view-models';
 
 /**

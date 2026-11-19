@@ -4,7 +4,7 @@ import { expect } from 'vite-plus/test';
 
 import { Generation } from '@/features/generations/model/generation';
 import { GenerationGroup, requireGroupCount, requireUnreservedRequestId } from '@/features/generations/model/generation-group';
-import { GenerationStatusSchema } from '@/shared/model/schemas';
+import { GenerationStatusSchema } from '@/shared/model/image-provider';
 
 import { generationRef } from './helpers/addresses.ts';
 

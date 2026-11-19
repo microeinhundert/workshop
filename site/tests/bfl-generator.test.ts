@@ -6,7 +6,7 @@ import { vi } from 'vite-plus/test';
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { BflImageGenerator, BflSubmissionBodySchema } from '@/features/generations/api/bfl-generator';
-import { type Resolution, RESOLUTIONS } from '@/shared/model/schemas';
+import { type Resolution, RESOLUTIONS } from '@/shared/model/image-provider';
 
 import { type Fetcher, stubClient } from './helpers/http-client.ts';
 import { CAPTION, layout } from './helpers/images.ts';

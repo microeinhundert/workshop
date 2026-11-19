@@ -1,9 +1,9 @@
 import { Array, Function, Result, Schema } from 'effect';
 
 import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
+import { type LayoutRow, LayoutRowSchema } from '@/features/drafts/model/layout-row';
 import { type ImageSlot, ReferenceImages } from '@/features/drafts/model/reference-images';
 import { ValidationError } from '@/shared/model/domain-errors';
-import { type LayoutRow, LayoutRowSchema } from '@/shared/model/schemas';
 
 /**
  * Serializes the validated layout rows to the JSON text embedded in the prompt.

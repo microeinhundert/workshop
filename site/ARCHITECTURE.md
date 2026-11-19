@@ -339,7 +339,7 @@ Studio uses the official toolchain through Vite+ (`vite.config.ts`):
 
 Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Within a slice:
 
-- `model/` holds domain types, invariants and the slice's ports; it imports Effect and lower models only.
+- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect and lower models only. `shared/model/` keeps only what `shared` code itself needs: identity, errors, domain events, the cross-slice ports and the image and image-provider schemas those ports speak (`images.ts`, `image-provider.ts`).
 - `lib/` holds Effect services and use cases; it depends on ports, never on adapters.
 - `api/` holds outbound adapters and owns R2 paths, encryption, external requests and provider limits.
 - `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.
@@ -361,7 +361,7 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 | Drafts             | `features/drafts/`                                                               | Draft revisions, reference ordering, image invariants, layouts and uploads        |
 | Generations        | `features/generations/`                                                          | Submission, polling, generation groups, follow-up drafts, history and the gallery |
 | Results            | `features/results/`                                                              | Original downloads, chunk recovery, previews and the result page                  |
-| Shared             | `shared/`                                                                        | Identity, persisted record schemas, ports, errors and platform helpers            |
+| Shared             | `shared/`                                                                        | Identity, image and image-provider schemas, ports, errors and platform helpers    |
 | Build              | `vite.config.ts`, `scripts/vite/studio-assets.ts`, `scripts/vite/css-modules.ts` | Worker build, embedded browser assets and the local workerd runtime               |
 
 Source paths in the table are relative to `src/` unless they start with `scripts/`.

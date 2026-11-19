@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 
 import { Generation } from '@/features/generations/model/generation';
 import { GenerationRef } from '@/shared/model/identity';
-import { DimensionsSchema, ImageBytesSchema } from '@/shared/model/schemas';
+import { DimensionsSchema, ImageBytesSchema } from '@/shared/model/images';
 
 /**
  * A file stored for a generation that is only valid while the generation exists: its original, delivered with the

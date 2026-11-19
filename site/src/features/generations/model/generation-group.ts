@@ -1,6 +1,7 @@
 import { Array, type DateTime, Duration, Function, Option, type Record, Result, Schema, String, Struct } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
+import { DEFAULT_RESOLUTION } from '@/features/drafts/model/composition-settings';
 import type { Generation } from '@/features/generations/model/generation';
 import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import { replaceFields } from '@/shared/lib/schema-fields';
@@ -8,7 +9,7 @@ import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
 import { GenerationRef, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
-import { DEFAULT_RESOLUTION, GenerationStatusSchema } from '@/shared/model/schemas';
+import { GenerationStatusSchema } from '@/shared/model/image-provider';
 import { type GroupCounts, GroupCountsSchema } from '@/shared/model/view-models';
 
 /**

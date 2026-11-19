@@ -1,7 +1,7 @@
 import { Schema, Struct } from 'effect';
 
 import { Generation } from '@/features/generations/model/generation';
-import { ResolutionSchema } from '@/shared/model/schemas';
+import { ResolutionSchema } from '@/shared/model/image-provider';
 
 /**
  * Whether a client should check a generation again, and after how many seconds.
