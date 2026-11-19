@@ -1,7 +1,9 @@
+import { Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
+import { groupImageCount } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
-import { GenerationCardPreviewImage } from '@/features/generations/ui/generation-card-preview-image';
+import { PreviewImage } from '@/shared/ui/preview-image';
 
 import styles from '@/features/generations/ui/generation-card-preview.module.css';
 
@@ -14,8 +16,13 @@ export const GenerationCardPreview = (handle: Handle<{ readonly card: typeof Gen
 
     const preview = (
       <>
-        <GenerationCardPreviewImage card={card} />
-        {card.kind === 'bulk' && <span class={styles.count}>{card.count} images</span>}
+        <PreviewImage alt="Generated person composition" placeholder={card.status} src={card.image_url} variant="gallery" />
+        {Option.match(groupImageCount(card), {
+          onNone: Function.constNull,
+          onSome: (count) => {
+            return <span class={styles.count}>{count}</span>;
+          },
+        })}
       </>
     );
 

@@ -1,27 +1,26 @@
 import type { Handle } from 'remix/component';
 
-import { type DeletionTarget, generationDeletion } from '@/features/generations/model/deletion-target';
+import { generationDeletion } from '@/features/generations/model/deletion-target';
 import { isDeletable } from '@/features/generations/model/group-display';
 import type { GroupItemSchema } from '@/features/generations/model/group-views';
+import { deletionRequest } from '@/features/generations/ui/deletion-flow';
 import { Button, ButtonLink } from '@/shared/ui/button';
-import { type ComponentProgram, onEvent } from '@/shared/ui/component-programs';
 
 import styles from '@/features/generations/ui/group-item-actions.module.css';
 
 /**
- * Props of {@link GroupItemActions}: the member and the program that asks to delete it.
+ * Props of {@link GroupItemActions}: the member whose actions it shows.
  */
 interface GroupItemActionsProps {
   readonly item: typeof GroupItemSchema.Type;
-  readonly onDelete: (target: DeletionTarget) => ComponentProgram;
 }
 
 /**
  * The member's download link and delete button, each shown only when it applies.
  */
 export const GroupItemActions = (handle: Handle<GroupItemActionsProps>) => {
-  const requestDeletion = onEvent(handle, 'click', () => {
-    return handle.props.onDelete(generationDeletion(handle.props.item));
+  const requestDeletion = deletionRequest(handle, () => {
+    return generationDeletion(handle.props.item);
   });
 
   return () => {

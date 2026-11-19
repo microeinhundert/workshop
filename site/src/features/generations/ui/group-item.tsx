@@ -1,20 +1,17 @@
 import type { Handle } from 'remix/component';
 
-import type { DeletionTarget } from '@/features/generations/model/deletion-target';
 import type { GroupItemSchema } from '@/features/generations/model/group-views';
 import { GroupItemActions } from '@/features/generations/ui/group-item-actions';
 import { GroupItemPreview } from '@/features/generations/ui/group-item-preview';
-import type { ComponentProgram } from '@/shared/ui/component-programs';
 import { StatePill } from '@/shared/ui/state-pill';
 
 import styles from '@/features/generations/ui/group-item.module.css';
 
 /**
- * Props of {@link GroupItem}: the member and the program that asks to delete it.
+ * Props of {@link GroupItem}: the member it shows.
  */
 interface GroupItemProps {
   readonly item: typeof GroupItemSchema.Type;
-  readonly onDelete: (target: DeletionTarget) => ComponentProgram;
 }
 
 /**
@@ -31,7 +28,7 @@ export const GroupItem = (handle: Handle<GroupItemProps>) => {
           <StatePill>{item.status}</StatePill>
         </div>
         <GroupItemPreview item={item} />
-        <GroupItemActions item={item} onDelete={handle.props.onDelete} />
+        <GroupItemActions item={item} />
       </article>
     );
   };

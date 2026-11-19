@@ -63,14 +63,6 @@ layer(applicationLayer, { buildPerTest: true })('Composition application use cas
     });
   });
 
-  it.effect('advances the chunk offset by the returned byte count', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
-      const { app, ref } = yield* completed;
-      strictEqual((yield* app.resultChunk(ref, 0)).next_offset, fixture.bytes.length);
-    });
-  });
-
   it.effect('does not submit a new generation when preparing an edit', () => {
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;

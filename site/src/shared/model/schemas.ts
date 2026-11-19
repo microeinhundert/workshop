@@ -173,7 +173,7 @@ export type Dimensions = typeof DimensionsSchema.Type;
 /**
  * Image bytes together with their MIME type.
  */
-const ImageBytesSchema = Schema.Struct({
+export const ImageBytesSchema = Schema.Struct({
   data: Schema.Uint8Array,
   mime: Schema.String,
 });

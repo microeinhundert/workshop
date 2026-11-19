@@ -1,9 +1,10 @@
-import { Context, Effect, Layer } from 'effect';
+import { strictEqual } from '@effect/vitest/utils';
+import { Array, Context, Effect, Layer, Option, Predicate, Struct } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
-import { RpcCaller } from '@/app/rpc/rpc-handlers';
 import { studioLayer } from '@/app/studio-layer';
-import { CompositionService, UserData } from '@/app/studio-service';
+import { CompositionService, type Studio, UserData, type UserPorts } from '@/app/studio-service';
+import { Viewer } from '@/app/views/viewer';
 import { Compositions } from '@/features/drafts/model/ports';
 import { Generations } from '@/features/generations/model/ports';
 import { PreviewImages } from '@/features/results/model/ports';
@@ -29,7 +30,7 @@ const userContext = (ports: Ports) => {
 
 /**
  * The request services of the fixture user: their repositories, opened for whichever user a request names, and the
- * RPC caller the Worker derives from the signed-in request.
+ * viewer every inbound adapter derives from the signed-in request.
  */
 const requestLayer = (ports: Ports) => {
   return Layer.mergeAll(
@@ -39,7 +40,7 @@ const requestLayer = (ports: Ports) => {
         return Effect.succeed(userContext(ports));
       },
     }),
-    Layer.succeed(RpcCaller, { origin: ORIGIN, userId: IdentifierSchema.make('alice') }),
+    Layer.succeed(Viewer, { origin: ORIGIN, userId: IdentifierSchema.make('alice') }),
   );
 };
 
@@ -65,7 +66,7 @@ export class ApplicationFixture extends Context.Service<ApplicationFixture, { re
 
 /**
  * Application-level fixture: the composition use cases wired to fresh in-memory ports, with the fixture user's
- * repositories and RPC caller provided as the Worker provides them per request. Suites build it per test with
+ * repositories and viewer provided as the Worker provides them per request. Suites build it per test with
  * `layer(applicationLayer, { buildPerTest: true })`; a test steers the provider through `generator.submit`.
  */
 export const applicationLayer = Layer.unwrap(
@@ -98,12 +99,91 @@ export const prepared = Effect.gen(function* () {
 });
 
 /**
+ * Prepares a draft and submits its first generation, which the provider accepts as pending.
+ */
+export const submitted = Effect.gen(function* () {
+  const setup = yield* prepared;
+  yield* setup.app.generate(setup.ref);
+
+  return setup;
+});
+
+/**
  * Prepares a draft and polls its first generation to a stored result.
  */
 export const completed = Effect.gen(function* () {
-  const setup = yield* prepared;
-  yield* setup.app.generate(setup.ref);
+  const setup = yield* submitted;
   yield* setup.app.poll(setup.ref);
 
   return setup;
+});
+
+/**
+ * Prepares a draft and starts a generation group of the given size, submitting its first slice of members.
+ */
+export const startedGroup = Effect.fn('startedGroup')(function* (count: number) {
+  const setup = yield* prepared;
+  const ref = generationRef(setup.draft.id, 'group-request');
+  const group = yield* setup.app.submitGroup(ref, count);
+
+  return { ...setup, group, ref };
+});
+
+/**
+ * A generation group as the group submission answers it.
+ */
+export type Group = Effect.Success<ReturnType<Studio['submitGroup']>>;
+
+/**
+ * The reference of the group member at the given position, starting at zero; a missing member fails the test.
+ */
+export const memberRef = (group: Group, index: number) => {
+  return Effect.map(Effect.fromOption(Array.get(group.items, index)), (item) => {
+    return generationRef(item.draft_id, item.request_id);
+  });
+};
+
+/**
+ * Asserts how many paid submissions the provider received.
+ */
+export const expectSubmissions = (count: number) => {
+  return ApplicationFixture.useSync((fixture) => {
+    strictEqual(fixture.generator.submit.mock.calls.length, count);
+  });
+};
+
+/**
+ * A use case bound to the calling test's facade and repositories, so a storage hook or provider stub can run it
+ * outside the test's context.
+ */
+export const detached = <Value, Failure>(run: (app: Studio) => Effect.Effect<Value, Failure, UserPorts>) => {
+  return CompositionService.use((app) => {
+    return Effect.map(Effect.context<UserPorts>(), (context) => {
+      return run(app).pipe(Effect.provideContext(context));
+    });
+  });
+};
+
+/**
+ * How many status checks the provider received.
+ */
+export const statusChecks = ApplicationFixture.useSync((fixture) => {
+  return fixture.generator.poll.mock.calls.length;
+});
+
+/**
+ * Makes the provider report every status check as still pending.
+ */
+export const keepPending = ApplicationFixture.useSync((fixture) => {
+  fixture.generator.poll.mockReturnValue(Effect.succeed({ status: 'Pending' as const }));
+});
+
+/**
+ * The cover member of the first group in the gallery, read from the group's saved summary without touching its
+ * members.
+ */
+export const listedCover = Effect.fn('listedCover')(function* (app: Studio) {
+  const { generations } = yield* app.listGenerations();
+
+  return Option.map(Array.findFirst(generations, Predicate.hasProperty('cover_request_id')), Struct.get('cover_request_id'));
 });

@@ -8,10 +8,10 @@ import type { EffectBoundary } from '@/app/http/effect-boundary';
 import { serveStudio } from '@/app/http/studio-router';
 import { mcpRoutes } from '@/app/mcp/mcp-server';
 import { type Environment, r2UserData } from '@/app/r2-storage';
-import { RpcCaller } from '@/app/rpc/rpc-handlers';
 import { rpcRoutes } from '@/app/rpc/rpc-server';
 import { studioLayer } from '@/app/studio-layer';
 import { UserData } from '@/app/studio-service';
+import { Viewer } from '@/app/views/viewer';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
@@ -161,8 +161,8 @@ export const createApplication = (overrides: Overrides = {}) => {
         mcp: (incoming) => {
           return mcp.handler(incoming, requestContext);
         },
-        rpc: (incoming, caller) => {
-          return rpc.handler(incoming, Context.add(requestContext, RpcCaller, caller));
+        rpc: (incoming, viewer) => {
+          return rpc.handler(incoming, Context.add(requestContext, Viewer, viewer));
         },
       },
       request,

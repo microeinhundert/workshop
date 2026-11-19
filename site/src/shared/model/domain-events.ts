@@ -2,7 +2,7 @@ import { Context, type Effect, type PubSub, Schema, type Scope } from 'effect';
 
 import { GenerationRefWire } from '@/shared/model/identity';
 import { GenerationStatusSchema } from '@/shared/model/schemas';
-import { BulkCountsSchema } from '@/shared/model/view-models';
+import { GroupCountsSchema } from '@/shared/model/view-models';
 
 /**
  * What happened in the Studio, as the use cases announce it: a generation was submitted, completed or deleted, a
@@ -10,11 +10,11 @@ import { BulkCountsSchema } from '@/shared/model/view-models';
  * images or credentials.
  */
 export const DomainEventSchema = Schema.TaggedUnion({
-  BulkProgressed: { counts: BulkCountsSchema, ref: GenerationRefWire },
   ConnectionChanged: { connected: Schema.Boolean },
   GenerationCompleted: { ref: GenerationRefWire },
   GenerationDeleted: { ref: GenerationRefWire },
   GenerationSubmitted: { ref: GenerationRefWire, status: GenerationStatusSchema },
+  GroupProgressed: { counts: GroupCountsSchema, ref: GenerationRefWire },
 });
 
 /**

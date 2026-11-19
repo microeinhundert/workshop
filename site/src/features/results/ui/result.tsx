@@ -1,5 +1,5 @@
-import { Function, Option, Struct } from 'effect';
-import { AsyncResult, type Hydration } from 'effect/reactivity';
+import { Struct } from 'effect';
+import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
 import { ResultContent } from '@/features/results/ui/result-content';
@@ -7,7 +7,7 @@ import type { GenerationAddressSchema } from '@/shared/model/identity';
 import { resultInfoQuery } from '@/shared/rpc/studio-client';
 import { studioClientEntry } from '@/shared/ui/client-entry';
 import { useQuery } from '@/shared/ui/component-atoms';
-import { Workspace } from '@/shared/ui/workspace';
+import { PAGE_TOPLINE, PageFrame } from '@/shared/ui/page-frame';
 
 /**
  * Props of {@link ResultPage}: the generation it shows and the query results the server loaded for it.
@@ -21,7 +21,7 @@ interface ResultProps {
  * The query of the generation the props name.
  */
 const infoQuery = (props: ResultProps) => {
-  return resultInfoQuery(props.address);
+  return resultInfoQuery.atom(props.address);
 };
 
 /**
@@ -32,14 +32,14 @@ const ResultPage = (handle: Handle<ResultProps>) => {
 
   return () => {
     return (
-      <Workspace>
-        {Option.match(AsyncResult.value(info()), {
-          onNone: Function.constNull,
-          onSome: (loaded) => {
-            return <ResultContent info={loaded} />;
-          },
-        })}
-      </Workspace>
+      <PageFrame
+        content={(loaded) => {
+          return <ResultContent info={loaded} />;
+        }}
+        result={info()}
+        topline={PAGE_TOPLINE.Back({ privacy: 'Private composition' })}
+        width="detail"
+      />
     );
   };
 };

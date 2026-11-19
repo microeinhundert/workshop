@@ -50,12 +50,17 @@ const observedError = (result: ProviderObservation) => {
  * Options for starting a new individual generation record.
  */
 interface GenerationStart {
-  readonly bulk?: BatchMembership | undefined;
+  readonly group?: BatchMembership | undefined;
   readonly input: GenerationInput;
   readonly now: DateTime.Utc;
   readonly ref: GenerationRef;
   readonly submittedPrompt: string;
 }
+
+/**
+ * Whether a status shows a finished generation whose result is stored.
+ */
+export const isGenerationReady = Schema.is(Schema.Literal('Ready'));
 
 /**
  * One individual generation: its saved input, provider progress and stored result, with the state
@@ -91,7 +96,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * Whether BFL finished the image and its result was stored.
    */
   get isReady() {
-    return this.status === 'Ready';
+    return isGenerationReady(this.status);
   }
 
   /**
@@ -111,10 +116,10 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   /**
    * Creates the record for a generation about to be submitted.
    */
-  static start({ bulk, input, now, ref, submittedPrompt }: GenerationStart) {
+  static start({ group, input, now, ref, submittedPrompt }: GenerationStart) {
     return Generation.make({
-      batch_id: bulk?.id,
-      batch_index: bulk?.index,
+      batch_id: group?.id,
+      batch_index: group?.index,
       created: now,
       draft_id: ref.draftId,
       id: ref.requestId,
@@ -215,6 +220,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
     return {
       boxes: this.input?.boxes ?? null,
       created: this.created,
+      draft_id: this.draft_id,
       parent: this.input?.parent ?? null,
       prompt: textOr(this.input?.prompt, null),
       request_id: this.id,

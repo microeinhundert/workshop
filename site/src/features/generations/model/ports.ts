@@ -1,6 +1,7 @@
 import { Context, type Option } from 'effect';
 
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
+import type { SaveOutcome } from '@/features/generations/model/save-outcome';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { Operation, Page } from '@/shared/model/ports';
 
@@ -9,7 +10,7 @@ export interface GenerationRepository {
   readonly get: (ref: GenerationRef) => Operation<Option.Option<GenerationRecord>>;
   readonly list: (draft: string, cursor?: string) => Operation<Page<GenerationRecord>>;
   readonly listAll: (cursor?: string) => Operation<Page<GenerationRecord>>;
-  readonly save: (value: GenerationRecord) => Operation<boolean>;
+  readonly save: (value: GenerationRecord) => Operation<SaveOutcome>;
 }
 
 /**

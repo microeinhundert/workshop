@@ -1,21 +1,54 @@
-import { Array, Context, DateTime, Effect, Layer } from 'effect';
+import { Array, Context, type Duration, Effect, Layer } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 
-import { GENERATION_PORTS, GENERATION_SERVICES, type GenerationDependencies } from '@/features/generations/lib/generation-dependencies';
-import { pollOperation } from '@/features/generations/lib/generation-observation';
+import { DraftAccess } from '@/features/drafts/lib/draft-access';
+import { DraftService } from '@/features/drafts/lib/draft-service';
+import { deleteGroupOperation, deleteOperation } from '@/features/generations/lib/generation-deletion';
+import { observeOperation } from '@/features/generations/lib/generation-observation';
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
-import { submitOperation } from '@/features/generations/lib/generation-submission';
-import { requireGalleryCursor, requireStoredGeneration } from '@/features/generations/lib/guards';
-import { domain, perCall } from '@/shared/lib/effects';
-import { DomainEventSchema } from '@/shared/model/domain-events';
-import { encodeGenerationRef, type GenerationRef } from '@/shared/model/identity';
+import { submitOperations } from '@/features/generations/lib/generation-submission';
+import { groupProgressOperation, groupStatusOperation, pollGroupOperation } from '@/features/generations/lib/group-polling';
+import { refreshGroupOf } from '@/features/generations/lib/group-records';
+import { submitGroupOperation } from '@/features/generations/lib/group-submission';
+import { requireGalleryCursor } from '@/features/generations/lib/guards';
+import { StoredResult } from '@/features/generations/lib/stored-result';
+import { Generations } from '@/features/generations/model/ports';
+import { domain } from '@/shared/lib/effects';
+import { DomainEvents } from '@/shared/model/domain-events';
+import type { GenerationRef } from '@/shared/model/identity';
+import { Generator } from '@/shared/model/ports';
 
 /**
- * Builds the operation that lists one draft's generation history, newest page first.
+ * Resolves the module's collaborators once, when the module is built, and builds the steps several operations share:
+ * the record steps, the check of one generation and the submissions.
  */
-const historyOperation = (dependencies: GenerationDependencies) => {
+const STEPS = Effect.gen(function* () {
+  const records = { draftAccess: yield* DraftAccess, events: yield* DomainEvents };
+  const drafts = yield* DraftService;
+  const generator = yield* Generator;
+
+  return {
+    drafts,
+    observe: observeOperation({ events: records.events, generator, storedResult: yield* StoredResult }),
+    random: yield* SecureRandom.SecureRandom,
+    records,
+    submission: submitOperations({ ...records, drafts, generator }),
+  };
+});
+
+/**
+ * The steps the module's operations share.
+ */
+type Steps = Effect.Success<typeof STEPS>;
+
+/**
+ * Builds the operation that lists one draft's generation history, newest page first, one entry per group.
+ */
+const historyOperation = (draftAccess: (typeof DraftAccess)['Service']) => {
   return Effect.fn('Generations.history')(function* (id: string, cursor?: string) {
-    const composition = yield* dependencies.draftAccess.composition(id);
-    const page = yield* dependencies.jobs.list(id, cursor);
+    const composition = yield* draftAccess.composition(id);
+    const generations = yield* Generations;
+    const page = yield* generations.list(id, cursor);
 
     return {
       draft_id: id,
@@ -29,73 +62,77 @@ const historyOperation = (dependencies: GenerationDependencies) => {
 };
 
 /**
- * Builds the operation that lists generations across all drafts for the gallery.
+ * Lists generations across all drafts for the gallery, one entry per group.
  */
-const listOperation = (dependencies: GenerationDependencies) => {
-  return Effect.fn('Generations.list')(function* (cursor?: string) {
-    yield* domain(() => {
-      return requireGalleryCursor(cursor);
-    });
-    const page = yield* dependencies.jobs.listAll(cursor);
-
-    return {
-      generations: Array.map(page.items, (record) => {
-        return record.gallerySummary();
-      }),
-      next_cursor: page.cursor,
-    };
+const list = Effect.fn('Generations.list')(function* (cursor?: string) {
+  yield* domain(() => {
+    return requireGalleryCursor(cursor);
   });
-};
-
-/**
- * Builds the operation that deletes an individual generation and its stored image. It does not cancel or
- * refund a running BFL job.
- */
-const deleteOperation = (dependencies: GenerationDependencies) => {
-  return Effect.fn('Generations.delete')(function* (ref: GenerationRef) {
-    yield* dependencies.draftAccess.composition(ref.draftId);
-    const found = yield* dependencies.jobs.get(ref);
-
-    const generation = yield* domain(() => {
-      return requireStoredGeneration(found);
-    });
-
-    const now = yield* DateTime.now;
-    yield* dependencies.jobs.save(generation.delete(now));
-    yield* dependencies.results.remove(ref);
-    yield* dependencies.events.publish(DomainEventSchema.cases.GenerationDeleted.make({ ref }));
-    const wire = yield* encodeGenerationRef(ref);
-
-    return { ...wire, deleted: true as const, status: 'Deleted' as const };
-  });
-};
-
-/**
- * Builds the generation service from its dependencies.
- */
-const make = Effect.gen(function* () {
-  const services = yield* GENERATION_SERVICES;
-
-  const dependencies = Effect.map(GENERATION_PORTS, (ports): GenerationDependencies => {
-    return { ...services, ...ports };
-  });
-
-  const poll = perCall(dependencies, pollOperation);
+  const generations = yield* Generations;
+  const page = yield* generations.listAll(cursor);
 
   return {
-    deleteGeneration: perCall(dependencies, deleteOperation),
-    generate: perCall(dependencies, submitOperation),
-    history: perCall(dependencies, historyOperation),
-    listGenerations: perCall(dependencies, listOperation),
-    poll,
-    waitForGeneration: (ref: GenerationRef, seconds = 0) => {
-      return waitForGeneration(ref, seconds, poll);
-    },
+    generations: Array.map(page.items, (record) => {
+      return record.gallerySummary();
+    }),
+    next_cursor: page.cursor,
   };
 });
 
 /**
- * Submits, polls, lists and deletes individual generations.
+ * Builds the operations on an individual generation or group member. Polling and waiting refresh the member's group
+ * once they are done, so the group's listing follows its members.
+ */
+const generationOperations = (steps: Steps) => {
+  return {
+    delete: deleteOperation(steps.records),
+    history: historyOperation(steps.records.draftAccess),
+    list,
+    poll: Effect.fn('Generations.poll')(function* (ref: GenerationRef, timeout?: Duration.Duration) {
+      const state = yield* steps.observe(ref, timeout);
+      yield* refreshGroupOf(steps.records, ref);
+
+      return state;
+    }),
+    submit: steps.submission.submit,
+    wait: Effect.fn('Generations.wait')(function* (ref: GenerationRef, seconds?: number) {
+      const response = yield* waitForGeneration(ref, seconds ?? 0, steps.observe);
+      yield* refreshGroupOf(steps.records, ref);
+
+      return response;
+    }),
+  };
+};
+
+/**
+ * Builds the operations on a whole group. Following a group's progress repeats its poll, so the module alone decides
+ * when, from which member and until when a group is polled.
+ */
+const groupOperations = (steps: Steps) => {
+  const pollGroup = pollGroupOperation(steps.records, steps.observe);
+
+  return {
+    deleteGroup: deleteGroupOperation(steps.records),
+    groupProgress: groupProgressOperation(pollGroup),
+    groupStatus: groupStatusOperation(steps.records.draftAccess),
+    pollGroup,
+    submitGroup: submitGroupOperation({ ...steps.records, drafts: steps.drafts, random: steps.random, submitMember: steps.submission.submitMember }),
+  };
+};
+
+/**
+ * Builds the generations module from its collaborators.
+ */
+const make = Effect.gen(function* () {
+  const steps = yield* STEPS;
+
+  return { ...generationOperations(steps), ...groupOperations(steps) };
+});
+
+/**
+ * The generations module: submits, polls, waits for, lists and deletes generations and generation groups, addressed by
+ * reference, and follows a group's progress as a stream. It keeps a group's saved summary current whenever one of its
+ * members changes, so callers never maintain group projections themselves. The signed-in user's repositories come from each call's context.
  */
 export class GenerationService extends Context.Service<GenerationService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/generation-service/GenerationService') {
   static readonly layer = Layer.effect(GenerationService, make);

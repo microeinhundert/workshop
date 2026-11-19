@@ -1,13 +1,15 @@
-import { Array, Effect, Function, MutableHashMap, Option, Redacted, Result } from 'effect';
+import { Array, Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { vi } from 'vite-plus/test';
 
+import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type { Composition } from '@/features/drafts/model/composition';
 import type { CompositionRepository } from '@/features/drafts/model/ports';
-import type { GenerationRecord } from '@/features/generations/model/generation-record';
-import type { GenerationRepository } from '@/features/generations/model/ports';
-import type { GenerationRef } from '@/shared/model/identity';
-import type { ImageGenerator, ImageStore, ResultStore, StoredAsset } from '@/shared/model/ports';
+import { R2Generations } from '@/features/generations/api/r2-generations';
+import { R2Results } from '@/features/results/api/r2-results';
+import type { PreviewRenderer } from '@/features/results/model/ports';
+import { UserStorage } from '@/shared/api/r2-user-storage';
+import type { ImageGenerator, ImageStore, StoredAsset } from '@/shared/model/ports';
 import type { ImageBytes } from '@/shared/model/schemas';
 
 /**
@@ -23,11 +25,9 @@ const unexpected = () => {
 };
 
 /**
- * Map key of a generation reference.
+ * Number of original bytes the fixture renderer copies into a preview.
  */
-const recordKey = (ref: GenerationRef) => {
-  return `${ref.draftId}/${ref.requestId}`;
-};
+const PREVIEW_BYTES = 16;
 
 /**
  * Stored asset view of in-memory image bytes.
@@ -93,89 +93,6 @@ const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Compos
 };
 
 /**
- * Visible, detached copies of the generations a filter selects.
- */
-const visibleCopies = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>, include: (job: GenerationRecord) => boolean) => {
-  return Array.filterMap(Array.fromIterable(MutableHashMap.values(jobs)), (job) => {
-    if (!include(job) || job.isDeleted) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(job);
-  });
-};
-
-/**
- * Single page of the visible generations a filter selects.
- */
-const visiblePage = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>, include: (job: GenerationRecord) => boolean) => {
-  return Effect.sync(() => {
-    return { cursor: null, items: visibleCopies(jobs, include) };
-  });
-};
-
-/**
- * Stores a generation only when none is stored under its reference yet.
- */
-const createClaim = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): GenerationRepository['claim'] => {
-  return (job) => {
-    return Effect.sync(() => {
-      if (MutableHashMap.has(jobs, recordKey(job.ref))) {
-        return false;
-      }
-
-      MutableHashMap.set(jobs, recordKey(job.ref), job);
-
-      return true;
-    });
-  };
-};
-
-/**
- * Stores a generation unless that would revive a deleted one.
- */
-const createSave = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): GenerationRepository['save'] => {
-  return (job) => {
-    return Effect.sync(() => {
-      const isStoredDeleted = Option.exists(MutableHashMap.get(jobs, recordKey(job.ref)), (stored) => {
-        return stored.isDeleted;
-      });
-
-      if (isStoredDeleted && !job.isDeleted) {
-        return false;
-      }
-
-      MutableHashMap.set(jobs, recordKey(job.ref), job);
-
-      return true;
-    });
-  };
-};
-
-/**
- * In-memory generation repository with claim-once and tombstone semantics.
- */
-const createGenerations = (jobs: MutableHashMap.MutableHashMap<string, GenerationRecord>): GenerationRepository => {
-  return {
-    claim: createClaim(jobs),
-    get: (ref) => {
-      return Effect.sync(() => {
-        return MutableHashMap.get(jobs, recordKey(ref));
-      });
-    },
-    list: (draftId) => {
-      return visiblePage(jobs, (job) => {
-        return job.ref.draftId === draftId;
-      });
-    },
-    listAll: () => {
-      return visiblePage(jobs, Function.constTrue);
-    },
-    save: createSave(jobs),
-  };
-};
-
-/**
  * In-memory reference image store.
  */
 const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>): ImageStore => {
@@ -194,52 +111,33 @@ const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>)
 };
 
 /**
- * Size and type of a stored result; every fixture result is the same PNG.
+ * Preview renderer whose operations are spies: inspection reports fixed dimensions, and a rendered preview is the
+ * first bytes of the original read through its ranged source.
  */
-const createHead = (results: MutableHashMap.MutableHashMap<string, ImageBytes>, bytes: Uint8Array): ResultStore['head'] => {
-  return (ref) => {
-    return Effect.sync(() => {
-      return Option.map(MutableHashMap.get(results, recordKey(ref)), () => {
-        return { mime: PNG_MIME, size: bytes.length };
-      });
-    });
-  };
-};
-
-/**
- * In-memory result store; preview operations are out of scope for use case tests.
- */
-const createResults = (results: MutableHashMap.MutableHashMap<string, ImageBytes>, bytes: Uint8Array): ResultStore => {
+const createPreviewRenderer = () => {
   return {
-    get: (ref) => {
-      return Effect.sync(() => {
-        return Option.map(MutableHashMap.get(results, recordKey(ref)), storedAsset);
+    inspect: vi.fn<PreviewRenderer['inspect']>(() => {
+      return Effect.succeed({ height: 3, width: 4 });
+    }),
+    render: vi.fn<PreviewRenderer['render']>((source) => {
+      return Effect.map(source.read(0, PREVIEW_BYTES), (data) => {
+        return { data, mime: 'image/jpeg' };
       });
-    },
-    getPreview: unexpected,
-    head: createHead(results, bytes),
-    previewInfo: unexpected,
-    put: (ref, image) => {
-      return Effect.sync(() => {
-        MutableHashMap.set(results, recordKey(ref), image);
-      });
-    },
-    putPreview: unexpected,
-    remove: (ref) => {
-      return Effect.sync(() => {
-        MutableHashMap.remove(results, recordKey(ref));
-      });
-    },
-    removePreviews: unexpected,
-    savePreviewInfo: unexpected,
+    }),
   };
 };
 
 /**
- * In-memory ports around a spy-able provider; time follows Effect's Clock, so `it.effect` drives it with `TestClock`.
+ * In-memory ports around a spy-able provider and preview renderer; time follows Effect's Clock, so `it.effect` drives
+ * it with `TestClock`. Generations and results use the R2 adapters over one `MemoryBucket`, so their claim, tombstone,
+ * listing and range rules are the production ones.
  */
 export const createPorts = (bytes: Uint8Array) => {
+  const bucket = new MemoryBucket();
+  const storage = new UserStorage(bucket, 'alice');
+
   return {
+    bucket,
     chatImages: {
       download: () => {
         return Effect.succeed({ data: bytes, mime: PNG_MIME });
@@ -257,12 +155,12 @@ export const createPorts = (bytes: Uint8Array) => {
       remove: unexpected(),
       save: unexpected,
     },
-    generations: createGenerations(MutableHashMap.empty()),
+    generations: new R2Generations(storage),
     generator: createGenerator(bytes, pendingSubmission),
     images: createImages(MutableHashMap.empty()),
-    previewRenderer: { inspect: unexpected, render: unexpected },
+    previewRenderer: createPreviewRenderer(),
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
-    results: createResults(MutableHashMap.empty(), bytes),
+    results: new R2Results(storage),
   };
 };
 

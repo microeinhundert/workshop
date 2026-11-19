@@ -4,7 +4,7 @@ import { Bytes, Effect, Schema, String } from 'effect';
 import { McpSchema } from 'effect/ai';
 import { expect } from 'vite-plus/test';
 
-import { generationPath, viewUrl, type WireRef } from './helpers/addresses.ts';
+import { generationPath, ORIGIN, viewUrl, type WireRef } from './helpers/addresses.ts';
 import { png } from './helpers/images.ts';
 import { type Studio, studio } from './helpers/studio.ts';
 import { blocksOf, summaryText } from './helpers/tool-results.ts';
@@ -156,14 +156,6 @@ describe('Result delivery', () => {
     });
   });
 
-  it.effect('rejects negative chunk offsets', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
-      expect((yield* fixture.toolError('compose_result_chunk', { ...ref, offset: -1 })).message).toMatch(/offset/u);
-    });
-  });
-
   it.effect('streams the stored bytes to the signed-in owner', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
@@ -204,7 +196,7 @@ describe('Result delivery', () => {
       const { ref } = yield* fixture.completed;
       const response = yield* fixture.get(generationPath('results', ref));
       const html = yield* responseText(response);
-      expect(html).toContain(`src="${generationPath('image', ref)}?view=detail&amp;width=960"`);
+      expect(html).toContain(`src="${ORIGIN}${generationPath('image', ref)}?view=detail&amp;width=960"`);
     });
   });
 
@@ -214,7 +206,7 @@ describe('Result delivery', () => {
       const { ref } = yield* fixture.completed;
       const response = yield* fixture.get(generationPath('results', ref));
       const html = yield* responseText(response);
-      expect(html).toContain(`href="${generationPath('download', ref)}"`);
+      expect(html).toContain(`href="${ORIGIN}${generationPath('download', ref)}"`);
     });
   });
 

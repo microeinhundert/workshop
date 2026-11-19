@@ -1,8 +1,7 @@
-import { Array, DateTime, Equal, Option, Result, String } from 'effect';
+import { DateTime, Equal, Option, Result, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
-import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { Generation } from '@/features/generations/model/generation';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { IdentifierSchema } from '@/shared/model/identity';
@@ -73,17 +72,6 @@ describe('Immutable domain state', () => {
     const original = generation();
     const observed = original.observe({ progress: 0.5, status: 'Ready' });
     expect([original.status, observed.status]).toStrictEqual(['Pending', 'Ready']);
-  });
-
-  it('orders the scene and person ahead of optional references', () => {
-    const { person, scene } = draft();
-    const references = referenceImagesOf({ person, references: [{ ...image('outfit-image'), key: 'outfit', purpose: 'outfit' }], scene });
-
-    expect(
-      Array.map(references.mapping(), ({ tag }) => {
-        return tag;
-      }),
-    ).toStrictEqual(['ref_image_0', 'ref_image_1', 'ref_image_2']);
   });
 });
 

@@ -1,6 +1,6 @@
-import { Array, ByteSize, Iterable, Number, Option, pipe, Result, String } from 'effect';
+import { Array, ByteSize, type Option, Result, String } from 'effect';
 
-import { isReferenceTagLike, PRIMARY_ROLES, PROMPT_REFERENCE_PATTERN } from '@/features/drafts/model/reference-tags';
+import { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
 import type { OptionalReference } from '@/shared/model/schemas';
 
@@ -38,7 +38,7 @@ const hasReferenceKey = (references: readonly OptionalReference[], key: string) 
  * make the reference map ambiguous.
  */
 export const requireReferenceKey = (key: string): Result.Result<string, ValidationError> => {
-  const isValidKey = REFERENCE_KEY_PATTERN.test(key) && !Array.contains(PRIMARY_ROLES, key) && !isReferenceTagLike(key);
+  const isValidKey = REFERENCE_KEY_PATTERN.test(key) && !ReferenceImages.isReservedName(key);
 
   if (!isValidKey) {
     return Result.fail(ValidationError.make({ message: 'Use a short lowercase reference key, such as outfit or shoes' }));
@@ -102,29 +102,4 @@ export const requireStoredReference = <Asset>(asset: Option.Option<Asset>): Resu
   return Result.fromOption(asset, () => {
     return MissingReferenceError.make({ message: 'A saved reference image is unavailable; attach it again before generating' });
   });
-};
-
-/**
- * Whether text cites a `ref_image_N` tag whose index is not below the number of attached
- * images.
- */
-const citesMissingImage = (text: string, count: number) => {
-  return pipe(
-    text,
-    String.matchAll(PROMPT_REFERENCE_PATTERN),
-    Iterable.some((match) => {
-      return pipe(Array.get(match, 1), Option.flatMap(Number.parse), Option.exists(Number.isGreaterThanOrEqualTo(count)));
-    }),
-  );
-};
-
-/**
- * Fails when text cites a `ref_image_N` tag beyond the number of attached images.
- */
-export const requirePromptReferences = (text: string, count: number): Result.Result<void, ValidationError> => {
-  if (citesMissingImage(text, count)) {
-    return Result.fail(ValidationError.make({ message: 'The prompt or layout cites an image that is not attached; read the draft reference_map' }));
-  }
-
-  return Result.void;
 };

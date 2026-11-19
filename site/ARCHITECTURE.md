@@ -27,8 +27,8 @@ of that layer through the request's `EffectBoundary`; the MCP and RPC routes run
 request-bound lives in that graph: each request provides only a `UserData` opener
 bound to its Worker bindings and a `ConfigProvider.fromUnknown` over those bindings,
 and inbound adapters open the signed-in user's R2 repositories and credential vault
-from it (`asUser`). Use cases resolve these request-scoped ports per call (`perCall`)
-instead of capturing them when built. Time comes from `Clock`/`DateTime`, ids from
+from it (`asUser`, which every adapter reaches through `asViewer`, see Linked views). Use cases resolve these request-scoped ports per call, either through
+`perCall` or by yielding the port inside each step, instead of capturing them when built. Time comes from `Clock`/`DateTime`, ids from
 `SecureRandom`.
 
 Configuration is read through `Config` against the request's provider
@@ -56,7 +56,7 @@ the latter by wrapping the `Generator` port at the composition root. Metrics liv
 isolate's registry; no exporter runs, because periodic export needs a background timer.
 
 Domain events (`shared/model/domain-events.ts`) are a `Schema.TaggedUnion`:
-`GenerationSubmitted`, `GenerationCompleted`, `GenerationDeleted`, `BulkProgressed` and
+`GenerationSubmitted`, `GenerationCompleted`, `GenerationDeleted`, `GroupProgressed` and
 `ConnectionChanged`, carrying ids, statuses and counts only. Use cases publish them on
 the `DomainEvents` bus, an unbounded `PubSub` per application runtime
 (`shared/lib/domain-event-bus.ts`). The runtime starts one logging subscriber: it
@@ -144,7 +144,8 @@ without JavaScript and calling the RPCs with it. Deletions and group refreshes n
 **Effect boundary.** The Worker builds the router per request, because the request's bindings (storage and
 configuration) are only known then; the router itself is cheap. `EffectBoundary` (`app/http/effect-boundary.ts`)
 carries two runners that provide the request's services to programs on the shared runtime. `userAction` turns a
-program builder into a controller action: it runs the program as the signed-in user (`asUser`) in a
+program builder into a controller action: it runs the program as the request's `Viewer` (the signed-in user and
+the request's origin, through `asViewer`) in a
 `Studio.request` span with the method and route pattern on its logs, maps typed failures to responses in one
 exhaustive place (`errorResponse`) and defects to the reported, correlated 500. `serveStudio` wraps
 `router.fetch` the same way, so anything a middleware throws also becomes the reported 500.
@@ -165,7 +166,7 @@ the Studio RPCs.
 lives in `shared` so every slice's components can call it, yet describes its calls with the view schemas of every
 slice (the one role allowed to span layers). Successes are the same view schemas the MCP tools present, and every
 call fails with `StudioFailureSchema`. `GenerationAddressSchema` (`shared/model/identity.ts`) is also the MCP tools'
-address parameter; both adapters validate it with `requireGenerationAddress`:
+address parameter; the Linked views module validates it for both with `requireGenerationAddress`:
 
 | RPC                | Payload                   | Success                                    |
 | ------------------ | ------------------------- | ------------------------------------------ |
@@ -174,33 +175,63 @@ address parameter; both adapters validate it with `requireGenerationAddress`:
 | `GroupProgress`    | `GenerationAddressSchema` | stream of `GroupStateSchema` until settled |
 | `ResultInfo`       | `GenerationAddressSchema` | `ResultInfoSchema`                         |
 | `DeleteGeneration` | `GenerationAddressSchema` | `GenerationDeletionSchema`                 |
-| `DeleteGroup`      | `GenerationAddressSchema` | `BulkDeletionSchema`                       |
+| `DeleteGroup`      | `GenerationAddressSchema` | `GroupDeletionSchema`                      |
 | `Connect`          | `ConnectionRequestSchema` | `ConnectionStateSchema`                    |
 | `Disconnect`       | none                      | `ConnectionStateSchema`                    |
 
 The Remix `data` controller admits signed-in, same-origin callers (`requireChatGptUser`, `cop()`) and hands the
-request with an `RpcCaller` (the user and the public origin) to the Effect handler (`app/rpc/rpc-server.ts`). Each
+request with its `Viewer` (the user and the public origin) to the Effect handler (`app/rpc/rpc-server.ts`). Each
 request runs `RpcServer.toHttpEffect(StudioRpcs)` with NDJSON framing in its own scope, so no fiber outlives the
-response. The handlers (`app/rpc/rpc-handlers.ts`, `StudioRpcs.toLayer`) reuse the tool operations: they run the use
-case as the caller and present it on the caller's origin. `GroupProgress` is a `Stream.paginate` of
-`compose_poll_bulk` polls, paused by the polling interval between polls and ending once the group settles; it never
-submits queued work. Failures travel as their tagged errors; a defect's cause is encoded by `Schema.Defect`
+response. The handlers (`app/rpc/rpc-handlers.ts`, `StudioRpcs.toLayer`) are one line each:
+`asViewer(view(LINKED_VIEWS.…, payload))`, the linked view of their query or command (see Linked views).
+`GroupProgress` is `streamAsViewer(followGroup(address))`: it forwards the generations module's `groupProgress`
+stream and only links each group state; the module owns the cadence, cursor and end of following a group (see
+Generation groups). `ListGenerations`, `GroupStatus` and `ResultInfo` are also exported as `Rpc` values, from which
+the client declares the seeded page queries. Failures travel as their tagged errors; a defect's cause is encoded by `Schema.Defect`
 (its name and message, never a stack).
+
+## Linked views
+
+`app/views/` is the one transport-neutral path from a Studio query or command to the view an inbound adapter answers
+with. It sits in `app/` because it composes the application facade with the route map (it has the inbound role, so
+it may import application, contract and presentation code), and it is shared by the MCP tools, the RPC handlers and
+the page programs:
+
+- `viewer.ts`: `Viewer`, the signed-in user and the public origin of the request, which every adapter provides
+  (the Worker for RPC, `McpCaller` for MCP, `runStudioProgram` for pages and forms). `asViewer(program)` and
+  `streamAsViewer(stream)` run Studio programs as the viewer's user (`asUser`/`streamAsUser`).
+- `linked-views.ts`: `LINKED_VIEWS` maps each facade operation an adapter answers to its `LinkedView`: the schema of
+  its input, taken from the contract it is called through (a tool's `parametersSchema` or an RPC's `payloadSchema`,
+  so the input type is inferred and never restated; a view shared by an RPC and a tool decodes one contract's input,
+  and the other contract's input must be assignable to it), the use case (validating addressed ids with `requireGenerationAddress`) and its
+  presentation on an origin. `view(linked, input)`
+  runs one for the current viewer; `followGroup(address)` links each state of a group's progress stream.
+- `view-links.ts`: builds every absolute Studio link of every view (result pages, group pages, downloads, preview
+  images, and the result page's own `download_url` and detail-sized `preview_url`) and loads a read draft's reference image bytes. Readiness uses the domain predicate `isGenerationReady`;
+  gallery and history pages link their cards through one `linkCards`.
+- `page-seeds.ts`: `PAGE_HYDRATION`, the seed loader of each seeded page query (see Client data layer).
 
 ## Client data layer
 
 The browser calls the contract through `StudioClient` (`shared/rpc/studio-client.ts`), an `AtomRpc.Service` over
-`RpcClient.layerProtocolHttp` with `FetchHttpClient` and NDJSON. It defines the pages' queries as atom families:
-`generationsQuery(cursor)`, `groupStatusQuery(address)`, `resultInfoQuery(address)` and the stream atom
-`groupProgressQuery(address)`. Queries carry the reactivity key `generations`; the delete mutations invalidate it, so
-the gallery and group refetch after a deletion and the progress stream restarts.
+`RpcClient.layerProtocolHttp` with `FetchHttpClient` and NDJSON. It declares the seeded page queries once each,
+with `pageQuery(rpc, query)` from the RPC's `Rpc` value: `galleryQuery` (`ListGenerations`, payload
+`GalleryPosition`), `groupStatusQuery` (`GroupStatus`) and `resultInfoQuery` (`ResultInfo`). Each has an `atom`
+family over its payload and a `seed(payload, loaded)`; its key is the RPC tag and the payload encoded as JSON
+through the RPC's payload schema (field order, not construction order), and its codec the `AsyncResult.Schema` of
+the RPC's success and `StudioFailure | RpcClientError`. The gallery's newest page is the payload without a cursor;
+`galleryPosition(cursor)` turns a requested cursor into the payload, and nothing else encodes "no cursor". The
+stream atom `groupProgressQuery(address)` is not seeded. Queries carry the reactivity key `generations`; the delete
+mutations invalidate it, so the gallery and group refetch after a deletion and the progress stream restarts.
 
-**Server seeding.** Seeded queries are `Atom.serializable` with `skipInitialRun`. A page program loads the same value
-the query would, and `dehydrateGenerations`/`dehydrateGroup`/`dehydrateResultInfo` dehydrate it under the query's
-key (`Hydration.dehydrate` of a value atom with the query's key and codec, `AsyncResult.Schema` of the success and
-`StudioFailure | RpcClientError`). The dehydrated atoms travel as the client entry's `hydration` prop; in the browser
-they are hydrated into the page registry before the component subscribes, so the query starts from the server's
-result and the page makes no request on load.
+**Server seeding.** Seeded queries are `Atom.serializable` with `skipInitialRun`. The contract cannot import `app/`,
+so the seed loader is supplied there: `PAGE_HYDRATION` (`app/views/page-seeds.ts`) pairs each page query with the
+linked view its RPC handler answers with, runs that view for the payload and dehydrates it with the query's `seed`
+(`Hydration.dehydrate` of a value atom with the query's key and codec). Page programs only ask
+`PAGE_HYDRATION.gallery(position)`, `.group(address)` or `.result(address)` for their `hydration` prop and never name
+a key or a presenter; `tests/rpc-handlers.test.ts` checks that a seed equals the RPC's answer. In the browser the
+dehydrated atoms are hydrated into the page registry before the component subscribes, so the query starts from the
+server's result and the page makes no request on load.
 
 **Component binding** (`shared/ui/`) is the only place components meet Effect:
 
@@ -216,15 +247,55 @@ result and the page makes no request on load.
   interrupted with the component (`handle.signal`); `onSubmit` cancels the navigation, clears the form and hands the
   program its `FormData`. Programs start synchronously (`Effect.runFork`), so `preventDefault(event)` inside one
   still cancels the browser default. `mutate` runs an `AtomRpc` mutation to completion with its reactivity keys;
-  `navigateTo` wraps Remix `navigate`. Parents pass programs (`onDelete`, `onClose`) to children as props.
+  `navigateTo` wraps Remix `navigate`. Parents pass programs to their direct children as props (`onClose`,
+  `onRefresh`); a capability that actions deep in the page need is offered through Remix component context
+  (`handle.context.set` in a provider, `handle.context.get(Provider)` in the action) instead of a callback drilled
+  through every level.
+- `tracked-mutation.ts`: `useTrackedMutation(handle)` gives a component one tracked mutation. `run(mutation, input,
+  succeeded)` performs an `AtomRpc` mutation through `mutate`, keeps the component busy until it settles, then
+  records `causeFailureMessage` of the cause it ended with (a typed failure's message, or an unexpected-failure message
+  after an interruption or a defect, so it never stays busy) or runs the success continuation; `read()` returns its
+  `MutationProgress` (`shared/model/mutation-progress.ts`, a `Schema.TaggedUnion` of `Idle`, `Busy` and
+  `Failed { reason }`, so a busy-and-failed state cannot be represented),
+  `reject(reason)` records a failure for an attempt refused on the page, `clearFailure` forgets the last failure
+  (the Deletion flow clears it when its dialog closes), and `unlessBusy(program)` skips the program
+  while a mutation is in flight. The connection page and the Deletion flow supply only the mutation, its payload
+  and the continuation.
 - `load-failure.ts`: `useLoadFailure(handle)` pairs a `useState` flag with an `onEvent(…, 'error')` mixin, so an
   image renders its fallback once it fails to load.
+- `preview-image.tsx`: `<PreviewImage variant src alt placeholder?>` is every preview image (gallery cards, group
+  members and the result figure, which also passes the image's `width` and `height`). It takes the preview URL the
+  server presented, offers that view's renditions in `srcset`, sizes them with `previewSizes` and owns the fallback:
+  the placeholder while there is no image, and a "Preview unavailable" note once the image fails to load.
+  `preview-sizes.ts` is the one variant→`sizes` table; it builds the media conditions from the `@value`s of
+  `breakpoints.module.css` (a CSS module exports them to scripts), so the hints switch at the breakpoints the
+  layouts' stylesheets use.
 - `modal.ts`: a `createMixin` that shows its `<dialog>` host with `showModal()` while its argument is true, after
   commit; it never runs on the server.
+- `page-frame.tsx`: `<PageFrameLayout notice topline width heading?>{content}</PageFrameLayout>` is every page's
+  chrome; `<PageFrame result content topline width empty?>` composes it for a page that shows a query. It takes the page's
+  query result (an `AsyncResult` with a `StreamFailure`), `content(value)` for the loaded value, the top line
+  (`PAGE_TOPLINE.Section({ privacy, section })` or `PAGE_TOPLINE.Back({ privacy })`, the one "← Back to generations" link), the
+  column width, an optional `heading` for pages whose heading does not depend on the value (the gallery and
+  connection headings stay visible while loading or after a failure) and an optional empty placeholder
+  (`{ placeholder, when }`, shown after the content). It owns the main
+  landmark, the column, the top line, the footer and the page notice: `queryNotice` (`shared/model/call-display.ts`,
+  beside `callFailureMessage` and the `CallFailure`/`StreamFailure` types)
+  says the page is loading while nothing is known and reports a failed query in one place on every page, above
+  the last loaded content when there is one. Its `role="status"` region stays rendered while empty (only its margin
+  depends on content), so screen readers announce text that appears in it. Pages without a query (the connection
+  page) render `PageFrameLayout` directly with no notice.
 
 Pages: the gallery pages through `?cursor=` links (new props switch the query); the group page shows the latest of
-its saved state and live progress, following progress while the group generates or after Refresh; the result page
-reads `ResultInfo`; the connection page runs `Connect`/`Disconnect`. Display logic (labels, states, notices) lives in
+its saved state and live progress (`latestGroupResult` in `model/group-display.ts` combines them into the one result
+the frame shows), following progress while the group generates or after Refresh; the result page
+reads `ResultInfo`; the connection page runs `Connect`/`Disconnect`. The **Deletion flow**
+(`features/generations/ui/deletion-flow.tsx`) is mounted once per page that deletes (`<DeletionFlow page="gallery">`
+around the page's `PageFrame`): it owns the selected target, the confirmation dialog (`delete-dialog.tsx`), the tracked
+`DeleteGeneration`/`DeleteGroup` mutation and what follows a deletion (`leavesPage` in `model/deletion-target.ts`:
+deleting a group from its own page returns to the gallery, every other deletion closes the dialog). Item actions
+ask for a deletion with the `deletionRequest(handle, target)` mixin, which reads the flow from component context once
+in setup and fails the render with a descriptive defect outside a `DeletionFlow`. Display logic (labels, states, notices) lives in
 each slice's `model/*-display.ts`. In-app links carry `data-rmx-prefetch="intent"`.
 
 **Styling.** Every component styles itself with a CSS module next to it (`<component>.module.css`, one component
@@ -278,19 +349,20 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 
 ## Source map
 
-| Area               | Source                                                                           | Responsibility                                                              |
-| ------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Composition root   | `app/worker.ts`, `app/studio-layer.ts`                                           | Adapter selection, dependency layers and the Worker entry point             |
-| Application facade | `app/studio-service.ts`                                                          | Stable entry point for the tool operations                                  |
-| HTTP               | `app/http/`                                                                      | Remix router and middleware, Effect boundary, pages, forms and files        |
-| RPC                | `app/rpc/`, `shared/rpc/`                                                        | The pages' RPC contract, its handlers and the browser client                |
-| MCP                | `app/mcp/`                                                                       | `effect/ai` MCP server, tool definitions, operations and presentation       |
-| Connections        | `features/connections/`                                                          | Credential validation, verification, encrypted storage and the setup page   |
-| Drafts             | `features/drafts/`                                                               | Draft revisions, reference ordering, image invariants, layouts and uploads  |
-| Generations        | `features/generations/`                                                          | Submission, polling, bulk groups, follow-up drafts, history and the gallery |
-| Results            | `features/results/`                                                              | Original downloads, chunk recovery, previews and the result page            |
-| Shared             | `shared/`                                                                        | Identity, persisted record schemas, ports, errors and platform helpers      |
-| Build              | `vite.config.ts`, `scripts/vite/studio-assets.ts`, `scripts/vite/css-modules.ts` | Worker build, embedded browser assets and the local workerd runtime         |
+| Area               | Source                                                                           | Responsibility                                                                    |
+| ------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Composition root   | `app/worker.ts`, `app/studio-layer.ts`                                           | Adapter selection, dependency layers and the Worker entry point                   |
+| Application facade | `app/studio-service.ts`                                                          | Stable entry point for the linked views and the HTTP actions                      |
+| HTTP               | `app/http/`                                                                      | Remix router and middleware, Effect boundary, pages, forms and files              |
+| RPC                | `app/rpc/`, `shared/rpc/`                                                        | The pages' RPC contract, its handlers and the browser client                      |
+| MCP                | `app/mcp/`                                                                       | `effect/ai` MCP server, tool definitions and content-tool results                 |
+| Linked views       | `app/views/`                                                                     | Viewer, each query and command's linked view, Studio links, page seeds            |
+| Connections        | `features/connections/`                                                          | Credential validation, verification, encrypted storage and the setup page         |
+| Drafts             | `features/drafts/`                                                               | Draft revisions, reference ordering, image invariants, layouts and uploads        |
+| Generations        | `features/generations/`                                                          | Submission, polling, generation groups, follow-up drafts, history and the gallery |
+| Results            | `features/results/`                                                              | Original downloads, chunk recovery, previews and the result page                  |
+| Shared             | `shared/`                                                                        | Identity, persisted record schemas, ports, errors and platform helpers            |
+| Build              | `vite.config.ts`, `scripts/vite/studio-assets.ts`, `scripts/vite/css-modules.ts` | Worker build, embedded browser assets and the local workerd runtime               |
 
 Source paths in the table are relative to `src/` unless they start with `scripts/`.
 
@@ -301,12 +373,14 @@ Use cases return domain values (records, `DateTime`, bytes); a schema in the own
 read drafts and the Studio overview; `features/generations/model/gallery-views.ts`,
 `group-views.ts` and `generation-views.ts` cover gallery and history cards, group pages,
 submissions, poll outcomes, stored results and deletions; `features/results/model/result-views.ts`
-covers result chunks (bytes encode to base64 `data`) and the result page's `ResultInfoSchema`, which `PreviewService.resultInfo`
-returns directly for the result page and its RPC. `app/mcp/tool-presenter.ts` adds the absolute
-Studio links and loads reference image bytes. Each tool's `Tool.make` success schema
+covers result chunks (bytes encode to base64 `data`) and the result page's `ResultInfoSchema`, whose details `PreviewService.resultInfo`
+returns for the result page and its RPC. `app/views/view-links.ts` adds the absolute
+Studio links (pages, downloads, preview images, the result page's `download_url` and `preview_url`) for every view
+and loads reference image bytes; it is the one place that builds them, so no component builds a Studio file URL
+(see Linked views). Each tool's `Tool.make` success schema
 (`app/mcp/tool-definitions.ts`) owns its MCP `structuredContent`, which drops private fields such as
 the BFL polling URL or a group's prompt. The RPCs answer with the complete view schemas; page programs
-present the same values and dehydrate them into the page, so components work on each schema's `Type`.
+seed the same linked views into the page, so components work on each schema's `Type`.
 
 ## MCP server
 
@@ -331,15 +405,17 @@ and (for `tools/call`) `Mcp-Name` headers and the client profile in `params._met
   and `compose_attach_image` reports failures with a machine-readable `structuredContent` error
   (`attachment-diagnostics.ts`, whose log annotations are Schemas too).
 - **Callers:** the global MCP middleware `callerMiddleware` (`mcp-caller.ts`) builds an `McpCaller`
-  from each call's `HttpServerRequest` and the request's `UserData`: the public origin for links,
-  and a runner for Studio programs as the signed-in user. It measures the call on the tool metrics,
+  from each call's `HttpServerRequest` and the request's `UserData`: a runner for Studio programs
+  as the request's `Viewer` (the signed-in user and the public origin, through `asViewer`). It measures the call on the tool metrics,
   annotates its logs with the tool name and logs its completion. `addTool` handlers cannot declare
   request-level requirements, so tools read the caller with `Effect.serviceOption`; a missing
   caller is a wiring defect. Defects never reach `effect/ai`, which would log the raw cause: `respond`
   turns a tool program's defect into an `OperationError`, and the middleware a plumbing defect into an
   `InternalError`, both after reporting it through `reportDefect` and naming only its request id.
-- **Operations** (`tool-operations.ts`) pair each tool's input schema with its use case and presentation;
-  the MCP tools and the RPC handlers share them.
+- **Answers:** every tool answers with `respond(LINKED_VIEWS.…, input)` (`mcp-caller.ts`), the same linked
+  views the RPC handlers and pages use (see Linked views). MCP keeps only what is MCP-specific: tool
+  definitions, input decoding (content tools decode with the view's `input` schema), content blocks, summaries and the attachment diagnostics around
+  `compose_attach_image`.
 - **Tests** reach the wire through HTTP (`tests/helpers/tool-calls.ts` speaks the stateless
   protocol) and the published contracts through `McpTest.makeClient(studioTools, …)`.
 
@@ -351,8 +427,8 @@ records are immutable `Schema.Class` values whose schemas are also their persist
 codecs. Commands return a new record; all revision fields must validate before
 committing any change. Gallery summaries read only the required primitive fields
 instead of copying full input snapshots.
-`GenerationRef` groups validated draft/request IDs; `ReferenceImages` is an immutable collection that fixes scene
-and person ordering; `ImageUpload` owns upload bytes and dimensions. Replacement
+`GenerationRef` groups validated draft/request IDs; `ReferenceImages` is an immutable collection that owns image
+numbering (scene, person, then optional references), the `ref_image_N` tags and their validity; `ImageUpload` owns upload bytes and dimensions. Replacement
 regions own the measured box instructions appended to a caption.
 
 Named guard helpers live with their layer. Custom application-owned errors extend
@@ -376,10 +452,34 @@ responses stay compact, and completion returns the existing stored-result DTO.
 
 Gallery listing reads user-scoped job pages directly, independent of the limited
 draft listing. Deletion writes a minimal tombstone before removing result bytes,
-purges prompt/provider metadata and reserves the paid request ID. Conditional ETag
-writes prevent an in-flight poll from replacing a tombstone; late downloads are
-purged. A failed purge can be retried. Drafts, uploaded references and
+purges prompt/provider metadata and reserves the paid request ID. The generation
+record model owns the tombstone rule (`model/save-outcome.ts`): a deleted record is
+never replaced by a live one, and listings hide tombstones and group members
+(`isListedRecord`). The repository's `save` reports a `SaveOutcome`, `Written` or
+`Deleted` with the tombstone, so use cases branch on it instead of reading the record
+again; conditional ETag writes keep the rule under concurrent writers, and late
+downloads are purged. A failed purge can be retried. Drafts, uploaded references and
 existing follow-up drafts remain independent of the deleted result.
+
+`StoredResult` (`features/generations/lib/stored-result.ts`) is the one module for a
+generation's stored original and the files derived from it. `ready(ref)` checks access and
+readiness and returns the ready result: the generation, the original's size and type, a
+clamped ranged byte source (`bytes`) and the whole original for delivery; `lookup(ref)` checks
+access the same way and returns the generation with its ready result as an `Option`, for
+polling. Every operation checks access, so no caller reads a stored result it may not see.
+`store(file)` writes a `DerivedFile` (`model/derived-file.ts`: an `Original` with the generation
+record that points at it, a `Preview` variant or its `PreviewInfo` dimensions) and then confirms
+the generation still exists: an original saves its record, a preview re-checks generation access.
+A deletion found by that check purges the generation's stored files and fails as not found.
+Every live record save — observed progress, the record behind a stored original, a group's
+projected summary — goes through `saveLiveRecord` (`lib/live-records.ts`), which fails as not
+found on the `Deleted` outcome. `resultDescriptor` (same module) describes a ready result for
+polling and the result tool.
+Observation, result descriptors, MCP chunks, downloads and previews all reach stored results
+through it, so readiness, ranged reads and the delete race have one implementation. It lives in
+the generations slice because the stored result is part of the generation lifecycle and the
+layer order puts generations below results; the result slice keeps only its own chunk policy
+(`features/results/model/result-chunks.ts`).
 
 Result access checks ownership before returning private streamed bytes or viewer
 HTML. Existing R2 paths and encrypted keys remain supported.
@@ -425,6 +525,11 @@ routes. The browser bundle never imports application services or storage adapter
 `npm test` builds first, then runs model/service, HTTP/MCP, provider, storage,
 browser-client, dependency-boundary and deployment-artifact checks. Tests use
 isolated mocked providers and real image fixtures without buying generations.
+The application harness runs the real `R2Generations` over `MemoryBucket`, so use case
+tests exercise the production claim, tombstone and listing rules.
+Generation and group rules (idempotent submission, bounded slices, projection refresh,
+deletion races) are tested through that harness at the facade; the Worker suites keep
+only routing, ownership and wire-contract cases.
 `npm run lint` checks strict contracts, unused declarations and the code conventions.
 `npm run test:effects` uses first-party `@effect/vitest` and `TestClock` to verify
 interruption, deadlines, transport cleanup and paid-submission persistence.
@@ -432,17 +537,21 @@ interruption, deadlines, transport cleanup and paid-submission persistence.
 pages. Never hand-edit the build output in `dist/`.
 
 Optional named references live in the composition and generation input snapshots.
-The reference collection defines deterministic provider ordering and a public
-reference_map. Scene/identity remain first; additional images use saved insertion
-order. Domain guards validate keys, purposes, capacity, aggregate bytes and prompt
-reference tags; layout validation accepts only attached image sources. The draft
+The reference collection (`features/drafts/model/reference-images.ts`) defines deterministic
+provider ordering and a public reference_map. Scene/identity remain first; additional images
+use saved insertion order. It alone numbers images and defines the `ref_image_N` tag: prompt
+validation, layout validation and prompt assembly take the collection and ask it which tags
+cite a numbered image, which tag is the scene and each image's tag and number, so no caller
+counts images or computes positions. Domain guards validate keys, purposes, capacity and
+aggregate bytes; layout validation accepts only numbered image sources. The draft
 use case authorizes before downloading and validates the reference budget before
 storage writes. Generation resolves all stored assets before its idempotency claim,
 so missing or excessive inputs cannot reserve or submit a paid job. Provider image
 encoding is sequential, using the same ordered collection as prompt assembly.
 
 `PreviewService` owns private preview selection and variant caching, separately
-from original download delivery. The outbound image-preview renderer adapts a
+from original download delivery; it reads originals and caches variants through
+`StoredResult`. The outbound image-preview renderer adapts a
 bounded range-readable source to the pure-JavaScript codec library. It inspects
 orientation-aware dimensions, crops/resizes without enlargement and emits small
 JPEG or alpha-preserving PNG variants. Policy/URL helpers are shared by HTTP
@@ -452,11 +561,11 @@ purged on deletion, including cache writes that finish after a deletion marker.
 The HTTP adapter revalidates authorization before conditional preview responses.
 Original files are never overwritten or re-encoded for downloads.
 
-R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Prefix removal streams the listing with `Stream.paginate` (one page requested as the previous is consumed) and deletes each page of keys in one batched R2 `delete` call. Existing object keys, conditional claims and deletion tombstones stay compatible. No new persistence schema or migration is introduced.
+R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Prefix removal streams the listing with `Stream.paginate` (one page requested as the previous is consumed) and deletes each page of keys in one batched R2 `delete` call. `R2Generations` applies the domain's replacement and listing rules to stored records rather than defining them.
 
-## Bulk generations
+## Generation groups
 
-`BulkGeneration` owns immutable group membership and a complete frozen draft snapshot. `BulkService` coordinates up to three new child submissions or existing-job status checks per call. Each child uses the same existing conditional claim, provider adapter, result storage and deletion protection as single generation. A group request requires a user-supplied count from 1 to 50. Repeating its ID resumes only unclaimed slots; changing its count is rejected. Uncertain/failed children are never resubmitted automatically.
+`GenerationGroup` owns immutable group membership and a complete frozen draft snapshot. Groups are part of the one generations module, `GenerationService` (`features/generations/lib/generation-service.ts`): its interface submits, polls, waits for, lists and deletes generations by reference (`submit`, `poll`, `wait`, `delete`, `list`, `history`) and groups (`submitGroup`, `pollGroup`, `groupStatus`, `deleteGroup`, `groupProgress`), and the facade exposes each of these operations one to one, keeping the group operations' names (only the MCP tools keep the `compose_*_bulk` wire names, and group records the persisted `kind: bulk`). `groupProgress` is the group counterpart of `wait`: a `Stream.paginate` of group polls that polls once right away, then once per check interval (the same interval a group view advises as `retry_after_seconds`), each poll resuming at the member cursor the previous one returned, and ends once the group no longer reports `continue_polling`; it never submits queued work and lives only as long as its reader. The module keeps the group projection itself: polling, waiting for or deleting a member re-projects its group, so no caller has to. Its private implementation is `generation-submission.ts`, `generation-polling.ts`, `generation-observation.ts`, `generation-deletion.ts`, `group-members.ts`, `group-polling.ts`, `group-records.ts`, `group-submission.ts` and `submission-preparation.ts`; nothing outside the module imports them. The same folder also holds three sibling services the composition root wires separately: `GenerationAccess` (`generation-access.ts`, single-generation access checks), `StoredResult` (`stored-result.ts`, also used by the results feature) and `FollowUpService` (`follow-up-service.ts`); and two helpers shared by the module and those siblings: `guards.ts` (record guards) and `live-records.ts` (`saveLiveRecord`). Each step takes only the collaborators it uses and yields the request's repositories itself. A group call submits or checks at most three members. Each member uses the same conditional claim, provider adapter, result storage and deletion protection as a single generation, and single and group submissions share one pre-claim check (`prepareSubmission`: complete input, stored references, BFL connection) before anything is claimed. A group request requires a user-supplied count from 1 to 50. Repeating its ID resumes only unclaimed slots; changing its count is rejected. Uncertain/failed children are never resubmitted automatically.
 
 Group records use the existing user/draft `jobs/` namespace with `kind: bulk`. Members retain `batch_id` and `batch_index`; repository pages filter members and project the group as one library/history entry. The group caches only its latest progress projection for listings, avoiding a fan-out over every member of every group. Detail/status reads compute current member state. Sparse pages preserve cursors. Existing single records and result paths stay compatible.
 

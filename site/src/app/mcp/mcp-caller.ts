@@ -5,20 +5,21 @@ import { HttpServerRequest } from 'effect/http';
 import { reportDefect } from '@/app/http/defect-response';
 import type { AuthenticationError } from '@/app/http/errors';
 import { requireAuthenticatedUser, requireRequestUrl } from '@/app/http/request-guards';
-import { asUser, CompositionService, type StudioRequirements, UserData } from '@/app/studio-service';
+import { CompositionService, type StudioRequirements, UserData } from '@/app/studio-service';
+import { type LinkedView, view } from '@/app/views/linked-views';
+import { asViewer, Viewer } from '@/app/views/viewer';
 import { measureToolCall } from '@/shared/lib/observability';
 import type { ValidationError } from '@/shared/model/domain-errors';
 import { OperationError } from '@/shared/model/errors';
 
 /**
- * Who calls an MCP tool: the public origin the tool's links are built on, and a runner that executes Studio
- * programs as the signed-in user of the request, on that request's storage.
+ * Who calls an MCP tool: a runner that executes Studio programs for the signed-in user of the request as the
+ * viewer, on that request's storage and with links on its public origin.
  */
 class McpCaller extends Context.Service<
   McpCaller,
   {
-    readonly origin: string;
-    readonly provide: <Value, Failure>(effect: Effect.Effect<Value, Failure, StudioRequirements>) => Effect.Effect<Value, AuthenticationError | Failure | ValidationError>;
+    readonly provide: <Value, Failure>(effect: Effect.Effect<Value, Failure, StudioRequirements | Viewer>) => Effect.Effect<Value, AuthenticationError | Failure | ValidationError>;
   }
 >()('flux-person-compose-studio/app/mcp/mcp-caller/McpCaller') {}
 
@@ -28,8 +29,8 @@ class McpCaller extends Context.Service<
 const INVALID_REQUEST_URL = McpSchema.InvalidRequest.make({ message: 'Invalid request URL' });
 
 /**
- * The caller of one HTTP request: its origin, and its user's programs run on the request's repositories and the
- * application's Studio facade.
+ * The caller of one HTTP request: its user's programs run as the viewer of the request's origin, on the request's
+ * repositories and the application's Studio facade.
  */
 const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
   const url = yield* Effect.mapError(Effect.fromResult(requireRequestUrl(request.originalUrl)), Function.constant(INVALID_REQUEST_URL));
@@ -40,10 +41,9 @@ const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpSer
   const identity = requireAuthenticatedUser(request.headers);
 
   return McpCaller.of({
-    origin: url.origin,
     provide: (effect) => {
       const program = Effect.flatMap(Effect.fromResult(identity), (userId) => {
-        return asUser(userId, effect);
+        return Effect.provideService(asViewer(effect), Viewer, { origin: url.origin, userId });
       });
 
       return Effect.provideContext(program, services);
@@ -77,7 +77,7 @@ const failingDefectsWith = <Reported>(failure: (message: string) => Reported) =>
  * Fails a tool's program that hit a defect with an opaque operation failure, reported like the HTTP routes report
  * theirs; the toolkit would otherwise log the raw cause before any middleware sees it.
  */
-export const reportingDefects = failingDefectsWith((message) => {
+const reportingDefects = failingDefectsWith((message) => {
   return OperationError.make({ message });
 });
 
@@ -93,7 +93,7 @@ const rejectingDefects = failingDefectsWith((message) => {
  * The caller of the running tool call. Every call reaches its tool through `callerMiddleware`; a tool reached any
  * other way is a wiring defect.
  */
-export const currentCaller = Effect.gen(function* () {
+const currentCaller = Effect.gen(function* () {
   const caller = yield* Effect.serviceOption(McpCaller);
 
   if (Option.isNone(caller)) {
@@ -102,6 +102,16 @@ export const currentCaller = Effect.gen(function* () {
 
   return caller.value;
 });
+
+/**
+ * Answers a tool call with the linked view of its query or command, run as the caller of the current MCP request
+ * and linked on the caller's origin.
+ */
+export const respond = Effect.fnUntraced(function* <Input, Value, View>(linked: LinkedView<Input, Value, View>, input: Input) {
+  const caller = yield* currentCaller;
+
+  return yield* caller.provide(view(linked, input));
+}, reportingDefects);
 
 /**
  * Runs one tool call as the caller of its HTTP request, with a completion entry once it produced a result; a defect

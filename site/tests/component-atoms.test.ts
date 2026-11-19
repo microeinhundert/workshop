@@ -1,20 +1,28 @@
 // @vitest-environment happy-dom
 import { describe, it } from '@effect/vitest';
-import { DateTime, Effect, MutableRef } from 'effect';
+import { Array, DateTime, Effect, MutableRef } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
 import { renderToString } from 'remix/component/server';
 import { render } from 'remix/component/test';
-import { expect, vi } from 'vite-plus/test';
+import { expect } from 'vite-plus/test';
 
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { Gallery } from '@/features/generations/ui/gallery';
-import { dehydrateGenerations } from '@/shared/rpc/studio-client';
+import { galleryQuery } from '@/shared/rpc/studio-client';
 import { useAtom, useState } from '@/shared/ui/component-atoms';
 import { onEvent } from '@/shared/ui/component-programs';
 import { pageRegistry } from '@/shared/ui/page-registry';
 
+import { quiet, renderScoped, settled } from './helpers/component-views.ts';
+import { stubStudioWorker } from './helpers/studio-worker-stub.ts';
+
 import card from '@/features/generations/ui/generation-card.module.css';
+
+/**
+ * The Worker behind the gallery's Studio RPCs.
+ */
+const WORKER = stubStudioWorker();
 
 /**
  * The counter the probe component shows.
@@ -132,14 +140,13 @@ const SEEDED_PAGE: typeof GalleryPageSchema.Type = {
 describe('Component atom binding', () => {
   it.effect('re-renders a component when its atom changes', () => {
     return Effect.gen(function* () {
-      const view = render(createElement(CounterProbe, {}));
+      const view = yield* renderScoped(createElement(CounterProbe, {}));
       yield* Effect.promise(() => {
         return view.act(() => {
           pageRegistry.set(COUNTER, 2);
         });
       });
       expect(view.$('output')?.textContent).toBe('2');
-      view.cleanup();
     });
   });
 
@@ -155,7 +162,7 @@ describe('Component atom binding', () => {
 
   it.effect('switches to the atom new props select', () => {
     return Effect.gen(function* () {
-      const view = render(createElement(SelectingProbe, { name: 'first' }));
+      const view = yield* renderScoped(createElement(SelectingProbe, { name: 'first' }));
 
       yield* Effect.promise(() => {
         return view.act(() => {
@@ -164,7 +171,6 @@ describe('Component atom binding', () => {
       });
 
       expect(view.$('output')?.textContent).toBe('second');
-      view.cleanup();
     });
   });
 
@@ -173,14 +179,16 @@ describe('Component atom binding', () => {
       const view = render(createElement(TrackingProbe, {}));
       const mounted = MutableRef.get(MOUNTED);
       view.cleanup();
-      yield* Effect.sleep('20 millis');
+      yield* settled(() => {
+        return !MutableRef.get(MOUNTED);
+      });
       expect([mounted, MutableRef.get(MOUNTED)]).toStrictEqual([true, false]);
     });
   });
 
   it.effect('re-renders a component when its own state changes', () => {
     return Effect.gen(function* () {
-      const view = render(createElement(StateProbe, {}));
+      const view = yield* renderScoped(createElement(StateProbe, {}));
 
       yield* Effect.promise(() => {
         return view.act(() => {
@@ -189,17 +197,20 @@ describe('Component atom binding', () => {
       });
 
       expect(view.$('button')?.textContent).toBe('1');
-      view.cleanup();
     });
   });
 
   it.live('renders a seeded query without calling the Worker', () => {
     return Effect.gen(function* () {
-      const fetch = vi.spyOn(globalThis, 'fetch');
-      const view = render(createElement(Gallery, { cursor: '', hydration: dehydrateGenerations('', SEEDED_PAGE) }));
-      yield* Effect.sleep('20 millis');
-      expect([view.$(`.${card.prompt}`)?.textContent, fetch.mock.calls.length]).toStrictEqual(['A seeded composition', 0]);
-      view.cleanup();
+      WORKER.serve({});
+      const view = yield* renderScoped(createElement(Gallery, { hydration: galleryQuery.seed({}, SEEDED_PAGE), position: {} }));
+      yield* settled(() => {
+        return view.$(`.${card.prompt}`) !== null;
+      });
+      yield* quiet(() => {
+        return Array.isReadonlyArrayNonEmpty(WORKER.called());
+      });
+      expect([view.$(`.${card.prompt}`)?.textContent, WORKER.called()]).toStrictEqual(['A seeded composition', []]);
     });
   });
 });

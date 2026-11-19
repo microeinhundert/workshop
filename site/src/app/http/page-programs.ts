@@ -4,17 +4,16 @@ import { createController } from 'remix/router';
 
 import { nonEmptySearchParam } from '@/app/http/browser-assets';
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
-import { type FrontendOptions, type PageRequest, refFrom, type RefParams, renderDocument, userAction } from '@/app/http/page-runtime';
-import { presentGallery, presentGroup } from '@/app/mcp/tool-presenter';
+import { type FrontendOptions, type PageRequest, type RefParams, renderDocument, userAction } from '@/app/http/page-runtime';
 import { CompositionService } from '@/app/studio-service';
+import { PAGE_HYDRATION } from '@/app/views/page-seeds';
 import { connectionNotice } from '@/features/connections/model/connection-display';
 import { Connection } from '@/features/connections/ui/connection';
 import { Gallery } from '@/features/generations/ui/gallery';
 import { Group } from '@/features/generations/ui/group';
 import { Result } from '@/features/results/ui/result';
-import type { GenerationRef } from '@/shared/model/identity';
 import { studioRoutes } from '@/shared/routes/studio-routes';
-import { dehydrateGenerations, dehydrateGroup, dehydrateResultInfo } from '@/shared/rpc/studio-client';
+import { galleryPosition } from '@/shared/rpc/studio-client';
 
 /**
  * The confirmation named by the connection page's `notice` query parameter, if it is a known one.
@@ -24,24 +23,19 @@ const requestedNotice = (url: URL) => {
 };
 
 /**
- * The generation or group a page route addresses, as the RPCs address it.
+ * The generation or group a page route addresses, as the RPCs address it; its view validates the ids.
  */
-const addressOf = (ref: GenerationRef) => {
-  return { draft_id: ref.draftId, request_id: ref.requestId };
+const addressOf = (params: RefParams) => {
+  return { draft_id: params.draftId, request_id: params.requestId };
 };
 
 /**
  * The gallery page at the requested cursor, seeded with the page of generations the server loaded.
  */
 const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
-  const studio = yield* CompositionService;
-  const requested = nonEmptySearchParam(page.url, 'cursor');
-  const generations = yield* studio.listGenerations(Option.getOrUndefined(requested));
-
-  const cursor = Option.getOrElse(requested, Function.constant(''));
-
-  const presented = presentGallery(generations, page.url.origin);
-  const node = createElement(Gallery, { cursor, hydration: dehydrateGenerations(cursor, presented) });
+  const position = galleryPosition(nonEmptySearchParam(page.url, 'cursor'));
+  const hydration = yield* PAGE_HYDRATION.gallery(position);
+  const node = createElement(Gallery, { hydration, position });
 
   return yield* renderDocument(page, { active: 'library', node, title: 'Your generations' });
 });
@@ -61,12 +55,9 @@ export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, me
  * The page of the group addressed by the route, seeded with its saved state.
  */
 const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  const ref = yield* refFrom(params);
-  const studio = yield* CompositionService;
-  const group = yield* studio.bulkStatus(ref);
-  const presented = presentGroup(group, page.url.origin);
-  const address = addressOf(ref);
-  const node = createElement(Group, { address, hydration: dehydrateGroup(address, presented) });
+  const address = addressOf(params);
+  const hydration = yield* PAGE_HYDRATION.group(address);
+  const node = createElement(Group, { address, hydration });
 
   return yield* renderDocument(page, { active: 'library', node, title: 'Generation group' });
 });
@@ -75,11 +66,9 @@ const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPar
  * The detail page of one finished generation, seeded with its details.
  */
 const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  const ref = yield* refFrom(params);
-  const studio = yield* CompositionService;
-  const info = yield* studio.resultInfo(ref);
-  const address = addressOf(ref);
-  const node = createElement(Result, { address, hydration: dehydrateResultInfo(address, info) });
+  const address = addressOf(params);
+  const hydration = yield* PAGE_HYDRATION.result(address);
+  const node = createElement(Result, { address, hydration });
 
   return yield* renderDocument(page, { active: 'library', node, title: 'Your composition' });
 });

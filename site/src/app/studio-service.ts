@@ -1,47 +1,14 @@
-import { Context, type Duration, Effect, Layer } from 'effect';
+import { Context, Effect, Layer, Stream } from 'effect';
 
 import { ConnectionService } from '@/features/connections/lib/connection-service';
 import { DraftService } from '@/features/drafts/lib/draft-service';
 import type { Compositions } from '@/features/drafts/model/ports';
-import { BulkService } from '@/features/generations/lib/bulk-service';
 import { FollowUpService } from '@/features/generations/lib/follow-up-service';
 import { GenerationService } from '@/features/generations/lib/generation-service';
 import type { Generations } from '@/features/generations/model/ports';
 import { PreviewService } from '@/features/results/lib/preview-service';
 import { ResultService } from '@/features/results/lib/result-service';
-import type { GenerationRef } from '@/shared/model/identity';
 import type { Credentials, Images, Results } from '@/shared/model/ports';
-
-/**
- * Polling use cases that also refresh the generation group a polled member belongs to,
- * so a group page reflects a member's progress without being polled itself.
- */
-const makeGroupAwarePolling = Effect.gen(function* () {
-  const bulk = yield* BulkService;
-  const generations = yield* GenerationService;
-
-  /**
-   * Polls the provider once for a generation, then refreshes its group summary.
-   */
-  const poll = Effect.fn('Studio.poll')(function* (ref: GenerationRef, timeout?: Duration.Duration) {
-    const value = yield* generations.poll(ref, timeout);
-    yield* bulk.refreshMember(ref);
-
-    return value;
-  });
-
-  /**
-   * Waits up to the given number of seconds for a generation to settle, then refreshes its group summary.
-   */
-  const waitForGeneration = Effect.fn('Studio.wait')(function* (ref: GenerationRef, seconds?: number) {
-    const value = yield* generations.waitForGeneration(ref, seconds);
-    yield* bulk.refreshMember(ref);
-
-    return value;
-  });
-
-  return { poll, waitForGeneration };
-});
 
 /**
  * Connection, draft and follow-up use cases of the facade.
@@ -68,21 +35,20 @@ const makeDraftOperations = Effect.gen(function* () {
  * Generation and generation group use cases of the facade.
  */
 const makeGenerationOperations = Effect.gen(function* () {
-  const bulk = yield* BulkService;
   const generations = yield* GenerationService;
-  const polling = yield* makeGroupAwarePolling;
 
   return {
-    bulkStatus: bulk.status,
-    deleteBulk: bulk.delete,
-    deleteGeneration: bulk.deleteItem,
-    generate: generations.generate,
-    generateBulk: bulk.generate,
+    deleteGeneration: generations.delete,
+    deleteGroup: generations.deleteGroup,
+    generate: generations.submit,
+    groupProgress: generations.groupProgress,
+    groupStatus: generations.groupStatus,
     history: generations.history,
-    listGenerations: generations.listGenerations,
-    poll: polling.poll,
-    pollBulk: bulk.poll,
-    waitForGeneration: polling.waitForGeneration,
+    listGenerations: generations.list,
+    poll: generations.poll,
+    pollGroup: generations.pollGroup,
+    submitGroup: generations.submitGroup,
+    waitForGeneration: generations.wait,
   };
 });
 
@@ -145,9 +111,26 @@ export type RequestServices = CompositionService | UserData;
 /**
  * Runs a Studio program as the given signed-in user, on that user's repositories in the current request's storage.
  */
-export const asUser = Effect.fn('Studio.asUser')(function* <Value, Failure>(userId: string, program: Effect.Effect<Value, Failure, StudioRequirements>): Effect.fn.Return<Value, Failure, CompositionService | UserData> {
+export const asUser = Effect.fn('Studio.asUser')(function* <Value, Failure, Requirements>(
+  userId: string,
+  program: Effect.Effect<Value, Failure, Requirements>,
+): Effect.fn.Return<Value, Failure, Exclude<Requirements, UserPorts> | UserData> {
   const userData = yield* UserData;
   const ports = yield* userData.open(userId);
 
   return yield* program.pipe(Effect.provideContext(ports));
 });
+
+/**
+ * Runs a Studio stream as the given signed-in user: the user's repositories are opened once, when the stream starts,
+ * and serve every element it pulls.
+ */
+export const streamAsUser = <Value, Failure, Requirements>(userId: string, stream: Stream.Stream<Value, Failure, Requirements>): Stream.Stream<Value, Failure, Exclude<Requirements, UserPorts> | UserData> => {
+  return Stream.unwrap(
+    UserData.use((userData) => {
+      return Effect.map(userData.open(userId), (ports) => {
+        return Stream.provideContext(stream, ports);
+      });
+    }),
+  );
+};

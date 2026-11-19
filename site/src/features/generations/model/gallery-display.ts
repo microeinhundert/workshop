@@ -1,7 +1,7 @@
 import { Array, DateTime, Option, Order, String } from 'effect';
 
-import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
-import { isGenerationPending } from '@/features/generations/model/generation';
+import type { GalleryPageSchema, GenerationCardSchema } from '@/features/generations/model/gallery-views';
+import { isGenerationPending, isGenerationReady } from '@/features/generations/model/generation';
 import { isPresentText } from '@/shared/lib/text';
 
 /**
@@ -53,7 +53,7 @@ export const createdDate = (card: GenerationCard) => {
  * The visual state of a card's status pill: ready, still pending, or an error.
  */
 export const cardState = (card: GenerationCard) => {
-  if (card.status === 'Ready') {
+  if (isGenerationReady(card.status)) {
     return 'ready';
   }
 
@@ -98,6 +98,28 @@ export const deleteLabel = (card: GenerationCard) => {
 };
 
 /**
+ * The image count a group card's preview shows; a single generation's card has none.
+ */
+export const groupImageCount = (card: GenerationCard) => {
+  if (!isGroupCard(card)) {
+    return Option.none();
+  }
+
+  return Option.some(`${card.count} images`);
+};
+
+/**
+ * How many of a group card's images are ready; a single generation's card shows no progress.
+ */
+export const groupProgress = (card: GenerationCard) => {
+  if (!isGroupCard(card)) {
+    return Option.none();
+  }
+
+  return Option.some(`${card.counts.ready} of ${card.count} ready`);
+};
+
+/**
  * The prompt excerpt shown on a card, or a placeholder when no caption was saved.
  */
 export const promptPreview = (card: GenerationCard) => {
@@ -116,4 +138,11 @@ export const collectionNotice = (count: number, nextCursor: Option.Option<string
   const more = Option.isSome(nextCursor) ? ' · more available' : '';
 
   return `${count} generation${plural} shown${more}`;
+};
+
+/**
+ * Whether a gallery page lists no generations, so it invites a first composition.
+ */
+export const isEmptyCollection = (page: typeof GalleryPageSchema.Type) => {
+  return Array.isReadonlyArrayEmpty(page.generations);
 };

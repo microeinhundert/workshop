@@ -1,7 +1,7 @@
 import { Schema, Struct } from 'effect';
 
-import { MemberStatusSchema } from '@/features/generations/model/bulk-generation';
-import { BulkCardSchema } from '@/features/generations/model/gallery-views';
+import { GroupCardSchema } from '@/features/generations/model/gallery-views';
+import { MemberStatusSchema } from '@/features/generations/model/generation-group';
 import { PollingGuidanceSchema } from '@/features/generations/model/generation-views';
 import { PromptDetailsSchema } from '@/shared/model/view-models';
 
@@ -16,7 +16,7 @@ const MEMBER_FIELDS = {
 };
 
 /**
- * One member of a bulk generation as shown on its group page, with its preview and download once ready.
+ * One member of a generation group as shown on its group page, with its preview and download once ready.
  */
 export const GroupItemSchema = Schema.Struct({
   ...MEMBER_FIELDS,
@@ -26,16 +26,16 @@ export const GroupItemSchema = Schema.Struct({
 });
 
 /**
- * An error that occurred while polling one bulk member, identified by the member's index.
+ * An error that occurred while polling one group member, identified by the member's index.
  */
 const PollErrorSchema = Schema.Struct({ index: Schema.Int, message: Schema.String });
 
 /**
- * State of a bulk generation's group page, including how the browser should keep polling; a poll adds the
+ * State of a generation group's page, including how the browser should keep polling; a poll adds the
  * cursor of the next poll and the members it could not check.
  */
 export const GroupStateSchema = Schema.Struct({
-  ...BulkCardSchema.fields,
+  ...GroupCardSchema.fields,
   items: Schema.Array(GroupItemSchema),
   next_poll_cursor: Schema.optionalKey(Schema.Int),
   poll_errors: Schema.optionalKey(Schema.Array(PollErrorSchema)),
@@ -50,9 +50,9 @@ export const GroupStateSchema = Schema.Struct({
 export const GroupProgressSchema = GroupStateSchema.mapFields(Struct.omit(['prompt_details']));
 
 /**
- * The tombstone answer of a deleted bulk generation.
+ * The tombstone answer of a deleted generation group.
  */
-export const BulkDeletionSchema = Schema.Struct({
+export const GroupDeletionSchema = Schema.Struct({
   count: Schema.Int,
   deleted: Schema.Literal(true),
   draft_id: Schema.String,

@@ -1,11 +1,12 @@
-import { Effect, Function, Option, Struct } from 'effect';
+import { Effect, Option, Struct } from 'effect';
 import { AsyncResult, Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
 import { isGenerating } from '@/features/generations/model/group-display';
 import type { GroupStateSchema } from '@/features/generations/model/group-views';
+import type { StreamFailure } from '@/shared/model/call-display';
 import type { GenerationAddressSchema } from '@/shared/model/identity';
-import { callFailureMessage, groupProgressQuery, groupStatusQuery, type StreamFailure } from '@/shared/rpc/studio-client';
+import { groupProgressQuery, groupStatusQuery } from '@/shared/rpc/studio-client';
 import { useAtom, useQuery, useState } from '@/shared/ui/component-atoms';
 
 /**
@@ -35,7 +36,7 @@ const NOT_FOLLOWED: Atom.Atom<GroupProgress> = Atom.make(AsyncResult.initial<Gro
  * The saved-state query of the group the props name.
  */
 const statusQuery = (props: GroupProps) => {
-  return groupStatusQuery(props.address);
+  return groupStatusQuery.atom(props.address);
 };
 
 /**
@@ -47,16 +48,6 @@ const followedProgress = (props: GroupProps, followed: boolean): Atom.Atom<Group
   }
 
   return groupProgressQuery(props.address);
-};
-
-/**
- * The message of a failed update, or nothing.
- */
-export const failureNotice = (failure: Option.Option<StreamFailure>) => {
-  return Option.match(failure, {
-    onNone: Function.constant(''),
-    onSome: callFailureMessage,
-  });
 };
 
 /**

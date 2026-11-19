@@ -1,26 +1,25 @@
 import type { Handle } from 'remix/component';
 
-import { cardDeletion, type DeletionTarget } from '@/features/generations/model/deletion-target';
+import { cardDeletion } from '@/features/generations/model/deletion-target';
 import { deleteLabel, viewLabel } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
-import { type ComponentProgram, onEvent } from '@/shared/ui/component-programs';
+import { deletionRequest } from '@/features/generations/ui/deletion-flow';
 
 import styles from '@/features/generations/ui/generation-card-actions.module.css';
 
 /**
- * Props of {@link GenerationCardActions}: the card and the program that asks to delete it.
+ * Props of {@link GenerationCardActions}: the card whose actions it shows.
  */
 interface GenerationCardActionsProps {
   readonly card: typeof GenerationCardSchema.Type;
-  readonly onDelete: (target: DeletionTarget) => ComponentProgram;
 }
 
 /**
  * The card's view link and delete button.
  */
 export const GenerationCardActions = (handle: Handle<GenerationCardActionsProps>) => {
-  const requestDeletion = onEvent(handle, 'click', () => {
-    return handle.props.onDelete(cardDeletion(handle.props.card));
+  const requestDeletion = deletionRequest(handle, () => {
+    return cardDeletion(handle.props.card);
   });
 
   return () => {

@@ -2,7 +2,7 @@ import { Layer } from 'effect';
 import { McpProtocol, McpServer, Toolkit } from 'effect/ai';
 
 import { contentTools } from '@/app/mcp/content-tools';
-import { callerMiddleware } from '@/app/mcp/mcp-caller';
+import { callerMiddleware, respond } from '@/app/mcp/mcp-caller';
 import {
   ComposeCreate,
   ComposeDeleteBulk,
@@ -17,7 +17,7 @@ import {
   ComposeStatus,
   ComposeUpdate,
 } from '@/app/mcp/tool-definitions';
-import { respond, TOOL_OPERATIONS } from '@/app/mcp/tool-operations';
+import { LINKED_VIEWS } from '@/app/views/linked-views';
 
 /**
  * The tools whose results are plain JSON: the structured content, and its JSON text as the summary.
@@ -38,44 +38,44 @@ const JsonTools = Toolkit.make(
 );
 
 /**
- * Each JSON tool runs its operation for the caller of the request.
+ * Each JSON tool answers with the linked view of its query or command, for the caller of the request.
  */
 const jsonToolHandlers = JsonTools.toLayer({
   compose_create: (input) => {
-    return respond(TOOL_OPERATIONS.compose_create, input);
+    return respond(LINKED_VIEWS.create, input);
   },
   compose_delete_bulk: (input) => {
-    return respond(TOOL_OPERATIONS.compose_delete_bulk, input);
+    return respond(LINKED_VIEWS.deleteGroup, input);
   },
   compose_delete_generation: (input) => {
-    return respond(TOOL_OPERATIONS.compose_delete_generation, input);
+    return respond(LINKED_VIEWS.deleteGeneration, input);
   },
   compose_edit: (input) => {
-    return respond(TOOL_OPERATIONS.compose_edit, input);
+    return respond(LINKED_VIEWS.edit, input);
   },
   compose_generate: (input) => {
-    return respond(TOOL_OPERATIONS.compose_generate, input);
+    return respond(LINKED_VIEWS.generate, input);
   },
   compose_generations: (input) => {
-    return respond(TOOL_OPERATIONS.compose_generations, input);
+    return respond(LINKED_VIEWS.listGenerations, input);
   },
   compose_history: (input) => {
-    return respond(TOOL_OPERATIONS.compose_history, input);
+    return respond(LINKED_VIEWS.history, input);
   },
   compose_open: (input) => {
-    return respond(TOOL_OPERATIONS.compose_open, input);
+    return respond(LINKED_VIEWS.status, input);
   },
   compose_poll: (input) => {
-    return respond(TOOL_OPERATIONS.compose_poll, input);
+    return respond(LINKED_VIEWS.waitForGeneration, input);
   },
   compose_remove_reference: (input) => {
-    return respond(TOOL_OPERATIONS.compose_remove_reference, input);
+    return respond(LINKED_VIEWS.removeReference, input);
   },
   compose_status: (input) => {
-    return respond(TOOL_OPERATIONS.compose_status, input);
+    return respond(LINKED_VIEWS.status, input);
   },
   compose_update: (input) => {
-    return respond(TOOL_OPERATIONS.compose_update, input);
+    return respond(LINKED_VIEWS.update, input);
   },
 });
 

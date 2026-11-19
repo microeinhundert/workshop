@@ -1,7 +1,7 @@
 import { Option, Result } from 'effect';
 import { Headers, Url } from 'effect/http';
 
-import { AuthenticationError, DownloadNotFoundError } from '@/app/http/errors';
+import { AuthenticationError } from '@/app/http/errors';
 import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { type Identifier, requireIdentifier } from '@/shared/model/identity';
@@ -31,13 +31,4 @@ export const requireAuthenticatedUser = (headers: Headers.Headers): Result.Resul
   });
 
   return Result.flatMap(signedIn, requireIdentifier);
-};
-
-/**
- * Requires a stored result before it is streamed as a download.
- */
-export const requireDownloadAsset = <Asset>(asset: Option.Option<Asset>) => {
-  return Result.fromOption(asset, () => {
-    return DownloadNotFoundError.make({ message: 'Result not stored' });
-  });
 };

@@ -1,7 +1,6 @@
-import { Array, Function, HashSet, Number, Option, Predicate, Result, Schema, String } from 'effect';
+import { Array, HashSet, Number, Option, Predicate, Result, Schema, String } from 'effect';
 
-import { requirePromptReferences } from '@/features/drafts/model/reference-guards';
-import { isReferenceTagLike, referenceTag, SOURCE_REFERENCE_PATTERN, taggedImageIndex } from '@/features/drafts/model/reference-tags';
+import { ReferenceImages } from '@/features/drafts/model/reference-images';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { BoundingBox, LayoutRow } from '@/shared/model/schemas';
 
@@ -83,7 +82,7 @@ const isValidBox = (box: BoundingBox) => {
  * Whether a row id is well formed, not an image tag and not used by an earlier row.
  */
 const isFreshElementId = (id: string, seenIds: HashSet.HashSet<string>) => {
-  return ELEMENT_ID_PATTERN.test(id) && !isReferenceTagLike(id) && !HashSet.has(seenIds, id);
+  return ELEMENT_ID_PATTERN.test(id) && !ReferenceImages.isReservedName(id) && !HashSet.has(seenIds, id);
 };
 
 /**
@@ -96,13 +95,8 @@ const isConcreteDescription = (description: string) => {
 /**
  * Whether a row's source is null (a new element) or the tag of an attached image.
  */
-const isAttachedSource = (from: null | string, count: number) => {
-  return Option.match(Option.fromNullOr(from), {
-    onNone: Function.constTrue,
-    onSome: (tag) => {
-      return SOURCE_REFERENCE_PATTERN.test(tag) && Option.exists(taggedImageIndex(tag), Number.isLessThan(count));
-    },
-  });
+const isAttachedSource = (from: null | string, images: ReferenceImages) => {
+  return Predicate.isNull(from) || images.isImageTag(from);
 };
 
 /**
@@ -136,8 +130,8 @@ const requireOptionalBox = (box: BoundingBox | null) => {
  * Rejects rows that copy a region of the scene onto itself, because preservation boxes
  * confuse the model and are disabled.
  */
-const requireChangedRegion = (row: LayoutRow) => {
-  const isPreservation = row.from === referenceTag(0) && OPTIONAL_BOX_EQUIVALENCE(Option.fromNullOr(row.src_bbox), Option.fromNullOr(row.tgt_bbox));
+const requireChangedRegion = (row: LayoutRow, images: ReferenceImages) => {
+  const isPreservation = images.isSceneTag(row.from) && OPTIONAL_BOX_EQUIVALENCE(Option.fromNullOr(row.src_bbox), Option.fromNullOr(row.tgt_bbox));
 
   return check(!isPreservation, 'Preservation boxes are disabled. Use boxes only for changed regions; omit preservation instructions.');
 };
@@ -145,16 +139,16 @@ const requireChangedRegion = (row: LayoutRow) => {
 /**
  * Validates one layout row against the attached images and the ids of earlier rows.
  */
-const requireRow = (row: LayoutRow, count: number, seenIds: HashSet.HashSet<string>) => {
+const requireRow = (row: LayoutRow, images: ReferenceImages, seenIds: HashSet.HashSet<string>) => {
   return Result.gen(function* () {
     yield* check(isFreshElementId(row.id, seenIds), 'Use unique lowercase element IDs ending in _1, _2, etc.');
     yield* check(isConcreteDescription(row.desc), 'Each box needs a concrete description');
-    yield* check(isAttachedSource(row.from, count), 'Box references must match an attached image in the draft reference_map');
-    yield* requirePromptReferences(row.desc, count);
+    yield* check(isAttachedSource(row.from, images), 'Box references must match an attached image in the draft reference_map');
+    yield* images.requireCitations(row.desc);
     yield* requireBoxPresence(row);
     yield* requireOptionalBox(row.src_bbox);
     yield* requireOptionalBox(row.tgt_bbox);
-    yield* requireChangedRegion(row);
+    yield* requireChangedRegion(row, images);
   });
 };
 
@@ -167,9 +161,9 @@ const hasPromptLength = (value: string) => {
 
 /**
  * Validates a composition prompt and returns it, checking its length, rejecting
- * `@mentions` and ensuring it cites only attached images.
+ * `@mentions` and ensuring it cites only the numbered images.
  */
-export const requirePrompt = (value: string | undefined, count = 2) => {
+export const requirePrompt = (value: string | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
     if (Predicate.isUndefined(value) || !hasPromptLength(value)) {
       return yield* invalid('Provide a complete composition prompt');
@@ -179,7 +173,7 @@ export const requirePrompt = (value: string | undefined, count = 2) => {
       return yield* invalid('Use image 1 for the scene and image 2 for the person');
     }
 
-    yield* requirePromptReferences(value, count);
+    yield* images.requireCitations(value);
 
     return value;
   });
@@ -188,12 +182,12 @@ export const requirePrompt = (value: string | undefined, count = 2) => {
 /**
  * Validates every layout row in order, each against the ids of the rows before it.
  */
-const requireRowsInOrder = (rows: readonly LayoutRow[], count: number) => {
+const requireRowsInOrder = (rows: readonly LayoutRow[], images: ReferenceImages) => {
   const noIds: Result.Result<HashSet.HashSet<string>, ValidationError> = Result.succeed(HashSet.empty());
 
   return Array.reduce(rows, noIds, (seenIds, row) => {
     return Result.flatMap(seenIds, (ids) => {
-      return Result.map(requireRow(row, count, ids), () => {
+      return Result.map(requireRow(row, images, ids), () => {
         return HashSet.add(ids, row.id);
       });
     });
@@ -201,15 +195,15 @@ const requireRowsInOrder = (rows: readonly LayoutRow[], count: number) => {
 };
 
 /**
- * Validates every layout row in order and returns the rows.
+ * Validates every layout row in order against the numbered images and returns the rows.
  */
-export const requireLayoutRows = (rows: readonly LayoutRow[] | undefined, count = 2) => {
+export const requireLayoutRows = (rows: readonly LayoutRow[] | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
     if (Predicate.isUndefined(rows) || !Array.isReadonlyArrayNonEmpty(rows) || Array.length(rows) > MAX_ROWS) {
       return yield* invalid('Save 1–64 measured bounding-box rows before generating');
     }
 
-    yield* requireRowsInOrder(rows, count);
+    yield* requireRowsInOrder(rows, images);
 
     return rows;
   });

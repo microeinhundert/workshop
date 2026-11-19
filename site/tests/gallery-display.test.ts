@@ -2,9 +2,9 @@ import { describe, it } from '@effect/vitest';
 import { Array, DateTime, Equal, Option, Order, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { deletionChoices, deletionDescription, deletionTitle, generationDeletion, groupDeletion } from '@/features/generations/model/deletion-target';
-import { cardState, cardTitle, collectionNotice, deleteLabel, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
-import type { BulkCardSchema, GenerationCardSchema } from '@/features/generations/model/gallery-views';
+import { deletionChoices, deletionDescription, deletionTitle, generationDeletion, groupDeletion, leavesPage } from '@/features/generations/model/deletion-target';
+import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
+import type { GenerationCardSchema, GroupCardSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationStatusSchema } from '@/shared/model/schemas';
 
 /**
@@ -32,7 +32,7 @@ const singleCard = (overrides: { readonly created?: DateTime.Utc; readonly promp
 /**
  * A four-image group's card.
  */
-const groupCard = (): typeof BulkCardSchema.Type => {
+const groupCard = (): typeof GroupCardSchema.Type => {
   return {
     count: 4,
     counts: { active: 0, deleted: 0, failed: 0, queued: 0, ready: 4, unknown: 0 },
@@ -97,6 +97,18 @@ describe('Card labels', () => {
     expect([cardTitle(card), viewLabel(card), deleteLabel(card)]).toStrictEqual(['Person composition', 'View composition', 'Delete generation from 4 Mar 2026']);
   });
 
+  it('shows no image count or progress on a single generation', () => {
+    const card = singleCard();
+
+    expect([groupImageCount(card), groupProgress(card)]).toStrictEqual([Option.none(), Option.none()]);
+  });
+
+  it('counts the images of a group card and how many are ready', () => {
+    const card = { ...groupCard(), counts: { active: 1, deleted: 0, failed: 0, queued: 0, ready: 3, unknown: 0 } };
+
+    expect([groupImageCount(card), groupProgress(card)]).toStrictEqual([Option.some('4 images'), Option.some('3 of 4 ready')]);
+  });
+
   it('names a group card as a group', () => {
     const card = groupCard();
 
@@ -134,5 +146,13 @@ describe('Deletion targets', () => {
       { confirm: 'Delete generation', keep: 'Keep generation' },
       expect.stringContaining('does not cancel a BFL job or refund its charge'),
     ]);
+  });
+
+  it.each([
+    { leaves: false, page: 'gallery', target: groupDeletion({ count: 2, draft_id: 'draft', request_id: 'group' }) },
+    { leaves: true, page: 'group', target: groupDeletion({ count: 2, draft_id: 'draft', request_id: 'group' }) },
+    { leaves: false, page: 'group', target: generationDeletion({ draft_id: 'draft', request_id: 'job' }) },
+  ] as const)('leaves the $page page after deleting a $target._tag: $leaves', ({ leaves, page, target }) => {
+    expect(leavesPage(target, page)).toBe(leaves);
   });
 });

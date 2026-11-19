@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { Array, Option, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { formatName, formatSize, previewSizes } from '@/features/results/model/result-display';
+import { formatName, formatSize } from '@/features/results/model/result-display';
 
 /**
  * Bytes in a kilobyte.
@@ -18,11 +18,6 @@ const MEGABYTE = 1_048_576;
  * Download sizes below one megabyte.
  */
 const SmallSize = Schema.Int.check(Schema.isBetween({ maximum: MEGABYTE - 1, minimum: 0 }));
-
-/**
- * Native image edge lengths a result can have.
- */
-const Edge = Schema.Int.check(Schema.isBetween({ maximum: 4096, minimum: 64 }));
 
 /**
  * The number of whole kilobytes a size label states.
@@ -53,13 +48,5 @@ describe('Result formats', () => {
     ['image/gif', 'image'],
   ])('names %s as %s', (mime, name) => {
     expect(formatName(mime)).toBe(name);
-  });
-});
-
-describe('Result preview sizes', () => {
-  it.prop('caps the preview at every breakpoint by the image native width', { height: Edge, width: Edge }, ({ height, width }) => {
-    const candidates = String.split(previewSizes(width, height), /, (?=\(max-width|min\()/u);
-
-    return candidates.length === 3 && Array.every(candidates, String.endsWith(`, ${width}px)`));
   });
 });

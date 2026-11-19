@@ -1,5 +1,7 @@
 import { Record, Schema } from 'effect';
 
+import { type MutationProgress, MutationProgressSchema } from '@/shared/model/mutation-progress';
+
 /**
  * What the connection page shows: whether a key is saved, and the latest notice with whether it reports a failure.
  */
@@ -94,29 +96,19 @@ export const noticeTone = (view: ConnectionNotice) => {
 };
 
 /**
- * The page while a connection change is being verified: the forms are disabled and the notice stays.
+ * The page after its latest notice and the progress of its connection change: the failure of the last change wins
+ * over the notice, and the forms are disabled while a change runs.
  */
-export const changeStarted = (view: ConnectionView): ConnectionView => {
-  return { ...view, busy: true };
-};
-
-/**
- * The page after a connection change failed: the saved state stays and the notice explains the failure.
- */
-export const changeFailed = (view: ConnectionView, reason: string): ConnectionView => {
-  return { ...view, busy: false, failed: true, message: reason };
-};
-
-/**
- * The page after a connection change succeeded: whether a key is now saved, with the change's confirmation.
- */
-export const changeSucceeded = (connected: boolean, confirmation: string): ConnectionView => {
-  return { busy: false, connected, failed: false, message: confirmation };
-};
-
-/**
- * The page after the form submitted a key that is not even well-formed; nothing was sent.
- */
-export const keyRejected = (view: ConnectionView): ConnectionView => {
-  return { ...view, failed: true, message: INVALID_KEY_NOTICE };
+export const connectionView = (notice: ConnectionNotice, change: MutationProgress): ConnectionView => {
+  return MutationProgressSchema.match(change, {
+    Busy: () => {
+      return { ...notice, busy: true };
+    },
+    Failed: ({ reason }) => {
+      return { busy: false, connected: notice.connected, failed: true, message: reason };
+    },
+    Idle: () => {
+      return { ...notice, busy: false };
+    },
+  });
 };

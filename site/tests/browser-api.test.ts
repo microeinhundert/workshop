@@ -1,10 +1,11 @@
 import { describe, it } from '@effect/vitest';
 import { strictEqual } from '@effect/vitest/utils';
-import { Effect } from 'effect';
+import { Cause, Effect, Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 import { expect } from 'vite-plus/test';
 
+import { callFailureMessage, queryNotice } from '@/shared/model/call-display';
 import { NotFoundError } from '@/shared/model/errors';
-import { callFailureMessage } from '@/shared/rpc/studio-client';
 
 import { rpcClients } from './helpers/rpc-client.ts';
 import { studio } from './helpers/studio.ts';
@@ -37,5 +38,19 @@ describe('Browser data calls', () => {
 
   it('shows a Studio failure with its own message', () => {
     expect(callFailureMessage(NotFoundError.make({ message: 'Composition not found' }))).toBe('Composition not found');
+  });
+
+  it.each([
+    ['a loading query', AsyncResult.initial(true), Option.some({ failed: false, message: 'Loading…' })],
+    ['a loaded query', AsyncResult.success('page'), Option.none()],
+    ['a failed query', AsyncResult.fail(NotFoundError.make({ message: 'Group not found' })), Option.some({ failed: true, message: 'Group not found' })],
+    [
+      'a failed refresh of a loaded query',
+      AsyncResult.fail(NotFoundError.make({ message: 'Group not found' }), { previousSuccess: Option.some(AsyncResult.success('page')) }),
+      Option.some({ failed: true, message: 'Group not found' }),
+    ],
+    ['a query that ended without a Studio failure', AsyncResult.failure(Cause.interrupt()), Option.some({ failed: true, message: 'Studio ran into an unexpected problem. Reload the page to try again.' })],
+  ])('tells the page about %s', (_case, result, notice) => {
+    expect(queryNotice(result)).toStrictEqual(notice);
   });
 });

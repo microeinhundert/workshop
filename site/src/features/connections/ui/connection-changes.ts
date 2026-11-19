@@ -1,11 +1,12 @@
-import { Effect, Option, Result, Schema } from 'effect';
-import { Atom, type AtomRegistry } from 'effect/reactivity';
+import { Effect, Option, Schema } from 'effect';
+import { Atom } from 'effect/reactivity';
 
-import { changeFailed, changeStarted, changeSucceeded, CONNECTED_NOTICE, type ConnectionView, keyRejected, REMOVED_NOTICE } from '@/features/connections/model/connection-display';
+import { CONNECTED_NOTICE, type ConnectionNotice, connectionView, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '@/features/connections/model/connection-display';
 import type { ConnectionStateSchema } from '@/shared/model/view-models';
-import { callFailureMessage, type StreamFailure, StudioClient } from '@/shared/rpc/studio-client';
+import { StudioClient } from '@/shared/rpc/studio-client';
 import { ConnectionFormSchema } from '@/shared/rpc/studio-rpcs';
-import { mutate } from '@/shared/ui/component-programs';
+import { type ComponentHandle, useState } from '@/shared/ui/component-atoms';
+import { type TrackedMutation, useTrackedMutation } from '@/shared/ui/tracked-mutation';
 
 /**
  * Decodes the key the connection form submitted.
@@ -13,41 +14,56 @@ import { mutate } from '@/shared/ui/component-programs';
 const decodeKeyForm = Schema.decodeUnknownEffect(ConnectionFormSchema);
 
 /**
- * Runs a connection change: the page is busy while it runs, then shows whether a key is saved and the confirmation,
- * or keeps its state and shows why the change failed.
+ * The continuation of a successful connection change: the page shows whether a key is now saved, with the change's
+ * confirmation.
  */
-const changeConnection = Effect.fnUntraced(function* (view: Atom.Writable<ConnectionView>, change: Effect.Effect<typeof ConnectionStateSchema.Type, StreamFailure, AtomRegistry.AtomRegistry>, confirmation: string) {
-  yield* Atom.update(view, changeStarted);
-  const outcome = yield* Effect.result(change);
-
-  yield* Atom.update(view, (current) => {
-    return Result.match(outcome, {
-      onFailure: (failure) => {
-        return changeFailed(current, callFailureMessage(failure));
-      },
-      onSuccess: (state) => {
-        return changeSucceeded(state.connected, confirmation);
-      },
-    });
-  });
-});
+const confirmed = (notice: Atom.Writable<ConnectionNotice>, confirmation: string) => {
+  return (state: typeof ConnectionStateSchema.Type) => {
+    return Atom.set(notice, { connected: state.connected, failed: false, message: confirmation });
+  };
+};
 
 /**
  * Verifies and saves the key the form submitted; a key that is not even well-formed is rejected on the page.
  */
-export const connectKey = Effect.fnUntraced(function* (view: Atom.Writable<ConnectionView>, data: FormData) {
+const connectKey = Effect.fnUntraced(function* (change: TrackedMutation, notice: Atom.Writable<ConnectionNotice>, data: FormData) {
   const form = yield* Effect.option(decodeKeyForm(data));
 
   if (Option.isNone(form)) {
-    return yield* Atom.update(view, keyRejected);
+    return yield* change.reject(INVALID_KEY_NOTICE);
   }
 
-  return yield* changeConnection(view, mutate(StudioClient.mutation('Connect'), { payload: form.value }), CONNECTED_NOTICE);
+  return yield* change.run(StudioClient.mutation('Connect'), { payload: form.value }, confirmed(notice, CONNECTED_NOTICE));
 });
 
 /**
  * Removes the saved key.
  */
-export const disconnectKey = (view: Atom.Writable<ConnectionView>) => {
-  return changeConnection(view, mutate(StudioClient.mutation('Disconnect'), { payload: undefined }), REMOVED_NOTICE);
+const disconnectKey = (change: TrackedMutation, notice: Atom.Writable<ConnectionNotice>) => {
+  return change.run(StudioClient.mutation('Disconnect'), { payload: undefined }, confirmed(notice, REMOVED_NOTICE));
+};
+
+/**
+ * Gives the connection page its connection changes, starting from the notice the server rendered: `connect` and
+ * `disconnect` are the programs of its two forms, and `view` reads what the page shows.
+ */
+export const useConnectionChanges = <Props>(handle: ComponentHandle<Props>, initial: ConnectionNotice) => {
+  const notice = useState(handle, initial);
+  const change = useTrackedMutation(handle);
+
+  /**
+   * Connects the key the form submitted.
+   */
+  const connect = (data: FormData) => {
+    return connectKey(change, notice.atom, data);
+  };
+
+  /**
+   * What the page shows: its latest notice, overlaid by the progress of its change.
+   */
+  const view = () => {
+    return connectionView(notice.read(), change.read());
+  };
+
+  return { connect, disconnect: disconnectKey(change, notice.atom), view };
 };

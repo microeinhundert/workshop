@@ -1,12 +1,17 @@
 import { layer } from '@effect/vitest';
-import { Array, Effect, Layer, Option, Stream } from 'effect';
+import { Array, Effect, Layer, Option, Schema, Stream, String } from 'effect';
+import { Hydration } from 'effect/reactivity';
 import { RpcTest } from 'effect/rpc';
 import { expect } from 'vite-plus/test';
 
 import { studioRpcHandlers } from '@/app/rpc/rpc-handlers';
+import { PAGE_HYDRATION } from '@/app/views/page-seeds';
+import { asViewer } from '@/app/views/viewer';
+import { galleryQuery, groupStatusQuery, resultInfoQuery } from '@/shared/rpc/studio-client';
 import { StudioRpcs } from '@/shared/rpc/studio-rpcs';
 
-import { ApplicationFixture, applicationLayer, prepared } from './helpers/application.ts';
+import { ORIGIN } from './helpers/addresses.ts';
+import { applicationLayer, completed, prepared } from './helpers/application.ts';
 
 /**
  * The Studio RPC handlers on the in-memory application, called as the fixture user.
@@ -14,11 +19,25 @@ import { ApplicationFixture, applicationLayer, prepared } from './helpers/applic
 const handlersLayer = studioRpcHandlers.pipe(Layer.provideMerge(applicationLayer));
 
 /**
+ * A seeded query result as the page carries it: the encoded success, without the time it was loaded at.
+ */
+const SeededSuccessSchema = Schema.TaggedStruct('Success', { value: Schema.Json });
+
+/**
+ * The keys and encoded successes a page's hydration carries.
+ */
+const seededValues = (hydration: readonly Hydration.DehydratedAtom[]) => {
+  return Array.map(Hydration.toValues(hydration), (entry) => {
+    return [entry.key, Schema.decodeUnknownOption(SeededSuccessSchema)(entry.value)];
+  });
+};
+
+/**
  * Prepares a draft and requests a group of the given size from it, returning the group's address.
  */
 const requestedGroup = Effect.fnUntraced(function* (count: number) {
   const { app, ref } = yield* prepared;
-  yield* app.generateBulk(ref, count);
+  yield* app.submitGroup(ref, count);
 
   return { draft_id: ref.draftId, request_id: ref.requestId };
 });
@@ -33,28 +52,48 @@ layer(handlersLayer, { buildPerTest: true })('Studio RPC handlers', (it) => {
     });
   });
 
-  it.effect('streams a group’s progress until it settles', () => {
+  it.effect('streams a group’s progress until it settles, linked on the caller’s origin', () => {
     return Effect.gen(function* () {
       const address = yield* requestedGroup(1);
       const client = yield* RpcTest.makeClient(StudioRpcs);
       const states = yield* Stream.runCollect(client.GroupProgress(address));
 
       const settled = Option.map(Array.last(states), (state) => {
-        return [state.counts.ready, state.polling.continue_polling];
+        return [state.counts.ready, state.polling.continue_polling, String.startsWith(ORIGIN)(state.view_url)];
       });
 
-      expect(settled).toStrictEqual(Option.some([1, false]));
+      expect(settled).toStrictEqual(Option.some([1, false, true]));
     });
   });
 
-  it.effect('does not submit queued paid work while streaming group progress', () => {
+  it.effect('seeds the gallery page with the answer its RPC gives', () => {
     return Effect.gen(function* () {
-      const address = yield* requestedGroup(4);
-      const { generator } = yield* ApplicationFixture;
-      const submitted = generator.submit.mock.calls.length;
+      yield* completed;
       const client = yield* RpcTest.makeClient(StudioRpcs);
-      yield* Stream.runHead(client.GroupProgress(address));
-      expect(generator.submit).toHaveBeenCalledTimes(submitted);
+      const answered = yield* client.ListGenerations({});
+      const seeded = yield* asViewer(PAGE_HYDRATION.gallery({}));
+      expect(seededValues(seeded)).toStrictEqual(seededValues(galleryQuery.seed({}, answered)));
+    });
+  });
+
+  it.effect('seeds the group page with the answer its RPC gives', () => {
+    return Effect.gen(function* () {
+      const address = yield* requestedGroup(2);
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      const answered = yield* client.GroupStatus(address);
+      const seeded = yield* asViewer(PAGE_HYDRATION.group(address));
+      expect(seededValues(seeded)).toStrictEqual(seededValues(groupStatusQuery.seed(address, answered)));
+    });
+  });
+
+  it.effect('seeds the result page with the answer its RPC gives', () => {
+    return Effect.gen(function* () {
+      const { ref } = yield* completed;
+      const address = { draft_id: ref.draftId, request_id: ref.requestId };
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      const answered = yield* client.ResultInfo(address);
+      const seeded = yield* asViewer(PAGE_HYDRATION.result(address));
+      expect(seededValues(seeded)).toStrictEqual(seededValues(resultInfoQuery.seed(address, answered)));
     });
   });
 

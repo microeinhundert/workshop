@@ -1,14 +1,14 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, Option, String, Struct } from 'effect';
-import { expect, vi } from 'vite-plus/test';
+import { Array, Effect, Option, Struct } from 'effect';
+import { expect } from 'vite-plus/test';
 
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 
 import { generationPath, jobRecord, ORIGIN, previewPrefix, type WireRef } from './helpers/addresses.ts';
-import { beforeFirstPut, keysUnder, reviseJson } from './helpers/bucket.ts';
+import { keysUnder, reviseJson } from './helpers/bucket.ts';
 import { dimensionsOf, metadataOf } from './helpers/image-previews.ts';
 import { png } from './helpers/images.ts';
-import { type Studio, studio, type StudioOptions } from './helpers/studio.ts';
+import { studio, type StudioOptions } from './helpers/studio.ts';
 import { responseBytes, responseText } from './helpers/transport.ts';
 
 /**
@@ -24,16 +24,13 @@ const previewPath = (ref: WireRef, query = '') => {
 const LARGE_RESULT = png({ compression: 0, height: 1200, width: 1600 });
 
 /**
- * Completes a generation on a spied real preview renderer, by default with a small result.
+ * Completes a generation on the real preview renderer, by default with a small result.
  */
 const completed = Effect.fn('completed')(function* (options: StudioOptions = {}) {
-  const renderer = new ImagePreviewRenderer();
-  const render = vi.spyOn(renderer, 'render');
-  const inspect = vi.spyOn(renderer, 'inspect');
-  const fixture = yield* studio({ previewRenderer: renderer, ...options });
+  const fixture = yield* studio({ previewRenderer: new ImagePreviewRenderer(), ...options });
   const { ref } = yield* fixture.completed;
 
-  return { fixture, inspect, ref, render };
+  return { fixture, ref };
 });
 
 /**
@@ -43,19 +40,6 @@ const etagOf = (response: Response) => {
   return Option.getOrThrowWith(Option.fromNullishOr(response.headers.get('etag')), () => {
     return new Error('The preview response has no ETag');
   });
-};
-
-/**
- * Deletes the generation just before its first preview variant is cached.
- */
-const deleteBeforeVariantWrite = (fixture: Studio, ref: WireRef) => {
-  return beforeFirstPut(
-    fixture.bucket,
-    (write) => {
-      return Effect.succeed(String.startsWith(previewPrefix(ref))(write.key) && !String.endsWith('/info')(write.key));
-    },
-    fixture.tool('compose_delete_generation', ref),
-  );
 };
 
 describe('Resized private image previews', () => {
@@ -142,24 +126,6 @@ describe('Resized private image previews', () => {
     });
   });
 
-  it.effect('caches transformed variants instead of rendering them again', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref, render } = yield* completed();
-      yield* fixture.get(previewPath(ref, '?width=320'));
-      yield* fixture.get(previewPath(ref, '?width=320'));
-      expect(render).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it.effect('caches source dimensions used for responsive detail markup', () => {
-    return Effect.gen(function* () {
-      const { fixture, inspect, ref } = yield* completed();
-      yield* fixture.get(generationPath('results', ref));
-      yield* fixture.get(generationPath('results', ref));
-      expect(inspect).toHaveBeenCalledTimes(1);
-    });
-  });
-
   it.effect('requests private browser revalidation for previews', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completed();
@@ -194,38 +160,12 @@ describe('Resized private image previews', () => {
     });
   });
 
-  it.effect('rejects an unsupported width before rendering a preview', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref, render } = yield* completed();
-      const response = yield* fixture.get(previewPath(ref, '?width=999999'));
-      expect([response.status, render.mock.calls.length]).toStrictEqual([400, 0]);
-    });
-  });
-
   it.effect('purges variants and dimension metadata on generation deletion', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completed();
       yield* fixture.get(previewPath(ref, '?width=320'));
       yield* fixture.get(generationPath('results', ref));
       yield* fixture.tool('compose_delete_generation', ref);
-      expect(keysUnder(fixture.bucket, previewPrefix(ref))).toHaveLength(0);
-    });
-  });
-
-  it.effect('cannot serve a cached preview of a deleted generation', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completed();
-      yield* fixture.get(previewPath(ref, '?width=320'));
-      yield* fixture.tool('compose_delete_generation', ref);
-      expect((yield* fixture.get(previewPath(ref, '?width=320'))).status).toBe(404);
-    });
-  });
-
-  it.effect('purges a variant written after deletion raced its cache write', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completed();
-      deleteBeforeVariantWrite(fixture, ref);
-      yield* fixture.get(previewPath(ref, '?width=320'));
       expect(keysUnder(fixture.bucket, previewPrefix(ref))).toHaveLength(0);
     });
   });

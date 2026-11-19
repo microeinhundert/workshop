@@ -21,9 +21,14 @@ type EventName<Target extends Element> = Parameters<typeof on<Target>>[0];
 type HostEvent<Target extends Element, Name extends EventName<Target>> = Parameters<Parameters<typeof on<Target, Name>>[1]>[0];
 
 /**
+ * The part of a component's handle that programs use: the signal that interrupts them when the component is removed.
+ */
+type ProgramHandle = Pick<Handle<unknown>, 'signal'>;
+
+/**
  * Runs a component program on the page registry, interrupted when the component is removed.
  */
-const runFor = (handle: Pick<Handle<unknown>, 'signal'>, program: ComponentProgram) => {
+const runFor = (handle: ProgramHandle, program: ComponentProgram) => {
   Effect.runFork(program.pipe(Effect.provideService(AtomRegistry.AtomRegistry, pageRegistry)), { signal: handle.signal });
 };
 
@@ -31,7 +36,7 @@ const runFor = (handle: Pick<Handle<unknown>, 'signal'>, program: ComponentProgr
  * Mixin that runs a program on every event of the given name on its host element; the program runs on the page
  * registry and is interrupted with the component.
  */
-export const onEvent = <Target extends Element = HTMLElement, Name extends EventName<Target> = EventName<Target>>(handle: Handle<unknown>, name: Name, program: (event: HostEvent<Target, Name>) => ComponentProgram) => {
+export const onEvent = <Target extends Element = HTMLElement, Name extends EventName<Target> = EventName<Target>>(handle: ProgramHandle, name: Name, program: (event: HostEvent<Target, Name>) => ComponentProgram) => {
   return on<Target, Name>(name, (event) => {
     runFor(handle, program(event));
   });
@@ -51,7 +56,7 @@ export const preventDefault = (event: Event) => {
  * Mixin that submits its form through a program instead of the browser: the navigation is cancelled, the form is
  * cleared so entered secrets do not linger in the page, and the program receives the data that was entered.
  */
-export const onSubmit = (handle: Handle<unknown>, program: (data: FormData) => ComponentProgram) => {
+export const onSubmit = (handle: ProgramHandle, program: (data: FormData) => ComponentProgram) => {
   return on<HTMLFormElement, 'submit'>('submit', (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);

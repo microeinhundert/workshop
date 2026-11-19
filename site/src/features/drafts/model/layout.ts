@@ -1,16 +1,9 @@
 import { Array, Function, Result, Schema } from 'effect';
 
 import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
-import { requirePromptReferences } from '@/features/drafts/model/reference-guards';
-import { PRIMARY_IMAGE_COUNT, referenceTag } from '@/features/drafts/model/reference-tags';
+import { type ImageSlot, ReferenceImages } from '@/features/drafts/model/reference-images';
 import { ValidationError } from '@/shared/model/domain-errors';
-import { type LayoutRow, LayoutRowSchema, type OptionalReference, OptionalReferenceSchema, type ReferenceSet } from '@/shared/model/schemas';
-
-/**
- * Opening of every provider prompt, naming the scene as the image to edit and the
- * person as the identity reference.
- */
-const PROMPT_PREAMBLE = `Edit <${referenceTag(0)}> (image 1) directly. Use <${referenceTag(1)}> (image 2) as the identity reference for the edited person.\n\n`;
+import { type LayoutRow, LayoutRowSchema } from '@/shared/model/schemas';
 
 /**
  * Serializes the validated layout rows to the JSON text embedded in the prompt.
@@ -18,24 +11,48 @@ const PROMPT_PREAMBLE = `Edit <${referenceTag(0)}> (image 1) directly. Use <${re
 const encodeLayoutRows = Schema.encodeResult(Schema.fromJsonString(Schema.Array(LayoutRowSchema)));
 
 /**
- * Prompt line telling the model what to use from the optional reference at the given
- * position; optional references follow the scene and person, so they start at image 3.
+ * How the prompt cites a numbered image, by tag and by number.
  */
-const referenceLine = (reference: OptionalReference, index: number) => {
-  const position = index + PRIMARY_IMAGE_COUNT;
-
-  return `Use <${referenceTag(position)}> (image ${position + 1}) for ${reference.key}: ${reference.purpose}.`;
+const cite = ({ imageNumber, tag }: ImageSlot) => {
+  return `<${tag}> (image ${imageNumber})`;
 };
 
 /**
- * Prompt lines that tell the model what to use from each optional reference, or nothing
- * when the draft has none.
+ * What the model does with each primary image: edit the scene, keep the person's identity.
  */
-const referenceSection = (references: readonly OptionalReference[]) => {
-  return Array.match(references, {
+const PRIMARY_INSTRUCTIONS = {
+  person: (citation: string) => {
+    return `Use ${citation} as the identity reference for the edited person.`;
+  },
+  scene: (citation: string) => {
+    return `Edit ${citation} directly.`;
+  },
+};
+
+/**
+ * How the model uses each primary image, scene first.
+ */
+const PRIMARY_IMAGE_USES = Array.map(ReferenceImages.primarySlots(), (slot) => {
+  return PRIMARY_INSTRUCTIONS[slot.role](cite(slot));
+});
+
+/**
+ * Opening of every provider prompt, naming the scene as the image to edit and the person as the identity reference.
+ */
+const PREAMBLE = `${Array.join(PRIMARY_IMAGE_USES, ' ')}\n\n`;
+
+/**
+ * Prompt lines that tell the model what to use from each optional reference, or nothing when the draft has none.
+ */
+const referenceSection = (images: ReferenceImages) => {
+  return Array.match(images.optionalSlots(), {
     onEmpty: Function.constant(''),
-    onNonEmpty: (attached) => {
-      return `${Array.join(Array.map(attached, referenceLine), '\n')}\n\n`;
+    onNonEmpty: (slots) => {
+      const lines = Array.map(slots, (slot) => {
+        return `Use ${cite(slot)} for ${slot.reference.key}: ${slot.reference.purpose}.`;
+      });
+
+      return `${Array.join(lines, '\n')}\n\n`;
     },
   });
 };
@@ -71,8 +88,8 @@ const regionInstruction = ({ desc, from, id, tgt_bbox: targetBox }: LayoutRow) =
  */
 class ReplacementLayout extends Schema.Class<ReplacementLayout, { readonly brand: unique symbol }>('ReplacementLayout')({
   caption: Schema.String,
+  images: ReferenceImages,
   layoutJson: Schema.String,
-  references: Schema.Array(OptionalReferenceSchema),
   rows: Schema.Array(LayoutRowSchema),
 }) {
   /**
@@ -82,33 +99,35 @@ class ReplacementLayout extends Schema.Class<ReplacementLayout, { readonly brand
   toPrompt() {
     const actions = Array.map(this.rows, regionInstruction);
 
-    return `${PROMPT_PREAMBLE}${referenceSection(this.references)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
+    return `${PREAMBLE}${referenceSection(this.images)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
   }
 }
 
 /**
  * The parts of a draft a replacement layout is built from.
  */
-type LayoutSource = Pick<ReferenceSet, 'references'> & { readonly boxes: readonly LayoutRow[]; readonly prompt: string };
+interface LayoutSource {
+  readonly boxes: readonly LayoutRow[];
+  readonly prompt: string;
+  readonly referenceImages: ReferenceImages;
+}
 
 /**
- * Validates a draft's prompt, reference purposes and layout rows against the number of attached images and
- * builds the layout.
+ * Validates a draft's prompt, reference purposes and layout rows against its numbered images and builds the layout.
  */
-export const requireReplacementLayout = ({ boxes, prompt, references }: LayoutSource) => {
+export const requireReplacementLayout = ({ boxes, prompt, referenceImages: images }: LayoutSource) => {
   return Result.gen(function* () {
-    const imageCount = PRIMARY_IMAGE_COUNT + Array.length(references);
-    const caption = yield* requirePrompt(prompt, imageCount);
+    const caption = yield* requirePrompt(prompt, images);
 
     yield* Result.all(
-      Array.map(references, (reference) => {
-        return requirePromptReferences(reference.purpose, imageCount);
+      Array.map(images.references, (reference) => {
+        return images.requireCitations(reference.purpose);
       }),
     );
 
-    const rows = yield* requireLayoutRows(boxes, imageCount);
+    const rows = yield* requireLayoutRows(boxes, images);
     const layoutJson = yield* requireLayoutJson(rows);
 
-    return ReplacementLayout.make({ caption, layoutJson, references, rows });
+    return ReplacementLayout.make({ caption, images, layoutJson, rows });
   });
 };

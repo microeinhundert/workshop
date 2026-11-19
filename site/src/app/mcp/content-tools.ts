@@ -2,12 +2,14 @@ import { Context, Effect, Function, Layer, Record, Schema } from 'effect';
 import { McpSchema, McpServer, Tool } from 'effect/ai';
 
 import type { AuthenticationError } from '@/app/http/errors';
-import { attachmentFailureResult } from '@/app/mcp/attachment-diagnostics';
-import { ComposeAttachImage, ComposeBulkStatus, ComposeGenerateBulk, ComposePollBulk, ComposeRead, ComposeResult, ComposeResultChunk } from '@/app/mcp/tool-definitions';
-import { type Encode, encodeJsonWith, encodeWith, type Operation, respond, TOOL_OPERATIONS } from '@/app/mcp/tool-operations';
+import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '@/app/mcp/attachment-diagnostics';
+import { respond } from '@/app/mcp/mcp-caller';
+import { type AttachImageInputSchema, ComposeAttachImage, ComposeBulkStatus, ComposeGenerateBulk, ComposePollBulk, ComposeRead, ComposeResult, ComposeResultChunk } from '@/app/mcp/tool-definitions';
+import type { Studio } from '@/app/studio-service';
+import { LINKED_VIEWS, type LinkedView } from '@/app/views/linked-views';
 import type { DraftReadSchema } from '@/features/drafts/model/draft-views';
 import { ResultChunkPositionSchema } from '@/features/results/model/result-views';
-import type { StudioFailure } from '@/shared/model/errors';
+import { OperationError, type StudioFailure } from '@/shared/model/errors';
 
 /**
  * Publishes every input schema closed and decodes inputs the same way, so hosts and Studio agree that a tool
@@ -26,22 +28,60 @@ type ContentTool = Tool.Tool<string, { readonly failure: Schema.Top; readonly fa
 type ToolFailure = AuthenticationError | StudioFailure;
 
 /**
- * How a tool whose result carries more than JSON answers MCP calls: its structured content, its JSON text summary,
- * the image or resource-link content that follows the summary, and the error result of a failure.
+ * Encodes a presented value for MCP; an encoding failure means Studio built an invalid value.
+ */
+type Encode<Presented, Encoded> = (presented: Presented) => Effect.Effect<Encoded, OperationError>;
+
+/**
+ * How a tool whose result carries more than JSON answers MCP calls: the linked view it answers with, whose input
+ * schema decodes the call's arguments, its structured content, its JSON text summary, the image or resource-link
+ * content that follows the summary, and the error result of a failure.
  */
 interface ContentSpec<Input, Value, Presented> {
   readonly blocks: (presented: Presented) => readonly McpSchema.ContentBlock[];
   readonly failure: (error: ToolFailure) => McpSchema.CallToolResult;
-  readonly operation: Operation<Input, Value, Presented>;
   readonly structured: Encode<Presented, unknown>;
   readonly summary: Encode<Presented, string>;
   readonly tool: ContentTool;
+  readonly view: LinkedView<Input, Value, Presented>;
 }
 
 /**
  * Decodes the JSON Schema of a tool's input; a struct's schema always describes an object.
  */
 const decodeToolJson = Schema.decodeUnknownEffect(McpSchema.ToolJson);
+
+/**
+ * Turns a schema encoding failure into the failure Studio reports for values it cannot present.
+ */
+const presentationFailure = (cause: Schema.SchemaError) => {
+  return OperationError.make({ cause, message: 'Studio could not present the tool result' });
+};
+
+/**
+ * Encodes values through a codec, reporting a failure as a value Studio cannot present.
+ */
+const presentingWith = <Type, Encoded>(codec: Schema.Codec<Type, Encoded>) => {
+  const encode = Schema.encodeEffect(codec);
+
+  return (value: Type) => {
+    return Effect.mapError(encode(value), presentationFailure);
+  };
+};
+
+/**
+ * Encodes values through a schema's JSON codec.
+ */
+const encodeWith = <Type, Encoded>(schema: Schema.Codec<Type, Encoded>) => {
+  return presentingWith(Schema.toCodecJson(schema));
+};
+
+/**
+ * Encodes values through a schema into JSON text.
+ */
+const encodeJsonWith = <Type, Encoded>(schema: Schema.Codec<Type, Encoded>) => {
+  return presentingWith(Schema.fromJsonString(schema));
+};
 
 /**
  * The structured content and text summary of a result sent alike to the model and to the host.
@@ -87,7 +127,7 @@ const describeTool = Effect.fnUntraced(function* (tool: ContentTool) {
  * Presents a successful call: the structured content, its summary, then the tool's extra content.
  */
 const completeResult = Effect.fnUntraced(function* <Input, Value, Presented>(spec: ContentSpec<Input, Value, Presented>, input: Input) {
-  const presented = yield* respond(spec.operation, input);
+  const presented = yield* respond(spec.view, input);
   const structuredContent = yield* spec.structured(presented);
   const text = yield* spec.summary(presented);
 
@@ -98,7 +138,7 @@ const completeResult = Effect.fnUntraced(function* <Input, Value, Presented>(spe
  * Answers one call: undecodable input is an invalid-params error, and a failed call an error result.
  */
 const handleWith = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Presented>) => {
-  const decode = Schema.decodeUnknownEffect(spec.operation.input);
+  const decode = Schema.decodeUnknownEffect(spec.view.input);
 
   return Effect.fnUntraced(function* (payload: Schema.Json) {
     const input = yield* Effect.mapError(decode(payload, CLOSED), (error) => {
@@ -161,6 +201,15 @@ const referenceImages = (draft: typeof DraftReadSchema.Type) => {
 };
 
 /**
+ * Attaches a chat photo, logging the shape of its file input and, on failure, the attachment diagnostics.
+ */
+const attachImage = Effect.fnUntraced(function* (studio: Studio, input: typeof AttachImageInputSchema.Type) {
+  yield* logAttachmentStarted(input.file);
+
+  return yield* LINKED_VIEWS.attachImage.run(studio, input).pipe(Effect.tapError(logAttachmentFailed));
+});
+
+/**
  * The tools whose results carry images, resource links, a narrower summary or a machine-readable failure.
  */
 export const contentTools = Layer.mergeAll(
@@ -168,26 +217,32 @@ export const contentTools = Layer.mergeAll(
     ...outputs(ComposeAttachImage.successSchema),
     blocks: withoutBlocks,
     failure: attachmentFailureResult,
-    operation: TOOL_OPERATIONS.compose_attach_image,
     tool: ComposeAttachImage,
+    view: { ...LINKED_VIEWS.attachImage, run: attachImage },
   }),
-  contentTool({ ...outputs(ComposeRead.successSchema), blocks: referenceImages, failure: failureResult, operation: TOOL_OPERATIONS.compose_read, tool: ComposeRead }),
-  contentTool({ ...outputs(ComposeResult.successSchema), blocks: resultLink, failure: failureResult, operation: TOOL_OPERATIONS.compose_result, tool: ComposeResult }),
+  contentTool({ ...outputs(ComposeRead.successSchema), blocks: referenceImages, failure: failureResult, tool: ComposeRead, view: LINKED_VIEWS.read }),
+  contentTool({ ...outputs(ComposeResult.successSchema), blocks: resultLink, failure: failureResult, tool: ComposeResult, view: LINKED_VIEWS.result }),
   contentTool({
     blocks: withoutBlocks,
     failure: failureResult,
-    operation: TOOL_OPERATIONS.compose_result_chunk,
     structured: encodeWith(ComposeResultChunk.successSchema),
     summary: encodeJsonWith(ResultChunkPositionSchema),
     tool: ComposeResultChunk,
+    view: LINKED_VIEWS.resultChunk,
   }),
   contentTool({
     ...outputs(ComposeGenerateBulk.successSchema),
     blocks: groupLink,
     failure: failureResult,
-    operation: TOOL_OPERATIONS.compose_generate_bulk,
     tool: ComposeGenerateBulk,
+    view: LINKED_VIEWS.submitGroup,
   }),
-  contentTool({ ...outputs(ComposeBulkStatus.successSchema), blocks: groupLink, failure: failureResult, operation: TOOL_OPERATIONS.compose_bulk_status, tool: ComposeBulkStatus }),
-  contentTool({ ...outputs(ComposePollBulk.successSchema), blocks: groupLink, failure: failureResult, operation: TOOL_OPERATIONS.compose_poll_bulk, tool: ComposePollBulk }),
+  contentTool({
+    ...outputs(ComposeBulkStatus.successSchema),
+    blocks: groupLink,
+    failure: failureResult,
+    tool: ComposeBulkStatus,
+    view: LINKED_VIEWS.groupStatus,
+  }),
+  contentTool({ ...outputs(ComposePollBulk.successSchema), blocks: groupLink, failure: failureResult, tool: ComposePollBulk, view: LINKED_VIEWS.pollGroup }),
 );

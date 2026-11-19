@@ -1,48 +1,36 @@
-import { Function, Option, Struct } from 'effect';
-import { AsyncResult, type Hydration } from 'effect/reactivity';
+import { Struct } from 'effect';
+import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
-import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
-import { CollectionToolbar } from '@/features/generations/ui/collection-toolbar';
-import { DeleteDialog } from '@/features/generations/ui/delete-dialog';
+import { isEmptyCollection } from '@/features/generations/model/gallery-display';
+import { DeletionFlow } from '@/features/generations/ui/deletion-flow';
+import { GalleryContent } from '@/features/generations/ui/gallery-content';
 import { GalleryEmptyState } from '@/features/generations/ui/gallery-empty-state';
-import { GalleryHeader } from '@/features/generations/ui/gallery-header';
-import { GalleryPagination } from '@/features/generations/ui/gallery-pagination';
-import { GalleryTopline } from '@/features/generations/ui/gallery-topline';
-import { GenerationGrid } from '@/features/generations/ui/generation-grid';
-import { useDeletionSelection } from '@/features/generations/ui/use-deletion-selection';
-import { presentText } from '@/shared/lib/text';
-import { generationsQuery } from '@/shared/rpc/studio-client';
+import { type GalleryPosition, galleryQuery } from '@/shared/rpc/studio-client';
+import { ButtonLink } from '@/shared/ui/button';
 import { studioClientEntry } from '@/shared/ui/client-entry';
 import { useQuery } from '@/shared/ui/component-atoms';
-import { Page } from '@/shared/ui/page';
-import { PageFooter } from '@/shared/ui/page-footer';
-import { Workspace } from '@/shared/ui/workspace';
+import { PAGE_TOPLINE, PageFrame } from '@/shared/ui/page-frame';
+import { PageHeading } from '@/shared/ui/page-heading';
 
 /**
- * One page of the gallery.
+ * Where ChatGPT users install the Studio plugin, which creates new generations.
  */
-type GenerationsPage = typeof GalleryPageSchema.Type;
+const PLUGIN_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_sites_b692168177b881918f6176d47a06e9e5';
 
 /**
- * Props of {@link GalleryPage}: the cursor its page starts at (empty for the newest page) and the query results the
- * server loaded for it.
+ * Props of {@link GalleryPage}: the position its page starts at and the query results the server loaded for it.
  */
 interface GalleryProps {
-  readonly cursor: string;
   readonly hydration: readonly Hydration.DehydratedAtom[];
+  readonly position: GalleryPosition;
 }
-
-/**
- * A gallery without any generations.
- */
-const EMPTY_PAGE: GenerationsPage = { generations: [], next_cursor: null };
 
 /**
  * The query of the gallery page the props name.
  */
 const pageQuery = (props: GalleryProps) => {
-  return generationsQuery(props.cursor);
+  return galleryQuery.atom(props.position);
 };
 
 /**
@@ -51,33 +39,27 @@ const pageQuery = (props: GalleryProps) => {
  */
 const GalleryPage = (handle: Handle<GalleryProps>) => {
   const generations = useQuery(handle, pageQuery, Struct.get('hydration'));
-  const selection = useDeletionSelection(handle);
-
-  /**
-   * Closes the dialog once a card is deleted; the deletion already refreshed the page.
-   */
-  const closeAfterDeletion = () => {
-    return selection.close;
-  };
 
   return () => {
-    const result = generations();
-
-    const page = Option.getOrElse(AsyncResult.value(result), Function.constant(EMPTY_PAGE));
-
     return (
-      <Workspace>
-        <Page width="library">
-          <GalleryTopline />
-          <GalleryHeader />
-          <CollectionToolbar failure={AsyncResult.error(result)} page={page} />
-          <GenerationGrid cards={page.generations} onDelete={selection.open} />
-          {page.generations.length === 0 && <GalleryEmptyState />}
-          <GalleryPagination cursor={handle.props.cursor} next={presentText(page.next_cursor)} />
-          <PageFooter />
-        </Page>
-        <DeleteDialog onClose={selection.close} onDeleted={closeAfterDeletion} selected={selection.read()} />
-      </Workspace>
+      <DeletionFlow page="gallery">
+        <PageFrame
+          content={(page) => {
+            return <GalleryContent page={page} position={handle.props.position} />;
+          }}
+          empty={{ placeholder: <GalleryEmptyState />, when: isEmptyCollection }}
+          heading={
+            <PageHeading eyebrow="THE COLLECTION" intro="Compositions, versions, and the ideas behind them." title="Your generations">
+              <ButtonLink href={PLUGIN_URL} rel="noopener" target="_blank" variant="primary">
+                Open in ChatGPT <span aria-hidden="true">↗</span>
+              </ButtonLink>
+            </PageHeading>
+          }
+          result={generations()}
+          topline={PAGE_TOPLINE.Section({ privacy: 'Only visible to you', section: 'Library' })}
+          width="library"
+        />
+      </DeletionFlow>
     );
   };
 };

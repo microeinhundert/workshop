@@ -4,11 +4,13 @@ import { Effect, Exit } from 'effect';
 import { Atom, AtomRegistry } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
 import { render } from 'remix/component/test';
-import { expect } from 'vite-plus/test';
+import { expect, onTestFinished } from 'vite-plus/test';
 
 import { type ComponentProgram, mutate, onEvent, onSubmit, preventDefault } from '@/shared/ui/component-programs';
 import { modal } from '@/shared/ui/modal';
 import { pageRegistry } from '@/shared/ui/page-registry';
+
+import { renderScoped } from './helpers/component-views.ts';
 
 /**
  * Props of {@link ButtonProbe}: the program it runs.
@@ -116,10 +118,10 @@ describe('Event programs', () => {
   it('runs the program on the page registry for every event', () => {
     const clicks = Atom.make(0).pipe(Atom.keepAlive);
     const view = render(createElement(ButtonProbe, { program: Atom.update(clicks, increment) }));
+    onTestFinished(view.cleanup);
     view.$('button')?.click();
     view.$('button')?.click();
     expect(pageRegistry.get(clicks)).toBe(2);
-    view.cleanup();
   });
 
   it.live('interrupts a running program when its component is removed', () => {
@@ -140,19 +142,19 @@ describe('Event programs', () => {
 
   it('cancels the browser handling of an event before the browser acts', () => {
     const view = render(createElement(KeyProbe, {}));
+    onTestFinished(view.cleanup);
     expect(cancelled(view.$('input'), new KeyboardEvent('keydown', { cancelable: true, key: 'Escape' }))).toBe(true);
-    view.cleanup();
   });
 });
 
 describe('Form programs', () => {
   it('hands the entered data to the program instead of navigating, and clears the form', () => {
     const view = render(createElement(FormProbe, { onData: recordKey }));
+    onTestFinished(view.cleanup);
     const field = view.container.querySelector<HTMLInputElement>('input');
     field?.setRangeText('secret-key');
     const navigationCancelled = cancelled(view.$('form'), new Event('submit', { cancelable: true }));
     expect([navigationCancelled, pageRegistry.get(SUBMITTED_KEY), field?.value]).toStrictEqual([true, 'secret-key', '']);
-    view.cleanup();
   });
 });
 
@@ -183,7 +185,7 @@ describe('Mutation programs', () => {
 describe('Modal dialogs', () => {
   it.effect('shows the dialog as a modal while open and closes it otherwise', () => {
     return Effect.gen(function* () {
-      const view = render(createElement(DialogProbe, { open: true }));
+      const view = yield* renderScoped(createElement(DialogProbe, { open: true }));
       const opened = view.$('dialog')?.hasAttribute('open');
 
       yield* Effect.promise(() => {
@@ -193,7 +195,6 @@ describe('Modal dialogs', () => {
       });
 
       expect([opened, view.$('dialog')?.hasAttribute('open')]).toStrictEqual([true, false]);
-      view.cleanup();
     });
   });
 });

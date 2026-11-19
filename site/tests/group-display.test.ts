@@ -1,10 +1,10 @@
 import { describe, it } from '@effect/vitest';
-import { DateTime, Option, Predicate, Schema } from 'effect';
+import { Cause, DateTime, Option, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { expect } from 'vite-plus/test';
 
-import { MemberStatusSchema } from '@/features/generations/model/bulk-generation';
-import { groupProgressText, isDeletable, itemStatusNote, latestGroupState, previewUrl } from '@/features/generations/model/group-display';
+import { MemberStatusSchema } from '@/features/generations/model/generation-group';
+import { groupProgressText, isDeletable, itemStatusNote, latestGroupResult, previewUrl } from '@/features/generations/model/group-display';
 import type { GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 
 /**
@@ -102,16 +102,48 @@ describe('Group progress', () => {
   });
 });
 
-describe('Latest group state', () => {
+describe('Latest group result', () => {
   it('prefers live progress once it has produced a state', () => {
     const live = group({ counts: counts({ active: 3, ready: 1 }) });
 
-    expect(latestGroupState(AsyncResult.success(group()), AsyncResult.success(live))).toStrictEqual(Option.some(live));
+    expect(AsyncResult.value(latestGroupResult(AsyncResult.success(group()), AsyncResult.success(live)))).toStrictEqual(Option.some(live));
   });
 
   it('falls back to the saved state before live progress produces one', () => {
     const saved = group();
 
-    expect(latestGroupState(AsyncResult.success(saved), AsyncResult.initial())).toStrictEqual(Option.some(saved));
+    expect(AsyncResult.value(latestGroupResult(AsyncResult.success(saved), AsyncResult.initial()))).toStrictEqual(Option.some(saved));
+  });
+
+  it('reports a failed update while keeping the latest known state', () => {
+    const saved = group();
+    const result = latestGroupResult(AsyncResult.success(saved), AsyncResult.fail('offline'));
+
+    expect([AsyncResult.error(result), AsyncResult.value(result)]).toStrictEqual([Option.some('offline'), Option.some(saved)]);
+  });
+
+  it('reports the live failure before the saved failure', () => {
+    const result = latestGroupResult(AsyncResult.fail('saved offline'), AsyncResult.fail('live offline'));
+
+    expect(AsyncResult.error(result)).toStrictEqual(Option.some('live offline'));
+  });
+
+  it.each([
+    ['a defect in the live progress', AsyncResult.success<GroupState, string>(group()), AsyncResult.failure<GroupState, string>(Cause.die('broken stream'))],
+    ['an interrupted live progress', AsyncResult.success<GroupState, string>(group()), AsyncResult.failure<GroupState, string>(Cause.interrupt())],
+    ['a defect in the saved state', AsyncResult.failure<GroupState, string>(Cause.die('broken query')), AsyncResult.initial<GroupState, string>()],
+    ['an interrupted saved state', AsyncResult.failure<GroupState, string>(Cause.interrupt()), AsyncResult.initial<GroupState, string>()],
+  ])('reports %s as a failure', (_case, saved, progress) => {
+    expect(AsyncResult.isFailure(latestGroupResult(saved, progress))).toBe(true);
+  });
+
+  it('keeps the saved state when the live progress fails without a typed error', () => {
+    const saved = group();
+
+    expect(AsyncResult.value(latestGroupResult(AsyncResult.success(saved), AsyncResult.failure(Cause.die('broken stream'))))).toStrictEqual(Option.some(saved));
+  });
+
+  it('knows nothing before either the saved state or live progress arrives', () => {
+    expect(AsyncResult.isInitial(latestGroupResult(AsyncResult.initial(), AsyncResult.initial()))).toBe(true);
   });
 });
