@@ -2,7 +2,7 @@ import { crc32, deflateSync } from 'node:zlib';
 
 import { Array, Bytes } from 'effect';
 
-import type { LayoutRow } from '@/features/drafts/model/layout-row';
+import type { LayoutRow } from '@/features/drafts/model/layout';
 
 import type { WireArguments } from './wire.ts';
 

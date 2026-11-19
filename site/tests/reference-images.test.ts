@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { Array, Result, Schema } from 'effect';
+import { Array, Result, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
@@ -14,6 +14,42 @@ const OptionalCount = Schema.Int.check(Schema.isBetween({ maximum: 8, minimum: 0
  * Zero-based image positions a tag may cite, inside and beyond the numbered images.
  */
 const CitedPosition = Schema.Int.check(Schema.isBetween({ maximum: 20, minimum: 0 }));
+
+/**
+ * Short lowercase keys that match the reference key pattern, reserved or not.
+ */
+const ReferenceKeyCandidate = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_-]{0,39}$/u));
+
+/**
+ * Purposes within the length limit, blank or not.
+ */
+const BoundedPurpose = Schema.String.check(Schema.isMaxLength(500));
+
+/**
+ * The images of a draft without optional references, which has room for a new one.
+ */
+const WITHOUT_REFERENCES = referenceImagesOf({ references: [] });
+
+/**
+ * Validates a new optional reference under the given key with a valid purpose.
+ */
+const newReferenceKey = (key: string) => {
+  return WITHOUT_REFERENCES.requireNewReference(key, 'The jacket');
+};
+
+/**
+ * Validates a new optional reference with the given purpose under a valid key.
+ */
+const newReferencePurpose = (purpose: string) => {
+  return WITHOUT_REFERENCES.requireNewReference('outfit', purpose);
+};
+
+/**
+ * Whether a key names a slot that is not an optional reference: a primary image or a generated image tag.
+ */
+const isReservedKey = (key: string) => {
+  return key === 'scene' || key === 'person' || String.startsWith('ref_image_')(key);
+};
 
 /**
  * The zero-based positions of the given number of optional references; `Array.makeBy` would round zero up to one.
@@ -93,5 +129,25 @@ describe('Reference tag validity', () => {
 
   it.prop('treats only the first tag as the scene', { position: CitedPosition }, ({ position }) => {
     return collectionWith(0).isSceneTag(`ref_image_${position}`) === (position === 0);
+  });
+});
+
+describe('Optional reference keys', () => {
+  it.each(['scene', 'person', 'ref_image_2', '../outfit', 'Outfit', '', String.repeat(41)('x')])('rejects the key %j', (key) => {
+    expect(Result.isFailure(newReferenceKey(key))).toBe(true);
+  });
+
+  it.prop('accepts every short lowercase key that names no reserved slot', { key: ReferenceKeyCandidate }, ({ key }) => {
+    return Result.isSuccess(newReferenceKey(key)) === !isReservedKey(key);
+  });
+});
+
+describe('Optional reference purposes', () => {
+  it.each([' ', '', String.repeat(501)('x')])('rejects the purpose %j', (purpose) => {
+    expect(Result.isFailure(newReferencePurpose(purpose))).toBe(true);
+  });
+
+  it.prop('accepts exactly the purposes with visible text', { purpose: BoundedPurpose }, ({ purpose }) => {
+    return Result.isSuccess(newReferencePurpose(purpose)) === String.isNonEmpty(String.trim(purpose));
   });
 });

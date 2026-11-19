@@ -1,10 +1,8 @@
-import { Array, Iterable, Option, pipe, Result, Schema, String } from 'effect';
+import { Array, ByteSize, Iterable, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
-import { requireReferencePair } from '@/features/drafts/model/guards';
-import { type OptionalReference, type ReferenceSet, ReferenceSetSchema } from '@/features/drafts/model/reference-set';
 import { textOr } from '@/shared/lib/text';
-import { ValidationError } from '@/shared/model/domain-errors';
-import type { ImageReference } from '@/shared/model/images';
+import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
+import { type ImageReference, ImageReferenceSchema } from '@/shared/model/images';
 
 /**
  * The roles of the primary images in generation order: the scene is image 1, the person image 2. Optional references
@@ -26,6 +24,69 @@ const REFERENCE_TAG_PATTERN = new RegExp(`${REFERENCE_TAG_PREFIX}\\d+`, 'gu');
  * Whether text starts like a reference tag, which keys and element ids may not, so they never read as an image.
  */
 const isReferenceTagLike = String.startsWith(REFERENCE_TAG_PREFIX);
+
+/**
+ * Most optional references a draft may carry next to the scene and person.
+ */
+const MAX_ADDITIONAL_REFERENCES = 8;
+
+/**
+ * Combined size limit of all reference images sent with one generation.
+ */
+const MAX_REFERENCE_SIZE = ByteSize.mebibytes(20);
+
+/**
+ * Longest description of what to use from a reference.
+ */
+const MAX_PURPOSE_LENGTH = 500;
+
+/**
+ * Reference keys are short lowercase identifiers such as `outfit` or `shoes`.
+ */
+const REFERENCE_KEY_PATTERN = /^[a-z][a-z0-9_-]{0,39}$/u;
+
+/**
+ * Roles an uploaded image can take on a draft.
+ */
+export const ImageRoleSchema = Schema.Literals(['scene', 'person', 'reference']);
+
+/**
+ * Roles an uploaded image can take on a draft.
+ */
+export type ImageRole = typeof ImageRoleSchema.Type;
+
+/**
+ * Additional reference image, which always carries its prompt key and purpose.
+ */
+export const OptionalReferenceSchema = Schema.Struct({
+  ...ImageReferenceSchema.fields,
+  key: Schema.String,
+  purpose: Schema.String,
+});
+
+/**
+ * Additional reference image, which always carries its prompt key and purpose.
+ */
+export type OptionalReference = typeof OptionalReferenceSchema.Type;
+
+/**
+ * The attached images of a draft or generation input: scene, person and optional references.
+ */
+export const ReferenceSetSchema = Schema.Struct({
+  person: Schema.optional(ImageReferenceSchema),
+  references: Schema.Array(OptionalReferenceSchema),
+  scene: Schema.optional(ImageReferenceSchema),
+});
+
+/**
+ * The attached images of a draft or generation input: scene, person and optional references.
+ */
+export type ReferenceSet = typeof ReferenceSetSchema.Type;
+
+/**
+ * Type guard for the roles an uploaded image can take.
+ */
+const isImageRole = Schema.is(ImageRoleSchema);
 
 /**
  * A numbered image slot: the tag that cites it and its one-based image number.
@@ -72,8 +133,75 @@ const primaryImages = (images: Pick<ReferenceSet, 'person' | 'scene'>) => {
 };
 
 /**
- * Owns the numbering of a draft's or generation's images: the scene and person first, then optional references in
- * saved order. It decides each image's number and tag, which tags cite an attached image and the public reference map.
+ * Whether a name is reserved for a primary role or reads as a reference tag.
+ */
+const isReservedName = (name: string) => {
+  return Array.contains(PRIMARY_ROLES, name) || isReferenceTagLike(name);
+};
+
+/**
+ * Whether an optional reference with the given key is attached.
+ */
+const hasReferenceKey = (references: readonly OptionalReference[], key: string) => {
+  return Array.some(references, (reference) => {
+    return reference.key === key;
+  });
+};
+
+/**
+ * Validates an optional reference key, rejecting primary roles and image tags that would
+ * make the reference map ambiguous.
+ */
+const requireReferenceKey = (key: string): Result.Result<string, ValidationError> => {
+  const isValidKey = REFERENCE_KEY_PATTERN.test(key) && !isReservedName(key);
+
+  if (!isValidKey) {
+    return Result.fail(ValidationError.make({ message: 'Use a short lowercase reference key, such as outfit or shoes' }));
+  }
+
+  return Result.succeed(key);
+};
+
+/**
+ * Validates what to use from a reference and returns it trimmed.
+ */
+const requireReferencePurpose = (purpose: string): Result.Result<string, ValidationError> => {
+  const trimmed = String.trim(purpose);
+
+  if (String.isEmpty(trimmed) || String.length(purpose) > MAX_PURPOSE_LENGTH) {
+    return Result.fail(ValidationError.make({ message: 'Describe what to use from this reference in 1–500 characters' }));
+  }
+
+  return Result.succeed(trimmed);
+};
+
+/**
+ * Fails when a new reference key would exceed the reference limit; replacing an existing
+ * key is always allowed.
+ */
+const requireReferenceCapacity = (references: readonly OptionalReference[], key: string): Result.Result<void, MissingReferenceError | ValidationError> => {
+  if (Array.length(references) >= MAX_ADDITIONAL_REFERENCES && !hasReferenceKey(references, key)) {
+    return Result.fail(ValidationError.make({ message: 'Use at most eight additional references (ten images including scene and person)' }));
+  }
+
+  return Result.void;
+};
+
+/**
+ * Fails with MissingReferenceError when no reference with the given key is attached.
+ */
+const requireReferenceExists = (references: readonly OptionalReference[], key: string): Result.Result<void, MissingReferenceError | ValidationError> => {
+  if (!hasReferenceKey(references, key)) {
+    return Result.fail(MissingReferenceError.make({ message: 'That optional reference is not attached to this draft' }));
+  }
+
+  return Result.void;
+};
+
+/**
+ * Owns a draft's or generation's images: their numbering (the scene and person first, then optional references in
+ * saved order), each image's number and tag, which tags cite an attached image, the public reference map and the
+ * rules for attaching and removing optional references.
  */
 export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly brand: unique symbol }>('ReferenceImages')(ReferenceSetSchema) {
   /**
@@ -81,7 +209,7 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
    * layout element.
    */
   static isReservedName(name: string) {
-    return Array.contains(PRIMARY_ROLES, name) || isReferenceTagLike(name);
+    return isReservedName(name);
   }
 
   /**
@@ -120,6 +248,18 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
   }
 
   /**
+   * The entries that stay attached when an image is attached in the given role, or as an optional reference under
+   * the given key: the image it replaces drops out.
+   */
+  keptAfterAttaching(role: ImageRole, key: string) {
+    return Array.filter(this.entries(), ([slot, image]) => {
+      const isReplaced = slot === role || (role === 'reference' && image.key === key);
+
+      return !isReplaced;
+    });
+  }
+
+  /**
    * Reference map that tells the client and the model which image number and tag each attached image has.
    */
   mapping() {
@@ -134,6 +274,16 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
   optionalSlots() {
     return Array.map(this.references, (reference: OptionalReference, position) => {
       return { ...slotAt(position + Array.length(PRIMARY_SLOTS)), reference };
+    });
+  }
+
+  /**
+   * Fails unless the key is valid and an optional reference is attached under it.
+   */
+  requireAttached(key: string) {
+    return Result.gen(this, function* () {
+      yield* requireReferenceKey(key);
+      yield* requireReferenceExists(this.references, key);
     });
   }
 
@@ -157,10 +307,30 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
   }
 
   /**
-   * The scene and person images, failing until both are attached.
+   * Checks that an optional reference key and purpose are valid and that there is room for another reference
+   * (replacing a key always fits), and returns the trimmed purpose to store.
    */
-  requirePair() {
-    return requireReferencePair(this);
+  requireNewReference(key: string, purpose: string) {
+    return Result.gen(this, function* () {
+      yield* requireReferenceKey(key);
+      const validPurpose = yield* requireReferencePurpose(purpose);
+      yield* requireReferenceCapacity(this.references, key);
+
+      return validPurpose;
+    });
+  }
+
+  /**
+   * The scene and person images, failing with MissingReferenceError until both are attached.
+   */
+  requirePair(): Result.Result<{ readonly person: ImageReference; readonly scene: ImageReference }, MissingReferenceError> {
+    const { person, scene } = this;
+
+    if (Predicate.isNullish(scene) || Predicate.isNullish(person)) {
+      return Result.fail(MissingReferenceError.make({ message: 'Add scene and person images first' }));
+    }
+
+    return Result.succeed({ person, scene });
   }
 
   /**
@@ -187,4 +357,36 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
  */
 export const referenceImagesOf = ({ person, references, scene }: ReferenceSet) => {
   return ReferenceImages.make({ person, references, scene });
+};
+
+/**
+ * Validates a requested image role.
+ */
+export const requireImageRole = (role: string): Result.Result<ImageRole, ValidationError> => {
+  if (!isImageRole(role)) {
+    return Result.fail(ValidationError.make({ message: 'Invalid image role' }));
+  }
+
+  return Result.succeed(role);
+};
+
+/**
+ * Fails when the combined size of the reference images exceeds the budget.
+ */
+export const requireReferenceBudget = (bytes: number): Result.Result<void, ValidationError> => {
+  if (ByteSize.isGreaterThan(ByteSize.bytes(bytes), MAX_REFERENCE_SIZE)) {
+    return Result.fail(ValidationError.make({ message: 'Combined reference images must be at most 20 MiB; use smaller images or remove an optional reference' }));
+  }
+
+  return Result.void;
+};
+
+/**
+ * Fails with MissingReferenceError when a reference's stored image has vanished, so the
+ * user attaches it again instead of generating with a gap.
+ */
+export const requireStoredReference = <Asset>(asset: Option.Option<Asset>): Result.Result<Asset, MissingReferenceError> => {
+  return Result.fromOption(asset, () => {
+    return MissingReferenceError.make({ message: 'A saved reference image is unavailable; attach it again before generating' });
+  });
 };

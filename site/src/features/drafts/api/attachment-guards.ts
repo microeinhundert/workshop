@@ -1,7 +1,7 @@
 import { Array, flow, Function, HashSet, Option, Result, Schema, Tuple } from 'effect';
 import { type HttpClientResponse, HttpStatus, Url } from 'effect/http';
 
-import { detectImageMime } from '@/features/drafts/model/image-guards';
+import { detectImageMime } from '@/features/drafts/model/image-upload';
 import type { DownloadLimit } from '@/shared/api/bounded-download';
 import { hasCredentials, hasHostSuffix, isRedirectStatus } from '@/shared/api/http-client';
 import {
@@ -18,7 +18,7 @@ import {
 /**
  * Largest attachment Studio downloads from ChatGPT, in bytes (9 MiB).
  */
-export const MAX_ATTACHMENT_BYTES = 9 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 9 * 1024 * 1024;
 
 /**
  * Longest download URL accepted from a file binding.

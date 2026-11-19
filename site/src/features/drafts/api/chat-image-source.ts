@@ -1,19 +1,120 @@
-import { Effect, flow, Layer, Result, type Scope } from 'effect';
+import { Effect, flow, Layer, Option, Result, type Scope, Stream } from 'effect';
 import { HttpClient } from 'effect/http';
+import { MemorySource } from 'purejsimage/browser';
+import { jpegCodec } from 'purejsimage/codecs/jpeg';
+import { pngCodec } from 'purejsimage/codecs/png';
 
 import { ATTACHMENT_LIMIT, attachmentHttpFailure, decodeFileBinding, downloadFailed, requireAttachmentMime, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
-import { validateUpload } from '@/features/drafts/api/upload-validation';
+import { MAX_IMAGE_PIXELS, requireImageSize } from '@/features/drafts/model/image-upload';
 import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { isSuccessfulStatus, outboundClient } from '@/shared/api/http-client';
+import { codecPermit } from '@/shared/api/image-codec-runtime';
 import { domain } from '@/shared/lib/effects';
-import type { AttachmentError } from '@/shared/model/errors';
+import { AttachmentError, AttachmentImageInvalid } from '@/shared/model/errors';
 import type { AttachmentFileInput } from '@/shared/model/images';
 import { Attachments, type ChatImages } from '@/shared/model/ports';
+
+type ImageCodec = typeof pngCodec;
+
+type DecoderFactory = NonNullable<ImageCodec['createDecoder']>;
+
+/**
+ * Decoder limits that keep a hostile image from exhausting worker memory or time.
+ */
+const DECODE_LIMITS = {
+  maxDecodedBytes: 64 * 1024 * 1024,
+  maxFrames: 1,
+  maxHeight: 65_535,
+  maxInputBytes: ATTACHMENT_LIMIT.maxBytes,
+  maxPixels: MAX_IMAGE_PIXELS,
+  maxWidth: 65_535,
+};
+
+/**
+ * Strict decoding, so truncated or corrupt images are rejected.
+ */
+const DECODE_OPTIONS = { tolerantDecoding: false };
 
 /**
  * Longest time an attachment download may take before it counts as failed.
  */
 const DOWNLOAD_TIMEOUT = '20 seconds';
+
+/**
+ * Failure for an image that does not decode completely as a single still frame.
+ */
+const invalidImage = () => {
+  return AttachmentError.make({ message: 'Use a complete, valid JPEG or PNG still photo.', reason: AttachmentImageInvalid.make() });
+};
+
+/**
+ * Codec for the detected MIME type; anything that is not PNG was detected as JPEG.
+ */
+const codecFor = (mime: string): ImageCodec => {
+  if (mime === 'image/png') {
+    return pngCodec;
+  }
+
+  return jpegCodec;
+};
+
+/**
+ * Fails for animated images, which the provider cannot use; a codec that reports no frame
+ * count decodes a still image.
+ */
+const requireSingleFrame = (frames: number | undefined): Result.Result<void, AttachmentError> => {
+  const isAnimated = Option.exists(Option.fromUndefinedOr(frames), (count) => {
+    return count !== 1;
+  });
+
+  if (isAnimated) {
+    return Result.fail(invalidImage());
+  }
+
+  return Result.void;
+};
+
+/**
+ * Returns the codec's decoder factory, failing when the codec cannot decode.
+ */
+const requireDecoderFactory = (codec: ImageCodec) => {
+  return Effect.fromOption(Option.fromUndefinedOr(codec.createDecoder?.bind(codec))).pipe(Effect.mapError(invalidImage));
+};
+
+/**
+ * Decodes the whole image without keeping the pixels, proving the file is complete and
+ * valid before it is stored.
+ */
+const decodeEveryPixel = Effect.fnUntraced(function* (codec: ImageCodec, createDecoder: DecoderFactory, source: MemorySource) {
+  const metadata = yield* Effect.tryPromise({
+    catch: invalidImage,
+    try: (signal) => {
+      return codec.metadata(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
+    },
+  });
+
+  yield* Effect.fromResult(requireSingleFrame(metadata.frames));
+
+  const decoder = yield* Effect.tryPromise({
+    catch: invalidImage,
+    try: (signal) => {
+      return createDecoder(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
+    },
+  });
+
+  yield* Stream.fromAsyncIterable(decoder.decode(), invalidImage).pipe(Stream.runDrain);
+});
+
+/**
+ * Decode every pixel block without retaining/re-encoding the original upload.
+ */
+const validateUpload = Effect.fn('Attachments.validate')(function* (data: Uint8Array, mime: string) {
+  yield* Effect.fromResult(requireImageSize(data, mime));
+  const codec = codecFor(mime);
+  const source = new MemorySource(data);
+  const createDecoder = yield* requireDecoderFactory(codec);
+  yield* codecPermit.withPermit(decodeEveryPixel(codec, createDecoder, source));
+});
 
 /**
  * The attachment host's HTTP client: transport failures become download failures, and any status other than 2xx,

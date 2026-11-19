@@ -3,12 +3,9 @@ import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
-import { requireImageRole } from '@/features/drafts/model/guards';
 import { ImageUpload } from '@/features/drafts/model/image-upload';
 import { Compositions } from '@/features/drafts/model/ports';
-import { requireReferenceBudget, requireStoredReference } from '@/features/drafts/model/reference-guards';
-import type { ReferenceImages } from '@/features/drafts/model/reference-images';
-import type { ImageRole } from '@/features/drafts/model/reference-set';
+import { type ImageRole, type ReferenceImages, requireReferenceBudget, requireStoredReference } from '@/features/drafts/model/reference-images';
 import { domain, perCall } from '@/shared/lib/effects';
 import { textOr } from '@/shared/lib/text';
 import { newIdentifier } from '@/shared/model/identity';
@@ -76,32 +73,6 @@ const attachmentRequest = (input: AttachImageInput): AttachmentRequest => {
   const { file, purpose = '', reference_key: referenceKey = '', role } = input;
 
   return { file, purpose, referenceKey, role };
-};
-
-/**
- * Checks that the requested role is valid and, for optional references, that the key and
- * purpose fit the draft before any bytes are downloaded.
- */
-const requireAttachableImage = (composition: Composition, request: AttachmentRequest) => {
-  return Result.gen(function* () {
-    yield* requireImageRole(request.role);
-
-    if (request.role === 'reference') {
-      yield* composition.validateReferenceAttachment(request.referenceKey, request.purpose);
-    }
-  });
-};
-
-/**
- * Lists the references that stay on the draft after the attachment replaces the image in
- * the same primary slot or under the same optional reference key.
- */
-const retainedReferences = (references: ReferenceImages, request: AttachmentRequest) => {
-  return Array.filter(references.entries(), ([slot, reference]) => {
-    const isReplaced = slot === request.role || (request.role === 'reference' && reference.key === request.referenceKey);
-
-    return !isReplaced;
-  });
 };
 
 /**
@@ -272,10 +243,10 @@ const attachDraftImage = (dependencies: DraftDependencies) => {
     const composition = yield* dependencies.access.composition(id);
     const request = attachmentRequest(input);
     yield* domain(() => {
-      return requireAttachableImage(composition, request);
+      return composition.validateAttachment(request.role, request.referenceKey, request.purpose);
     });
     const image = yield* downloadImage(dependencies.attachments, request);
-    const totalSize = yield* storedSize(dependencies.images, retainedReferences(composition.referenceImages, request), image.data.length);
+    const totalSize = yield* storedSize(dependencies.images, composition.referenceImages.keptAfterAttaching(request.role, request.referenceKey), image.data.length);
     yield* Effect.fromResult(requireReferenceBudget(totalSize));
     const reference = yield* storeImage(dependencies, image);
 

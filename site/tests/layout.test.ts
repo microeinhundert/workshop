@@ -2,9 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Result, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { requireReplacementLayout } from '@/features/drafts/model/layout';
-import { requireLayoutRows } from '@/features/drafts/model/layout-guards';
-import { type LayoutRow, LayoutRowSchema } from '@/features/drafts/model/layout-row';
+import { type LayoutRow, LayoutRowSchema, requireLayoutRows, requireReplacementLayout } from '@/features/drafts/model/layout';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 
 import { CAPTION, layout } from './helpers/images.ts';

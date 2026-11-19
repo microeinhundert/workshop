@@ -436,6 +436,16 @@ instead of copying full input snapshots.
 numbering (scene, person, then optional references), the `ref_image_N` tags and their validity; `ImageUpload` owns upload bytes and dimensions. Replacement
 regions own the measured box instructions appended to a caption.
 
+Each draft concept owns its schemas and rules in one `features/drafts/model/` module, with no
+separate guard modules: `reference-images.ts` (image roles, the reference set, numbering, reference
+keys, purposes, capacity, the combined byte budget and stored-reference checks), `layout.ts` (layout
+rows, prompt and row validation and provider prompt assembly), `image-upload.ts` (PNG/JPEG header
+reading, upload format and size limits), `composition-settings.ts` (resolution, choices and outfit
+limits) and `composition.ts` (the draft record, revisions, branching and the attach checks that run
+before a download). The attachment adapter `features/drafts/api/chat-image-source.ts` keeps the
+download-side checks that depend on HTTP and the image codec, with its URL, size and format policy
+and diagnostics in `attachment-guards.ts`.
+
 Named guard helpers live with their layer. Custom application-owned errors extend
 `Schema.TaggedError`; attachment errors retain their diagnostic codes, stage, HTTP status
 and retry guidance. Remix actions render typed failures in private HTML. The browser
@@ -547,7 +557,7 @@ provider ordering and a public reference_map. Scene/identity remain first; addit
 use saved insertion order. It alone numbers images and defines the `ref_image_N` tag: prompt
 validation, layout validation and prompt assembly take the collection and ask it which tags
 cite a numbered image, which tag is the scene and each image's tag and number, so no caller
-counts images or computes positions. Domain guards validate keys, purposes, capacity and
+counts images or computes positions. The same module validates keys, purposes, capacity and
 aggregate bytes; layout validation accepts only numbered image sources. The draft
 use case authorizes before downloading and validates the reference budget before
 storage writes. Generation resolves all stored assets before its idempotency claim,
