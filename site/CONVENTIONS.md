@@ -19,7 +19,7 @@
   | composition  | `src/app/worker.ts`, `studio-layer.ts`, `r2-storage.ts`           | any                                                                             |
 
 - Import source modules through the `@/` path alias without file extensions. Tests, scripts and tooling import each other through the package subpath imports `#tests/*`, `#scripts/*` and `#tooling/*`; parent-relative specifiers (`../`) are rejected by `eslint/no-restricted-imports`.
-- No re-export modules (barrels). Each module has one primary responsibility, and its kebab-case file name names that responsibility (_review_).
+- No re-export modules (barrels). Each file holds exactly one concern, and its kebab-case file name names it (_review_). A concern is one nameable responsibility: one domain concept with its schema and rules, one service or port, one adapter, one component family, one test suite for one module, one test helper. Grab-bag files (`utils`, `common`, `misc`, `types`, `constants`) and unrelated exports side by side are rejected; constants, types and private helpers live with the concern they serve, and shared ones become their own named file. A file is split when it gains a second concern, regardless of its size.
 
 ## Functions and control flow
 
