@@ -1,7 +1,6 @@
-import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 
-import { GalleryPageSchema } from '@/features/generations/model/gallery-views';
+import { GalleryPageSchema, GalleryPositionSchema } from '@/features/generations/model/gallery-views';
 import { GenerationDeletionSchema } from '@/features/generations/model/generation-views';
 import { GroupDeletionSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 import { ResultInfoSchema } from '@/features/results/model/result-views';
@@ -18,7 +17,7 @@ export const STUDIO_RPC_PATH = '/rpc';
 /**
  * One page of the gallery, from the cursor of its payload or from the newest generation when the payload has none.
  */
-export const ListGenerations = Rpc.make('ListGenerations', { error: StudioFailureSchema, payload: { cursor: Schema.optionalKey(Schema.String) }, success: GalleryPageSchema });
+export const ListGenerations = Rpc.make('ListGenerations', { error: StudioFailureSchema, payload: GalleryPositionSchema, success: GalleryPageSchema });
 
 /**
  * The saved state of a generation group.

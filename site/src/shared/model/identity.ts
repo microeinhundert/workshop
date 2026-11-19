@@ -82,10 +82,7 @@ export const addressedInput = <const Fields extends Schema.Struct.Fields>(fields
 export const GENERATION_REF_KEYS = Struct.keys(GenerationRefSchema.fields);
 
 /**
- * Validates both identifiers of untrusted input and creates the reference.
+ * Decodes untrusted draft and request ids into a generation reference, failing with a validation error unless both
+ * are identifiers.
  */
-export const requireGenerationRef = (draftId: string, requestId: string) => {
-  return Result.gen(function* () {
-    return GenerationRefSchema.make({ draftId: yield* requireIdentifier(draftId), requestId: yield* requireIdentifier(requestId) });
-  });
-};
+export const requireGenerationRef: (ids: typeof GenerationRefSchema.Encoded) => Result.Result<GenerationRef, ValidationError> = flow(Schema.decodeResult(GenerationRefSchema), Result.mapError(invalidIdentifier));

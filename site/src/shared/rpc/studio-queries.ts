@@ -1,7 +1,7 @@
-import { Function, Option, Stream } from 'effect';
+import { Stream } from 'effect';
 import { Atom } from 'effect/reactivity';
-import type { Rpc } from 'effect/rpc';
 
+import type { GalleryPositionSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationRef } from '@/shared/model/identity';
 import { pageQuery } from '@/shared/rpc/page-query';
 import { GENERATION_KEYS, StudioClient } from '@/shared/rpc/studio-client';
@@ -10,19 +10,7 @@ import { GroupStatus, ListGenerations, ResultInfo } from '@/shared/rpc/studio-rp
 /**
  * Where the gallery starts: after the cursor it names, or at the newest generation when it names none.
  */
-export type GalleryPosition = Rpc.Payload<typeof ListGenerations>;
-
-/**
- * The gallery position a requested cursor names; no cursor is the newest page.
- */
-export const galleryPosition = (cursor: Option.Option<string>): GalleryPosition => {
-  return Option.match(cursor, {
-    onNone: Function.constant({}),
-    onSome: (start) => {
-      return { cursor: start };
-    },
-  });
-};
+export type GalleryPosition = typeof GalleryPositionSchema.Type;
 
 /**
  * The gallery page at a position; deletions refresh it.

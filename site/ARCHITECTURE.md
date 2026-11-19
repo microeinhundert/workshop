@@ -246,7 +246,9 @@ page queries once each, with `pageQuery(rpc, query)` (`shared/rpc/page-query.ts`
 family over its payload and a `seed(payload, loaded)`; its key is the RPC tag and the payload encoded as JSON
 through the RPC's payload schema (field order, not construction order), and its codec the `AsyncResult.Schema` of
 the RPC's success and `StudioFailure | RpcClientError`. The gallery's newest page is the payload without a cursor;
-`galleryPosition(cursor)` turns a requested cursor into the payload, and nothing else encodes "no cursor". The
+the payload is `GalleryPositionSchema` (`{ cursor?: non-empty string }`), and the gallery page decodes its URL query
+straight into it (`decodeQuery` in `app/http/search-params.ts`, `Schema.fromURLSearchParams`), so an empty
+`?cursor=` is a 400 and nothing else encodes "no cursor". The
 stream atom `groupProgressQuery(address)` is not seeded. Queries carry the reactivity key `generations`; the delete
 mutations invalidate it, so the gallery and group refetch after a deletion and the progress stream restarts.
 
@@ -609,7 +611,11 @@ bounded range-readable source to the pure-JavaScript codec library through a blo
 (`buffered-range-source.ts`). It inspects
 orientation-aware dimensions, crops/resizes without enlargement and emits small
 JPEG or alpha-preserving PNG variants. Policy/URL helpers are shared by HTTP
-views and the browser gallery so the same allowlisted widths drive srcset.
+views and the browser gallery so the same allowlisted widths drive srcset. The preview route decodes its query
+straight into a `PreviewRequest` (`PreviewRequestSchema` in `results/model/preview-policy.ts`: `view` defaults to
+`detail`, `width` is a finite number from text); a query that does not decode is a 400, and `previewSpec` applies
+the view's default and supported widths. Page and file routes decode their `draftId`/`requestId` params through
+`GenerationRefSchema` (`refFrom`).
 Private R2 variants are scoped by user, draft and generation; all versions are
 purged on deletion, including cache writes that finish after a deletion marker.
 The HTTP adapter revalidates authorization before conditional preview responses.
@@ -636,7 +642,10 @@ attachment. Header dimensions alone never establish decodability.
 
 HTTP errors are exhaustively matched by tag: authentication 401, ownership/resource
 lookup 404, conflict/state/connection 409, validation 400, upstream 502, unavailable
-storage/previews 503 and credential configuration 500. Native form error pages
+storage/previews 503 and credential configuration 500. The JSON body is made by `ErrorBodySchema`
+(`app/http/error-responses.ts`: `{ error, request_id? }`, `request_id` only on the opaque 500), which has no
+transformations, so its value is its JSON form and the Remix `onDeny`/`onFailure` callbacks can answer
+synchronously. Native form error pages
 preserve the same classification. MCP tool failures are error results built by `effect/ai`; unknown
 tools and protocol violations are JSON-RPC errors.
 Defects are reported through `ErrorReporter` and log a generated request ID, the

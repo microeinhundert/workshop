@@ -52,6 +52,12 @@ export const SingleCardSchema = withWireRef(Schema.Struct({ ...CARD_FIELDS, kind
 export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSchema]);
 
 /**
+ * Where the gallery starts: after the cursor it names, or at the newest generation when it names none. A cursor is
+ * never empty.
+ */
+export const GalleryPositionSchema = Schema.Struct({ cursor: Schema.optionalKey(Schema.NonEmptyString) });
+
+/**
  * One page of the gallery and the cursor of the next page.
  */
 export const GalleryPageSchema = Schema.Struct({

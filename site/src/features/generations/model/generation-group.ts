@@ -118,7 +118,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
 
       const memberRefs = yield* Result.all(
         Array.map(memberIds, (memberId) => {
-          return requireGenerationRef(ref.draftId, `${GROUP_MEMBER_PREFIX}${memberId}`);
+          return requireGenerationRef({ draftId: ref.draftId, requestId: `${GROUP_MEMBER_PREFIX}${memberId}` });
         }),
       );
 

@@ -5,17 +5,17 @@ import { createController } from 'remix/router';
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
 import { refFrom, type RefParams } from '@/app/http/generation-route-params';
 import { type PageRequest, renderDocument } from '@/app/http/page-render';
-import { nonEmptySearchParam } from '@/app/http/search-params';
+import { decodeQuery, nonEmptySearchParam } from '@/app/http/search-params';
 import { type FrontendOptions, userAction } from '@/app/http/user-action';
 import { CompositionService } from '@/app/studio-service';
 import { PAGE_HYDRATION } from '@/app/views/page-seeds';
 import { connectionNotice } from '@/features/connections/model/connection-display';
 import { Connection } from '@/features/connections/ui/connection';
+import { GalleryPositionSchema } from '@/features/generations/model/gallery-views';
 import { Gallery } from '@/features/generations/ui/gallery';
 import { Group } from '@/features/generations/ui/group';
 import { Result } from '@/features/results/ui/result';
 import { studioRoutes } from '@/shared/routes/studio-routes';
-import { galleryPosition } from '@/shared/rpc/studio-queries';
 
 /**
  * The confirmation named by the connection page's `notice` query parameter, if it is a known one.
@@ -25,10 +25,15 @@ const requestedNotice = (url: URL) => {
 };
 
 /**
+ * Decodes the gallery position a gallery URL's query names.
+ */
+const galleryPosition = decodeQuery(GalleryPositionSchema, 'Invalid generations cursor');
+
+/**
  * The gallery page at the requested cursor, seeded with the page of generations the server loaded.
  */
 const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
-  const position = galleryPosition(nonEmptySearchParam(page.url, 'cursor'));
+  const position = yield* galleryPosition(page.url);
   const hydration = yield* PAGE_HYDRATION.gallery(position);
   const node = createElement(Gallery, { hydration, position });
 

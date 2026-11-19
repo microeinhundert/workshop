@@ -7,9 +7,15 @@ import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/a
 import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
 import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
+import type { PreviewRequest } from '@/features/results/model/preview-policy';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
 import { type GenerationRef, GenerationRefWire } from '@/shared/model/identity';
+
+/**
+ * A request for the 320-pixel gallery preview.
+ */
+const GALLERY_320: PreviewRequest = { view: 'gallery', width: 320 };
 
 /**
  * Deletes a generation just before the first write to a storage key under the given prefix lands.
@@ -63,7 +69,7 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      const preview = yield* app.image(ref, 320, 'gallery');
+      const preview = yield* app.image(ref, GALLERY_320);
       const bytes = yield* preview.readBytes;
       deepStrictEqual(bytes, fixture.bytes.slice(0, 16));
     });
@@ -73,8 +79,8 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      yield* app.image(ref, 320, 'gallery');
-      yield* app.image(ref, 320, 'gallery');
+      yield* app.image(ref, GALLERY_320);
+      yield* app.image(ref, GALLERY_320);
       strictEqual(fixture.ports.previewRenderer.render.mock.calls.length, 1);
     });
   });
@@ -93,7 +99,7 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      const failure = yield* Effect.flip(app.image(ref, 999_999));
+      const failure = yield* Effect.flip(app.image(ref, { view: 'detail', width: 999_999 }));
       assertInstanceOf(failure, ValidationError);
       strictEqual(fixture.ports.previewRenderer.render.mock.calls.length, 0);
     });
@@ -102,9 +108,9 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
   it.effect('does not serve a cached preview of a deleted generation', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
-      yield* app.image(ref, 320, 'gallery');
+      yield* app.image(ref, GALLERY_320);
       yield* app.deleteGeneration(ref);
-      const failure = yield* Effect.flip(app.image(ref, 320, 'gallery'));
+      const failure = yield* Effect.flip(app.image(ref, GALLERY_320));
       assertInstanceOf(failure, NotFoundError);
     });
   });
@@ -115,7 +121,7 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
       const { app, ref } = yield* completed;
       const wire = yield* Schema.encodeEffect(GenerationRefWire)(ref);
       yield* deleteBeforeWrite(ref, previewPrefix(wire));
-      const failure = yield* Effect.flip(app.image(ref, 320, 'gallery'));
+      const failure = yield* Effect.flip(app.image(ref, GALLERY_320));
       assertInstanceOf(failure, NotFoundError);
       deepStrictEqual(keysUnder(fixture.ports.bucket, previewPrefix(wire)), []);
     });

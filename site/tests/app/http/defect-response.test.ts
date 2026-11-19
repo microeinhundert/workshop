@@ -5,6 +5,7 @@ import { expect, vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { everyLoggedLine, loggedLines } from '#tests/helpers/logs.ts';
+import { errorAnswer } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 import { createApplication } from '@/app/worker';
 
@@ -88,6 +89,15 @@ describe('Defect diagnostics', () => {
       expect(record.annotations.error_type).toBe('TypeError');
       expect(record.annotations.route).toBe('/actions/connection');
       expect(Array.join(lines, '\n')).not.toMatch(/secret|private\.example|key/u);
+    });
+  });
+
+  it.effect('answers a defect with an opaque JSON error body carrying only its request id', () => {
+    return Effect.gen(function* () {
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      const response = yield* crashingConnectionRequest;
+      const answer = yield* errorAnswer(response);
+      expect(answer).toStrictEqual({ body: { error: 'Studio request failed', request_id: response.headers.get('x-request-id') }, status: 500 });
     });
   });
 });

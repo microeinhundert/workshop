@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Option, Struct } from 'effect';
 import { type ReadyResult, StoredResult } from '@/features/generations/lib/stored-result';
 import { DerivedFileSchema } from '@/features/generations/model/derived-file';
 import { requireStoredResult } from '@/features/generations/model/stored-result-guard';
-import { type PreviewSpec, previewSpec } from '@/features/results/model/preview-policy';
+import { type PreviewRequest, type PreviewSpec, previewSpec } from '@/features/results/model/preview-policy';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/preview-renderer';
 import { domain } from '@/shared/lib/domain-effect';
 import { perCall } from '@/shared/lib/per-call';
@@ -63,9 +63,9 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
  * first request.
  */
 const imageOperation = (dependencies: PreviewDependencies) => {
-  return Effect.fn('Previews.image')(function* (ref: GenerationRef, width?: number | string, view?: string) {
+  return Effect.fn('Previews.image')(function* (ref: GenerationRef, request: PreviewRequest) {
     const spec = yield* domain(() => {
-      return previewSpec(width, view);
+      return previewSpec(request);
     });
 
     const ready = yield* dependencies.storedResult.ready(ref);

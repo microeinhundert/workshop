@@ -1,5 +1,7 @@
 import { Effect, Schema } from 'effect';
 
+import { ErrorBodySchema } from '@/app/http/error-responses';
+
 import type { Studio } from './studio-fixture.ts';
 
 /**
@@ -41,4 +43,11 @@ export const responseJson = Effect.fn('responseJson')(function* <Body, Encoded>(
   const text = yield* responseText(response);
 
   return yield* Schema.decodeEffect(Schema.fromJsonString(schema))(text);
+});
+
+/**
+ * Status and JSON error body of a failed Studio response, the body decoded through its wire schema.
+ */
+export const errorAnswer = Effect.fn('errorAnswer')(function* (response: Response) {
+  return { body: yield* responseJson(response, ErrorBodySchema), status: response.status };
 });

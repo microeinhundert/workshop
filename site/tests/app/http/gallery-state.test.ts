@@ -4,7 +4,7 @@ import { expect } from 'vite-plus/test';
 
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
 import { storedEncoded, storeJson } from '#tests/helpers/bucket.ts';
-import { html } from '#tests/helpers/response-bodies.ts';
+import { errorAnswer, html } from '#tests/helpers/response-bodies.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import type { Generation } from '@/features/generations/model/generation';
@@ -76,6 +76,14 @@ describe('Server-owned Remix library state', () => {
       const nextCursor = yield* Effect.fromNullishOr(cursor);
       const page = yield* html(fixture, `/generations?cursor=${encodeURIComponent(nextCursor)}`);
       expect(page).toMatch(/5 generations shown/u);
+    });
+  });
+
+  it.effect('answers an empty cursor with a 400 and its JSON error body', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const answer = yield* Effect.flatMap(fixture.get('/generations?cursor='), errorAnswer);
+      expect(answer).toStrictEqual({ body: { error: 'Invalid generations cursor' }, status: 400 });
     });
   });
 

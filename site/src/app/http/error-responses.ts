@@ -1,7 +1,8 @@
-import type { Record } from 'effect';
+import { type Record, Schema } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
 import type { InboundFailure } from '@/app/http/errors';
+import { FAILURE_FIELDS } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
 
 /**
@@ -32,10 +33,24 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
 };
 
 /**
+ * The JSON body of an error response: the failure's message, and for an unexpected failure the request id its report
+ * is correlated by. It has no transformations, so a value it makes is already its JSON form; answering stays
+ * synchronous for the Remix callbacks (`cop`'s `onDeny`, `requireAuth`'s `onFailure`) that need a response at once.
+ */
+export const ErrorBodySchema = Schema.Struct({ error: FAILURE_FIELDS.message, request_id: Schema.optionalKey(Schema.String) });
+
+/**
+ * A JSON error response with the given status and a body made by {@link ErrorBodySchema}.
+ */
+export const errorBodyResponse = (body: typeof ErrorBodySchema.Type, status: number) => {
+  return HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe(ErrorBodySchema.make(body), UNCACHED_RESPONSE_OPTIONS), status);
+};
+
+/**
  * Maps every typed inbound and Studio failure to its HTTP response: its status with a JSON error body.
  */
 export const errorResponse = (error: InboundFailure | StudioFailure) => {
-  return HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: error.message }, UNCACHED_RESPONSE_OPTIONS), ERROR_STATUSES[error._tag]);
+  return errorBodyResponse({ error: error.message }, ERROR_STATUSES[error._tag]);
 };
 
 /**

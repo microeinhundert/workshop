@@ -13,7 +13,7 @@ const OffsetInput = addressedInput({ offset: Schema.Natural });
 describe('Generation references', () => {
   it.effect('rejects invalid identifiers as a typed Result without throwing', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(Effect.fromResult(requireGenerationRef('../other', 'request')));
+      const failure = yield* Effect.flip(Effect.fromResult(requireGenerationRef({ draftId: '../other', requestId: 'request' })));
       assertInstanceOf(failure, ValidationError);
     });
   });
