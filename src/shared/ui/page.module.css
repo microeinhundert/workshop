@@ -1,0 +1,25 @@
+.page {
+  max-width: var(--size-page);
+  padding: var(--space-9) clamp(var(--space-7), 4.2vw, var(--space-17)) max(var(--space-7-5), env(safe-area-inset-bottom));
+  margin: 0 auto;
+}
+
+.connection {
+  max-width: var(--size-page-connection);
+}
+
+.detail {
+  max-width: var(--size-page-detail);
+}
+
+@media (min-width: 1700px) {
+  .page {
+    padding-top: var(--space-11);
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: var(--space-6) var(--space-5-5) max(var(--space-6), env(safe-area-inset-bottom));
+  }
+}

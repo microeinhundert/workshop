@@ -4,13 +4,14 @@ import { Config, Effect, Option } from 'effect';
 import { defineConfig } from 'vite-plus';
 
 import hosting from './.openai/hosting.json' with { type: 'json' };
+import { STUDIO_CSS, studioCssModules } from './scripts/vite/css-modules.ts';
 import { studioAssets } from './scripts/vite/studio-assets.ts';
 import { sites } from './tooling/vite/sites/sites-vite-plugin.ts';
 
 /**
- * Build outputs and local runtime state that are generated, never edited or checked by hand.
+ * Build outputs, local runtime state and the CSS module typings that are generated, never edited or checked by hand.
  */
-const GENERATED_PATHS = ['dist/**', '.wrangler/**'];
+const GENERATED_PATHS = ['dist/**', '.wrangler/**', 'src/**/*.module.css.d.ts'];
 
 /**
  * Third-party files copied verbatim into the repository (the Sites Vite plugin, agent skills and rules) and the `.claude` symlink mirror of `.agents`; they keep their upstream form.
@@ -60,6 +61,7 @@ export default defineConfig({
   build: {
     license: true,
   },
+  css: STUDIO_CSS,
   fmt: {
     ignorePatterns: [...GENERATED_PATHS, ...VENDORED_PATHS, 'package-lock.json'],
     printWidth: 220,
@@ -273,11 +275,13 @@ export default defineConfig({
       perfectionist: { ignoreCase: true, order: 'asc', type: 'natural' },
     },
   },
-  plugins: [studioAssets(), ...SITE_PLUGINS],
+  plugins: [studioCssModules(), studioAssets(), ...SITE_PLUGINS],
   resolve: {
     tsconfigPaths: true,
   },
   test: {
+    // Components render with the scoped class names of the deployed build.
+    css: { include: [/\.module\.css$/u], modules: { classNameStrategy: 'scoped' } },
     // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them explicitly.
     globals: true,
     include: ['tests/**/*.test.ts'],

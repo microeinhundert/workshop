@@ -7,10 +7,11 @@ import type { RenderFunction } from 'remix/middleware/render';
 import { createRedirectResponse } from 'remix/response/redirect';
 import type { RoutePattern } from 'remix/route-pattern';
 
+import { bootHref, type FrontendAssets, stylesheetHref } from '@/app/http/browser-assets';
 import { type EffectBoundary, runStudioProgram, type StudioProgram } from '@/app/http/effect-boundary';
-import { bootHref, type FrontendAssets } from '@/app/http/script-assets';
 import { type Identifier, requireGenerationRef } from '@/shared/model/identity';
-import { StudioDocument } from '@/shared/ui/page-layout';
+import { StudioDocument } from '@/shared/ui/studio-document';
+import type { ActivePage } from '@/shared/ui/studio-sidebar';
 
 /**
  * What the Studio actions need besides their request: the browser bundle and the request's Effect boundary.
@@ -19,11 +20,6 @@ export interface FrontendOptions {
   readonly assets: FrontendAssets;
   readonly boundary: EffectBoundary;
 }
-
-/**
- * The page kinds that have their own stylesheet.
- */
-type PageKind = Exclude<keyof FrontendAssets['styles'], 'shared'>;
 
 /**
  * The draft and request ids of a generation route.
@@ -47,10 +43,10 @@ export interface PageRequest {
 }
 
 /**
- * What a page renders inside the shared Studio document.
+ * What a page renders inside the shared Studio document, and the sidebar entry it belongs to.
  */
 interface PageView {
-  readonly kind: PageKind;
+  readonly active: ActivePage;
   readonly node: RemixNode;
   readonly status?: number;
   readonly title: string;
@@ -93,16 +89,17 @@ export const redirect = (location: string) => {
 };
 
 /**
- * Streams a page inside the Studio document; hydrated components load from the versioned Studio script.
+ * Streams a page inside the Studio document, which links the deployed stylesheet and boot script; hydrated components
+ * load from the versioned Studio script.
  */
 export const renderDocument = (page: PageRequest, view: PageView) => {
   const document = createElement(
     StudioDocument,
     {
-      active: view.kind === 'connection' ? 'connection' : 'library',
-      assetHref: bootHref(page.assets),
+      active: view.active,
       nonce: page.nonce,
-      styles: `${page.assets.styles.shared}\n${page.assets.styles[view.kind]}`,
+      scriptHref: bootHref(page.assets),
+      stylesheetHref: stylesheetHref(page.assets),
       title: view.title,
     },
     view.node,

@@ -6,7 +6,7 @@ import { previewImageUrl } from '@/shared/lib/preview-images';
 import { presentText, textOr } from '@/shared/lib/text';
 import type { StoredAsset } from '@/shared/model/ports';
 import type { ImageReference } from '@/shared/model/schemas';
-import { studioRoutes } from '@/shared/ui/routes';
+import { studioRoutes } from '@/shared/routes/studio-routes';
 
 /**
  * Preview width linked from detail and group views.

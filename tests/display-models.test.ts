@@ -2,10 +2,10 @@ import { describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { submitLabel } from '@/features/connections/model/connection-display';
+import { changeFailed, changeSucceeded, keyRejected, submitLabel } from '@/features/connections/model/connection-display';
 import { deletionTitle } from '@/features/generations/model/deletion-target';
 import { collectionNotice } from '@/features/generations/model/gallery-display';
-import { formatSize } from '@/features/results/model/result-display';
+import { formatSize, previewSizes } from '@/features/results/model/result-display';
 
 describe('Display models', () => {
   it('says when more generations exist beyond the shown page', () => {
@@ -18,6 +18,22 @@ describe('Display models', () => {
 
   it('labels the key form as verifying while a request runs', () => {
     expect(submitLabel({ busy: true, connected: true, failed: false, message: '' })).toBe('Verifying…');
+  });
+
+  it('keeps whether a key is saved when a connection change fails', () => {
+    expect(changeFailed({ busy: true, connected: true, failed: false, message: '' }, 'BFL rejected the key.')).toStrictEqual({ busy: false, connected: true, failed: true, message: 'BFL rejected the key.' });
+  });
+
+  it('clears an earlier failure once a connection change succeeds', () => {
+    expect(changeSucceeded(false, 'Saved key removed.')).toStrictEqual({ busy: false, connected: false, failed: false, message: 'Saved key removed.' });
+  });
+
+  it('rejects a malformed key without starting a change', () => {
+    expect(keyRejected({ busy: false, connected: false, failed: false, message: '' })).toStrictEqual({ busy: false, connected: false, failed: true, message: 'Enter a valid BFL API key.' });
+  });
+
+  it('caps the phone preview by the viewport height at the image aspect ratio and by its native width', () => {
+    expect(previewSizes(1000, 500)).toMatch(/^\(max-width: 760px\) min\(calc\(100vw - 70px\), 130\.000vh, 1000px\), /u);
   });
 
   it.each([

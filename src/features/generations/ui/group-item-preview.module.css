@@ -1,0 +1,20 @@
+.preview {
+  min-height: var(--size-preview-placeholder);
+  display: grid;
+  place-items: center;
+  background: var(--color-soft);
+  color: var(--color-muted);
+  text-align: center;
+  padding: var(--space-4);
+  font-size: var(--font-size-small);
+}
+
+.preview:has(img) {
+  padding: 0;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+}

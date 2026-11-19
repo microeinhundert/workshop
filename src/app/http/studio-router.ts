@@ -1,5 +1,6 @@
 import { createController, createRouter } from 'remix/router';
 
+import { assetsController } from '@/app/http/browser-assets';
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
 import { answerSafely } from '@/app/http/effect-boundary';
 import { filesController } from '@/app/http/file-actions';
@@ -7,10 +8,9 @@ import { formsController } from '@/app/http/form-actions';
 import { pagesController } from '@/app/http/page-programs';
 import type { FrontendOptions } from '@/app/http/page-runtime';
 import { notFoundResponse } from '@/app/http/responses';
-import { assetsController } from '@/app/http/script-assets';
 import { studioMiddleware } from '@/app/http/studio-middleware';
 import type { RpcCaller } from '@/app/rpc/rpc-handlers';
-import { studioRoutes } from '@/shared/ui/routes';
+import { studioRoutes } from '@/shared/routes/studio-routes';
 
 /**
  * What the router serves one request with: the browser bundle, the request's Effect boundary and the Effect HTTP

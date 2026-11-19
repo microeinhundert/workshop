@@ -1,26 +1,28 @@
 import { Effect, Option, Record, String } from 'effect';
 import { Url, UrlParams } from 'effect/http';
+import { detectMimeType } from 'remix/mime';
 import { createFileResponse } from 'remix/response/file';
 import { createController } from 'remix/router';
 
 import { notFoundResponse } from '@/app/http/responses';
 import { OperationError } from '@/shared/model/errors';
-import { STUDIO_CLIENT_SOURCE, studioRoutes } from '@/shared/ui/routes';
+import { studioRoutes } from '@/shared/routes/studio-routes';
+import { STUDIO_CLIENT_SOURCE } from '@/shared/ui/client-entry';
 
 /**
- * The built browser bundle: boot and Studio scripts, code-split chunks by file name, per-page styles and
- * the deployed version that versioned script URLs must name.
+ * The built browser bundle: the boot and Studio scripts, the content-hashed shared chunks and stylesheet by file
+ * name, the stylesheet's file name and the deployed version that versioned script URLs must name.
  */
 export interface FrontendAssets {
   readonly boot: string;
-  readonly chunks: Record<string, string>;
+  readonly files: Record<string, string>;
   readonly script: string;
-  readonly styles: Record<'connection' | 'gallery' | 'group' | 'result' | 'shared', string>;
+  readonly stylesheet: string;
   readonly version: string;
 }
 
 /**
- * Cache policy of versioned scripts, whose URL changes whenever their content does.
+ * Cache policy of versioned scripts and content-hashed files, whose URL changes whenever their content does.
  */
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 
@@ -28,11 +30,6 @@ const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
  * Cache policy of unversioned script URLs, which always serve the deployed script.
  */
 const UNCACHED = 'no-store';
-
-/**
- * Media type of every served script; Remix adds the UTF-8 charset when it sets the content type.
- */
-const SCRIPT_TYPE = 'text/javascript';
 
 /**
  * A query parameter's first value, treating an empty value like an absent one.
@@ -49,16 +46,16 @@ const versionedHref = (href: string, assets: FrontendAssets) => {
 };
 
 /**
- * A bundled script as a file.
+ * Built browser code as a file of the media type its name implies.
  */
-const scriptFile = (name: string, source: string) => {
-  return new File([source], name, { type: SCRIPT_TYPE });
+const builtFile = (name: string, source: string) => {
+  return new File([source], name, { type: detectMimeType(name) });
 };
 
 /**
- * Serves a script file: content type, length, `nosniff` and `HEAD` handling come from Remix.
+ * Serves a built file: content type, length, `nosniff` and `HEAD` handling come from Remix.
  */
-const scriptResponse = (request: Request, file: File, cacheControl: string) => {
+const assetResponse = (request: Request, file: File, cacheControl: string) => {
   return createFileResponse(file, request, { cacheControl, etag: false, lastModified: false });
 };
 
@@ -70,14 +67,26 @@ const serveScript = (assets: FrontendAssets, context: { readonly request: Reques
   const version = nonEmptySearchParam(context.url, 'v');
 
   if (Option.isNone(version)) {
-    return scriptResponse(context.request, scriptFile(context.url.pathname, source), UNCACHED);
+    return assetResponse(context.request, builtFile(context.url.pathname, source), UNCACHED);
   }
 
   if (version.value !== assets.version) {
     return notFoundResponse();
   }
 
-  return scriptResponse(context.request, scriptFile(context.url.pathname, source), IMMUTABLE_CACHE);
+  return assetResponse(context.request, builtFile(context.url.pathname, source), IMMUTABLE_CACHE);
+};
+
+/**
+ * Serves a content-hashed shared chunk or the stylesheet by its file name, forever cacheable.
+ */
+const serveBuiltFile = (assets: FrontendAssets, request: Request, name: string) => {
+  return Option.match(Record.get(assets.files, name), {
+    onNone: notFoundResponse,
+    onSome: (source) => {
+      return assetResponse(request, builtFile(name, source), IMMUTABLE_CACHE);
+    },
+  });
 };
 
 /**
@@ -110,7 +119,14 @@ export const bootHref = (assets: FrontendAssets) => {
 };
 
 /**
- * The controller of the browser scripts, which need no signed-in user.
+ * The content-hashed URL of the stylesheet every page links.
+ */
+export const stylesheetHref = (assets: FrontendAssets) => {
+  return studioRoutes.assets.file.href({ file: assets.stylesheet });
+};
+
+/**
+ * The controller of the browser scripts and the stylesheet, which need no signed-in user.
  */
 export const assetsController = (assets: FrontendAssets) => {
   return createController(studioRoutes.assets, {
@@ -118,15 +134,8 @@ export const assetsController = (assets: FrontendAssets) => {
       boot: (context) => {
         return serveScript(assets, context, assets.boot);
       },
-      chunk: (context) => {
-        const name = `${context.params.name}.js`;
-
-        return Option.match(Record.get(assets.chunks, name), {
-          onNone: notFoundResponse,
-          onSome: (source) => {
-            return scriptResponse(context.request, scriptFile(name, source), IMMUTABLE_CACHE);
-          },
-        });
+      file: (context) => {
+        return serveBuiltFile(assets, context.request, context.params.file);
       },
       script: (context) => {
         return serveScript(assets, context, assets.script);

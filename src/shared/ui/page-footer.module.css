@@ -1,0 +1,21 @@
+.footer {
+  margin-top: var(--space-15);
+  padding-top: var(--space-5);
+  border-top: var(--size-border) solid var(--color-line);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  color: var(--color-muted);
+  font-size: var(--font-size-label);
+}
+
+.footer a {
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  .footer {
+    margin-top: var(--space-10);
+    font-size: var(--font-size-caption);
+  }
+}

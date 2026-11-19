@@ -347,9 +347,9 @@ describe('Architecture rules', () => {
 
   it.each([
     ['src/shared/rpc/studio-rpcs.ts', '@/features/generations/lib/generation-service'],
-    ['src/shared/rpc/studio-rpcs.ts', '@/shared/ui/routes'],
+    ['src/shared/rpc/studio-rpcs.ts', '@/shared/routes/studio-routes'],
     ['src/shared/rpc/studio-rpcs.ts', 'remix/component'],
-    ['src/shared/ui/routes.ts', '@/features/generations/model/gallery-views'],
+    ['src/shared/routes/studio-routes.ts', '@/features/generations/model/gallery-views'],
     ['src/features/generations/model/gallery-views.ts', '@/shared/rpc/studio-rpcs'],
   ])('keeps %s from importing %s', (source, specifier) => {
     expect(Option.isSome(dependencyViolation(source, specifier))).toBe(true);

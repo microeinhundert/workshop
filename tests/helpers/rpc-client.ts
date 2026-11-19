@@ -2,8 +2,8 @@ import { Effect, flow, Option } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 
+import { studioRoutes } from '@/shared/routes/studio-routes';
 import { StudioRpcs } from '@/shared/rpc/studio-rpcs';
-import { studioRoutes } from '@/shared/ui/routes';
 
 import { ORIGIN, OWNER } from './addresses.ts';
 import { stubClient } from './http-client.ts';
