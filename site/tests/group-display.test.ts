@@ -3,8 +3,8 @@ import { Cause, DateTime, Option, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { expect } from 'vite-plus/test';
 
-import { MemberStatusSchema } from '@/features/generations/model/generation-group';
 import { groupProgressText, isDeletable, itemStatusNote, latestGroupResult, previewUrl } from '@/features/generations/model/group-display';
+import { MemberStatusSchema } from '@/features/generations/model/group-status';
 import type { GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 
 /**

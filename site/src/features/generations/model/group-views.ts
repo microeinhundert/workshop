@@ -1,8 +1,8 @@
 import { Schema, Struct } from 'effect';
 
 import { GroupCardSchema } from '@/features/generations/model/gallery-views';
-import { MemberStatusSchema } from '@/features/generations/model/generation-group';
 import { PollingGuidanceSchema } from '@/features/generations/model/generation-views';
+import { MemberStatusSchema } from '@/features/generations/model/group-status';
 import { PromptDetailsSchema } from '@/shared/model/view-models';
 
 /**

@@ -1,7 +1,7 @@
 import { Array, Effect, Option, Schema, String } from 'effect';
 import type { MockInstance } from 'vite-plus/test';
 
-import { BflSubmissionBodySchema } from '@/features/generations/api/bfl-generator';
+import { BflSubmissionBodySchema } from '@/features/generations/api/bfl-requests';
 
 import { BFL_SUBMIT_URL, bodyText } from './provider.ts';
 

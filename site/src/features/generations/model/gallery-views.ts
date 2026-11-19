@@ -3,8 +3,8 @@ import { Schema } from 'effect';
 import { ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { ParentSchema } from '@/features/drafts/model/generation-input';
 import { LayoutRowSchema } from '@/features/drafts/model/layout';
-import { GroupStatusSchema } from '@/features/generations/model/generation-group';
 import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
+import { GroupStatusSchema } from '@/features/generations/model/group-status';
 import { GroupCountsSchema } from '@/shared/model/view-models';
 
 /**

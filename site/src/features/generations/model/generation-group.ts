@@ -1,16 +1,16 @@
-import { Array, type DateTime, Duration, Function, Option, type Record, Result, Schema, String, Struct } from 'effect';
+import { Array, type DateTime, Duration, Option, Result, Schema, String, Struct } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import { DEFAULT_RESOLUTION } from '@/features/drafts/model/composition-settings';
 import type { Generation } from '@/features/generations/model/generation';
-import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
+import { countStatuses, groupStatus, GroupStatusSchema, type MemberStatus, memberStatus } from '@/features/generations/model/group-status';
 import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
 import { GenerationRef, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
-import { type GroupCounts, GroupCountsSchema } from '@/shared/model/view-models';
+import { GroupCountsSchema } from '@/shared/model/view-models';
 
 /**
  * Largest group a single request may ask for, bounding paid BFL submissions per request ID.
@@ -23,36 +23,6 @@ export const MAX_GROUP_COUNT = 50;
 const GROUP_MEMBER_PREFIX = 'bgi_';
 
 /**
- * The summary count each member status contributes to; members not submitted yet are queued.
- */
-const COUNT_CATEGORIES: Record.ReadonlyRecord<MemberStatus, keyof GroupCounts> = {
-  'Content Moderated': 'failed',
-  Deleted: 'deleted',
-  Error: 'failed',
-  Failed: 'failed',
-  Generating: 'active',
-  Pending: 'active',
-  Queued: 'queued',
-  Ready: 'ready',
-  Reasoning: 'active',
-  Rejected: 'failed',
-  'Request Moderated': 'failed',
-  Submitting: 'unknown',
-  'Task not found': 'failed',
-  Unknown: 'unknown',
-};
-
-/**
- * Overall statuses of a generation group.
- */
-export const GroupStatusSchema = Schema.Literals(['Queued', 'Generating', 'Needs attention', 'Partial', 'Failed', 'Ready', 'Empty', 'Deleted']);
-
-/**
- * Overall status of a generation group.
- */
-type GroupStatus = typeof GroupStatusSchema.Type;
-
-/**
  * Whether a requested group size is a whole number within the allowed range.
  */
 const isGroupCount = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_GROUP_COUNT, minimum: 1 })));
@@ -61,55 +31,6 @@ const isGroupCount = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_
  * Loaded member generations in group order, absent for members not submitted yet.
  */
 export type GroupMemberJobs = readonly Option.Option<Generation>[];
-
-/**
- * The statuses a group member shows: its generation's status, or queued before it is submitted.
- */
-export const MemberStatusSchema = Schema.Literals([...GenerationStatusSchema.literals, 'Queued']);
-
-/**
- * The status a group member shows: its generation's status, or queued before it is submitted.
- */
-type MemberStatus = typeof MemberStatusSchema.Type;
-
-/**
- * Tallies member statuses into the summary counts shown for a group.
- */
-const countStatuses = (items: readonly { readonly status: MemberStatus }[]): GroupCounts => {
-  const categories = Array.map(items, (item) => {
-    return COUNT_CATEGORIES[item.status];
-  });
-
-  /**
-   * How many members fall into one summary category.
-   */
-  const count = (category: keyof GroupCounts) => {
-    return Array.countBy(categories, (member) => {
-      return member === category;
-    });
-  };
-
-  return { active: count('active'), deleted: count('deleted'), failed: count('failed'), queued: count('queued'), ready: count('ready'), unknown: count('unknown') };
-};
-
-/**
- * Status of a group whose members have all settled, judged by how many succeeded and failed.
- */
-const settledGroupStatus = (counts: GroupCounts): GroupStatus => {
-  if (counts.failed > 0 && counts.ready > 0) {
-    return 'Partial';
-  }
-
-  if (counts.failed > 0) {
-    return 'Failed';
-  }
-
-  if (counts.ready > 0) {
-    return 'Ready';
-  }
-
-  return 'Empty';
-};
 
 /**
  * The first ready member, whose image represents the group in the gallery, or `null` while none is ready.
@@ -132,35 +53,6 @@ const memberError = (job: Option.Option<Generation>) => {
     }),
     Option.getOrNull,
   );
-};
-
-/**
- * The status a member shows; members not submitted yet are queued.
- */
-const memberStatus = (job: Option.Option<Generation>): MemberStatus => {
-  return Option.match(job, {
-    onNone: Function.constant('Queued'),
-    onSome: Struct.get('status'),
-  });
-};
-
-/**
- * Overall group status: work still in progress or needing attention wins over the settled outcome.
- */
-const groupStatus = (counts: GroupCounts): GroupStatus => {
-  if (counts.active > 0) {
-    return 'Generating';
-  }
-
-  if (counts.queued > 0) {
-    return 'Queued';
-  }
-
-  if (counts.unknown > 0) {
-    return 'Needs attention';
-  }
-
-  return settledGroupStatus(counts);
 };
 
 /**

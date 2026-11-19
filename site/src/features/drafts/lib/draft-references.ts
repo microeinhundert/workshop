@@ -1,0 +1,72 @@
+import { Effect, Number, Record, Ref, Struct } from 'effect';
+
+import { type ReferenceImages, requireReferenceBudget, requireStoredReference } from '@/features/drafts/model/reference-images';
+import type { ImageReference } from '@/shared/model/images';
+import type { Images } from '@/shared/model/ports';
+
+/**
+ * The signed-in user's image store, which holds the bytes and sizes of every reference.
+ */
+type ImageStore = Images['Service'];
+
+/**
+ * Loads the stored metadata of a referenced image and fails when the image has vanished,
+ * so a draft never points at missing bytes.
+ */
+const loadStoredAsset = Effect.fnUntraced(function* (images: ImageStore, reference: ImageReference) {
+  const found = yield* images.get(reference.id);
+
+  return yield* Effect.fromResult(requireStoredReference(found));
+});
+
+/**
+ * Adds the stored sizes of the given references to an initial size, which lets an upload
+ * be checked against the combined reference budget before it is stored.
+ */
+export const storedSize = Effect.fnUntraced(function* (images: ImageStore, entries: readonly (readonly [string, ImageReference])[], initialSize: number) {
+  const sizes = yield* Effect.forEach(
+    entries,
+    ([, reference]) => {
+      return Effect.map(loadStoredAsset(images, reference), Struct.get('size'));
+    },
+    { concurrency: 1 },
+  );
+
+  return Number.sumAll([initialSize, ...sizes]);
+});
+
+/**
+ * Loads one role's reference with its stored asset and adds its size to the running total, failing once the
+ * total exceeds the combined reference budget.
+ */
+const loadBudgetedReference = Effect.fnUntraced(function* (images: ImageStore, totalSize: Ref.Ref<number>, [role, reference]: readonly [string, ImageReference]) {
+  const asset = yield* loadStoredAsset(images, reference);
+
+  const loadedSize = yield* Ref.updateAndGet(totalSize, (size) => {
+    return size + asset.size;
+  });
+
+  yield* Effect.fromResult(requireReferenceBudget(loadedSize));
+
+  return [role, { ...reference, asset }] as const;
+});
+
+/**
+ * Builds the operation that loads every reference of a draft with its stored asset,
+ * failing as soon as the running total exceeds the combined reference budget.
+ */
+export const loadDraftReferences = (services: { readonly images: ImageStore }) => {
+  return Effect.fn('Drafts.loadReferences')(function* (references: ReferenceImages) {
+    const totalSize = yield* Ref.make(0);
+
+    const loadedEntries = yield* Effect.forEach(
+      references.entries(),
+      (entry) => {
+        return loadBudgetedReference(services.images, totalSize, entry);
+      },
+      { concurrency: 1 },
+    );
+
+    return Record.fromEntries(loadedEntries);
+  });
+};
