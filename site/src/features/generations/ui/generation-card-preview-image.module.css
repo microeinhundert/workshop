@@ -15,6 +15,6 @@
   content: '✳';
   display: block;
   font-size: var(--font-size-symbol);
-  margin-bottom: var(--space-2-5);
+  margin-bottom: var(--space-3);
   color: var(--color-symbol);
 }

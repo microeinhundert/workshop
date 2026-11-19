@@ -5,6 +5,7 @@ import { collectionNotice } from '@/features/generations/model/gallery-display';
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { presentText } from '@/shared/lib/text';
 import { type CallFailure, callFailureMessage } from '@/shared/rpc/studio-client';
+import { Eyebrow } from '@/shared/ui/eyebrow';
 
 import styles from '@/features/generations/ui/collection-toolbar.module.css';
 
@@ -32,7 +33,7 @@ export const CollectionToolbar = (handle: Handle<CollectionToolbarProps>) => {
 
     return (
       <div class={styles.toolbar}>
-        <span class={styles.label}>ALL GENERATIONS</span>
+        <Eyebrow text="ALL GENERATIONS" />
         <p aria-live="polite" class={styles.notice} id="notice" role="status">
           {notice}
         </p>

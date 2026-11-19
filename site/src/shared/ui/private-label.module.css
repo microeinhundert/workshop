@@ -9,6 +9,5 @@
 @media tablet {
   .label {
     font-size: var(--font-size-caption);
-    gap: var(--space-1-5);
   }
 }

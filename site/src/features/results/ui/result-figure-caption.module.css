@@ -3,11 +3,11 @@
 .caption {
   background: var(--color-surface);
   border-top: var(--size-border) solid var(--color-line);
-  padding: var(--space-4) var(--space-5-5);
+  padding: var(--space-4) var(--space-6);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4-5);
+  gap: var(--space-5);
   font-size: var(--font-size-label);
   color: var(--color-muted);
 }
@@ -26,9 +26,9 @@
 
 @media tablet {
   .caption {
-    padding: var(--space-3-5);
+    padding: var(--space-4);
     font-size: var(--font-size-caption);
-    gap: var(--space-2-5);
+    gap: var(--space-3);
   }
 
   .separator {

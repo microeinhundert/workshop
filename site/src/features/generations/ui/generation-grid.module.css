@@ -3,7 +3,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-6-5) var(--space-5-5);
+  gap: var(--space-7) var(--space-6);
 }
 
 .grid:empty[aria-busy='true']::before {
@@ -36,7 +36,7 @@
 
 @media tablet {
   .grid {
-    gap: var(--space-4-5) var(--space-3-5);
+    gap: var(--space-5) var(--space-4);
   }
 }
 

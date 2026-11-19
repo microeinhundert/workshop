@@ -1,7 +1,7 @@
 .prompt {
   margin-top: var(--space-10);
   border-block: var(--size-border) solid var(--color-line);
-  padding: var(--space-5-5) 0;
+  padding: var(--space-6) 0;
 }
 
 .summary {

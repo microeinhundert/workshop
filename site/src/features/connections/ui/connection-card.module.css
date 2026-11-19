@@ -45,7 +45,7 @@
 }
 
 .notice:not(:empty) {
-  margin-top: var(--space-4-5);
+  margin-top: var(--space-5);
 }
 
 .notice[data-state='error'] {

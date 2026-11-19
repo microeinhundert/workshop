@@ -27,7 +27,7 @@
 .caption {
   font-size: var(--font-size-label);
   letter-spacing: var(--tracking-caption);
-  margin-top: var(--space-1-5);
+  margin-top: var(--space-2);
   color: var(--color-muted);
 }
 
