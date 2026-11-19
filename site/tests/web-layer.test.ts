@@ -1,11 +1,11 @@
 import { describe, it } from '@effect/vitest';
 import { Array, Effect, String } from 'effect';
-import { expect, vi } from 'vite-plus/test';
+import { expect } from 'vite-plus/test';
 
 import { generationPath } from './helpers/addresses.ts';
+import { loggedLines } from './helpers/logs.ts';
 import { studio } from './helpers/studio.ts';
 import { responseBytes, responseText } from './helpers/transport.ts';
-import { encodeJson } from './helpers/wire.ts';
 
 describe('Remix web layer', () => {
   it.effect('answers an unknown path with a plain-text 404', () => {
@@ -48,13 +48,10 @@ describe('Remix web layer', () => {
       const { ref } = yield* fixture.completed;
       yield* fixture.get(`${generationPath('results', ref)}?secret=query`);
 
-      const lines = Array.filter(Array.flatten(vi.spyOn(console, 'info').mock.calls), (line) => {
-        return String.includes('studio_request')(line);
-      });
-
-      const logged = yield* encodeJson(lines);
+      const infoLines = yield* loggedLines('info');
+      const lines = Array.filter(infoLines, String.includes('studio_request'));
       expect(lines).not.toHaveLength(0);
-      expect(logged).not.toMatch(new RegExp(`${ref.draft_id}|${ref.request_id}|secret|/results`, 'u'));
+      expect(Array.join(lines, '\n')).not.toMatch(new RegExp(`${ref.draft_id}|${ref.request_id}|secret|/results`, 'u'));
     });
   });
 });

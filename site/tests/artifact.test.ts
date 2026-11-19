@@ -155,11 +155,11 @@ layer(NodeServices.layer)((it) => {
       return Effect.gen(function* () {
         const source = yield* readProjectFile('dist/server/index.js');
 
-        const namespace = yield* Effect.promise(() => {
+        const namespace: unknown = yield* Effect.promise(() => {
           return import(`data:text/javascript;base64,${Base64.encode(source)}`);
         });
 
-        const deployed = yield* Schema.decodeEffect(DeployedModule)(namespace);
+        const deployed = yield* Schema.decodeUnknownEffect(DeployedModule)(namespace);
         expect(deployed.default?.fetch).toBeTypeOf('function');
       });
     });

@@ -12,7 +12,7 @@ import { ImagePreviewRenderer } from '@/features/results/api/image-preview-rende
 import type { PreviewSpec } from '@/features/results/model/preview-policy';
 import type { RangeImageSource } from '@/shared/model/ports';
 
-import { generationPath, jobKey, ORIGIN, previewPrefix, type WireRef } from './helpers/addresses.ts';
+import { generationPath, jobRecord, ORIGIN, previewPrefix, type WireRef } from './helpers/addresses.ts';
 import { beforeFirstPut, keysUnder, reviseJson } from './helpers/bucket.ts';
 import { png } from './helpers/images.ts';
 import { type Studio, studio, type StudioOptions } from './helpers/studio.ts';
@@ -237,7 +237,7 @@ describe('Resized private image previews', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completed();
 
-      yield* reviseJson(fixture.bucket, jobKey(ref), (record) => {
+      yield* reviseJson(fixture.bucket, jobRecord(ref), (record) => {
         return Struct.omit(record, ['input']);
       });
 

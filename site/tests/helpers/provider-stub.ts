@@ -1,5 +1,4 @@
 import { Array, Effect, MutableRef, Option } from 'effect';
-import { Base64 } from 'effect/encoding';
 import { vi } from 'vite-plus/test';
 
 import { imageFile, png } from './images.ts';
@@ -100,15 +99,6 @@ const createServe = (state: ProviderState, served: MutableRef.MutableRef<Attachm
 };
 
 /**
- * Encodes a fixture attachment as Base64, as BFL submissions and draft reads carry it.
- */
-const createEncodedImage = (images: AttachmentImages) => {
-  return (role: keyof AttachmentImages) => {
-    return Base64.encode(images[role]);
-  };
-};
-
-/**
  * Replaces the chat attachment served for one file role from now on; `images` keeps the initial bytes.
  */
 const createReplaceImage = (served: MutableRef.MutableRef<AttachmentImages>) => {
@@ -129,5 +119,5 @@ export const stubProvider = (result: Uint8Array<ArrayBuffer>) => {
   const fetch = vi.fn<typeof globalThis.fetch>(createServe(state, served));
   const requests = createRequests(fetch);
 
-  return { encodedImage: createEncodedImage(images), fetch, images, replaceImage: createReplaceImage(served), requests, state, submissions: createSubmissions(requests) };
+  return { fetch, images, replaceImage: createReplaceImage(served), requests, state, submissions: createSubmissions(requests) };
 };

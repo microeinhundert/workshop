@@ -1,11 +1,11 @@
 import { describe, it } from '@effect/vitest';
-import { Effect, MutableList, MutableRef, Struct } from 'effect';
+import { Effect, MutableRef, Predicate } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
-import { jobKey, type WireRef } from './helpers/addresses.ts';
-import { reviseJson } from './helpers/bucket.ts';
-import { imageResponse, isStatusCheck, readyStatus, respondWith } from './helpers/provider.ts';
+import type { WireRef } from './helpers/addresses.ts';
+import { respondWith } from './helpers/provider.ts';
 import { type Studio, studio } from './helpers/studio.ts';
+import { pendingOutcome, readyOutcome } from './helpers/tool-results.ts';
 
 /**
  * Studio fixture on a test-owned clock whose sleeps advance time instantly.
@@ -32,28 +32,6 @@ const polling = Effect.gen(function* () {
 });
 
 /**
- * Provider that walks status checks through the given states and serves the result image otherwise.
- */
-const progressingProvider = (fixture: Studio, states: readonly string[]) => {
-  const remaining = MutableList.make<string>();
-  MutableList.appendAll(remaining, states);
-
-  return respondWith((url) => {
-    if (!isStatusCheck(url)) {
-      return imageResponse(fixture.state.result);
-    }
-
-    const state = MutableList.take(remaining);
-
-    if (state === MutableList.Empty) {
-      return readyStatus();
-    }
-
-    return readyStatus(state);
-  });
-};
-
-/**
  * Polls a generation, waiting up to the given number of seconds for it to finish.
  */
 const waitFor = (fixture: Studio, ref: WireRef, seconds: number) => {
@@ -74,41 +52,6 @@ describe('Automatic generation polling', () => {
     });
   });
 
-  it.effect('continues through reasoning and generating states', () => {
-    return Effect.gen(function* () {
-      const { fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
-      fixture.fetch.mockImplementation(progressingProvider(fixture, ['Reasoning', 'Generating', 'Ready']));
-      expect((yield* waitFor(fixture, ref, 20)).status).toBe('Ready');
-    });
-  });
-
-  it.effect('returns a continuation hint when the wait budget expires', () => {
-    return Effect.gen(function* () {
-      const { fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
-      expect((yield* waitFor(fixture, ref, 5)).polling.continue_polling).toBe(true);
-    });
-  });
-
-  it.effect('returns once no further check fits in the requested wait window', () => {
-    return Effect.gen(function* () {
-      const { clock, fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
-      yield* waitFor(fixture, ref, 5);
-      expect(clock.now()).toBe(4000);
-    });
-  });
-
-  it.effect('spaces backend status checks by two seconds', () => {
-    return Effect.gen(function* () {
-      const { clock, fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
-      yield* waitFor(fixture, ref, 5);
-      expect(clock.sleep.mock.calls).toStrictEqual([[2000], [2000]]);
-    });
-  });
-
   it.effect('continues the same saved request across wait windows', () => {
     return Effect.gen(function* () {
       const { fixture } = yield* polling;
@@ -124,21 +67,8 @@ describe('Automatic generation polling', () => {
       const { fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
       MutableRef.set(fixture.state.ready, true);
-      expect((yield* waitFor(fixture, ref, 20)).result.view_url).toMatch(new RegExp(`/${ref.draft_id}/${ref.request_id}$`, 'u'));
-    });
-  });
-
-  it.effect.each(['Error', 'Failed', 'Request Moderated', 'Content Moderated', 'Task not found'])('stops immediately on %s', (status) => {
-    return Effect.gen(function* () {
-      const { clock, fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
-      fixture.fetch.mockImplementation(
-        respondWith(() => {
-          return Response.json({ status });
-        }),
-      );
-      yield* waitFor(fixture, ref, 20);
-      expect(clock.sleep).not.toHaveBeenCalled();
+      const outcome = yield* Effect.flatMap(waitFor(fixture, ref, 20), readyOutcome);
+      expect(outcome.result.view_url).toMatch(new RegExp(`/${ref.draft_id}/${ref.request_id}$`, 'u'));
     });
   });
 
@@ -151,7 +81,8 @@ describe('Automatic generation polling', () => {
           return Response.json({ details: { error: 'Provider task failed' }, status: 'Error' });
         }),
       );
-      expect((yield* waitFor(fixture, ref, 20)).error).toBe('Provider task failed');
+      const outcome = yield* Effect.flatMap(waitFor(fixture, ref, 20), pendingOutcome);
+      expect(outcome.error).toBe('Provider task failed');
     });
   });
 
@@ -169,7 +100,8 @@ describe('Automatic generation polling', () => {
     return Effect.gen(function* () {
       const { fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
-      expect((yield* fixture.tool('compose_poll', ref)).input).toBeUndefined();
+      const result = yield* fixture.call('compose_poll', ref);
+      expect(Predicate.hasProperty(result.structuredContent, 'input')).toBe(false);
     });
   });
 
@@ -195,18 +127,6 @@ describe('Automatic generation polling', () => {
       const { clock, fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
       yield* fixture.tool('compose_poll', ref);
-      expect(clock.sleep).not.toHaveBeenCalled();
-    });
-  });
-
-  it.effect('does not wait when the polling URL is missing', () => {
-    return Effect.gen(function* () {
-      const { clock, fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
-      yield* reviseJson(fixture.bucket, jobKey(ref), (record) => {
-        return Struct.omit(record, ['polling_url']);
-      });
-      expect((yield* waitFor(fixture, ref, 20)).polling.continue_polling).toBe(false);
       expect(clock.sleep).not.toHaveBeenCalled();
     });
   });

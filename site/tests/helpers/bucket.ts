@@ -1,10 +1,8 @@
-import { Array, Effect, MutableHashMap, MutableRef, Option, Predicate, type Schema, String } from 'effect';
+import { Array, Effect, MutableHashMap, MutableRef, Option, Predicate, Schema, String } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type { ObjectValue } from '@/shared/api/object-bucket';
-
-import { decodeJson, encodeJson, type WireValue } from './wire.ts';
 
 /**
  * Arguments of one `MemoryBucket.put` call.
@@ -55,22 +53,43 @@ export const storedKeys = (bucket: MemoryBucket) => {
 };
 
 /**
- * Reads a stored JSON object, failing the test when it is missing.
+ * A stored JSON record: its key and the schema it is persisted with.
  */
-export const storedJson = Effect.fn('storedJson')(function* (bucket: MemoryBucket, key: string) {
-  const stored = yield* Effect.promise(() => {
-    return bucket.get(key);
+export interface StoredRecord<Type, Encoded> {
+  readonly key: string;
+  readonly schema: Schema.Codec<Type, Encoded>;
+}
+
+/**
+ * Reads the JSON text of a stored object, failing the test when it is missing.
+ */
+const storedJsonText = (bucket: MemoryBucket, key: string) => {
+  return Option.match(storedBytes(bucket, key), {
+    onNone: () => {
+      return Effect.die(`Missing stored object: ${key}`);
+    },
+    onSome: (data) => {
+      return Effect.succeed(new TextDecoder().decode(data));
+    },
   });
+};
 
-  if (stored === null) {
-    return yield* Effect.die(`Missing stored object: ${key}`);
-  }
+/**
+ * Reads a stored record, decoded through the schema it is persisted with.
+ */
+export const storedJson = Effect.fn('storedJson')(function* <Type, Encoded>(bucket: MemoryBucket, record: StoredRecord<Type, Encoded>) {
+  const text = yield* storedJsonText(bucket, record.key);
 
-  const record: any = yield* Effect.promise(() => {
-    return stored.json();
-  });
+  return yield* Schema.decodeEffect(Schema.fromJsonString(record.schema))(text);
+});
 
-  return record;
+/**
+ * Reads the persisted form of a stored record, checked against the encoded side of its schema.
+ */
+export const storedEncoded = Effect.fn('storedEncoded')(function* <Type, Encoded>(bucket: MemoryBucket, record: StoredRecord<Type, Encoded>) {
+  const text = yield* storedJsonText(bucket, record.key);
+
+  return yield* Schema.decodeEffect(Schema.fromJsonString(Schema.toEncoded(record.schema)))(text);
 });
 
 /**
@@ -88,13 +107,13 @@ export const storedText = (bucket: MemoryBucket, key: string) => {
 };
 
 /**
- * Stores a JSON record under a key, as Studio stores its records.
+ * Stores the persisted form of a record, as Studio stores its records.
  */
-export const storeJson = Effect.fn('storeJson')(function* (bucket: MemoryBucket, key: string, record: WireValue) {
-  const text = yield* encodeJson(record);
+export const storeJson = Effect.fn('storeJson')(function* <Type, Encoded>(bucket: MemoryBucket, record: StoredRecord<Type, Encoded>, value: Encoded) {
+  const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.toEncoded(record.schema)))(value);
 
   yield* Effect.promise(() => {
-    return bucket.put(key, text);
+    return bucket.put(record.key, text);
   });
 });
 
@@ -108,14 +127,14 @@ export const removeStored = (bucket: MemoryBucket, key: string) => {
 };
 
 /**
- * Replaces a stored JSON object with a revised copy, for example to simulate a legacy or concurrent record.
+ * Replaces the persisted form of a stored record with a revised copy, for example to simulate a concurrent writer.
  */
-export const reviseJson = Effect.fn('reviseJson')(function* (bucket: MemoryBucket, key: string, revise: (record: any) => any) {
-  const stored = yield* storedJson(bucket, key);
-  const record = revise(stored);
-  yield* storeJson(bucket, key, record);
+export const reviseJson = Effect.fn('reviseJson')(function* <Type, Encoded>(bucket: MemoryBucket, record: StoredRecord<Type, Encoded>, revise: (stored: NoInfer<Encoded>) => NoInfer<Encoded>) {
+  const stored = yield* storedEncoded(bucket, record);
+  const revised = revise(stored);
+  yield* storeJson(bucket, record, revised);
 
-  return record;
+  return revised;
 });
 
 /**
@@ -126,10 +145,10 @@ export const keysUnder = (bucket: MemoryBucket, prefix: string) => {
 };
 
 /**
- * Parses the JSON body of an intercepted write.
+ * Decodes the JSON body of an intercepted write through the schema of the record it writes.
  */
-export const writtenJson = (call: PutCall): Effect.Effect<any, Schema.SchemaError> => {
-  return decodeJson(writtenText(call.value));
+export const writtenJson = <Type, Encoded>(call: PutCall, schema: Schema.Codec<Type, Encoded>) => {
+  return Schema.decodeEffect(Schema.fromJsonString(schema))(writtenText(call.value));
 };
 
 /**

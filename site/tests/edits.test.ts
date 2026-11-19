@@ -57,7 +57,7 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
       const images = yield* fixture.readImages(child.id);
-      expect(images).toContain(fixture.encodedImage('scene'));
+      expect(images).toContainEqual(fixture.images.scene);
     });
   });
 
@@ -66,7 +66,7 @@ describe('Follow-up editing', () => {
       const fixture = yield* studio();
       const { draft, ref } = yield* fixture.completed;
       yield* fixture.attach(draft.id, 'person');
-      expect((yield* fixture.tool('compose_edit', editArguments(ref))).person.id).toBe(draft.person.id);
+      expect((yield* fixture.tool('compose_edit', editArguments(ref))).person).toStrictEqual(draft.person);
     });
   });
 
@@ -74,7 +74,7 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
       const images = yield* fixture.readImages(child.id);
-      expect(images).toContain(fixture.encodedImage('person'));
+      expect(images).toContainEqual(fixture.images.person);
     });
   });
 
@@ -92,7 +92,7 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
       yield* generateVersion(fixture, { draft_id: child.id, request_id: 'edit-1' }, { boxes: layout(), prompt: CAPTION });
-      expect((yield* submission(fixture, 'last')).images[index]).toBe(fixture.encodedImage(role));
+      expect((yield* submission(fixture, 'last')).images[index]).toStrictEqual(fixture.images[role]);
     });
   });
 
@@ -110,7 +110,7 @@ describe('Follow-up editing', () => {
       const fixture = yield* studio();
       const { draft, ref } = yield* fixture.completed;
       yield* fixture.attach(draft.id, 'scene');
-      expect((yield* fixture.tool('compose_edit', editArguments(ref))).scene.id).toBe(draft.scene.id);
+      expect((yield* fixture.tool('compose_edit', editArguments(ref))).scene).toStrictEqual(draft.scene);
     });
   });
 

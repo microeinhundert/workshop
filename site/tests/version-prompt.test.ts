@@ -1,8 +1,8 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, Option, String, Struct } from 'effect';
+import { Array, Effect, Option, Predicate, String, Struct } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { generationPath, jobKey, type WireRef } from './helpers/addresses.ts';
+import { generationPath, jobRecord, type WireRef } from './helpers/addresses.ts';
 import { reviseJson, storedJson } from './helpers/bucket.ts';
 import { type Studio, studio } from './helpers/studio.ts';
 import { submission } from './helpers/submissions.ts';
@@ -55,7 +55,7 @@ const displayedPrompt = Effect.fn('displayedPrompt')(function* (fixture: Studio,
  * Removes the submitted prompt and saved input from a stored generation.
  */
 const withoutSavedPrompt = (fixture: Studio, ref: WireRef) => {
-  return reviseJson(fixture.bucket, jobKey(ref), (record) => {
+  return reviseJson(fixture.bucket, jobRecord(ref), (record) => {
     return Struct.omit(record, ['submitted_prompt', 'input']);
   });
 };
@@ -64,7 +64,7 @@ const withoutSavedPrompt = (fixture: Studio, ref: WireRef) => {
  * Stores a literal prompt on a generation.
  */
 const storePrompt = (fixture: Studio, ref: WireRef, prompt: string) => {
-  return reviseJson(fixture.bucket, jobKey(ref), (record) => {
+  return reviseJson(fixture.bucket, jobRecord(ref), (record) => {
     return { ...record, submitted_prompt: prompt };
   });
 };
@@ -75,7 +75,7 @@ describe('Version generation prompts', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.submitted;
       const sent = (yield* submission(fixture, 'first')).prompt;
-      expect((yield* storedJson(fixture.bucket, jobKey(ref))).submitted_prompt).toBe(sent);
+      expect((yield* storedJson(fixture.bucket, jobRecord(ref))).submitted_prompt).toBe(sent);
     });
   });
 
@@ -138,7 +138,8 @@ describe('Version generation prompts', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.prepared;
-      expect((yield* fixture.tool('compose_generate', ref)).submitted_prompt).toBeUndefined();
+      const result = yield* fixture.call('compose_generate', ref);
+      expect(Predicate.hasProperty(result.structuredContent, 'submitted_prompt')).toBe(false);
     });
   });
 

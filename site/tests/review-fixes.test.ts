@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, deepStrictEqual } from '@effect/vitest/utils';
-import { DateTime, Deferred, Effect, Fiber, Option, Predicate, Schema, String } from 'effect';
+import { Array, DateTime, Deferred, Effect, Fiber, Option, Predicate, Schema, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
@@ -14,15 +14,15 @@ import { storageAdapters } from '@/app/r2-storage';
 import { createStudioModuleLoader } from '@/app/ui/module-loader';
 import { createApplication } from '@/app/worker';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
+import type { Composition } from '@/features/drafts/model/composition';
 import { BflError, BflRequestFailed, CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/errors';
 
-import { draftKey } from './helpers/addresses.ts';
+import { draftKey, draftRecord } from './helpers/addresses.ts';
 import { beforeFirstPut, type PutCall, reviseJson } from './helpers/bucket.ts';
 import { stubClient } from './helpers/http-client.ts';
 import { imageFile, png } from './helpers/images.ts';
-import { respondWith } from './helpers/provider.ts';
+import { everyLoggedLine, loggedLines } from './helpers/logs.ts';
 import { studio } from './helpers/studio.ts';
-import { decodeJson, encodeJson } from './helpers/wire.ts';
 
 /**
  * Fields of the structured error log the diagnostics test inspects.
@@ -31,6 +31,24 @@ const ErrorLog = Schema.Struct({
   annotations: Schema.Struct({ error_type: Schema.String, method: Schema.String, request_id: Schema.String, route: Schema.String }),
   message: Schema.Literal('studio_request_defect'),
 });
+
+/**
+ * The error lines of a crashed HTTP request: exactly one structured defect report.
+ */
+const decodeErrorLines = Schema.decodeUnknownEffect(Schema.Tuple([Schema.fromJsonString(ErrorLog)]));
+
+/**
+ * Fields of the structured error log a defective tool call writes: the only error line, with the tool's name.
+ */
+const ToolErrorLog = Schema.Struct({
+  annotations: Schema.Struct({ error_type: Schema.Literal('TypeError'), request_id: Schema.String, tool: Schema.Literal('compose_create') }),
+  message: Schema.Literal('studio_request_defect'),
+});
+
+/**
+ * The error lines of a defective tool call: exactly one structured defect report.
+ */
+const decodeToolErrorLines = Schema.decodeUnknownEffect(Schema.Tuple([Schema.fromJsonString(ToolErrorLog)]));
 
 /**
  * Importer the Studio module loader calls with a module URL.
@@ -175,16 +193,10 @@ describe('Reviewed submission and upload regressions', () => {
   it.effect.each([
     ['truncated PNG', truncatedPng],
     ['corrupt pixel data', corruptPixelData],
-  ] as const)('rejects %s before attaching an image', ([, data]) => {
+  ] as const)('rejects a download with %s as an invalid image', ([, data]) => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const draft = yield* fixture.tool('compose_create');
-      fixture.fetch.mockImplementation(
-        respondWith(() => {
-          return new Response(data());
-        }),
-      );
-      expect((yield* fixture.toolError('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' })).message).toMatch(/valid JPEG or PNG/u);
+      const failure = yield* Effect.flip(downloadServing(data()));
+      expect(failure.message).toMatch(/valid JPEG or PNG/u);
     });
   });
 
@@ -197,7 +209,7 @@ describe('Reviewed submission and upload regressions', () => {
       beforeFirstPut(
         fixture.bucket,
         isConditionalWriteTo(key),
-        reviseJson(fixture.bucket, key, (record) => {
+        reviseJson(fixture.bucket, draftRecord(draft.id), (record): typeof Composition.Encoded => {
           return { ...record, resolution: '4k' };
         }),
       );
@@ -293,17 +305,28 @@ describe('HTTP failure classification and diagnostics', () => {
     });
   });
 
+  it.effect('reports an MCP tool defect without its message or stack and correlates the error result', () => {
+    return Effect.gen(function* () {
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      const fixture = yield* studio({ random: SecureRandom.make(failingRandomBytes) });
+      const failure = yield* fixture.toolError('compose_create');
+      const [record] = yield* Effect.flatMap(loggedLines('error'), decodeToolErrorLines);
+      const lines = yield* everyLoggedLine;
+      expect(failure.message).toContain(record.annotations.request_id);
+      expect(Array.join(lines, '\n')).not.toMatch(/secret|private\.example|review-fixes/u);
+    });
+  });
+
   it.effect('logs a sanitized cause and correlates the safe 500 response', () => {
     return Effect.gen(function* () {
-      const logs = vi.spyOn(console, 'error').mockReturnValue(undefined);
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
       const response = yield* crashingConnectionRequest;
-      const logged = yield* decodeJson(logs.mock.calls[0][0]);
-      const record = yield* Schema.decodeUnknownEffect(ErrorLog)(logged);
+      const lines = yield* loggedLines('error');
+      const [record] = yield* decodeErrorLines(lines);
       expect(record.annotations.request_id).toBe(response.headers.get('x-request-id'));
       expect(record.annotations.error_type).toBe('TypeError');
       expect(record.annotations.route).toBe('/actions/connection');
-      const text = yield* encodeJson(logged);
-      expect(text).not.toMatch(/secret|private\.example|key/u);
+      expect(Array.join(lines, '\n')).not.toMatch(/secret|private\.example|key/u);
     });
   });
 });
