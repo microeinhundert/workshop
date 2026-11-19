@@ -1,7 +1,7 @@
-import { DateTime } from 'effect';
+import { DateTime, Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
-import { cardState, cardTitle, createdDate, promptPreview } from '@/features/generations/model/gallery-display';
+import { cardState, cardTitle, createdDate, groupProgress, promptPreview } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
 import { GenerationCardActions } from '@/features/generations/ui/generation-card-actions';
 import { GenerationCardPreview } from '@/features/generations/ui/generation-card-preview';
@@ -35,11 +35,12 @@ export const GenerationCard = (handle: Handle<GenerationCardProps>) => {
           <time class={styles.date} dateTime={DateTime.formatIso(card.created)}>
             {createdDate(card)}
           </time>
-          {card.kind === 'bulk' && (
-            <p class={styles.progress}>
-              {card.counts.ready} of {card.count} ready
-            </p>
-          )}
+          {Option.match(groupProgress(card), {
+            onNone: Function.constNull,
+            onSome: (progress) => {
+              return <p class={styles.progress}>{progress}</p>;
+            },
+          })}
           <p class={styles.prompt}>{promptPreview(card)}</p>
           <GenerationCardActions card={card} />
         </div>

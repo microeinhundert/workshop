@@ -204,7 +204,7 @@ the page programs:
   (validating addressed ids with `requireGenerationAddress`) and its presentation on an origin. `view(linked, input)`
   runs one for the current viewer; `followGroup(address)` links each state of a group's progress stream.
 - `view-links.ts`: builds every absolute Studio link of every view (result pages, group pages, downloads, preview
-  images, and the result page's own `download_url` and `preview_url`) and loads a read draft's reference image bytes. Readiness uses the domain predicate `isGenerationReady`;
+  images, and the result page's own `download_url` and detail-sized `preview_url`) and loads a read draft's reference image bytes. Readiness uses the domain predicate `isGenerationReady`;
   gallery and history pages link their cards through one `linkCards`.
 - `page-seeds.ts`: `PAGE_HYDRATION`, the seed loader of each seeded page query (see Client data layer).
 
@@ -257,6 +257,13 @@ server's result and the page makes no request on load.
   and the continuation.
 - `load-failure.ts`: `useLoadFailure(handle)` pairs a `useState` flag with an `onEvent(…, 'error')` mixin, so an
   image renders its fallback once it fails to load.
+- `preview-image.tsx`: `<PreviewImage variant src alt placeholder?>` is every preview image (gallery cards, group
+  members and the result figure, which also passes the image's `width` and `height`). It takes the preview URL the
+  server presented, offers that view's renditions in `srcset`, sizes them with `previewSizes` and owns the fallback:
+  the placeholder while there is no image, and a "Preview unavailable" note once the image fails to load.
+  `preview-sizes.ts` is the one variant→`sizes` table; it builds the media conditions from the `@value`s of
+  `breakpoints.module.css` (a CSS module exports them to scripts), so the hints switch at the breakpoints the
+  layouts' stylesheets use.
 - `modal.ts`: a `createMixin` that shows its `<dialog>` host with `showModal()` while its argument is true, after
   commit; it never runs on the server.
 - `page-frame.tsx`: `<PageFrame result content topline width empty?>` is every page's chrome. It takes the page's

@@ -98,6 +98,28 @@ export const deleteLabel = (card: GenerationCard) => {
 };
 
 /**
+ * The image count a group card's preview shows; a single generation's card has none.
+ */
+export const groupImageCount = (card: GenerationCard) => {
+  if (!isGroupCard(card)) {
+    return Option.none();
+  }
+
+  return Option.some(`${card.count} images`);
+};
+
+/**
+ * How many of a group card's images are ready; a single generation's card shows no progress.
+ */
+export const groupProgress = (card: GenerationCard) => {
+  if (!isGroupCard(card)) {
+    return Option.none();
+  }
+
+  return Option.some(`${card.counts.ready} of ${card.count} ready`);
+};
+
+/**
  * The prompt excerpt shown on a card, or a placeholder when no caption was saved.
  */
 export const promptPreview = (card: GenerationCard) => {

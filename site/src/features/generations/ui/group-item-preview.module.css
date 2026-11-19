@@ -12,9 +12,3 @@
 .preview:has(img) {
   padding: 0;
 }
-
-.image {
-  display: block;
-  width: 100%;
-  height: auto;
-}

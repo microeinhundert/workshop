@@ -40,7 +40,7 @@ export const finishedResult = (address: GenerationAddress): typeof ResultInfoSch
     download_url: `https://studio.example/download/${address.draft_id}/${address.request_id}`,
     height: 1024,
     mime: 'image/png',
-    preview_url: `https://studio.example/image/${address.draft_id}/${address.request_id}`,
+    preview_url: `https://studio.example/image/${address.draft_id}/${address.request_id}?view=detail&width=960`,
     prompt: { source: 'submitted', text: 'A saved composition' },
     size_bytes: 2_097_152,
     width: 768,

@@ -29,11 +29,6 @@ export const GALLERY_PREVIEW_WIDTH = 480;
 export const PREVIEW_VERSION = 'v1';
 
 /**
- * The `sizes` attribute of gallery images, matching the card widths of the gallery's responsive grid.
- */
-export const GALLERY_PREVIEW_SIZES = 'auto, (max-width: 480px) calc(100vw - 46px), (max-width: 760px) calc(50vw - 29px), (max-width: 1200px) calc(50vw - 160px), (min-width: 1600px) 310px, calc(33vw - 120px)';
-
-/**
  * The preview widths offered for a view: the gallery's smaller set, or every width for detail views.
  */
 const previewWidthsFor = (view: string) => {

@@ -227,12 +227,12 @@ export const linkPoll = (outcome: OperationResult<'waitForGeneration'>, origin: 
 };
 
 /**
- * Adds the download and the stored image its previews are sized from to a finished generation's details.
+ * Adds the download and the detail-sized preview of its stored image to a finished generation's details.
  */
 export const linkResultInfo = (info: OperationResult<'resultInfo'>, origin: string) => {
   const params = { draftId: info.draft_id, requestId: info.request_id };
 
-  return { ...info, download_url: downloadUrl(origin, params), preview_url: imageUrl(origin, params) };
+  return { ...info, download_url: downloadUrl(origin, params), preview_url: previewImageUrl(imageUrl(origin, params), DETAIL_PREVIEW_WIDTH) };
 };
 
 /**

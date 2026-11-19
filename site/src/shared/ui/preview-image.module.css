@@ -1,0 +1,48 @@
+@value tablet from '#breakpoints';
+
+.gallery {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--duration-slow);
+}
+
+.detail {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.result {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  width: min(100%, calc(75vh * var(--image-aspect)), var(--image-width));
+  height: auto;
+  box-shadow: var(--shadow-image);
+}
+
+.note {
+  text-align: center;
+}
+
+.symbolNote {
+  text-align: center;
+  padding: var(--space-5);
+  font-size: var(--font-size-small);
+}
+
+.symbolNote::before {
+  content: '✳';
+  display: block;
+  font-size: var(--font-size-symbol);
+  margin-bottom: var(--space-3);
+  color: var(--color-symbol);
+}
+
+@media tablet {
+  .result {
+    width: min(100%, calc(65vh * var(--image-aspect)), var(--image-width));
+    max-height: 65vh;
+  }
+}

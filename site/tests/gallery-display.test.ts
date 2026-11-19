@@ -3,7 +3,7 @@ import { Array, DateTime, Equal, Option, Order, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { deletionChoices, deletionDescription, deletionTitle, generationDeletion, groupDeletion, leavesPage } from '@/features/generations/model/deletion-target';
-import { cardState, cardTitle, collectionNotice, deleteLabel, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
+import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
 import type { BulkCardSchema, GenerationCardSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationStatusSchema } from '@/shared/model/schemas';
 
@@ -95,6 +95,18 @@ describe('Card labels', () => {
     const card = singleCard();
 
     expect([cardTitle(card), viewLabel(card), deleteLabel(card)]).toStrictEqual(['Person composition', 'View composition', 'Delete generation from 4 Mar 2026']);
+  });
+
+  it('shows no image count or progress on a single generation', () => {
+    const card = singleCard();
+
+    expect([groupImageCount(card), groupProgress(card)]).toStrictEqual([Option.none(), Option.none()]);
+  });
+
+  it('counts the images of a group card and how many are ready', () => {
+    const card = { ...groupCard(), counts: { active: 1, deleted: 0, failed: 0, queued: 0, ready: 3, unknown: 0 } };
+
+    expect([groupImageCount(card), groupProgress(card)]).toStrictEqual([Option.some('4 images'), Option.some('3 of 4 ready')]);
   });
 
   it('names a group card as a group', () => {

@@ -25,7 +25,7 @@ export const ResultChunkSchema = Schema.Struct({ ...CHUNK_POSITION_FIELDS, bytes
 
 /**
  * What the detail page of a finished generation shows: its stored image's type, size and dimensions, the prompt it
- * was generated from, its download and the stored image its previews are sized from.
+ * was generated from, its download and its detail-sized preview.
  */
 export const ResultInfoSchema = Schema.Struct({
   download_url: Schema.String,
