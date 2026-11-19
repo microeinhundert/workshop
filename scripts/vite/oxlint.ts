@@ -47,7 +47,6 @@ export const STUDIO_LINT: OxlintConfig = {
       files: ['tests/**/*.test.ts'],
       rules: {
         // A suite groups its cases in one describe callback; each case stays bounded by complexity and depth.
-        'eslint/max-lines': 'off',
         'eslint/max-lines-per-function': 'off',
         // describe and it add two structural levels; each case keeps the general limit of three.
         'eslint/max-nested-callbacks': ['error', 5],
