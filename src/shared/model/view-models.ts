@@ -34,8 +34,3 @@ export type PromptDetails = typeof PromptDetailsSchema.Type;
  * Whether the user has connected an image provider credential.
  */
 export const ConnectionStateSchema = Schema.Struct({ connected: Schema.Boolean });
-
-/**
- * Whether the user has connected an image provider credential.
- */
-export type ConnectionState = typeof ConnectionStateSchema.Type;
