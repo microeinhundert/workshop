@@ -8,6 +8,8 @@ import type { EffectBoundary } from '@/app/http/effect-boundary';
 import { apiRoutes } from '@/app/http/http-handler';
 import { serveStudio } from '@/app/http/studio-router';
 import { type Environment, r2UserData } from '@/app/r2-storage';
+import { RpcCaller } from '@/app/rpc/rpc-handlers';
+import { rpcRoutes } from '@/app/rpc/rpc-server';
 import { studioLayer } from '@/app/studio-layer';
 import { UserData } from '@/app/studio-service';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
@@ -115,6 +117,31 @@ export const applicationLayer = (overrides: Overrides) => {
 };
 
 /**
+ * The application runtime one isolate builds once.
+ */
+type StudioRuntime = ManagedRuntime.ManagedRuntime<Layer.Success<ReturnType<typeof applicationLayer>>, Layer.Error<ReturnType<typeof applicationLayer>>>;
+
+/**
+ * The services one request brings to the application: its user data opener and, as a reference with a default,
+ * its configuration provider.
+ */
+type RequestContext = Context.Context<UserData>;
+
+/**
+ * How the Remix actions of one request run Effect programs: on the isolate's runtime, with the request's services.
+ */
+const requestBoundary = (runtime: StudioRuntime, requestContext: RequestContext): EffectBoundary => {
+  return {
+    run: (program, signal) => {
+      return runtime.runPromise(program.pipe(Effect.provideContext(requestContext)), { signal });
+    },
+    runSync: (effect) => {
+      runtime.runSync(effect.pipe(Effect.provideContext(requestContext)));
+    },
+  };
+};
+
+/**
  * Builds the application runtime once and returns the Worker's fetch handler. The Remix router serves every
  * request; its actions run Effect programs on the runtime and delegate the MCP and JSON API paths to the Effect HTTP
  * handler sharing its memo map. Both receive the request's bindings as request context: its storage and the
@@ -127,19 +154,11 @@ export const createApplication = (overrides: Overrides = {}) => {
   // Builds the application synchronously before the API handler shares it through the memo map.
   const crypto = runtime.runSync(VAULT_CRYPTO);
   const api = HttpRouter.toWebHandler(apiRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
+  const rpc = HttpRouter.toWebHandler(rpcRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
   const assets = { boot: browserBoot, chunks: browserChunks, script: browserScript, styles, version: assetVersion };
 
   return (request: Request, environment: Environment) => {
     const requestContext = Context.make(UserData, r2UserData(crypto, environment)).pipe(Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)));
-
-    const boundary: EffectBoundary = {
-      run: (program, signal) => {
-        return runtime.runPromise(program.pipe(Effect.provideContext(requestContext)), { signal });
-      },
-      runSync: (effect) => {
-        runtime.runSync(effect.pipe(Effect.provideContext(requestContext)));
-      },
-    };
 
     return serveStudio(
       {
@@ -147,7 +166,10 @@ export const createApplication = (overrides: Overrides = {}) => {
           return api.handler(incoming, requestContext);
         },
         assets,
-        boundary,
+        boundary: requestBoundary(runtime, requestContext),
+        rpc: (incoming, caller) => {
+          return rpc.handler(incoming, Context.add(requestContext, RpcCaller, caller));
+        },
       },
       request,
     );

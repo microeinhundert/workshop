@@ -2,14 +2,18 @@ import { get, post, route } from 'remix/routes';
 
 /**
  * The shared URL contract of every path the Worker serves, grouped by the controller that owns it: browser scripts,
- * result files, native form actions, pages and the platform endpoints. Links, forms, redirects and the router all
- * build on it.
+ * the pages' data calls, result files, native form actions, pages and the platform endpoints. Links, forms,
+ * redirects, the RPC client and the router all build on it.
  */
 export const studioRoutes = route({
   assets: {
     boot: get('/assets/boot.js'),
     chunk: get('/assets/:name.js'),
     script: get('/assets/studio.js'),
+  },
+  data: {
+    // The RPC client's HTTP protocol posts to its base URL with a trailing slash.
+    rpc: post('/rpc(/)'),
   },
   files: {
     download: get('/download/:draftId/:requestId'),
