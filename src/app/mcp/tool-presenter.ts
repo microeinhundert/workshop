@@ -175,11 +175,13 @@ export const presentStoredResult = (stored: OperationResult<'result'>, origin: s
  * Links the stored result of a poll that found the generation ready; progress passes unchanged.
  */
 export const presentPoll = (outcome: OperationResult<'waitForGeneration'>, origin: string) => {
-  if ('result' in outcome) {
-    return Effect.succeed({ ...outcome, result: linkStoredImage(outcome, origin) });
-  }
+  return Effect.sync(() => {
+    if ('result' in outcome) {
+      return { ...outcome, result: linkStoredImage(outcome, origin) };
+    }
 
-  return Effect.succeed(outcome);
+    return outcome;
+  });
 };
 
 /**

@@ -5,7 +5,8 @@ import { defectResponse } from '@/app/http/defect-response';
 import type { InboundFailure } from '@/app/http/errors';
 import { requireApiWrite, requireAuthenticatedUser, requireDownloadAsset, requireDownloadPath, requireRequestMethod, requireRequestUrl } from '@/app/http/request-guards';
 import { errorResponse, imageResponse, JSON_RESPONSE_OPTIONS, previewImageResponse } from '@/app/http/responses';
-import { handleMcp, McpMessageSchema, type ProvideStudio } from '@/app/mcp/mcp-handler';
+import type { ProvideStudio } from '@/app/mcp/mcp-caller';
+import { mcpRoutes } from '@/app/mcp/mcp-server';
 import { invokeTool } from '@/app/mcp/tool-router';
 import { asUser, CompositionService, type RequestServices, type Studio, type UserPorts } from '@/app/studio-service';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -24,11 +25,6 @@ const ToolRequestSchema = Schema.Struct({
   arguments: Schema.JsonObject.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   name: Schema.String,
 });
-
-/**
- * JSON-RPC error code for a method the server does not implement.
- */
-const METHOD_NOT_FOUND_CODE = -32_601;
 
 type RouteAction = (
   request: HttpServerRequest.HttpServerRequest,
@@ -72,26 +68,6 @@ const generationRef = Effect.fnUntraced(function* (url: URL) {
   const parts = yield* Effect.fromResult(requireDownloadPath(String.split(url.pathname, '/')));
 
   return yield* Effect.fromResult(requireGenerationRef(parts[2], parts[3]));
-});
-
-/**
- * Answers one JSON-RPC message; notifications are acknowledged without a body.
- */
-const handleMcpRequest = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest, url: URL, provide: ProvideStudio) {
-  yield* Effect.fromResult(requireRequestMethod(request, 'POST'));
-  const message = yield* readBody(McpMessageSchema);
-
-  if (String.startsWith('notifications/')(message.method)) {
-    return HttpServerResponse.empty({ status: 202 });
-  }
-
-  const result = yield* handleMcp(message, url.origin, provide);
-
-  if (Option.isNone(result)) {
-    return HttpServerResponse.jsonUnsafe({ error: { code: METHOD_NOT_FOUND_CODE, message: 'Method not found' }, id: message.id, jsonrpc: '2.0' }, JSON_RESPONSE_OPTIONS);
-  }
-
-  return HttpServerResponse.jsonUnsafe({ id: message.id, jsonrpc: '2.0', result: result.value }, JSON_RESPONSE_OPTIONS);
 });
 
 /**
@@ -234,7 +210,7 @@ const route = (path: HttpRouter.PathInput, action: RouteAction) => {
  * The router of every API path (MCP, API, images and downloads), with a plain-text 404 for anything else.
  */
 export const apiRoutes = Layer.mergeAll(
-  route('/mcp', handleMcpRequest),
+  mcpRoutes,
   route('/image/*', handleImageRequest),
   route('/download/*', handleDownloadRequest),
   route('/api/*', handleApiRequest),

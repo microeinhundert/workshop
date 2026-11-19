@@ -219,12 +219,16 @@ describe('Resolution overrides', () => {
     });
   });
 
-  it('exposes the supported resolution classes to MCP', () => {
-    expect(toolContract('compose_update').inputSchema.properties.resolution.enum).toStrictEqual(CLASSES);
+  it.effect('exposes the supported resolution classes to MCP', () => {
+    return Effect.gen(function* () {
+      expect((yield* toolContract('compose_update')).inputSchema.properties.resolution.enum).toStrictEqual(CLASSES);
+    });
   });
 
-  it('keeps resolution optional in the existing update contract', () => {
-    expect(toolContract('compose_update').inputSchema.required).not.toContain('resolution');
+  it.effect('keeps resolution optional in the existing update contract', () => {
+    return Effect.gen(function* () {
+      expect((yield* toolContract('compose_update')).inputSchema.required).not.toContain('resolution');
+    });
   });
 });
 

@@ -74,9 +74,8 @@ describe('MCP transport', () => {
   it.effect('rejects calls to the retired upload tool', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      const response = yield* fixture.call('compose_upload');
-      expect(response.isError).toBe(true);
-      expect(response.content[0].text).toMatch(/Unknown tool/u);
+      const response = yield* fixture.rpc('tools/call', { arguments: {}, name: 'compose_upload' });
+      expect(response.error.message).toMatch(/not found/u);
     });
   });
 

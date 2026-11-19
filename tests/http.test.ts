@@ -86,19 +86,25 @@ describe('BFL credentials', () => {
 });
 
 describe('HTTP guard response compatibility', () => {
-  it.effect('keeps the MCP method rejection body', () => {
+  it.effect('names POST as the only MCP method', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      const response = yield* fixture.get('/mcp');
-      const text = yield* responseText(response);
-      expect(text).toBe('Method not allowed');
+      const response = yield* fixture.get('/mcp', { requestOrigin: null });
+      expect(response.headers.get('allow')).toBe('POST');
     });
   });
 
   it.effect('keeps the MCP method rejection status', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      expect((yield* fixture.get('/mcp')).status).toBe(405);
+      expect((yield* fixture.get('/mcp', { requestOrigin: null })).status).toBe(405);
+    });
+  });
+
+  it.effect('rejects MCP requests from browser origins', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      expect((yield* fixture.get('/mcp')).status).toBe(403);
     });
   });
 

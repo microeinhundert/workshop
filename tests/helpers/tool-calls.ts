@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Predicate } from 'effect';
 
 import { OWNER } from './addresses.ts';
 import { responseJson, type Send } from './transport.ts';
@@ -39,11 +39,32 @@ const createTool = (api: ReturnType<typeof createApi>) => {
 };
 
 /**
- * Sends one JSON-RPC message to the MCP endpoint and succeeds with its parsed reply.
+ * MCP protocol version the fixture's client speaks: the stateless revision the Studio serves.
+ */
+const PROTOCOL_VERSION = '2026-07-28';
+
+/**
+ * Routing headers of a stateless MCP request; a tool call also names its tool.
+ */
+const mcpHeaders = (method: string, params: WireArguments) => {
+  const headers = { accept: 'application/json, text/event-stream', 'mcp-method': method, 'mcp-protocol-version': PROTOCOL_VERSION };
+
+  if (!Predicate.isString(params.name)) {
+    return headers;
+  }
+
+  return { ...headers, 'mcp-name': params.name };
+};
+
+/**
+ * Sends one JSON-RPC message to the MCP endpoint the way a server-side MCP client does, without a browser origin,
+ * and succeeds with its parsed reply.
  */
 const createRpc = (send: Send) => {
   return Effect.fn('Studio.rpc')(function* (method: string, params: WireArguments = {}, user: null | string = OWNER) {
-    const response = yield* send('/mcp', { body: { id: 1, jsonrpc: '2.0', method, params }, user });
+    const _meta = { 'io.modelcontextprotocol/clientCapabilities': {}, 'io.modelcontextprotocol/protocolVersion': PROTOCOL_VERSION };
+    const body = { id: 1, jsonrpc: '2.0', method, params: { ...params, _meta } };
+    const response = yield* send('/mcp', { body, headers: mcpHeaders(method, params), requestOrigin: null, user });
 
     return yield* responseJson(response);
   });
