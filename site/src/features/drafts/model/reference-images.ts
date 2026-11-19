@@ -70,6 +70,19 @@ export const ReferenceSetSchema = Schema.Struct({
 export type ReferenceSet = typeof ReferenceSetSchema.Type;
 
 /**
+ * One attached image of a draft with the tag and number the prompt refers to it by and the slot it fills, which the
+ * wire names its role.
+ */
+export const ReferenceMapEntrySchema = Schema.Struct({
+  id: Schema.String,
+  imageNumber: Schema.Int,
+  key: Schema.String,
+  purpose: Schema.String,
+  slot: Schema.String,
+  tag: Schema.String,
+}).pipe(Schema.encodeKeys({ imageNumber: 'image_number', slot: 'role' }));
+
+/**
  * A numbered image slot: the tag that cites it and its one-based image number.
  */
 export interface ImageSlot {
@@ -244,8 +257,8 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
    * Reference map that tells the client and the model which image number and tag each attached image has.
    */
   mapping() {
-    return Array.map(this.slottedImages(), ({ image, imageNumber, slot, tag }) => {
-      return { id: image.id, image_number: imageNumber, key: textOr(image.key, slot), purpose: textOr(image.purpose, slot), role: slot, tag };
+    return Array.map(this.slottedImages(), ({ image, ...slotted }): typeof ReferenceMapEntrySchema.Type => {
+      return { ...slotted, id: image.id, key: textOr(image.key, slotted.slot), purpose: textOr(image.purpose, slotted.slot) };
     });
   }
 

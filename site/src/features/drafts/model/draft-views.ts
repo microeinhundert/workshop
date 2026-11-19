@@ -1,19 +1,8 @@
 import { Schema, Struct } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
+import { ReferenceMapEntrySchema } from '@/features/drafts/model/reference-images';
 import { ImageReferenceSchema } from '@/shared/model/images';
-
-/**
- * One attached image of a draft with the tag and number the prompt refers to it by.
- */
-const ReferenceMapEntrySchema = Schema.Struct({
-  id: Schema.String,
-  image_number: Schema.Int,
-  key: Schema.String,
-  purpose: Schema.String,
-  role: Schema.String,
-  tag: Schema.String,
-});
 
 /**
  * Fields of a draft as the draft tools answer it: its stored fields plus its reference map.
