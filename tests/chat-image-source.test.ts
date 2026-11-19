@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Array, Effect, Record } from 'effect';
+import { Array, Effect, Function, Record } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
@@ -37,7 +37,7 @@ const downloadFrom = (source: ChatImageSource, url: string) => {
 /**
  * Response whose body streams the given chunks and reports cancellation.
  */
-const streamedFile = (chunks: readonly Uint8Array[], cancel?: () => void) => {
+const streamedFile = (chunks: readonly Uint8Array[], cancel: () => void = Function.constVoid) => {
   return () => {
     return new Response(
       new ReadableStream<Uint8Array>({
@@ -60,7 +60,7 @@ const failingNetwork = () => {
 };
 
 describe('Chat image downloads', () => {
-  it.effect.each([
+  it.effect.each<readonly [string, string]>([
     ['plain HTTP', 'http://files.oaiusercontent.com/image'],
     ['a loopback address', 'https://127.0.0.1/image'],
     ['a deceptive host suffix', 'https://files.oaiusercontent.com.evil.test/image'],
@@ -95,7 +95,7 @@ describe('Chat image downloads', () => {
 
     return Effect.gen(function* () {
       yield* new ChatImageSource(stubClient(fetch)).download(imageFile());
-      strictEqual(fetch.mock.calls[0][1]?.redirect, 'manual');
+      strictEqual(fetch.mock.lastCall?.[1]?.redirect, 'manual');
     });
   });
 
@@ -104,7 +104,7 @@ describe('Chat image downloads', () => {
 
     return Effect.gen(function* () {
       yield* new ChatImageSource(stubClient(fetch)).download(imageFile());
-      deepStrictEqual(Array.fromIterable(new Headers(fetch.mock.calls[0][1]?.headers).keys()), []);
+      deepStrictEqual(Array.fromIterable(new Headers(fetch.mock.lastCall?.[1]?.headers).keys()), []);
     });
   });
 
@@ -200,7 +200,8 @@ describe('Azure Blob attachment hosts', () => {
 
     return Effect.gen(function* () {
       yield* downloadFrom(new ChatImageSource(stubClient(fetch)), REGIONAL_PHOTO_URL);
-      strictEqual(new Request(fetch.mock.calls[0][0]).url, REGIONAL_PHOTO_URL);
+      const [input] = yield* Effect.fromOption(Array.head(fetch.mock.calls));
+      strictEqual(new Request(input).url, REGIONAL_PHOTO_URL);
     });
   });
 });

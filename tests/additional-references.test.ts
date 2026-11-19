@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Bytes, Effect, MutableRef, Option, String } from 'effect';
+import { Array, Bytes, Effect, MutableRef, Option, String, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 import { expect } from 'vite-plus/test';
 
@@ -107,7 +107,8 @@ describe('Optional reference image attachments', () => {
       const fixture = yield* studio();
       const withImages = yield* fixture.draftWithImages;
       const saved = yield* fixture.attachReference(withImages.id);
-      expect(storedBytes(fixture.bucket, imageKey(saved.references[0].id))).toStrictEqual(Option.some(fixture.images.outfit));
+      const outfit = yield* Effect.fromOption(Array.head(saved.references));
+      expect(storedBytes(fixture.bucket, imageKey(outfit.id))).toStrictEqual(Option.some(fixture.images.outfit));
     });
   });
 
@@ -125,9 +126,10 @@ describe('Optional reference image attachments', () => {
       const fixture = yield* studio();
       const withImages = yield* fixture.draftWithImages;
       const saved = yield* fixture.attachReference(withImages.id);
+      const outfit = yield* Effect.fromOption(Array.head(saved.references));
       expect(Array.last(saved.reference_map)).toStrictEqual(
         Option.some({
-          id: saved.references[0].id,
+          id: outfit.id,
           image_number: 3,
           key: 'outfit',
           purpose: 'Use the clothing cut and fabric',
@@ -338,7 +340,8 @@ describe('Optional references in generation and versioning', () => {
     return Effect.gen(function* () {
       const { draft, fixture, ref } = yield* prepared;
       const read = yield* fixture.tool('compose_read', { draft_id: draft.id });
-      yield* removeStored(fixture.bucket, imageKey(read.references[0].id));
+      const outfit = yield* Effect.fromOption(Array.head(read.references));
+      yield* removeStored(fixture.bucket, imageKey(outfit.id));
       yield* fixture.call('compose_generate', ref);
       expect(isStored(fixture.bucket, jobKey(ref))).toBe(false);
     });
@@ -383,7 +386,7 @@ describe('Removing an optional reference', () => {
     return Effect.gen(function* () {
       const context = yield* completed;
       yield* removeOutfit(context.fixture, context.draft.id);
-      expect((yield* freshVersion(context)).references[0].key).toBe('outfit');
+      expect(Array.map((yield* freshVersion(context)).references, Struct.get('key'))).toStrictEqual(['outfit']);
     });
   });
 

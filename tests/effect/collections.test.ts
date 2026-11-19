@@ -35,8 +35,8 @@ describe('Bounded byte streams', () => {
       const bytes = yield* readBounded(Stream.fromIterable(parts), acceptAnySize, transportFailure);
       deepStrictEqual(
         Array.fromIterable(bytes),
-        Array.map(parts, ([byte]) => {
-          return byte;
+        Array.flatMap(parts, (part) => {
+          return Array.fromIterable(part);
         }),
       );
     });

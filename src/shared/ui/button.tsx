@@ -14,9 +14,9 @@ type ButtonVariant = 'danger' | 'primary' | 'secondary' | 'text';
  * icon at either end, and the class that places it.
  */
 interface ButtonLook {
-  readonly class?: string;
+  readonly class?: string | undefined;
   readonly variant: ButtonVariant;
-  readonly wide?: boolean;
+  readonly wide?: boolean | undefined;
 }
 
 /**

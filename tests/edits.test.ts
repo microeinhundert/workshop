@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Effect, MutableRef } from 'effect';
+import { Array, Effect, MutableRef } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { resultKey, type WireRef } from './helpers/addresses.ts';
@@ -176,7 +176,8 @@ describe('Follow-up editing', () => {
   it.effect('keeps the source generation in its original draft’s history', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* editedCompletion;
-      expect((yield* fixture.tool('compose_history', { draft_id: ref.draft_id })).generations[0].request_id).toBe(ref.request_id);
+      const generation = yield* Effect.fromOption(Array.head((yield* fixture.tool('compose_history', { draft_id: ref.draft_id })).generations));
+      expect(generation.request_id).toBe(ref.request_id);
     });
   });
 

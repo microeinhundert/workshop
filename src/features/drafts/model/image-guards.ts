@@ -78,7 +78,7 @@ const dataView = (data: Uint8Array) => {
  * Reads a big-endian 16-bit integer, the byte order JPEG segments use.
  */
 const readUint16 = (data: Uint8Array, offset: number) => {
-  return data[offset] * 256 + data[offset + 1];
+  return dataView(data).getUint16(offset);
 };
 
 /**

@@ -1,6 +1,18 @@
 import { Array, Effect, flow, MutableHashMap, MutableRef, Option, Order, Predicate, Schema, String } from 'effect';
 
-import type { ObjectBody, ObjectBucket, ObjectHttpMetadata, ObjectListing, ObjectMetadata, ObjectValue } from '@/shared/api/object-bucket';
+import type {
+  ObjectBody,
+  ObjectBucket,
+  ObjectHttpMetadata,
+  ObjectListing,
+  ObjectListOptions,
+  ObjectMetadata,
+  ObjectRange,
+  ObjectReadOptions,
+  ObjectValue,
+  ObjectWriteCondition,
+  ObjectWriteOptions,
+} from '@/shared/api/object-bucket';
 
 /**
  * One stored object: its bytes, the etag assigned on write and its HTTP metadata.
@@ -9,46 +21,6 @@ export interface StoredObject {
   readonly data: Uint8Array<ArrayBuffer>;
   readonly etag: string;
   readonly httpMetadata: ObjectHttpMetadata | undefined;
-}
-
-/**
- * Byte range of a read: `length` bytes starting at `offset`.
- */
-interface ByteRange {
-  readonly length: number;
-  readonly offset: number;
-}
-
-/**
- * Options of {@link MemoryBucket.get}: an optional byte range to read.
- */
-interface GetOptions {
-  readonly range?: ByteRange;
-}
-
-/**
- * Conditional-write preconditions, mirroring R2's `onlyIf` etag checks.
- */
-interface PutConditions {
-  readonly etagDoesNotMatch?: string;
-  readonly etagMatches?: string;
-}
-
-/**
- * Options of {@link MemoryBucket.put}: metadata to store and preconditions to satisfy.
- */
-interface PutOptions {
-  readonly httpMetadata?: ObjectHttpMetadata;
-  readonly onlyIf?: PutConditions;
-}
-
-/**
- * Options of {@link MemoryBucket.list}: a key prefix plus R2's cursor pagination.
- */
-interface ListOptions {
-  readonly cursor?: string;
-  readonly limit?: number;
-  readonly prefix: string;
 }
 
 /**
@@ -91,7 +63,7 @@ const toBytes = (value: ObjectValue): Uint8Array<ArrayBuffer> => {
 /**
  * Narrows stored bytes to the requested range, or returns them whole when no range is given.
  */
-const selectRange = (data: Uint8Array<ArrayBuffer>, range: ByteRange | undefined) => {
+const selectRange = (data: Uint8Array<ArrayBuffer>, range: ObjectRange | undefined) => {
   if (range === undefined) {
     return data;
   }
@@ -102,7 +74,7 @@ const selectRange = (data: Uint8Array<ArrayBuffer>, range: ByteRange | undefined
 /**
  * Fresh readable view of stored bytes, unlike Miniflare's proxy whose body can be consumed only once.
  */
-const objectBody = (stored: StoredObject, range: ByteRange | undefined): ObjectBody => {
+const objectBody = (stored: StoredObject, range: ObjectRange | undefined): ObjectBody => {
   const response = new Response(selectRange(stored.data, range));
 
   return {
@@ -165,7 +137,7 @@ export class MemoryBucket implements ObjectBucket {
   /**
    * Reads an object, optionally a byte range of it, or resolves null when the key is missing.
    */
-  readonly get = flow((key: string, options: GetOptions = {}) => {
+  readonly get = flow((key: string, options: ObjectReadOptions = {}) => {
     return Effect.sync(() => {
       return Option.match(MutableHashMap.get(this.objects, key), {
         onNone: () => {
@@ -198,7 +170,7 @@ export class MemoryBucket implements ObjectBucket {
    * Lists keys under a prefix in lexicographic order, one page at a time.
    * The returned cursor is the last key of a truncated page; the next page starts after it.
    */
-  readonly list = flow(({ cursor, limit = DEFAULT_LIST_LIMIT, prefix }: ListOptions) => {
+  readonly list = flow(({ cursor, limit = DEFAULT_LIST_LIMIT, prefix }: ObjectListOptions) => {
     return Effect.sync(() => {
       const keys = Array.filter(Array.fromIterable(MutableHashMap.keys(this.objects)), (key) => {
         return String.startsWith(prefix)(key) && (cursor === undefined || isAfterCursor(key, cursor));
@@ -216,7 +188,7 @@ export class MemoryBucket implements ObjectBucket {
   /**
    * Writes an object when its preconditions hold and resolves its new etag, or null when they fail.
    */
-  readonly put = flow((key: string, value: ObjectValue, options: PutOptions = {}) => {
+  readonly put = flow((key: string, value: ObjectValue, options: ObjectWriteOptions = {}) => {
     return Effect.sync(() => {
       if (!this.#satisfies(key, options.onlyIf)) {
         return null;
@@ -233,7 +205,7 @@ export class MemoryBucket implements ObjectBucket {
    * Whether a conditional write may proceed: `etagDoesNotMatch: '*'` requires a new key,
    * and `etagMatches` requires the current etag.
    */
-  #satisfies(key: string, conditions: PutConditions = {}) {
+  #satisfies(key: string, conditions: ObjectWriteCondition = {}) {
     if (conditions.etagDoesNotMatch === '*' && MutableHashMap.has(this.objects, key)) {
       return false;
     }

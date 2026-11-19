@@ -49,7 +49,7 @@ const versionedHref = (href: string, assets: FrontendAssets) => {
  * Built browser code as a file of the media type its name implies.
  */
 const builtFile = (name: string, source: string) => {
-  return new File([source], name, { type: detectMimeType(name) });
+  return new File([source], name, { type: detectMimeType(name) ?? '' });
 };
 
 /**

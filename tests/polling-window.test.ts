@@ -147,7 +147,8 @@ describe('Polling deadline boundaries', () => {
     return Effect.gen(function* () {
       const elapsed = yield* Ref.make(0);
       yield* waitForGeneration(REF, 20, check).pipe(Effect.provideService(Clock.Clock, wakingAt(elapsed, 19_999.9)));
-      strictEqual(Duration.toMillis(check.mock.calls[1][1]), 1);
+      const [, timeout] = yield* Effect.fromOption(Array.get(check.mock.calls, 1));
+      strictEqual(Duration.toMillis(timeout), 1);
     });
   });
 

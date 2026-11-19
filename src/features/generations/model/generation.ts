@@ -50,7 +50,7 @@ const observedError = (result: ProviderObservation) => {
  * Options for starting a new individual generation record.
  */
 export interface GenerationStart {
-  readonly bulk?: BatchMembership;
+  readonly bulk?: BatchMembership | undefined;
   readonly input: GenerationInput;
   readonly now: DateTime.Utc;
   readonly ref: GenerationRef;
