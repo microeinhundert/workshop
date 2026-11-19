@@ -1,16 +1,11 @@
-import { Effect, Option, Predicate, Record, Stream } from 'effect';
-import { HttpServerResponse } from 'effect/http';
+import { Effect, Option, Predicate, Stream } from 'effect';
+import { HttpServerResponse, Mime } from 'effect/http';
 import { ContentDisposition } from 'remix/headers';
 import { createFileResponse, type FileResponseOptions } from 'remix/response/file';
 
 import { presentText } from '@/shared/lib/text';
 import { OperationError } from '@/shared/model/errors';
 import type { StoredAsset } from '@/shared/model/ports';
-
-/**
- * File extensions used in file names; any other image type is saved as `.jpg`.
- */
-const FILE_EXTENSIONS: Record.ReadonlyRecord<string, string> = { 'image/png': 'png', 'image/webp': 'webp' };
 
 /**
  * How a stored image is delivered: as an inline preview or an attachment download, under a base name and cache
@@ -23,10 +18,10 @@ export interface FileDelivery {
 }
 
 /**
- * The file extension for an image MIME type.
+ * The file extension for an image MIME type; an unknown type is saved as `.jpg`.
  */
 const fileExtension = (mime: string) => {
-  return Option.getOrElse(Record.get(FILE_EXTENSIONS, mime), () => {
+  return Option.getOrElse(Mime.getExtension(mime), () => {
     return 'jpg';
   });
 };
