@@ -4,25 +4,12 @@ import { Deferred, Effect, Fiber, Option, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 import { vi } from 'vite-plus/test';
 
-import { generationRef } from '#tests/helpers/addresses.ts';
-import { ApplicationFixture, applicationLayer, prepared } from '#tests/helpers/application.ts';
-import { polledGeneration } from '#tests/helpers/generations.ts';
+import { ApplicationFixture, applicationLayer, keepPending, prepared, submitted } from '#tests/helpers/application.ts';
 import { stubClient } from '#tests/helpers/http-client.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
-import { waitForGeneration } from '@/features/generations/lib/generation-polling';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { BflError, BflRequestFailed } from '@/shared/model/errors';
 import { type GenerationRef, requireGenerationRef } from '@/shared/model/identity';
-
-/**
- * Provider status of a generation that is still running.
- */
-const PENDING = polledGeneration('Pending');
-
-/**
- * Generation the polling tests wait for.
- */
-const REF = generationRef('draft', 'request');
 
 /**
  * Native chat file the attachment tests download.
@@ -37,15 +24,6 @@ const FILE = {
  */
 const increment = (count: number) => {
   return count + 1;
-};
-
-/**
- * Status check that counts its calls and always reports a pending generation.
- */
-const countingPendingCheck = (calls: Ref.Ref<number>) => {
-  return () => {
-    return Ref.update(calls, increment).pipe(Effect.as(PENDING));
-  };
 };
 
 /**
@@ -107,25 +85,15 @@ const storedStatus = Effect.fn('storedStatus')(function* (ref: GenerationRef) {
   return Option.getOrUndefined(Option.map(stored, Struct.get('status')));
 });
 
-// Every case runs on its own application fixture; the polling and download cases leave it unused.
+// Every case runs on its own application fixture; the download cases leave it unused.
 layer(applicationLayer, { buildPerTest: true })((it) => {
   describe('Generation polling lifecycle', () => {
     it.effect('polls until ready using the Effect clock', () => {
       return Effect.gen(function* () {
-        const calls = yield* Ref.make(0);
-
-        const check = Ref.updateAndGet(calls, increment).pipe(
-          Effect.map((count) => {
-            return polledGeneration(count === 2 ? 'Ready' : 'Pending');
-          }),
-        );
-
-        const fiber = yield* Effect.forkScoped(
-          waitForGeneration(REF, 20, () => {
-            return check;
-          }),
-        );
-
+        const fixture = yield* ApplicationFixture;
+        const { app, ref } = yield* submitted;
+        fixture.generator.poll.mockReturnValueOnce(Effect.succeed({ status: 'Pending' }));
+        const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 20));
         yield* TestClock.adjust('2500 millis');
         strictEqual((yield* Fiber.join(fiber)).status, 'Ready');
       });
@@ -133,24 +101,26 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
 
     it.effect('stops polling when the page or request scope is interrupted', () => {
       return Effect.gen(function* () {
-        const calls = yield* Ref.make(0);
-        const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 20, countingPendingCheck(calls)));
+        const fixture = yield* ApplicationFixture;
+        const { app, ref } = yield* submitted;
+        yield* keepPending;
+        const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 20));
         yield* TestClock.adjust('1 second');
         yield* Fiber.interrupt(fiber);
         yield* TestClock.adjust('30 seconds');
-        const checks = yield* Ref.get(calls);
-        strictEqual(checks, 1);
+        strictEqual(fixture.generator.poll.mock.calls.length, 1);
       });
     });
 
     it.effect('does not perform another status check after the deadline', () => {
       return Effect.gen(function* () {
-        const calls = yield* Ref.make(0);
-        const fiber = yield* Effect.forkScoped(waitForGeneration(REF, 1, countingPendingCheck(calls)));
+        const fixture = yield* ApplicationFixture;
+        const { app, ref } = yield* submitted;
+        yield* keepPending;
+        const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 1));
         yield* TestClock.adjust('1 second');
         yield* Fiber.join(fiber);
-        const checks = yield* Ref.get(calls);
-        strictEqual(checks, 1);
+        strictEqual(fixture.generator.poll.mock.calls.length, 1);
       });
     });
   });

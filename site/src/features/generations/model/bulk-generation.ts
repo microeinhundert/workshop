@@ -2,6 +2,7 @@ import { Array, type DateTime, Duration, Function, Option, type Record, Result, 
 
 import { Composition } from '@/features/drafts/model/composition';
 import type { Generation } from '@/features/generations/model/generation';
+import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -19,11 +20,6 @@ export const MAX_BULK_COUNT = 50;
  * Request ID prefix reserved for group members, so they can only be submitted through their group.
  */
 const BULK_MEMBER_PREFIX = 'bgi_';
-
-/**
- * Delay suggested to clients between group status polls.
- */
-const BULK_RETRY_AFTER = Duration.seconds(2);
 
 /**
  * The summary count each member status contributes to; members not submitted yet are queued.
@@ -304,7 +300,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
       items: this.items(jobs),
       polling: {
         continue_polling: !this.isDeleted && summary.counts.active > 0,
-        retry_after_seconds: Duration.toSeconds(BULK_RETRY_AFTER),
+        retry_after_seconds: Duration.toSeconds(POLL_CHECK_INTERVAL),
       },
       prompt_details: {
         source: 'submitted' as const,

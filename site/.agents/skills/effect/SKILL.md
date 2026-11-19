@@ -45,32 +45,34 @@ Project rules that shape every snippet below: arrow functions with block bodies 
 
 ## Decision rules
 
-| Need                             | Use                                                                         | Not                                                                                   |
-| -------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Reusable effectful function      | `Effect.fn('Service.op')(function* …)`, or `Effect.fnUntraced` in hot paths | `(x) => Effect.gen(…)` wrappers                                                       |
-| Inline effect                    | `Effect.gen(function* …)`                                                   | `pipe(Effect.flatMap…)` chains                                                        |
-| Service definition               | `Context.Service<Self, Shape>()(id)` + `static layer`                       | `Context.Tag`, `Effect.Tag`, `Effect.Service`                                         |
-| Service with default value       | `Context.Reference<T>(id, { defaultValue })`                                | `FiberRef`                                                                            |
-| Typed error                      | `Schema.TaggedError<Self>()('Tag', fields)`                                 | `new Error`, `throw`, string failures                                                 |
-| Error that wraps sub-causes      | `reason: Schema.Union([...])` + `Effect.catchReason(s)`                     | a new error class per call site                                                       |
-| Catch all typed errors           | `Effect.catch`                                                              | `Effect.catchAll` (v3)                                                                |
-| Catch by tag                     | `Effect.catchTag('A', f)` / `catchTag(['A','B'], f)` / `catchTags({…})`     | `if (e._tag === …)` in `Effect.catch`                                                 |
-| Error to value                   | `Effect.result` (gives `Result`), `Effect.exit`                             | `Effect.either` (v3)                                                                  |
-| Pure fallible logic              | `Result.gen`, `Result.succeed`/`fail`                                       | `Either`, exceptions                                                                  |
-| Untrusted input                  | `Schema.decodeUnknownEffect(S)` (or `…Result` in pure code)                 | `JSON.parse`, `typeof`, casts                                                         |
-| JSON text                        | `Schema.fromJsonString(S)`                                                  | `JSON.parse` / `JSON.stringify`                                                       |
-| Absence                          | `Option`, `Effect.fromNullishOr`, `Result.fromNullishOr`                    | `null` checks                                                                         |
-| Tagged-union branching           | `Match.value(x).pipe(Match.tag(…), Match.exhaustive)` or `Union.match`      | non-exhaustive `if` chains                                                            |
-| Time                             | `DateTime.now`, `Clock`, `Duration`, `Effect.sleep`                         | `Date.now()`, `setTimeout`                                                            |
-| Retry/repeat/poll                | `Effect.retry(Schedule…)`, `Effect.repeat`, `Stream.fromEffectSchedule`     | loops with sleeps                                                                     |
-| Batching lookups                 | `Request.Class` + `RequestResolver.make` + `Effect.request`                 | hand-rolled DataLoader                                                                |
-| Per-key resources (user, tenant) | `LayerMap.Service`                                                          | `Map<string, Runtime>`                                                                |
-| Calling Effect from foreign code | `ManagedRuntime.make(layer)` or `HttpRouter.toWebHandler` at module scope   | `Effect.runPromise(effect.pipe(Effect.provide(...)))` per call when a layer is reused |
-| Fan-out events                   | `PubSub` + `Stream.fromPubSub`                                              | ad-hoc listener arrays                                                                |
-| Secrets                          | `Config.Redacted` / `Redacted.make`, read with `Redacted.value` at the edge | plain strings in logs                                                                 |
-| Random/crypto                    | `SecureRandom`, `Aead`, `Digest`, `Mac` (`effect/crypto`)                   | `crypto.randomUUID`, `crypto.subtle`                                                  |
-| Browser↔server data              | `effect/rpc` (`RpcGroup`, `RpcClient`) + `AtomRpc`/`Reactivity`             | `fetch` + hand-built JSON                                                             |
-| Type guards                      | `Predicate.*`, `Schema.is(S)`                                               | hand-written `isRecord`                                                               |
+| Need                               | Use                                                                                                       | Not                                                                                   |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Reusable effectful function        | `Effect.fn('Service.op')(function* …)`, or `Effect.fnUntraced` in hot paths                               | `(x) => Effect.gen(…)` wrappers                                                       |
+| Inline effect                      | `Effect.gen(function* …)`                                                                                 | `pipe(Effect.flatMap…)` chains                                                        |
+| Service definition                 | `Context.Service<Self, Shape>()(id)` + `static layer`                                                     | `Context.Tag`, `Effect.Tag`, `Effect.Service`                                         |
+| Service with default value         | `Context.Reference<T>(id, { defaultValue })`                                                              | `FiberRef`                                                                            |
+| Typed error                        | `Schema.TaggedError<Self>()('Tag', fields)`                                                               | `new Error`, `throw`, string failures                                                 |
+| Error that wraps sub-causes        | `reason: Schema.Union([...])` + `Effect.catchReason(s)`                                                   | a new error class per call site                                                       |
+| Catch all typed errors             | `Effect.catch`                                                                                            | `Effect.catchAll` (v3)                                                                |
+| Catch by tag                       | `Effect.catchTag('A', f)` / `catchTag(['A','B'], f)` / `catchTags({…})`                                   | `if (e._tag === …)` in `Effect.catch`                                                 |
+| Error to value                     | `Effect.result` (gives `Result`), `Effect.exit`                                                           | `Effect.either` (v3)                                                                  |
+| Pure fallible logic                | `Result.gen`, `Result.succeed`/`fail`                                                                     | `Either`, exceptions                                                                  |
+| Untrusted input                    | `Schema.decodeUnknownEffect(S)` (or `…Result` in pure code)                                               | `JSON.parse`, `typeof`, casts                                                         |
+| JSON text                          | `Schema.fromJsonString(S)`                                                                                | `JSON.parse` / `JSON.stringify`                                                       |
+| Absence                            | `Option`, `Effect.fromNullishOr`, `Result.fromNullishOr`                                                  | `null` checks                                                                         |
+| Tagged-union branching             | `Match.value(x).pipe(Match.tag(…), Match.exhaustive)` or `Union.match`                                    | non-exhaustive `if` chains                                                            |
+| Time                               | `DateTime.now`, `Clock`, `Duration`, `Effect.sleep`                                                       | `Date.now()`, `setTimeout`                                                            |
+| Retry/repeat/poll                  | `Effect.retry(Schedule…)`, `Effect.repeat`, `Stream.fromEffectSchedule`                                   | loops with sleeps                                                                     |
+| Batching lookups                   | `Request.Class` + `RequestResolver.make` + `Effect.request`                                               | hand-rolled DataLoader                                                                |
+| Per-key resources (user, tenant)   | `LayerMap.Service`                                                                                        | `Map<string, Runtime>`                                                                |
+| Calling Effect from foreign code   | `ManagedRuntime.make(layer)` or `HttpRouter.toWebHandler` at module scope                                 | `Effect.runPromise(effect.pipe(Effect.provide(...)))` per call when a layer is reused |
+| Follow state across polls          | `Stream.paginate(first, poll)` returning `[[value], Option<next>]`; `Effect.sleep` inside `poll` paces it | `Stream.repeat` with mutable cursors                                                  |
+| Request-scoped context on a stream | `Stream.unwrap(Effect.map(open, (ctx) => Stream.provideContext(stream, ctx)))`                            | providing context per element                                                         |
+| Fan-out events                     | `PubSub` + `Stream.fromPubSub`                                                                            | ad-hoc listener arrays                                                                |
+| Secrets                            | `Config.Redacted` / `Redacted.make`, read with `Redacted.value` at the edge                               | plain strings in logs                                                                 |
+| Random/crypto                      | `SecureRandom`, `Aead`, `Digest`, `Mac` (`effect/crypto`)                                                 | `crypto.randomUUID`, `crypto.subtle`                                                  |
+| Browser↔server data                | `effect/rpc` (`RpcGroup`, `RpcClient`) + `AtomRpc`/`Reactivity`                                           | `fetch` + hand-built JSON                                                             |
+| Type guards                        | `Predicate.*`, `Schema.is(S)`                                                                             | hand-written `isRecord`                                                               |
 
 ## Idioms and anti-patterns
 

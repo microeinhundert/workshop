@@ -99,11 +99,20 @@ export const prepared = Effect.gen(function* () {
 });
 
 /**
+ * Prepares a draft and submits its first generation, which the provider accepts as pending.
+ */
+export const submitted = Effect.gen(function* () {
+  const setup = yield* prepared;
+  yield* setup.app.generate(setup.ref);
+
+  return setup;
+});
+
+/**
  * Prepares a draft and polls its first generation to a stored result.
  */
 export const completed = Effect.gen(function* () {
-  const setup = yield* prepared;
-  yield* setup.app.generate(setup.ref);
+  const setup = yield* submitted;
   yield* setup.app.poll(setup.ref);
 
   return setup;

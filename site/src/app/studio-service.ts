@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from 'effect';
+import { Context, Effect, Layer, Stream } from 'effect';
 
 import { ConnectionService } from '@/features/connections/lib/connection-service';
 import { DraftService } from '@/features/drafts/lib/draft-service';
@@ -43,6 +43,7 @@ const makeGenerationOperations = Effect.gen(function* () {
     deleteGeneration: generations.delete,
     generate: generations.submit,
     generateBulk: generations.submitGroup,
+    groupProgress: generations.groupProgress,
     history: generations.history,
     listGenerations: generations.list,
     poll: generations.poll,
@@ -116,3 +117,17 @@ export const asUser = Effect.fn('Studio.asUser')(function* <Value, Failure>(user
 
   return yield* program.pipe(Effect.provideContext(ports));
 });
+
+/**
+ * Runs a Studio stream as the given signed-in user: the user's repositories are opened once, when the stream starts,
+ * and serve every element it pulls.
+ */
+export const streamAsUser = <Value, Failure>(userId: string, stream: Stream.Stream<Value, Failure, StudioRequirements>): Stream.Stream<Value, Failure, CompositionService | UserData> => {
+  return Stream.unwrap(
+    UserData.use((userData) => {
+      return Effect.map(userData.open(userId), (ports) => {
+        return Stream.provideContext(stream, ports);
+      });
+    }),
+  );
+};

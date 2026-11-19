@@ -1,10 +1,8 @@
-import { Context, Duration, Effect, Option, Stream } from 'effect';
+import { Context, Effect, Stream } from 'effect';
 
 import { type Operation, TOOL_OPERATIONS } from '@/app/mcp/tool-operations';
-import { asUser, CompositionService, type Studio, type UserPorts } from '@/app/studio-service';
-import { isGenerating } from '@/features/generations/model/group-display';
-import type { GroupStateSchema } from '@/features/generations/model/group-views';
-import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
+import { presentGroup } from '@/app/mcp/tool-presenter';
+import { asUser, CompositionService, streamAsUser, type Studio, type UserPorts } from '@/app/studio-service';
 import { domain } from '@/shared/lib/effects';
 import type { StudioFailure } from '@/shared/model/errors';
 import { type GenerationAddressSchema, type Identifier, requireGenerationAddress } from '@/shared/model/identity';
@@ -61,42 +59,26 @@ const resultInfo = Effect.fnUntraced(function* (address: GenerationAddress) {
 });
 
 /**
- * One poll of a group's progress: the member cursor it starts from and how long to wait before it.
- */
-interface ProgressPoll {
-  readonly cursor: number;
-  readonly delay: Duration.Duration;
-}
-
-/**
- * The poll that follows a group's state, one check interval later, while the group still reports active polling.
- */
-const followingPoll = (group: typeof GroupStateSchema.Type) => {
-  if (!isGenerating(group)) {
-    return Option.none<ProgressPoll>();
-  }
-
-  return Option.some({ cursor: group.next_poll_cursor ?? 0, delay: POLL_CHECK_INTERVAL });
-};
-
-/**
- * Waits for a poll's turn, then polls the next slice of a group's members and plans the poll after it.
- */
-const pollProgress = (address: GenerationAddress) => {
-  return Effect.fnUntraced(function* (poll: ProgressPoll) {
-    yield* Effect.sleep(poll.delay);
-    const group = yield* answer(TOOL_OPERATIONS.compose_poll_bulk, { ...address, poll_cursor: poll.cursor });
-
-    return [[group], followingPoll(group)] as const;
-  });
-};
-
-/**
- * A group's progress while its members generate: one poll right away, then one per check interval until the
- * group settles. The stream lives only as long as the request that reads it.
+ * A group's progress while its members generate, as the generations module follows it, each state presented on the
+ * caller's origin. The stream lives only as long as the request that reads it.
  */
 const groupProgress = (address: GenerationAddress) => {
-  return Stream.paginate({ cursor: 0, delay: Duration.zero }, pollProgress(address));
+  return Stream.unwrap(
+    Effect.gen(function* () {
+      const ref = yield* refOf(address);
+      const caller = yield* RpcCaller;
+
+      const progress = CompositionService.useSync((studio) => {
+        return studio.groupProgress(ref);
+      });
+
+      return streamAsUser(caller.userId, Stream.unwrap(progress)).pipe(
+        Stream.map((group) => {
+          return presentGroup(group, caller.origin);
+        }),
+      );
+    }),
+  );
 };
 
 /**

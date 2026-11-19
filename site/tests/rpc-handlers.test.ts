@@ -1,12 +1,13 @@
 import { layer } from '@effect/vitest';
-import { Array, Effect, Layer, Option, Stream } from 'effect';
+import { Array, Effect, Layer, Option, Stream, String } from 'effect';
 import { RpcTest } from 'effect/rpc';
 import { expect } from 'vite-plus/test';
 
 import { studioRpcHandlers } from '@/app/rpc/rpc-handlers';
 import { StudioRpcs } from '@/shared/rpc/studio-rpcs';
 
-import { ApplicationFixture, applicationLayer, prepared } from './helpers/application.ts';
+import { ORIGIN } from './helpers/addresses.ts';
+import { applicationLayer, prepared } from './helpers/application.ts';
 
 /**
  * The Studio RPC handlers on the in-memory application, called as the fixture user.
@@ -33,28 +34,17 @@ layer(handlersLayer, { buildPerTest: true })('Studio RPC handlers', (it) => {
     });
   });
 
-  it.effect('streams a group’s progress until it settles', () => {
+  it.effect('streams a group’s progress until it settles, linked on the caller’s origin', () => {
     return Effect.gen(function* () {
       const address = yield* requestedGroup(1);
       const client = yield* RpcTest.makeClient(StudioRpcs);
       const states = yield* Stream.runCollect(client.GroupProgress(address));
 
       const settled = Option.map(Array.last(states), (state) => {
-        return [state.counts.ready, state.polling.continue_polling];
+        return [state.counts.ready, state.polling.continue_polling, String.startsWith(ORIGIN)(state.view_url)];
       });
 
-      expect(settled).toStrictEqual(Option.some([1, false]));
-    });
-  });
-
-  it.effect('does not submit queued paid work while streaming group progress', () => {
-    return Effect.gen(function* () {
-      const address = yield* requestedGroup(4);
-      const { generator } = yield* ApplicationFixture;
-      const submitted = generator.submit.mock.calls.length;
-      const client = yield* RpcTest.makeClient(StudioRpcs);
-      yield* Stream.runHead(client.GroupProgress(address));
-      expect(generator.submit).toHaveBeenCalledTimes(submitted);
+      expect(settled).toStrictEqual(Option.some([1, false, true]));
     });
   });
 

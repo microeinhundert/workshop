@@ -187,14 +187,3 @@ export const attachmentFailureOf = Effect.fn('attachmentFailureOf')(function* (r
 
   return error;
 });
-
-/**
- * The outcome of a poll that found its generation not ready; a ready generation fails the test loudly.
- */
-export const pendingOutcome = (outcome: ToolSuccess<'compose_poll'>) => {
-  if (isStoredResult(outcome)) {
-    return Effect.die('The generation is unexpectedly Ready');
-  }
-
-  return Effect.succeed(outcome);
-};

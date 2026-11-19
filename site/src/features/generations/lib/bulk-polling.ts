@@ -1,9 +1,10 @@
-import { Array, Duration, Effect, Result, Schema } from 'effect';
+import { Array, Duration, Effect, Option, Result, Schema, Stream } from 'effect';
 
 import { type BulkMember, nextPollCursor, pendingSlice } from '@/features/generations/lib/bulk-members';
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '@/features/generations/lib/bulk-records';
 import type { observeOperation } from '@/features/generations/lib/generation-observation';
 import { MAX_BULK_COUNT } from '@/features/generations/model/bulk-generation';
+import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import { domain } from '@/shared/lib/effects';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { GenerationRef } from '@/shared/model/identity';
@@ -22,6 +23,19 @@ const isPollCursor = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_
  * Checks one generation without touching its group.
  */
 type Observe = ReturnType<typeof observeOperation>;
+
+/**
+ * One poll of a group's progress: the member cursor it starts from and the pause before it.
+ */
+interface ProgressPoll {
+  readonly cursor: number;
+  readonly delay: Duration.Duration;
+}
+
+/**
+ * The first poll of a group's progress: from the first member, right away.
+ */
+const FIRST_PROGRESS_POLL: ProgressPoll = { cursor: 0, delay: Duration.zero };
 
 /**
  * Fails unless the poll cursor names a valid member position.
@@ -72,6 +86,37 @@ export const pollGroupOperation = (services: RecordServices, observe: Observe) =
 
     return { ...detail, next_poll_cursor: nextPollCursor(selected, batch.count), poll_errors: Array.getFailures(outcomes) };
   });
+};
+
+/**
+ * The poll that follows a group poll: from the cursor it returned, one check interval later, while members are still
+ * generating.
+ */
+const followingPoll = (group: Effect.Success<ReturnType<ReturnType<typeof pollGroupOperation>>>) => {
+  if (!group.polling.continue_polling) {
+    return Option.none<ProgressPoll>();
+  }
+
+  return Option.some({ cursor: group.next_poll_cursor, delay: POLL_CHECK_INTERVAL });
+};
+
+/**
+ * Builds the operation that follows a group's progress while its members generate: one group poll right away, then
+ * one per check interval, each resuming at the cursor the previous one returned, until the group settles. Like a
+ * single poll it never submits queued members; the stream lives only as long as its reader.
+ */
+export const groupProgressOperation = (pollGroup: ReturnType<typeof pollGroupOperation>) => {
+  return (ref: GenerationRef) => {
+    return Stream.paginate(
+      FIRST_PROGRESS_POLL,
+      Effect.fnUntraced(function* (poll: ProgressPoll) {
+        yield* Effect.sleep(poll.delay);
+        const group = yield* pollGroup(ref, poll.cursor);
+
+        return [[group], followingPoll(group)] as const;
+      }),
+    );
+  };
 };
 
 /**

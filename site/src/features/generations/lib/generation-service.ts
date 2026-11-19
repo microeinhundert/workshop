@@ -3,7 +3,7 @@ import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { DraftService } from '@/features/drafts/lib/draft-service';
-import { groupStatusOperation, pollGroupOperation } from '@/features/generations/lib/bulk-polling';
+import { groupProgressOperation, groupStatusOperation, pollGroupOperation } from '@/features/generations/lib/bulk-polling';
 import { refreshGroupOf } from '@/features/generations/lib/bulk-records';
 import { submitGroupOperation } from '@/features/generations/lib/bulk-submission';
 import { deleteGroupOperation, deleteOperation } from '@/features/generations/lib/generation-deletion';
@@ -44,9 +44,9 @@ type Steps = Effect.Success<typeof STEPS>;
 /**
  * Builds the operation that lists one draft's generation history, newest page first, one entry per group.
  */
-const historyOperation = (steps: Steps) => {
+const historyOperation = (draftAccess: (typeof DraftAccess)['Service']) => {
   return Effect.fn('Generations.history')(function* (id: string, cursor?: string) {
-    const composition = yield* steps.records.draftAccess.composition(id);
+    const composition = yield* draftAccess.composition(id);
     const generations = yield* Generations;
     const page = yield* generations.list(id, cursor);
 
@@ -86,7 +86,7 @@ const list = Effect.fn('Generations.list')(function* (cursor?: string) {
 const generationOperations = (steps: Steps) => {
   return {
     delete: deleteOperation(steps.records),
-    history: historyOperation(steps),
+    history: historyOperation(steps.records.draftAccess),
     list,
     poll: Effect.fn('Generations.poll')(function* (ref: GenerationRef, timeout?: Duration.Duration) {
       const state = yield* steps.observe(ref, timeout);
@@ -105,13 +105,17 @@ const generationOperations = (steps: Steps) => {
 };
 
 /**
- * Builds the operations on a whole group.
+ * Builds the operations on a whole group. Following a group's progress repeats its poll, so the module alone decides
+ * when, from which member and until when a group is polled.
  */
 const groupOperations = (steps: Steps) => {
+  const pollGroup = pollGroupOperation(steps.records, steps.observe);
+
   return {
     deleteGroup: deleteGroupOperation(steps.records),
+    groupProgress: groupProgressOperation(pollGroup),
     groupStatus: groupStatusOperation(steps.records.draftAccess),
-    pollGroup: pollGroupOperation(steps.records, steps.observe),
+    pollGroup,
     submitGroup: submitGroupOperation({ ...steps.records, drafts: steps.drafts, random: steps.random, submitMember: steps.submission.submitMember }),
   };
 };
@@ -127,8 +131,8 @@ const make = Effect.gen(function* () {
 
 /**
  * The generations module: submits, polls, waits for, lists and deletes generations and generation groups, addressed by
- * reference. It keeps a group's saved summary current whenever one of its members changes, so callers never maintain
- * group projections themselves. The signed-in user's repositories come from each call's context.
+ * reference, and follows a group's progress as a stream. It keeps a group's saved summary current whenever one of its
+ * members changes, so callers never maintain group projections themselves. The signed-in user's repositories come from each call's context.
  */
 export class GenerationService extends Context.Service<GenerationService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/generation-service/GenerationService') {
   static readonly layer = Layer.effect(GenerationService, make);
