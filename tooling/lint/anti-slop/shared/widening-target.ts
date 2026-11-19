@@ -87,9 +87,7 @@ const keyReferenceStep = (reference: ESTree.TSTypeReference, resolution: TypeRes
     return Result.fail(true);
   }
 
-  return Result.fromOption(keyAliasBody(reference, name.value, resolution), () => {
-    return false;
-  });
+  return Result.fromOption(keyAliasBody(reference, name.value, resolution), Function.constFalse);
 };
 
 /**
@@ -133,9 +131,7 @@ const isBroadKey = (key: ESTree.TSType, resolution: TypeResolution): boolean => 
  */
 const hasBroadRecordKey = (reference: ESTree.TSTypeReference, resolution: TypeResolution): boolean => {
   return Option.match(typeArgument(reference, 0), {
-    onNone: () => {
-      return true;
-    },
+    onNone: Function.constTrue,
     onSome: (key) => {
       return isBroadKey(key, resolution);
     },

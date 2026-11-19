@@ -88,12 +88,7 @@ const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPa
  * The connection page with the confirmation named by its `notice` query parameter.
  */
 const noticedConnectionPage = (page: PageRequest) => {
-  return connectionPage(
-    page,
-    Option.getOrElse(requestedNotice(page.url), () => {
-      return '';
-    }),
-  );
+  return connectionPage(page, Option.getOrElse(requestedNotice(page.url), Function.constant('')));
 };
 
 /**

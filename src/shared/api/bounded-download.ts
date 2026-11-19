@@ -1,4 +1,4 @@
-import { Effect, Option, Predicate, Result, Schema } from 'effect';
+import { Effect, Function, Option, Predicate, Result, Schema } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { readBounded } from '@/shared/api/byte-stream';
@@ -39,9 +39,7 @@ export const requireDownloadSize = <Failure extends StudioFailure>(limit: Downlo
  */
 const requireDeclaredSize = <Failure extends StudioFailure>(limit: DownloadLimit<Failure>, contentLength: number | undefined): Result.Result<void, Failure> => {
   return Option.match(Option.fromUndefinedOr(contentLength), {
-    onNone: () => {
-      return Result.void;
-    },
+    onNone: Function.constant(Result.void),
     onSome: (size) => {
       return requireDownloadSize(limit, size);
     },

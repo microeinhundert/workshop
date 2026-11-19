@@ -1,4 +1,4 @@
-import { Array, HashSet, Number, Option, pipe, Predicate, Result, Schema, String } from 'effect';
+import { Array, Function, HashSet, Number, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
 import { requirePromptReferences } from '@/features/drafts/model/reference-guards';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -109,9 +109,7 @@ const taggedImageIndex = (tag: string) => {
  */
 const isAttachedSource = (from: null | string, count: number) => {
   return Option.match(Option.fromNullOr(from), {
-    onNone: () => {
-      return true;
-    },
+    onNone: Function.constTrue,
     onSome: (tag) => {
       return SOURCE_REFERENCE_PATTERN.test(tag) && Option.exists(taggedImageIndex(tag), Number.isLessThan(count));
     },

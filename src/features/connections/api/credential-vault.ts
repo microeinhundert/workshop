@@ -1,4 +1,4 @@
-import { Effect, Match, Option, Redacted, Schema } from 'effect';
+import { Effect, Function, Match, Option, Redacted, Schema } from 'effect';
 import { Aead, type SecureRandom } from 'effect/crypto';
 import { Hex } from 'effect/encoding';
 
@@ -55,14 +55,7 @@ const EncryptedCredential = Schema.Struct({
  * Picks the AES-GCM variant matching the length of the configured key bytes.
  */
 const aesAlgorithm = (keyBytes: Uint8Array) => {
-  return Match.value(keyBytes.length).pipe(
-    Match.when(AES_128_KEY_BYTES, () => {
-      return Aead.aes128Gcm;
-    }),
-    Match.orElse(() => {
-      return Aead.aes256Gcm;
-    }),
-  );
+  return Match.value(keyBytes.length).pipe(Match.when(AES_128_KEY_BYTES, Function.constant(Aead.aes128Gcm)), Match.orElse(Function.constant(Aead.aes256Gcm)));
 };
 
 /**

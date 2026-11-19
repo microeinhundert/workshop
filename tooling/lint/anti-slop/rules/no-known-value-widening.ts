@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Function, Option } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { unwrapTypedExpression } from '../shared/expression-evidence.ts';
@@ -91,9 +91,7 @@ const enclosingFunction = (node: ESTree.Node): Option.Option<ESTree.ArrowFunctio
  */
 const enclosingFunctionName = (sourceCode: SourceCode, owner: Option.Option<FunctionLike>): string => {
   return Option.match(owner, {
-    onNone: () => {
-      return ANONYMOUS_FUNCTION;
-    },
+    onNone: Function.constant(ANONYMOUS_FUNCTION),
     onSome: (present) => {
       return functionName(sourceCode, present);
     },

@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Predicate, Record } from 'effect';
+import { Array, Effect, Function, Option, Predicate, Record } from 'effect';
 
 import type { Studio } from '@/app/studio-service';
 import type { BulkGeneration } from '@/features/generations/model/bulk-generation';
@@ -26,13 +26,14 @@ interface CardContext {
  * The preview image link of a generation in a view, when it has an image.
  */
 const previewLink = (coverId: Option.Option<string>, { draftId, origin, view }: CardContext) => {
-  if (Option.isNone(coverId)) {
-    return {};
-  }
-
   const width = view === 'gallery' ? GALLERY_PREVIEW_WIDTH : DETAIL_PREVIEW_WIDTH;
 
-  return { image_url: previewImageUrl(`${origin}${studioRoutes.files.image.href({ draftId, requestId: coverId.value })}`, width, view) };
+  return Option.match(coverId, {
+    onNone: Function.constant({}),
+    onSome: (requestId) => {
+      return { image_url: previewImageUrl(`${origin}${studioRoutes.files.image.href({ draftId, requestId })}`, width, view) };
+    },
+  });
 };
 
 /**

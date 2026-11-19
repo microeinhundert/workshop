@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Record, Result, Schema } from 'effect';
+import { Context, Effect, Function, Layer, Record, Result, Schema } from 'effect';
 import { McpSchema, McpServer, Tool } from 'effect/ai';
 
 import type { AuthenticationError } from '@/app/http/errors';
@@ -53,9 +53,7 @@ const outputs = <Type, Encoded>(schema: Schema.Codec<Type, Encoded>) => {
 /**
  * A result without content beyond its summary.
  */
-const withoutBlocks = () => {
-  return [];
-};
+const withoutBlocks = Function.constant([]);
 
 /**
  * The error result of a failed call: its message, as the toolkit tools report failures.

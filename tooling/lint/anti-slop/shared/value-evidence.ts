@@ -87,9 +87,7 @@ const bindingEvidenceStep = (evidence: EvidenceContext, identifier: ESTree.Ident
     return { expression, visited: [...visited, variable.value] };
   });
 
-  return Result.fromOption(next, () => {
-    return false;
-  });
+  return Result.fromOption(next, Function.constFalse);
 };
 
 /**

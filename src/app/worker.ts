@@ -1,4 +1,4 @@
-import { Clock, ConfigProvider, Context, Effect, ErrorReporter, Layer, Logger, ManagedRuntime, Option, Scheduler } from 'effect';
+import { Clock, ConfigProvider, Context, Effect, ErrorReporter, Function, Layer, Logger, ManagedRuntime, Option, Scheduler } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { FetchHttpClient, HttpRouter } from 'effect/http';
 import { assetVersion, browserBoot, browserFiles, browserScript, stylesheet } from 'studio:assets';
@@ -47,9 +47,7 @@ const VAULT_CRYPTO = Effect.gen(function* () {
  */
 const selectLayer = <Identifier, Service, Failure, Requirements>(key: Context.Key<Identifier, Service>, override: Service | undefined, deployed: Layer.Layer<Identifier, Failure, Requirements>) => {
   return Option.match(Option.fromUndefinedOr(override), {
-    onNone: () => {
-      return deployed;
-    },
+    onNone: Function.constant(deployed),
     onSome: (service) => {
       return Layer.succeed(key, service);
     },

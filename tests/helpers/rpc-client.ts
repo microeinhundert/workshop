@@ -1,4 +1,4 @@
-import { Effect, flow, Option } from 'effect';
+import { Effect, flow, Function, Option } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 
@@ -27,9 +27,7 @@ const RPC_URL = `${ORIGIN}${studioRoutes.data.rpc.href()}`;
  */
 const callerHeaders = ({ requestOrigin = ORIGIN, user = OWNER }: RpcCallerOptions) => {
   const signedIn = Option.match(Option.fromNullOr(user), {
-    onNone: () => {
-      return {};
-    },
+    onNone: Function.constant({}),
     onSome: (id) => {
       return { 'oai-authenticated-user-id': id };
     },

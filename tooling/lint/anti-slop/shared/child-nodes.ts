@@ -1,4 +1,4 @@
-import { Array, Option, Predicate, Record } from 'effect';
+import { Array, Function, Option, Predicate, Record } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -38,9 +38,7 @@ const nodesInField = (node: ESTree.Node, key: string): readonly ESTree.Node[] =>
  * Direct children of a node in source order, read through the visitor keys of its type.
  */
 export const childNodes = (node: ESTree.Node, visitorKeys: VisitorKeys): readonly ESTree.Node[] => {
-  const keys = Option.getOrElse(Record.get(visitorKeys, node.type), () => {
-    return [];
-  });
+  const keys = Option.getOrElse(Record.get(visitorKeys, node.type), Function.constant([]));
 
   return Array.flatMap(keys, (key) => {
     return nodesInField(node, key);

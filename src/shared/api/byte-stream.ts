@@ -1,4 +1,4 @@
-import { Effect, type Result, Stream } from 'effect';
+import { Effect, Function, type Result, Stream } from 'effect';
 
 /**
  * Reads a byte stream into memory, failing as soon as `checkSize` rejects the running total.
@@ -12,9 +12,7 @@ export const readBounded = <StreamFailure, Failure, Requirements>(
   return stream.pipe(
     Stream.mapError(onError),
     Stream.mapAccumEffect(
-      () => {
-        return 0;
-      },
+      Function.constant(0),
       Effect.fnUntraced(function* (received: number, chunk: Uint8Array) {
         const size = received + chunk.byteLength;
         yield* Effect.fromResult(checkSize(size));

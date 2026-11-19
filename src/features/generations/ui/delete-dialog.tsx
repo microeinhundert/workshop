@@ -1,4 +1,4 @@
-import { Effect, Option } from 'effect';
+import { Effect, Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import type { DeletionTarget } from '@/features/generations/model/deletion-target';
@@ -44,9 +44,7 @@ export const DeleteDialog = (handle: Handle<DeleteDialogProps>) => {
     return (
       <dialog aria-describedby="delete-description" aria-labelledby="delete-title" class={styles.dialog} id="delete-dialog" mix={[modal(Option.isSome(selected)), escape]}>
         {Option.match(selected, {
-          onNone: () => {
-            return null;
-          },
+          onNone: Function.constNull,
           onSome: (target) => {
             return <DeleteDialogContent onClose={close} onConfirm={confirm} progress={progress.read()} target={target} />;
           },

@@ -1,4 +1,4 @@
-import { Array, HashSet, Option } from 'effect';
+import { Array, Function, HashSet, Option } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { isClosingBrace, isNotSemicolon, isSingleLine } from './tokens.ts';
@@ -52,9 +52,7 @@ export const anyOf = (...kinds: readonly StatementKind[]): StatementKind => {
 /**
  * Every statement.
  */
-export const ANY_STATEMENT: StatementKind = () => {
-  return true;
-};
+export const ANY_STATEMENT: StatementKind = Function.constTrue;
 
 /**
  * Last expression of a comma sequence, which is the callee a sequence-wrapped call invokes.
@@ -65,9 +63,7 @@ const sequenceTail = (expression: ESTree.Expression): ESTree.Expression => {
   }
 
   return Option.match(Array.last(expression.expressions), {
-    onNone: () => {
-      return expression;
-    },
+    onNone: Function.constant(expression),
     onSome: sequenceTail,
   });
 };

@@ -1,4 +1,4 @@
-import { Effect, Option, Struct } from 'effect';
+import { Effect, Function, Option, Struct } from 'effect';
 import { AsyncResult, Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
@@ -54,9 +54,7 @@ const followedProgress = (props: GroupProps, followed: boolean): Atom.Atom<Group
  */
 export const failureNotice = (failure: Option.Option<StreamFailure>) => {
   return Option.match(failure, {
-    onNone: () => {
-      return '';
-    },
+    onNone: Function.constant(''),
     onSome: callFailureMessage,
   });
 };

@@ -1,4 +1,4 @@
-import { Array, Option, pipe } from 'effect';
+import { Array, Function, Option, pipe } from 'effect';
 
 import type { BulkGeneration, BulkMembers } from '@/features/generations/model/bulk-generation';
 import { type Generation, isGenerationPending } from '@/features/generations/model/generation';
@@ -61,9 +61,7 @@ export const pendingSlice = (batch: BulkGeneration, jobs: BulkMembers, cursor: n
  */
 export const nextPollCursor = (selected: readonly BulkMember[], count: number) => {
   return Option.match(Array.last(selected), {
-    onNone: () => {
-      return 0;
-    },
+    onNone: Function.constant(0),
     onSome: (member) => {
       return (member.index + 1) % count;
     },

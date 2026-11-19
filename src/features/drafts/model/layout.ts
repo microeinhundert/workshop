@@ -1,4 +1,4 @@
-import { Array, Result, Schema } from 'effect';
+import { Array, Function, Result, Schema } from 'effect';
 
 import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
 import { requirePromptReferences } from '@/features/drafts/model/reference-guards';
@@ -35,9 +35,7 @@ const referenceLine = (reference: OptionalReference, index: number) => {
  */
 const referenceSection = (references: readonly OptionalReference[]) => {
   return Array.match(references, {
-    onEmpty: () => {
-      return '';
-    },
+    onEmpty: Function.constant(''),
     onNonEmpty: (attached) => {
       return `${Array.join(Array.map(attached, referenceLine), '\n')}\n\n`;
     },

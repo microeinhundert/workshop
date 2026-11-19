@@ -1,4 +1,4 @@
-import { Array, HashSet, Number, Option, Record } from 'effect';
+import { Array, Function, HashSet, Number, Option, Record } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes, type VisitorKeys } from './child-nodes.ts';
@@ -110,9 +110,7 @@ const scopeDistance = (scope: ESTree.Node, node: ESTree.Node | null): Option.Opt
  * Bindings of a name whose scope encloses a use most closely; several when the innermost scope declares it more than once.
  */
 export const nearestTypeBindings = (bindingsByName: TypeBindingsByName, name: string, use: ESTree.Node): readonly TypeBinding[] => {
-  const candidates = Option.getOrElse(Record.get(bindingsByName, name), () => {
-    return [];
-  });
+  const candidates = Option.getOrElse(Record.get(bindingsByName, name), Function.constant([]));
 
   const enclosing = Array.flatMap(candidates, (binding) => {
     return Option.toArray(

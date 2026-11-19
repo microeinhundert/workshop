@@ -1,4 +1,4 @@
-import { Duration, Effect, Layer, Record, Redacted, Schedule, Schema, type Scope } from 'effect';
+import { Duration, Effect, Function, Layer, Record, Redacted, Schedule, Schema, type Scope } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { downloadFailed, requirePollingUrl, requireResultMime, requireResultUrl, RESULT_LIMIT, unexpectedRedirect } from '@/features/generations/api/bfl-guards';
@@ -202,9 +202,7 @@ const pollFailed = () => {
 /**
  * A key BFL accepted.
  */
-const acceptedKey = () => {
-  return Effect.void;
-};
+const acceptedKey = Function.constant(Effect.void);
 
 /**
  * The failure for a key BFL did not accept.

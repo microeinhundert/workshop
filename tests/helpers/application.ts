@@ -1,4 +1,4 @@
-import { Array, Context, Effect, Layer, MutableHashMap, Option, Redacted, Result } from 'effect';
+import { Array, Context, Effect, Function, Layer, MutableHashMap, Option, Redacted, Result } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { vi } from 'vite-plus/test';
 
@@ -68,9 +68,7 @@ const createGenerator = (bytes: Uint8Array, submit: ImageGenerator['submit']) =>
       return Effect.succeed({ result: { sample: 'test-result' }, status: 'Ready' as const });
     }),
     submit: vi.fn<ImageGenerator['submit']>(submit),
-    verify: () => {
-      return Effect.void;
-    },
+    verify: Function.constant(Effect.void),
   };
 };
 
@@ -179,9 +177,7 @@ const createGenerations = (jobs: MutableHashMap.MutableHashMap<string, Generatio
       });
     },
     listAll: () => {
-      return visiblePage(jobs, () => {
-        return true;
-      });
+      return visiblePage(jobs, Function.constTrue);
     },
     save: createSave(jobs),
   };

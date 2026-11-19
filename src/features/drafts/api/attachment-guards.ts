@@ -1,4 +1,4 @@
-import { Array, flow, HashSet, Option, Result, Schema } from 'effect';
+import { Array, flow, Function, HashSet, Option, Result, Schema, Tuple } from 'effect';
 import { type HttpClientResponse, HttpStatus, Url } from 'effect/http';
 
 import { detectImageMime } from '@/features/drafts/model/image-guards';
@@ -147,9 +147,7 @@ const urlRejection = (url: URL): Option.Option<string> => {
     return isRejected(url);
   });
 
-  return Option.map(rejection, ([reason]) => {
-    return reason;
-  });
+  return Option.map(rejection, Tuple.get(0));
 };
 
 /**
@@ -166,9 +164,7 @@ const diagnosticHost = (url: URL) => {
  */
 const hostNote = (host: Option.Option<string>) => {
   return Option.match(host, {
-    onNone: () => {
-      return '';
-    },
+    onNone: Function.constant(''),
     onSome: (hostname) => {
       return ` (host: ${hostname})`;
     },
@@ -192,9 +188,7 @@ const unsupportedUrl = (url: URL, rejection: string) => {
  */
 const requireSupportedUrl = (url: URL): Result.Result<void, AttachmentError> => {
   return Option.match(urlRejection(url), {
-    onNone: () => {
-      return Result.void;
-    },
+    onNone: Function.constant(Result.void),
     onSome: (rejection) => {
       return Result.fail(unsupportedUrl(url, rejection));
     },
@@ -253,11 +247,7 @@ export const ATTACHMENT_LIMIT: DownloadLimit<AttachmentError> = { failed: downlo
  * Fails unless the downloaded bytes are a PNG or JPEG and returns the detected type.
  */
 export const requireAttachmentMime = (data: Uint8Array): Result.Result<string, AttachmentError> => {
-  const mime = detectImageMime(data);
-
-  if (Option.isNone(mime)) {
-    return Result.fail(AttachmentError.make({ message: 'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.', reason: AttachmentFormatUnsupported.make() }));
-  }
-
-  return Result.succeed(mime.value);
+  return Result.fromOption(detectImageMime(data), () => {
+    return AttachmentError.make({ message: 'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.', reason: AttachmentFormatUnsupported.make() });
+  });
 };

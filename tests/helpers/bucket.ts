@@ -1,4 +1,4 @@
-import { Array, Effect, MutableHashMap, MutableRef, Option, Predicate, Schema, String } from 'effect';
+import { Array, Effect, Function, MutableHashMap, MutableRef, Option, Predicate, Schema, String } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
@@ -97,9 +97,7 @@ export const storedEncoded = Effect.fn('storedEncoded')(function* <Type, Encoded
  */
 export const storedText = (bucket: MemoryBucket, key: string) => {
   return Option.match(storedBytes(bucket, key), {
-    onNone: () => {
-      return '';
-    },
+    onNone: Function.constant(''),
     onSome: (data) => {
       return new TextDecoder().decode(data);
     },

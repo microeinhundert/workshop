@@ -1,4 +1,4 @@
-import { Effect, Option, Predicate, Stream } from 'effect';
+import { Effect, Function, Option, Predicate, Stream } from 'effect';
 import { HttpServerResponse, Mime } from 'effect/http';
 import { ContentDisposition } from 'remix/headers';
 import { createFileResponse, type FileResponseOptions } from 'remix/response/file';
@@ -21,9 +21,7 @@ export interface FileDelivery {
  * The file extension for an image MIME type; an unknown type is saved as `.jpg`.
  */
 const fileExtension = (mime: string) => {
-  return Option.getOrElse(Mime.getExtension(mime), () => {
-    return 'jpg';
-  });
+  return Option.getOrElse(Mime.getExtension(mime), Function.constant('jpg'));
 };
 
 /**

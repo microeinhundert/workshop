@@ -146,12 +146,8 @@ export const useState = <Props, Value>(handle: Handle<Props>, initial: Value) =>
   const atom = Atom.make(initial);
 
   const read = useAtom(handle, {
-    atom: () => {
-      return atom;
-    },
-    initial: () => {
-      return initial;
-    },
+    atom: Function.constant(atom),
+    initial: Function.constant(initial),
   });
 
   return { atom, read };
