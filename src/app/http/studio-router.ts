@@ -14,10 +14,10 @@ import { studioRoutes } from '@/shared/ui/routes';
 
 /**
  * What the router serves one request with: the browser bundle, the request's Effect boundary and the Effect HTTP
- * handlers of the platform endpoints and of the pages' RPCs.
+ * handlers of the MCP endpoint and of the pages' RPCs.
  */
 export interface StudioRouterOptions extends FrontendOptions {
-  readonly api: (request: Request) => Promise<Response>;
+  readonly mcp: (request: Request) => Promise<Response>;
   readonly rpc: (request: Request, caller: RpcCaller['Service']) => Promise<Response>;
 }
 
@@ -37,17 +37,14 @@ const dataController = (options: StudioRouterOptions) => {
 };
 
 /**
- * The controller delegating the MCP endpoint and the JSON API to the Effect HTTP handler, which authenticates per
- * operation: the platform lists MCP tools without a signed-in user.
+ * The controller delegating the MCP endpoint to its Effect HTTP handler, which authenticates per operation: the
+ * platform lists MCP tools without a signed-in user.
  */
 const platformController = (options: StudioRouterOptions) => {
   return createController(studioRoutes.platform, {
     actions: {
-      api: ({ request }) => {
-        return options.api(request);
-      },
       mcp: ({ request }) => {
-        return options.api(request);
+        return options.mcp(request);
       },
     },
   });

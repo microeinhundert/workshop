@@ -3,6 +3,8 @@ import { assertTrue } from '@effect/vitest/utils';
 import { Effect, Option, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
+import { studioRoutes } from '@/shared/ui/routes';
+
 import { isStored, storedText } from './helpers/bucket.ts';
 import { respondWith, untrustedRedirect } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
@@ -36,7 +38,7 @@ describe('HTTP authentication', () => {
   it.effect('rejects cross-origin credential changes', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      const response = yield* fixture.request('/api/connect', { body: { key: TEST_KEY }, requestOrigin: 'https://evil.example' });
+      const response = yield* fixture.request(studioRoutes.data.rpc.href(), { body: { key: TEST_KEY }, requestOrigin: 'https://evil.example' });
       expect(response.status).toBe(403);
     });
   });
@@ -79,9 +81,10 @@ describe('BFL credentials', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       fixture.fetch.mockImplementation(respondWith(untrustedRedirect));
-      yield* fixture.request('/api/connect', { body: { key: TEST_KEY } });
+      const client = yield* fixture.rpc();
+      yield* Effect.exit(client.Connect({ key: TEST_KEY }));
       expect(isStored(fixture.bucket, CREDENTIAL_KEY)).toBe(false);
-    });
+    }).pipe(Effect.scoped);
   });
 });
 

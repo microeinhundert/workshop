@@ -5,8 +5,8 @@ import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 
 
 import { defectReporter } from '@/app/http/defect-response';
 import type { EffectBoundary } from '@/app/http/effect-boundary';
-import { apiRoutes } from '@/app/http/http-handler';
 import { serveStudio } from '@/app/http/studio-router';
+import { mcpRoutes } from '@/app/mcp/mcp-server';
 import { type Environment, r2UserData } from '@/app/r2-storage';
 import { RpcCaller } from '@/app/rpc/rpc-handlers';
 import { rpcRoutes } from '@/app/rpc/rpc-server';
@@ -143,17 +143,17 @@ const requestBoundary = (runtime: StudioRuntime, requestContext: RequestContext)
 
 /**
  * Builds the application runtime once and returns the Worker's fetch handler. The Remix router serves every
- * request; its actions run Effect programs on the runtime and delegate the MCP and JSON API paths to the Effect HTTP
- * handler sharing its memo map. Both receive the request's bindings as request context: its storage and the
+ * request; its actions run Effect programs on the runtime and delegate the MCP endpoint and the pages' RPCs to Effect HTTP
+ * handlers sharing its memo map. All receive the request's bindings as request context: its storage and the
  * configuration provider every `Config` of the request reads.
  */
 export const createApplication = (overrides: Overrides = {}) => {
   const memoMap = Layer.makeMemoMapUnsafe();
   const live = applicationLayer(overrides);
   const runtime = ManagedRuntime.make(live, { memoMap });
-  // Builds the application synchronously before the API handler shares it through the memo map.
+  // Builds the application synchronously before the MCP and RPC handlers share it through the memo map.
   const crypto = runtime.runSync(VAULT_CRYPTO);
-  const api = HttpRouter.toWebHandler(apiRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
+  const mcp = HttpRouter.toWebHandler(mcpRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
   const rpc = HttpRouter.toWebHandler(rpcRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
   const assets = { boot: browserBoot, chunks: browserChunks, script: browserScript, styles, version: assetVersion };
 
@@ -162,11 +162,11 @@ export const createApplication = (overrides: Overrides = {}) => {
 
     return serveStudio(
       {
-        api: (incoming) => {
-          return api.handler(incoming, requestContext);
-        },
         assets,
         boundary: requestBoundary(runtime, requestContext),
+        mcp: (incoming) => {
+          return mcp.handler(incoming, requestContext);
+        },
         rpc: (incoming, caller) => {
           return rpc.handler(incoming, Context.add(requestContext, RpcCaller, caller));
         },

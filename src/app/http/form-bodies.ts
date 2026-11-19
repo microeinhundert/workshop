@@ -2,11 +2,7 @@ import { Effect, Schema } from 'effect';
 
 import { ComposePollBulk } from '@/app/mcp/tool-definitions';
 import { ValidationError } from '@/shared/model/domain-errors';
-
-/**
- * The BFL API key a user connects with, sent as JSON to `POST /api/connect` or by the connection page's form.
- */
-export const ConnectionRequestSchema = Schema.Struct({ key: Schema.String });
+import { ConnectionRequestSchema } from '@/shared/rpc/studio-rpcs';
 
 /**
  * The connection page's form.

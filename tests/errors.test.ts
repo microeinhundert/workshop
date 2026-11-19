@@ -5,8 +5,6 @@ import { Aead, SecureRandom } from 'effect/crypto';
 import { vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
-import { UnknownToolError } from '@/app/http/errors';
-import { invokeTool } from '@/app/mcp/tool-router';
 import { CompositionService } from '@/app/studio-service';
 import { EncryptedCredentialVault } from '@/features/connections/api/credential-vault';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
@@ -123,13 +121,6 @@ layer(applicationLayer, { buildPerTest: true })('Typed Studio failures', (it) =>
       const vault = new EncryptedCredentialVault(new UserStorage(new MemoryBucket(), 'alice'), { crypto: UNUSED_CRYPTO, encryptionKey: Effect.succeedNone, userId: 'alice' });
       const failure = yield* Effect.flip(vault.key());
       assertInstanceOf(failure, CredentialConfigurationError);
-    });
-  });
-
-  it.effect.each(['missing', 'toString', '__proto__'])('rejects the unregistered tool %s with a typed routing failure', (name) => {
-    return Effect.gen(function* () {
-      const failure = yield* Effect.flip(invokeTool(name));
-      assertInstanceOf(failure, UnknownToolError);
     });
   });
 

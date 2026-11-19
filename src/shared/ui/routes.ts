@@ -34,7 +34,6 @@ export const studioRoutes = route({
     result: get('/results/:draftId/:requestId'),
   },
   platform: {
-    api: post('/api/*path'),
     mcp: '/mcp',
   },
 });
