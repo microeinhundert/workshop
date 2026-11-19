@@ -218,7 +218,7 @@ describe('Individual generation deletion', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      yield* fixture.api('compose_delete_generation', ref, 'bob');
+      yield* fixture.call('compose_delete_generation', ref, 'bob');
       expect(isStored(fixture.bucket, resultKey(ref))).toBe(true);
     });
   });
@@ -235,7 +235,7 @@ describe('Individual generation deletion', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
       failFirstDeletion(fixture);
-      yield* fixture.api('compose_delete_generation', ref);
+      yield* fixture.call('compose_delete_generation', ref);
       yield* fixture.tool('compose_delete_generation', ref);
       expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
     });
@@ -253,7 +253,7 @@ describe('Individual generation deletion', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.submitted;
       fixture.fetch.mockImplementation(readyAfter(fixture.tool('compose_delete_generation', ref), fixture.state.result));
-      yield* fixture.api('compose_poll', ref);
+      yield* fixture.call('compose_poll', ref);
       expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
     });
   });
@@ -264,7 +264,7 @@ describe('Individual generation deletion', () => {
       const { ref } = yield* fixture.submitted;
       deleteBeforeReadySave(fixture, ref);
       MutableRef.set(fixture.state.ready, true);
-      yield* fixture.api('compose_poll', ref);
+      yield* fixture.call('compose_poll', ref);
       expect((yield* storedJson(fixture.bucket, jobKey(ref))).status).toBe('Deleted');
     });
   });
@@ -282,7 +282,7 @@ describe('Individual generation deletion', () => {
   it.effect('marks the deletion MCP tool as destructive', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      const { tools } = (yield* fixture.rpc('tools/list')).result;
+      const { tools } = (yield* fixture.mcp('tools/list')).result;
       expect(tools).toContainEqual(expect.objectContaining({ annotations: expect.objectContaining({ destructiveHint: true }), name: 'compose_delete_generation' }));
     });
   });

@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { assertInstanceOf, assertNone, strictEqual } from '@effect/vitest/utils';
+import { assertInstanceOf, assertNone, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Config, ConfigProvider, Context, Effect, Layer, Option, Redacted, String } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { expect } from 'vite-plus/test';
@@ -11,7 +11,7 @@ import { credentialEncryptionKey } from '@/shared/lib/worker-config';
 import { CredentialConfigurationError } from '@/shared/model/errors';
 import { Credentials } from '@/shared/model/ports';
 
-import { encodeJson } from './helpers/wire.ts';
+import { rpcClients } from './helpers/rpc-client.ts';
 
 /**
  * Reads the credential encryption key from the given Worker bindings.
@@ -21,22 +21,18 @@ const readKey = (bindings: Record<string, string>) => {
 };
 
 /**
- * Calls a tool as a signed-in user on a Worker whose credential key is the given value.
+ * Lists the signed-in user's generations over RPC on a Worker whose credential key is the given value.
  */
-const toolRequestWithKey = Effect.fn('toolRequestWithKey')(function* (key: string) {
-  const handler = createApplication();
-  const body = yield* encodeJson({ arguments: {}, name: 'compose_status' });
+const listWithKey = Effect.fn('listWithKey')(function* (key: string) {
+  const application = createApplication();
+  const bucket = new MemoryBucket();
 
-  const request = new Request('https://studio.example/api/tool', {
-    body,
-    headers: { 'content-type': 'application/json', 'oai-authenticated-user-id': 'alice', origin: 'https://studio.example' },
-    method: 'POST',
-  });
+  const client = yield* rpcClients((request) => {
+    return application(request, { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: key });
+  })();
 
-  return yield* Effect.promise(() => {
-    return handler(request, { BUCKET: new MemoryBucket(), CREDENTIAL_ENCRYPTION_KEY: key });
-  });
-});
+  return yield* client.ListGenerations({});
+}, Effect.scoped);
 
 /**
  * Web Crypto services for vaults whose tests never reach encryption.
@@ -85,8 +81,8 @@ describe('Worker configuration', () => {
 
   it.effect('serves requests that need no credential on a malformed key', () => {
     return Effect.gen(function* () {
-      const response = yield* toolRequestWithKey('abc');
-      strictEqual(response.status, 200);
+      const page = yield* listWithKey('abc');
+      deepStrictEqual(page.generations, []);
     });
   });
 

@@ -1,11 +1,12 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef, Option } from 'effect';
+import { Effect, MutableRef } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { resultKey, type WireRef } from './helpers/addresses.ts';
 import { removeStored } from './helpers/bucket.ts';
 import { CAPTION, layout } from './helpers/images.ts';
 import { type Studio, studio } from './helpers/studio.ts';
+import { submission } from './helpers/submissions.ts';
 import type { WireArguments } from './helpers/wire.ts';
 
 /**
@@ -36,21 +37,12 @@ const generateVersion = Effect.fn('generateVersion')(function* (fixture: Studio,
   return childRef;
 });
 
-/**
- * Parsed body of the most recent paid BFL submission.
- */
-const lastSubmission = Effect.fn('lastSubmission')(function* (fixture: Studio) {
-  const submissions = yield* fixture.submissions;
-
-  return Option.getOrThrow(Array.last(submissions));
-});
-
 describe('Follow-up editing', () => {
   it.effect('rejects edits of an unfinished generation', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.submitted;
-      expect((yield* fixture.api('compose_edit', editArguments(ref))).status).toBe(409);
+      expect((yield* fixture.toolError('compose_edit', editArguments(ref))).message).toBe('Select a completed generation from this draft');
     });
   });
 
@@ -64,7 +56,8 @@ describe('Follow-up editing', () => {
   it.effect('uses the original uploaded scene in the child draft', () => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
-      expect((yield* fixture.tool('compose_read', { draft_id: child.id })).images.scene.data).toBe(fixture.encodedImage('scene'));
+      const images = yield* fixture.readImages(child.id);
+      expect(images).toContain(fixture.encodedImage('scene'));
     });
   });
 
@@ -80,14 +73,15 @@ describe('Follow-up editing', () => {
   it.effect('retains the identity image’s bytes in the child draft', () => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
-      expect((yield* fixture.tool('compose_read', { draft_id: child.id })).images.person.data).toBe(fixture.encodedImage('person'));
+      const images = yield* fixture.readImages(child.id);
+      expect(images).toContain(fixture.encodedImage('person'));
     });
   });
 
   it.effect('requires a revised prompt before generating a fresh version', () => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
-      expect((yield* fixture.api('compose_generate', { draft_id: child.id, request_id: 'edit-1' })).status).toBe(400);
+      expect((yield* fixture.toolError('compose_generate', { draft_id: child.id, request_id: 'edit-1' })).message).toBe('Save the complete revised composition prompt before generating this fresh version');
     });
   });
 
@@ -98,7 +92,7 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
       yield* generateVersion(fixture, { draft_id: child.id, request_id: 'edit-1' }, { boxes: layout(), prompt: CAPTION });
-      expect((yield* lastSubmission(fixture)).images[index]).toBe(fixture.encodedImage(role));
+      expect((yield* submission(fixture, 'last')).images[index]).toBe(fixture.encodedImage(role));
     });
   });
 
@@ -125,7 +119,7 @@ describe('Follow-up editing', () => {
       const { child, fixture } = yield* editedCompletion;
       const revised = `${CAPTION} Her straight hair reaches her knees.`;
       yield* generateVersion(fixture, { draft_id: child.id, request_id: 'fresh-1' }, { prompt: revised });
-      expect((yield* lastSubmission(fixture)).prompt).toContain(revised);
+      expect((yield* submission(fixture, 'last')).prompt).toContain(revised);
     });
   });
 
@@ -141,7 +135,7 @@ describe('Follow-up editing', () => {
   it.effect('does not submit a paid job before the revised prompt is saved', () => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
-      yield* fixture.api('compose_generate', { draft_id: child.id, request_id: 'blocked' });
+      yield* fixture.call('compose_generate', { draft_id: child.id, request_id: 'blocked' });
       const submissions = yield* fixture.submissions;
       expect(submissions).toHaveLength(1);
     });
@@ -201,7 +195,7 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      expect((yield* fixture.api('compose_edit', editArguments(ref), 'bob')).status).toBe(404);
+      expect((yield* fixture.toolError('compose_edit', editArguments(ref), 'bob')).message).toBe('Composition not found');
     });
   });
 });

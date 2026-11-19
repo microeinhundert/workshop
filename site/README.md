@@ -7,21 +7,21 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the compl
 
 ## Source layout
 
-| Path                    | Purpose                                                                           |
-| ----------------------- | --------------------------------------------------------------------------------- |
-| `src/app/`              | Worker entry, dependency wiring, HTTP and MCP transports, browser entry points    |
-| `src/features/<slice>/` | `connections`, `drafts`, `generations`, `results`: `model`, `lib`, `api` and `ui` |
-| `src/shared/`           | Platform-neutral primitives, persisted record models, ports and shared UI         |
-| `scripts/`              | Embedded browser-asset Vite plugin and the in-memory R2 stand-in for tests        |
-| `tooling/`              | Project-specific Oxlint rules and the vendored Sites Vite plugin                  |
-| `tests/`                | Vite+ test suites and typed fixtures in `tests/helpers/`                          |
-| `.openai/hosting.json`  | Hosting identity and storage bindings; no secret values                           |
+| Path                    | Purpose                                                                             |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `src/app/`              | Worker entry, dependency wiring, HTTP, MCP and RPC transports, browser entry points |
+| `src/features/<slice>/` | `connections`, `drafts`, `generations`, `results`: `model`, `lib`, `api` and `ui`   |
+| `src/shared/`           | Primitives, record models, ports, the RPC contract and the shared UI framework      |
+| `scripts/`              | Embedded browser-asset Vite plugin and the in-memory R2 stand-in for tests          |
+| `tooling/`              | Project-specific Oxlint rules and the vendored Sites Vite plugin                    |
+| `tests/`                | Vite+ test suites and typed fixtures in `tests/helpers/`                            |
+| `.openai/hosting.json`  | Hosting identity and storage bindings; no secret values                             |
 
 Layers depend only downward: `shared` → `connections` → `drafts` → `generations` → `results` → `app`. Lint enforces the order and the `@/` import alias. See [CONVENTIONS.md](CONVENTIONS.md) for the code rules and [ARCHITECTURE.md](ARCHITECTURE.md) for ports and runtime boundaries.
 
 `dist/` is generated build output; `src/app/worker.ts` is the Worker entry. Remix, Effect, the image codecs and the compiled browser assets are bundled into `dist/server/index.js`, so deployment needs no runtime package installation.
 
-The runtime uses Effect 4.1.4, first-party `effect/http`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.2.0 owns server rendering, page routing, native actions and selective hydration.
+The runtime uses Effect 4.1.4, first-party `effect/http`, `effect/rpc`, `effect/reactivity`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.2.0 owns server rendering, page routing, native actions and selective hydration.
 
 ## Development
 

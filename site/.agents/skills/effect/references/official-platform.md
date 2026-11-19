@@ -57,7 +57,7 @@ Sources: `dist/http/HttpServerResponse.d.ts`, `HttpServerRequest.d.ts`, `HttpRou
   - Single effect: `HttpEffect.toWebHandler(effect, middleware?)`, `HttpEffect.toWebHandlerLayer(effect, layer)`, `HttpEffect.fromWebHandler`.
 - Middleware: `HttpMiddleware.logger`, `HttpMiddleware.tracer`, `HttpMiddleware.cors`, `HttpMiddleware.compression`, `HttpMiddleware.xForwardedHeaders`.
 - Errors: `HttpServerError.RouteNotFound`, `RequestParseError`, `ResponseError`, `HttpServerError.causeResponse`.
-- Studio uses Remix for routing pages; `effect/http` handles the API, MCP, image and download paths (`src/app/http/http-handler.ts`). `effect/http-api` (`HttpApi`, `HttpApiBuilder`, `HttpApiTest`) is the schema-first alternative; the dependency policy prefers `effect/rpc` for browser data.
+- Studio uses Remix for routing pages; `effect/http` serves the MCP (`src/app/mcp/mcp-server.ts`) and RPC (`src/app/rpc/rpc-server.ts`) endpoints behind it. `effect/http-api` (`HttpApi`, `HttpApiBuilder`, `HttpApiTest`) is the schema-first alternative; the dependency policy prefers `effect/rpc` for browser data.
 
 ## effect/rpc
 
@@ -79,6 +79,11 @@ export class StudioRpcs extends RpcGroup.make(
 - Client: `RpcClient.make(group, { flatten })` with `RpcClient.layerProtocolHttp({ url: '/rpc' })` + `FetchHttpClient.layer` + same `RpcSerialization` layer. Calls: `client.ReadDraft({ draftId })`; flat client: `client('ReadDraft', payload)`. Client-only failure: `RpcClientError`.
 - Middleware: `RpcMiddleware.Service` (server side) and `RpcMiddleware.layerClient` (client side, e.g. headers); `RpcClient.withHeaders`.
 - Introspection: `OpenRpc` module.
+- Verified in Studio (4.1.4):
+  - `layerProtocolHttp({ url })` posts to `url` joined with a trailing slash (`/rpc` → `/rpc/`), so the Remix route is `post('/rpc(/)')`; `HttpRouter.add('POST', '/rpc', …)` matches `/rpc/` too. A relative `url` resolves against `location` in the browser.
+  - Per-request server on Workers: `Effect.flatten(RpcServer.toHttpEffect(Group))` with the handler and serialization layers provided `{ local: true }` forks the server into the request scope, so no fiber outlives the response. Handler fibers see the request fiber's context (`Context.merge(entry.context, request.context)`), which is how request services such as the caller reach handlers.
+  - NDJSON streams chunk by chunk through `HttpRouter.toWebHandler`; a stream handler can be a `Stream.paginate` whose step sleeps before the next poll.
+  - Failures cross the wire as their schema; a defect's cause encodes through `Schema.Defect` as name and message without a stack.
 
 ## effect/reactivity
 
@@ -102,7 +107,11 @@ const saveDraft = StudioClient.mutation('UpdateDraft'); // registry.set(saveDraf
 
 - `query(tag, payload, { headers, reactivityKeys, timeToLive, serializationKey })` → `Atom<AsyncResult<…>>` (streams → writable pull atom); `mutation(tag)` → `AtomResultFn` taking `{ payload, reactivityKeys, headers }`.
 - Hydration (server render → browser): mark atoms serializable (`serializationKey` on queries), then `Hydration.dehydrate(registry, { encodeInitialAs })` on the server and `Hydration.hydrate(registry, state)` in the browser; `Hydration.toValues` for JSON embedding.
-- Remix binding: mount atoms and subscribe in the component's setup, unmount/unsubscribe when the Remix `Handle` is disposed; call the handle's update on change _(Remix `Handle` API names unverified here; check `node_modules/remix/INDEX.md`)_.
+- Seeding a query from the server without a refetch (verified): `query(...)` with `serializationKey` is serializable but still runs on mount. Wrap it with `Atom.serializable(query, { key, schema: AsyncResult.Schema({ success, error: Schema.Union([failures, RpcClientError]) }), skipInitialRun: true })` and cache it in an `Atom.family`. On the server do not read AtomRpc atoms (that builds the client layer); dehydrate a value atom with the same key and codec instead: `registry.get(Atom.make(AsyncResult.success(value)).pipe(Atom.serializable({ key, schema })))`, `Hydration.dehydrate(registry)`, `registry.dispose()`. In the browser `Hydration.hydrate(registry, state)` before subscribing. Registry nodes of serializable atoms are keyed by their key string.
+- Mutations as Effects: `Atom.mount(m)` (scoped), `Atom.set(m, { payload, reactivityKeys })`, `Atom.getResult(m, { suspendOnWaiting: true })` waits for the call and its invalidations; `Atom.set(m, Atom.Reset)` clears it. `Atom.set`/`update`/`refresh`/`get` are Effects requiring `AtomRegistry`.
+- Streams: `client.query` of a stream RPC is a pull atom (each write pulls the next chunk). For "latest value of a server stream" use `Client.runtime.atom(Stream.unwrap(Effect.map(Client.asEffect(), (client) => client('Tag', payload))))`; add `Atom.withReactivity(keys)` to restart it on invalidation. Its error channel adds `Cause.NoSuchElementError`.
+- Reactivity keys: an array registers each string; a record `{ k: [id] }` registers `k` and `k:id`.
+- Remix binding (Studio: `src/shared/ui/component-atoms.ts`): subscribe in `handle.queueTask` (runs only in the browser, after commit), `handle.update()` on every value, release on `handle.signal` abort, and re-select the atom from `handle.props` on every render because a client entry keeps its instance across client navigation.
 
 ## effect/ai: MCP server, Tool, Toolkit
 

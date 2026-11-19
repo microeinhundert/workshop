@@ -1,290 +1,95 @@
-import { Array, Effect, HashSet, MutableRef, Option, Predicate, Record } from 'effect';
+import { Array, Effect, Option } from 'effect';
+import { AsyncResult, Atom, type Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle, on } from 'remix/component';
 
-import type { GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
-import { DeleteDialog, type DeletionTarget } from '@/features/generations/ui/delete-dialog';
-import { previewSourceSet } from '@/shared/lib/preview-images';
-import { isPresentText, textOr } from '@/shared/lib/text';
-import type { BulkCounts } from '@/shared/model/view-models';
-import { refreshFrame, startPolling, updateView } from '@/shared/ui/effects';
+import type { DeletionTarget } from '@/features/generations/model/deletion-target';
+import { groupProgressText, groupSummary, isGenerating, latestGroupState } from '@/features/generations/model/group-display';
+import type { GroupStateSchema } from '@/features/generations/model/group-views';
+import { DeleteDialog, useDeletionSelection } from '@/features/generations/ui/delete-dialog';
+import { GroupItemView } from '@/features/generations/ui/group-item';
+import { textOr } from '@/shared/lib/text';
+import { callFailureMessage, groupProgressQuery, groupStatusQuery, type StreamFailure } from '@/shared/rpc/studio-client';
+import type { GenerationAddressSchema } from '@/shared/rpc/studio-rpcs';
+import { useAtom, useQuery, useState } from '@/shared/ui/component-atoms';
+import { action, navigateTo } from '@/shared/ui/component-effects';
 import { PageFooter } from '@/shared/ui/page-layout';
 import { studioClientEntry, studioRoutes } from '@/shared/ui/routes';
-import { mergeState } from '@/shared/ui/state';
 
 /**
- * A generation group's state as the page receives it.
+ * A generation group's state.
  */
-type GroupState = typeof GroupStateSchema.Encoded;
+type GroupState = typeof GroupStateSchema.Type;
 
 /**
- * A group member as the page receives it.
+ * A group's live progress.
  */
-type GroupItem = typeof GroupItemSchema.Encoded;
+type GroupProgress = AsyncResult.AsyncResult<GroupState, StreamFailure>;
 
 /**
- * Props of one group member card: the member and the delete request handler.
- */
-interface GroupItemProps {
-  readonly item: GroupItem;
-  readonly onDelete: (item: GroupItem) => void;
-}
-
-/**
- * Props of the group page: the group state and an optional notice from the last action.
+ * Props of the group page: the group it shows and the query results the server loaded for it.
  */
 interface GroupProps {
-  readonly message?: string;
-  readonly state: GroupState;
+  readonly address: typeof GenerationAddressSchema.Type;
+  readonly hydration: readonly Hydration.DehydratedAtom[];
 }
 
 /**
- * Page state shared by the refresh loop and the event handlers across renders.
+ * What the group page's render steps need.
  */
-interface GroupViewState {
+interface GroupView {
   readonly busy: boolean;
-  readonly error: string;
-  readonly previous: GroupState;
-  readonly selected: DeletionTarget | null;
+  readonly failure: Option.Option<StreamFailure>;
+  readonly group: GroupState;
+  readonly open: (target: DeletionTarget) => void;
+  readonly refresh: () => void;
 }
 
 /**
- * What the group page's render helpers need: the handle, its state, and the selection and refresh actions.
+ * The progress of a group that is not being followed.
  */
-interface GroupPageView {
-  readonly closeDialog: () => void;
-  readonly handle: Handle<GroupProps>;
-  readonly refresh: Effect.Effect<void>;
-  readonly select: (item: DeletionTarget) => void;
-  readonly view: MutableRef.MutableRef<GroupViewState>;
-}
+const NOT_FOLLOWED: Atom.Atom<GroupProgress> = Atom.make(AsyncResult.initial<GroupState, StreamFailure>());
 
 /**
- * Pause between automatic status refreshes while members are still generating.
+ * The saved-state query of the group the props name.
  */
-const AUTO_REFRESH_INTERVAL = '2500 millis';
-
-/**
- * Responsive `sizes` for member previews, matching the group grid's column widths.
- */
-const DETAIL_PREVIEW_SIZES = 'auto, (max-width: 760px) calc(100vw - 44px), (max-width: 1100px) calc((100vw - 300px) / 2), 500px';
-
-/**
- * Member statuses that offer no delete button: already deleted, or not submitted yet.
- */
-const UNDELETABLE_STATUSES = HashSet.make('Deleted', 'Queued');
-
-/**
- * Explanations shown in place of a preview for members that have no image.
- */
-const ITEM_STATUS_NOTES: Record.ReadonlyRecord<string, string> = {
-  Deleted: 'This image was deleted.',
-  Queued: 'Waiting to be submitted from your conversation.',
-  Unknown: 'Submission outcome is uncertain. Do not resubmit this item.',
+const statusQuery = (props: GroupProps) => {
+  return groupStatusQuery(props.address);
 };
 
 /**
- * Explains a member without an image: its provider error, a known status note, or that it is generating.
+ * The query results the server loaded for the page.
  */
-const itemStatusNote = (item: GroupItem) => {
-  if (isPresentText(item.error)) {
-    return item.error;
+const seededResults = (props: GroupProps) => {
+  return props.hydration;
+};
+
+/**
+ * The progress the page follows: the live progress of the group once it is followed, nothing before.
+ */
+const followedProgress = (props: GroupProps, followed: boolean): Atom.Atom<GroupProgress> => {
+  if (!followed) {
+    return NOT_FOLLOWED;
   }
 
-  return Option.getOrElse(Record.get(ITEM_STATUS_NOTES, item.status), () => {
-    return 'Your image is being generated.';
+  return groupProgressQuery(props.address);
+};
+
+/**
+ * The message of a failed update, or nothing.
+ */
+const failureNotice = (failure: Option.Option<StreamFailure>) => {
+  return Option.match(failure, {
+    onNone: () => {
+      return '';
+    },
+    onSome: callFailureMessage,
   });
-};
-
-/**
- * The member's preview image, or explanatory text when it has none or the preview failed to load.
- */
-const itemPreview = (item: GroupItem, unavailable: boolean, onError: () => void) => {
-  if (unavailable) {
-    return 'Preview unavailable. You can still download the original.';
-  }
-
-  if (item.status !== 'Ready' || !isPresentText(item.image_url)) {
-    return itemStatusNote(item);
-  }
-
-  return (
-    <img alt={`Generated composition ${item.index}`} decoding="async" loading="lazy" mix={on('error', onError)} sizes={DETAIL_PREVIEW_SIZES} src={item.image_url} srcset={previewSourceSet(item.image_url, 'detail')} />
-  );
-};
-
-/**
- * Progress text for a group that has settled, reporting failures, uncertain submissions or deletion.
- */
-const settledProgress = (counts: BulkCounts, count: number) => {
-  if (counts.unknown > 0) {
-    return 'Some submissions need attention. Their outcome is uncertain; do not submit them again.';
-  }
-
-  if (counts.failed > 0) {
-    return `${counts.ready} ready · ${counts.failed} unsuccessful. No failed items are retried automatically.`;
-  }
-
-  if (counts.deleted === count) {
-    return 'All images in this group have been deleted.';
-  }
-
-  return 'Your group is ready.';
-};
-
-/**
- * Progress text for the group: pending submissions, failed checks and active polling come before the
- * settled outcome.
- */
-const progress = (state: GroupState) => {
-  const { counts } = state;
-
-  if (state.submission_remaining) {
-    return `${counts.queued} images are queued. Continue your ChatGPT conversation to submit the remaining items.`;
-  }
-
-  if (Option.exists(Option.fromUndefinedOr(state.poll_errors), Array.isReadonlyArrayNonEmpty)) {
-    return 'Some status checks could not complete. Saved images remain available; checking again…';
-  }
-
-  if (state.polling.continue_polling) {
-    return `${counts.ready} of ${state.count} ready. Updating automatically…`;
-  }
-
-  return settledProgress(counts, state.count);
-};
-
-/**
- * The member's download link and delete button, each shown only when it applies.
- */
-const itemActions = (handle: Handle<GroupItemProps>) => {
-  const { item } = handle.props;
-
-  return (
-    <div class="item-actions">
-      {isPresentText(item.download_url) && (
-        <a class="button button-primary" download href={item.download_url}>
-          Download original
-        </a>
-      )}
-      {!HashSet.has(UNDELETABLE_STATUSES, item.status) && (
-        <button
-          aria-label={`Delete image ${item.index}`}
-          class="text-button"
-          mix={on('click', () => {
-            handle.props.onDelete(item);
-          })}
-          type="button"
-        >
-          Delete image
-        </button>
-      )}
-    </div>
-  );
-};
-
-/**
- * One member card with its status, preview and actions.
- */
-const GroupItemView = (handle: Handle<GroupItemProps>) => {
-  let unavailable = false;
-
-  /**
-   * Switches the card to its text fallback after the preview image failed to load.
-   */
-  const markUnavailable = () => {
-    unavailable = true;
-    void handle.update();
-  };
-
-  return () => {
-    const { item } = handle.props;
-
-    return (
-      <article class="group-item">
-        <div class="item-heading">
-          <h2>Image {item.index}</h2>
-          <span class="state-pill">{item.status}</span>
-        </div>
-        <div class="item-preview">{itemPreview(item, unavailable, markUnavailable)}</div>
-        {itemActions(handle)}
-      </article>
-    );
-  };
-};
-
-/**
- * The request that polls the next slice of members, continuing from the group's poll cursor.
- */
-const pollRequest = (state: GroupState) => {
-  const body = new FormData();
-  body.set('poll_cursor', String(state.next_poll_cursor ?? 0));
-
-  return {
-    body,
-    method: 'POST' as const,
-    src: studioRoutes.forms.pollGroup.href({ draftId: state.draft_id, requestId: state.request_id }),
-  };
-};
-
-/**
- * Polls the group once and reloads the page frame. It is skipped while a refresh is running or the delete
- * dialog is open, and shows request errors in the notice.
- */
-const refreshGroup = (handle: Handle<GroupProps>, view: MutableRef.MutableRef<GroupViewState>) => {
-  return Effect.gen(function* () {
-    const { busy, selected } = MutableRef.get(view);
-
-    if (busy || Predicate.isNotNull(selected)) {
-      return;
-    }
-
-    mergeState(view, { busy: true });
-    yield* updateView(handle);
-
-    const finish = Effect.sync(() => {
-      mergeState(view, { busy: false });
-    }).pipe(Effect.andThen(updateView(handle)));
-
-    yield* refreshFrame(handle.frame, pollRequest(handle.props.state)).pipe(
-      Effect.catchTag('ViewRequestError', (failure) => {
-        return Effect.sync(() => {
-          mergeState(view, { error: failure.message });
-        });
-      }),
-      Effect.ensuring(finish),
-    );
-  });
-};
-
-/**
- * Refreshes the group at a fixed interval while it reports active polling, until the component is removed.
- */
-const autoRefresh = (handle: Handle<GroupProps>, refresh: Effect.Effect<void>) => {
-  /**
-   * Waits one interval, then refreshes when the group still reports active polling.
-   */
-  const tick = Effect.gen(function* () {
-    yield* Effect.sleep(AUTO_REFRESH_INTERVAL);
-
-    if (handle.props.state.polling.continue_polling) {
-      yield* refresh;
-    }
-  });
-
-  return tick.pipe(
-    Effect.repeat({
-      while: () => {
-        return !handle.signal.aborted;
-      },
-    }),
-    Effect.asVoid,
-  );
 };
 
 /**
  * The page heading with the group summary and the button that deletes the whole group.
  */
-const groupHeader = (state: GroupState, select: (item: DeletionTarget) => void) => {
+const groupHeader = ({ group, open }: GroupView) => {
   return (
     <header class="page-heading">
       <div>
@@ -293,14 +98,14 @@ const groupHeader = (state: GroupState, select: (item: DeletionTarget) => void) 
           Your generation group<span class="heading-dot">.</span>
         </h1>
         <p class="intro" id="group-summary">
-          {state.count} images · {state.counts.ready} ready · {state.resolution} resolution
+          {groupSummary(group)}
         </p>
       </div>
       <button
         class="button button-secondary"
         id="delete-group"
         mix={on('click', () => {
-          select(state);
+          open(group);
         })}
         type="button"
       >
@@ -311,26 +116,15 @@ const groupHeader = (state: GroupState, select: (item: DeletionTarget) => void) 
 };
 
 /**
- * The status notice and manual refresh button; refresh errors win over notices and progress text.
+ * The status notice and manual refresh button; a failed update wins over the progress text.
  */
-const groupToolbar = ({ handle, refresh, view }: GroupPageView) => {
-  const { message, state } = handle.props;
-  const { busy, error } = MutableRef.get(view);
-
+const groupToolbar = ({ busy, failure, group, refresh }: GroupView) => {
   return (
     <div class="group-toolbar">
       <p aria-live="polite" id="notice" role="status">
-        {textOr(error, textOr(message, progress(state)))}
+        {textOr(failureNotice(failure), groupProgressText(group))}
       </p>
-      <button
-        class="button button-secondary"
-        disabled={busy}
-        id="refresh"
-        mix={on('click', (_event, signal) => {
-          Effect.runFork(refresh, { signal });
-        })}
-        type="button"
-      >
+      <button class="button button-secondary" disabled={busy} id="refresh" mix={on('click', refresh)} type="button">
         Refresh status
       </button>
     </div>
@@ -340,11 +134,11 @@ const groupToolbar = ({ handle, refresh, view }: GroupPageView) => {
 /**
  * The grid of member cards.
  */
-const groupItems = ({ handle, select, view }: GroupPageView) => {
+const groupItems = ({ busy, group, open }: GroupView) => {
   return (
-    <div aria-busy={MutableRef.get(view).busy ? 'true' : 'false'} aria-label="Images in this generation group" id="group-items">
-      {Array.map(handle.props.state.items, (item) => {
-        return <GroupItemView item={item} key={item.request_id} onDelete={select} />;
+    <div aria-busy={busy ? 'true' : 'false'} aria-label="Images in this generation group" id="group-items">
+      {Array.map(group.items, (item) => {
+        return <GroupItemView item={item} key={item.request_id} onDelete={open} />;
       })}
     </div>
   );
@@ -353,79 +147,105 @@ const groupItems = ({ handle, select, view }: GroupPageView) => {
 /**
  * The collapsible prompt every member of the group was generated from.
  */
-const groupPrompt = (state: GroupState) => {
+const groupPrompt = (group: GroupState) => {
   return (
     <details class="group-prompt">
       <summary>Generation prompt</summary>
       <p>All images use this group's saved prompt, references and resolution.</p>
-      <pre id="group-prompt">{textOr(state.prompt_details.text, 'No prompt available.')}</pre>
+      <pre id="group-prompt">{textOr(group.prompt_details.text, 'No prompt available.')}</pre>
     </details>
   );
 };
 
 /**
- * The whole group page, including the delete confirmation dialog.
+ * The page content for a group whose state is known.
  */
-const groupPage = (page: GroupPageView) => {
-  const { closeDialog, handle, select, view } = page;
-  const { state } = handle.props;
-
+const groupPage = (view: GroupView) => {
   return (
-    <main class="workspace" data-draft={state.draft_id} data-request={state.request_id} id="main">
-      <div class="page">
-        <div class="page-topline">
-          <a href={studioRoutes.pages.generations.href()}>← Back to generations</a>
-          <span class="private-label">Private generation group</span>
-        </div>
-        {groupHeader(state, select)}
-        {groupToolbar(page)}
-        {groupItems(page)}
-        {groupPrompt(state)}
-        <p class="save-note">Download saves the untouched full-resolution original. On iPhone or iPad, choose Save Image or Save to Files in the share sheet when available.</p>
-        <PageFooter />
+    <div class="page">
+      <div class="page-topline">
+        <a data-rmx-prefetch="intent" href={studioRoutes.pages.generations.href()}>
+          ← Back to generations
+        </a>
+        <span class="private-label">Private generation group</span>
       </div>
-      <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.pages.group.href({ draftId: state.draft_id, requestId: state.request_id })} selected={MutableRef.get(view).selected} />
-    </main>
+      {groupHeader(view)}
+      {groupToolbar(view)}
+      {groupItems(view)}
+      {groupPrompt(view.group)}
+      <p class="save-note">Download saves the untouched full-resolution original. On iPhone or iPad, choose Save Image or Save to Files in the share sheet when available.</p>
+      <PageFooter />
+    </div>
   );
 };
 
 /**
- * The page for one generation group, refreshing member status automatically while generation runs.
+ * Follows a group: its saved state from the server's seed, and its live progress while its members generate or
+ * after the user asked for a refresh. Returns the reader of both and the refresh handler.
  */
-const GroupView = (handle: Handle<GroupProps>) => {
-  const view = MutableRef.make<GroupViewState>({ busy: false, error: '', previous: handle.props.state, selected: null });
-  const refresh = refreshGroup(handle, view);
+const useGroupProgress = (handle: Handle<GroupProps>) => {
+  const saved = useQuery(handle, statusQuery, seededResults);
+  const requested = useState(handle, false);
 
-  /**
-   * Opens the delete confirmation for the group or one member.
-   */
-  const select = (item: DeletionTarget) => {
-    mergeState(view, { selected: item });
-    void handle.update();
-  };
-
-  /**
-   * Clears the selection after the delete dialog closed.
-   */
-  const closeDialog = () => {
-    mergeState(view, { selected: null });
-    void handle.update();
-  };
-
-  handle.queueTask(() => {
-    startPolling(handle, autoRefresh(handle, refresh));
+  const progress = useAtom(handle, {
+    atom: (props) => {
+      return followedProgress(props, requested.read() || Option.exists(AsyncResult.value(saved()), isGenerating));
+    },
+    initial: () => {
+      return AsyncResult.initial<GroupState, StreamFailure>();
+    },
   });
 
-  return () => {
-    if (handle.props.state !== MutableRef.get(view).previous) {
-      mergeState(view, { error: '', previous: handle.props.state, selected: null });
+  const refresh = action(handle, () => {
+    return Effect.all([Atom.set(requested.atom, true), Atom.refresh(statusQuery(handle.props)), Atom.refresh(groupProgressQuery(handle.props.address))], { concurrency: 1, discard: true });
+  });
+
+  return { progress, refresh, saved };
+};
+
+/**
+ * The page for one generation group, following member progress automatically while generation runs. Deleting a
+ * member refreshes the group in place; deleting the group returns to the gallery.
+ */
+const GroupPageView = (handle: Handle<GroupProps>) => {
+  const { progress, refresh, saved } = useGroupProgress(handle);
+  const selection = useDeletionSelection(handle);
+
+  /**
+   * Leaves the page once the whole group is deleted, or closes the dialog after a member was deleted.
+   */
+  const deleted = (target: DeletionTarget) => {
+    if (target.kind !== 'bulk') {
+      return selection.clear();
     }
 
-    return groupPage({ closeDialog, handle, refresh, select, view });
+    return navigateTo(studioRoutes.pages.generations.href());
+  };
+
+  return () => {
+    const live = progress();
+
+    const failure = Option.orElse(AsyncResult.error(live), () => {
+      return AsyncResult.error(saved());
+    });
+
+    return (
+      <main class="workspace" data-draft={handle.props.address.draft_id} data-request={handle.props.address.request_id} id="main">
+        {Option.match(latestGroupState(saved(), live), {
+          onNone: () => {
+            return <p id="notice">{failureNotice(failure)}</p>;
+          },
+          onSome: (group) => {
+            return groupPage({ busy: live.waiting, failure, group, open: selection.open, refresh });
+          },
+        })}
+        <DeleteDialog onClose={selection.close} onDeleted={deleted} selected={selection.read()} />
+      </main>
+    );
   };
 };
 
 /**
  * The group page, hydrated in the browser from the Studio client bundle.
  */
-export const Group = clientEntry(studioClientEntry('Group'), GroupView);
+export const Group = clientEntry(studioClientEntry('Group'), GroupPageView);

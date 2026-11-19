@@ -132,20 +132,26 @@ const failingRandomBytes = () => {
 };
 
 /**
- * Tool request that crashes on an id generator defect whose message carries private data.
+ * Answers every provider call as a verified key.
  */
-const crashingToolRequest = Effect.gen(function* () {
-  const handler = createApplication({ random: SecureRandom.make(failingRandomBytes) });
-  const body = yield* encodeJson({ arguments: {}, name: 'compose_create' });
+const verifiedKey = () => {
+  return Promise.resolve(Response.json({ credits: 1 }));
+};
 
-  const request = new Request('https://studio.example/api/tool', {
-    body,
-    headers: { 'content-type': 'application/json', 'oai-authenticated-user-id': 'alice', origin: 'https://studio.example' },
+/**
+ * Connection form submission that crashes on a credential vault defect whose message carries private data.
+ */
+const crashingConnectionRequest = Effect.gen(function* () {
+  const handler = createApplication({ fetch: verifiedKey, random: SecureRandom.make(failingRandomBytes) });
+
+  const request = new Request('https://studio.example/actions/connection', {
+    body: new URLSearchParams({ key: 'mock-valid-key' }),
+    headers: { 'oai-authenticated-user-id': 'alice', origin: 'https://studio.example' },
     method: 'POST',
   });
 
   return yield* Effect.promise(() => {
-    return handler(request, { BUCKET: new MemoryBucket() });
+    return handler(request, { BUCKET: new MemoryBucket(), CREDENTIAL_ENCRYPTION_KEY: String.repeat(32)('ab') });
   });
 });
 
@@ -178,7 +184,7 @@ describe('Reviewed submission and upload regressions', () => {
           return new Response(data());
         }),
       );
-      expect((yield* fixture.api('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' })).status).toBe(400);
+      expect((yield* fixture.toolError('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' })).message).toMatch(/valid JPEG or PNG/u);
     });
   });
 
@@ -290,12 +296,12 @@ describe('HTTP failure classification and diagnostics', () => {
   it.effect('logs a sanitized cause and correlates the safe 500 response', () => {
     return Effect.gen(function* () {
       const logs = vi.spyOn(console, 'error').mockReturnValue(undefined);
-      const response = yield* crashingToolRequest;
+      const response = yield* crashingConnectionRequest;
       const logged = yield* decodeJson(logs.mock.calls[0][0]);
       const record = yield* Schema.decodeUnknownEffect(ErrorLog)(logged);
       expect(record.annotations.request_id).toBe(response.headers.get('x-request-id'));
       expect(record.annotations.error_type).toBe('TypeError');
-      expect(record.annotations.route).toBe('/api/tool');
+      expect(record.annotations.route).toBe('/actions/connection');
       const text = yield* encodeJson(logged);
       expect(text).not.toMatch(/secret|private\.example|key/u);
     });

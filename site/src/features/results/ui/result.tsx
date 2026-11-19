@@ -1,11 +1,17 @@
-import { Number, Option, Record } from 'effect';
-import type { Handle } from 'remix/component';
+import { Option } from 'effect';
+import { AsyncResult, type Hydration } from 'effect/reactivity';
+import { clientEntry, type Handle } from 'remix/component';
 
+import { formatName, formatSize, PROMPT_NOTES } from '@/features/results/model/result-display';
+import type { ResultInfoSchema } from '@/features/results/model/result-views';
 import { previewImageUrl, previewSourceSet } from '@/shared/lib/preview-images';
 import { textOr } from '@/shared/lib/text';
 import type { PromptDetails } from '@/shared/model/view-models';
+import { resultInfoQuery } from '@/shared/rpc/studio-client';
+import type { GenerationAddressSchema } from '@/shared/rpc/studio-rpcs';
+import { useQuery } from '@/shared/ui/component-atoms';
 import { PageFooter } from '@/shared/ui/page-layout';
-import { studioRoutes } from '@/shared/ui/routes';
+import { studioClientEntry, studioRoutes } from '@/shared/ui/routes';
 
 /**
  * Props of the preview figure.
@@ -26,58 +32,18 @@ interface ResultHeadingProps {
   readonly format: string;
 }
 
-export interface ResultProps {
-  readonly draftId: string;
-  readonly height: number;
-  readonly mime: string;
-  readonly prompt: PromptDetails;
-  readonly requestId: string;
-  readonly sizeBytes: number;
-  readonly width: number;
+/**
+ * Props of the result page: the generation it shows and the query results the server loaded for it.
+ */
+interface ResultProps {
+  readonly address: typeof GenerationAddressSchema.Type;
+  readonly hydration: readonly Hydration.DehydratedAtom[];
 }
 
 /**
- * Bytes in a kilobyte, used to label small downloads.
+ * The details of a finished generation.
  */
-const BYTES_PER_KILOBYTE = 1024;
-
-/**
- * Bytes in a megabyte, used to label downloads of at least one megabyte.
- */
-const BYTES_PER_MEGABYTE = 1_048_576;
-
-/**
- * Display names of the image formats a result can have.
- */
-const FORMAT_NAMES: Record.ReadonlyRecord<string, string> = { 'image/jpeg': 'JPEG', 'image/png': 'PNG', 'image/webp': 'WebP' };
-
-/**
- * Explains where the shown prompt comes from; a deleted version no longer has one.
- */
-const PROMPT_NOTES: Record.ReadonlyRecord<PromptDetails['source'], string> = {
-  submitted: 'The exact prompt submitted for this version, including Studio’s reference labels and layout instructions.',
-  unavailable: 'This version does not include a saved generation prompt.',
-};
-
-/**
- * The display name of an image MIME type, or `image` for an unknown type.
- */
-const formatName = (mime: string) => {
-  return Option.getOrElse(Record.get(FORMAT_NAMES, mime), () => {
-    return 'image';
-  });
-};
-
-/**
- * A human-readable file size, rounded up to whole kilobytes below one megabyte.
- */
-const formatSize = (sizeBytes: number) => {
-  if (sizeBytes >= BYTES_PER_MEGABYTE) {
-    return `${(sizeBytes / BYTES_PER_MEGABYTE).toFixed(1)} MB`;
-  }
-
-  return `${Number.max(1, Math.ceil(sizeBytes / BYTES_PER_KILOBYTE))} KB`;
-};
+type ResultInfo = typeof ResultInfoSchema.Type;
 
 /**
  * The responsive `sizes` attribute: the preview fills the content column, capped by viewport height and native width.
@@ -103,7 +69,7 @@ const ResultTopline = () => {
   return () => {
     return (
       <div class="page-topline">
-        <a href={studioRoutes.pages.generations.href()}>
+        <a data-rmx-prefetch="intent" href={studioRoutes.pages.generations.href()}>
           <span aria-hidden="true">←</span> Back to generations
         </a>
         <span class="private-label">
@@ -189,7 +155,7 @@ const ResultFigure = (handle: Handle<ResultFigureProps>) => {
 /**
  * The expandable generation prompt, with a note on where the shown text comes from.
  */
-const GenerationPrompt = (handle: Handle<{ readonly prompt: PromptDetails }>) => {
+const ResultPrompt = (handle: Handle<{ readonly prompt: PromptDetails }>) => {
   return () => {
     const { prompt } = handle.props;
 
@@ -216,7 +182,7 @@ const GenerationPrompt = (handle: Handle<{ readonly prompt: PromptDetails }>) =>
 /**
  * Help for saving the download on iOS, where Download may open the share sheet instead.
  */
-const DownloadHelp = () => {
+const ResultDownloadHelp = () => {
   return () => {
     return (
       <details class="download-help">
@@ -232,24 +198,59 @@ const DownloadHelp = () => {
 };
 
 /**
+ * The query of the generation the props name.
+ */
+const infoQuery = (props: ResultProps) => {
+  return resultInfoQuery(props.address);
+};
+
+/**
+ * The query results the server loaded for the page.
+ */
+const seededResults = (props: ResultProps) => {
+  return props.hydration;
+};
+
+/**
+ * The page content for a generation whose details are known.
+ */
+const resultPage = (info: ResultInfo) => {
+  const format = formatName(info.mime);
+  const params = { draftId: info.draft_id, requestId: info.request_id };
+
+  return (
+    <div class="page detail-page">
+      <ResultTopline />
+      <ResultHeading downloadHref={studioRoutes.files.download.href(params)} format={format} />
+      <ResultFigure format={format} height={info.height} previewBase={studioRoutes.files.image.href(params)} size={formatSize(info.size_bytes)} width={info.width} />
+      <ResultPrompt prompt={info.prompt} />
+      <ResultDownloadHelp />
+      <PageFooter />
+    </div>
+  );
+};
+
+/**
  * The detail page of one finished generation: preview, download, prompt and saving help.
  */
-export const ResultView = (handle: Handle<ResultProps>) => {
-  return () => {
-    const { props } = handle;
-    const format = formatName(props.mime);
+const ResultPageView = (handle: Handle<ResultProps>) => {
+  const info = useQuery(handle, infoQuery, seededResults);
 
+  return () => {
     return (
       <main class="workspace" id="main">
-        <div class="page detail-page">
-          <ResultTopline />
-          <ResultHeading downloadHref={studioRoutes.files.download.href({ draftId: props.draftId, requestId: props.requestId })} format={format} />
-          <ResultFigure format={format} height={props.height} previewBase={studioRoutes.files.image.href({ draftId: props.draftId, requestId: props.requestId })} size={formatSize(props.sizeBytes)} width={props.width} />
-          <GenerationPrompt prompt={props.prompt} />
-          <DownloadHelp />
-          <PageFooter />
-        </div>
+        {Option.match(AsyncResult.value(info()), {
+          onNone: () => {
+            return null;
+          },
+          onSome: resultPage,
+        })}
       </main>
     );
   };
 };
+
+/**
+ * The result page, hydrated in the browser from the Studio client bundle.
+ */
+export const ResultView = clientEntry(studioClientEntry('ResultView'), ResultPageView);

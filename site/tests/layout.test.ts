@@ -32,8 +32,8 @@ describe('Bounding-box validation', () => {
       const fixture = yield* studio();
       const { draft } = yield* fixture.prepared;
       fixture.fetch.mockClear();
-      const response = yield* fixture.api('compose_update', { boxes: [], draft_id: draft.id });
-      expect(response.status).toBe(400);
+      const failure = yield* fixture.toolError('compose_update', { boxes: [], draft_id: draft.id });
+      expect(failure.message).toBe('Save 1–64 measured bounding-box rows before generating');
       expect(fixture.requests('bfl.ai')).toHaveLength(0);
     });
   });

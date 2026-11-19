@@ -186,7 +186,7 @@ describe('Result delivery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      expect((yield* fixture.api('compose_result_chunk', { ...ref, offset: -1 })).status).toBe(400);
+      expect((yield* fixture.toolError('compose_result_chunk', { ...ref, offset: -1 })).message).toMatch(/offset/u);
     });
   });
 

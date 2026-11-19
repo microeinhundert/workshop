@@ -1,6 +1,7 @@
-import { Effect, Predicate } from 'effect';
+import { Array, Effect, Predicate } from 'effect';
 
 import { OWNER } from './addresses.ts';
+import type { rpcClients } from './rpc-client.ts';
 import { responseJson, type Send } from './transport.ts';
 import { encodeJson, type WireArguments } from './wire.ts';
 
@@ -8,35 +9,6 @@ import { encodeJson, type WireArguments } from './wire.ts';
  * BFL key the fixture connects with.
  */
 export const TEST_KEY = 'bfl-test-private-key';
-
-/**
- * Calls a JSON tool and succeeds with its status and parsed body, whatever the outcome.
- */
-const createApi = (send: Send) => {
-  return Effect.fn('Studio.api')(function* (name: string, args: WireArguments = {}, user: null | string = OWNER) {
-    const response = yield* send('/api/tool', { body: { arguments: args, name }, user });
-    const body = yield* responseJson(response);
-
-    return { body, status: response.status };
-  });
-};
-
-/**
- * Calls a tool that must succeed; the fixture dies loudly when setup is wrong.
- */
-const createTool = (api: ReturnType<typeof createApi>) => {
-  return Effect.fn('Studio.tool')(function* (name: string, args: WireArguments = {}, user: null | string = OWNER) {
-    const response = yield* api(name, args, user);
-
-    if (response.status !== 200) {
-      const body = yield* encodeJson(response.body);
-
-      return yield* Effect.die(`Fixture setup failed: ${response.status} ${body}`);
-    }
-
-    return response.body;
-  });
-};
 
 /**
  * MCP protocol version the fixture's client speaks: the stateless revision the Studio serves.
@@ -60,8 +32,8 @@ const mcpHeaders = (method: string, params: WireArguments) => {
  * Sends one JSON-RPC message to the MCP endpoint the way a server-side MCP client does, without a browser origin,
  * and succeeds with its parsed reply.
  */
-const createRpc = (send: Send) => {
-  return Effect.fn('Studio.rpc')(function* (method: string, params: WireArguments = {}, user: null | string = OWNER) {
+const createMcp = (send: Send) => {
+  return Effect.fn('Studio.mcp')(function* (method: string, params: WireArguments = {}, user: null | string = OWNER) {
     const _meta = { 'io.modelcontextprotocol/clientCapabilities': {}, 'io.modelcontextprotocol/protocolVersion': PROTOCOL_VERSION };
     const body = { id: 1, jsonrpc: '2.0', method, params: { ...params, _meta } };
     const response = yield* send('/mcp', { body, headers: mcpHeaders(method, params), requestOrigin: null, user });
@@ -73,29 +45,85 @@ const createRpc = (send: Send) => {
 /**
  * Calls a tool through MCP and succeeds with its result.
  */
-const createCall = (rpc: ReturnType<typeof createRpc>) => {
+const createCall = (mcp: ReturnType<typeof createMcp>) => {
   return Effect.fn('Studio.call')(function* (name: string, args: WireArguments = {}, user: null | string = OWNER) {
-    const response = yield* rpc('tools/call', { arguments: args, name }, user);
+    const response = yield* mcp('tools/call', { arguments: args, name }, user);
 
     return response.result;
   });
 };
 
 /**
- * Saves the fixture's BFL key for the signed-in user.
+ * Calls a tool that must succeed and succeeds with its structured content; the fixture dies loudly when setup is
+ * wrong.
  */
-const createConnect = (send: Send) => {
-  const connected = Effect.filterOrElse(
-    send('/api/connect', { body: { key: TEST_KEY } }),
-    (response) => {
-      return response.ok;
-    },
-    () => {
-      return Effect.die('Could not configure fixture credentials');
-    },
-  );
+const createTool = (call: ReturnType<typeof createCall>) => {
+  return Effect.fn('Studio.tool')(function* (name: string, args: WireArguments = {}, user: null | string = OWNER) {
+    const result = yield* call(name, args, user);
 
-  return Effect.asVoid(connected);
+    if (result === undefined || result.isError === true) {
+      const reply = yield* encodeJson(result);
+
+      return yield* Effect.die(`Tool call failed: ${name} ${reply}`);
+    }
+
+    return result.structuredContent;
+  });
+};
+
+/**
+ * Calls a tool that must fail and succeeds with the message of its failure: the text of an error result, or the
+ * message of the JSON-RPC error that refused undecodable arguments.
+ */
+const createToolError = (mcp: ReturnType<typeof createMcp>) => {
+  return Effect.fn('Studio.toolError')(function* (name: string, args: WireArguments = {}, user: null | string = OWNER) {
+    const response = yield* mcp('tools/call', { arguments: args, name }, user);
+
+    if (response.error !== undefined) {
+      return { message: response.error.message };
+    }
+
+    if (response.result.isError !== true) {
+      return yield* Effect.die(`Tool call unexpectedly succeeded: ${name}`);
+    }
+
+    return { message: response.result.content[0].text };
+  });
+};
+
+/**
+ * The base64 data of a content block that carries an image, or nothing for any other block.
+ */
+const imageDataOf = (block: any): readonly string[] => {
+  if (block.type !== 'image') {
+    return [];
+  }
+
+  return [block.data];
+};
+
+/**
+ * Reads a draft over MCP and succeeds with the base64 data of the images it delivers as image content.
+ */
+const createReadImages = (call: ReturnType<typeof createCall>) => {
+  return Effect.fn('Studio.readImages')(function* (draftId: string) {
+    const result = yield* call('compose_read', { draft_id: draftId });
+
+    return Array.flatMap(result.content, imageDataOf);
+  });
+};
+
+/**
+ * Saves the fixture's BFL key for the signed-in user, as the connection page does.
+ */
+const createConnect = (rpc: ReturnType<typeof rpcClients>) => {
+  return Effect.scoped(
+    Effect.gen(function* () {
+      const client = yield* rpc();
+
+      return yield* client.Connect({ key: TEST_KEY });
+    }),
+  ).pipe(Effect.orDie, Effect.asVoid);
 };
 
 /**
@@ -104,13 +132,13 @@ const createConnect = (send: Send) => {
 export type Tool = ReturnType<typeof createTool>;
 
 /**
- * The ways a test calls Studio tools: over the JSON API, over MCP, and to connect its BFL key.
+ * The ways a test calls Studio tools over MCP, and connects its BFL key over the pages' RPCs.
  */
-export const toolCalls = (send: Send) => {
-  const api = createApi(send);
-  const rpc = createRpc(send);
+export const toolCalls = (send: Send, rpc: ReturnType<typeof rpcClients>) => {
+  const mcp = createMcp(send);
+  const call = createCall(mcp);
 
-  return { api, call: createCall(rpc), connect: createConnect(send), rpc, tool: createTool(api) };
+  return { call, connect: createConnect(rpc), mcp, readImages: createReadImages(call), tool: createTool(call), toolError: createToolError(mcp) };
 };
 
 /**

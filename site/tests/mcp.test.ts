@@ -60,21 +60,21 @@ describe('MCP transport', () => {
   it.effect('exposes the tool list through JSON-RPC', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      expect((yield* fixture.rpc('tools/list')).result.tools.length).toBeGreaterThan(0);
+      expect((yield* fixture.mcp('tools/list')).result.tools.length).toBeGreaterThan(0);
     });
   });
 
   it.effect('does not expose custom UI resources', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      expect((yield* fixture.rpc('resources/list')).result.resources).toStrictEqual([]);
+      expect((yield* fixture.mcp('resources/list')).result.resources).toStrictEqual([]);
     });
   });
 
   it.effect('rejects calls to the retired upload tool', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      const response = yield* fixture.rpc('tools/call', { arguments: {}, name: 'compose_upload' });
+      const response = yield* fixture.mcp('tools/call', { arguments: {}, name: 'compose_upload' });
       expect(response.error.message).toMatch(/not found/u);
     });
   });

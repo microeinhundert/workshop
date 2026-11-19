@@ -1,330 +1,200 @@
-import { Effect, MutableRef } from 'effect';
-import { clientEntry, type Handle, on, type RemixNode } from 'remix/component';
+import { Effect, Option, Result, Schema } from 'effect';
+import { Atom, type AtomRegistry } from 'effect/reactivity';
+import { clientEntry, type Handle, on } from 'remix/component';
 
-import { refreshFrame, updateView } from '@/shared/ui/effects';
+import {
+  CONNECTED_NOTICE,
+  connectionLabel,
+  type ConnectionNotice,
+  connectionTone,
+  type ConnectionView,
+  INVALID_KEY_NOTICE,
+  noticeTone,
+  REMOVED_NOTICE,
+  submitLabel,
+} from '@/features/connections/model/connection-display';
+import { SetupGuide } from '@/features/connections/ui/setup-guide';
+import { callFailureMessage, type StreamFailure, StudioClient } from '@/shared/rpc/studio-client';
+import { ConnectionRequestSchema } from '@/shared/rpc/studio-rpcs';
+import { useState } from '@/shared/ui/component-atoms';
+import { formHandler, mutate } from '@/shared/ui/component-effects';
 import { PageFooter } from '@/shared/ui/page-layout';
 import { studioClientEntry, studioRoutes } from '@/shared/ui/routes';
-import { mergeState } from '@/shared/ui/state';
 
+/**
+ * Props of the connection page: what it showed when the server rendered it.
+ */
 interface ConnectionProps {
-  readonly connected: boolean;
-  readonly error?: boolean;
-  readonly message?: string;
+  readonly notice: ConnectionNotice;
 }
 
 /**
- * Client-side state of the connection page: whether a frame reload is running and the
- * last request failure to show instead of the server message.
+ * The submit handlers of the connection page's forms.
  */
-interface ConnectionState {
-  readonly error: string;
-  readonly isBusy: boolean;
-}
-
-type SubmitListener = (event: SubmitEvent & { readonly currentTarget: HTMLFormElement }) => void;
-
-interface ConnectionCardProps {
-  readonly connected: boolean;
-  readonly error: string;
-  readonly hasError: boolean;
-  readonly isBusy: boolean;
-  readonly message?: string;
-  readonly onSubmit: SubmitListener;
-}
-
-interface KeyFormProps {
-  readonly connected: boolean;
-  readonly isBusy: boolean;
-  readonly onSubmit: SubmitListener;
-}
-
-interface DisconnectRowProps {
-  readonly isBusy: boolean;
-  readonly onSubmit: SubmitListener;
-}
-
-interface SetupStepProps {
-  readonly children?: RemixNode;
-  readonly number: string;
-  readonly title: string;
+interface ConnectionForms {
+  readonly connect: ReturnType<typeof formHandler>;
+  readonly disconnect: ReturnType<typeof formHandler>;
 }
 
 /**
- * Label of the key form's submit button, which reflects a running verification and
- * whether a key is already saved.
+ * Decodes the key the connection form submitted.
  */
-const submitLabel = (isBusy: boolean, isConnected: boolean) => {
-  if (isBusy) {
-    return 'Verifying…';
-  }
-
-  if (isConnected) {
-    return 'Update connection';
-  }
-
-  return 'Connect BFL';
-};
+const decodeKeyForm = Schema.decodeUnknownEffect(Schema.fromFormData(ConnectionRequestSchema));
 
 /**
- * Text of the status notice: a client-side request failure wins over the message the
- * server rendered with the page.
+ * Runs a connection change: the page is busy while it runs, then shows whether a key is saved and the confirmation,
+ * or keeps its state and shows why the change failed.
  */
-const statusText = (error: string, message: string | undefined) => {
-  if (error !== '') {
-    return error;
-  }
-
-  return message ?? '';
-};
-
-/**
- * Registers the frame reload listeners for the component's lifetime.
- */
-const listenToFrameReloads = (handle: Handle<ConnectionProps>, state: MutableRef.MutableRef<ConnectionState>) => {
-  handle.frame.addEventListener(
-    'reloadStart',
-    () => {
-      mergeState(state, { error: '', isBusy: true });
-      void handle.update();
-    },
-    { signal: handle.signal },
-  );
-  handle.frame.addEventListener(
-    'reloadComplete',
-    () => {
-      mergeState(state, { isBusy: false });
-      void handle.update();
-    },
-    { signal: handle.signal },
-  );
-};
-
-/**
- * Marks the page busy while its frame reloads and idle again afterwards. Frame lifecycle
- * events run after reconciliation has updated server props, so the state stays in sync.
- * The listeners are registered after the first commit, which only happens in the browser: server
- * rendering has no frame events and its lifetime signal is a stub that Workers reject.
- */
-const trackFrameReloads = (handle: Handle<ConnectionProps>, state: MutableRef.MutableRef<ConnectionState>) => {
-  handle.queueTask(() => {
-    listenToFrameReloads(handle, state);
+const changeConnection = Effect.fnUntraced(function* (view: Atom.Writable<ConnectionView>, change: Effect.Effect<{ readonly connected: boolean }, StreamFailure, AtomRegistry.AtomRegistry>, confirmation: string) {
+  yield* Atom.update(view, (current) => {
+    return { ...current, busy: true };
   });
-};
+
+  const outcome = yield* Effect.result(change);
+
+  yield* Atom.update(view, (current) => {
+    return Result.match(outcome, {
+      onFailure: (failure) => {
+        return { ...current, busy: false, failed: true, message: callFailureMessage(failure) };
+      },
+      onSuccess: (state) => {
+        return { busy: false, connected: state.connected, failed: false, message: confirmation };
+      },
+    });
+  });
+});
 
 /**
- * Posts a connection form through a frame reload and shows the failure message when the
- * request cannot complete. The form is cleared first so the key never lingers in the page.
+ * Verifies and saves the key the form submitted; a key that is not even well-formed is rejected on the page.
  */
-const submitForm = (handle: Handle<ConnectionProps>, state: MutableRef.MutableRef<ConnectionState>, form: HTMLFormElement) => {
-  if (MutableRef.get(state).isBusy) {
-    return;
+const connectKey = Effect.fnUntraced(function* (view: Atom.Writable<ConnectionView>, data: FormData) {
+  const form = yield* Effect.option(decodeKeyForm(data));
+
+  if (Option.isNone(form)) {
+    return yield* Atom.update(view, (current) => {
+      return { ...current, failed: true, message: INVALID_KEY_NOTICE };
+    });
   }
 
-  const body = new FormData(form);
-  form.reset();
-
-  const request = refreshFrame(handle.frame, { body, method: 'POST', src: form.action }).pipe(
-    Effect.catchTag('ViewRequestError', (failure) => {
-      return Effect.gen(function* () {
-        mergeState(state, { error: failure.message });
-        yield* updateView(handle);
-      });
-    }),
-  );
-
-  Effect.runFork(request, { signal: handle.signal });
-};
+  return yield* changeConnection(view, mutate(StudioClient.mutation('Connect'), { payload: form.value }), CONNECTED_NOTICE);
+});
 
 /**
- * Creates the submit listener shared by the connect and disconnect forms, replacing the
- * browser's navigation with a frame reload.
+ * Removes the saved key.
  */
-const submitListener = (handle: Handle<ConnectionProps>, state: MutableRef.MutableRef<ConnectionState>): SubmitListener => {
-  return (event) => {
-    event.preventDefault();
-    submitForm(handle, state, event.currentTarget);
-  };
+const disconnectKey = (view: Atom.Writable<ConnectionView>) => {
+  return changeConnection(view, mutate(StudioClient.mutation('Disconnect'), { payload: undefined }), REMOVED_NOTICE);
 };
 
 /**
  * Breadcrumb line and page heading introducing the connection setup.
  */
-const ConnectionHeading = () => {
-  return () => {
-    return (
-      <>
-        <div class="page-topline">
-          <span>Studio / Connection</span>
-          <span class="private-label">
-            <span aria-hidden="true" class="privacy-dot" />
-            Private setup
-          </span>
+const connectionHeading = () => {
+  return (
+    <>
+      <div class="page-topline">
+        <span>Studio / Connection</span>
+        <span class="private-label">
+          <span aria-hidden="true" class="privacy-dot" />
+          Private setup
+        </span>
+      </div>
+      <header class="page-heading">
+        <div>
+          <p class="eyebrow">THE ENGINE BEHIND YOUR IMAGES</p>
+          <h1>
+            A direct connection<span class="heading-dot">.</span>
+          </h1>
+          <p class="intro">Connect Black Forest Labs. Keep creating in chat.</p>
         </div>
-        <header class="page-heading">
-          <div>
-            <p class="eyebrow">THE ENGINE BEHIND YOUR IMAGES</p>
-            <h1>
-              A direct connection<span class="heading-dot">.</span>
-            </h1>
-            <p class="intro">Connect Black Forest Labs. Keep creating in chat.</p>
-          </div>
-        </header>
-      </>
-    );
-  };
+      </header>
+    </>
+  );
 };
 
 /**
- * Form that submits a new BFL API key for verification and storage.
+ * The form that submits a new BFL API key for verification and storage; it posts to the server without JavaScript.
  */
-const KeyForm = (handle: Handle<KeyFormProps>) => {
-  return () => {
-    return (
-      <form action={studioRoutes.forms.connect.href()} id="connection-form" method="post" mix={on('submit', handle.props.onSubmit)}>
-        <label for="key">API key</label>
-        <input
-          aria-describedby="key-help"
-          autocomplete="off"
-          disabled={handle.props.isBusy}
-          id="key"
-          maxlength={4096}
-          minlength={8}
-          name="key"
-          placeholder="Paste your BFL API key"
-          required
-          spellcheck="false"
-          type="password"
-        />
-        <p class="field-help" id="key-help">
-          Encrypted on the server. Never shared in your conversation.
-        </p>
-        <button class="button button-primary" disabled={handle.props.isBusy} id="connect" type="submit">
-          {submitLabel(handle.props.isBusy, handle.props.connected)}
-        </button>
-      </form>
-    );
-  };
+const keyForm = (view: ConnectionView, forms: ConnectionForms) => {
+  return (
+    <form action={studioRoutes.forms.connect.href()} id="connection-form" method="post" mix={on('submit', forms.connect)}>
+      <label for="key">API key</label>
+      <input aria-describedby="key-help" autocomplete="off" disabled={view.busy} id="key" maxlength={4096} minlength={8} name="key" placeholder="Paste your BFL API key" required spellcheck="false" type="password" />
+      <p class="field-help" id="key-help">
+        Encrypted on the server. Never shared in your conversation.
+      </p>
+      <button class="button button-primary" disabled={view.busy} id="connect" type="submit">
+        {submitLabel(view)}
+      </button>
+    </form>
+  );
 };
 
 /**
  * Confirmation that a key is saved, with the form that removes it.
  */
-const DisconnectRow = (handle: Handle<DisconnectRowProps>) => {
-  return () => {
-    return (
-      <div class="disconnect-row" id="disconnect-row">
-        <span>A key is securely saved.</span>
-        <form action={studioRoutes.forms.disconnect.href()} method="post" mix={on('submit', handle.props.onSubmit)}>
-          <button class="text-button" disabled={handle.props.isBusy} id="disconnect" type="submit">
-            Remove saved key
-          </button>
-        </form>
-      </div>
-    );
-  };
+const disconnectRow = (view: ConnectionView, forms: ConnectionForms) => {
+  return (
+    <div class="disconnect-row" id="disconnect-row">
+      <span>A key is securely saved.</span>
+      <form action={studioRoutes.forms.disconnect.href()} method="post" mix={on('submit', forms.disconnect)}>
+        <button class="text-button" disabled={view.busy} id="disconnect" type="submit">
+          Remove saved key
+        </button>
+      </form>
+    </div>
+  );
 };
 
 /**
- * Card showing the BFL connection state, the key form, the latest status notice and,
- * once connected, the option to remove the saved key.
+ * The card showing the BFL connection state, the key form, the latest notice and, once connected, the option to
+ * remove the saved key.
  */
-const ConnectionCard = (handle: Handle<ConnectionCardProps>) => {
-  return () => {
-    const { connected, error, hasError, isBusy, message, onSubmit } = handle.props;
-
-    return (
-      <section aria-labelledby="connection-title" class="connection-card">
-        <div class="connection-card-top">
-          <span aria-hidden="true" class="provider-monogram">
-            BFL
-          </span>
-          <span class="state-pill" data-state={connected ? 'ready' : 'idle'} id="connection-state">
-            {connected ? 'Connected' : 'Not connected'}
-          </span>
-        </div>
-        <h2 id="connection-title">Black Forest Labs</h2>
-        <p class="card-description">Your API key connects Studio to FLUX 3 Image.</p>
-        <KeyForm connected={connected} isBusy={isBusy} onSubmit={onSubmit} />
-        <p aria-live="polite" class="connection-notice" data-state={hasError ? 'error' : 'success'} id="status" role="status">
-          {statusText(error, message)}
-        </p>
-        {connected && <DisconnectRow isBusy={isBusy} onSubmit={onSubmit} />}
-      </section>
-    );
-  };
-};
-
-/**
- * One numbered step of the setup guide.
- */
-const SetupStep = (handle: Handle<SetupStepProps>) => {
-  return () => {
-    return (
-      <li>
-        <span aria-hidden="true" class="step-number">
-          {handle.props.number}
+const connectionCard = (view: ConnectionView, forms: ConnectionForms) => {
+  return (
+    <section aria-labelledby="connection-title" class="connection-card">
+      <div class="connection-card-top">
+        <span aria-hidden="true" class="provider-monogram">
+          BFL
         </span>
-        <div>
-          <h3>{handle.props.title}</h3>
-          {handle.props.children}
-        </div>
-      </li>
-    );
-  };
+        <span class="state-pill" data-state={connectionTone(view)} id="connection-state">
+          {connectionLabel(view)}
+        </span>
+      </div>
+      <h2 id="connection-title">Black Forest Labs</h2>
+      <p class="card-description">Your API key connects Studio to FLUX 3 Image.</p>
+      {keyForm(view, forms)}
+      <p aria-live="polite" class="connection-notice" data-state={noticeTone(view)} id="status" role="status">
+        {view.message}
+      </p>
+      {view.connected && disconnectRow(view, forms)}
+    </section>
+  );
 };
 
 /**
- * Guide explaining how to get a BFL key, connect it and return to the conversation.
+ * The connection page where the user saves, replaces or removes their BFL key. With JavaScript the forms call the
+ * Studio RPCs and update the page in place; without it they post to the server.
  */
-const SetupGuide = () => {
-  return () => {
-    return (
-      <section aria-labelledby="guide-title" class="connection-guide">
-        <p class="eyebrow">A MOMENT TO SET UP</p>
-        <h2 id="guide-title">Then, back to the ideas.</h2>
-        <ol class="setup-steps">
-          <SetupStep number="01" title="Get your API key">
-            <p>
-              Open the{' '}
-              <a href="https://dashboard.bfl.ai/" rel="noopener" target="_blank">
-                BFL Dashboard
-              </a>
-              , select your organization or project, and create an API key.
-            </p>
-          </SetupStep>
-          <SetupStep number="02" title="Connect securely">
-            <p>Ensure your BFL account has credits, then paste the key here. Verification doesn’t generate an image.</p>
-          </SetupStep>
-          <SetupStep number="03" title="Continue in ChatGPT">
-            <p>Return to your conversation and say “BFL is connected.” Your drafts and references will be waiting.</p>
-          </SetupStep>
-        </ol>
-        <a class="return-link" href={studioRoutes.pages.generations.href()}>
-          Explore your generations ↗
-        </a>
-      </section>
-    );
+const ConnectionPage = (handle: Handle<ConnectionProps>) => {
+  const view = useState<ConnectionProps, ConnectionView>(handle, { ...handle.props.notice, busy: false });
+
+  const forms: ConnectionForms = {
+    connect: formHandler(handle, (data) => {
+      return connectKey(view.atom, data);
+    }),
+    disconnect: formHandler(handle, () => {
+      return disconnectKey(view.atom);
+    }),
   };
-};
-
-/**
- * Interactive connection page where the user saves, replaces or removes their BFL key.
- */
-export const Connection = clientEntry<ConnectionProps>(studioClientEntry('Connection'), (handle) => {
-  const state = MutableRef.make<ConnectionState>({ error: '', isBusy: false });
-  trackFrameReloads(handle, state);
-  const onSubmit = submitListener(handle, state);
 
   return () => {
-    const { error, isBusy } = MutableRef.get(state);
-    const hasError = error !== '' || handle.props.error === true;
-
     return (
       <main class="workspace" id="main">
         <div class="page connection-page">
-          <ConnectionHeading />
+          {connectionHeading()}
           <div class="connection-layout">
-            <ConnectionCard connected={handle.props.connected} error={error} hasError={hasError} isBusy={isBusy} message={handle.props.message} onSubmit={onSubmit} />
+            {connectionCard(view.read(), forms)}
             <SetupGuide />
           </div>
           <PageFooter />
@@ -332,4 +202,9 @@ export const Connection = clientEntry<ConnectionProps>(studioClientEntry('Connec
       </main>
     );
   };
-});
+};
+
+/**
+ * The connection page, hydrated in the browser from the Studio client bundle.
+ */
+export const Connection = clientEntry(studioClientEntry('Connection'), ConnectionPage);

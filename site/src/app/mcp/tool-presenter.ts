@@ -6,6 +6,7 @@ import { previewImageUrl } from '@/shared/lib/preview-images';
 import { presentText, textOr } from '@/shared/lib/text';
 import type { StoredAsset } from '@/shared/model/ports';
 import type { ImageReference } from '@/shared/model/schemas';
+import { studioRoutes } from '@/shared/ui/routes';
 
 /**
  * Preview width linked from detail and group views.
@@ -41,7 +42,7 @@ const previewLink = (coverId: Option.Option<string>, { draftId, origin, view }: 
 
   const width = view === 'gallery' ? GALLERY_PREVIEW_WIDTH : DETAIL_PREVIEW_WIDTH;
 
-  return { image_url: previewImageUrl(`${origin}/image/${draftId}/${coverId.value}`, width, view) };
+  return { image_url: previewImageUrl(`${origin}${studioRoutes.files.image.href({ draftId, requestId: coverId.value })}`, width, view) };
 };
 
 /**
@@ -57,7 +58,7 @@ const readyImageId = (card: { readonly request_id: string; readonly status: stri
  * The page of a generation group.
  */
 const groupUrl = (origin: string, draftId: string, requestId: string) => {
-  return `${origin}/batches/${draftId}/${requestId}`;
+  return `${origin}${studioRoutes.pages.group.href({ draftId, requestId })}`;
 };
 
 /**
@@ -77,7 +78,7 @@ const resultPageLink = (card: { readonly request_id: string; readonly status: st
     return {};
   }
 
-  return { view_url: `${origin}/results/${draftId}/${card.request_id}` };
+  return { view_url: `${origin}${studioRoutes.pages.result.href({ draftId, requestId: card.request_id })}` };
 };
 
 /**
@@ -91,7 +92,7 @@ const linkSingleCard = <Card extends { readonly request_id: string; readonly sta
  * Adds the gallery and connection page links to the Studio overview.
  */
 export const presentOverview = (overview: OperationResult<'status'>, origin: string) => {
-  return Effect.succeed({ ...overview, gallery_url: `${origin}/generations`, setup_url: `${origin}/connect` });
+  return Effect.succeed({ ...overview, gallery_url: `${origin}${studioRoutes.pages.generations.href()}`, setup_url: `${origin}${studioRoutes.pages.connection.href()}` });
 };
 
 /**
@@ -134,7 +135,7 @@ const linkGroupItem = (item: ReturnType<BulkGeneration['items']>[number], origin
     return linked;
   }
 
-  return { ...linked, download_url: `${origin}/download/${item.draft_id}/${item.request_id}` };
+  return { ...linked, download_url: `${origin}${studioRoutes.files.download.href({ draftId: item.draft_id, requestId: item.request_id })}` };
 };
 
 /**
@@ -159,9 +160,9 @@ export const presentGroupDeletion = (deletion: OperationResult<'deleteBulk'>, or
  * A finished result's stored image with its download and detail page links.
  */
 const linkStoredImage = (stored: OperationResult<'result'>, origin: string) => {
-  const resultPath = `${stored.draft_id}/${stored.id}`;
+  const params = { draftId: stored.draft_id, requestId: stored.id };
 
-  return { ...stored.result, download_url: `${origin}/download/${resultPath}`, view_url: `${origin}/results/${resultPath}` };
+  return { ...stored.result, download_url: `${origin}${studioRoutes.files.download.href(params)}`, view_url: `${origin}${studioRoutes.pages.result.href(params)}` };
 };
 
 /**
@@ -181,6 +182,20 @@ export const presentPoll = (outcome: OperationResult<'waitForGeneration'>, origi
     }
 
     return outcome;
+  });
+};
+
+/**
+ * The details of a finished generation that its result page shows.
+ */
+export const presentResultInfo = (preview: OperationResult<'preview'>) => {
+  return Effect.succeed({
+    draft_id: preview.draft_id,
+    mime: preview.result.mime,
+    prompt: preview.prompt_details,
+    request_id: preview.id,
+    size_bytes: preview.result.size_bytes,
+    ...preview.image_dimensions,
   });
 };
 
