@@ -1,4 +1,4 @@
-@value phone, tablet from '#breakpoints';
+@value phone from '#breakpoints';
 
 .toolbar {
   border-top: var(--size-border) solid var(--color-line);
@@ -9,29 +9,12 @@
   gap: var(--space-4);
 }
 
-.label {
-  font-size: var(--font-size-label);
-  letter-spacing: var(--tracking-label);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-muted);
-}
-
 .notice {
   font-size: var(--font-size-note);
   color: var(--color-muted);
 }
 
-@media tablet {
-  .toolbar {
-    padding: var(--space-4-5) 0;
-  }
-}
-
 @media phone {
-  .label {
-    font-size: var(--font-size-caption);
-  }
-
   .notice {
     font-size: var(--font-size-label);
   }
