@@ -1,27 +1,19 @@
-import { Effect, Function, Schema } from 'effect';
+import { Effect, Function } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { downloadFailed, requireResultMime, RESULT_LIMIT } from '@/features/generations/api/bfl-result-limit';
 import { requirePollingUrl } from '@/features/generations/api/bfl-url-guard';
-import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
+import { AcceptedSubmissionSchema, ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { domain } from '@/shared/lib/domain-effect';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '@/shared/model/bfl-errors';
 
 /**
- * BFL's answer to an accepted submission; a response without a cost reports it as `null`.
- */
-const BflSubmissionResponseSchema = Schema.Struct({
-  cost: Schema.NullOr(Schema.Unknown).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
-  id: Schema.String,
-  polling_url: Schema.String,
-});
-
-/**
- * Reads the response of an accepted submission into a pending provider submission.
+ * Reads the response of an accepted submission into a pending provider submission whose polling URL is safe to
+ * send the key to.
  */
 const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-  const accepted = yield* HttpIncomingMessage.schemaBodyJson(BflSubmissionResponseSchema)(response).pipe(
+  const accepted = yield* HttpIncomingMessage.schemaBodyJson(AcceptedSubmissionSchema)(response).pipe(
     Effect.mapError((cause) => {
       return BflError.make({ cause, message: 'Invalid BFL submission response', reason: BflResponseInvalid.make() });
     }),
@@ -31,7 +23,7 @@ const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResp
     return requirePollingUrl(accepted.polling_url);
   });
 
-  return { bfl_id: accepted.id, cost: accepted.cost, polling_url: pollingUrl, status: 'Pending' as const };
+  return { ...accepted, polling_url: pollingUrl };
 });
 
 /**

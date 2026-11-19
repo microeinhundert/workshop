@@ -200,7 +200,7 @@ Adapter classes and generic functions (verified in 4.1.4):
 - `Effect.when(program, condition)` takes an effectful condition: `Effect.when(program, Effect.map(Atom.get(atom), Predicate.not(isBusy)))`.
 - `Effect.repeat(effect, { schedule, times, until })` needs a concretely typed `until`; the generic `Function.identity` makes the result's error and requirements `unknown`, so pass `Function.identity<boolean>`.
 - A choice the code makes (not a wire shape) is a `Schema.TaggedUnion` built where it is decided (`DeletionTargetSchema.cases.Group.make(…)`) and branched with the data-last `DeletionTargetSchema.match({ … })`, which is exhaustive.
-- A wire default belongs in the decoding schema: `Schema.NullOr(Schema.Unknown).pipe(Schema.withDecodingDefault(Effect.succeed(null)))` instead of `?? null` after decoding.
+- A wire default belongs in the decoding schema, never `?? x` after decoding. A third-party value that may be absent or `null` decodes to an `Option` (`Schema.OptionFromOptionalNullOr(X)`, plus `withConstructorDefault(Effect.succeedNone)` so fakes can leave it out), so foreign `null` stops at the adapter; a constant the foreign wire needs is `Schema.Literal(x).pipe(Schema.withConstructorDefault(Effect.succeed(x)))` filled by `.make`, and a constant it omits is `Schema.tagDefaultOmit(x)`. A response is decoded straight into the domain value: `encodeKeys({ bfl_id: 'id' })` renames the foreign key (`AcceptedSubmissionSchema`).
 
 Lint interactions (`npm run check`):
 

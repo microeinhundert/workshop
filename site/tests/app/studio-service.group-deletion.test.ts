@@ -8,6 +8,7 @@ import { keysUnder } from '#tests/helpers/bucket.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 import { afterFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
 import { GenerationRecordSchema } from '@/features/generations/model/generation-record';
+import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import type { GenerationRef } from '@/shared/model/identity';
 
 /**
@@ -46,7 +47,7 @@ const deleteGroupDuringStatusCheck = Effect.fn('deleteGroupDuringStatusCheck')(f
     return app.deleteGroup(ref);
   });
 
-  fixture.generator.poll.mockReturnValue(Effect.andThen(Effect.orDie(deletion), Effect.succeed({ result: { sample: 'late-result' }, status: 'Ready' as const })));
+  fixture.generator.poll.mockReturnValue(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ result: { sample: 'late-result' }, status: 'Ready' }))));
 });
 
 layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it) => {

@@ -80,7 +80,12 @@ reads (key verification, result downloads) retry transient failures with
 sent once. Deadlines stay `Effect.timeoutOrElse` around the scoped call because they must also
 bound body reads, which `HttpClient.timeout` does not cover. Untrusted provider and attachment
 URLs are parsed with `Url.fromString`. The BFL submission body is encoded through its schema
-(`HttpClientRequest.schemaBodyJson`, reference bytes as `Schema.Uint8ArrayFromBase64`).
+(`HttpClientRequest.schemaBodyJson`, reference bytes as `Schema.Uint8ArrayFromBase64`), whose fixed
+`aspect_ratio: 'auto'` and `grounding: false` are constructor defaults filled by `make`. BFL's answers decode
+straight into the domain values of `model/provider-outcome.ts`: an accepted submission into the pending
+submission (`AcceptedSubmissionSchema`: `id` renamed to `bfl_id`, the `Pending` status filled in), a status
+answer into `ProviderObservation`. A cost or progress BFL leaves out or reports as `null` is `Option.none()`, so
+BFL's `null` stops at the adapter; the generation record stores both as `Option` and omits the key when none.
 The BFL adapter `BflImageGenerator` (`features/generations/api/bfl-generator.ts`) composes
 helpers: `bfl-client.ts` (the redirect-refusing, retrying clients), `bfl-deadline.ts` (call
 deadlines), `bfl-requests.ts` (the submission body schema and request encoding), `bfl-key-header.ts`

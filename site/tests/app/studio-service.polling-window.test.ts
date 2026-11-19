@@ -7,6 +7,7 @@ import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/a
 import { controlledClock } from '#tests/helpers/controlled-clock.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
 import { CompositionService } from '@/app/studio-service';
+import { AcceptedSubmissionSchema, ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import type { GenerationRef } from '@/shared/model/identity';
 
 /**
@@ -74,7 +75,7 @@ const waitForSubmitted = Effect.fn('waitForSubmitted')(function* (seconds: numbe
 const reportStatuses = (statuses: readonly ('Generating' | 'Pending' | 'Reasoning')[]) => {
   return ApplicationFixture.useSync((fixture) => {
     for (const status of statuses) {
-      fixture.generator.poll.mockReturnValueOnce(Effect.succeed({ status }));
+      fixture.generator.poll.mockReturnValueOnce(Effect.succeed(ProviderObservationSchema.make({ status })));
     }
   });
 };
@@ -89,7 +90,7 @@ const deleteDuringStatusCheck = Effect.fn('deleteDuringStatusCheck')(function* (
     return app.deleteGeneration(ref);
   });
 
-  fixture.generator.poll.mockReturnValueOnce(Effect.andThen(Effect.orDie(deletion), Effect.succeed({ status: 'Pending' as const })));
+  fixture.generator.poll.mockReturnValueOnce(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' }))));
 });
 
 // Every case runs on its own application fixture.
@@ -140,7 +141,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
     it.effect('does not wait for a generation without a polling URL', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        fixture.generator.submit.mockReturnValue(Effect.succeed({ bfl_id: 'test-job', cost: null, polling_url: '', status: 'Pending' as const }));
+        fixture.generator.submit.mockReturnValue(Effect.succeed(AcceptedSubmissionSchema.make({ bfl_id: 'test-job', polling_url: '' })));
         const { response, sleeps } = yield* waitForSubmitted(20);
         deepStrictEqual([response.polling.continue_polling, sleeps], [false, []]);
       });
@@ -149,7 +150,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
     it.effect.prop('stops after the first check of a terminal status', { status: TerminalStatus }, ({ status }) => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        fixture.generator.poll.mockClear().mockReturnValue(Effect.succeed({ status }));
+        fixture.generator.poll.mockClear().mockReturnValue(Effect.succeed(ProviderObservationSchema.make({ status })));
         yield* waitForSubmitted(20);
         const checks = yield* statusChecks;
         strictEqual(checks, 1);
@@ -159,7 +160,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
     it.effect('preserves the provider failure message', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        fixture.generator.poll.mockReturnValue(Effect.succeed({ details: { error: 'Provider task failed' }, status: 'Error' as const }));
+        fixture.generator.poll.mockReturnValue(Effect.succeed(ProviderObservationSchema.make({ details: { error: 'Provider task failed' }, status: 'Error' })));
         const { response } = yield* waitForSubmitted(20);
         deepStrictEqual(response, { ...response, error: Option.some('Provider task failed') });
       });

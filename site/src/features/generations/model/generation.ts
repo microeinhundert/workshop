@@ -81,14 +81,14 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   ...Struct.map(BATCH_MEMBERSHIP_FIELDS, Schema.optional),
   ...GenerationRefSchema.fields,
   bfl_id: Schema.optional(Schema.String),
-  cost: Schema.optional(Schema.Unknown),
+  cost: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   created: Schema.DateTimeUtcFromString,
   deleted_at: Schema.optional(Schema.DateTimeUtcFromString),
   error: Schema.OptionFromOptionalKey(Schema.String).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   input: Schema.optional(GenerationInputSchema),
   message: Schema.optional(Schema.String),
   polling_url: Schema.optional(Schema.String),
-  progress: Schema.optional(Schema.Unknown),
+  progress: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   resolution: ResolutionSchema,
   result_source_url: Schema.optional(Schema.String),
   status: GenerationStatusSchema,
@@ -160,7 +160,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * Applies a provider status observation: its status, progress and any error message.
    */
   observe(result: ProviderObservation) {
-    return replaceFields(Generation, this, { error: observedError(result), progress: result.progress ?? null, status: result.status });
+    return replaceFields(Generation, this, { error: observedError(result), progress: result.progress, status: result.status });
   }
 
   /**

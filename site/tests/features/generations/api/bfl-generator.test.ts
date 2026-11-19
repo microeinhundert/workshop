@@ -3,7 +3,7 @@ import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils'
 import { Array, Effect, Option, Record, Redacted, Result, Schema } from 'effect';
 import { vi } from 'vite-plus/test';
 
-import { acceptedSubmission, BFL_SUBMIT_URL, imageResponse, untrustedRedirect } from '#tests/helpers/bfl-api.ts';
+import { acceptedSubmission, BFL_POLL_URL, BFL_SUBMIT_URL, imageResponse, untrustedRedirect } from '#tests/helpers/bfl-api.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { bodyText, respondWith } from '#tests/helpers/fetch-stub.ts';
 import { type Fetcher, stubClient } from '#tests/helpers/http-client.ts';
@@ -148,6 +148,38 @@ describe('BFL request contract', () => {
   it.effect('uses manual redirects for paid submissions', () => {
     return Effect.gen(function* () {
       strictEqual((yield* submission).options?.redirect, 'manual');
+    });
+  });
+});
+
+describe('BFL response contract', () => {
+  it.effect.each([
+    ['without a cost', {}, Option.none()],
+    ['with a null cost', { cost: null }, Option.none()],
+    ['with a cost', { cost: 0.04 }, Option.some(0.04)],
+  ] as const)('reads an accepted submission %s as a pending job under its BFL id', ([, cost, expected]) => {
+    const fetch = respondWith(() => {
+      return Response.json({ id: 'bfl-test', polling_url: BFL_POLL_URL, ...cost });
+    });
+
+    return Effect.gen(function* () {
+      const outcome = yield* new BflImageGenerator(stubClient(fetch)).submit({ images: {}, prompt: CAPTION, resolution: '2k' }, TEST_KEY);
+      deepStrictEqual(outcome, { bfl_id: 'bfl-test', cost: expected, polling_url: BFL_POLL_URL, status: 'Pending' });
+    });
+  });
+
+  it.effect.each([
+    ['without progress', {}, Option.none()],
+    ['with a null progress', { progress: null }, Option.none()],
+    ['with a progress', { progress: 0.4 }, Option.some(0.4)],
+  ] as const)('reads a status answer %s', ([, progress, expected]) => {
+    const fetch = respondWith(() => {
+      return Response.json({ status: 'Pending', ...progress });
+    });
+
+    return Effect.gen(function* () {
+      const observation = yield* new BflImageGenerator(stubClient(fetch)).poll(BFL_POLL_URL, TEST_KEY);
+      deepStrictEqual(observation.progress, expected);
     });
   });
 });

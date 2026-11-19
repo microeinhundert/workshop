@@ -1,6 +1,8 @@
 import { strictEqual } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 
+import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
+
 import { ApplicationFixture } from './application.ts';
 
 /**
@@ -23,5 +25,5 @@ export const statusChecks = ApplicationFixture.useSync((fixture) => {
  * Makes the provider report every status check as still pending.
  */
 export const keepPending = ApplicationFixture.useSync((fixture) => {
-  fixture.generator.poll.mockReturnValue(Effect.succeed({ status: 'Pending' as const }));
+  fixture.generator.poll.mockReturnValue(Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' })));
 });

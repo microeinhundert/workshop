@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Effect, MutableRef, Predicate } from 'effect';
+import { Array, Effect, MutableRef, Predicate } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';
@@ -57,13 +57,17 @@ describe('Generation polling tool contract', () => {
     });
   });
 
-  it.effect('answers a pending check with the generation’s wire ids and no absent error or message', () => {
+  it.effect('answers a pending check with the generation’s wire ids and no absent error, message or progress', () => {
     return Effect.gen(function* () {
       const { fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
       const { structuredContent } = yield* fixture.call('compose_poll', ref);
       expect(structuredContent).toMatchObject({ ...ref, status: 'Pending' });
-      expect([Predicate.hasProperty(structuredContent, 'error'), Predicate.hasProperty(structuredContent, 'message')]).toStrictEqual([false, false]);
+      expect(
+        Array.map(['error', 'message', 'progress'], (key) => {
+          return Predicate.hasProperty(structuredContent, key);
+        }),
+      ).toStrictEqual([false, false, false]);
     });
   });
 

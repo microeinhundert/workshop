@@ -6,6 +6,7 @@ import { TestClock } from 'effect/testing';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
 import { keepPending } from '#tests/helpers/provider-probes.ts';
+import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 import type { GenerationRef } from '@/shared/model/identity';
 
@@ -48,7 +49,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
         const { app, ref } = yield* submitted;
-        fixture.generator.poll.mockReturnValueOnce(Effect.succeed({ status: 'Pending' }));
+        fixture.generator.poll.mockReturnValueOnce(Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' })));
         const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 20));
         yield* TestClock.adjust('2500 millis');
         strictEqual((yield* Fiber.join(fiber)).status, 'Ready');

@@ -1,8 +1,9 @@
-import { DateTime, Result } from 'effect';
+import { DateTime, Option, Result } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { draft } from '#tests/helpers/complete-draft.ts';
 import { Generation } from '@/features/generations/model/generation';
+import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import { IdentifierSchema } from '@/shared/model/identity';
 
 /**
@@ -24,7 +25,7 @@ const generation = () => {
 describe('Immutable domain state', () => {
   it('leaves the original generation unchanged when the provider answers', () => {
     const original = generation();
-    const observed = original.observe({ progress: 0.5, status: 'Ready' });
+    const observed = original.observe(ProviderObservationSchema.make({ progress: Option.some(0.5), status: 'Ready' }));
     expect([original.status, observed.status]).toStrictEqual(['Pending', 'Ready']);
   });
 });

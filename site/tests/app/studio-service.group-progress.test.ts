@@ -6,6 +6,7 @@ import { TestClock } from 'effect/testing';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
+import { AcceptedSubmissionSchema } from '@/features/generations/model/provider-outcome';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 
 /**
@@ -18,7 +19,7 @@ const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
   fixture.generator.submit.mockImplementation(() => {
     const index = MutableRef.getAndIncrement(submissions);
 
-    return Effect.succeed({ bfl_id: `job-${index}`, cost: null, polling_url: `poll-${index}`, status: 'Pending' as const });
+    return Effect.succeed(AcceptedSubmissionSchema.make({ bfl_id: `job-${index}`, polling_url: `poll-${index}` }));
   });
 });
 
