@@ -45,7 +45,7 @@ const CounterProbe = (handle: Handle) => {
 const NAMED = { first: Atom.make('first').pipe(Atom.keepAlive), second: Atom.make('second').pipe(Atom.keepAlive) };
 
 /**
- * Props of the selecting probe: the name of the atom it shows.
+ * Props of {@link SelectingProbe}: the name of the atom it shows.
  */
 interface SelectingProbeProps {
   readonly name: keyof typeof NAMED;

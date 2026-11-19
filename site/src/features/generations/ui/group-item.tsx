@@ -10,7 +10,7 @@ import { StatePill } from '@/shared/ui/state-pill';
 import styles from '@/features/generations/ui/group-item.module.css';
 
 /**
- * Props of one member card: the member and the program that asks to delete it.
+ * Props of {@link GroupItem}: the member and the program that asks to delete it.
  */
 interface GroupItemProps {
   readonly item: typeof GroupItemSchema.Type;

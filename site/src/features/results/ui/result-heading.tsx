@@ -6,7 +6,7 @@ import { PageHeading } from '@/shared/ui/page-heading';
 import styles from '@/features/results/ui/result-heading.module.css';
 
 /**
- * Props of the page heading with its download button.
+ * Props of {@link ResultHeading}: the image's format and the URL that downloads the original.
  */
 interface ResultHeadingProps {
   readonly downloadHref: string;

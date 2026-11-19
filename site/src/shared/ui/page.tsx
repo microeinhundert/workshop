@@ -10,7 +10,7 @@ import styles from '@/shared/ui/page.module.css';
 type PageWidth = 'connection' | 'detail' | 'library';
 
 /**
- * Props of {@link Page}.
+ * Props of {@link Page}: its width and its content.
  */
 interface PageProps {
   readonly children?: RemixNode;

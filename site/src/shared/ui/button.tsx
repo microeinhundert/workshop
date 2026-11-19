@@ -20,7 +20,7 @@ interface ButtonLook {
 }
 
 /**
- * What a button link takes: its look, target and label, plus the link attributes Studio pages use.
+ * Props of {@link ButtonLink}: its look, target and label, plus the link attributes Studio pages use.
  */
 interface ButtonLinkProps extends ButtonLook {
   readonly children?: RemixNode;

@@ -3,7 +3,7 @@ import type { Handle, RemixNode } from 'remix/component';
 import styles from '@/features/connections/ui/setup-step.module.css';
 
 /**
- * Props of one numbered step of the setup guide.
+ * Props of {@link SetupStep}: its number, its title and the text that explains it.
  */
 interface SetupStepProps {
   readonly children?: RemixNode;

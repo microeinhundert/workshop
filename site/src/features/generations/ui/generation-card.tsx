@@ -12,7 +12,7 @@ import { StatePill } from '@/shared/ui/state-pill';
 import styles from '@/features/generations/ui/generation-card.module.css';
 
 /**
- * Props of one gallery card: the generation or group it shows and the program that asks to delete it.
+ * Props of {@link GenerationCard}: the generation or group it shows and the program that asks to delete it.
  */
 interface GenerationCardProps {
   readonly card: typeof GenerationCardSchema.Type;

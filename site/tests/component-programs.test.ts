@@ -11,21 +11,21 @@ import { modal } from '@/shared/ui/modal';
 import { pageRegistry } from '@/shared/ui/page-registry';
 
 /**
- * Props of the probes: the program they run.
+ * Props of {@link ButtonProbe}: the program it runs.
  */
-interface ProbeProps {
+interface ButtonProbeProps {
   readonly program: ComponentProgram;
 }
 
 /**
- * Props of the form probe: the program that receives the submitted data.
+ * Props of {@link FormProbe}: the program that receives the submitted data.
  */
 interface FormProbeProps {
   readonly onData: (data: FormData) => ComponentProgram;
 }
 
 /**
- * Props of the dialog probe: whether the dialog is shown.
+ * Props of {@link DialogProbe}: whether the dialog is shown.
  */
 interface DialogProbeProps {
   readonly open: boolean;
@@ -34,7 +34,7 @@ interface DialogProbeProps {
 /**
  * A button that runs its program on every click.
  */
-const ButtonProbe = (handle: Handle<ProbeProps>) => {
+const ButtonProbe = (handle: Handle<ButtonProbeProps>) => {
   const click = onEvent(handle, 'click', () => {
     return handle.props.program;
   });

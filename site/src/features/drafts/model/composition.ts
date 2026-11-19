@@ -24,6 +24,7 @@ import {
   OutfitSchema,
   type ParentRef,
   ParentSchema,
+  type Resolution,
   ResolutionSchema,
 } from '@/shared/model/schemas';
 
@@ -106,31 +107,24 @@ const upsertReference = (references: readonly OptionalReference[], entry: Option
 };
 
 /**
- * Cuts text to the given length.
- */
-const clipText = (value: string, maxLength: number) => {
-  return String.takeLeft(value, maxLength);
-};
-
-/**
  * Clips an outfit's title and description to their storage limits.
  */
 const clipOutfit = (outfit: Outfit): Outfit => {
   return {
-    description: clipText(outfit.description, MAX_OUTFIT_DESCRIPTION_LENGTH),
-    title: clipText(outfit.title, MAX_OUTFIT_TITLE_LENGTH),
+    description: String.takeLeft(outfit.description, MAX_OUTFIT_DESCRIPTION_LENGTH),
+    title: String.takeLeft(outfit.title, MAX_OUTFIT_TITLE_LENGTH),
   };
 };
 
 /**
  * Applies a requested output resolution to the draft.
  */
-const reviseResolution = (draft: CompositionFields, changes: CompositionChanges): CompositionFields => {
-  if (changes.resolution === undefined) {
+const reviseResolution = (draft: CompositionFields, resolution: Resolution | undefined): CompositionFields => {
+  if (resolution === undefined) {
     return draft;
   }
 
-  return { ...draft, resolution: changes.resolution };
+  return { ...draft, resolution };
 };
 
 /**
@@ -163,19 +157,6 @@ const revisePrompt = (draft: CompositionFields, prompt: string | undefined, imag
 };
 
 /**
- * Applies requested layout boxes and prompt to the draft, validated against the
- * number of attached images.
- */
-const reviseLayout = (draft: CompositionFields, changes: CompositionChanges) => {
-  return Result.gen(function* () {
-    const imageCount = PRIMARY_IMAGE_COUNT + Array.length(draft.references);
-    const withBoxes = yield* reviseBoxes(draft, changes.boxes, imageCount);
-
-    return yield* revisePrompt(withBoxes, changes.prompt, imageCount);
-  });
-};
-
-/**
  * Applies requested styling choices to the draft.
  */
 const reviseChoices = (draft: CompositionFields, choices: Choices | undefined) => {
@@ -200,17 +181,6 @@ const reviseOutfits = (draft: CompositionFields, outfits: readonly Outfit[] | un
     yield* requireOutfits(outfits);
 
     return { ...draft, outfits: Array.map(outfits, clipOutfit) };
-  });
-};
-
-/**
- * Applies requested styling choices and outfits to the draft.
- */
-const reviseStyling = (draft: CompositionFields, changes: CompositionChanges) => {
-  return Result.gen(function* () {
-    const withChoices = yield* reviseChoices(draft, changes.choices);
-
-    return yield* reviseOutfits(withChoices, changes.outfits);
   });
 };
 
@@ -275,8 +245,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    */
   attachReference(key: string, purpose: string, image: ImageReference) {
     return Result.gen(this, function* () {
-      yield* this.validateReferenceAttachment(key, purpose);
-      const entry = { ...image, key, purpose: yield* requireReferencePurpose(purpose) };
+      const entry = { ...image, key, purpose: yield* this.validateReferenceAttachment(key, purpose) };
 
       return replaceFields(Composition, this, { references: upsertReference(this.references, entry), revision_pending: true });
     });
@@ -314,9 +283,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       yield* requireReferenceKey(key);
       yield* requireReferenceExists(this.references, key);
 
-      const references = Array.filter(this.references, (reference) => {
-        return reference.key !== key;
-      });
+      const references = Array.filter(this.references, Predicate.not(hasKey(key)));
 
       return replaceFields(Composition, this, { boxes: [], references, revision_pending: true });
     });
@@ -327,10 +294,12 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    */
   revise(changes: CompositionChanges) {
     return Result.gen(this, function* () {
-      const withResolution = reviseResolution(this, changes);
-      const withLayout = yield* reviseLayout(withResolution, changes);
+      const imageCount = PRIMARY_IMAGE_COUNT + Array.length(this.references);
+      const withBoxes = yield* reviseBoxes(reviseResolution(this, changes.resolution), changes.boxes, imageCount);
+      const withPrompt = yield* revisePrompt(withBoxes, changes.prompt, imageCount);
+      const withChoices = yield* reviseChoices(withPrompt, changes.choices);
 
-      return replaceFields(Composition, this, yield* reviseStyling(withLayout, changes));
+      return replaceFields(Composition, this, yield* reviseOutfits(withChoices, changes.outfits));
     });
   }
 
@@ -355,13 +324,15 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
 
   /**
    * Checks that an optional reference key and purpose are valid and that the draft has room for another
-   * reference, before any image is downloaded.
+   * reference, before any image is downloaded, and returns the trimmed purpose to store.
    */
   validateReferenceAttachment(key: string, purpose: string) {
     return Result.gen(this, function* () {
       yield* requireReferenceKey(key);
-      yield* requireReferencePurpose(purpose);
+      const validPurpose = yield* requireReferencePurpose(purpose);
       yield* requireReferenceCapacity(this.references, key);
+
+      return validPurpose;
     });
   }
 }

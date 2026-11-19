@@ -19,7 +19,7 @@ type GroupState = typeof GroupStateSchema.Type;
 type GroupProgress = AsyncResult.AsyncResult<GroupState, StreamFailure>;
 
 /**
- * Props of a page that follows a group: the group and the query results the server loaded for it.
+ * Props of the group page {@link useGroupProgress} follows: the group's address and the query results the server loaded for it.
  */
 export interface GroupProps {
   readonly address: typeof GenerationAddressSchema.Type;
