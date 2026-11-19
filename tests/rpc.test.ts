@@ -99,6 +99,16 @@ describe('Studio RPCs over HTTP', () => {
     });
   });
 
+  it.effect('keeps a generation when a cross-origin caller tries to delete it', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const intruder = yield* fixture.rpc({ requestOrigin: UNTRUSTED_ORIGIN });
+      yield* Effect.flip(intruder.DeleteGeneration(ref));
+      expect((yield* fixture.tool('compose_result', ref)).result.available).toBe(true);
+    });
+  });
+
   it.effect('connects and disconnects the BFL key', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();

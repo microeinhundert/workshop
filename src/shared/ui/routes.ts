@@ -21,10 +21,7 @@ export const studioRoutes = route({
   },
   forms: {
     connect: post('/actions/connection'),
-    deleteGeneration: post('/actions/generations/:draftId/:requestId/delete'),
-    deleteGroup: post('/actions/groups/:draftId/:requestId/delete'),
     disconnect: post('/actions/disconnect'),
-    pollGroup: post('/batches/:draftId/:requestId'),
   },
   pages: {
     connection: get('/connect'),

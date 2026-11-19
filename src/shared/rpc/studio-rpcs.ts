@@ -9,6 +9,11 @@ import { StudioFailureSchema } from '@/shared/model/errors';
 import { ConnectionStateSchema } from '@/shared/model/view-models';
 
 /**
+ * Path of the Worker endpoint that answers the calls; the browser client posts to it with a trailing slash.
+ */
+export const STUDIO_RPC_PATH = '/rpc';
+
+/**
  * The generation or group a call addresses, in the wire form of every Studio view; the server validates both ids.
  */
 export const GenerationAddressSchema = Schema.Struct({ draft_id: Schema.String, request_id: Schema.String });

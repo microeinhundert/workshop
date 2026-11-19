@@ -84,7 +84,7 @@ describe('BFL credentials', () => {
       const client = yield* fixture.rpc();
       yield* Effect.exit(client.Connect({ key: TEST_KEY }));
       expect(isStored(fixture.bucket, CREDENTIAL_KEY)).toBe(false);
-    }).pipe(Effect.scoped);
+    });
   });
 });
 

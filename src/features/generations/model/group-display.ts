@@ -1,0 +1,121 @@
+import { Array, HashSet, Option, Record } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+
+import type { GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
+import { isPresentText } from '@/shared/lib/text';
+
+/**
+ * A generation group's state.
+ */
+type GroupState = typeof GroupStateSchema.Type;
+
+/**
+ * A member of a generation group.
+ */
+type GroupItem = typeof GroupItemSchema.Type;
+
+/**
+ * Member statuses that offer no delete button: already deleted, or not submitted yet.
+ */
+const UNDELETABLE_STATUSES = HashSet.make('Deleted', 'Queued');
+
+/**
+ * Explanations shown in place of a preview for members that have no image.
+ */
+const ITEM_STATUS_NOTES: Record.ReadonlyRecord<string, string> = {
+  Deleted: 'This image was deleted.',
+  Queued: 'Waiting to be submitted from your conversation.',
+  Unknown: 'Submission outcome is uncertain. Do not resubmit this item.',
+};
+
+/**
+ * Whether a member can be deleted.
+ */
+export const isDeletable = (item: GroupItem) => {
+  return !HashSet.has(UNDELETABLE_STATUSES, item.status);
+};
+
+/**
+ * The finished image a member can preview, if it has one.
+ */
+export const previewUrl = (item: GroupItem) => {
+  return Option.filter(Option.fromUndefinedOr(item.image_url), () => {
+    return item.status === 'Ready';
+  });
+};
+
+/**
+ * Explains a member without an image: its provider error, a known status note, or that it is generating.
+ */
+export const itemStatusNote = (item: GroupItem) => {
+  if (isPresentText(item.error)) {
+    return item.error;
+  }
+
+  return Option.getOrElse(Record.get(ITEM_STATUS_NOTES, item.status), () => {
+    return 'Your image is being generated.';
+  });
+};
+
+/**
+ * Progress text for a group that has settled, reporting failures, uncertain submissions or deletion.
+ */
+const settledProgress = (group: GroupState) => {
+  const { counts } = group;
+
+  if (counts.unknown > 0) {
+    return 'Some submissions need attention. Their outcome is uncertain; do not submit them again.';
+  }
+
+  if (counts.failed > 0) {
+    return `${counts.ready} ready · ${counts.failed} unsuccessful. No failed items are retried automatically.`;
+  }
+
+  if (counts.deleted === group.count) {
+    return 'All images in this group have been deleted.';
+  }
+
+  return 'Your group is ready.';
+};
+
+/**
+ * Progress text for a group: pending submissions, failed checks and active polling come before the settled outcome.
+ */
+export const groupProgressText = (group: GroupState) => {
+  if (group.submission_remaining) {
+    return `${group.counts.queued} images are queued. Continue your ChatGPT conversation to submit the remaining items.`;
+  }
+
+  if (Option.exists(Option.fromUndefinedOr(group.poll_errors), Array.isReadonlyArrayNonEmpty)) {
+    return 'Some status checks could not complete. Saved images remain available; checking again…';
+  }
+
+  if (group.polling.continue_polling) {
+    return `${group.counts.ready} of ${group.count} ready. Updating automatically…`;
+  }
+
+  return settledProgress(group);
+};
+
+/**
+ * The one-line summary of a group: its size, how many images are ready and its resolution.
+ */
+export const groupSummary = (group: GroupState) => {
+  return `${group.count} images · ${group.counts.ready} ready · ${group.resolution} resolution`;
+};
+
+/**
+ * Whether the group's members are still generating, so its progress should be followed.
+ */
+export const isGenerating = (group: GroupState) => {
+  return group.polling.continue_polling;
+};
+
+/**
+ * The latest known state of a group: its live progress once that has produced a state, its saved state otherwise.
+ */
+export const latestGroupState = <Failure, ProgressFailure>(saved: AsyncResult.AsyncResult<GroupState, Failure>, progress: AsyncResult.AsyncResult<GroupState, ProgressFailure>) => {
+  return Option.orElse(AsyncResult.value(progress), () => {
+    return AsyncResult.value(saved);
+  });
+};
