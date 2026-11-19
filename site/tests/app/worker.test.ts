@@ -1,5 +1,5 @@
 import { layer } from '@effect/vitest';
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Metric } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { countOf } from '#tests/helpers/metrics.ts';
@@ -7,7 +7,7 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
 import { encodeJson } from '#tests/helpers/wire.ts';
 
 /**
- * Attributes of the successful provider submissions; the metric registry is shared by every application in the process.
+ * Attributes of the successful provider submissions.
  */
 const SUBMITTED = { operation: 'submit', outcome: 'success' };
 
@@ -33,10 +33,9 @@ layer(Layer.empty)('Domain event log of the Worker', (it) => {
   it.effect('counts a successful generation submission on the provider metrics', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      const before = yield* countOf('studio_provider_calls', SUBMITTED);
       yield* fixture.submitted;
-      const after = yield* countOf('studio_provider_calls', SUBMITTED);
-      expect(after).toBe(before + 1);
+      const submissions = yield* countOf('studio_provider_calls', SUBMITTED).pipe(Effect.provideService(Metric.MetricRegistry, fixture.metrics));
+      expect(submissions).toBe(1);
     });
   });
 });

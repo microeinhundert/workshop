@@ -42,7 +42,7 @@ const rejectForeignSignals = () => {
 };
 
 describe('Server rendering on the Workers runtime', () => {
-  it.effect('renders the connection page without registering listeners on the server-rendering signal', () => {
+  it.effect('renders the connection page where foreign abort signals are rejected, as on workerd', () => {
     return Effect.gen(function* () {
       const listeners = rejectForeignSignals();
       const fixture = yield* studio();

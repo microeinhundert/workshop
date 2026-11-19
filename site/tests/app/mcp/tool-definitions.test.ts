@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, Option, Predicate, Schema } from 'effect';
+import { Array, Effect, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { publishedTools, toolContract } from '#tests/helpers/tool-contracts.ts';
@@ -14,6 +14,31 @@ const attachment = Effect.flatMap(toolContract('compose_attach_image'), Effect.f
  * Decodes the published JSON schema of a property that only accepts listed strings.
  */
 const decodeEnumProperty = Schema.decodeUnknownEffect(Schema.Struct({ enum: Schema.Array(Schema.String) }));
+
+/**
+ * Names of the tools the Studio publishes, in alphabetical order.
+ */
+const STUDIO_TOOLS = [
+  'compose_attach_image',
+  'compose_bulk_status',
+  'compose_create',
+  'compose_delete_bulk',
+  'compose_delete_generation',
+  'compose_edit',
+  'compose_generate',
+  'compose_generate_bulk',
+  'compose_generations',
+  'compose_history',
+  'compose_open',
+  'compose_poll',
+  'compose_poll_bulk',
+  'compose_read',
+  'compose_remove_reference',
+  'compose_result',
+  'compose_result_chunk',
+  'compose_status',
+  'compose_update',
+];
 
 describe('Public tool contracts', () => {
   it.effect('declares the attachment parameter as a native ChatGPT file', () => {
@@ -79,22 +104,15 @@ describe('Public tool contracts', () => {
     });
   });
 
-  it.effect('omits the retired base64 upload tool', () => {
-    return Effect.gen(function* () {
-      const contract = yield* toolContract('compose_upload');
-      expect(Option.isNone(contract)).toBe(true);
-    });
-  });
-
-  it.effect('exposes tools without custom UI bindings', () => {
+  it.effect('publishes exactly the Studio tools', () => {
     return Effect.gen(function* () {
       const tools = yield* publishedTools;
 
-      expect(
-        Array.filter(tools, (tool) => {
-          return Predicate.hasProperty(tool._meta, 'ui');
-        }),
-      ).toStrictEqual([]);
+      const names = Array.map(tools, (tool) => {
+        return tool.name;
+      });
+
+      expect(Array.sort(names, String.Order)).toStrictEqual(STUDIO_TOOLS);
     });
   });
 

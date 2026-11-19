@@ -47,7 +47,7 @@ const textsOf = (view: ReturnType<typeof render>, selector: string) => {
 
 describe('Gallery page', () => {
   it('shows one card per saved generation, newest first', () => {
-    const view = renderGallery({ generations: [entry('old', '2026-11-15'), entry('new', '2026-11-18')], next_cursor: null });
+    const view = renderGallery({ generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')], next_cursor: null });
     expect(textsOf(view, `.${card.date}`)).toStrictEqual(['18 Nov 2026', '15 Nov 2026']);
   });
 

@@ -103,7 +103,7 @@ describe('Resized private image previews', () => {
     });
   });
 
-  it.effect('resizes older stored generations without requiring a new job', () => {
+  it.effect('resizes a stored generation that has no saved input', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completed();
 

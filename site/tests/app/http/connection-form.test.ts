@@ -6,7 +6,7 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
 import { responseText } from '#tests/helpers/worker-requests.ts';
 
 describe('Server-rendered connection form', () => {
-  it.effect('keeps the upstream failure status on a server-rendered connection error', () => {
+  it.effect('answers a server-rendered connection with 502 when the provider fails', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       fixture.fetch.mockResolvedValue(new Response(null, { status: 503 }));
@@ -15,7 +15,7 @@ describe('Server-rendered connection form', () => {
     });
   });
 
-  it.effect('preserves actionable connection errors in the server-rendered form', () => {
+  it.effect('shows why a key was rejected in the server-rendered form status', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'short' }) });

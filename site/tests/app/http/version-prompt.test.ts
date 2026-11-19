@@ -102,7 +102,7 @@ describe('Version generation prompts', () => {
     });
   });
 
-  it.effect('keeps an older version’s prompt when its draft is edited', () => {
+  it.effect('shows the submitted prompt of a version after its draft is edited', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;

@@ -65,7 +65,7 @@ describe('Generation polling tool contract', () => {
     });
   });
 
-  it.effect('supports existing single-check calls without wait_seconds', () => {
+  it.effect('checks once without waiting when wait_seconds is omitted', () => {
     return Effect.gen(function* () {
       const { clock, fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;

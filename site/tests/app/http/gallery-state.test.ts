@@ -3,7 +3,7 @@ import { Array, Effect, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { jobRecord, viewUrl } from '#tests/helpers/addresses.ts';
-import { storedJson, storeJson } from '#tests/helpers/bucket.ts';
+import { storedEncoded, storeJson } from '#tests/helpers/bucket.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 import { responseText } from '#tests/helpers/worker-requests.ts';
@@ -21,10 +21,17 @@ interface SavedGeneration {
 }
 
 /**
+ * The persisted record of a generation of the shared test draft.
+ */
+const recordOf = ({ created, id, status = 'Pending' }: SavedGeneration) => {
+  return { created, draft_id: 'draft', id, resolution: '2k', status };
+};
+
+/**
  * Stores a generation record of the shared test draft.
  */
-const save = (fixture: Studio, { created, id, status = 'Pending' }: SavedGeneration) => {
-  return storeJson(fixture.bucket, jobRecord({ draft_id: 'draft', request_id: id }), { created, draft_id: 'draft', id, resolution: '2k', status });
+const save = (fixture: Studio, generation: SavedGeneration) => {
+  return storeJson(fixture.bucket, jobRecord({ draft_id: 'draft', request_id: generation.id }), recordOf(generation));
 };
 
 /**
@@ -62,12 +69,11 @@ describe('Server-owned Remix library state', () => {
   it.effect('does not mutate persisted entries when rendering their order', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      yield* save(fixture, { created: '2026-11-15', id: 'old' });
-      const record = jobRecord({ draft_id: 'draft', request_id: 'old' });
-      const before = yield* storedJson(fixture.bucket, record);
+      const generation = { created: '2026-11-15', id: 'job-1' };
+      yield* save(fixture, generation);
       yield* html(fixture);
-      const after = yield* storedJson(fixture.bucket, record);
-      expect(after).toStrictEqual(before);
+      const stored = yield* storedEncoded(fixture.bucket, jobRecord({ draft_id: 'draft', request_id: 'job-1' }));
+      expect(stored).toStrictEqual(recordOf(generation));
     });
   });
 

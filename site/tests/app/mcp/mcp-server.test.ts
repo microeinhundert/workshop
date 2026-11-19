@@ -66,7 +66,7 @@ describe('MCP transport', () => {
     });
   });
 
-  it.effect('does not expose custom UI resources', () => {
+  it.effect('publishes no MCP resources', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const reply = yield* fixture.mcp('resources/list');
@@ -75,18 +75,18 @@ describe('MCP transport', () => {
     });
   });
 
-  it.effect('rejects calls to the retired upload tool', () => {
+  it.effect('rejects calls to a tool it does not publish', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      const response = yield* fixture.mcp('tools/call', { arguments: {}, name: 'compose_upload' });
+      const response = yield* fixture.mcp('tools/call', { arguments: {}, name: 'compose_unknown' });
       expect(response.error?.message).toMatch(/not found/u);
     });
   });
 
-  it.effect('does not make network requests for the retired upload tool', () => {
+  it.effect('does not make network requests for a tool it does not publish', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      yield* fixture.mcp('tools/call', { arguments: {}, name: 'compose_upload' });
+      yield* fixture.mcp('tools/call', { arguments: {}, name: 'compose_unknown' });
       expect(fixture.fetch).not.toHaveBeenCalled();
     });
   });

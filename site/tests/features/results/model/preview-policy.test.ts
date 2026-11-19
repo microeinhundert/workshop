@@ -74,7 +74,7 @@ describe('Preview requests', () => {
 
 describe('Preview links', () => {
   it('replaces any query on the image URL', () => {
-    expect(previewImageUrl('/image?signature=old', 320, 'gallery')).toBe('/image?view=gallery&width=320');
+    expect(previewImageUrl('/image?signature=signed', 320, 'gallery')).toBe('/image?view=gallery&width=320');
   });
 
   it.each(View.literals)('offers every %s width in its source set', (view) => {

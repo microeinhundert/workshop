@@ -6,7 +6,7 @@ import { generationPath, imageKey, jobKey } from '#tests/helpers/addresses.ts';
 import { isStored, removeStored } from '#tests/helpers/bucket.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { png } from '#tests/helpers/images.ts';
-import { completed, freshVersion, prepared, upload } from '#tests/helpers/reference-scenarios.ts';
+import { completed, freshVersion, prepared, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { decodeJson } from '#tests/helpers/wire.ts';
 import { responseText } from '#tests/helpers/worker-requests.ts';
@@ -76,12 +76,12 @@ describe('Optional references in generation and versioning', () => {
     });
   });
 
-  it.effect('keeps optional image snapshots in a fresh-version draft', () => {
+  it.effect('starts a fresh-version draft from the generation’s optional reference snapshots', () => {
     return Effect.gen(function* () {
       const context = yield* completed;
-      const before = (yield* context.fixture.tool('compose_read', { draft_id: context.draft.id })).references;
-      yield* context.fixture.attachReference(context.draft.id, { fileRole: 'accessory', key: 'outfit', purpose: 'A later replacement' });
-      expect((yield* freshVersion(context)).references).toStrictEqual(before);
+      yield* context.fixture.attachReference(context.draft.id, { fileRole: 'accessory', key: 'outfit', purpose: 'A replacement outfit' });
+      const child = yield* freshVersion(context);
+      expect(referencePurposes(child)).toStrictEqual([['outfit', 'Use the clothing cut and fabric']]);
     });
   });
 
@@ -107,7 +107,7 @@ describe('Optional references in generation and versioning', () => {
     });
   });
 
-  it.effect('keeps the standard two-image path compatible', () => {
+  it.effect('sends only the scene and person for a draft without optional references', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* fixture.submitted;

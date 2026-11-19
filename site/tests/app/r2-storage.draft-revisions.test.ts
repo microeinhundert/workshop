@@ -33,7 +33,7 @@ const isConditionalWriteTo = (key: string) => {
 };
 
 describe('Draft revisions during submission', () => {
-  it.effect('preserves a draft revision made while submission is in flight', () => {
+  it.effect('keeps a draft revision saved while its submission is in flight', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft, ref } = yield* fixture.prepared;

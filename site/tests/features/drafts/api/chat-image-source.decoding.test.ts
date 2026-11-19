@@ -55,7 +55,7 @@ describe('Chat image decoding', () => {
     });
   });
 
-  it.effect('keeps original uploaded bytes after successful decoding', () => {
+  it.effect('returns a decodable PNG as its uploaded bytes', () => {
     const bytes = png();
 
     return Effect.gen(function* () {
@@ -65,7 +65,7 @@ describe('Chat image decoding', () => {
 });
 
 describe('Uploaded JPEG decoding', () => {
-  it.effect('accepts a fully decoded JPEG without re-encoding its uploaded bytes', () => {
+  it.effect('returns a decodable JPEG as its uploaded bytes', () => {
     return Effect.gen(function* () {
       const image = yield* Effect.promise(() => {
         return createImageLibrary({ codecs: [pngCodec, jpegCodec] }).open(png());

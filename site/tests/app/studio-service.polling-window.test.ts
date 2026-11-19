@@ -147,11 +147,10 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
     it.effect.prop('stops after the first check of a terminal status', { status: TerminalStatus }, ({ status }) => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        fixture.generator.poll.mockReturnValue(Effect.succeed({ status }));
-        const before = yield* statusChecks;
+        fixture.generator.poll.mockClear().mockReturnValue(Effect.succeed({ status }));
         yield* waitForSubmitted(20);
-        const after = yield* statusChecks;
-        strictEqual(after - before, 1);
+        const checks = yield* statusChecks;
+        strictEqual(checks, 1);
       });
     });
 
@@ -174,11 +173,12 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
 
     it.effect('returns a stored completion without waiting or contacting BFL', () => {
       return Effect.gen(function* () {
+        const fixture = yield* ApplicationFixture;
         const { ref } = yield* completed;
-        const before = yield* statusChecks;
+        fixture.generator.poll.mockClear();
         const { sleeps } = yield* waitOnAdvancingClock(ref, 20);
-        const after = yield* statusChecks;
-        deepStrictEqual([sleeps, after], [[], before]);
+        const checks = yield* statusChecks;
+        deepStrictEqual([sleeps, checks], [[], 0]);
       });
     });
 

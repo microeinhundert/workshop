@@ -7,7 +7,7 @@ import { imageKey } from '#tests/helpers/addresses.ts';
 import { storedBytes } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { png } from '#tests/helpers/images.ts';
-import { prepared, referenceKeys, upload } from '#tests/helpers/reference-scenarios.ts';
+import { prepared, referenceKeys, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { blocksOf } from '#tests/helpers/tool-results.ts';
 import type { WireArguments } from '#tests/helpers/wire.ts';
@@ -173,10 +173,10 @@ describe('Optional reference image attachments', () => {
   it.effect('preserves saved references when optional image content is invalid', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      const before = (yield* fixture.tool('compose_read', { draft_id: draft.id })).references;
       fixture.replaceImage('outfit', new TextEncoder().encode('not an image'));
       yield* fixture.call('compose_attach_image', upload(draft.id));
-      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).references).toStrictEqual(before);
+      const saved = yield* fixture.tool('compose_read', { draft_id: draft.id });
+      expect(referencePurposes(saved)).toStrictEqual([['outfit', 'Use the clothing cut and fabric']]);
     });
   });
 

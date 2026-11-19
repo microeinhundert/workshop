@@ -44,6 +44,7 @@ Standing requirements from the repository owner. They apply to every change. [CO
 - Use the test utilities of the libraries in use: `@effect/vitest` (`it.effect`, `layer`), `effect/testing` (`TestClock`, `TestConsole`), `remix/component/test` and `RpcTest`.
 - Factor recurring test setup that no library covers into single-purpose modules under `tests/helpers/`; do not duplicate helpers across test files.
 - Test behavior through public surfaces at the level where it lives: domain rules and `lib/` logic with fast unit and property tests (`it.prop` with Schemas), adapters against their ports, components with `remix/component/test`, and the Worker end to end only for routing, security and wire contracts. Each test states one behavior in its name; avoid tests that only restate an implementation, assert on incidental formatting, or duplicate coverage from another level.
+- Tests specify only the current intended behavior, never a previous one. A test does not reproduce, contrast with or guard against how the code used to behave: no regression framing in names or fixtures (such as "instead of reusing stale exports", "no longer re-encodes", "old" and "new" versions of a value), no assertions that a removed behavior, module or message is absent, and no comparisons against a value read before the action when the intended result can be stated directly. When behavior changes, rewrite the affected tests to state the new behavior.
 
 ## Workflow
 

@@ -79,7 +79,7 @@ describe('BFL credentials', () => {
   });
 });
 
-describe('HTTP guard response compatibility', () => {
+describe('HTTP guard responses', () => {
   it.effect('rejects other MCP methods, naming POST as the only one allowed', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();

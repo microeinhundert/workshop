@@ -1,4 +1,4 @@
-import { Effect, Option, String } from 'effect';
+import { Effect, type Metric, Option, String } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
@@ -39,20 +39,28 @@ const silenceConsole = Effect.sync(() => {
 });
 
 /**
+ * The platform services every test application owns: its outbound HTTP stub and its metric registry.
+ */
+interface TestPlatform {
+  readonly fetch: typeof globalThis.fetch;
+  readonly metrics: Metric.MetricRegistry;
+}
+
+/**
  * Port overrides for the options a test set; outbound HTTP always goes through the test's `fetch` stub.
  */
-const createOverrides = (fetch: typeof globalThis.fetch, options: StudioOptions): Overrides => {
+const createOverrides = (platform: TestPlatform, options: StudioOptions): Overrides => {
   const clock = Option.map(Option.fromUndefinedOr(options.pollingClock), workerPollingClock);
 
-  return { clock: Option.getOrUndefined(clock), fetch, previewRenderer: options.previewRenderer, random: options.random };
+  return { clock: Option.getOrUndefined(clock), fetch: platform.fetch, metricRegistry: platform.metrics, previewRenderer: options.previewRenderer, random: options.random };
 };
 
 /**
- * The deployed application over a test bucket and `fetch` stub, with the requested port overrides.
+ * The deployed application over a test bucket, `fetch` stub and metric registry, with the requested port overrides.
  */
-const createHandler = (bucket: MemoryBucket, fetch: typeof globalThis.fetch, options: StudioOptions): Handler => {
+const createHandler = (bucket: MemoryBucket, platform: TestPlatform, options: StudioOptions): Handler => {
   const environment: Environment = { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY };
-  const application = createApplication(createOverrides(fetch, options));
+  const application = createApplication(createOverrides(platform, options));
 
   return (incoming) => {
     return application(incoming, environment);
@@ -73,19 +81,20 @@ const createConnect = (rpc: ReturnType<typeof rpcClients>) => {
 };
 
 /**
- * Each test owns its storage, provider state and automatically restored mocks.
+ * Each test owns its storage, provider state, metric registry and automatically restored mocks.
  */
 export const studio = Effect.fn('studio')(function* (options: StudioOptions = {}) {
   yield* silenceConsole;
   const provider = stubProvider(options.result ?? png({ color: 32, width: 640 }));
   const bucket = new MemoryBucket();
-  const handler = createHandler(bucket, provider.fetch, options);
+  const metrics: Metric.MetricRegistry = new Map();
+  const handler = createHandler(bucket, { fetch: provider.fetch, metrics }, options);
   const request = createSend(handler);
   const rpc = rpcClients(handler);
   const connect = createConnect(rpc);
   const tools = toolCalls(request);
 
-  return { ...provider, ...tools, ...scenarios({ connect, state: provider.state, tool: tools.tool }), bucket, connect, get: createGet(request), request, rpc };
+  return { ...provider, ...tools, ...scenarios({ connect, state: provider.state, tool: tools.tool }), bucket, connect, get: createGet(request), metrics, request, rpc };
 });
 
 /**

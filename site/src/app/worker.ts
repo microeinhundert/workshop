@@ -1,4 +1,4 @@
-import { Clock, ConfigProvider, Context, Effect, ErrorReporter, Function, Layer, Logger, ManagedRuntime, Option, Scheduler } from 'effect';
+import { Clock, ConfigProvider, Context, Effect, ErrorReporter, Function, Layer, Logger, ManagedRuntime, Metric, Option, Scheduler } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { FetchHttpClient, HttpRouter } from 'effect/http';
 import { assetVersion, browserBoot, browserFiles, browserScript, stylesheet } from 'studio:assets';
@@ -32,6 +32,7 @@ export interface Overrides {
   readonly chatImages?: ChatImages | undefined;
   readonly clock?: Clock.Clock | undefined;
   readonly fetch?: typeof globalThis.fetch | undefined;
+  readonly metricRegistry?: Metric.MetricRegistry | undefined;
   readonly previewRenderer?: PreviewRenderer | undefined;
   readonly random?: SecureRandom.SecureRandom['Service'] | undefined;
 }
@@ -65,7 +66,7 @@ const selectLayer = <Identifier, Service, Failure, Requirements>(key: Context.Ke
 const observabilityLayer = Layer.mergeAll(Logger.layer([Logger.withLeveledConsole(Logger.formatJson)]), ErrorReporter.layer([defectReporter]));
 
 /**
- * The platform the Studio runs on: HTTP over `fetch`, Web Crypto randomness, Effect's clock and JSON logging. Fibers yield on
+ * The platform the Studio runs on: HTTP over `fetch`, Web Crypto randomness, Effect's clock, metric registry and JSON logging. Fibers yield on
  * microtasks, so a request's continuations stay in that request's async context instead of a timer another request
  * scheduled in this shared runtime.
  */
@@ -76,6 +77,7 @@ const platformLayer = (overrides: Overrides) => {
     FetchHttpClient.layer,
     selectLayer(FetchHttpClient.Fetch, overrides.fetch, Layer.empty),
     selectLayer(Clock.Clock, overrides.clock, Layer.empty),
+    selectLayer(Metric.MetricRegistry, overrides.metricRegistry, Layer.empty),
     selectLayer(SecureRandom.SecureRandom, overrides.random, SecureRandom.layerWebCrypto),
   );
 };

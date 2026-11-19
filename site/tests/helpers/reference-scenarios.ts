@@ -22,6 +22,15 @@ export const referenceKeys = (draft: Pick<ToolSuccess<'compose_update'>, 'refere
 };
 
 /**
+ * Key and purpose of each of a draft's optional references, in saved order.
+ */
+export const referencePurposes = (draft: Pick<ToolSuccess<'compose_update'>, 'references'>) => {
+  return Array.map(draft.references, (item) => {
+    return [item.key, item.purpose];
+  });
+};
+
+/**
  * Ready-to-generate draft with an outfit reference that its prompt reviews.
  */
 export const prepared = Effect.gen(function* () {

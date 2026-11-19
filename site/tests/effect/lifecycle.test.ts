@@ -152,7 +152,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
   });
 
   describe('Paid submission lifecycle', () => {
-    it.effect('retains an uncertain paid submission instead of resubmitting a typed failure', () => {
+    it.effect('does not resubmit a paid generation whose submission outcome is uncertain', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
         fixture.generator.submit.mockImplementation(unavailableProvider);
