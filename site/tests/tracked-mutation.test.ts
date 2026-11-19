@@ -3,13 +3,15 @@ import { describe, it } from '@effect/vitest';
 import { Effect, Function, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
-import { render } from 'remix/component/test';
 import { expect } from 'vite-plus/test';
 
 import { NotFoundError } from '@/shared/model/errors';
+import { progressFailure } from '@/shared/model/mutation-progress';
+import { useState } from '@/shared/ui/component-atoms';
 import { onEvent } from '@/shared/ui/component-programs';
-import { pageRegistry } from '@/shared/ui/page-registry';
 import { useTrackedMutation } from '@/shared/ui/tracked-mutation';
+
+import { click, type ComponentView, quiet, renderScoped } from './helpers/component-views.ts';
 
 /**
  * A mutation of the probe: it answers its input, or fails with a Studio failure.
@@ -24,14 +26,9 @@ interface MutationProbeProps {
 }
 
 /**
- * The success the probe's continuation last received.
+ * The message the probe shows when its mutation ended without a Studio failure.
  */
-const CONTINUED = Atom.make(Option.none<string>()).pipe(Atom.keepAlive);
-
-/**
- * How often the probe's guarded program ran.
- */
-const GUARDED_RUNS = Atom.make(0).pipe(Atom.keepAlive);
+const UNEXPECTED = 'Studio ran into an unexpected problem. Reload the page to try again.';
 
 /**
  * A mutation that echoes its input.
@@ -45,6 +42,20 @@ const ECHO: ProbeMutation = Atom.fn((input: string) => {
  */
 const MISSING: ProbeMutation = Atom.fn(() => {
   return Effect.fail(NotFoundError.make({ message: 'The generation is gone.' }));
+});
+
+/**
+ * A mutation that hits a defect.
+ */
+const DEFECTIVE: ProbeMutation = Atom.fn(() => {
+  return Effect.die('The mutation broke.');
+});
+
+/**
+ * A mutation that is interrupted before it settles.
+ */
+const INTERRUPTED: ProbeMutation = Atom.fn(() => {
+  return Effect.interrupt;
 });
 
 /**
@@ -63,20 +74,22 @@ const increment = (count: number) => {
 
 /**
  * A component with one tracked mutation: buttons run it, run a guarded program, reject an attempt and clear its
- * failure, and outputs
- * show its progress.
+ * failure, and outputs show its progress, the success its continuation received and how often the guarded program
+ * ran.
  */
 const MutationProbe = (handle: Handle<MutationProbeProps>) => {
   const tracked = useTrackedMutation(handle);
+  const continued = useState(handle, 'none');
+  const guardedRuns = useState(handle, 0);
 
   const run = onEvent(handle, 'click', () => {
     return tracked.run(handle.props.mutation, 'draft', (success) => {
-      return Atom.set(CONTINUED, Option.some(success));
+      return Atom.set(continued.atom, success);
     });
   });
 
   const guarded = onEvent(handle, 'click', () => {
-    return tracked.unlessBusy(Atom.update(GUARDED_RUNS, increment));
+    return tracked.unlessBusy(Atom.update(guardedRuns.atom, increment));
   });
 
   const reject = onEvent(handle, 'click', () => {
@@ -88,7 +101,7 @@ const MutationProbe = (handle: Handle<MutationProbeProps>) => {
   });
 
   return () => {
-    const { busy, failure } = tracked.read();
+    const progress = tracked.read();
 
     return createElement(
       'div',
@@ -97,100 +110,124 @@ const MutationProbe = (handle: Handle<MutationProbeProps>) => {
       createElement('button', { id: 'guarded', mix: guarded, type: 'button' }, 'Guarded'),
       createElement('button', { id: 'reject', mix: reject, type: 'button' }, 'Reject'),
       createElement('button', { id: 'clear', mix: clear, type: 'button' }, 'Clear'),
-      createElement('output', { id: 'busy' }, String(busy)),
-      createElement('output', { id: 'failure' }, Option.getOrElse(failure, Function.constant('none'))),
+      createElement('output', { id: 'progress' }, progress._tag),
+      createElement('output', { id: 'failure' }, Option.getOrElse(progressFailure(progress), Function.constant('none'))),
+      createElement('output', { id: 'continued' }, continued.read()),
+      createElement('output', { id: 'guarded-runs' }, String(guardedRuns.read())),
     );
   };
 };
 
 /**
- * Renders the probe for a mutation and clicks its buttons in order, letting each click settle.
+ * Text of one of the probe's outputs.
  */
-const clickThrough = Effect.fnUntraced(function* (mutation: ProbeMutation, buttons: readonly string[]) {
-  pageRegistry.set(CONTINUED, Option.none());
-  pageRegistry.set(GUARDED_RUNS, 0);
-  const view = render(createElement(MutationProbe, { mutation }));
-
-  yield* Effect.forEach(
-    buttons,
-    (button) => {
-      return Effect.andThen(
-        Effect.promise(() => {
-          return view.act(() => {
-            view.$(`#${button}`)?.click();
-          });
-        }),
-        Effect.sleep('10 millis'),
-      );
-    },
-    { concurrency: 1, discard: true },
-  );
-
-  return view;
-});
+const output = (view: ComponentView, name: string) => {
+  return view.$(`#${name}`)?.textContent;
+};
 
 /**
- * Text of the probe's progress outputs.
+ * What the probe shows: its progress, the failure of the last attempt, the continued success and the guarded runs.
  */
-const progressOf = (view: ReturnType<typeof render>) => {
-  return { busy: view.$('#busy')?.textContent, failure: view.$('#failure')?.textContent };
+const shown = (view: ComponentView) => {
+  return { continued: output(view, 'continued'), failure: output(view, 'failure'), guardedRuns: output(view, 'guarded-runs'), progress: output(view, 'progress') };
 };
+
+/**
+ * Whether the probe shows the given progress.
+ */
+const showsProgress = (progress: string) => {
+  return (view: ComponentView) => {
+    return output(view, 'progress') === progress;
+  };
+};
+
+/**
+ * Runs the mutation until it fails, then the guarded program, and returns what the probe shows.
+ */
+const runThenGuarded = Effect.fnUntraced(function* (mutation: ProbeMutation) {
+  const view = yield* renderScoped(createElement(MutationProbe, { mutation }));
+  yield* click(view, '#run', showsProgress('Failed'));
+  yield* click(view, '#guarded', (current) => {
+    return output(current, 'guarded-runs') === '1';
+  });
+
+  return shown(view);
+});
 
 describe('Tracked mutations', () => {
   it.live('continues with the success of the mutation and leaves the component idle', () => {
     return Effect.gen(function* () {
-      const view = yield* clickThrough(ECHO, ['run']);
-      expect([progressOf(view), pageRegistry.get(CONTINUED)]).toStrictEqual([{ busy: 'false', failure: 'none' }, Option.some('saved draft')]);
-      view.cleanup();
+      const view = yield* renderScoped(createElement(MutationProbe, { mutation: ECHO }));
+      yield* click(view, '#run', (current) => {
+        return output(current, 'continued') !== 'none';
+      });
+      expect(shown(view)).toStrictEqual({ continued: 'saved draft', failure: 'none', guardedRuns: '0', progress: 'Idle' });
     });
   });
 
   it.live('shows the message of a failed mutation without continuing', () => {
     return Effect.gen(function* () {
-      const view = yield* clickThrough(MISSING, ['run']);
-      expect([progressOf(view), pageRegistry.get(CONTINUED)]).toStrictEqual([{ busy: 'false', failure: 'The generation is gone.' }, Option.none()]);
-      view.cleanup();
+      const view = yield* renderScoped(createElement(MutationProbe, { mutation: MISSING }));
+      yield* click(view, '#run', showsProgress('Failed'));
+      expect(shown(view)).toStrictEqual({ continued: 'none', failure: 'The generation is gone.', guardedRuns: '0', progress: 'Failed' });
+    });
+  });
+
+  it.live('leaves the busy state with an unexpected failure when the mutation hits a defect', () => {
+    return Effect.gen(function* () {
+      const outcome = yield* runThenGuarded(DEFECTIVE);
+      expect(outcome).toStrictEqual({ continued: 'none', failure: UNEXPECTED, guardedRuns: '1', progress: 'Failed' });
+    });
+  });
+
+  it.live('leaves the busy state with an unexpected failure when the mutation is interrupted', () => {
+    return Effect.gen(function* () {
+      const outcome = yield* runThenGuarded(INTERRUPTED);
+      expect(outcome).toStrictEqual({ continued: 'none', failure: UNEXPECTED, guardedRuns: '1', progress: 'Failed' });
     });
   });
 
   it.live('is busy while the mutation is in flight and skips guarded programs', () => {
     return Effect.gen(function* () {
-      const view = yield* clickThrough(PENDING, ['run', 'guarded']);
-      expect([progressOf(view), pageRegistry.get(GUARDED_RUNS)]).toStrictEqual([{ busy: 'true', failure: 'none' }, 0]);
-      view.cleanup();
+      const view = yield* renderScoped(createElement(MutationProbe, { mutation: PENDING }));
+      yield* click(view, '#run', showsProgress('Busy'));
+      yield* click(view, '#guarded', showsProgress('Busy'));
+      yield* quiet(() => {
+        return output(view, 'guarded-runs') !== '0';
+      });
+      expect(shown(view)).toStrictEqual({ continued: 'none', failure: 'none', guardedRuns: '0', progress: 'Busy' });
     });
   });
 
   it.live('runs guarded programs while idle', () => {
     return Effect.gen(function* () {
-      const view = yield* clickThrough(ECHO, ['guarded']);
-      expect(pageRegistry.get(GUARDED_RUNS)).toBe(1);
-      view.cleanup();
+      const view = yield* renderScoped(createElement(MutationProbe, { mutation: ECHO }));
+      yield* click(view, '#guarded', (current) => {
+        return output(current, 'guarded-runs') === '1';
+      });
+      expect(output(view, 'guarded-runs')).toBe('1');
     });
   });
 
   it.live('records a refused attempt as a failure and clears it when the next run starts', () => {
     return Effect.gen(function* () {
-      const refused = yield* clickThrough(PENDING, ['reject']);
-      const shownAfterRefusal = progressOf(refused);
-      yield* Effect.promise(() => {
-        return refused.act(() => {
-          refused.$('#run')?.click();
-        });
-      });
-      expect([shownAfterRefusal, progressOf(refused)]).toStrictEqual([
-        { busy: 'false', failure: 'Refused on the page.' },
-        { busy: 'true', failure: 'none' },
+      const view = yield* renderScoped(createElement(MutationProbe, { mutation: PENDING }));
+      yield* click(view, '#reject', showsProgress('Failed'));
+      const shownAfterRefusal = shown(view);
+      yield* click(view, '#run', showsProgress('Busy'));
+      expect([shownAfterRefusal, shown(view)]).toStrictEqual([
+        { continued: 'none', failure: 'Refused on the page.', guardedRuns: '0', progress: 'Failed' },
+        { continued: 'none', failure: 'none', guardedRuns: '0', progress: 'Busy' },
       ]);
-      refused.cleanup();
     });
   });
 
   it.live('forgets the last failure on request', () => {
     return Effect.gen(function* () {
-      const view = yield* clickThrough(MISSING, ['run', 'clear']);
-      expect(progressOf(view)).toStrictEqual({ busy: 'false', failure: 'none' });
-      view.cleanup();
+      const view = yield* renderScoped(createElement(MutationProbe, { mutation: MISSING }));
+      yield* click(view, '#run', showsProgress('Failed'));
+      yield* click(view, '#clear', showsProgress('Idle'));
+      expect(shown(view)).toStrictEqual({ continued: 'none', failure: 'none', guardedRuns: '0', progress: 'Idle' });
     });
   });
 });

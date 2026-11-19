@@ -4,7 +4,7 @@ import { Option, String } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { createElement } from 'remix/component';
 import { render } from 'remix/component/test';
-import { expect } from 'vite-plus/test';
+import { expect, onTestFinished } from 'vite-plus/test';
 
 import type { StreamFailure } from '@/shared/model/call-display';
 import { NotFoundError } from '@/shared/model/errors';
@@ -22,10 +22,10 @@ const MISSING = NotFoundError.make({ message: 'This group no longer exists.' });
 
 /**
  * Renders a library page frame with a fixed heading around a query of text, which it shows as the page content, and
- * the placeholder for an empty text.
+ * the placeholder for an empty text, removed when the test finishes, also after a failed assertion.
  */
 const renderFrame = (result: AsyncResult.AsyncResult<string, StreamFailure>, topline: PageTopline = LIBRARY) => {
-  return render(
+  const view = render(
     createElement(PageFrame, {
       content: (text: string) => {
         return createElement('p', { id: 'content' }, text);
@@ -37,6 +37,10 @@ const renderFrame = (result: AsyncResult.AsyncResult<string, StreamFailure>, top
       width: 'library',
     }),
   );
+
+  onTestFinished(view.cleanup);
+
+  return view;
 };
 
 /**
@@ -57,42 +61,35 @@ describe('Page frame', () => {
   it('shows the content of a loaded query without a notice', () => {
     const view = renderFrame(AsyncResult.success('A saved group'));
     expect(shown(view)).toStrictEqual({ content: Option.some('A saved group'), footer: true, notice: '', placeholder: false });
-    view.cleanup();
   });
 
   it('says that the page is loading until its query has a value', () => {
     const view = renderFrame(AsyncResult.initial(true));
     expect(shown(view)).toStrictEqual({ content: Option.none(), footer: true, notice: 'Loading…', placeholder: false });
-    view.cleanup();
   });
 
   it('reports why the query failed inside the page chrome', () => {
     const view = renderFrame(AsyncResult.fail(MISSING));
     expect([shown(view), view.$('main span')?.textContent]).toStrictEqual([{ content: Option.none(), footer: true, notice: MISSING.message, placeholder: false }, 'Studio / Library']);
-    view.cleanup();
   });
 
   it('keeps the fixed heading while the query has failed', () => {
     const view = renderFrame(AsyncResult.fail(MISSING));
     expect(view.$('h1')?.textContent).toBe('Your generations');
-    view.cleanup();
   });
 
   it('reports a failed refresh above the content it last loaded', () => {
     const view = renderFrame(AsyncResult.fail(MISSING, { previousSuccess: Option.some(AsyncResult.success('A saved group')) }));
     expect(shown(view)).toStrictEqual({ content: Option.some('A saved group'), footer: true, notice: MISSING.message, placeholder: false });
-    view.cleanup();
   });
 
   it('shows the placeholder after the content of an empty value', () => {
     const view = renderFrame(AsyncResult.success(''));
     expect(shown(view)).toStrictEqual({ content: Option.some(''), footer: true, notice: '', placeholder: true });
-    view.cleanup();
   });
 
   it('links back to the generations from a detail page', () => {
     const view = renderFrame(AsyncResult.success('A saved group'), PAGE_TOPLINE.Back({ privacy: 'Private composition' }));
     expect(Option.fromNullishOr(view.$('main a')?.getAttribute('href'))).toStrictEqual(Option.some('/generations'));
-    view.cleanup();
   });
 });

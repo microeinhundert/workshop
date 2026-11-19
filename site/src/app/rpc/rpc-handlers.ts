@@ -16,8 +16,8 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   DeleteGroup: (address) => {
     return asViewer(view(LINKED_VIEWS.deleteGroup, address));
   },
-  Disconnect: () => {
-    return asViewer(view(LINKED_VIEWS.disconnect, {}));
+  Disconnect: (payload) => {
+    return asViewer(view(LINKED_VIEWS.disconnect, payload));
   },
   GroupProgress: (address) => {
     return streamAsViewer(followGroup(address));

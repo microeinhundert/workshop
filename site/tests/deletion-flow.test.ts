@@ -1,16 +1,17 @@
 // @vitest-environment happy-dom
 import { describe, it } from '@effect/vitest';
-import { Array, DateTime, Effect, Exit, Option } from 'effect';
+import { Array, DateTime, Effect, Exit, MutableRef, Option, Predicate } from 'effect';
 import { createElement } from 'remix/component';
-import { render } from 'remix/component/test';
 import { expect, vi } from 'vite-plus/test';
 
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { Gallery } from '@/features/generations/ui/gallery';
 import { Group } from '@/features/generations/ui/group';
+import { GroupHeader } from '@/features/generations/ui/group-header';
 import { NotFoundError } from '@/shared/model/errors';
 import { galleryQuery, groupStatusQuery } from '@/shared/rpc/studio-client';
 
+import { click, type ComponentView, renderScoped } from './helpers/component-views.ts';
 import { finishedGroup } from './helpers/page-views.ts';
 import { stubStudioWorker } from './helpers/studio-worker-stub.ts';
 
@@ -38,74 +39,89 @@ const GALLERY_PAGE: typeof GalleryPageSchema.Type = {
 const GROUP_ADDRESS = { draft_id: 'draft', request_id: 'group' };
 
 /**
- * Clicks an element of the page and lets the programs it starts settle.
+ * The message the dialog shows when the deletion ended without a Studio failure.
  */
-const click = Effect.fnUntraced(function* (view: ReturnType<typeof render>, selector: string) {
-  yield* Effect.promise(() => {
-    return view.act(() => {
-      view.$(selector)?.click();
-    });
-  });
-  yield* Effect.sleep('20 millis');
-});
+const UNEXPECTED = 'Studio ran into an unexpected problem. Reload the page to try again.';
 
 /**
- * Renders the newest gallery page as the server seeded it.
+ * Renders the newest gallery page as the server seeded it, for the rest of the test.
  */
 const renderGallery = () => {
-  return render(createElement(Gallery, { hydration: galleryQuery.seed({}, GALLERY_PAGE), position: {} }));
+  return renderScoped(createElement(Gallery, { hydration: galleryQuery.seed({}, GALLERY_PAGE), position: {} }));
 };
 
 /**
  * Whether the deletion dialog is shown.
  */
-const dialogOpen = (view: ReturnType<typeof render>) => {
-  return view.$('#delete-dialog')?.hasAttribute('open');
+const dialogOpen = (view: ComponentView) => {
+  return view.$('#delete-dialog')?.hasAttribute('open') === true;
+};
+
+/**
+ * Whether the deletion dialog is closed.
+ */
+const dialogClosed = (view: ComponentView) => {
+  return !dialogOpen(view);
+};
+
+/**
+ * Whether the dialog reports why the deletion failed.
+ */
+const showsFailure = (view: ComponentView) => {
+  return (view.$('#delete-error')?.textContent ?? '') !== '';
 };
 
 describe('Deletion flow', () => {
   it.live('asks to confirm the deletion of the card whose delete button was pressed', () => {
     return Effect.gen(function* () {
       WORKER.serve({});
-      const view = renderGallery();
-      yield* click(view, 'article button');
+      const view = yield* renderGallery();
+      yield* click(view, 'article button', dialogOpen);
       expect([dialogOpen(view), view.$('#delete-title')?.textContent]).toStrictEqual([true, 'Delete this generation?']);
-      view.cleanup();
     });
   });
 
   it.live('closes the dialog once the confirmed deletion succeeds', () => {
     return Effect.gen(function* () {
       WORKER.serve({ DeleteGeneration: Exit.succeed({ deleted: true, draft_id: 'draft', request_id: 'job', status: 'Deleted' }), ListGenerations: Exit.succeed({ generations: [], next_cursor: null }) });
-      const view = renderGallery();
-      yield* click(view, 'article button');
-      yield* click(view, '#confirm');
+      const view = yield* renderGallery();
+      yield* click(view, 'article button', dialogOpen);
+      yield* click(view, '#confirm', dialogClosed);
       expect([dialogOpen(view), Array.head(WORKER.called())]).toStrictEqual([false, Option.some('DeleteGeneration')]);
-      view.cleanup();
     });
   });
 
   it.live('keeps the dialog open with the reason when the deletion fails', () => {
     return Effect.gen(function* () {
       WORKER.serve({ DeleteGeneration: Exit.fail(GONE) });
-      const view = renderGallery();
-      yield* click(view, 'article button');
-      yield* click(view, '#confirm');
+      const view = yield* renderGallery();
+      yield* click(view, 'article button', dialogOpen);
+      yield* click(view, '#confirm', showsFailure);
       expect([dialogOpen(view), view.$('#delete-error')?.textContent]).toStrictEqual([true, GONE.message]);
-      view.cleanup();
+    });
+  });
+
+  it.live('lets the dialog close after the deletion hit a defect', () => {
+    return Effect.gen(function* () {
+      WORKER.serve({ DeleteGeneration: Exit.die('The Worker broke.') });
+      const view = yield* renderGallery();
+      yield* click(view, 'article button', dialogOpen);
+      yield* click(view, '#confirm', showsFailure);
+      const failure = view.$('#delete-error')?.textContent;
+      yield* click(view, '#cancel', dialogClosed);
+      expect([failure, dialogOpen(view)]).toStrictEqual([UNEXPECTED, false]);
     });
   });
 
   it.live('forgets the failure of an earlier attempt once the dialog is closed', () => {
     return Effect.gen(function* () {
       WORKER.serve({ DeleteGeneration: Exit.fail(GONE) });
-      const view = renderGallery();
-      yield* click(view, 'article button');
-      yield* click(view, '#confirm');
-      yield* click(view, '#cancel');
-      yield* click(view, 'article button');
+      const view = yield* renderGallery();
+      yield* click(view, 'article button', dialogOpen);
+      yield* click(view, '#confirm', showsFailure);
+      yield* click(view, '#cancel', dialogClosed);
+      yield* click(view, 'article button', dialogOpen);
       expect([dialogOpen(view), view.$('#delete-error')?.textContent]).toStrictEqual([true, '']);
-      view.cleanup();
     });
   });
 
@@ -113,11 +129,25 @@ describe('Deletion flow', () => {
     return Effect.gen(function* () {
       WORKER.serve({ DeleteGroup: Exit.succeed({ count: 1, deleted: true, draft_id: 'draft', kind: 'bulk', request_id: 'group', status: 'Deleted', view_url: '/generations' }) });
       const assign = vi.spyOn(globalThis.location, 'assign').mockReturnValue();
-      const view = render(createElement(Group, { address: GROUP_ADDRESS, hydration: groupStatusQuery.seed(GROUP_ADDRESS, finishedGroup(GROUP_ADDRESS)) }));
-      yield* click(view, '#delete-group');
-      yield* click(view, '#confirm');
+      const view = yield* renderScoped(createElement(Group, { address: GROUP_ADDRESS, hydration: groupStatusQuery.seed(GROUP_ADDRESS, finishedGroup(GROUP_ADDRESS)) }));
+      yield* click(view, '#delete-group', dialogOpen);
+      yield* click(view, '#confirm', () => {
+        return assign.mock.calls.length > 0;
+      });
       expect(assign.mock.calls).toStrictEqual([['/generations']]);
-      view.cleanup();
+    });
+  });
+
+  it.effect('fails the render of a deletion action placed outside a deletion flow', () => {
+    return Effect.gen(function* () {
+      const failures = MutableRef.make<readonly string[]>([]);
+      const view = yield* renderScoped(null);
+      view.root.addEventListener('error', (event) => {
+        MutableRef.update(failures, Array.append(Predicate.isError(event.error) ? event.error.message : 'not an error'));
+      });
+      view.root.render(createElement(GroupHeader, { group: finishedGroup(GROUP_ADDRESS) }));
+      view.root.flush();
+      expect(MutableRef.get(failures)).toStrictEqual(['A deletion request must render inside a DeletionFlow']);
     });
   });
 });

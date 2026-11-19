@@ -200,8 +200,11 @@ the page programs:
 - `viewer.ts`: `Viewer`, the signed-in user and the public origin of the request, which every adapter provides
   (the Worker for RPC, `McpCaller` for MCP, `runStudioProgram` for pages and forms). `asViewer(program)` and
   `streamAsViewer(stream)` run Studio programs as the viewer's user (`asUser`/`streamAsUser`).
-- `linked-views.ts`: `LINKED_VIEWS` maps each facade operation an adapter answers to its `LinkedView`, the use case
-  (validating addressed ids with `requireGenerationAddress`) and its presentation on an origin. `view(linked, input)`
+- `linked-views.ts`: `LINKED_VIEWS` maps each facade operation an adapter answers to its `LinkedView`: the schema of
+  its input, taken from the contract it is called through (a tool's `parametersSchema` or an RPC's `payloadSchema`,
+  so the input type is inferred and never restated; a view shared by an RPC and a tool decodes one contract's input,
+  and the other contract's input must be assignable to it), the use case (validating addressed ids with `requireGenerationAddress`) and its
+  presentation on an origin. `view(linked, input)`
   runs one for the current viewer; `followGroup(address)` links each state of a group's progress stream.
 - `view-links.ts`: builds every absolute Studio link of every view (result pages, group pages, downloads, preview
   images, and the result page's own `download_url` and detail-sized `preview_url`) and loads a read draft's reference image bytes. Readiness uses the domain predicate `isGenerationReady`;
@@ -250,7 +253,10 @@ server's result and the page makes no request on load.
   through every level.
 - `tracked-mutation.ts`: `useTrackedMutation(handle)` gives a component one tracked mutation. `run(mutation, input,
   succeeded)` performs an `AtomRpc` mutation through `mutate`, keeps the component busy until it settles, then
-  records `callFailureMessage` of the failure or runs the success continuation; `read()` returns `{ busy, failure }`,
+  records `causeFailureMessage` of the cause it ended with (a typed failure's message, or an unexpected-failure message
+  after an interruption or a defect, so it never stays busy) or runs the success continuation; `read()` returns its
+  `MutationProgress` (`shared/model/mutation-progress.ts`, a `Schema.TaggedUnion` of `Idle`, `Busy` and
+  `Failed { reason }`, so a busy-and-failed state cannot be represented),
   `reject(reason)` records a failure for an attempt refused on the page, `clearFailure` forgets the last failure
   (the Deletion flow clears it when its dialog closes), and `unlessBusy(program)` skips the program
   while a mutation is in flight. The connection page and the Deletion flow supply only the mutation, its payload
@@ -266,7 +272,8 @@ server's result and the page makes no request on load.
   layouts' stylesheets use.
 - `modal.ts`: a `createMixin` that shows its `<dialog>` host with `showModal()` while its argument is true, after
   commit; it never runs on the server.
-- `page-frame.tsx`: `<PageFrame result content topline width empty?>` is every page's chrome. It takes the page's
+- `page-frame.tsx`: `<PageFrameLayout notice topline width heading?>{content}</PageFrameLayout>` is every page's
+  chrome; `<PageFrame result content topline width empty?>` composes it for a page that shows a query. It takes the page's
   query result (an `AsyncResult` with a `StreamFailure`), `content(value)` for the loaded value, the top line
   (`PAGE_TOPLINE.Section({ privacy, section })` or `PAGE_TOPLINE.Back({ privacy })`, the one "← Back to generations" link), the
   column width, an optional `heading` for pages whose heading does not depend on the value (the gallery and
@@ -275,8 +282,9 @@ server's result and the page makes no request on load.
   landmark, the column, the top line, the footer and the page notice: `queryNotice` (`shared/model/call-display.ts`,
   beside `callFailureMessage` and the `CallFailure`/`StreamFailure` types)
   says the page is loading while nothing is known and reports a failed query in one place on every page, above
-  the last loaded content when there is one. Pages without a query (the connection page) pass their view as a
-  success.
+  the last loaded content when there is one. Its `role="status"` region stays rendered while empty (only its margin
+  depends on content), so screen readers announce text that appears in it. Pages without a query (the connection
+  page) render `PageFrameLayout` directly with no notice.
 
 Pages: the gallery pages through `?cursor=` links (new props switch the query); the group page shows the latest of
 its saved state and live progress (`latestGroupResult` in `model/group-display.ts` combines them into the one result
@@ -286,7 +294,8 @@ reads `ResultInfo`; the connection page runs `Connect`/`Disconnect`. The **Delet
 around the page's `PageFrame`): it owns the selected target, the confirmation dialog (`delete-dialog.tsx`), the tracked
 `DeleteGeneration`/`DeleteGroup` mutation and what follows a deletion (`leavesPage` in `model/deletion-target.ts`:
 deleting a group from its own page returns to the gallery, every other deletion closes the dialog). Item actions
-ask for a deletion with the `deletionRequest(handle, target)` mixin, which reaches the flow through component context. Display logic (labels, states, notices) lives in
+ask for a deletion with the `deletionRequest(handle, target)` mixin, which reads the flow from component context once
+in setup and fails the render with a descriptive defect outside a `DeletionFlow`. Display logic (labels, states, notices) lives in
 each slice's `model/*-display.ts`. In-app links carry `data-rmx-prefetch="intent"`.
 
 **Styling.** Every component styles itself with a CSS module next to it (`<component>.module.css`, one component
@@ -405,7 +414,7 @@ and (for `tools/call`) `Mcp-Name` headers and the client profile in `params._met
   `InternalError`, both after reporting it through `reportDefect` and naming only its request id.
 - **Answers:** every tool answers with `respond(LINKED_VIEWS.…, input)` (`mcp-caller.ts`), the same linked
   views the RPC handlers and pages use (see Linked views). MCP keeps only what is MCP-specific: tool
-  definitions, input decoding, content blocks, summaries and the attachment diagnostics around
+  definitions, input decoding (content tools decode with the view's `input` schema), content blocks, summaries and the attachment diagnostics around
   `compose_attach_image`.
 - **Tests** reach the wire through HTTP (`tests/helpers/tool-calls.ts` speaks the stateless
   protocol) and the published contracts through `McpTest.makeClient(studioTools, …)`.

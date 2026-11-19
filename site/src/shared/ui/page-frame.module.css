@@ -51,11 +51,10 @@
   font-size: var(--font-size-note);
   color: var(--color-muted);
   max-width: var(--size-measure);
-  margin-bottom: var(--space-7);
 }
 
-.notice:empty {
-  display: none;
+.notice:not(:empty) {
+  margin-bottom: var(--space-7);
 }
 
 .failed {

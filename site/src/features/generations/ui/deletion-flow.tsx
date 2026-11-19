@@ -4,6 +4,7 @@ import type { Handle, RemixNode } from 'remix/component';
 
 import { type DeletionPage, type DeletionTarget, DeletionTargetSchema, leavesPage } from '@/features/generations/model/deletion-target';
 import { DeleteDialog } from '@/features/generations/ui/delete-dialog';
+import { GenerationAddressSchema } from '@/shared/model/identity';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 import { GENERATION_KEYS, StudioClient } from '@/shared/rpc/studio-client';
 import { useState } from '@/shared/ui/component-atoms';
@@ -26,24 +27,21 @@ interface DeletionFlowProps {
 }
 
 /**
- * Deletes the target through the Studio RPCs, refreshing every query that shows generations, and continues with
+ * The Studio RPC that deletes a target.
+ */
+const deletionRpc = DeletionTargetSchema.match({
+  Generation: Function.constant<'DeleteGeneration'>('DeleteGeneration'),
+  Group: Function.constant<'DeleteGroup'>('DeleteGroup'),
+});
+
+/**
+ * Deletes the target through its Studio RPC, refreshing every query that shows generations, and continues with
  * what follows its deletion.
  */
 const deleteTarget = (deletion: TrackedMutation, target: DeletionTarget, deleted: ComponentProgram) => {
-  const input = { payload: Struct.pick(target, ['draft_id', 'request_id']), reactivityKeys: GENERATION_KEYS };
+  const input = { payload: Struct.pick(target, Struct.keys(GenerationAddressSchema.fields)), reactivityKeys: GENERATION_KEYS };
 
-  return DeletionTargetSchema.match(target, {
-    Generation: () => {
-      return deletion.run(StudioClient.mutation('DeleteGeneration'), input, () => {
-        return deleted;
-      });
-    },
-    Group: () => {
-      return deletion.run(StudioClient.mutation('DeleteGroup'), input, () => {
-        return deleted;
-      });
-    },
-  });
+  return deletion.run(StudioClient.mutation(deletionRpc(target)), input, Function.constant(deleted));
 };
 
 /**
@@ -109,11 +107,24 @@ export const DeletionFlow = (handle: Handle<DeletionFlowProps, DeletionRequests>
 };
 
 /**
+ * The deletion flow enclosing a component, read once when the component is set up: a provider sets its value before
+ * its descendants are set up and never replaces it. An action outside a {@link DeletionFlow} is a wiring defect that
+ * fails the render.
+ */
+const enclosingFlow = (handle: Pick<Handle<unknown>, 'context'>) => {
+  return Option.getOrThrowWith(Option.fromNullishOr(handle.context.get(DeletionFlow)), () => {
+    return new Error('A deletion request must render inside a DeletionFlow');
+  });
+};
+
+/**
  * Mixin for an item action that asks the enclosing {@link DeletionFlow} to delete the target it names on click. The
  * action must render inside a {@link DeletionFlow}: Remix context has no value without its provider.
  */
 export const deletionRequest = (handle: Pick<Handle<unknown>, 'context' | 'signal'>, target: () => DeletionTarget) => {
+  const flow = enclosingFlow(handle);
+
   return onEvent(handle, 'click', () => {
-    return handle.context.get(DeletionFlow).request(target());
+    return flow.request(target());
   });
 };

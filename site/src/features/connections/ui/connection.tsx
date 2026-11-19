@@ -1,4 +1,4 @@
-import { AsyncResult } from 'effect/reactivity';
+import { Option } from 'effect';
 import { clientEntry, type Handle } from 'remix/component';
 
 import type { ConnectionNotice } from '@/features/connections/model/connection-display';
@@ -6,7 +6,7 @@ import { ConnectionCard } from '@/features/connections/ui/connection-card';
 import { useConnectionChanges } from '@/features/connections/ui/connection-changes';
 import { SetupGuide } from '@/features/connections/ui/setup-guide';
 import { studioClientEntry } from '@/shared/ui/client-entry';
-import { PAGE_TOPLINE, PageFrame } from '@/shared/ui/page-frame';
+import { PAGE_TOPLINE, PageFrameLayout } from '@/shared/ui/page-frame';
 import { PageHeading } from '@/shared/ui/page-heading';
 
 import styles from '@/features/connections/ui/connection.module.css';
@@ -20,20 +20,17 @@ const ConnectionPage = (handle: Handle<{ readonly notice: ConnectionNotice }>) =
 
   return () => {
     return (
-      <PageFrame
-        content={(view) => {
-          return (
-            <div class={styles.layout}>
-              <ConnectionCard onConnect={connection.connect} onDisconnect={connection.disconnect} view={view} />
-              <SetupGuide />
-            </div>
-          );
-        }}
+      <PageFrameLayout
         heading={<PageHeading eyebrow="THE ENGINE BEHIND YOUR IMAGES" intro="Connect Black Forest Labs. Keep creating in chat." title="A direct connection" />}
-        result={AsyncResult.success(connection.view())}
+        notice={Option.none()}
         topline={PAGE_TOPLINE.Section({ privacy: 'Private setup', section: 'Connection' })}
         width="connection"
-      />
+      >
+        <div class={styles.layout}>
+          <ConnectionCard onConnect={connection.connect} onDisconnect={connection.disconnect} view={connection.view()} />
+          <SetupGuide />
+        </div>
+      </PageFrameLayout>
     );
   };
 };

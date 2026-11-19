@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 import { describe, it } from '@effect/vitest';
-import { Effect, Exit, Option, String } from 'effect';
+import { Array, Effect, Exit, Option, String } from 'effect';
 import { createElement } from 'remix/component';
-import { render } from 'remix/component/test';
 import { expect } from 'vite-plus/test';
 
 import { Result } from '@/features/results/ui/result';
 import { NotFoundError } from '@/shared/model/errors';
 import { resultInfoQuery } from '@/shared/rpc/studio-client';
 
+import { type ComponentView, quiet, renderScoped, settled } from './helpers/component-views.ts';
 import { finishedResult } from './helpers/page-views.ts';
 import { stubStudioWorker } from './helpers/studio-worker-stub.ts';
 
@@ -25,7 +25,7 @@ const GONE = NotFoundError.make({ message: 'This generation no longer exists.' }
 /**
  * The value of an attribute of the first element matching a selector.
  */
-const attributeOf = (view: ReturnType<typeof render>, selector: string, name: string) => {
+const attributeOf = (view: ComponentView, selector: string, name: string) => {
   return Option.fromNullishOr(view.$(selector)?.getAttribute(name));
 };
 
@@ -35,15 +35,19 @@ describe('Result page', () => {
       WORKER.serve({});
       const address = { draft_id: 'draft', request_id: 'saved-result' };
       const info = finishedResult(address);
-      const view = render(createElement(Result, { address, hydration: resultInfoQuery.seed(address, info) }));
-      yield* Effect.sleep('20 millis');
+      const view = yield* renderScoped(createElement(Result, { address, hydration: resultInfoQuery.seed(address, info) }));
+      yield* settled(() => {
+        return view.$('a[download]') !== null;
+      });
+      yield* quiet(() => {
+        return Array.isReadonlyArrayNonEmpty(WORKER.called());
+      });
       expect([attributeOf(view, 'a[download]', 'href'), Option.map(Option.fromNullishOr(view.$('a[download]')?.textContent), String.trim), attributeOf(view, 'main a', 'href'), WORKER.called()]).toStrictEqual([
         Option.some(info.download_url),
         Option.some('Download PNG'),
         Option.some('/generations'),
         [],
       ]);
-      view.cleanup();
     });
   });
 
@@ -51,10 +55,11 @@ describe('Result page', () => {
     return Effect.gen(function* () {
       WORKER.serve({ ResultInfo: Exit.fail(GONE) });
       const address = { draft_id: 'draft', request_id: 'missing-result' };
-      const view = render(createElement(Result, { address, hydration: [] }));
-      yield* Effect.sleep('20 millis');
+      const view = yield* renderScoped(createElement(Result, { address, hydration: [] }));
+      yield* settled(() => {
+        return view.$('#page-notice')?.textContent === GONE.message;
+      });
       expect([view.$('#page-notice')?.textContent, view.$('a[download]'), view.$('footer') !== null]).toStrictEqual([GONE.message, null, true]);
-      view.cleanup();
     });
   });
 });

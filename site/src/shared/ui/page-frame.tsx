@@ -117,7 +117,8 @@ export const PageFrameTopline = (handle: Handle<PageFrameToplineProps>) => {
 };
 
 /**
- * The live notice about a page's query, empty while there is nothing to report.
+ * The live notice about a page's query, empty while there is nothing to report. The status region stays rendered
+ * while empty, so screen readers announce the text that later appears in it.
  */
 export const PageFrameNotice = (handle: Handle<{ readonly notice: Option.Option<QueryNotice> }>) => {
   return () => {
@@ -125,7 +126,7 @@ export const PageFrameNotice = (handle: Handle<{ readonly notice: Option.Option<
     const isFailure = Option.exists(notice, Struct.get('failed'));
 
     return (
-      <p aria-live="polite" class={classNames(styles.notice, isFailure ? styles.failed : undefined)} id="page-notice" role="status">
+      <p class={classNames(styles.notice, isFailure ? styles.failed : undefined)} id="page-notice" role="status">
         {Option.match(notice, { onNone: Function.constNull, onSome: Struct.get('message') })}
       </p>
     );
@@ -149,12 +150,23 @@ export const PageFrameFooter = () => {
 };
 
 /**
- * Every Studio page: the main landmark beside the sidebar with the page's column, its top line, the notice about
- * its query (why it failed, or that it is loading), its fixed heading in every state, its content once the query
- * has a value, and the footer. A
- * failure is reported the same way on every page, above the last known content if there is one.
+ * Props of {@link PageFrameLayout}: the page's content, its fixed heading, the notice about its query, its top line
+ * and its width.
  */
-export const PageFrame = <Value,>(handle: Handle<PageFrameProps<Value>>) => {
+interface PageFrameLayoutProps {
+  readonly children?: RemixNode;
+  readonly heading?: RemixNode;
+  readonly notice: Option.Option<QueryNotice>;
+  readonly topline: PageTopline;
+  readonly width: PageWidth;
+}
+
+/**
+ * Every Studio page: the main landmark beside the sidebar with the page's column, its top line, the notice about
+ * its query, its fixed heading, its content and the footer. A page without a query renders it directly with no
+ * notice.
+ */
+export const PageFrameLayout = (handle: Handle<PageFrameLayoutProps>) => {
   return () => {
     const { props } = handle;
 
@@ -162,12 +174,29 @@ export const PageFrame = <Value,>(handle: Handle<PageFrameProps<Value>>) => {
       <main class={styles.workspace} id="main">
         <div class={classNames(styles.page, props.width === 'library' ? undefined : styles[props.width])}>
           <PageFrameTopline compact={props.width === 'detail'} topline={props.topline} />
-          <PageFrameNotice notice={queryNotice(props.result)} />
+          <PageFrameNotice notice={props.notice} />
           {props.heading}
-          {contentFor(props)}
+          {props.children}
           <PageFrameFooter />
         </div>
       </main>
+    );
+  };
+};
+
+/**
+ * A Studio page that shows a query: the {@link PageFrameLayout} with the notice about the query (why it failed, or
+ * that it is loading), its fixed heading in every state, and its content once the query has a value. A failure is
+ * reported the same way on every page, above the last known content if there is one.
+ */
+export const PageFrame = <Value,>(handle: Handle<PageFrameProps<Value>>) => {
+  return () => {
+    const { props } = handle;
+
+    return (
+      <PageFrameLayout heading={props.heading} notice={queryNotice(props.result)} topline={props.topline} width={props.width}>
+        {contentFor(props)}
+      </PageFrameLayout>
     );
   };
 };

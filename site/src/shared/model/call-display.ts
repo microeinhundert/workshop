@@ -1,4 +1,4 @@
-import { type Cause, Function, Option, Predicate, Schema } from 'effect';
+import { Cause, Function, Option, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { RpcClientError } from 'effect/rpc';
 
@@ -32,9 +32,17 @@ export const callFailureMessage = (failure: StreamFailure) => {
 };
 
 /**
- * The message a page shows when its query failed without a Studio failure, as when the call was interrupted.
+ * The message a page shows when a call failed without a Studio failure, as when it was interrupted or hit a defect.
  */
-const UNEXPECTED_FAILURE_MESSAGE = 'Studio could not load this page. Reload it to try again.';
+const UNEXPECTED_FAILURE_MESSAGE = 'Studio ran into an unexpected problem. Reload the page to try again.';
+
+/**
+ * The message a page shows for the cause a call ended with: the message of its Studio failure or failed request,
+ * or the unexpected-failure message when the call was interrupted or hit a defect.
+ */
+export const causeFailureMessage = (cause: Cause.Cause<StreamFailure>) => {
+  return Option.match(Cause.findErrorOption(cause), { onNone: Function.constant(UNEXPECTED_FAILURE_MESSAGE), onSome: callFailureMessage });
+};
 
 /**
  * The message a page shows while its query has no result yet.
@@ -55,9 +63,7 @@ export interface QueryNotice {
  */
 export const queryNotice = <Value>(result: AsyncResult.AsyncResult<Value, StreamFailure>): Option.Option<QueryNotice> => {
   if (AsyncResult.isFailure(result)) {
-    const message = Option.match(AsyncResult.error(result), { onNone: Function.constant(UNEXPECTED_FAILURE_MESSAGE), onSome: callFailureMessage });
-
-    return Option.some({ failed: true, message });
+    return Option.some({ failed: true, message: causeFailureMessage(result.cause) });
   }
 
   if (Option.isNone(AsyncResult.value(result))) {

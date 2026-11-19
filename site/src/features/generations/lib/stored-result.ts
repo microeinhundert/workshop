@@ -110,13 +110,20 @@ const findReadyResult = Effect.fnUntraced(function* (generation: Generation) {
  * original saves the generation record that points at it, a preview or its dimensions re-check generation access.
  */
 const confirmOwner = (generationAccess: (typeof GenerationAccess)['Service']) => {
-  return (file: DerivedFile) => {
-    if (DerivedFileSchema.guards.Original(file)) {
-      return saveLiveRecord(file.generation);
-    }
-
-    return Effect.asVoid(generationAccess.generation(derivedFileRef(file)));
+  /**
+   * Re-checks access to the generation a cached file belongs to.
+   */
+  const confirmAccess = ({ ref }: { readonly ref: GenerationRef }) => {
+    return Effect.asVoid(generationAccess.generation(ref));
   };
+
+  return DerivedFileSchema.match({
+    Original: ({ generation }) => {
+      return saveLiveRecord(generation);
+    },
+    Preview: confirmAccess,
+    PreviewInfo: confirmAccess,
+  });
 };
 
 /**

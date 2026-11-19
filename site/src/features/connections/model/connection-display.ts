@@ -1,4 +1,6 @@
-import { Option, Record, Schema } from 'effect';
+import { Record, Schema } from 'effect';
+
+import { type MutationProgress, MutationProgressSchema } from '@/shared/model/mutation-progress';
 
 /**
  * What the connection page shows: whether a key is saved, and the latest notice with whether it reports a failure.
@@ -97,13 +99,16 @@ export const noticeTone = (view: ConnectionNotice) => {
  * The page after its latest notice and the progress of its connection change: the failure of the last change wins
  * over the notice, and the forms are disabled while a change runs.
  */
-export const connectionView = (notice: ConnectionNotice, change: { readonly busy: boolean; readonly failure: Option.Option<string> }): ConnectionView => {
-  return Option.match(change.failure, {
-    onNone: () => {
-      return { ...notice, busy: change.busy };
+export const connectionView = (notice: ConnectionNotice, change: MutationProgress): ConnectionView => {
+  return MutationProgressSchema.match(change, {
+    Busy: () => {
+      return { ...notice, busy: true };
     },
-    onSome: (reason) => {
-      return { busy: change.busy, connected: notice.connected, failed: true, message: reason };
+    Failed: ({ reason }) => {
+      return { busy: false, connected: notice.connected, failed: true, message: reason };
+    },
+    Idle: () => {
+      return { ...notice, busy: false };
     },
   });
 };

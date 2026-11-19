@@ -2,14 +2,13 @@ import { Effect, Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { deletionChoices, deletionDescription, type DeletionTarget, deletionTitle } from '@/features/generations/model/deletion-target';
+import { isBusy, type MutationProgress, progressFailure } from '@/shared/model/mutation-progress';
 import { Button } from '@/shared/ui/button';
 import { classNames } from '@/shared/ui/class-names';
 import { type ComponentProgram, onEvent, preventDefault } from '@/shared/ui/component-programs';
 import { Eyebrow } from '@/shared/ui/eyebrow';
 import { modal } from '@/shared/ui/modal';
-import type { MutationProgress } from '@/shared/ui/tracked-mutation';
 
-import content from '@/features/generations/ui/delete-dialog-content.module.css';
 import styles from '@/features/generations/ui/delete-dialog.module.css';
 
 /**
@@ -48,11 +47,11 @@ export const DeleteDialogActions = (handle: Handle<DeleteDialogContentProps>) =>
     const choices = deletionChoices(target);
 
     return (
-      <div class={content.actions}>
-        <Button autofocus disabled={progress.busy} id="cancel" mix={keep} type="button" variant="secondary">
+      <div class={styles.actions}>
+        <Button autofocus disabled={isBusy(progress)} id="cancel" mix={keep} type="button" variant="secondary">
           {choices.keep}
         </Button>
-        <Button disabled={progress.busy} id="confirm" mix={confirm} type="button" variant="danger">
+        <Button disabled={isBusy(progress)} id="confirm" mix={confirm} type="button" variant="danger">
           {choices.confirm}
         </Button>
       </div>
@@ -69,18 +68,18 @@ export const DeleteDialogContent = (handle: Handle<DeleteDialogContentProps>) =>
 
     return (
       <>
-        <span aria-hidden="true" class={content.icon}>
+        <span aria-hidden="true" class={styles.icon}>
           −
         </span>
-        <Eyebrow class={content.eyebrow} compact text="MANAGE GENERATION" />
-        <h2 class={content.title} id="delete-title">
+        <Eyebrow class={styles.eyebrow} compact text="MANAGE GENERATION" />
+        <h2 class={styles.title} id="delete-title">
           {deletionTitle(target)}
         </h2>
-        <p class={content.text} id="delete-description">
+        <p class={styles.text} id="delete-description">
           {deletionDescription(target)}
         </p>
-        <p class={classNames(content.text, content.error)} id="delete-error" role="alert">
-          {Option.getOrUndefined(progress.failure)}
+        <p class={classNames(styles.text, styles.error)} id="delete-error" role="alert">
+          {Option.getOrUndefined(progressFailure(progress))}
         </p>
         <DeleteDialogActions {...handle.props} />
       </>

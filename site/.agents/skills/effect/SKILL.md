@@ -168,6 +168,9 @@ Adapter classes and generic functions (verified in 4.1.4):
 - `Effect.fn` loses a generator's type parameters unless the generator is annotated with `Effect.fn.Return<A, E, R>`; with the `{ self: this }` overload they are lost even when annotated, so generic operations are module-level `Effect.fn` functions.
 - A deadline, scope or timeout that wraps every call is passed as an `Effect.fn` combinator (`Effect.scoped`, a curried `withDeadline(deadline)`, `Effect.ignore()` called with no arguments).
 - Deadlines are `DateTime`s and budgets `Duration`s: `DateTime.addDuration(yield* DateTime.now, wait)`, `DateTime.distance(now, deadline)`, `Duration.isPositive`, `Duration.clamp`. A schedule's `now` metadata is epoch milliseconds; compare it through `DateTime.makeUnsafe(now)`.
+- `Effect.matchEffect` only sees typed failures. Where a handler must always run (leaving a busy state), fold with `Effect.matchCauseEffect` and read the typed failure with `Cause.findErrorOption`: `Atom.getResult` resumes with `AsyncResult.toExit`, so a mutation's defect or interruption arrives as a cause, not a typed failure (`tracked-mutation.ts`, `causeFailureMessage`).
+- `Effect.when(program, condition)` takes an effectful condition: `Effect.when(program, Effect.map(Atom.get(atom), Predicate.not(isBusy)))`.
+- `Effect.repeat(effect, { schedule, times, until })` needs a concretely typed `until`; the generic `Function.identity` makes the result's error and requirements `unknown`, so pass `Function.identity<boolean>`.
 - A choice the code makes (not a wire shape) is a `Schema.TaggedUnion` built where it is decided (`DeletionTargetSchema.cases.Group.make(…)`) and branched with the data-last `DeletionTargetSchema.match({ … })`, which is exhaustive.
 - A wire default belongs in the decoding schema: `Schema.NullOr(Schema.Unknown).pipe(Schema.withDecodingDefault(Effect.succeed(null)))` instead of `?? null` after decoding.
 

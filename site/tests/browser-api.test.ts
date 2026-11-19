@@ -49,7 +49,7 @@ describe('Browser data calls', () => {
       AsyncResult.fail(NotFoundError.make({ message: 'Group not found' }), { previousSuccess: Option.some(AsyncResult.success('page')) }),
       Option.some({ failed: true, message: 'Group not found' }),
     ],
-    ['a query that ended without a Studio failure', AsyncResult.failure(Cause.interrupt()), Option.some({ failed: true, message: 'Studio could not load this page. Reload it to try again.' })],
+    ['a query that ended without a Studio failure', AsyncResult.failure(Cause.interrupt()), Option.some({ failed: true, message: 'Studio ran into an unexpected problem. Reload the page to try again.' })],
   ])('tells the page about %s', (_case, result, notice) => {
     expect(queryNotice(result)).toStrictEqual(notice);
   });

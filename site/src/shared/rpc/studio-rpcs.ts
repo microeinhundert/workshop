@@ -17,7 +17,7 @@ export const STUDIO_RPC_PATH = '/rpc';
 /**
  * The BFL API key a user connects with, also posted by the connection page's form.
  */
-const ConnectionRequestSchema = Schema.Struct({ key: Schema.String });
+export const ConnectionRequestSchema = Schema.Struct({ key: Schema.String });
 
 /**
  * The connection page's form, which posts a {@link ConnectionRequestSchema}.
@@ -40,6 +40,11 @@ export const GroupStatus = Rpc.make('GroupStatus', { error: StudioFailureSchema,
 export const ResultInfo = Rpc.make('ResultInfo', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: ResultInfoSchema });
 
 /**
+ * Removes the signed-in user's saved key.
+ */
+export const Disconnect = Rpc.make('Disconnect', { error: StudioFailureSchema, success: ConnectionStateSchema });
+
+/**
  * The calls Studio pages make to the Worker, each answered for the signed-in user. Successes are the view
  * schemas the pages render; failures are Studio's tagged errors.
  */
@@ -51,5 +56,5 @@ export class StudioRpcs extends RpcGroup.make(
   Rpc.make('DeleteGeneration', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: GenerationDeletionSchema }),
   Rpc.make('DeleteGroup', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: GroupDeletionSchema }),
   Rpc.make('Connect', { error: StudioFailureSchema, payload: ConnectionRequestSchema, success: ConnectionStateSchema }),
-  Rpc.make('Disconnect', { error: StudioFailureSchema, success: ConnectionStateSchema }),
+  Disconnect,
 ) {}

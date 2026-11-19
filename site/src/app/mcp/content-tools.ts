@@ -4,7 +4,7 @@ import { McpSchema, McpServer, Tool } from 'effect/ai';
 import type { AuthenticationError } from '@/app/http/errors';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '@/app/mcp/attachment-diagnostics';
 import { respond } from '@/app/mcp/mcp-caller';
-import { AttachImageInputSchema, ComposeAttachImage, ComposeBulkStatus, ComposeGenerateBulk, ComposePollBulk, ComposeRead, ComposeResult, ComposeResultChunk } from '@/app/mcp/tool-definitions';
+import { type AttachImageInputSchema, ComposeAttachImage, ComposeBulkStatus, ComposeGenerateBulk, ComposePollBulk, ComposeRead, ComposeResult, ComposeResultChunk } from '@/app/mcp/tool-definitions';
 import type { Studio } from '@/app/studio-service';
 import { LINKED_VIEWS, type LinkedView } from '@/app/views/linked-views';
 import type { DraftReadSchema } from '@/features/drafts/model/draft-views';
@@ -33,14 +33,13 @@ type ToolFailure = AuthenticationError | StudioFailure;
 type Encode<Presented, Encoded> = (presented: Presented) => Effect.Effect<Encoded, OperationError>;
 
 /**
- * How a tool whose result carries more than JSON answers MCP calls: the schema its input decodes with, the linked
- * view it answers with, its structured content, its JSON text summary, the image or resource-link content that
- * follows the summary, and the error result of a failure.
+ * How a tool whose result carries more than JSON answers MCP calls: the linked view it answers with, whose input
+ * schema decodes the call's arguments, its structured content, its JSON text summary, the image or resource-link
+ * content that follows the summary, and the error result of a failure.
  */
 interface ContentSpec<Input, Value, Presented> {
   readonly blocks: (presented: Presented) => readonly McpSchema.ContentBlock[];
   readonly failure: (error: ToolFailure) => McpSchema.CallToolResult;
-  readonly input: Schema.Decoder<Input>;
   readonly structured: Encode<Presented, unknown>;
   readonly summary: Encode<Presented, string>;
   readonly tool: ContentTool;
@@ -139,7 +138,7 @@ const completeResult = Effect.fnUntraced(function* <Input, Value, Presented>(spe
  * Answers one call: undecodable input is an invalid-params error, and a failed call an error result.
  */
 const handleWith = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Presented>) => {
-  const decode = Schema.decodeUnknownEffect(spec.input);
+  const decode = Schema.decodeUnknownEffect(spec.view.input);
 
   return Effect.fnUntraced(function* (payload: Schema.Json) {
     const input = yield* Effect.mapError(decode(payload, CLOSED), (error) => {
@@ -218,16 +217,14 @@ export const contentTools = Layer.mergeAll(
     ...outputs(ComposeAttachImage.successSchema),
     blocks: withoutBlocks,
     failure: attachmentFailureResult,
-    input: AttachImageInputSchema,
     tool: ComposeAttachImage,
     view: { ...LINKED_VIEWS.attachImage, run: attachImage },
   }),
-  contentTool({ ...outputs(ComposeRead.successSchema), blocks: referenceImages, failure: failureResult, input: ComposeRead.parametersSchema, tool: ComposeRead, view: LINKED_VIEWS.read }),
-  contentTool({ ...outputs(ComposeResult.successSchema), blocks: resultLink, failure: failureResult, input: ComposeResult.parametersSchema, tool: ComposeResult, view: LINKED_VIEWS.result }),
+  contentTool({ ...outputs(ComposeRead.successSchema), blocks: referenceImages, failure: failureResult, tool: ComposeRead, view: LINKED_VIEWS.read }),
+  contentTool({ ...outputs(ComposeResult.successSchema), blocks: resultLink, failure: failureResult, tool: ComposeResult, view: LINKED_VIEWS.result }),
   contentTool({
     blocks: withoutBlocks,
     failure: failureResult,
-    input: ComposeResultChunk.parametersSchema,
     structured: encodeWith(ComposeResultChunk.successSchema),
     summary: encodeJsonWith(ResultChunkPositionSchema),
     tool: ComposeResultChunk,
@@ -237,7 +234,6 @@ export const contentTools = Layer.mergeAll(
     ...outputs(ComposeGenerateBulk.successSchema),
     blocks: groupLink,
     failure: failureResult,
-    input: ComposeGenerateBulk.parametersSchema,
     tool: ComposeGenerateBulk,
     view: LINKED_VIEWS.submitGroup,
   }),
@@ -245,9 +241,8 @@ export const contentTools = Layer.mergeAll(
     ...outputs(ComposeBulkStatus.successSchema),
     blocks: groupLink,
     failure: failureResult,
-    input: ComposeBulkStatus.parametersSchema,
     tool: ComposeBulkStatus,
     view: LINKED_VIEWS.groupStatus,
   }),
-  contentTool({ ...outputs(ComposePollBulk.successSchema), blocks: groupLink, failure: failureResult, input: ComposePollBulk.parametersSchema, tool: ComposePollBulk, view: LINKED_VIEWS.pollGroup }),
+  contentTool({ ...outputs(ComposePollBulk.successSchema), blocks: groupLink, failure: failureResult, tool: ComposePollBulk, view: LINKED_VIEWS.pollGroup }),
 );
