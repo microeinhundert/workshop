@@ -89,7 +89,7 @@ const storedValidator = (asset: StoredAsset): FileResponseOptions<ReturnType<typ
     onSome: (etag) => {
       return {
         digest: () => {
-          return Effect.runPromise(Effect.succeed(etag));
+          return Promise.resolve(etag);
         },
         etag: 'strong',
       };
@@ -101,7 +101,7 @@ const storedValidator = (asset: StoredAsset): FileResponseOptions<ReturnType<typ
  * Cancels a storage stream the response did not send, such as for a 304, so its read is released.
  */
 const releaseUnsentBody = (asset: StoredAsset, response: Response) => {
-  if (response.body !== null || Predicate.isUint8Array(asset.body)) {
+  if (Predicate.isNotNull(response.body) || Predicate.isUint8Array(asset.body)) {
     return Effect.void;
   }
 
