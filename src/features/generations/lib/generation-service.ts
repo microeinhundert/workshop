@@ -74,26 +74,10 @@ interface PreparedSubmission {
 type Restore = <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => Effect.Effect<Success, Failure, Requirements>;
 
 /**
- * Fails unless the record is an individual generation, then turns it into a deletion tombstone.
+ * Fails unless a stored record exists and is an individual generation.
  */
-const requireDeletableGeneration = (found: Option.Option<GenerationRecord>, now: DateTime.Utc) => {
-  return Result.gen(function* () {
-    const record = yield* requireGeneration(found);
-    const generation = yield* requireSingleGeneration(record);
-
-    return generation.delete(now);
-  });
-};
-
-/**
- * Fails unless a member's group still exists and is not deleted.
- */
-const requireVisibleParent = (parent: Option.Option<GenerationRecord>) => {
-  return Result.gen(function* () {
-    const record = yield* requireGeneration(parent);
-
-    return yield* requireVisibleGeneration(record);
-  });
+const requireStoredGeneration = (found: Option.Option<GenerationRecord>) => {
+  return Result.flatMap(requireGeneration(found), requireSingleGeneration);
 };
 
 /**
@@ -183,13 +167,13 @@ const deleteOperation = (dependencies: GenerationDependencies) => {
   return Effect.fn('Generations.delete')(function* (ref: GenerationRef) {
     yield* dependencies.draftAccess.composition(ref.draftId);
     const found = yield* dependencies.jobs.get(ref);
-    const now = yield* DateTime.now;
 
     const generation = yield* domain(() => {
-      return requireDeletableGeneration(found, now);
+      return requireStoredGeneration(found);
     });
 
-    yield* dependencies.jobs.save(generation);
+    const now = yield* DateTime.now;
+    yield* dependencies.jobs.save(generation.delete(now));
     yield* dependencies.results.remove(ref);
     yield* dependencies.events.publish(DomainEventSchema.cases.GenerationDeleted.make({ ref }));
     const wire = yield* encodeGenerationRef(ref);
@@ -236,7 +220,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (de
     const saved = yield* dependencies.jobs.get(ref);
 
     return yield* domain(() => {
-      return Result.flatMap(requireGeneration(saved), requireSingleGeneration);
+      return requireStoredGeneration(saved);
     });
   }
 
@@ -257,7 +241,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (de
 const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (dependencies: GenerationDependencies, ref: GenerationRef, bulk: BulkSubmission) {
   const parent = yield* dependencies.jobs.get(GenerationRef.make({ draftId: ref.draftId, requestId: bulk.id }));
   yield* domain(() => {
-    return requireVisibleParent(parent);
+    return Result.flatMap(requireGeneration(parent), requireVisibleGeneration);
   });
 });
 
@@ -328,19 +312,6 @@ const storeResult = Effect.fn('Generations.storeResult')(function* (dependencies
 });
 
 /**
- * Describes a ready generation whose image must already be stored.
- */
-const storedResultDescriptor = Effect.fn('Generations.storedResultDescriptor')(function* (dependencies: GenerationDependencies, generation: Generation) {
-  const asset = yield* dependencies.results.head(generation.ref);
-
-  const storedAsset = yield* domain(() => {
-    return requireStoredResult(asset);
-  });
-
-  return resultDescriptor(generation, storedAsset);
-});
-
-/**
  * Describes an already ready generation from storage, or returns nothing when it still needs a provider
  * check.
  */
@@ -408,8 +379,11 @@ const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(functio
   }
 
   yield* dependencies.events.publish(DomainEventSchema.cases.GenerationCompleted.make({ ref: observed.ref }));
+  const stored = yield* storedReadyResult(dependencies, observed);
 
-  return yield* storedResultDescriptor(dependencies, observed);
+  return yield* domain(() => {
+    return requireStoredResult(stored);
+  });
 });
 
 /**

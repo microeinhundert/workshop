@@ -1,4 +1,4 @@
-import { Array, type DateTime, Duration, Function, Option, type Record, Result, Schema, String } from 'effect';
+import { Array, type DateTime, Duration, Function, Option, type Record, Result, Schema, String, Struct } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import type { Generation } from '@/features/generations/model/generation';
@@ -120,12 +120,7 @@ const settledBulkStatus = (counts: BulkCounts): BulkStatus => {
 const firstReadyRequestId = (items: readonly { readonly request_id: string; readonly status: MemberStatus }[]) => {
   return Array.findFirst(items, (item) => {
     return item.status === 'Ready';
-  }).pipe(
-    Option.map((item) => {
-      return item.request_id;
-    }),
-    Option.getOrNull,
-  );
+  }).pipe(Option.map(Struct.get('request_id')), Option.getOrNull);
 };
 
 /**
@@ -148,9 +143,7 @@ const memberError = (job: Option.Option<Generation>) => {
 const memberStatus = (job: Option.Option<Generation>): MemberStatus => {
   return Option.match(job, {
     onNone: Function.constant('Queued'),
-    onSome: (generation) => {
-      return generation.status;
-    },
+    onSome: Struct.get('status'),
   });
 };
 
@@ -281,9 +274,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
         created: now,
         draft_id: ref.draftId,
         id: ref.requestId,
-        members: Array.map(memberRefs, (member) => {
-          return member.requestId;
-        }),
+        members: Array.map(memberRefs, Struct.get('requestId')),
         snapshot: composition,
         status: 'Queued',
         submitted_prompt: input.prompt,
@@ -355,9 +346,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
       return this;
     }
 
-    const { counts, cover_request_id: coverRequestId, status } = this.summary(jobs);
-
-    return replaceFields(BulkGeneration, this, { projection: { counts, cover_request_id: coverRequestId, status } });
+    return replaceFields(BulkGeneration, this, { projection: Struct.pick(this.summary(jobs), ['counts', 'cover_request_id', 'status']) });
   }
 
   /**

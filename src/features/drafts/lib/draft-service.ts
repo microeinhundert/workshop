@@ -60,10 +60,11 @@ const DRAFT_PORTS = Effect.gen(function* () {
 type DraftDependencies = Effect.Success<typeof DRAFT_PORTS> & Effect.Success<typeof DRAFT_SERVICES>;
 
 /**
- * The stored fields of a draft as plain data, ready to be extended into a draft view.
+ * The stored fields of a draft as plain data together with its reference map, the view every draft operation
+ * returns.
  */
-const storedFields = (composition: Composition) => {
-  return Struct.pick(composition, Struct.keys(Composition.fields));
+const draftView = (composition: Composition) => {
+  return { ...Struct.pick(composition, Struct.keys(Composition.fields)), reference_map: composition.referenceImages.mapping() };
 };
 
 /**
@@ -181,14 +182,14 @@ const loadBudgetedReference = Effect.fnUntraced(function* (images: DraftDependen
  * Builds the operation that loads every reference of a draft with its stored asset,
  * failing as soon as the running total exceeds the combined reference budget.
  */
-const loadDraftReferences = (images: DraftDependencies['images']) => {
+const loadDraftReferences = (dependencies: DraftDependencies) => {
   return Effect.fn('Drafts.loadReferences')(function* (references: ReferenceImages) {
     const totalSize = yield* Ref.make(0);
 
     const loadedEntries = yield* Effect.forEach(
       references.entries(),
       (entry) => {
-        return loadBudgetedReference(images, totalSize, entry);
+        return loadBudgetedReference(dependencies.images, totalSize, entry);
       },
       { concurrency: 1 },
     );
@@ -207,7 +208,7 @@ const saveDraft = (dependencies: DraftDependencies) => {
     const touched = composition.touch(now);
     yield* dependencies.compositions.save(touched);
 
-    return { ...storedFields(touched), reference_map: touched.referenceImages.mapping() };
+    return draftView(touched);
   });
 };
 
@@ -249,14 +250,13 @@ const createDraft = (dependencies: DraftDependencies) => {
  * Builds the operation that reads a draft together with its loaded reference images.
  */
 const readDraft = (dependencies: DraftDependencies) => {
-  const loadReferences = loadDraftReferences(dependencies.images);
+  const loadReferences = loadDraftReferences(dependencies);
 
   return Effect.fn('Drafts.read')(function* (id: string) {
     const composition = yield* dependencies.access.composition(id);
-    const referenceMap = composition.referenceImages.mapping();
     const loadedImages = yield* loadReferences(composition.referenceImages);
 
-    return { ...storedFields(composition), images: loadedImages, reference_map: referenceMap };
+    return { ...draftView(composition), images: loadedImages };
   });
 };
 
@@ -322,13 +322,6 @@ const updateDraft = (dependencies: DraftDependencies) => {
 };
 
 /**
- * Builds the reference loading operation from the request's image store.
- */
-const loadReferencesFrom = (dependencies: DraftDependencies) => {
-  return loadDraftReferences(dependencies.images);
-};
-
-/**
  * Wires the draft use cases to their dependencies to form the service implementation; the request's
  * repositories are resolved on every call.
  */
@@ -342,7 +335,7 @@ const make = Effect.gen(function* () {
   return {
     attachImage: perCall(dependencies, attachDraftImage),
     create: perCall(dependencies, createDraft),
-    loadReferences: perCall(dependencies, loadReferencesFrom),
+    loadReferences: perCall(dependencies, loadDraftReferences),
     read: perCall(dependencies, readDraft),
     removeReference: perCall(dependencies, removeDraftReference),
     save: perCall(dependencies, saveDraft),

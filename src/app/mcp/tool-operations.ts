@@ -59,43 +59,42 @@ const presentationFailure = (cause: Schema.SchemaError) => {
 };
 
 /**
- * Encodes values through a schema's JSON codec.
+ * Encodes values through a codec, reporting a failure as a value Studio cannot present.
  */
-export const encodeWith = <Type, Encoded>(schema: Schema.Codec<Type, Encoded>) => {
-  const encode = Schema.encodeEffect(Schema.toCodecJson(schema));
+const presentingWith = <Type, Encoded>(codec: Schema.Codec<Type, Encoded>) => {
+  const encode = Schema.encodeEffect(codec);
 
   return (value: Type) => {
     return Effect.mapError(encode(value), presentationFailure);
   };
+};
+
+/**
+ * Encodes values through a schema's JSON codec.
+ */
+export const encodeWith = <Type, Encoded>(schema: Schema.Codec<Type, Encoded>) => {
+  return presentingWith(Schema.toCodecJson(schema));
 };
 
 /**
  * Encodes values through a schema into JSON text.
  */
 export const encodeJsonWith = <Type, Encoded>(schema: Schema.Codec<Type, Encoded>) => {
-  const encode = Schema.encodeEffect(Schema.fromJsonString(schema));
-
-  return (value: Type) => {
-    return Effect.mapError(encode(value), presentationFailure);
-  };
+  return presentingWith(Schema.fromJsonString(schema));
 };
 
 /**
- * Runs a tool's use case on the Studio facade.
- */
-const performWith = <Input, Value>(run: OperationSpec<Input, Value, unknown>['run']) => {
-  return (input: Input) => {
-    return CompositionService.use((studio) => {
-      return run(studio, input);
-    });
-  };
-};
-
-/**
- * Builds a tool's operation, whose use case runs on the facade.
+ * Builds a tool's operation, whose use case runs on the Studio facade.
  */
 const operation = <Input, Value, Presented>(spec: OperationSpec<Input, Value, Presented>) => {
-  return { ...spec, perform: performWith(spec.run) };
+  return {
+    ...spec,
+    perform: (input: Input) => {
+      return CompositionService.use((studio) => {
+        return spec.run(studio, input);
+      });
+    },
+  };
 };
 
 /**
