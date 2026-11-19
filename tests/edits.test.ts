@@ -1,11 +1,12 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef, Option } from 'effect';
+import { Effect, MutableRef } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { resultKey, type WireRef } from './helpers/addresses.ts';
 import { removeStored } from './helpers/bucket.ts';
 import { CAPTION, layout } from './helpers/images.ts';
 import { type Studio, studio } from './helpers/studio.ts';
+import { submission } from './helpers/submissions.ts';
 import type { WireArguments } from './helpers/wire.ts';
 
 /**
@@ -34,15 +35,6 @@ const generateVersion = Effect.fn('generateVersion')(function* (fixture: Studio,
   yield* fixture.tool('compose_generate', childRef);
 
   return childRef;
-});
-
-/**
- * Parsed body of the most recent paid BFL submission.
- */
-const lastSubmission = Effect.fn('lastSubmission')(function* (fixture: Studio) {
-  const submissions = yield* fixture.submissions;
-
-  return Option.getOrThrow(Array.last(submissions));
 });
 
 describe('Follow-up editing', () => {
@@ -100,7 +92,7 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
       yield* generateVersion(fixture, { draft_id: child.id, request_id: 'edit-1' }, { boxes: layout(), prompt: CAPTION });
-      expect((yield* lastSubmission(fixture)).images[index]).toBe(fixture.encodedImage(role));
+      expect((yield* submission(fixture, 'last')).images[index]).toBe(fixture.encodedImage(role));
     });
   });
 
@@ -127,7 +119,7 @@ describe('Follow-up editing', () => {
       const { child, fixture } = yield* editedCompletion;
       const revised = `${CAPTION} Her straight hair reaches her knees.`;
       yield* generateVersion(fixture, { draft_id: child.id, request_id: 'fresh-1' }, { prompt: revised });
-      expect((yield* lastSubmission(fixture)).prompt).toContain(revised);
+      expect((yield* submission(fixture, 'last')).prompt).toContain(revised);
     });
   });
 
