@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#breakpoints": "./src/shared/ui/breakpoints.module.css",
     "#scripts/*": "./scripts/*",
     "#tests/*": "./tests/*",
     "#tooling/*": "./tooling/*"

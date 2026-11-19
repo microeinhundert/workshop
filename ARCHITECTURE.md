@@ -217,6 +217,8 @@ result and the page makes no request on load.
   program its `FormData`. Programs start synchronously (`Effect.runFork`), so `preventDefault(event)` inside one
   still cancels the browser default. `mutate` runs an `AtomRpc` mutation to completion with its reactivity keys;
   `navigateTo` wraps Remix `navigate`. Parents pass programs (`onDelete`, `onClose`) to children as props.
+- `load-failure.ts`: `useLoadFailure(handle)` pairs a `useState` flag with an `onEvent(…, 'error')` mixin, so an
+  image renders its fallback once it fails to load.
 - `modal.ts`: a `createMixin` that shows its `<dialog>` host with `showModal()` while its argument is true, after
   commit; it never runs on the server.
 
@@ -228,7 +230,9 @@ each slice's `model/*-display.ts`. In-app links carry `data-rmx-prefetch="intent
 **Styling.** Every component styles itself with a CSS module next to it (`<component>.module.css`, one component
 per `.tsx` file). The design tokens (color, typography, spacing on a 2px/4px grid, sizes, radius, elevation,
 motion, layering) are custom properties in `shared/ui/tokens.module.css`, and component modules use only those
-variables. Two cascade layers order the shared rules: `@layer tokens, base;` (`tokens.module.css` and the element
+variables. Media queries name their viewport widths with CSS Modules `@value`s from
+`shared/ui/breakpoints.module.css` (`@value tablet from '#breakpoints';` then `@media tablet`), imported through the
+package's `#breakpoints` subpath import because Vite's tsconfig paths resolution covers script imports only. Two cascade layers order the shared rules: `@layer tokens, base;` (`tokens.module.css` and the element
 defaults in `base.module.css`, scoped below the `<html>` classes `StudioDocument` sets); component rules stay
 unlayered and so outrank both regardless of bundle order. `scripts/vite/css-modules.ts` holds the one
 `generateScopedName` (`[local]_[hash:6]`, hashed from the project-relative path) that the Worker build, the browser

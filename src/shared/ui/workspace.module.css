@@ -1,9 +1,11 @@
+@value tablet from '#breakpoints';
+
 .workspace {
   margin-left: var(--size-rail);
   min-height: 100svh;
 }
 
-@media (max-width: 760px) {
+@media tablet {
   .workspace {
     margin-left: 0;
     min-height: calc(100svh - var(--size-mobile-chrome));

@@ -1,3 +1,5 @@
+@value tablet from '#breakpoints';
+
 .eyebrow {
   font-size: var(--font-size-label);
   letter-spacing: var(--tracking-label);
@@ -9,7 +11,7 @@
   font-size: var(--font-size-caption);
 }
 
-@media (max-width: 760px) {
+@media tablet {
   .eyebrow {
     font-size: var(--font-size-caption);
   }

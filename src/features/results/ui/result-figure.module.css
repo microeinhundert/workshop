@@ -1,3 +1,5 @@
+@value tablet from '#breakpoints';
+
 .figure {
   border: var(--size-border) solid var(--color-line);
   border-radius: var(--radius-medium);
@@ -21,7 +23,7 @@
   box-shadow: var(--shadow-image);
 }
 
-@media (max-width: 760px) {
+@media tablet {
   .preview {
     padding: var(--space-3);
     min-height: var(--size-preview-compact);

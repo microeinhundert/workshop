@@ -1,3 +1,5 @@
+@value phone from '#breakpoints';
+
 .dialog {
   width: min(var(--size-dialog), calc(100% - var(--space-8)));
   padding: var(--space-8);
@@ -13,7 +15,7 @@
   backdrop-filter: blur(var(--blur-backdrop));
 }
 
-@media (max-width: 480px) {
+@media phone {
   .dialog {
     padding: var(--space-6);
   }
