@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component';
 
 import { previewSizes } from '@/features/results/model/result-display';
 import { ResultFigureCaption } from '@/features/results/ui/result-figure-caption';
-import { previewImageUrl, previewSourceSet } from '@/shared/lib/preview-images';
+import { DETAIL_PREVIEW_WIDTH, previewImageUrl, previewSourceSet } from '@/shared/lib/preview-images';
 
 import styles from '@/features/results/ui/result-figure.module.css';
 
@@ -34,7 +34,7 @@ export const ResultFigure = (handle: Handle<ResultFigureProps>) => {
             fetchpriority="high"
             height={props.height}
             sizes={previewSizes(props.width, props.height)}
-            src={previewImageUrl(props.previewBase, 960)}
+            src={previewImageUrl(props.previewBase, DETAIL_PREVIEW_WIDTH)}
             srcset={previewSourceSet(props.previewBase)}
             style={{ '--image-aspect': (props.width / props.height).toFixed(6), '--image-width': `${props.width}px` }}
             width={props.width}

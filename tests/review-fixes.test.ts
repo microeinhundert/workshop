@@ -83,7 +83,9 @@ const corruptPixelData = () => {
   // Latin-1 decodes one character per byte, so string offsets are byte offsets.
   const chunkType = Option.getOrThrow(String.indexOf('IDAT')(new TextDecoder('latin1').decode(bytes)));
 
-  return bytes.with(chunkType + 4, bytes[chunkType + 4] ^ 255);
+  const lengthOffset = chunkType + 4;
+
+  return bytes.with(lengthOffset, new DataView(bytes.buffer).getUint8(lengthOffset) ^ 255);
 };
 
 /**

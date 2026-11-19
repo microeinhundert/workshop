@@ -189,20 +189,10 @@ export type ImageBytes = typeof ImageBytesSchema.Type;
 export const ProviderStatusSchema = Schema.Literals(['Pending', 'Reasoning', 'Generating', 'Ready', 'Error', 'Failed', 'Content Moderated', 'Request Moderated', 'Task not found']);
 
 /**
- * Statuses BFL reports for a submitted job.
- */
-export type ProviderStatus = typeof ProviderStatusSchema.Type;
-
-/**
  * Lifecycle of a generation: the provider statuses plus the states Studio itself assigns while submitting,
  * after an uncertain or rejected submission and after deletion.
  */
 export const GenerationStatusSchema = Schema.Literals([...ProviderStatusSchema.literals, 'Submitting', 'Unknown', 'Rejected', 'Deleted']);
-
-/**
- * Lifecycle of a generation.
- */
-export type GenerationStatus = typeof GenerationStatusSchema.Type;
 
 /**
  * The outcome of a submission: BFL accepted it and returned its polling URL, or rejected it before any paid

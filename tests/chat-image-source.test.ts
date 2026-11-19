@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Array, Effect, Record } from 'effect';
+import { Array, Effect, Function, Record } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
@@ -38,7 +38,7 @@ const downloadFrom = (source: ChatImageSource, url: string) => {
 /**
  * Response whose body streams the given chunks and reports cancellation.
  */
-const streamedFile = (chunks: readonly Uint8Array[], cancel?: () => void) => {
+const streamedFile = (chunks: readonly Uint8Array[], cancel: () => void = Function.constVoid) => {
   return () => {
     return new Response(
       new ReadableStream<Uint8Array>({

@@ -6,7 +6,7 @@
 
 ## Intentional deviations
 
-None. Both files are byte-identical to the source above. They keep upstream formatting and are excluded from this project's format and lint checks.
+One. `sites-vite-plugin.ts` adds `?? "/"` to the request path read in the dev-server auth middleware (`(request.url ?? "/").split("?")[0] ?? "/"`), because the project type-checks with `noUncheckedIndexedAccess`; `split` always yields a first element, so behavior is unchanged. Otherwise both files are byte-identical to the source above. They keep upstream formatting and are excluded from this project's format and lint checks.
 
 ## Updating
 

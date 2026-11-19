@@ -4,6 +4,7 @@ import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
 import { webpCodec } from 'purejsimage/codecs/webp';
 
+import { MAX_RESULT_BYTES } from '@/features/generations/api/bfl-guards';
 import type { PreviewRenderer } from '@/features/results/model/ports';
 import type { PreviewSpec } from '@/features/results/model/preview-policy';
 import { codecPermit } from '@/shared/api/image-codec-runtime';
@@ -23,7 +24,7 @@ const LIMITS = {
   maxDecodedBytes: 96 * 1024 * 1024,
   maxFrames: 1,
   maxHeight: 8192,
-  maxInputBytes: 48 * 1024 * 1024,
+  maxInputBytes: MAX_RESULT_BYTES,
   maxPixels: 20_000_000,
   maxWidth: 8192,
 };

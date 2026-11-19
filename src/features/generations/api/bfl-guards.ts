@@ -1,6 +1,7 @@
-import { Array, ByteSize, HashSet, Number, Option, Result, Schema, String } from 'effect';
+import { Array, HashSet, Option, Result, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 
+import { hasCredentials, hasHostSuffix } from '@/shared/api/http-client';
 import { BflError, BflRequestFailed, BflResponseInvalid } from '@/shared/model/errors';
 
 /**
@@ -14,9 +15,9 @@ const BFL_API_HOST = 'api.bfl.ai';
 const BFL_HOST_SUFFIX = '.bfl.ai';
 
 /**
- * Largest result image accepted, protecting Worker memory from oversized downloads.
+ * Largest result image accepted, in bytes (48 MiB), protecting Worker memory from oversized downloads.
  */
-const MAX_RESULT_SIZE = ByteSize.mebibytes(48);
+export const MAX_RESULT_BYTES = 48 * 1024 * 1024;
 
 /**
  * Host suffixes BFL delivers results from; downloads elsewhere are refused so the Worker never fetches
@@ -46,19 +47,6 @@ export const resultTooLarge = () => {
 };
 
 /**
- * Whether an HTTP status is a redirect, which BFL calls must never follow because the key header would be
- * forwarded.
- */
-export const isRedirectStatus = Number.between({ maximum: 399, minimum: 300 });
-
-/**
- * Whether a URL embeds a username or password, which provider URLs must never carry.
- */
-const hasCredentials = (url: URL) => {
-  return String.isNonEmpty(url.username) || String.isNonEmpty(url.password);
-};
-
-/**
  * Whether a hostname belongs to BFL and may receive the API key.
  */
 const isBflHost = (hostname: string) => {
@@ -69,9 +57,7 @@ const isBflHost = (hostname: string) => {
  * Whether a hostname is one of BFL's known result delivery hosts.
  */
 const isResultHost = (hostname: string) => {
-  return Array.some(RESULT_HOST_SUFFIXES, (suffix) => {
-    return String.endsWith(suffix)(hostname);
-  });
+  return hasHostSuffix(hostname, RESULT_HOST_SUFFIXES);
 };
 
 /**
@@ -165,7 +151,7 @@ export const requireResultMime = (contentType: string | undefined): Result.Resul
  * Fails when a result's streamed size exceeds the allowed maximum.
  */
 export const requireResultSize = (size: number): Result.Result<void, BflError> => {
-  if (ByteSize.isGreaterThan(ByteSize.bytes(size), MAX_RESULT_SIZE)) {
+  if (size > MAX_RESULT_BYTES) {
     return Result.fail(resultTooLarge());
   }
 

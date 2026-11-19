@@ -27,7 +27,7 @@ import { presentDraftImages, presentGallery, presentGroup, presentGroupDeletion,
 import { CompositionService, type Studio, type UserPorts } from '@/app/studio-service';
 import { domain } from '@/shared/lib/effects';
 import { OperationError, type StudioFailure } from '@/shared/model/errors';
-import { type GenerationRef, requireGenerationRef } from '@/shared/model/identity';
+import { type GenerationAddressSchema, type GenerationRef, requireGenerationAddress, requireGenerationRef } from '@/shared/model/identity';
 
 /**
  * Encodes a presented value for one transport; an encoding failure means Studio built an invalid value.
@@ -123,10 +123,10 @@ export const respond = Effect.fnUntraced(function* <Input, Value, Presented>(too
 /**
  * Runs a use case on the generation that the input addresses by `draft_id` and `request_id`.
  */
-const forGeneration = <Input extends { readonly draft_id: string; readonly request_id: string }, Value>(action: (studio: Studio, ref: GenerationRef, input: Input) => Effect.Effect<Value, StudioFailure, UserPorts>) => {
+const forGeneration = <Input extends typeof GenerationAddressSchema.Type, Value>(action: (studio: Studio, ref: GenerationRef, input: Input) => Effect.Effect<Value, StudioFailure, UserPorts>) => {
   return Effect.fnUntraced(function* (studio: Studio, input: Input) {
     const ref = yield* domain(() => {
-      return requireGenerationRef(input.draft_id, input.request_id);
+      return requireGenerationAddress(input);
     });
 
     return yield* action(studio, ref, input);

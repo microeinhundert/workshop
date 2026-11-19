@@ -6,7 +6,6 @@ import {
   attachmentHttpFailure,
   decodeFileBinding,
   downloadFailed,
-  isSuccessfulStatus,
   requireAttachmentBody,
   requireAttachmentMime,
   requireAttachmentSize,
@@ -15,7 +14,7 @@ import {
 } from '@/features/drafts/api/attachment-guards';
 import { validateUpload } from '@/features/drafts/api/upload-validation';
 import { readBounded } from '@/shared/api/byte-stream';
-import { outboundClient } from '@/shared/api/http-client';
+import { isSuccessfulStatus, outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import type { AttachmentError } from '@/shared/model/errors';
 import { Attachments, type ChatImages } from '@/shared/model/ports';

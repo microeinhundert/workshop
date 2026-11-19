@@ -22,8 +22,3 @@ export class MissingReferenceError extends Schema.TaggedError<MissingReferenceEr
  * A generation has not finished, so its result cannot be used yet.
  */
 export class GenerationNotReadyError extends Schema.TaggedError<GenerationNotReadyError, { readonly brand: unique symbol }>()('GenerationNotReadyError', FAILURE_FIELDS) {}
-
-/**
- * Every failure a domain rule can raise.
- */
-export type DomainError = GenerationNotReadyError | MissingReferenceError | ValidationError;

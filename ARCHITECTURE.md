@@ -136,8 +136,9 @@ Router middleware, in order (`app/http/studio-middleware.ts`):
    reports rendering failures as defects.
 
 `formData({ suppressErrors: true })` runs only on the `forms` controller. Form bodies are decoded with
-`Schema.fromFormData` (`app/http/form-bodies.ts`); the connection form shares `ConnectionRequestSchema` with the
-`Connect` RPC. The connection forms are the only native forms: they are progressive enhancement, posting to the server
+`Schema.fromFormData`: `ConnectionFormSchema` in `shared/rpc/studio-rpcs.ts` wraps the `ConnectionRequestSchema` of the
+`Connect` RPC, and both the `forms` controller (through `decodeForm` in `app/http/form-bodies.ts`) and the connection
+component decode it. The connection forms are the only native forms: they are progressive enhancement, posting to the server
 without JavaScript and calling the RPCs with it. Deletions and group refreshes need JavaScript and have no form.
 
 **Effect boundary.** The Worker builds the router per request, because the request's bindings (storage and
@@ -163,7 +164,8 @@ the Studio RPCs.
 `shared/rpc/studio-rpcs.ts` defines `StudioRpcs`, the `RpcGroup` Studio pages call. It is the `contract` role: it
 lives in `shared` so every slice's components can call it, yet describes its calls with the view schemas of every
 slice (the one role allowed to span layers). Successes are the same view schemas the MCP tools present, and every
-call fails with `StudioFailureSchema`:
+call fails with `StudioFailureSchema`. `GenerationAddressSchema` (`shared/model/identity.ts`) is also the MCP tools'
+address parameter; both adapters validate it with `requireGenerationAddress`:
 
 | RPC                | Payload                   | Success                                    |
 | ------------------ | ------------------------- | ------------------------------------------ |
@@ -295,7 +297,8 @@ Use cases return domain values (records, `DateTime`, bytes); a schema in the own
 read drafts and the Studio overview; `features/generations/model/gallery-views.ts`,
 `group-views.ts` and `generation-views.ts` cover gallery and history cards, group pages,
 submissions, poll outcomes, stored results and deletions; `features/results/model/result-views.ts`
-covers result chunks (bytes encode to base64 `data`) and the result page's `ResultInfoSchema`. `app/mcp/tool-presenter.ts` adds the absolute
+covers result chunks (bytes encode to base64 `data`) and the result page's `ResultInfoSchema`, which `PreviewService.resultInfo`
+returns directly for the result page and its RPC. `app/mcp/tool-presenter.ts` adds the absolute
 Studio links and loads reference image bytes. Each tool's `Tool.make` success schema
 (`app/mcp/tool-definitions.ts`) owns its MCP `structuredContent`, which drops private fields such as
 the BFL polling URL or a group's prompt. The RPCs answer with the complete view schemas; page programs
@@ -403,7 +406,8 @@ production. Every page links the one content-hashed stylesheet
 (`<link rel="stylesheet" nonce>`, immutable cache) with the same `csp()` nonce as the boot script and generated
 hydration resources. CSP authorizes only same-origin assets, connections, forms and nonce-bearing script/style
 elements; `style-src-attr 'unsafe-inline'` remains for typed custom properties set through the `style` prop (the
-result preview's `--image-aspect` and `--image-width`). Remix rewrites matching resource nonces on frame responses.
+result preview's `--image-aspect` and `--image-width`, per-image values that a CSS module cannot hold and typed CSS
+`attr()` is not yet available in every browser to replace). Remix rewrites matching resource nonces on frame responses.
 Component text serialization escapes prompts and hydration props; no component renders raw HTML.
 
 `on`/`ref` mixins own browser behavior and dialog focus. Signal-bound Effects adapt

@@ -46,11 +46,13 @@ const unescapeHtml = (text: string) => {
 const displayedPrompt = Effect.fn('displayedPrompt')(function* (fixture: Studio, ref: WireRef) {
   const html = yield* page(fixture, ref);
 
-  const content = Option.getOrThrowWith(Option.fromNullishOr(new RegExp(`<pre class="${promptStyles.text}">([\\s\\S]*?)</pre>`, 'u').exec(html)), () => {
+  const match = Option.fromNullishOr(new RegExp(`<pre class="${promptStyles.text}">([\\s\\S]*?)</pre>`, 'u').exec(html));
+
+  const content = Option.getOrThrowWith(Option.flatMap(match, Array.get(1)), () => {
     return new Error('The page does not display a prompt');
   });
 
-  return unescapeHtml(content[1]);
+  return unescapeHtml(content);
 });
 
 /**
@@ -111,7 +113,7 @@ describe('Version generation prompts', () => {
     });
   });
 
-  it.effect.each([
+  it.effect.each<readonly [string, string]>([
     ['renders prompt markup as literal text', '<script>window.injected = true</script><img src=x onerror=alert(1)>'],
     ['preserves prompt strings that resemble template placeholders', 'Literal __SIZE__ and $& and __PROMPT_TEXT__ should remain readable.'],
   ])('%s', ([, prompt]) => {

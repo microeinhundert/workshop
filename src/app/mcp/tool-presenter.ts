@@ -2,21 +2,11 @@ import { Array, Effect, Option, Record } from 'effect';
 
 import type { Studio } from '@/app/studio-service';
 import type { BulkGeneration } from '@/features/generations/model/bulk-generation';
-import { previewImageUrl } from '@/shared/lib/preview-images';
+import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, previewImageUrl } from '@/shared/lib/preview-images';
 import { presentText, textOr } from '@/shared/lib/text';
 import type { StoredAsset } from '@/shared/model/ports';
 import type { ImageReference } from '@/shared/model/schemas';
 import { studioRoutes } from '@/shared/routes/studio-routes';
-
-/**
- * Preview width linked from detail and group views.
- */
-const DETAIL_PREVIEW_WIDTH = 960;
-
-/**
- * Preview width linked from gallery cards, which render as small tiles.
- */
-const GALLERY_PREVIEW_WIDTH = 480;
 
 /**
  * What a facade operation succeeds with.
@@ -182,20 +172,6 @@ export const presentPoll = (outcome: OperationResult<'waitForGeneration'>, origi
     }
 
     return outcome;
-  });
-};
-
-/**
- * The details of a finished generation that its result page shows.
- */
-export const presentResultInfo = (preview: OperationResult<'preview'>) => {
-  return Effect.succeed({
-    draft_id: preview.draft_id,
-    mime: preview.result.mime,
-    prompt: preview.prompt_details,
-    request_id: preview.id,
-    size_bytes: preview.result.size_bytes,
-    ...preview.image_dimensions,
   });
 };
 

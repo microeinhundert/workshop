@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef, String, Struct } from 'effect';
+import { Array, Effect, MutableRef, Record, String, Struct } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { Generation } from '@/features/generations/model/generation';
@@ -221,7 +221,8 @@ describe('Individual generation deletion', () => {
       const { ref } = yield* fixture.completed;
       const child = yield* fixture.tool('compose_edit', { draft_id: ref.draft_id, instruction: 'Extend the hair', source_request_id: ref.request_id });
       yield* fixture.tool('compose_delete_generation', ref);
-      expect((yield* fixture.tool('compose_read', { draft_id: child.id })).images.scene.id).toMatch(/./u);
+      const scene = yield* Effect.fromOption(Record.get((yield* fixture.tool('compose_read', { draft_id: child.id })).images, 'scene'));
+      expect(scene.id).toMatch(/./u);
     });
   });
 

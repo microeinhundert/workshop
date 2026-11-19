@@ -24,12 +24,12 @@ import { Attachments, type ChatImages, Generator, type ImageGenerator } from '@/
  * Platform services and adapters a test may replace instead of the deployed defaults.
  */
 export interface Overrides {
-  readonly chatImages?: ChatImages;
-  readonly clock?: Clock.Clock;
-  readonly fetch?: typeof globalThis.fetch;
-  readonly generator?: ImageGenerator;
-  readonly previewRenderer?: PreviewRenderer;
-  readonly random?: SecureRandom.SecureRandom['Service'];
+  readonly chatImages?: ChatImages | undefined;
+  readonly clock?: Clock.Clock | undefined;
+  readonly fetch?: typeof globalThis.fetch | undefined;
+  readonly generator?: ImageGenerator | undefined;
+  readonly previewRenderer?: PreviewRenderer | undefined;
+  readonly random?: SecureRandom.SecureRandom['Service'] | undefined;
 }
 
 /**

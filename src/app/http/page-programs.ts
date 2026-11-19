@@ -5,7 +5,7 @@ import { createController } from 'remix/router';
 import { nonEmptySearchParam } from '@/app/http/browser-assets';
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
 import { type FrontendOptions, type PageRequest, refFrom, type RefParams, renderDocument, userAction } from '@/app/http/page-runtime';
-import { presentGallery, presentGroup, presentResultInfo } from '@/app/mcp/tool-presenter';
+import { presentGallery, presentGroup } from '@/app/mcp/tool-presenter';
 import { CompositionService } from '@/app/studio-service';
 import { connectionNotice } from '@/features/connections/model/connection-display';
 import { Connection } from '@/features/connections/ui/connection';
@@ -79,8 +79,7 @@ const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPar
 const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
   const ref = yield* refFrom(params);
   const studio = yield* CompositionService;
-  const preview = yield* studio.preview(ref);
-  const info = yield* presentResultInfo(preview);
+  const info = yield* studio.resultInfo(ref);
   const address = addressOf(ref);
   const node = createElement(Result, { address, hydration: dehydrateResultInfo(address, info) });
 

@@ -1,7 +1,8 @@
-import { Array, Bytes, ByteSize, flow, HashSet, Number, Option, Result, Schema, String } from 'effect';
-import { HttpClientResponse, Url } from 'effect/http';
+import { Array, flow, HashSet, Option, Result, Schema } from 'effect';
+import { HttpClientResponse, HttpStatus, Url } from 'effect/http';
 
-import { hasPngSignature } from '@/features/drafts/model/image-guards';
+import { detectImageMime } from '@/features/drafts/model/image-guards';
+import { hasCredentials, hasHostSuffix, isRedirectStatus } from '@/shared/api/http-client';
 import {
   AttachmentDownloadFailed,
   AttachmentError,
@@ -14,19 +15,14 @@ import {
 } from '@/shared/model/errors';
 
 /**
- * Largest attachment Studio downloads from ChatGPT.
+ * Largest attachment Studio downloads from ChatGPT, in bytes (9 MiB).
  */
-const MAX_ATTACHMENT_SIZE = ByteSize.mebibytes(9);
+export const MAX_ATTACHMENT_BYTES = 9 * 1024 * 1024;
 
 /**
  * Longest download URL accepted from a file binding.
  */
 const MAX_DOWNLOAD_URL_LENGTH = 16_384;
-
-/**
- * HTTP status for rate limiting, which calls for waiting rather than a new upload.
- */
-const TOO_MANY_REQUESTS = 429;
 
 /**
  * Exact hosts ChatGPT serves attachment downloads from.
@@ -47,11 +43,6 @@ const DIAGNOSTIC_PROTOCOLS = HashSet.make('https:', 'http:');
  * Host names plain enough to echo back in a rejection diagnostic.
  */
 const DIAGNOSTIC_HOST_PATTERN = /^[a-z0-9.:[\]-]{1,253}$/iu;
-
-/**
- * Leading bytes of every JPEG file: the start-of-image marker and the next marker prefix.
- */
-const JPEG_SIGNATURE = Uint8Array.of(255, 216, 255);
 
 /**
  * Native file input ChatGPT passes to a tool call: a non-blank file id and a download URL
@@ -106,12 +97,7 @@ const parseDownloadUrl = (downloadUrl: string) => {
  * Whether a host belongs to the services ChatGPT serves attachments from.
  */
 const isTrustedHost = (hostname: string) => {
-  return (
-    HashSet.has(TRUSTED_HOSTS, hostname) ||
-    Array.some(TRUSTED_HOST_SUFFIXES, (suffix) => {
-      return String.endsWith(suffix)(hostname);
-    })
-  );
+  return HashSet.has(TRUSTED_HOSTS, hostname) || hasHostSuffix(hostname, TRUSTED_HOST_SUFFIXES);
 };
 
 /**
@@ -135,7 +121,7 @@ const URL_REJECTIONS: readonly (readonly [string, (url: URL) => boolean])[] = [
   [
     'embedded_credentials',
     (url) => {
-      return url.username !== '' || url.password !== '';
+      return hasCredentials(url);
     },
   ],
   [
@@ -228,16 +214,6 @@ export const requireAttachmentUrl = (binding: FileBinding): Result.Result<string
 };
 
 /**
- * Whether an HTTP status is a redirect, which Studio never follows.
- */
-const isRedirect = Number.between({ maximum: 399, minimum: 300 });
-
-/**
- * Whether an HTTP status reports a successful download.
- */
-export const isSuccessfulStatus = Number.between({ maximum: 299, minimum: 200 });
-
-/**
  * The headers of an attachment download checked before its body is read: the declared length, when present.
  */
 export const AttachmentHeaders = Schema.Struct({
@@ -248,11 +224,11 @@ export const AttachmentHeaders = Schema.Struct({
  * User-facing guidance for a failed download, tailored to redirects and rate limits.
  */
 const httpErrorMessage = (status: number) => {
-  if (isRedirect(status)) {
+  if (isRedirectStatus(status)) {
     return `ChatGPT file access returned a redirect (HTTP ${status}). Studio did not follow it; report this error instead of requesting another upload.`;
   }
 
-  if (status === TOO_MANY_REQUESTS) {
+  if (status === HttpStatus.fromLiteral('TooManyRequests')) {
     return `ChatGPT file access returned HTTP ${status}. Wait before retrying file access.`;
   }
 
@@ -264,14 +240,14 @@ const httpErrorMessage = (status: number) => {
  * following them is never allowed.
  */
 export const attachmentHttpFailure = ({ status }: Pick<HttpClientResponse.HttpClientResponse, 'status'>) => {
-  return AttachmentError.make({ message: httpErrorMessage(status), reason: AttachmentHttpFailure.make({ isRetryable: !isRedirect(status), status }) });
+  return AttachmentError.make({ message: httpErrorMessage(status), reason: AttachmentHttpFailure.make({ isRetryable: !isRedirectStatus(status), status }) });
 };
 
 /**
  * Fails when an attachment exceeds the upload limit.
  */
 export const requireAttachmentSize = (size: number): Result.Result<void, AttachmentError> => {
-  if (ByteSize.isGreaterThan(ByteSize.bytes(size), MAX_ATTACHMENT_SIZE)) {
+  if (size > MAX_ATTACHMENT_BYTES) {
     return Result.fail(AttachmentError.make({ message: 'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.', reason: AttachmentTooLarge.make() }));
   }
 
@@ -307,25 +283,10 @@ export const requireAttachmentBody = (response: HttpClientResponse.HttpClientRes
 };
 
 /**
- * Detects PNG or JPEG from the leading bytes, ignoring the declared content type.
- */
-const detectMime = (data: Uint8Array): Option.Option<string> => {
-  if (hasPngSignature(data)) {
-    return Option.some('image/png');
-  }
-
-  if (Bytes.Equivalence(data.subarray(0, 3), JPEG_SIGNATURE)) {
-    return Option.some('image/jpeg');
-  }
-
-  return Option.none();
-};
-
-/**
  * Fails unless the downloaded bytes are a PNG or JPEG and returns the detected type.
  */
 export const requireAttachmentMime = (data: Uint8Array): Result.Result<string, AttachmentError> => {
-  const mime = detectMime(data);
+  const mime = detectImageMime(data);
 
   if (Option.isNone(mime)) {
     return Result.fail(AttachmentError.make({ message: 'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.', reason: AttachmentFormatUnsupported.make() }));

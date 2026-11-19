@@ -1,11 +1,11 @@
-import { Effect, Option } from 'effect';
+import { Effect, Option, Struct } from 'effect';
 import { AsyncResult, Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
 import { isGenerating } from '@/features/generations/model/group-display';
 import type { GroupStateSchema } from '@/features/generations/model/group-views';
+import type { GenerationAddressSchema } from '@/shared/model/identity';
 import { callFailureMessage, groupProgressQuery, groupStatusQuery, type StreamFailure } from '@/shared/rpc/studio-client';
-import type { GenerationAddressSchema } from '@/shared/rpc/studio-rpcs';
 import { useAtom, useQuery, useState } from '@/shared/ui/component-atoms';
 
 /**
@@ -39,13 +39,6 @@ const statusQuery = (props: GroupProps) => {
 };
 
 /**
- * The query results the server loaded for the page.
- */
-const seededResults = (props: GroupProps) => {
-  return props.hydration;
-};
-
-/**
  * The progress the page follows: the live progress of the group once it is followed, nothing before.
  */
 const followedProgress = (props: GroupProps, followed: boolean): Atom.Atom<GroupProgress> => {
@@ -73,7 +66,7 @@ export const failureNotice = (failure: Option.Option<StreamFailure>) => {
  * after the user asked for a refresh. Returns the readers of both and the program that refreshes them.
  */
 export const useGroupProgress = (handle: Handle<GroupProps>) => {
-  const saved = useQuery(handle, statusQuery, seededResults);
+  const saved = useQuery(handle, statusQuery, Struct.get('hydration'));
   const requested = useState(handle, false);
 
   const progress = useAtom(handle, {

@@ -151,7 +151,7 @@ export class StorageFailure extends Schema.TaggedError<StorageFailure>()('Storag
 - **Edge gotcha (cloudstash v4 migration).** `Effect.runPromise` rejects with the typed error itself, and its `message` is empty.
   - Add `override get message()` on errors that can reach a Worker or Remix boundary (huly-mcp, t3code).
   - Alternatively, map every error to a response before running.
-- **Fit for Studio?** Yes. Studio has `shared/lib/tagged-error.ts`; check that it is not a re-implementation of `Schema.TaggedError`. Keep the errors in `errors` modules, as CONVENTIONS.md already requires.
+- **Fit for Studio?** Yes. Studio's errors are `Schema.TaggedError` classes in `errors` modules, as CONVENTIONS.md requires.
 
 ### 2.2 Recover with `catchTag` / `catchTags`; reserve `catchCause` for edges
 

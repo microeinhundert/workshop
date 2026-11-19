@@ -96,9 +96,9 @@ const makeResultOperations = Effect.gen(function* () {
   return {
     download: results.download,
     image: previews.image,
-    preview: previews.preview,
     result: results.result,
     resultChunk: results.resultChunk,
+    resultInfo: previews.resultInfo,
   };
 });
 

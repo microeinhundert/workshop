@@ -2,10 +2,10 @@ import { describe, it } from '@effect/vitest';
 import { Array, DateTime, Equal, Option, Order, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { deletionChoices, deletionDescription, deletionTitle, targetKey } from '@/features/generations/model/deletion-target';
+import { deletionChoices, deletionDescription, deletionTitle } from '@/features/generations/model/deletion-target';
 import { cardState, cardTitle, collectionNotice, deleteLabel, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
 import type { BulkCardSchema, GenerationCardSchema } from '@/features/generations/model/gallery-views';
-import type { GenerationStatus } from '@/shared/model/schemas';
+import type { GenerationStatusSchema } from '@/shared/model/schemas';
 
 /**
  * Longest prompt excerpt a card shows.
@@ -25,7 +25,7 @@ const Prompt = Schema.String.check(Schema.isMaxLength(400));
 /**
  * A single generation's card created at the given time.
  */
-const singleCard = (overrides: { readonly created?: DateTime.Utc; readonly prompt?: string; readonly status?: GenerationStatus } = {}): typeof GenerationCardSchema.Type => {
+const singleCard = (overrides: { readonly created?: DateTime.Utc; readonly prompt?: string; readonly status?: typeof GenerationStatusSchema.Type } = {}): typeof GenerationCardSchema.Type => {
   return { created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'), draft_id: 'draft', prompt: 'A person in the scene', request_id: 'job', resolution: '2k', status: 'Ready', ...overrides };
 };
 
@@ -134,9 +134,5 @@ describe('Deletion targets', () => {
       { confirm: 'Delete generation', keep: 'Keep generation' },
       expect.stringContaining('does not cancel a BFL job or refund its charge'),
     ]);
-  });
-
-  it('identifies a target by its draft and request', () => {
-    expect(targetKey({ draft_id: 'draft', request_id: 'job' })).toBe('draft/job');
   });
 });
