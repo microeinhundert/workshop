@@ -155,6 +155,25 @@ Other anti-patterns:
 - `Effect.orDie` / `Effect.die` on expected failures; reserve defects for programmer errors at foreign boundaries.
 - `Schema.Any` / `Schema.Unknown` for data you then inspect; model it.
 - Accessors like `Service.method(...)` (v3 `Effect.Tag` proxies); use `yield* Service` or `Service.use(f)`.
+- A generator that only looks up a service and calls it; use `Service.use((s) => s.op(x))` or `Service.useSync(f)`, and build a layer from a dependency with `Layer.effect(Tag, HttpClient.HttpClient.useSync((client) => new Adapter(client)))`.
+- `null` from a port; adapters convert foreign `null` once (`Option.fromNullOr`) and ports return `Option`. Run an effect on an optional value with `Effect.transposeOption(Option.map(found, f))`, lift it into a guard with `Result.fromOption(found, onNone)`.
+- `() => { return constant; }`; use `Function.constant(x)`, `Function.constTrue`, `constFalse`, `constNull`. Keep a lambda when the value must be read at call time (component props).
+
+Adapter classes and generic functions (verified in 4.1.4):
+
+- A multi-step operation of an adapter class is a traced field: `readonly save = Effect.fn('R2Generations.save')({ self: this }, function* (record) { … }, Effect.retry(…))`. `{ self: this }` binds `this` without a `this` parameter (which `eslint/max-params` would count). A one-step delegation stays a method that returns the effect.
+- Field initializers only capture `this`, so they may read constructor-assigned fields at call time, but `perfectionist/sort-classes` orders a field after the fields it references, and public fields sort before private ones; a public operation that needs a private field moves to a module-level function that takes the dependency (`UserStorage`).
+- `Effect.fn` loses a generator's type parameters unless the generator is annotated with `Effect.fn.Return<A, E, R>`; with the `{ self: this }` overload they are lost even when annotated, so generic operations are module-level `Effect.fn` functions.
+- A deadline, scope or timeout that wraps every call is passed as an `Effect.fn` combinator (`Effect.scoped`, a curried `withDeadline(deadline)`, `Effect.ignore()` called with no arguments).
+- Deadlines are `DateTime`s and budgets `Duration`s: `DateTime.addDuration(yield* DateTime.now, wait)`, `DateTime.distance(now, deadline)`, `Duration.isPositive`, `Duration.clamp`. A schedule's `now` metadata is epoch milliseconds; compare it through `DateTime.makeUnsafe(now)`.
+- A choice the code makes (not a wire shape) is a `Schema.TaggedUnion` built where it is decided (`DeletionTargetSchema.cases.Group.make(…)`) and branched with the data-last `DeletionTargetSchema.match({ … })`, which is exhaustive.
+- A wire default belongs in the decoding schema: `Schema.NullOr(Schema.Unknown).pipe(Schema.withDecodingDefault(Effect.succeed(null)))` instead of `?? null` after decoding.
+
+Lint interactions (`npm run check`):
+
+- `Effect.catch(effect, f)` and `.pipe(Effect.catch(f))` trip the Promise rules (`promise/valid-params`, `promise/prefer-await-to-then`); answer every failure with `Effect.match({ onFailure, onSuccess: Function.identity })`, `Effect.matchEffect` or `Effect.catchTags`.
+- `effecttsgo/missing-concurrency-option` requires an explicit `concurrency` on `Effect.forEach` and `Effect.all`, so `{ concurrency: 1 }` stays even though sequential is the default.
+- `typescript/unbound-method` rejects point-free schema constructors (`Effect.map(uuid, IdentifierSchema.make)`); keep the lambda.
 
 ## v3 to v4 pitfalls
 
