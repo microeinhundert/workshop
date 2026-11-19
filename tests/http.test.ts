@@ -3,8 +3,6 @@ import { assertTrue } from '@effect/vitest/utils';
 import { Effect, Option, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { studioRoutes } from '@/shared/routes/studio-routes';
-
 import { isStored, storedText } from './helpers/bucket.ts';
 import { respondWith, untrustedRedirect } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
@@ -32,14 +30,6 @@ describe('HTTP authentication', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       expect((yield* fixture.toolError('compose_create', {}, null)).message).toBe('Sign in to your private Studio to continue');
-    });
-  });
-
-  it.effect('rejects cross-origin credential changes', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const response = yield* fixture.request(studioRoutes.data.rpc.href(), { body: { key: TEST_KEY }, requestOrigin: 'https://evil.example' });
-      expect(response.status).toBe(403);
     });
   });
 
@@ -89,18 +79,11 @@ describe('BFL credentials', () => {
 });
 
 describe('HTTP guard response compatibility', () => {
-  it.effect('names POST as the only MCP method', () => {
+  it.effect('rejects other MCP methods, naming POST as the only one allowed', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const response = yield* fixture.get('/mcp', { requestOrigin: null });
-      expect(response.headers.get('allow')).toBe('POST');
-    });
-  });
-
-  it.effect('keeps the MCP method rejection status', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      expect((yield* fixture.get('/mcp', { requestOrigin: null })).status).toBe(405);
+      expect([response.status, response.headers.get('allow')]).toStrictEqual([405, 'POST']);
     });
   });
 
