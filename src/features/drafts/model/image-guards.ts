@@ -63,7 +63,7 @@ const MIN_IMAGE_SIDE = 256;
 /**
  * Largest pixel count accepted, matching the provider's input limit.
  */
-const MAX_IMAGE_PIXELS = 16_000_000;
+export const MAX_IMAGE_PIXELS = 16_000_000;
 
 type ImageSize = readonly [width: number, height: number];
 

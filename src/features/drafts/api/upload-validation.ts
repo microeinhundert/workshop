@@ -3,7 +3,8 @@ import { MemorySource } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
 
-import { imageDimensions, requireImageDimensions } from '@/features/drafts/model/image-guards';
+import { MAX_ATTACHMENT_BYTES } from '@/features/drafts/api/attachment-guards';
+import { imageDimensions, MAX_IMAGE_PIXELS, requireImageDimensions } from '@/features/drafts/model/image-guards';
 import { codecPermit } from '@/shared/api/image-codec-runtime';
 import { AttachmentError, AttachmentImageInvalid } from '@/shared/model/errors';
 
@@ -18,8 +19,8 @@ const DECODE_LIMITS = {
   maxDecodedBytes: 64 * 1024 * 1024,
   maxFrames: 1,
   maxHeight: 65_535,
-  maxInputBytes: 9 * 1024 * 1024,
-  maxPixels: 16_000_000,
+  maxInputBytes: MAX_ATTACHMENT_BYTES,
+  maxPixels: MAX_IMAGE_PIXELS,
   maxWidth: 65_535,
 };
 

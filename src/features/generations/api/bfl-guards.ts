@@ -1,4 +1,4 @@
-import { Array, ByteSize, HashSet, Number, Option, Result, Schema, String } from 'effect';
+import { Array, HashSet, Number, Option, Result, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 
 import { BflError, BflRequestFailed, BflResponseInvalid } from '@/shared/model/errors';
@@ -14,9 +14,9 @@ const BFL_API_HOST = 'api.bfl.ai';
 const BFL_HOST_SUFFIX = '.bfl.ai';
 
 /**
- * Largest result image accepted, protecting Worker memory from oversized downloads.
+ * Largest result image accepted, in bytes (48 MiB), protecting Worker memory from oversized downloads.
  */
-const MAX_RESULT_SIZE = ByteSize.mebibytes(48);
+export const MAX_RESULT_BYTES = 48 * 1024 * 1024;
 
 /**
  * Host suffixes BFL delivers results from; downloads elsewhere are refused so the Worker never fetches
@@ -165,7 +165,7 @@ export const requireResultMime = (contentType: string | undefined): Result.Resul
  * Fails when a result's streamed size exceeds the allowed maximum.
  */
 export const requireResultSize = (size: number): Result.Result<void, BflError> => {
-  if (ByteSize.isGreaterThan(ByteSize.bytes(size), MAX_RESULT_SIZE)) {
+  if (size > MAX_RESULT_BYTES) {
     return Result.fail(resultTooLarge());
   }
 

@@ -1,4 +1,4 @@
-import { Array, Bytes, ByteSize, flow, HashSet, Number, Option, Result, Schema, String } from 'effect';
+import { Array, Bytes, flow, HashSet, Number, Option, Result, Schema, String } from 'effect';
 import { HttpClientResponse, Url } from 'effect/http';
 
 import { hasPngSignature } from '@/features/drafts/model/image-guards';
@@ -14,9 +14,9 @@ import {
 } from '@/shared/model/errors';
 
 /**
- * Largest attachment Studio downloads from ChatGPT.
+ * Largest attachment Studio downloads from ChatGPT, in bytes (9 MiB).
  */
-const MAX_ATTACHMENT_SIZE = ByteSize.mebibytes(9);
+export const MAX_ATTACHMENT_BYTES = 9 * 1024 * 1024;
 
 /**
  * Longest download URL accepted from a file binding.
@@ -271,7 +271,7 @@ export const attachmentHttpFailure = ({ status }: Pick<HttpClientResponse.HttpCl
  * Fails when an attachment exceeds the upload limit.
  */
 export const requireAttachmentSize = (size: number): Result.Result<void, AttachmentError> => {
-  if (ByteSize.isGreaterThan(ByteSize.bytes(size), MAX_ATTACHMENT_SIZE)) {
+  if (size > MAX_ATTACHMENT_BYTES) {
     return Result.fail(AttachmentError.make({ message: 'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.', reason: AttachmentTooLarge.make() }));
   }
 
