@@ -4,18 +4,17 @@ import type { DraftAccess } from '@/features/drafts/lib/draft-access';
 import type { DraftService } from '@/features/drafts/lib/draft-service';
 import type { Composition } from '@/features/drafts/model/composition';
 import { Compositions } from '@/features/drafts/model/composition-repository';
-import type { Resolution } from '@/features/drafts/model/resolution';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/generation-guards';
 import { prepareSubmission } from '@/features/generations/lib/submission-preparation';
-import { Generation } from '@/features/generations/model/generation';
+import { type BatchMembership, Generation } from '@/features/generations/model/generation';
 import { type GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { isSingleGeneration, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/generation-repository';
 import { requireUnreservedRequestId } from '@/features/generations/model/group-request';
-import type { GenerationImages, Generator } from '@/features/generations/model/image-generator';
+import type { Generator, SubmissionInput } from '@/features/generations/model/image-generator';
 import { SaveOutcomeSchema } from '@/features/generations/model/save-outcome';
 import { domain } from '@/shared/lib/domain-effect';
-import { type GenerationRef, GenerationRefSchema, type Identifier } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identity';
 
 /**
  * The collaborators a submission uses: draft access and references for its input, the provider it pays, and domain
@@ -31,10 +30,8 @@ export interface SubmissionServices {
 /**
  * Group context for a member submission: the group's composition snapshot and the member's position.
  */
-interface MemberSubmission {
+interface MemberSubmission extends BatchMembership {
   readonly composition: Composition;
-  readonly id: Identifier;
-  readonly index: number;
 }
 
 /**
@@ -53,7 +50,7 @@ interface PreparedSubmission {
   readonly generation: Generation;
   readonly key: Redacted.Redacted;
   readonly member: MemberSubmission | undefined;
-  readonly submission: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: Resolution };
+  readonly submission: SubmissionInput;
 }
 
 /**
@@ -118,7 +115,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (ev
  */
 const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (ref: GenerationRef, member: MemberSubmission) {
   const generations = yield* Generations;
-  const parent = yield* generations.get(GenerationRefSchema.make({ draftId: ref.draftId, requestId: member.id }));
+  const parent = yield* generations.get(GenerationRefSchema.make({ draftId: ref.draftId, requestId: member.batch_id }));
   yield* domain(() => {
     return Result.flatMap(requireGeneration(parent), requireVisibleGeneration);
   });

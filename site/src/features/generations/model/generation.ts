@@ -1,4 +1,4 @@
-import { type DateTime, Option, Predicate, Result, Schema, String } from 'effect';
+import { type DateTime, Option, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import { type GenerationInput, GenerationInputSchema } from '@/features/drafts/model/generation-input';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
@@ -8,7 +8,7 @@ import type { ProviderObservation, ProviderSubmission } from '@/features/generat
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { textOr } from '@/shared/lib/text';
 import { GenerationNotReadyError } from '@/shared/model/domain-errors';
-import { type GenerationRef, GenerationRefSchema, type Identifier, IdentifierSchema } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
 import type { PromptDetails } from '@/shared/model/prompt-details';
 
 /**
@@ -23,12 +23,15 @@ const MAX_ERROR_LENGTH = 2000;
 const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.';
 
 /**
+ * Position of a generation inside an explicitly requested group: the group's request id and the member's one-based
+ * index.
+ */
+const BATCH_MEMBERSHIP_FIELDS = { batch_id: IdentifierSchema, batch_index: Schema.Int };
+
+/**
  * Position of a generation inside an explicitly requested group.
  */
-interface BatchMembership {
-  readonly id: Identifier;
-  readonly index: number;
-}
+export type BatchMembership = Schema.Struct.Type<typeof BATCH_MEMBERSHIP_FIELDS>;
 
 /**
  * The provider's error value, preferring the top-level error over the nested details error.
@@ -76,8 +79,7 @@ const requireGenerationReady = (ready: boolean, message: string): Result.Result<
  * transitions the application may apply to it. Every transition returns a new generation.
  */
 export class Generation extends Schema.Class<Generation, { readonly brand: unique symbol }>('Generation')({
-  batch_id: Schema.optional(IdentifierSchema),
-  batch_index: Schema.optional(Schema.Int),
+  ...Struct.map(BATCH_MEMBERSHIP_FIELDS, Schema.optional),
   bfl_id: Schema.optional(Schema.String),
   cost: Schema.optional(Schema.Unknown),
   created: Schema.DateTimeUtcFromString,
@@ -127,8 +129,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    */
   static start({ group, input, now, ref, submittedPrompt }: GenerationStart) {
     return Generation.make({
-      batch_id: group?.id,
-      batch_index: group?.index,
+      ...group,
       created: now,
       draft_id: ref.draftId,
       id: ref.requestId,

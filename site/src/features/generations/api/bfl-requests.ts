@@ -1,9 +1,9 @@
 import { Effect, Record, type Redacted, Schema } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
-import { type Resolution, ResolutionSchema } from '@/features/drafts/model/resolution';
+import { ResolutionSchema } from '@/features/drafts/model/resolution';
 import { keyHeader } from '@/features/generations/api/bfl-key-header';
-import type { GenerationImages } from '@/features/generations/model/image-generator';
+import type { GenerationImages, SubmissionInput } from '@/features/generations/model/image-generator';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 
 /**
@@ -26,15 +26,6 @@ export const BflSubmissionBodySchema = Schema.Struct({
  * One reference image passed to a submission.
  */
 type GenerationImage = GenerationImages[string];
-
-/**
- * The prompt, reference images and resolution of one BFL submission.
- */
-export interface SubmissionInput {
-  readonly images: GenerationImages;
-  readonly prompt: string;
-  readonly resolution: Resolution;
-}
 
 /**
  * Reads the bytes of a reference image.
