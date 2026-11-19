@@ -29,12 +29,21 @@ Standing requirements from the repository owner. They apply to every change. [CO
 - Types: derive types by inference instead of declaring them by hand. Data shapes come from their `Schema` (`typeof X.Type`), and operation results from their implementation (`Effect.Success<ReturnType<typeof operation>>`); do not write DTO interfaces that restate an existing schema or return type.
 - Documentation: every function and every module-scope constant, exported or not, has a multi-line JSDoc block comment (`/** … */`).
 - Layout: one blank line separates top-level statements (enforced by `anti-slop/require-readable-spacing`).
+- Type safety: no unsafe code. Type assertions (`as`, `<T>`), non-null assertions, `any`, unchecked index access, `@ts-ignore`/`@ts-expect-error` and untyped JSON are not used in source or tests; untrusted data, including test responses, is decoded through its `Schema`. Where a library type forces a gap, close it with a decoder or a typed adapter, never with a cast.
+- Design smells: avoid feature envy (a function that mostly reads another module's data belongs in that module) and data clumps (values that travel together become one named Schema or type). For every piece of Effect and Remix code, ask whether a framework primitive replaces it fully or partly, and whether it can be shortened without losing behavior; prefer the primitive and the shorter form.
 - Ordering and quality rules stay enabled in full: Perfectionist sorting rules and the [anti-slop](tooling/lint/anti-slop/UPSTREAM.md) rule sets, which the project owns: they follow these requirements like all other code, and upstream updates are merged into them, never copied over them.
+
+## Frontend requirements
+
+- A thin, Effect-based frontend framework on top of Remix lives in `src/shared/ui/` and is the only way components integrate the two libraries. It binds Effect to the Remix component lifecycle (`Handle`): component state lives in atoms or Effect containers and re-renders through `handle.update()`; event handlers are Effect programs run by the framework on the component's runtime and interrupted with the component (`handle.signal`); remote data comes from the `effect/rpc` + `effect/reactivity` data layer. Components never call `Effect.run*`, `addEventListener` or `fetch` themselves.
+- Components: one component per file; a file may hold several components only when they share the same name prefix (for example `GroupHeader` and `GroupHeaderActions`). UI modules (`ui/`) render and wire events; business logic (deriving labels, counts, states, URLs, validation) belongs in the feature's `lib/` or `model/` and is unit-tested there.
+- Styling: a design system of CSS custom properties (design tokens for color, typography, spacing, radius, elevation, motion) in one shared token module; each component styles itself with a CSS module next to it that uses only tokens, never raw values. Use the platform and Remix's styling facilities (how Remix 3 loads and scopes component styles) instead of hand-written style plumbing.
 
 ## Testing requirements
 
 - Use the test utilities of the libraries in use: `@effect/vitest` (`it.effect`, `layer`), `effect/testing` (`TestClock`, `TestConsole`), `remix/component/test` and `RpcTest`.
 - Factor recurring test setup that no library covers into single-purpose modules under `tests/helpers/`; do not duplicate helpers across test files.
+- Test behavior through public surfaces at the level where it lives: domain rules and `lib/` logic with fast unit and property tests (`it.prop` with Schemas), adapters against their ports, components with `remix/component/test`, and the Worker end to end only for routing, security and wire contracts. Each test states one behavior in its name; avoid tests that only restate an implementation, assert on incidental formatting, or duplicate coverage from another level.
 
 ## Workflow
 
