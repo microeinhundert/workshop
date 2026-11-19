@@ -413,7 +413,9 @@ describe('Removing an optional reference', () => {
     });
   });
 
-  it('exposes the optional-reference removal operation to MCP', () => {
-    expect(toolContract('compose_remove_reference').inputSchema.required).toStrictEqual(['draft_id', 'reference_key']);
+  it.effect('exposes the optional-reference removal operation to MCP', () => {
+    return Effect.gen(function* () {
+      expect((yield* toolContract('compose_remove_reference')).inputSchema.required).toStrictEqual(['draft_id', 'reference_key']);
+    });
   });
 });

@@ -12,8 +12,8 @@ and use cases use `Effect.fn` and `Effect.gen`. Pure fallible domain operations
 return `Result`, lifted with `Effect.fromResult` at the application boundary.
 Expected errors are tagged unions; defects remain distinct from typed failures.
 
-First-party `effect/http` provides the MCP and JSON API routes, Fetch clients, response streams and
-Schema body decoding; Remix is the web layer in front of it (see "Web layer"). `Schema` owns MCP input contracts, every tool output, the page
+First-party `effect/http` provides the JSON API routes, Fetch clients, response streams and
+Schema body decoding; `effect/ai` (`McpServer`, `Tool`, `Toolkit`) serves MCP; Remix is the web layer in front of both (see "Web layer"). `Schema` owns MCP input contracts, every tool output, the page
 view models and persisted record decoding. `Result` represents pure validation and
 recoverable per-item polling outcomes. No asynchronous legacy application is
 wrapped behind a Promise facade.
@@ -166,7 +166,7 @@ Studio is a server-backed ChatGPT Site. The platform contract, from the Sites do
 - **Manifest:** `.openai/hosting.json` holds `project_id`, the binding names `d1` and `r2` (unused bindings are `null`; Studio uses `"r2": "BUCKET"`) and `capabilities`. Secrets never go into the manifest; hosted secrets are configured in the Site settings, and local values live in an untracked `.env` documented by `.env.example`.
 - **Bindings:** R2 is reached through the Worker `env` (also importable as `env` from `cloudflare:workers`).
 - **Identity:** private Sites admit only signed-in callers. Requests carry `oai-authenticated-user-id` (stable per Site; the key for user-owned data), `oai-authenticated-user-email` and optionally `oai-authenticated-user-full-name` (percent-encoded UTF-8 when `oai-authenticated-user-full-name-encoding` is `percent-encoded-utf-8`). The platform owns `/signin-with-chatgpt`, `/signout-with-chatgpt` and `/callback`; sign-in requires top-level navigation. Studio never implements these routes and authorizes every operation server-side. Automated callers use `OAI-Sites-Authorization: Bearer <token>` and carry no identity.
-- **MCP:** with `"mcp"` in `capabilities`, the platform creates a private plugin for the owner and refreshes its tools from `POST /mcp` on each publish. The endpoint is stateless JSON-RPC, preferring protocol `2026-07-28` (`server/discover`, `tools/list`, `tools/call`); the platform authenticates callers and forwards the identity headers.
+- **MCP:** with `"mcp"` in `capabilities`, the platform creates a private plugin for the owner and refreshes its tools from `POST /mcp` on each publish. The endpoint is stateless JSON-RPC, preferring protocol `2026-07-28` (`server/discover`, `tools/list`, `tools/call`); the platform authenticates callers and forwards the identity headers. Studio serves only that protocol (see [MCP server](#mcp-server)).
 - **Local development:** the official toolchain is Vite with `@cloudflare/vite-plugin` (workerd via Miniflare, local R2) plus a `sites()` Vite plugin that emulates ChatGPT sign-in and copies the manifest into `dist/`.
 
 ### Build and local runtime
@@ -198,7 +198,7 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 | Composition root   | `app/worker.ts`, `app/studio-layer.ts`            | Adapter selection, dependency layers and the Worker entry point             |
 | Application facade | `app/studio-service.ts`                           | Stable entry point for the tool operations                                  |
 | HTTP               | `app/http/`                                       | Remix router and middleware, Effect boundary, pages, forms and files        |
-| MCP                | `app/mcp/`                                        | Protocol dispatch, tool contracts, routing and output presentation          |
+| MCP                | `app/mcp/`                                        | `effect/ai` MCP server, tool definitions, operations and presentation       |
 | Connections        | `features/connections/`                           | Credential validation, verification, encrypted storage and the setup page   |
 | Drafts             | `features/drafts/`                                | Draft revisions, reference ordering, image invariants, layouts and uploads  |
 | Generations        | `features/generations/`                           | Submission, polling, bulk groups, follow-up drafts, history and the gallery |
@@ -216,12 +216,46 @@ read drafts and the Studio overview; `features/generations/model/gallery-views.t
 `group-views.ts` and `generation-views.ts` cover gallery and history cards, group pages,
 submissions, poll outcomes, stored results and deletions; `features/results/model/result-views.ts`
 covers result chunks (bytes encode to base64 `data`). `app/mcp/tool-presenter.ts` adds the absolute
-Studio links and loads reference image bytes, and `app/mcp/tool-outputs.ts` pairs each tool with
-its schemas: the complete JSON the Studio API answers with, the MCP `structuredContent` (the
-tool's success schema, which drops private fields such as the BFL polling URL or a group's
-prompt), the JSON text summary and any image or resource-link content, built as `effect/ai`
-`McpSchema.CallToolResult`. Page programs present the same values and encode them through the
-gallery and group schemas, so components receive each schema's `Encoded` form as hydrated props.
+Studio links and loads reference image bytes. Each tool's `Tool.make` success schema
+(`app/mcp/tool-definitions.ts`) owns its MCP `structuredContent`, which drops private fields such as
+the BFL polling URL or a group's prompt; `app/mcp/tool-operations.ts` pairs each tool with the
+complete JSON schema the Studio API answers with. Page programs present the same values and encode
+them through the gallery and group schemas, so components receive each schema's `Encoded` form as
+hydrated props.
+
+## MCP server
+
+`app/mcp/mcp-server.ts` exports `mcpRoutes`, an `effect/ai` `McpServer.layerHttpRequestScoped`
+endpoint at `/mcp` for protocol `McpProtocol.v2026_07_28` only. Each POST runs its own server in
+the request scope, so no fiber outlives the response; the registrations are built once with the
+router. The protocol is stateless: every request carries the `MCP-Protocol-Version`, `Mcp-Method`
+and (for `tools/call`) `Mcp-Name` headers and the client profile in `params._meta`; there is no
+`initialize`. Requests carrying a browser `Origin` are rejected with 403, other methods with 405.
+
+- **Tools** are `Tool.make` definitions (`tool-definitions.ts`): Schema parameters, the success
+  schema, the failure union (`StudioFailure` plus `AuthenticationError`), the MCP hints as
+  `Tool.Readonly`/`Destructive`/`Idempotent`/`OpenWorld` annotations, `Tool.Strict` for closed
+  input schemas and `Tool.Meta` for `openai/fileParams`. `effect/ai` publishes their input and
+  output JSON Schemas and decodes arguments; undecodable arguments become an error result.
+- **JSON tools** form a `Toolkit` registered with `McpServer.toolkit`: the success value becomes
+  `structuredContent` and its JSON text the summary; a declared failure becomes an error result
+  carrying its message.
+- **Content tools** (`content-tools.ts`) register through `McpServer.addTool` and return a full
+  `McpSchema.CallToolResult`: `compose_read` adds the reference images, `compose_result` and the
+  group tools add resource links, `compose_result_chunk` keeps the base64 data out of its summary,
+  and `compose_attach_image` reports failures with a machine-readable `structuredContent` error
+  (`attachment-diagnostics.ts`, whose log annotations are Schemas too).
+- **Callers:** the global MCP middleware `callerMiddleware` (`mcp-caller.ts`) builds an `McpCaller`
+  from each call's `HttpServerRequest` and the request's `UserData`: the public origin for links,
+  and a runner for Studio programs as the signed-in user. It measures the call on the tool metrics,
+  annotates its logs with the tool name and logs its completion. `addTool` handlers cannot declare
+  request-level requirements, so tools read the caller with `Effect.serviceOption`; a missing
+  caller is a wiring defect.
+- **Operations** (`tool-operations.ts`) are shared with `POST /api/tool`: `invokeTool`
+  (`tool-router.ts`) decodes the same input, runs the same use case and answers with the complete
+  JSON instead of the MCP result.
+- **Tests** reach the wire through HTTP (`tests/helpers/tool-calls.ts` speaks the stateless
+  protocol) and the published contracts through `McpTest.makeClient(studioTools, …)`.
 
 ## State ownership and validation
 
@@ -352,7 +386,8 @@ attachment. Header dimensions alone never establish decodability.
 HTTP errors are exhaustively matched by tag: authentication 401, ownership/resource
 lookup 404, conflict/state/connection 409, validation 400, upstream 502, unavailable
 storage/previews 503 and credential configuration 500. Native form error pages
-preserve the same classification. MCP retains its protocol-level failure format.
+preserve the same classification. MCP tool failures are error results built by `effect/ai`; unknown
+tools and protocol violations are JSON-RPC errors.
 Defects are reported through `ErrorReporter` and log a generated request ID, the
 route and method annotations and the allowlisted error class. Raw messages, stacks
 (`Cause.pretty`), URLs, payloads and credentials are excluded. The safe 500 includes

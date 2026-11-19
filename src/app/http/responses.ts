@@ -23,7 +23,6 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
   DownloadNotFoundError: 404,
   ForbiddenError: 403,
   GenerationNotReadyError: 409,
-  MethodNotAllowedError: 405,
   MissingReferenceError: 400,
   NotFoundError: 404,
   OperationError: 503,
@@ -31,7 +30,6 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
   ResultUnavailableError: 404,
   StorageConflictError: 409,
   UnknownToolError: 404,
-  UnsupportedResourceError: 404,
   ValidationError: 400,
 };
 
@@ -43,7 +41,7 @@ export const errorResponse = (error: InboundFailure | StudioFailure) => {
   const status = ERROR_STATUSES[error._tag];
 
   return Match.value(error).pipe(
-    Match.tag('DownloadNotFoundError', 'MethodNotAllowedError', (plain) => {
+    Match.tag('DownloadNotFoundError', (plain) => {
       return HttpServerResponse.text(plain.message, { status });
     }),
     Match.orElse((failure) => {

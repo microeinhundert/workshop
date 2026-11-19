@@ -1,12 +1,13 @@
-import { Effect, Layer, Option, Result, Schema, String } from 'effect';
+import { Effect, Layer, Result, Schema } from 'effect';
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 
 import { defectResponse } from '@/app/http/defect-response';
 import type { InboundFailure } from '@/app/http/errors';
 import { ConnectionRequestSchema } from '@/app/http/form-bodies';
-import { requireAuthenticatedUser, requireRequestMethod, requireRequestUrl } from '@/app/http/request-guards';
+import { requireAuthenticatedUser, requireRequestUrl } from '@/app/http/request-guards';
 import { errorResponse, UNCACHED_RESPONSE_OPTIONS } from '@/app/http/responses';
-import { handleMcp, McpMessageSchema, type ProvideStudio } from '@/app/mcp/mcp-handler';
+import type { ProvideStudio } from '@/app/mcp/mcp-caller';
+import { mcpRoutes } from '@/app/mcp/mcp-server';
 import { invokeTool } from '@/app/mcp/tool-router';
 import { asUser, CompositionService, type RequestServices, type Studio, type UserPorts } from '@/app/studio-service';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -19,11 +20,6 @@ const ToolRequestSchema = Schema.Struct({
   arguments: Schema.JsonObject.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   name: Schema.String,
 });
-
-/**
- * JSON-RPC error code for a method the server does not implement.
- */
-const METHOD_NOT_FOUND_CODE = -32_601;
 
 type RouteAction = (
   request: HttpServerRequest.HttpServerRequest,
@@ -52,26 +48,6 @@ const withStudio = <Value, Failure>(operation: (studio: Studio) => Effect.Effect
     return yield* operation(studio);
   });
 };
-
-/**
- * Answers one JSON-RPC message; notifications are acknowledged without a body.
- */
-const handleMcpRequest = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest, url: URL, provide: ProvideStudio) {
-  yield* Effect.fromResult(requireRequestMethod(request, 'POST'));
-  const message = yield* readBody(McpMessageSchema);
-
-  if (String.startsWith('notifications/')(message.method)) {
-    return HttpServerResponse.empty({ status: 202 });
-  }
-
-  const result = yield* handleMcp(message, url.origin, provide);
-
-  if (Option.isNone(result)) {
-    return HttpServerResponse.jsonUnsafe({ error: { code: METHOD_NOT_FOUND_CODE, message: 'Method not found' }, id: message.id, jsonrpc: '2.0' }, UNCACHED_RESPONSE_OPTIONS);
-  }
-
-  return HttpServerResponse.jsonUnsafe({ id: message.id, jsonrpc: '2.0', result: result.value }, UNCACHED_RESPONSE_OPTIONS);
-});
 
 /**
  * Saves the BFL API key sent in the request body.
@@ -153,11 +129,6 @@ const route = (method: '*' | 'POST', path: HttpRouter.PathInput, action: RouteAc
     return respond(request, action).pipe(Effect.catchCause(defectResponse), Effect.annotateLogs({ method: request.method, route: path }), Effect.withLogSpan('request'));
   });
 };
-
-/**
- * The MCP endpoint: stateless JSON-RPC over `POST /mcp`.
- */
-const mcpRoutes = route('*', '/mcp', handleMcpRequest);
 
 /**
  * The same-origin JSON API used by Studio pages, with a JSON 404 for any other API path; the Remix router admits

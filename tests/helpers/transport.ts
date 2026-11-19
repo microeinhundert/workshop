@@ -15,7 +15,7 @@ export interface RequestOptions {
   readonly body?: RequestBody;
   readonly headers?: Record.ReadonlyRecord<string, string>;
   readonly method?: string;
-  readonly requestOrigin?: string;
+  readonly requestOrigin?: null | string;
   readonly user?: null | string;
 }
 
@@ -62,7 +62,9 @@ const requestHeaders = ({ body, headers: extraHeaders = {}, requestOrigin = ORIG
     });
   }
 
-  headers.set('origin', requestOrigin);
+  if (requestOrigin !== null) {
+    headers.set('origin', requestOrigin);
+  }
 
   for (const [name, value] of Record.toEntries(extraHeaders)) {
     headers.set(name, value);

@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 
-import { toolSchemas } from '@/app/mcp/tool-contracts';
+import { ComposePollBulk } from '@/app/mcp/tool-definitions';
 import { ValidationError } from '@/shared/model/domain-errors';
 
 /**
@@ -16,7 +16,7 @@ export const ConnectionForm = Schema.fromFormData(ConnectionRequestSchema);
 /**
  * The group page's refresh form: the member cursor to poll from, bounded like the `compose_poll_bulk` tool input.
  */
-export const PollGroupForm = Schema.fromFormData(Schema.toCodecStringTree(Schema.Struct({ poll_cursor: toolSchemas.compose_poll_bulk.fields.poll_cursor })));
+export const PollGroupForm = Schema.fromFormData(Schema.toCodecStringTree(Schema.Struct({ poll_cursor: ComposePollBulk.parametersSchema.fields.poll_cursor })));
 
 /**
  * A deletion form, which may name the group page to return to.

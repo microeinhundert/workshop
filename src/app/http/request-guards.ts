@@ -1,15 +1,10 @@
 import { Option, Result } from 'effect';
-import { Headers, type HttpServerRequest, Url } from 'effect/http';
+import { Headers, Url } from 'effect/http';
 
-import { AuthenticationError, DownloadNotFoundError, MethodNotAllowedError, UnsupportedResourceError } from '@/app/http/errors';
+import { AuthenticationError, DownloadNotFoundError } from '@/app/http/errors';
 import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { type Identifier, requireIdentifier } from '@/shared/model/identity';
-
-/**
- * The parts of an incoming request the guards inspect: its method and its lower-cased headers.
- */
-export type GuardedRequest = Pick<HttpServerRequest.HttpServerRequest, 'headers' | 'method'>;
 
 /**
  * Header in which the ChatGPT host forwards the id of the signed-in user.
@@ -36,28 +31,6 @@ export const requireAuthenticatedUser = (headers: Headers.Headers): Result.Resul
   }
 
   return requireIdentifier(userId.value);
-};
-
-/**
- * Rejects MCP resource reads, because the plugin answers in chat and ships no custom UI resources.
- */
-export const requireSupportedResourceMethod = (method: string) => {
-  if (method === 'resources/read') {
-    return Result.fail(UnsupportedResourceError.make({ message: 'This plugin uses conversational chat; custom UI is disabled' }));
-  }
-
-  return Result.succeed(undefined);
-};
-
-/**
- * Requires the given HTTP method, answering any other one with a plain-text 405.
- */
-export const requireRequestMethod = (request: GuardedRequest, method: string) => {
-  if (request.method !== method) {
-    return Result.fail(MethodNotAllowedError.make());
-  }
-
-  return Result.succeed(undefined);
 };
 
 /**
