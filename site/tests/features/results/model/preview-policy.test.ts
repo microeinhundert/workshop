@@ -57,7 +57,7 @@ describe('Preview requests', () => {
     expect(servedWidth({ view })).toStrictEqual(Option.some(width));
   });
 
-  it.each(['width=NaN', 'width=320px', 'width=320&width=480', 'view=untrusted'])('rejects the query %j', (query) => {
+  it.each(['width=', 'width=%20', 'width=%20320', 'width=0x1E0', 'width=1e3', 'width=-480', 'width=480.0', 'width=NaN', 'width=320px', 'width=320&width=480', 'view=untrusted'])('rejects the query %j', (query) => {
     expect(Result.isFailure(decodeQuery(new URLSearchParams(query)))).toBe(true);
   });
 });

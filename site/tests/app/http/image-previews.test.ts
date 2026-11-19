@@ -118,6 +118,8 @@ describe('Resized private image previews', () => {
   });
 
   it.effect.each([
+    ['?width=', 'Use gallery or detail preview with a numeric width'],
+    ['?width=0x1E0', 'Use gallery or detail preview with a numeric width'],
     ['?width=320px', 'Use gallery or detail preview with a numeric width'],
     ['?view=untrusted', 'Use gallery or detail preview with a numeric width'],
     ['?view=gallery&width=1536', 'Unsupported preview width'],

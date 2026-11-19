@@ -620,7 +620,7 @@ orientation-aware dimensions, crops/resizes without enlargement and emits small
 JPEG or alpha-preserving PNG variants. Policy/URL helpers are shared by HTTP
 views and the browser gallery so the same allowlisted widths drive srcset. The preview route decodes its query
 straight into a `PreviewRequest` (`PreviewRequestSchema` in `results/model/preview-policy.ts`: `view` defaults to
-`detail`, `width` is a finite number from text); a query that does not decode is a 400, and `previewSpec` applies
+`detail`, `width` is decimal digits only, decoded to an integer by `SchemaTransformation.numberFromString`); a query that does not decode is a 400, and `previewSpec` applies
 the view's default and supported widths. Page and file routes decode their `draftId`/`requestId` params through
 `GenerationRefSchema` (`refFrom`).
 Private R2 variants are scoped by user, draft and generation; all versions are

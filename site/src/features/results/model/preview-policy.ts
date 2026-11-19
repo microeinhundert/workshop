@@ -1,4 +1,4 @@
-import { Array, Effect, type Record, Result, Schema } from 'effect';
+import { Array, Effect, type Record, Result, Schema, SchemaTransformation } from 'effect';
 
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '@/shared/lib/preview-images';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -14,12 +14,18 @@ export const PreviewViewSchema = Schema.Literals(['detail', 'gallery']);
 type PreviewView = typeof PreviewViewSchema.Type;
 
 /**
+ * A width in pixels as a query names it: decimal digits only, so an empty, signed, hexadecimal, exponent or padded
+ * value is not a width.
+ */
+const PixelWidthFromDigits = Schema.String.check(Schema.isPattern(/^[0-9]+$/u)).pipe(Schema.decodeTo(Schema.Int, SchemaTransformation.numberFromString));
+
+/**
  * A preview request as its query names it: the view, `detail` unless named, and the width in pixels, the view's
  * default unless named.
  */
 export const PreviewRequestSchema = Schema.Struct({
   view: PreviewViewSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('detail'))),
-  width: Schema.optionalKey(Schema.FiniteFromString),
+  width: Schema.optionalKey(PixelWidthFromDigits),
 });
 
 /**
