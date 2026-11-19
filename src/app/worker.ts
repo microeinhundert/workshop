@@ -1,7 +1,7 @@
 import { Clock, ConfigProvider, Context, Effect, ErrorReporter, Layer, Logger, ManagedRuntime, Option, Scheduler } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { FetchHttpClient, HttpRouter } from 'effect/http';
-import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 'studio:assets';
+import { assetVersion, browserBoot, browserFiles, browserScript, stylesheet } from 'studio:assets';
 
 import { defectReporter } from '@/app/http/defect-response';
 import type { EffectBoundary } from '@/app/http/effect-boundary';
@@ -155,7 +155,7 @@ export const createApplication = (overrides: Overrides = {}) => {
   const crypto = runtime.runSync(VAULT_CRYPTO);
   const mcp = HttpRouter.toWebHandler(mcpRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
   const rpc = HttpRouter.toWebHandler(rpcRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
-  const assets = { boot: browserBoot, chunks: browserChunks, script: browserScript, styles, version: assetVersion };
+  const assets = { boot: browserBoot, files: browserFiles, script: browserScript, stylesheet, version: assetVersion };
 
   return (request: Request, environment: Environment) => {
     const requestContext = Context.make(UserData, r2UserData(crypto, environment)).pipe(Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)));

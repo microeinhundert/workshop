@@ -1,0 +1,16 @@
+.eyebrow {
+  font-size: var(--font-size-label);
+  letter-spacing: var(--tracking-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-muted);
+}
+
+.compact {
+  font-size: var(--font-size-caption);
+}
+
+@media (max-width: 760px) {
+  .eyebrow {
+    font-size: var(--font-size-caption);
+  }
+}

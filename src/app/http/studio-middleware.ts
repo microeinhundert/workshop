@@ -5,13 +5,13 @@ import { csp, type CspPolicyContext } from 'remix/middleware/csp';
 import { render } from 'remix/middleware/render';
 import { createMiddleware, type MiddlewareContext } from 'remix/router';
 
+import { type FrontendAssets, studioScripts } from '@/app/http/browser-assets';
 import { chatGptUserScheme } from '@/app/http/chatgpt-identity';
 import { reportDefect } from '@/app/http/defect-response';
 import type { EffectBoundary } from '@/app/http/effect-boundary';
 import { ForbiddenError } from '@/app/http/errors';
 import { requestLog } from '@/app/http/request-log';
 import { failureResponse } from '@/app/http/responses';
-import { type FrontendAssets, studioScripts } from '@/app/http/script-assets';
 
 /**
  * What the router-wide middleware needs: the browser bundle and the request's Effect boundary.

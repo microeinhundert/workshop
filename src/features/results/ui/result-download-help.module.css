@@ -1,0 +1,25 @@
+.help {
+  margin-top: var(--space-6);
+  color: var(--color-muted);
+  max-width: var(--size-measure);
+  font-size: var(--font-size-note);
+}
+
+.summary {
+  cursor: pointer;
+  min-height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.text {
+  font-size: var(--font-size-note);
+  line-height: var(--line-height-loose);
+  padding-bottom: var(--space-2-5);
+}

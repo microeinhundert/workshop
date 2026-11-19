@@ -2,19 +2,19 @@ import { Effect, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { createController } from 'remix/router';
 
+import { nonEmptySearchParam } from '@/app/http/browser-assets';
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
 import { type FrontendOptions, type PageRequest, refFrom, type RefParams, renderDocument, userAction } from '@/app/http/page-runtime';
-import { nonEmptySearchParam } from '@/app/http/script-assets';
 import { presentGallery, presentGroup, presentResultInfo } from '@/app/mcp/tool-presenter';
 import { CompositionService } from '@/app/studio-service';
 import { connectionNotice } from '@/features/connections/model/connection-display';
 import { Connection } from '@/features/connections/ui/connection';
 import { Gallery } from '@/features/generations/ui/gallery';
 import { Group } from '@/features/generations/ui/group';
-import { ResultView } from '@/features/results/ui/result';
+import { Result } from '@/features/results/ui/result';
 import type { GenerationRef } from '@/shared/model/identity';
+import { studioRoutes } from '@/shared/routes/studio-routes';
 import { dehydrateGenerations, dehydrateGroup, dehydrateResultInfo } from '@/shared/rpc/studio-client';
-import { studioRoutes } from '@/shared/ui/routes';
 
 /**
  * The confirmation named by the connection page's `notice` query parameter, if it is a known one.
@@ -45,7 +45,7 @@ const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
   const presented = yield* presentGallery(generations, page.url.origin);
   const node = createElement(Gallery, { cursor, hydration: dehydrateGenerations(cursor, presented) });
 
-  return yield* renderDocument(page, { kind: 'gallery', node, title: 'Your generations' });
+  return yield* renderDocument(page, { active: 'library', node, title: 'Your generations' });
 });
 
 /**
@@ -56,7 +56,7 @@ export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, me
   const state = yield* studio.status();
   const node = createElement(Connection, { notice: { connected: state.connected, failed: failureStatus !== undefined, message } });
 
-  return yield* renderDocument(page, { kind: 'connection', node, status: failureStatus ?? 200, title: 'Connection' });
+  return yield* renderDocument(page, { active: 'connection', node, status: failureStatus ?? 200, title: 'Connection' });
 });
 
 /**
@@ -70,7 +70,7 @@ const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPar
   const address = addressOf(ref);
   const node = createElement(Group, { address, hydration: dehydrateGroup(address, presented) });
 
-  return yield* renderDocument(page, { kind: 'group', node, title: 'Generation group' });
+  return yield* renderDocument(page, { active: 'library', node, title: 'Generation group' });
 });
 
 /**
@@ -82,9 +82,9 @@ const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPa
   const preview = yield* studio.preview(ref);
   const info = yield* presentResultInfo(preview);
   const address = addressOf(ref);
-  const node = createElement(ResultView, { address, hydration: dehydrateResultInfo(address, info) });
+  const node = createElement(Result, { address, hydration: dehydrateResultInfo(address, info) });
 
-  return yield* renderDocument(page, { kind: 'result', node, title: 'Your composition' });
+  return yield* renderDocument(page, { active: 'library', node, title: 'Your composition' });
 });
 
 /**

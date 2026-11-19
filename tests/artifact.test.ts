@@ -31,6 +31,11 @@ interface WorkerBundle {
 const ENTRY_MODULES = [`${ORIGIN}/assets/boot.js`, `${ORIGIN}/assets/studio.js`];
 
 /**
+ * The page's link to its content-hashed stylesheet, which carries the CSP nonce.
+ */
+const STYLESHEET_LINK = /<link href="(?<href>\/assets\/studio-[\w-]+\.css)" nonce="[^"]+" rel="stylesheet"/u;
+
+/**
  * Relative static import inside a compiled browser module.
  */
 const RELATIVE_MODULE_IMPORT = /\bfrom\s*["'](?<specifier>\.\/[^"']+)["']/gu;
@@ -174,9 +179,31 @@ layer(NodeServices.layer)((it) => {
         const html = yield* responseText(response);
 
         expect(html).toMatch(/^<!DOCTYPE html>/iu);
-        expect(html).toMatch(/<style nonce=/u);
+        expect(html).toMatch(STYLESHEET_LINK);
         expect(html).toMatch(/src="\/assets\/boot\.js\?v=/u);
         expect(html).not.toMatch(/__PAGE_(?:SCRIPT|STYLES)__/u);
+      });
+    });
+  });
+
+  describe('Compiled stylesheet', () => {
+    it.effect('serves the stylesheet a page links as cacheable CSS with the design tokens', () => {
+      return Effect.gen(function* () {
+        const page = yield* fetchBuilt(new Request(`${ORIGIN}/connect`, { headers: { 'oai-authenticated-user-id': OWNER } }));
+        const html = yield* responseText(page);
+
+        const href = yield* Effect.fromOption(
+          Option.flatMapNullishOr(String.match(STYLESHEET_LINK)(html), (match) => {
+            return match.groups?.href;
+          }),
+        );
+
+        const response = yield* fetchBuilt(new Request(ORIGIN + href));
+        const stylesheet = yield* responseText(response);
+        expect(response.status).toBe(200);
+        expect(response.headers.get('content-type')).toMatch(/^text\/css/u);
+        expect(response.headers.get('cache-control')).toContain('immutable');
+        expect(stylesheet).toContain('@layer tokens');
       });
     });
   });

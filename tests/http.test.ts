@@ -3,7 +3,7 @@ import { assertTrue } from '@effect/vitest/utils';
 import { Effect, Option, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { studioRoutes } from '@/shared/ui/routes';
+import { studioRoutes } from '@/shared/routes/studio-routes';
 
 import { isStored, storedText } from './helpers/bucket.ts';
 import { respondWith, untrustedRedirect } from './helpers/provider.ts';

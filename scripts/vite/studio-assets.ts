@@ -2,6 +2,8 @@ import { Array, Effect, Option, Predicate, Record, Schema, String } from 'effect
 import { Digest } from 'effect/crypto';
 import { build, type Plugin, type Rolldown, type ViteDevServer } from 'vite-plus';
 
+import { STUDIO_CSS, studioCssModules } from '#scripts/vite/css-modules.ts';
+
 /**
  * Virtual module id through which the Worker imports its compiled browser assets.
  */
@@ -13,20 +15,16 @@ const STUDIO_ASSETS_MODULE = 'studio:assets';
 const RESOLVED_STUDIO_ASSETS_MODULE = `\0${STUDIO_ASSETS_MODULE}`;
 
 /**
- * Project-relative sources of the two browser entries: the boot loader and the hydrated Studio components.
+ * Project-relative sources of the browser build's entries: the boot loader, the hydrated Studio components and the
+ * server-rendered document shell. The document's script is never served; it is an entry so that the stylesheets of
+ * the components only the server renders join the page stylesheet.
  */
-const BROWSER_ENTRIES = { boot: 'src/app/ui/entry.ts', studio: 'src/app/ui/client-components.ts' };
+const BROWSER_ENTRIES = { boot: 'src/app/ui/entry.ts', document: 'src/shared/ui/studio-document.tsx', studio: 'src/app/ui/client-components.ts' };
 
 /**
- * Project-relative source of every stylesheet the Worker inlines into a page, by its name in the `styles` export.
+ * File name pattern of the page stylesheet, content-hashed so that its URL changes whenever its rules do.
  */
-const STYLE_SOURCES = {
-  connection: 'src/features/connections/ui/connection.css',
-  gallery: 'src/features/generations/ui/gallery.css',
-  group: 'src/features/generations/ui/group.css',
-  result: 'src/features/results/ui/result.css',
-  shared: 'src/shared/ui/shared.css',
-};
+const STYLESHEET_FILE_NAMES = 'studio-[hash][extname]';
 
 /**
  * Length of the hex digest prefix used as the asset version.
@@ -44,10 +42,18 @@ const encodeText = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 const encodeFiles = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)));
 
 /**
- * Compiled JavaScript of one chunk.
+ * Contents of one output file: a chunk's code or an asset's source text.
  */
-const codeOf = (chunk: Rolldown.OutputChunk) => {
-  return chunk.code;
+const contentsOf = (file: Rolldown.OutputAsset | Rolldown.OutputChunk) => {
+  if (file.type === 'chunk') {
+    return file.code;
+  }
+
+  if (String.isString(file.source)) {
+    return file.source;
+  }
+
+  return new TextDecoder().decode(file.source);
 };
 
 /**
@@ -56,7 +62,8 @@ const codeOf = (chunk: Rolldown.OutputChunk) => {
 class BrowserBundleError extends Schema.TaggedError<BrowserBundleError, { readonly brand: unique symbol }>()('BrowserBundleError', { cause: Schema.Defect() }) {}
 
 /**
- * Runs one in-memory Vite build of the browser entries: minified ES modules, stable entry names and content-hashed shared chunks.
+ * Runs one in-memory Vite build of the browser entries: minified ES modules, stable entry names, content-hashed
+ * shared chunks and one content-hashed stylesheet of every CSS module the entries import, scoped like the Worker's.
  * The build ignores the project config, so the Worker's plugins never apply to browser code.
  */
 const buildBrowserEntries = (root: string) => {
@@ -67,12 +74,15 @@ const buildBrowserEntries = (root: string) => {
     try: () => {
       return build({
         build: {
-          rolldownOptions: { input: BROWSER_ENTRIES, output: { chunkFileNames: 'shared-[hash].js', entryFileNames: '[name].js' } },
+          cssCodeSplit: false,
+          rolldownOptions: { input: BROWSER_ENTRIES, output: { assetFileNames: STYLESHEET_FILE_NAMES, chunkFileNames: 'shared-[hash].js', entryFileNames: '[name].js' } },
           target: 'es2022',
           write: false,
         },
         configFile: false,
+        css: STUDIO_CSS,
         logLevel: 'warn',
+        plugins: [studioCssModules()],
         resolve: { tsconfigPaths: true },
         root,
       });
@@ -81,7 +91,7 @@ const buildBrowserEntries = (root: string) => {
 };
 
 /**
- * Compiled JavaScript chunks of the browser entries; only a watch-mode build would return no output.
+ * Output files of the browser build; only a watch-mode build would return no output.
  */
 const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* (root: string) {
   const result = yield* buildBrowserEntries(root);
@@ -90,17 +100,15 @@ const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* (root: 
     return yield* BrowserBundleError.make({ cause: result });
   }
 
-  return Array.filter(result.output, (file): file is Rolldown.OutputChunk => {
-    return file.type === 'chunk';
-  });
+  return result.output;
 });
 
 /**
- * Content hash of the compiled chunks, used as the asset version that busts browser caches on every change.
+ * Content hash of the build's files, used as the asset version that busts browser caches on every change.
  */
-const hashChunks = Effect.fn('hashChunks')(function* (chunks: readonly Rolldown.OutputChunk[]) {
+const hashFiles = Effect.fn('hashFiles')(function* (files: readonly (Rolldown.OutputAsset | Rolldown.OutputChunk)[]) {
   const digest = yield* Digest.Digest;
-  const hex = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(Array.join(Array.map(chunks, codeOf), '\n')));
+  const hex = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(Array.join(Array.map(files, contentsOf), '\n')));
 
   return String.takeLeft(hex, VERSION_LENGTH);
 });
@@ -108,71 +116,76 @@ const hashChunks = Effect.fn('hashChunks')(function* (chunks: readonly Rolldown.
 /**
  * Code of the entry chunk with the given entry name, or empty when the bundle has none.
  */
-const entryCode = (chunks: readonly Rolldown.OutputChunk[], name: keyof typeof BROWSER_ENTRIES) => {
+const entryCode = (files: readonly (Rolldown.OutputAsset | Rolldown.OutputChunk)[], name: keyof typeof BROWSER_ENTRIES) => {
   return Option.match(
-    Array.findFirst(chunks, (chunk) => {
-      return chunk.isEntry && chunk.name === name;
+    Array.findFirst(files, (file) => {
+      return file.type === 'chunk' && file.isEntry && file.name === name;
     }),
     {
       onNone: () => {
         return '';
       },
-      onSome: codeOf,
+      onSome: contentsOf,
     },
   );
 };
 
 /**
- * Code of every shared chunk keyed by its file name, as the Worker serves them below `/assets/`.
+ * Whether an output file is served below `/assets/` by its file name: a shared chunk or the stylesheet.
  */
-const sharedChunks = (chunks: readonly Rolldown.OutputChunk[]) => {
-  const shared = Array.filter(chunks, (chunk) => {
-    return !chunk.isEntry;
-  });
+const isServedFile = (file: Rolldown.OutputAsset | Rolldown.OutputChunk) => {
+  return file.type === 'asset' || !file.isEntry;
+};
 
+/**
+ * Contents of every shared chunk and the stylesheet keyed by file name, as the Worker serves them below `/assets/`.
+ */
+const servedFiles = (files: readonly (Rolldown.OutputAsset | Rolldown.OutputChunk)[]) => {
   return Record.fromEntries(
-    Array.map(shared, (chunk) => {
-      return [chunk.fileName, chunk.code] as const;
+    Array.map(Array.filter(files, isServedFile), (file) => {
+      return [file.fileName, contentsOf(file)] as const;
     }),
   );
 };
 
 /**
- * Import statements that load each stylesheet as a processed CSS string through Vite's `?inline` query.
+ * File name of the page stylesheet, or empty when no entry imports any CSS.
  */
-const styleImports = (root: string) => {
-  return Effect.forEach(
-    Record.toEntries(STYLE_SOURCES),
-    ([name, source]) => {
-      return Effect.map(encodeText(`${root}/${source}?inline`), (specifier) => {
-        return `import ${name} from ${specifier};`;
-      });
+const stylesheetName = (files: readonly (Rolldown.OutputAsset | Rolldown.OutputChunk)[]) => {
+  return Option.match(
+    Array.findFirst(files, (file) => {
+      return file.type === 'asset' && String.endsWith('.css')(file.fileName);
+    }),
+    {
+      onNone: () => {
+        return '';
+      },
+      onSome: (file) => {
+        return file.fileName;
+      },
     },
-    { concurrency: 'unbounded' },
   );
 };
 
 /**
- * Compiles the browser entries and renders them, with the stylesheets, as the JavaScript source of the `studio:assets` module.
+ * Compiles the browser entries and renders them as the JavaScript source of the `studio:assets` module.
  */
 const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (root: string) {
-  const chunks = yield* bundleBrowserEntries(root);
-  const version = yield* hashChunks(chunks);
-  const imports = yield* styleImports(root);
+  const files = yield* bundleBrowserEntries(root);
+  const version = yield* hashFiles(files);
 
-  const [assetVersion, browserBoot, browserChunks, browserScript] = yield* Effect.all(
-    [encodeText(version), encodeText(entryCode(chunks, 'boot')), encodeFiles(sharedChunks(chunks)), encodeText(entryCode(chunks, 'studio'))],
+  const [assetVersion, browserBoot, browserFiles, browserScript, stylesheet] = yield* Effect.all(
+    [encodeText(version), encodeText(entryCode(files, 'boot')), encodeFiles(servedFiles(files)), encodeText(entryCode(files, 'studio')), encodeText(stylesheetName(files))],
     { concurrency: 'unbounded' },
   );
 
   return Array.join(
     [
-      ...imports,
       `export const assetVersion = ${assetVersion};`,
       `export const browserBoot = ${browserBoot};`,
-      `export const browserChunks = ${browserChunks};`,
+      `export const browserFiles = ${browserFiles};`,
       `export const browserScript = ${browserScript};`,
-      `export const styles = { ${Array.join(Record.keys(STYLE_SOURCES), ', ')} };`,
+      `export const stylesheet = ${stylesheet};`,
     ],
     '\n',
   );
@@ -192,7 +205,7 @@ const reloadStudioAssets = (server: ViteDevServer) => {
 };
 
 /**
- * Serves the compiled browser bundle and stylesheets to the Worker as the virtual `studio:assets` module.
+ * Serves the compiled browser bundle and its stylesheet to the Worker as the virtual `studio:assets` module.
  * The Worker embeds them, so the deployment is the single `dist/server/index.js` module. In development,
  * any source edit reloads the module, which recompiles the bundle on its next import.
  */

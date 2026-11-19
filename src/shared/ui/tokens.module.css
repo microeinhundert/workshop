@@ -1,0 +1,202 @@
+/*
+ * Studio design tokens: every color, type, spacing, size, radius, elevation and motion value the component
+ * modules use, declared on the document root (`.tokens` is the class of `<html>`) and inherited by every element.
+ * Modules reference these custom properties only; media query breakpoints are the one exception, because custom
+ * properties cannot appear in media conditions.
+ *
+ * Cascade layers: `tokens` and `base` are declared here, lowest first. Component modules stay unlayered, so they
+ * outrank both layers regardless of the order in which the bundle concatenates them.
+ */
+@layer tokens, base;
+
+@layer tokens {
+  .tokens {
+    color-scheme: light;
+
+    /* Color: surfaces */
+    --color-canvas: #f8f9f6;
+    --color-surface: #fff;
+    --color-soft: #eef1eb;
+    --color-field: #fdfefb;
+    --color-media: #e9ede5;
+    --color-empty: #fbfcf9;
+    --color-code-surface: #f8faf5;
+    --color-shimmer: #edf0e9;
+    --color-shimmer-highlight: #f4f6f0;
+
+    /* Color: text and icons */
+    --color-ink: #202723;
+    --color-ink-hover: #38443b;
+    --color-on-ink: #fff;
+    --color-muted: #69716b;
+    --color-icon: #7e857d;
+    --color-placeholder: #91978d;
+    --color-symbol: #8e9c84;
+    --color-separator: #c2c9bd;
+    --color-code: #465140;
+
+    /* Color: lines */
+    --color-line: #e1e5de;
+    --color-line-strong: #cbd2c6;
+    --color-line-field: #d5dcd0;
+    --color-line-code: #e8ece3;
+
+    /* Color: accent, success and danger */
+    --color-accent: #6f8069;
+    --color-accent-line: #dbe2d5;
+    --color-selection: #dce7d5;
+    --color-success: #4a6543;
+    --color-success-surface: #f0f5ec;
+    --color-success-line: #dce6d5;
+    --color-success-mark: #648258;
+    --color-danger: #a54136;
+    --color-danger-hover: #87362c;
+    --color-danger-surface: #fff5f2;
+    --color-danger-surface-hover: #fcf0ed;
+    --color-danger-line: #ecd6d1;
+
+    /* Color: overlays */
+    --color-badge: #202723df;
+    --color-backdrop: #16231d55;
+
+    /* Typography: families */
+    --font-family-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Typography: sizes */
+    --font-size-micro: 8px;
+    --font-size-caption: 9px;
+    --font-size-label: 10px;
+    --font-size-note: 11px;
+    --font-size-small: 12px;
+    --font-size-body-small: 13px;
+    --font-size-body: 14px;
+    --font-size-body-large: 16px;
+    --font-size-glyph-small: 19px;
+    --font-size-glyph: 21px;
+    --font-size-glyph-large: 22px;
+    --font-size-heading-xs: 23px;
+    --font-size-heading-sm: 24px;
+    --font-size-heading-md: 25px;
+    --font-size-heading-lg: 26px;
+    --font-size-symbol: 30px;
+    --font-size-brand: 32px;
+    --font-size-symbol-large: 52px;
+    --font-size-display: clamp(32px, 3.3vw, 48px);
+
+    /* Typography: weights */
+    --font-weight-light: 300;
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-heavy: 750;
+    --font-weight-black: 800;
+
+    /* Typography: line heights */
+    --line-height-none: 1;
+    --line-height-display: 1.12;
+    --line-height-brand: 1.15;
+    --line-height-heading: 1.25;
+    --line-height-control: 1.5;
+    --line-height-body: 1.6;
+    --line-height-snug: 1.65;
+    --line-height-relaxed: 1.7;
+    --line-height-loose: 1.8;
+
+    /* Typography: letter spacing */
+    --tracking-brand: -0.075em;
+    --tracking-display: -0.055em;
+    --tracking-monogram: -0.04em;
+    --tracking-heading: -0.035em;
+    --tracking-title: -0.02em;
+    --tracking-summary: -0.015em;
+    --tracking-note: 0.03em;
+    --tracking-caption: 0.035em;
+    --tracking-label: 0.14em;
+
+    /* Spacing: a 2px grid up to 32px, a 4px grid above, named in quarters of 16px */
+    --space-0-5: 2px;
+    --space-1: 4px;
+    --space-1-5: 6px;
+    --space-2: 8px;
+    --space-2-5: 10px;
+    --space-3: 12px;
+    --space-3-5: 14px;
+    --space-4: 16px;
+    --space-4-5: 18px;
+    --space-5: 20px;
+    --space-5-5: 22px;
+    --space-6: 24px;
+    --space-6-5: 26px;
+    --space-7: 28px;
+    --space-7-5: 30px;
+    --space-8: 32px;
+    --space-9: 36px;
+    --space-10: 40px;
+    --space-11: 44px;
+    --space-13: 52px;
+    --space-14: 56px;
+    --space-15: 60px;
+    --space-17: 68px;
+    --space-19: 76px;
+    --space-20: 80px;
+    --space-22: 88px;
+
+    /* Sizes */
+    --size-border: 1px;
+    --size-focus-ring: 2px;
+    --size-mark: 4px;
+    --size-dot: 5px;
+    --size-icon-small: 15px;
+    --size-icon: 18px;
+    --size-step: 26px;
+    --size-badge: 37px;
+    --size-touch: 44px;
+    --size-field: 48px;
+    --size-rail: 224px;
+    --size-preview-compact: 220px;
+    --size-preview-placeholder: 230px;
+    --size-preview: 300px;
+    --size-measure-narrow: 350px;
+    --size-dialog: 460px;
+    --size-form: 560px;
+    --size-measure: 650px;
+    --size-page-connection: 1310px;
+    --size-page-detail: 1320px;
+    --size-page: 1456px;
+    --size-prompt-text: 28rem;
+    --size-prompt-preview: 40px;
+    --size-mobile-chrome: 147px;
+
+    /* Radius */
+    --radius-small: 6px;
+    --radius-medium: 10px;
+    --radius-large: 12px;
+    --radius-pill: 20px;
+    --radius-round: 50%;
+
+    /* Elevation */
+    --shadow-image: 0 3px 18px #1b231a0d;
+    --shadow-card: 0 5px 22px #20272307;
+    --shadow-dialog: 0 24px 80px #14201826;
+    --blur-backdrop: 4px;
+    --layer-sidebar: 5;
+    --layer-skip-link: 10;
+
+    /* Motion */
+    --duration-fast: 150ms;
+    --duration-base: 200ms;
+    --duration-slow: 350ms;
+    --duration-shimmer: 2s;
+    --easing-standard: ease-in-out;
+
+    /* State */
+    --opacity-disabled: 0.55;
+  }
+
+  @media (max-width: 1100px) {
+    .tokens {
+      --size-rail: 195px;
+    }
+  }
+}

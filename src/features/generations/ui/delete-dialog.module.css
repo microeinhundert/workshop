@@ -1,0 +1,20 @@
+.dialog {
+  width: min(var(--size-dialog), calc(100% - var(--space-8)));
+  padding: var(--space-8);
+  border: var(--size-border) solid var(--color-line);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-dialog);
+}
+
+.dialog::backdrop {
+  background: var(--color-backdrop);
+  backdrop-filter: blur(var(--blur-backdrop));
+}
+
+@media (max-width: 480px) {
+  .dialog {
+    padding: var(--space-6);
+  }
+}

@@ -8,6 +8,8 @@ import { type Studio, studio } from './helpers/studio.ts';
 import { submission } from './helpers/submissions.ts';
 import { responseText } from './helpers/transport.ts';
 
+import promptStyles from '@/features/results/ui/result-prompt.module.css';
+
 /**
  * HTML entities the detail page escapes, paired with their characters; `&amp;` comes last, so unescaping one entity
  * never forms another.
@@ -44,7 +46,7 @@ const unescapeHtml = (text: string) => {
 const displayedPrompt = Effect.fn('displayedPrompt')(function* (fixture: Studio, ref: WireRef) {
   const html = yield* page(fixture, ref);
 
-  const content = Option.getOrThrowWith(Option.fromNullishOr(/<pre class="prompt-text">([\s\S]*?)<\/pre>/u.exec(html)), () => {
+  const content = Option.getOrThrowWith(Option.fromNullishOr(new RegExp(`<pre class="${promptStyles.text}">([\\s\\S]*?)</pre>`, 'u').exec(html)), () => {
     return new Error('The page does not display a prompt');
   });
 
