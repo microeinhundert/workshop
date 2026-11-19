@@ -4,6 +4,7 @@ import { Array, Effect, Option, Record, Redacted, Result, Schema } from 'effect'
 import { vi } from 'vite-plus/test';
 
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
+import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { BflImageGenerator, BflSubmissionBodySchema } from '@/features/generations/api/bfl-generator';
 import { type Resolution, RESOLUTIONS } from '@/shared/model/schemas';
 
@@ -84,7 +85,7 @@ const submissionAt = Effect.fn('submissionAt')(function* (resolution: Resolution
         ['scene', storedReference('scene', SCENE)],
         ['person', storedReference('person', PERSON)],
       ]),
-      prompt: Result.getOrThrow(requireReplacementLayout({ boxes: layout(), prompt: CAPTION, references: [] })).toPrompt(),
+      prompt: Result.getOrThrow(requireReplacementLayout({ boxes: layout(), prompt: CAPTION, referenceImages: referenceImagesOf({ references: [] }) })).toPrompt(),
       resolution,
     },
     TEST_KEY,

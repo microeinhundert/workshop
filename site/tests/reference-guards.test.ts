@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { Result, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { requirePromptReferences, requireReferenceKey, requireReferencePurpose } from '@/features/drafts/model/reference-guards';
+import { requireReferenceKey, requireReferencePurpose } from '@/features/drafts/model/reference-guards';
 
 /**
  * Short lowercase keys that match the reference key pattern, reserved or not.
@@ -13,11 +13,6 @@ const ReferenceKeyCandidate = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-
  * Purposes within the length limit, blank or not.
  */
 const BoundedPurpose = Schema.String.check(Schema.isMaxLength(500));
-
-/**
- * Image counts of a draft: scene and person plus up to eight optional references.
- */
-const ImageCount = Schema.Int.check(Schema.isBetween({ maximum: 10, minimum: 2 }));
 
 /**
  * Whether a key names a slot that is not an optional reference: a primary image or a generated image tag.
@@ -43,15 +38,5 @@ describe('Optional reference purposes', () => {
 
   it.prop('accepts exactly the purposes with visible text', { purpose: BoundedPurpose }, ({ purpose }) => {
     return Result.isSuccess(requireReferencePurpose(purpose)) === String.isNonEmpty(String.trim(purpose));
-  });
-});
-
-describe('Prompt image citations', () => {
-  it('rejects a prompt that cites an image beyond the attached ones', () => {
-    expect(Result.isFailure(requirePromptReferences('Outfit from <ref_image_3>.', 3))).toBe(true);
-  });
-
-  it.prop('accepts a prompt citing any attached image', { count: ImageCount }, ({ count }) => {
-    return Result.isSuccess(requirePromptReferences(`Use <ref_image_${count - 1}>.`, count));
   });
 });

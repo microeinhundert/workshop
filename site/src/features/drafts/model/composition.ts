@@ -4,8 +4,7 @@ import { requireChoices, requireEditInstruction, requireOutfits, requireRevisedP
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
 import { requireReferenceCapacity, requireReferenceExists, requireReferenceKey, requireReferencePurpose } from '@/features/drafts/model/reference-guards';
-import { referenceImagesOf } from '@/features/drafts/model/reference-images';
-import { PRIMARY_IMAGE_COUNT } from '@/features/drafts/model/reference-tags';
+import { type ReferenceImages, referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { type Identifier, IdentifierSchema } from '@/shared/model/identity';
 import {
@@ -128,29 +127,29 @@ const reviseResolution = (draft: CompositionFields, resolution: Resolution | und
 };
 
 /**
- * Applies requested layout boxes to the draft, validated against the number of attached images.
+ * Applies requested layout boxes to the draft, validated against its numbered images.
  */
-const reviseBoxes = (draft: CompositionFields, boxes: readonly LayoutRow[] | undefined, imageCount: number) => {
+const reviseBoxes = (draft: CompositionFields, boxes: readonly LayoutRow[] | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
     if (boxes === undefined) {
       return draft;
     }
 
-    return { ...draft, boxes: yield* requireLayoutRows(boxes, imageCount) };
+    return { ...draft, boxes: yield* requireLayoutRows(boxes, images) };
   });
 };
 
 /**
- * Applies a requested prompt to the draft, validated against the number of attached images.
+ * Applies a requested prompt to the draft, validated against its numbered images.
  * Saving a prompt also completes a pending revision.
  */
-const revisePrompt = (draft: CompositionFields, prompt: string | undefined, imageCount: number) => {
+const revisePrompt = (draft: CompositionFields, prompt: string | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
     if (prompt === undefined) {
       return draft;
     }
 
-    const validated = yield* requirePrompt(prompt, imageCount);
+    const validated = yield* requirePrompt(prompt, images);
 
     return { ...draft, prompt: validated, revision_pending: false };
   });
@@ -294,9 +293,8 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    */
   revise(changes: CompositionChanges) {
     return Result.gen(this, function* () {
-      const imageCount = PRIMARY_IMAGE_COUNT + Array.length(this.references);
-      const withBoxes = yield* reviseBoxes(reviseResolution(this, changes.resolution), changes.boxes, imageCount);
-      const withPrompt = yield* revisePrompt(withBoxes, changes.prompt, imageCount);
+      const withBoxes = yield* reviseBoxes(reviseResolution(this, changes.resolution), changes.boxes, this.referenceImages);
+      const withPrompt = yield* revisePrompt(withBoxes, changes.prompt, this.referenceImages);
       const withChoices = yield* reviseChoices(withPrompt, changes.choices);
 
       return replaceFields(Composition, this, yield* reviseOutfits(withChoices, changes.outfits));

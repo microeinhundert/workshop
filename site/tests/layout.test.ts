@@ -4,6 +4,7 @@ import { expect } from 'vite-plus/test';
 
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { requireLayoutRows } from '@/features/drafts/model/layout-guards';
+import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { type LayoutRow, LayoutRowSchema } from '@/shared/model/schemas';
 
 import { CAPTION, layout } from './helpers/images.ts';
@@ -21,6 +22,11 @@ const PERSON_ROW: LayoutRow = {
 };
 
 /**
+ * The images of a draft with a scene and person but no optional references.
+ */
+const PRIMARY_IMAGES = referenceImagesOf({ references: [] });
+
+/**
  * Decodes the layout rows the last line of a provider prompt carries.
  */
 const decodeLayoutLine = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(LayoutRowSchema)));
@@ -29,7 +35,7 @@ const decodeLayoutLine = Schema.decodeUnknownOption(Schema.fromJsonString(Schema
  * The provider prompt of the default caption over the given layout rows.
  */
 const promptOf = (boxes: readonly LayoutRow[]) => {
-  return Result.map(requireReplacementLayout({ boxes, prompt: CAPTION, references: [] }), (replacement) => {
+  return Result.map(requireReplacementLayout({ boxes, prompt: CAPTION, referenceImages: PRIMARY_IMAGES }), (replacement) => {
     return replacement.toPrompt();
   });
 };
@@ -47,12 +53,14 @@ describe('Bounding-box validation', () => {
     ['reversed target coordinates', [{ ...PERSON_ROW, tgt_bbox: [200, 400, 100, 700] }]],
     ['source coordinates outside the grid', [{ ...PERSON_ROW, src_bbox: [0, 0, 1001, 1000] }]],
     ['unknown reference roles', [{ ...PERSON_ROW, from: 'ref_image_2' }]],
+    ['non-canonical source tags', [{ ...PERSON_ROW, from: 'ref_image_01' }]],
+    ['descriptions citing non-canonical tags', [{ ...PERSON_ROW, desc: 'The person from <ref_image_01>' }]],
     ['a source box on a synthesized region', [{ ...PERSON_ROW, from: null }]],
     ['fractional coordinates', [{ ...PERSON_ROW, tgt_bbox: [1.5, 0, 100, 100] }]],
     ['duplicate element IDs', [PERSON_ROW, PERSON_ROW]],
     ['preservation boxes', [{ desc: 'Preserve background', from: 'ref_image_0', id: 'keep_1', src_bbox: [0, 0, 200, 200], tgt_bbox: [0, 0, 200, 200] }]],
   ])('rejects %s', (_, invalid) => {
-    expect(Result.isFailure(requireLayoutRows(invalid))).toBe(true);
+    expect(Result.isFailure(requireLayoutRows(invalid, PRIMARY_IMAGES))).toBe(true);
   });
 
   it.effect('rejects invalid layout updates before contacting BFL', () => {

@@ -384,8 +384,8 @@ records are immutable `Schema.Class` values whose schemas are also their persist
 codecs. Commands return a new record; all revision fields must validate before
 committing any change. Gallery summaries read only the required primitive fields
 instead of copying full input snapshots.
-`GenerationRef` groups validated draft/request IDs; `ReferenceImages` is an immutable collection that fixes scene
-and person ordering; `ImageUpload` owns upload bytes and dimensions. Replacement
+`GenerationRef` groups validated draft/request IDs; `ReferenceImages` is an immutable collection that owns image
+numbering (scene, person, then optional references), the `ref_image_N` tags and their validity; `ImageUpload` owns upload bytes and dimensions. Replacement
 regions own the measured box instructions appended to a caption.
 
 Named guard helpers live with their layer. Custom application-owned errors extend
@@ -494,10 +494,13 @@ interruption, deadlines, transport cleanup and paid-submission persistence.
 pages. Never hand-edit the build output in `dist/`.
 
 Optional named references live in the composition and generation input snapshots.
-The reference collection defines deterministic provider ordering and a public
-reference_map. Scene/identity remain first; additional images use saved insertion
-order. Domain guards validate keys, purposes, capacity, aggregate bytes and prompt
-reference tags; layout validation accepts only attached image sources. The draft
+The reference collection (`features/drafts/model/reference-images.ts`) defines deterministic
+provider ordering and a public reference_map. Scene/identity remain first; additional images
+use saved insertion order. It alone numbers images and defines the `ref_image_N` tag: prompt
+validation, layout validation and prompt assembly take the collection and ask it which tags
+cite a numbered image, which tag is the scene and each image's tag and number, so no caller
+counts images or computes positions. Domain guards validate keys, purposes, capacity and
+aggregate bytes; layout validation accepts only numbered image sources. The draft
 use case authorizes before downloading and validates the reference budget before
 storage writes. Generation resolves all stored assets before its idempotency claim,
 so missing or excessive inputs cannot reserve or submit a paid job. Provider image
