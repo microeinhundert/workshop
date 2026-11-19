@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, deepStrictEqual } from '@effect/vitest/utils';
-import { DateTime, Deferred, Effect, Fiber, Option, Predicate, Schema, String } from 'effect';
+import { Array, DateTime, Deferred, Effect, Fiber, Option, Predicate, Schema, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
@@ -30,6 +30,25 @@ import { decodeJson, encodeJson } from './helpers/wire.ts';
 const ErrorLog = Schema.Struct({
   annotations: Schema.Struct({ error_type: Schema.String, method: Schema.String, request_id: Schema.String, route: Schema.String }),
   message: Schema.Literal('studio_request_defect'),
+});
+
+/**
+ * Fields of the structured error log a defective tool call writes: the only error line, with the tool's name.
+ */
+const ToolErrorLog = Schema.Struct({
+  annotations: Schema.Struct({ error_type: Schema.Literal('TypeError'), request_id: Schema.String, tool: Schema.Literal('compose_create') }),
+  message: Schema.Literal('studio_request_defect'),
+});
+
+/**
+ * Every line the Worker logged at any level, as JSON text.
+ */
+const loggedText = Effect.gen(function* () {
+  const lines = Array.flatMap(['error', 'info', 'warn'] as const, (level) => {
+    return vi.spyOn(console, level).mock.calls;
+  });
+
+  return yield* encodeJson(lines);
 });
 
 /**
@@ -290,6 +309,21 @@ describe('HTTP failure classification and diagnostics', () => {
       fixture.fetch.mockResolvedValue(new Response(null, { status: 503 }));
       const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
       expect(response.status).toBe(502);
+    });
+  });
+
+  it.effect('reports an MCP tool defect without its message or stack and correlates the error result', () => {
+    return Effect.gen(function* () {
+      const errors = vi.spyOn(console, 'error').mockReturnValue(undefined);
+      const fixture = yield* studio({ random: SecureRandom.make(failingRandomBytes) });
+      const failure = yield* fixture.toolError('compose_create');
+      const [[line]] = errors.mock.calls;
+      const logged = yield* decodeJson(line);
+      const record = yield* Schema.decodeUnknownEffect(ToolErrorLog)(logged);
+      const text = yield* loggedText;
+      expect(errors).toHaveBeenCalledTimes(1);
+      expect(failure.message).toContain(record.annotations.request_id);
+      expect(text).not.toMatch(/secret|private\.example|review-fixes/u);
     });
   });
 
