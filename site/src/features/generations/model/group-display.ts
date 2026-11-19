@@ -39,7 +39,7 @@ export const isDeletable = (item: GroupItem) => {
  * The finished image a member can preview, if it has one.
  */
 export const previewUrl = (item: GroupItem) => {
-  return Option.filter(Option.fromUndefinedOr(item.image_url), () => {
+  return Option.filter(Option.fromUndefinedOr(item.imageUrl), () => {
     return isGenerationReady(item.status);
   });
 };
@@ -80,15 +80,15 @@ const settledProgress = (group: GroupState) => {
  * Progress text for a group: pending submissions, failed checks and active polling come before the settled outcome.
  */
 export const groupProgressText = (group: GroupState) => {
-  if (group.submission_remaining) {
+  if (group.submissionRemaining) {
     return `${group.counts.queued} images are queued. Continue your ChatGPT conversation to submit the remaining items.`;
   }
 
-  if (Option.exists(Option.fromUndefinedOr(group.poll_errors), Array.isReadonlyArrayNonEmpty)) {
+  if (Option.exists(Option.fromUndefinedOr(group.pollErrors), Array.isReadonlyArrayNonEmpty)) {
     return 'Some status checks could not complete. Saved images remain available; checking again…';
   }
 
-  if (group.polling.continue_polling) {
+  if (group.polling.continuePolling) {
     return `${group.counts.ready} of ${group.count} ready. Updating automatically…`;
   }
 
@@ -106,7 +106,7 @@ export const groupSummary = (group: GroupState) => {
  * Whether the group's members are still generating, so its progress should be followed.
  */
 export const isGenerating = (group: GroupState) => {
-  return group.polling.continue_polling;
+  return group.polling.continuePolling;
 };
 
 /**

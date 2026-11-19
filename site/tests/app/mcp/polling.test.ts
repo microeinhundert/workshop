@@ -34,7 +34,7 @@ const polling = Effect.gen(function* () {
  * Polls a generation, waiting up to the given number of seconds for it to finish.
  */
 const waitFor = (fixture: Studio, ref: WireRef, seconds: number) => {
-  return fixture.tool('compose_poll', { ...ref, wait_seconds: seconds });
+  return fixture.tool('compose_poll', { ...ref, waitSeconds: seconds });
 };
 
 describe('Generation polling tool contract', () => {
@@ -44,7 +44,7 @@ describe('Generation polling tool contract', () => {
       const { ref } = yield* fixture.submitted;
       MutableRef.set(fixture.state.ready, true);
       const outcome = yield* Effect.flatMap(waitFor(fixture, ref, 20), readyOutcome);
-      expect(outcome.result.view_url).toMatch(new RegExp(`/${ref.draft_id}/${ref.request_id}$`, 'u'));
+      expect(outcome.result.viewUrl).toMatch(new RegExp(`/${ref.draftId}/${ref.requestId}$`, 'u'));
     });
   });
 
@@ -57,7 +57,7 @@ describe('Generation polling tool contract', () => {
     });
   });
 
-  it.effect('answers a pending check with the generation’s wire ids and no absent error, message or progress', () => {
+  it.effect('answers a pending check with the generation’s ids and no absent error, message or progress', () => {
     return Effect.gen(function* () {
       const { fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
@@ -76,17 +76,17 @@ describe('Generation polling tool contract', () => {
       const { fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
       MutableRef.set(fixture.state.ready, true);
-      const { structuredContent } = yield* fixture.call('compose_poll', { ...ref, wait_seconds: 20 });
-      expect(structuredContent).toMatchObject({ polling: { continue_polling: false } });
-      expect(Predicate.hasProperty(structuredContent, 'polling') && Predicate.hasProperty(structuredContent.polling, 'retry_after_seconds')).toBe(false);
+      const { structuredContent } = yield* fixture.call('compose_poll', { ...ref, waitSeconds: 20 });
+      expect(structuredContent).toMatchObject({ polling: { continuePolling: false } });
+      expect(Predicate.hasProperty(structuredContent, 'polling') && Predicate.hasProperty(structuredContent.polling, 'retryAfterSeconds')).toBe(false);
     });
   });
 
-  it.effect.each([-1, 21, 0.5, '20'])('rejects invalid wait_seconds %j', (seconds) => {
+  it.effect.each([-1, 21, 0.5, '20'])('rejects invalid waitSeconds %j', (seconds) => {
     return Effect.gen(function* () {
       const { fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
-      expect((yield* fixture.toolError('compose_poll', { ...ref, wait_seconds: seconds })).message).toMatch(/^Invalid parameters for tool 'compose_poll'/u);
+      expect((yield* fixture.toolError('compose_poll', { ...ref, waitSeconds: seconds })).message).toMatch(/^Invalid parameters for tool 'compose_poll'/u);
     });
   });
 
@@ -94,11 +94,11 @@ describe('Generation polling tool contract', () => {
     return Effect.gen(function* () {
       const { fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
-      expect((yield* fixture.toolError('compose_poll', { ...ref, draft_id: '../other' })).message).toMatch(/^Invalid parameters for tool 'compose_poll'/u);
+      expect((yield* fixture.toolError('compose_poll', { ...ref, draftId: '../other' })).message).toMatch(/^Invalid parameters for tool 'compose_poll'/u);
     });
   });
 
-  it.effect('checks once without waiting when wait_seconds is omitted', () => {
+  it.effect('checks once without waiting when waitSeconds is omitted', () => {
     return Effect.gen(function* () {
       const { clock, fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;

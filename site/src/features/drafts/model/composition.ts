@@ -133,7 +133,7 @@ const revisePrompt = (draft: CompositionFields, prompt: string | undefined, imag
 
     const validated = yield* requirePrompt(prompt, images);
 
-    return { ...draft, prompt: validated, revision_pending: false };
+    return { ...draft, prompt: validated, revisionPending: false };
   });
 };
 
@@ -185,8 +185,8 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
         ...source,
         id,
         parent: Option.some(parent),
-        revision_instruction: yield* requireEditInstruction(instruction),
-        revision_pending: true,
+        revisionInstruction: yield* requireEditInstruction(instruction),
+        revisionPending: true,
         updated: now,
       });
     });
@@ -204,7 +204,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       prompt: '',
       references: [],
       resolution: DEFAULT_RESOLUTION,
-      revision_pending: false,
+      revisionPending: false,
       updated: now,
     });
   }
@@ -225,7 +225,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
     return Result.gen(this, function* () {
       const entry = { ...image, key, purpose: yield* this.referenceImages.requireNewReference(key, purpose) };
 
-      return replaceFields(Composition, this, { references: upsertReference(this.references, entry), revision_pending: true });
+      return replaceFields(Composition, this, { references: upsertReference(this.references, entry), revisionPending: true });
     });
   }
 
@@ -235,7 +235,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    */
   generationInput() {
     return Result.gen(this, function* () {
-      yield* requireRevisedPrompt(this.revision_pending);
+      yield* requireRevisedPrompt(this.revisionPending);
       const { person, scene } = yield* this.referenceImages.requirePair();
       const layout = yield* requireReplacementLayout(this);
       const snapshot: GenerationInput = { ...Struct.pick(this, Struct.keys(GenerationInputSchema.fields)), person, scene };
@@ -248,7 +248,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    * Records the request id of the generation submitted from this draft.
    */
   markSubmitted(requestId: string, now: DateTime.Utc) {
-    return replaceFields(Composition, this, { last_job: requestId, updated: now });
+    return replaceFields(Composition, this, { lastJob: requestId, updated: now });
   }
 
   /**
@@ -261,7 +261,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
 
       const references = Array.filter(this.references, Predicate.not(hasKey(key)));
 
-      return replaceFields(Composition, this, { boxes: [], references, revision_pending: true });
+      return replaceFields(Composition, this, { boxes: [], references, revisionPending: true });
     });
   }
 
@@ -282,7 +282,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    * Compact listing entry for the drafts overview.
    */
   summary() {
-    return { ...Struct.pick(this, ['id', 'updated']), has_person: Predicate.isNotUndefined(this.person), has_scene: Predicate.isNotUndefined(this.scene) };
+    return { ...Struct.pick(this, ['id', 'updated']), hasPerson: Predicate.isNotUndefined(this.person), hasScene: Predicate.isNotUndefined(this.scene) };
   }
 
   /**

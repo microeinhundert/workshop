@@ -33,7 +33,7 @@ interface AttachmentServices {
  */
 const placeImage = (composition: Composition, request: AttachmentRequest, image: ImageReference) => {
   if (request.role === 'reference') {
-    return composition.attachReference(request.reference_key, request.purpose, image);
+    return composition.attachReference(request.referenceKey, request.purpose, image);
   }
 
   return Result.succeed(composition.attach(request.role, image));
@@ -68,12 +68,12 @@ export const attachDraftImage = (services: AttachmentServices) => {
   const save = saveDraft(services);
 
   return Effect.fn('Drafts.attachImage')(function* (request: AttachmentRequest) {
-    const composition = yield* services.access.composition(request.draft_id);
+    const composition = yield* services.access.composition(request.draftId);
     yield* domain(() => {
-      return composition.validateAttachment(request.role, request.reference_key, request.purpose);
+      return composition.validateAttachment(request.role, request.referenceKey, request.purpose);
     });
     const image = yield* downloadImage(services.attachments, request);
-    const totalSize = yield* storedSize(services.images, composition.referenceImages.keptAfterAttaching(request.role, request.reference_key), image.data.length);
+    const totalSize = yield* storedSize(services.images, composition.referenceImages.keptAfterAttaching(request.role, request.referenceKey), image.data.length);
     yield* Effect.fromResult(requireReferenceBudget(totalSize));
     const reference = yield* storeImage(services, image);
 

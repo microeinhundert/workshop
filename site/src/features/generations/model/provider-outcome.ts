@@ -15,9 +15,9 @@ const ReportedValueSchema = Schema.Option(Schema.Unknown).pipe(Schema.withConstr
  * `Pending` status every accepted job starts in.
  */
 export const AcceptedSubmissionSchema = Schema.Struct({
-  bfl_id: Schema.String,
+  bflId: Schema.String,
   cost: ReportedValueSchema,
-  polling_url: Schema.String,
+  pollingUrl: Schema.String,
   status: Schema.tag('Pending'),
 });
 

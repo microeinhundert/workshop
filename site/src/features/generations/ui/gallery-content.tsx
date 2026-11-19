@@ -25,7 +25,7 @@ export const GalleryContent = (handle: Handle<GalleryContentProps>) => {
       <>
         <CollectionToolbar page={page} />
         <GenerationGrid cards={page.generations} />
-        <GalleryPagination next={page.next_cursor} position={position} />
+        <GalleryPagination next={page.nextCursor} position={position} />
       </>
     );
   };

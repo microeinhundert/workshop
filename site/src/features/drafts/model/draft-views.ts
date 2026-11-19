@@ -7,7 +7,7 @@ import { ImageReferenceSchema } from '@/shared/model/images';
 /**
  * Fields of a draft as the draft tools answer it: its stored fields plus its reference map.
  */
-const DRAFT_FIELDS = { ...Composition.fields, reference_map: Schema.Array(ReferenceMapEntrySchema) };
+const DRAFT_FIELDS = { ...Composition.fields, referenceMap: Schema.Array(ReferenceMapEntrySchema) };
 
 /**
  * A saved draft with its reference map.
@@ -33,12 +33,12 @@ export const DraftReadSummarySchema = Schema.Struct({ ...DRAFT_FIELDS, images: S
 /**
  * Compact listing entry of a draft.
  */
-const DraftSummarySchema = Schema.Struct({ ...Struct.pick(Composition.fields, ['id', 'updated']), has_person: Schema.Boolean, has_scene: Schema.Boolean });
+const DraftSummarySchema = Schema.Struct({ ...Struct.pick(Composition.fields, ['id', 'updated']), hasPerson: Schema.Boolean, hasScene: Schema.Boolean });
 
 /**
  * The draft a Studio overview is asked about, if any.
  */
-export const StudioFocusSchema = Schema.Struct({ draft_id: Schema.optionalKey(Schema.String) });
+export const StudioFocusSchema = Schema.Struct({ draftId: Schema.optionalKey(Schema.String) });
 
 /**
  * The draft a Studio overview is asked about, if any.
@@ -49,4 +49,4 @@ export type StudioFocus = typeof StudioFocusSchema.Type;
  * The Studio overview: the draft asked about, if any, whether BFL is connected, the recent drafts and the private
  * pages for the gallery and the connection.
  */
-export const StudioOverviewSchema = StudioFocusSchema.mapFields(Struct.assign({ connected: Schema.Boolean, drafts: Schema.Array(DraftSummarySchema), gallery_url: Schema.String, setup_url: Schema.String }));
+export const StudioOverviewSchema = StudioFocusSchema.mapFields(Struct.assign({ connected: Schema.Boolean, drafts: Schema.Array(DraftSummarySchema), galleryUrl: Schema.String, setupUrl: Schema.String }));

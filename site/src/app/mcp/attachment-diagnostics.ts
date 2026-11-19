@@ -35,18 +35,18 @@ type AttachmentFailure = AuthenticationError | StudioFailure;
  * The refused download URL, by its host and rejection reason as the rejection records them, never the URL itself.
  */
 const UrlDiagnosticFields = {
-  rejected_url: Schema.optionalKey(Schema.Struct(Struct.pick(AttachmentUrlRejected.fields, ['host', 'rejection']))),
+  rejectedUrl: Schema.optionalKey(Schema.Struct(Struct.pick(AttachmentUrlRejected.fields, ['host', 'rejection']))),
 };
 
 /**
  * Log annotations of the start of an attachment; they record only which inputs are present.
  */
-const AttachmentStartedLogSchema = Schema.Struct({ has_download_url: Schema.Boolean, has_file_id: Schema.Boolean, has_file_input: Schema.Boolean });
+const AttachmentStartedLogSchema = Schema.Struct({ hasDownloadUrl: Schema.Boolean, hasFileId: Schema.Boolean, hasFileInput: Schema.Boolean });
 
 /**
  * Log annotations of a failed attachment, without URLs, payloads or secrets.
  */
-const AttachmentFailedLogSchema = Schema.Struct({ code: Schema.String, http_status: Schema.optionalKey(Schema.Int), stage: Schema.String, ...UrlDiagnosticFields });
+const AttachmentFailedLogSchema = Schema.Struct({ code: Schema.String, httpStatus: Schema.optionalKey(Schema.Int), stage: Schema.String, ...UrlDiagnosticFields });
 
 /**
  * The structured content of a failed attachment: a machine-readable error the model can act on.
@@ -91,7 +91,7 @@ const diagnostic = (error: AttachmentFailure) => {
  */
 const isRetryable = (reason: AttachmentReason) => {
   if (AttachmentReasonSchema.guards.AttachmentHttpFailure(reason)) {
-    return reason.is_retryable;
+    return reason.isRetryable;
   }
 
   return AttachmentReasonSchema.guards.AttachmentDownloadFailed(reason);
@@ -106,7 +106,7 @@ const urlDiagnostic = (error: AttachmentFailure) => {
   return Option.match(rejected, {
     onNone: Function.constant({}),
     onSome: (reason) => {
-      return { rejected_url: Struct.pick(reason, ['host', 'rejection']) };
+      return { rejectedUrl: Struct.pick(reason, ['host', 'rejection']) };
     },
   });
 };
@@ -118,7 +118,7 @@ const downloadStatus = (error: AttachmentFailure) => {
   return Option.match(Option.filter(attachmentReason(error), AttachmentReasonSchema.guards.AttachmentHttpFailure), {
     onNone: Function.constant({}),
     onSome: (reason) => {
-      return { http_status: reason.status };
+      return { httpStatus: reason.status };
     },
   });
 };
@@ -128,9 +128,9 @@ const downloadStatus = (error: AttachmentFailure) => {
  */
 export const logAttachmentStarted = (file: AttachmentFileInput) => {
   const annotations = AttachmentStartedLogSchema.make({
-    has_download_url: hasFileField(file, 'download_url'),
-    has_file_id: hasFileField(file, 'file_id'),
-    has_file_input: Predicate.isObjectOrArray(file),
+    hasDownloadUrl: hasFileField(file, 'download_url'),
+    hasFileId: hasFileField(file, 'file_id'),
+    hasFileInput: Predicate.isObjectOrArray(file),
   });
 
   return Effect.logInfo('compose_attachment_started').pipe(Effect.annotateLogs(annotations));

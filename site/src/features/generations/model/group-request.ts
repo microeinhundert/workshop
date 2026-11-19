@@ -33,7 +33,7 @@ export const requireGroupCount = (count: number): Result.Result<number, Validati
  * Fails when a request ID outside a group uses the prefix reserved for group members.
  */
 export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<void, ValidationError> => {
-  if (String.startsWith(GROUP_MEMBER_PREFIX)(ref.request_id)) {
+  if (String.startsWith(GROUP_MEMBER_PREFIX)(ref.requestId)) {
     return Result.fail(ValidationError.make({ message: 'Bulk member IDs are reserved; resume submission through the original group' }));
   }
 

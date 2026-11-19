@@ -13,7 +13,7 @@ const encodeLayoutRows = Schema.encodeResult(Schema.fromJsonString(Schema.Array(
 /**
  * How the prompt cites a numbered image, by tag and by number.
  */
-const cite = ({ image_number: imageNumber, tag }: ImageSlot) => {
+const cite = ({ imageNumber, tag }: ImageSlot) => {
   return `<${tag}> (image ${imageNumber})`;
 };
 
@@ -89,7 +89,7 @@ const regionInstruction = ({ desc, from, id, tgt_bbox: targetBox }: LayoutRow) =
 class ReplacementLayout extends Schema.Class<ReplacementLayout, { readonly brand: unique symbol }>('ReplacementLayout')({
   caption: Schema.String,
   images: ReferenceImages,
-  layout_json: Schema.String,
+  layoutJson: Schema.String,
   rows: Schema.Array(LayoutRowSchema),
 }) {
   /**
@@ -99,7 +99,7 @@ class ReplacementLayout extends Schema.Class<ReplacementLayout, { readonly brand
   toPrompt() {
     const actions = Array.map(this.rows, regionInstruction);
 
-    return `${PREAMBLE}${referenceSection(this.images)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layout_json}`;
+    return `${PREAMBLE}${referenceSection(this.images)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
   }
 }
 
@@ -128,6 +128,6 @@ export const requireReplacementLayout = ({ boxes, prompt, referenceImages: image
     const rows = yield* requireLayoutRows(boxes, images);
     const layoutJson = yield* requireLayoutJson(rows);
 
-    return ReplacementLayout.make({ caption, images, layout_json: layoutJson, rows });
+    return ReplacementLayout.make({ caption, images, layoutJson, rows });
   });
 };

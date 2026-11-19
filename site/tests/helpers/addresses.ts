@@ -29,7 +29,7 @@ export const ORIGIN = 'https://test.example';
  * Studio path of a generation under one route, such as `results`, `image` or `download`.
  */
 export const generationPath = (route: string, ref: WireRef) => {
-  return `/${route}/${ref.draft_id}/${ref.request_id}`;
+  return `/${route}/${ref.draftId}/${ref.requestId}`;
 };
 
 /**
@@ -43,5 +43,5 @@ export const viewUrl = (ref: WireRef) => {
  * Validated reference to a generation of the fixture user, from known-good test identifiers.
  */
 export const generationRef = (draftId: string, requestId: string) => {
-  return GenerationRefSchema.make({ draft_id: IdentifierSchema.make(draftId), request_id: IdentifierSchema.make(requestId) });
+  return GenerationRefSchema.make({ draftId: IdentifierSchema.make(draftId), requestId: IdentifierSchema.make(requestId) });
 };

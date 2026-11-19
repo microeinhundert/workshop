@@ -116,7 +116,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         yield* keepPending;
         const { response } = yield* waitForSubmitted(5);
-        strictEqual(response.polling.continue_polling, true);
+        strictEqual(response.polling.continuePolling, true);
       });
     });
 
@@ -134,16 +134,16 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         yield* reportStatuses(['Pending', 'Pending']);
         yield* waitOnAdvancingClock(ref, 2);
         const { response } = yield* waitOnAdvancingClock(ref, 20);
-        deepStrictEqual([response.request_id, response.status], [ref.request_id, 'Ready']);
+        deepStrictEqual([response.requestId, response.status], [ref.requestId, 'Ready']);
       });
     });
 
     it.effect('does not wait for a generation without a polling URL', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        fixture.generator.submit.mockReturnValue(Effect.succeed(AcceptedSubmissionSchema.make({ bfl_id: 'test-job', polling_url: '' })));
+        fixture.generator.submit.mockReturnValue(Effect.succeed(AcceptedSubmissionSchema.make({ bflId: 'test-job', pollingUrl: '' })));
         const { response, sleeps } = yield* waitForSubmitted(20);
-        deepStrictEqual([response.polling.continue_polling, sleeps], [false, []]);
+        deepStrictEqual([response.polling.continuePolling, sleeps], [false, []]);
       });
     });
 

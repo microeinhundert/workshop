@@ -19,7 +19,7 @@ describe('Studio RPCs over HTTP', () => {
       const page = yield* client.ListGenerations({});
 
       const views = Array.map(page.generations, (card) => {
-        return card.view_url;
+        return card.viewUrl;
       });
 
       expect(views).toStrictEqual([viewUrl(ref)]);
@@ -45,7 +45,7 @@ describe('Studio RPCs over HTTP', () => {
       const client = yield* fixture.rpc();
       yield* client.DeleteGeneration(address);
       const result = yield* fixture.toolError('compose_result', ref);
-      const kept = yield* fixture.tool('compose_read', { draft_id: draft.id });
+      const kept = yield* fixture.tool('compose_read', { draftId: draft.id });
       expect([result.message, kept.id]).toStrictEqual(['Generation deleted', draft.id]);
     });
   });

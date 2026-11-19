@@ -13,29 +13,29 @@ const OffsetInput = addressedInput({ offset: Schema.Natural });
 describe('Generation references', () => {
   it.effect('rejects invalid identifiers as a typed Result without throwing', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(Effect.fromResult(requireGenerationRef({ draft_id: '../other', request_id: 'request' })));
+      const failure = yield* Effect.flip(Effect.fromResult(requireGenerationRef({ draftId: '../other', requestId: 'request' })));
       assertInstanceOf(failure, ValidationError);
     });
   });
 
-  it.effect('decodes a snake_case address into a generation reference', () => {
+  it.effect('decodes an address into a generation reference', () => {
     return Effect.gen(function* () {
-      const ref = yield* Schema.decodeEffect(GenerationRefSchema)({ draft_id: 'draft', request_id: 'request' });
-      deepStrictEqual(ref, { draft_id: 'draft', request_id: 'request' });
+      const ref = yield* Schema.decodeEffect(GenerationRefSchema)({ draftId: 'draft', requestId: 'request' });
+      deepStrictEqual(ref, { draftId: 'draft', requestId: 'request' });
     });
   });
 
   it.effect('rejects an address whose ids are not identifiers while decoding', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(Schema.decodeEffect(GenerationRefSchema)({ draft_id: '../other', request_id: 'request' }));
+      const failure = yield* Effect.flip(Schema.decodeEffect(GenerationRefSchema)({ draftId: '../other', requestId: 'request' }));
       assertInstanceOf(failure, Schema.SchemaError);
     });
   });
 
   it.effect('decodes an address with its own fields into a reference carrying them', () => {
     return Effect.gen(function* () {
-      const input = yield* Schema.decodeEffect(OffsetInput)({ draft_id: 'draft', offset: 4, request_id: 'request' });
-      deepStrictEqual(input, { draft_id: 'draft', offset: 4, request_id: 'request' });
+      const input = yield* Schema.decodeEffect(OffsetInput)({ draftId: 'draft', offset: 4, requestId: 'request' });
+      deepStrictEqual(input, { draftId: 'draft', offset: 4, requestId: 'request' });
     });
   });
 });

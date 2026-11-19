@@ -42,8 +42,8 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
       const first = yield* app.resultChunk(ref, 0);
-      const last = yield* app.resultChunk(ref, first.next_offset);
-      deepStrictEqual([first.bytes, last.bytes.length, last.eof], [fixture.bytes, 0, true]);
+      const last = yield* app.resultChunk(ref, first.nextOffset);
+      deepStrictEqual([first.data, last.data.length, last.eof], [fixture.bytes, 0, true]);
     });
   });
 

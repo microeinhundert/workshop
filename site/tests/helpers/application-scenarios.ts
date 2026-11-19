@@ -15,7 +15,7 @@ export const prepared = Effect.gen(function* () {
   yield* Effect.forEach(
     ['scene', 'person'] as const,
     (role) => {
-      return app.attachImage({ draft_id: draft.id, file: {}, purpose: '', reference_key: '', role });
+      return app.attachImage({ draftId: draft.id, file: {}, purpose: '', referenceKey: '', role });
     },
     { concurrency: 1, discard: true },
   );
@@ -86,12 +86,12 @@ export const listedCover = Effect.fn('listedCover')(function* (app: Studio) {
   const { generations } = yield* app.listGenerations();
 
   const group = Array.findFirst(generations, (card) => {
-    if (!('cover_request_id' in card)) {
+    if (!('coverRequestId' in card)) {
       return Option.none();
     }
 
     return Option.some(card);
   });
 
-  return Option.flatMap(group, Struct.get('cover_request_id'));
+  return Option.flatMap(group, Struct.get('coverRequestId'));
 });

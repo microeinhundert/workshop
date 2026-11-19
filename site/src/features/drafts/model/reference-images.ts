@@ -70,23 +70,23 @@ export const ReferenceSetSchema = Schema.Struct({
 export type ReferenceSet = typeof ReferenceSetSchema.Type;
 
 /**
- * One attached image of a draft with the tag and number the prompt refers to it by and the slot it fills, which the
- * wire names its role.
+ * One attached image of a draft with the tag and number the prompt refers to it by and the role it fills: `scene`,
+ * `person` or, for an optional reference, its tag.
  */
 export const ReferenceMapEntrySchema = Schema.Struct({
   id: Schema.String,
-  image_number: Schema.Int,
+  imageNumber: Schema.Int,
   key: Schema.String,
   purpose: Schema.String,
-  slot: Schema.String,
+  role: Schema.String,
   tag: Schema.String,
-}).pipe(Schema.encodeKeys({ image_number: 'image_number', slot: 'role' }));
+});
 
 /**
  * A numbered image slot: the tag that cites it and its one-based image number.
  */
 export interface ImageSlot {
-  readonly image_number: number;
+  readonly imageNumber: number;
   readonly tag: string;
 }
 
@@ -94,7 +94,7 @@ export interface ImageSlot {
  * The slot at a zero-based position in the generation request.
  */
 const slotAt = (position: number): ImageSlot => {
-  return { image_number: position + 1, tag: `${REFERENCE_TAG_PREFIX}${position}` };
+  return { imageNumber: position + 1, tag: `${REFERENCE_TAG_PREFIX}${position}` };
 };
 
 /**
@@ -106,20 +106,20 @@ const PRIMARY_SLOTS = Array.map(PRIMARY_ROLES, (role, position) => {
 });
 
 /**
- * One attached image with its slot name, tag and image number.
+ * One attached image with its role, tag and image number.
  */
 interface SlottedImage extends ImageSlot {
   readonly image: ImageReference;
-  readonly slot: string;
+  readonly role: string;
 }
 
 /**
  * Attached primary images, scene first, skipping missing ones.
  */
 const primaryImages = (images: Pick<ReferenceSet, 'person' | 'scene'>) => {
-  return Array.flatMap(PRIMARY_SLOTS, ({ role, ...slot }) => {
-    const attached = Option.map(Option.fromNullishOr(images[role]), (image): SlottedImage => {
-      return { ...slot, image, slot: role };
+  return Array.flatMap(PRIMARY_SLOTS, (slot) => {
+    const attached = Option.map(Option.fromNullishOr(images[slot.role]), (image): SlottedImage => {
+      return { ...slot, image };
     });
 
     return Array.fromOption(attached);
@@ -214,12 +214,12 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
   }
 
   /**
-   * Images in generation order as `[slot, image]` pairs: scene, person, then optional references as `ref_image_2`
+   * Images in generation order as `[role, image]` pairs: scene, person, then optional references as `ref_image_2`
    * onwards.
    */
   entries(): readonly (readonly [string, ImageReference])[] {
-    return Array.map(this.slottedImages(), ({ image, slot }) => {
-      return [slot, image] as const;
+    return Array.map(this.slottedImages(), ({ image, role }) => {
+      return [role, image] as const;
     });
   }
 
@@ -258,7 +258,7 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
    */
   mapping() {
     return Array.map(this.slottedImages(), ({ image, ...slotted }): typeof ReferenceMapEntrySchema.Type => {
-      return { ...slotted, id: image.id, key: textOr(image.key, slotted.slot), purpose: textOr(image.purpose, slotted.slot) };
+      return { ...slotted, id: image.id, key: textOr(image.key, slotted.role), purpose: textOr(image.purpose, slotted.role) };
     });
   }
 
@@ -294,7 +294,7 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
     );
 
     if (citesUnknownImage) {
-      return Result.fail(ValidationError.make({ message: 'The prompt or layout cites an image that is not attached; read the draft reference_map' }));
+      return Result.fail(ValidationError.make({ message: 'The prompt or layout cites an image that is not attached; read the draft referenceMap' }));
     }
 
     return Result.void;
@@ -335,11 +335,11 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
   }
 
   /**
-   * Attached images in generation order with their slot names, tags and image numbers.
+   * Attached images in generation order with their roles, tags and image numbers.
    */
   private slottedImages() {
     const optional = Array.map(this.optionalSlots(), ({ reference, ...slot }): SlottedImage => {
-      return { ...slot, image: reference, slot: slot.tag };
+      return { ...slot, image: reference, role: slot.tag };
     });
 
     return Array.appendAll(primaryImages(this), optional);

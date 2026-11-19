@@ -17,8 +17,8 @@ export const studioRoutes = route({
     rpc: post('/rpc(/)'),
   },
   files: {
-    download: get('/download/:draft_id/:request_id'),
-    image: get('/image/:draft_id/:request_id'),
+    download: get('/download/:draftId/:requestId'),
+    image: get('/image/:draftId/:requestId'),
   },
   forms: {
     connect: post('/actions/connection'),
@@ -27,9 +27,9 @@ export const studioRoutes = route({
   pages: {
     connection: get('/connect'),
     generations: get('/generations'),
-    group: get('/batches/:draft_id/:request_id'),
+    group: get('/batches/:draftId/:requestId'),
     home: get('/'),
-    result: get('/results/:draft_id/:request_id'),
+    result: get('/results/:draftId/:requestId'),
   },
   platform: {
     mcp: '/mcp',

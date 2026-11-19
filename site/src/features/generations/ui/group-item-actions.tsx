@@ -28,8 +28,8 @@ export const GroupItemActions = (handle: Handle<GroupItemActionsProps>) => {
 
     return (
       <div class={styles.actions}>
-        {item.download_url !== undefined && (
-          <ButtonLink download href={item.download_url} variant="primary">
+        {item.downloadUrl !== undefined && (
+          <ButtonLink download href={item.downloadUrl} variant="primary">
             Download original
           </ButtonLink>
         )}

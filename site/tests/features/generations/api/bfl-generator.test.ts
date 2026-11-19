@@ -164,7 +164,7 @@ describe('BFL response contract', () => {
 
     return Effect.gen(function* () {
       const outcome = yield* new BflImageGenerator(stubClient(fetch)).submit({ images: {}, prompt: CAPTION, resolution: '2k' }, TEST_KEY);
-      deepStrictEqual(outcome, { bfl_id: 'bfl-test', cost: expected, polling_url: BFL_POLL_URL, status: 'Pending' });
+      deepStrictEqual(outcome, { bflId: 'bfl-test', cost: expected, pollingUrl: BFL_POLL_URL, status: 'Pending' });
     });
   });
 

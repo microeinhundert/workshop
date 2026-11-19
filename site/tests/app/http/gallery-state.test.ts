@@ -24,14 +24,14 @@ interface SavedGeneration {
  * The persisted record of a generation of the shared test draft.
  */
 const recordOf = ({ created, id, status = 'Pending' }: SavedGeneration) => {
-  return { created, draft_id: 'draft', request_id: id, resolution: '2k', status };
+  return { created, draftId: 'draft', requestId: id, resolution: '2k', status };
 };
 
 /**
  * Stores a generation record of the shared test draft.
  */
 const save = (fixture: Studio, generation: SavedGeneration) => {
-  return storeJson(fixture.bucket, jobRecord({ draft_id: 'draft', request_id: generation.id }), recordOf(generation));
+  return storeJson(fixture.bucket, jobRecord({ draftId: 'draft', requestId: generation.id }), recordOf(generation));
 };
 
 /**
@@ -63,7 +63,7 @@ describe('Server-owned Remix library state', () => {
       const generation = { created: '2026-11-15', id: 'job-1' };
       yield* save(fixture, generation);
       yield* html(fixture);
-      const stored = yield* storedEncoded(fixture.bucket, jobRecord({ draft_id: 'draft', request_id: 'job-1' }));
+      const stored = yield* storedEncoded(fixture.bucket, jobRecord({ draftId: 'draft', requestId: 'job-1' }));
       expect(stored).toStrictEqual(recordOf(generation));
     });
   });
@@ -72,7 +72,7 @@ describe('Server-owned Remix library state', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* saveMany(fixture, 55);
-      const { next_cursor: cursor } = yield* fixture.tool('compose_generations');
+      const { nextCursor: cursor } = yield* fixture.tool('compose_generations');
       const nextCursor = yield* Effect.fromOption(cursor);
       const page = yield* html(fixture, `/generations?cursor=${encodeURIComponent(nextCursor)}`);
       expect(page).toMatch(/5 generations shown/u);

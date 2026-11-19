@@ -5,8 +5,7 @@ import { GenerationGroup } from '@/features/generations/model/generation-group';
 import { ValidationError } from '@/shared/model/domain-errors';
 
 /**
- * Any stored job: a generation group or an individual generation, told apart by the group's `kind`, with its draft and
- * request ids under their wire names.
+ * Any stored job: a generation group or an individual generation, told apart by the group's `kind`.
  */
 export const GenerationRecordSchema = Schema.Union([GenerationGroup, Generation]);
 
@@ -34,7 +33,7 @@ export const isListedRecord = (record: GenerationRecord) => {
     return false;
   }
 
-  return isGenerationGroup(record) || Predicate.isUndefined(record.batch_id);
+  return isGenerationGroup(record) || Predicate.isUndefined(record.batchId);
 };
 
 /**

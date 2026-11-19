@@ -91,7 +91,7 @@ export class R2Generations implements GenerationRepository {
   readonly page = Effect.fnUntraced({ self: this }, function* (prefix: string, cursor?: string) {
     const page = yield* this.storage.list(prefix, GenerationRecordSchema, listOptions(cursor));
 
-    return { items: Array.filter(page.items, isListedRecord), next_cursor: page.next_cursor };
+    return { items: Array.filter(page.items, isListedRecord), nextCursor: page.nextCursor };
   });
 
   /**
@@ -157,6 +157,6 @@ export class R2Generations implements GenerationRepository {
    * The storage key of a record.
    */
   path(ref: GenerationRef) {
-    return `jobs/${ref.draft_id}/${ref.request_id}`;
+    return `jobs/${ref.draftId}/${ref.requestId}`;
   }
 }

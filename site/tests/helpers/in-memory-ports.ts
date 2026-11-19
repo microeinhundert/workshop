@@ -48,7 +48,7 @@ const storedAsset = (image: ImageBytes): StoredAsset => {
  * Accepts a submission with a pending provider job.
  */
 const pendingSubmission: ImageGenerator['submit'] = () => {
-  return Effect.succeed(AcceptedSubmissionSchema.make({ bfl_id: 'test-job', polling_url: 'test-poll' }));
+  return Effect.succeed(AcceptedSubmissionSchema.make({ bflId: 'test-job', pollingUrl: 'test-poll' }));
 };
 
 /**

@@ -9,7 +9,7 @@ export const ImageReferenceSchema = Schema.Struct({
   key: Schema.optionalKey(Schema.String),
   mime: Schema.optionalKey(Schema.String),
   purpose: Schema.optionalKey(Schema.String),
-  size_bytes: Schema.optionalKey(Schema.Int),
+  size: Schema.optionalKey(Schema.Int),
   width: Schema.optionalKey(Schema.Int),
 });
 

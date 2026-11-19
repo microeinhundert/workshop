@@ -13,7 +13,7 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
 const submitted = Effect.fn('submitted')(function* (resolution: string) {
   const fixture = yield* studio();
   const { draft, ref } = yield* fixture.prepared;
-  yield* fixture.tool('compose_update', { draft_id: draft.id, resolution });
+  yield* fixture.tool('compose_update', { draftId: draft.id, resolution });
   yield* fixture.tool('compose_generate', ref);
 
   return { draft, fixture, ref };
@@ -34,7 +34,7 @@ const completed = Effect.fn('completed')(function* (resolution: string) {
  * Starts a fresh version of a completed generation.
  */
 const editOf = (context: Effect.Success<ReturnType<typeof completed>>, instruction: string) => {
-  return context.fixture.tool('compose_edit', { draft_id: context.draft.id, instruction, source_request_id: context.ref.request_id });
+  return context.fixture.tool('compose_edit', { draftId: context.draft.id, instruction, requestId: context.ref.requestId });
 };
 
 describe('Resolution overrides', () => {
@@ -49,8 +49,8 @@ describe('Resolution overrides', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft } = yield* fixture.prepared;
-      yield* fixture.tool('compose_update', { draft_id: draft.id, resolution: '4k' });
-      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
+      yield* fixture.tool('compose_update', { draftId: draft.id, resolution: '4k' });
+      expect((yield* fixture.tool('compose_read', { draftId: draft.id })).resolution).toBe('4k');
     });
   });
 
@@ -58,7 +58,7 @@ describe('Resolution overrides', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft } = yield* fixture.prepared;
-      expect((yield* fixture.toolError('compose_update', { draft_id: draft.id, resolution: '8k' })).message).toMatch(/^Invalid parameters for tool 'compose_update'/u);
+      expect((yield* fixture.toolError('compose_update', { draftId: draft.id, resolution: '8k' })).message).toMatch(/^Invalid parameters for tool 'compose_update'/u);
     });
   });
 
@@ -66,8 +66,8 @@ describe('Resolution overrides', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft } = yield* fixture.prepared;
-      yield* fixture.call('compose_update', { draft_id: draft.id, resolution: '8k' });
-      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('2k');
+      yield* fixture.call('compose_update', { draftId: draft.id, resolution: '8k' });
+      expect((yield* fixture.tool('compose_read', { draftId: draft.id })).resolution).toBe('2k');
     });
   });
 
@@ -76,7 +76,7 @@ describe('Resolution overrides', () => {
       const fixture = yield* studio();
       const { draft } = yield* fixture.prepared;
       fixture.fetch.mockClear();
-      yield* fixture.tool('compose_update', { draft_id: draft.id, resolution: '4k' });
+      yield* fixture.tool('compose_update', { draftId: draft.id, resolution: '4k' });
       expect(fixture.fetch).not.toHaveBeenCalled();
     });
   });
@@ -85,7 +85,7 @@ describe('Resolution overrides', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft, ref } = yield* fixture.prepared;
-      yield* fixture.tool('compose_update', { draft_id: draft.id, prompt: `${CAPTION} The coat has a printed label reading 4K.` });
+      yield* fixture.tool('compose_update', { draftId: draft.id, prompt: `${CAPTION} The coat has a printed label reading 4K.` });
       yield* fixture.tool('compose_generate', ref);
       const submissions = yield* fixture.submissions;
       const submission = yield* Effect.fromOption(Array.head(submissions));
@@ -96,7 +96,7 @@ describe('Resolution overrides', () => {
   it.effect('retains the submitted class in the immutable generation snapshot', () => {
     return Effect.gen(function* () {
       const { draft, fixture, ref } = yield* submitted('4k');
-      yield* fixture.tool('compose_update', { draft_id: draft.id, resolution: '1k' });
+      yield* fixture.tool('compose_update', { draftId: draft.id, resolution: '1k' });
       expect((yield* storedJson(fixture.bucket, jobRecord(ref))).input?.resolution).toBe('4k');
     });
   });
@@ -104,7 +104,7 @@ describe('Resolution overrides', () => {
   it.effect('does not submit again when a repeated request has a changed draft resolution', () => {
     return Effect.gen(function* () {
       const { draft, fixture, ref } = yield* submitted('4k');
-      yield* fixture.tool('compose_update', { draft_id: draft.id, resolution: '1k' });
+      yield* fixture.tool('compose_update', { draftId: draft.id, resolution: '1k' });
       yield* fixture.tool('compose_generate', ref);
       const submissions = yield* fixture.submissions;
       expect(submissions).toHaveLength(1);
@@ -121,7 +121,7 @@ describe('Resolution overrides', () => {
   it.effect('reports the submitted resolution in version history', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* completed('4k');
-      const history = yield* fixture.tool('compose_history', { draft_id: draft.id });
+      const history = yield* fixture.tool('compose_history', { draftId: draft.id });
       const entry = yield* Effect.fromOption(Array.head(history.generations));
       expect(entry.resolution).toBe('4k');
     });
@@ -130,7 +130,7 @@ describe('Resolution overrides', () => {
   it.effect('inherits the selected version’s resolution for a fresh follow-up', () => {
     return Effect.gen(function* () {
       const context = yield* completed('4k');
-      yield* context.fixture.tool('compose_update', { draft_id: context.draft.id, resolution: '1k' });
+      yield* context.fixture.tool('compose_update', { draftId: context.draft.id, resolution: '1k' });
       expect((yield* editOf(context, 'Change the hairstyle')).resolution).toBe('4k');
     });
   });
@@ -139,8 +139,8 @@ describe('Resolution overrides', () => {
     return Effect.gen(function* () {
       const context = yield* completed('4k');
       const child = yield* editOf(context, 'Render at 1k');
-      yield* context.fixture.tool('compose_update', { draft_id: child.id, prompt: CAPTION, resolution: '1k' });
-      yield* context.fixture.tool('compose_generate', { draft_id: child.id, request_id: 'resolution-version' });
+      yield* context.fixture.tool('compose_update', { draftId: child.id, prompt: CAPTION, resolution: '1k' });
+      yield* context.fixture.tool('compose_generate', { draftId: child.id, requestId: 'resolution-version' });
       const submissions = yield* context.fixture.submissions;
       expect(Option.getOrThrow(Array.last(submissions)).resolution).toBe('1k');
     });

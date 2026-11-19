@@ -110,7 +110,7 @@ describe('Chat image downloads', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(new ChatImageSource(stubClient(fetch)).download(imageFile()));
       assertInstanceOf(failure, AttachmentError);
-      deepStrictEqual(failure.reason, AttachmentHttpFailure.make({ is_retryable: true, status: 403 }));
+      deepStrictEqual(failure.reason, AttachmentHttpFailure.make({ isRetryable: true, status: 403 }));
     });
   });
 

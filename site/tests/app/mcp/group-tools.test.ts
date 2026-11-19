@@ -10,7 +10,7 @@ import { responseBytes } from '#tests/helpers/response-bodies.ts';
  * The download path of a ready group member; a member without a download fails the test loudly.
  */
 const downloadPathOf = (item: WireGroupMember) => {
-  return Effect.map(Effect.fromNullishOr(item.download_url), (url) => {
+  return Effect.map(Effect.fromNullishOr(item.downloadUrl), (url) => {
     return new URL(url).pathname;
   });
 };
@@ -28,7 +28,7 @@ describe('Generation group tools and pages', () => {
   it.effect('gives the group one detail page URL', () => {
     return Effect.gen(function* () {
       const { group, ref } = yield* setup(4);
-      expect(group.view_url).toBe(ORIGIN + generationPath('batches', ref));
+      expect(group.viewUrl).toBe(ORIGIN + generationPath('batches', ref));
     });
   });
 
@@ -36,7 +36,7 @@ describe('Generation group tools and pages', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup(4);
       const result = yield* fixture.call('compose_bulk_status', ref);
-      expect(Predicate.hasProperty(result.structuredContent, 'prompt_details')).toBe(false);
+      expect(Predicate.hasProperty(result.structuredContent, 'promptDetails')).toBe(false);
     });
   });
 
@@ -44,7 +44,7 @@ describe('Generation group tools and pages', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup(4);
       const result = yield* fixture.call('compose_bulk_status', ref);
-      expect(Predicate.hasProperty(result.structuredContent, 'cover_request_id')).toBe(false);
+      expect(Predicate.hasProperty(result.structuredContent, 'coverRequestId')).toBe(false);
     });
   });
 
@@ -65,7 +65,7 @@ describe('Generation group tools and pages', () => {
       const { generations } = yield* fixture.tool('compose_generations');
       const cover = yield* Effect.fromOption(Array.head(generations));
       const member = yield* Effect.fromOption(Array.head(state.items));
-      expect(cover.image_url).toContain(member.request_id);
+      expect(cover.imageUrl).toContain(member.requestId);
     });
   });
 

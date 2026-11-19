@@ -37,7 +37,7 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
  * is correlated by. It has no transformations, so a value it makes is already its JSON form; answering stays
  * synchronous for the Remix callbacks (`cop`'s `onDeny`, `requireAuth`'s `onFailure`) that need a response at once.
  */
-export const ErrorBodySchema = Schema.Struct({ error: FAILURE_FIELDS.message, request_id: Schema.optionalKey(Schema.String) });
+export const ErrorBodySchema = Schema.Struct({ error: FAILURE_FIELDS.message, requestId: Schema.optionalKey(Schema.String) });
 
 /**
  * A JSON error response with the given status and a body made by {@link ErrorBodySchema}.

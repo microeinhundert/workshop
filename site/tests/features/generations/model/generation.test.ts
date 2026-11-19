@@ -14,9 +14,9 @@ const generation = () => {
 
   return Generation.make({
     created: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),
-    draft_id: IdentifierSchema.make('draft'),
+    draftId: IdentifierSchema.make('draft'),
     input: snapshot,
-    request_id: IdentifierSchema.make('request'),
+    requestId: IdentifierSchema.make('request'),
     resolution: '2k',
     status: 'Pending',
   });

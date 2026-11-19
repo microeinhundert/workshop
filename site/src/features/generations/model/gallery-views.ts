@@ -19,10 +19,10 @@ const shownInput = <const Keys extends readonly (keyof typeof GenerationInputSch
  * props.
  */
 const CARD_FIELDS = {
-  ...Struct.pick(Generation.fields, ['created', 'draft_id', 'request_id', 'resolution', 'status']),
-  image_url: Schema.optionalKey(Schema.String),
+  ...Struct.pick(Generation.fields, ['created', 'draftId', 'requestId', 'resolution', 'status']),
+  imageUrl: Schema.optionalKey(Schema.String),
   input: shownInput(['prompt']),
-  view_url: Schema.optionalKey(Schema.String),
+  viewUrl: Schema.optionalKey(Schema.String),
 };
 
 /**
@@ -32,10 +32,10 @@ export const GroupCardSchema = Schema.Struct({
   ...CARD_FIELDS,
   count: Schema.Int,
   counts: GroupCountsSchema,
-  cover_request_id: Schema.OptionFromOptionalKey(Schema.String),
+  coverRequestId: Schema.OptionFromOptionalKey(Schema.String),
   kind: Schema.Literal('bulk'),
   status: GroupStatusSchema,
-  view_url: Schema.String,
+  viewUrl: Schema.String,
 });
 
 /**
@@ -64,7 +64,7 @@ export const GalleryPositionSchema = Schema.Struct({ cursor: Schema.optionalKey(
  */
 export const GalleryPageSchema = Schema.Struct({
   generations: Schema.Array(GenerationCardSchema),
-  next_cursor: Schema.OptionFromOptionalKey(Schema.String),
+  nextCursor: Schema.OptionFromOptionalKey(Schema.String),
 });
 
 /**
@@ -76,8 +76,8 @@ const HistoryEntrySchema = Schema.Struct({ ...CARD_FIELDS, input: shownInput(['b
  * One page of a draft's generation history, with the draft's own parent and the cursor of the next page.
  */
 export const HistoryPageSchema = Schema.Struct({
-  draft_id: Schema.String,
+  draftId: Schema.String,
   generations: Schema.Array(Schema.Union([GroupCardSchema, HistoryEntrySchema])),
-  next_cursor: Schema.OptionFromOptionalKey(Schema.String),
+  nextCursor: Schema.OptionFromOptionalKey(Schema.String),
   parent: COMPOSITION_FIELDS.parent,
 });

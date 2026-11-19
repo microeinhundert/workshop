@@ -7,12 +7,12 @@ import type { EffectBoundary } from '@/app/http/effect-boundary';
  * The Remix logger's line format: a JSON object of the method, status and duration only, so no URL, path id or
  * query reaches the logs.
  */
-const REQUEST_LOG_FORMAT = '{"duration_ms":%duration,"method":"%method","status":%status}';
+const REQUEST_LOG_FORMAT = '{"durationMs":%duration,"method":"%method","status":%status}';
 
 /**
  * The fields of one request log line written in {@link REQUEST_LOG_FORMAT}.
  */
-const RequestLogLine = Schema.fromJsonString(Schema.Struct({ duration_ms: Schema.Finite, method: Schema.String, status: Schema.Finite }));
+const RequestLogLine = Schema.fromJsonString(Schema.Struct({ durationMs: Schema.Finite, method: Schema.String, status: Schema.Finite }));
 
 /**
  * Logs one finished request as the `studio_request` entry annotated with the line's fields; a line that does not

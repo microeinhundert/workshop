@@ -16,7 +16,7 @@ describe('Request logging', () => {
       const infoLines = yield* loggedLines('info');
       const lines = Array.filter(infoLines, String.includes('studio_request'));
       expect(lines).not.toHaveLength(0);
-      expect(Array.join(lines, '\n')).not.toMatch(new RegExp(`${ref.draft_id}|${ref.request_id}|secret|/results`, 'u'));
+      expect(Array.join(lines, '\n')).not.toMatch(new RegExp(`${ref.draftId}|${ref.requestId}|secret|/results`, 'u'));
     });
   });
 });

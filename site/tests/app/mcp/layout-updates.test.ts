@@ -10,7 +10,7 @@ describe('Draft layout updates', () => {
       const fixture = yield* studio();
       const { draft } = yield* fixture.prepared;
       fixture.fetch.mockClear();
-      const failure = yield* fixture.toolError('compose_update', { boxes: [], draft_id: draft.id });
+      const failure = yield* fixture.toolError('compose_update', { boxes: [], draftId: draft.id });
       expect(failure.message).toBe('Save 1–64 measured bounding-box rows before generating');
       expect(fixture.requests('bfl.ai')).toHaveLength(0);
     });

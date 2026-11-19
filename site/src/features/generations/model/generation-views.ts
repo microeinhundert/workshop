@@ -9,15 +9,15 @@ import { ASSET_TYPE_AND_SIZE_FIELDS } from '@/shared/model/stored-asset';
  * delay.
  */
 export const PollingGuidanceSchema = Schema.Struct({
-  continue_polling: Schema.Boolean,
-  retry_after_seconds: Schema.optionalKey(Schema.Finite),
+  continuePolling: Schema.Boolean,
+  retryAfterSeconds: Schema.optionalKey(Schema.Finite),
 });
 
 /**
  * A submitted generation as the model sees it: the stored generation without the exact prompt sent to BFL, which
  * stays private, and without the internal BFL polling URL.
  */
-export const SubmittedGenerationSummarySchema = Schema.Struct(Struct.omit(Generation.fields, ['polling_url', 'submitted_prompt']));
+export const SubmittedGenerationSummarySchema = Schema.Struct(Struct.omit(Generation.fields, ['pollingUrl', 'submittedPrompt']));
 
 /**
  * The stored image of a finished generation: its size and type, and the Studio links that download it and open its
@@ -26,15 +26,15 @@ export const SubmittedGenerationSummarySchema = Schema.Struct(Struct.omit(Genera
 const StoredImageSchema = Schema.Struct({
   ...ASSET_TYPE_AND_SIZE_FIELDS,
   available: Schema.Boolean,
-  download_url: Schema.String,
-  view_url: Schema.String,
-}).pipe(Schema.encodeKeys({ size: 'size_bytes' }));
+  downloadUrl: Schema.String,
+  viewUrl: Schema.String,
+});
 
 /**
  * Fields describing a finished generation, where BFL served its image, and its stored image.
  */
 const STORED_RESULT_FIELDS = {
-  ...Struct.pick(Generation.fields, ['draft_id', 'request_id', 'resolution', 'result_source_url']),
+  ...Struct.pick(Generation.fields, ['draftId', 'requestId', 'resolution', 'resultSourceUrl']),
   result: StoredImageSchema,
   status: Schema.Literal('Ready'),
 };
@@ -48,7 +48,7 @@ export const StoredResultSchema = Schema.Struct(STORED_RESULT_FIELDS);
  * A generation that is still in progress or failed, with BFL's latest progress and messages.
  */
 const PendingPollSchema = Schema.Struct({
-  ...Struct.pick(Generation.fields, ['draft_id', 'error', 'message', 'progress', 'request_id', 'status']),
+  ...Struct.pick(Generation.fields, ['draftId', 'error', 'message', 'progress', 'requestId', 'status']),
   polling: PollingGuidanceSchema,
 });
 

@@ -14,7 +14,7 @@ import { ValidationError } from '@/shared/model/domain-errors';
  */
 const memberIds = (group: Group) => {
   return Array.map(group.items, (item) => {
-    return item.request_id;
+    return item.requestId;
   });
 };
 

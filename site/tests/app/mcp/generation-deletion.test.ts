@@ -62,7 +62,7 @@ describe('Individual generation deletion', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
       const marker = yield* storedEncoded(fixture.bucket, jobRecord(ref));
-      expect(Array.sort(Struct.keys(marker), String.Order)).toStrictEqual(['created', 'deleted_at', 'draft_id', 'request_id', 'resolution', 'status']);
+      expect(Array.sort(Struct.keys(marker), String.Order)).toStrictEqual(['created', 'deletedAt', 'draftId', 'requestId', 'resolution', 'status']);
     });
   });
 
@@ -76,7 +76,7 @@ describe('Individual generation deletion', () => {
   it.effect('removes the generation from draft history', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
-      expect((yield* fixture.tool('compose_history', { draft_id: ref.draft_id })).generations).toStrictEqual([]);
+      expect((yield* fixture.tool('compose_history', { draftId: ref.draftId })).generations).toStrictEqual([]);
     });
   });
 
@@ -93,9 +93,9 @@ describe('Individual generation deletion', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      const before = yield* fixture.tool('compose_read', { draft_id: ref.draft_id });
+      const before = yield* fixture.tool('compose_read', { draftId: ref.draftId });
       yield* fixture.tool('compose_delete_generation', ref);
-      expect((yield* fixture.tool('compose_read', { draft_id: ref.draft_id })).images).toStrictEqual(before.images);
+      expect((yield* fixture.tool('compose_read', { draftId: ref.draftId })).images).toStrictEqual(before.images);
     });
   });
 
@@ -103,9 +103,9 @@ describe('Individual generation deletion', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      const child = yield* fixture.tool('compose_edit', { draft_id: ref.draft_id, instruction: 'Extend the hair', source_request_id: ref.request_id });
+      const child = yield* fixture.tool('compose_edit', { ...ref, instruction: 'Extend the hair' });
       yield* fixture.tool('compose_delete_generation', ref);
-      const scene = yield* Effect.fromOption(Record.get((yield* fixture.tool('compose_read', { draft_id: child.id })).images, 'scene'));
+      const scene = yield* Effect.fromOption(Record.get((yield* fixture.tool('compose_read', { draftId: child.id })).images, 'scene'));
       expect(scene.id).toMatch(/./u);
     });
   });

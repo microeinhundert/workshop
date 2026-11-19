@@ -23,7 +23,7 @@ const REF = generationRef('draft', 'request');
 /**
  * Wire form of the managed generation.
  */
-const WIRE_REF = { draft_id: 'draft', request_id: 'request' };
+const WIRE_REF = { draftId: 'draft', requestId: 'request' };
 
 /**
  * Pending generation record the conditional-write tests save.
@@ -48,7 +48,7 @@ const losingToDeletion = (bucket: MemoryBucket) => {
   return vi.spyOn(bucket, 'put').mockImplementation((key) => {
     return Effect.runPromise(
       Effect.gen(function* () {
-        const tombstone = yield* encodeJson({ created: '2026-01-01T00:00:00.000Z', draft_id: 'draft', request_id: 'request', resolution: '2k', status: 'Deleted' });
+        const tombstone = yield* encodeJson({ created: '2026-01-01T00:00:00.000Z', draftId: 'draft', requestId: 'request', resolution: '2k', status: 'Deleted' });
         yield* Effect.promise(() => {
           return write(key, tombstone);
         });

@@ -152,7 +152,7 @@ const requireRow = (row: LayoutRow, images: ReferenceImages, seenIds: HashSet.Ha
   return Result.gen(function* () {
     yield* check(isFreshElementId(row.id, seenIds), 'Use unique lowercase element IDs ending in _1, _2, etc.');
     yield* check(isConcreteDescription(row.desc), 'Each box needs a concrete description');
-    yield* check(isAttachedSource(row.from, images), 'Box references must match an attached image in the draft reference_map');
+    yield* check(isAttachedSource(row.from, images), 'Box references must match an attached image in the draft referenceMap');
     yield* images.requireCitations(row.desc);
     yield* requireBoxPresence(row);
     yield* requireOptionalBox(row.src_bbox);

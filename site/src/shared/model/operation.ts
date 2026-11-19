@@ -6,5 +6,5 @@ export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
 
 export interface Page<Item> {
   readonly items: readonly Item[];
-  readonly next_cursor: Option.Option<string>;
+  readonly nextCursor: Option.Option<string>;
 }

@@ -43,7 +43,7 @@ describe('Result page', () => {
         return Array.isReadonlyArrayNonEmpty(WORKER.called());
       });
       expect([attributeOf(view, 'a[download]', 'href'), Option.map(Option.fromNullishOr(view.$('a[download]')?.textContent), String.trim), attributeOf(view, 'main a', 'href'), WORKER.called()]).toStrictEqual([
-        Option.some(info.download_url),
+        Option.some(info.downloadUrl),
         Option.some('Download PNG'),
         Option.some('/generations'),
         [],

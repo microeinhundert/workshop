@@ -23,7 +23,7 @@ type GalleryPage = typeof GalleryPageSchema.Type;
  * A saved single generation created on the given day.
  */
 const entry = (requestId: string, created: string, status: typeof GenerationStatusSchema.Type = 'Ready') => {
-  return { created: DateTime.makeUnsafe(created), draft_id: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, request_id: IdentifierSchema.make(requestId), resolution: '2k', status } as const;
+  return { created: DateTime.makeUnsafe(created), draftId: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, requestId: IdentifierSchema.make(requestId), resolution: '2k', status } as const;
 };
 
 /**
@@ -48,22 +48,22 @@ const textsOf = (view: ReturnType<typeof render>, selector: string) => {
 
 describe('Gallery page', () => {
   it('shows one card per saved generation, newest first', () => {
-    const view = renderGallery({ generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')], next_cursor: Option.none() });
+    const view = renderGallery({ generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')], nextCursor: Option.none() });
     expect(textsOf(view, `.${card.date}`)).toStrictEqual(['18 Nov 2026', '15 Nov 2026']);
   });
 
   it('shows the saved status of each generation', () => {
-    const view = renderGallery({ generations: [entry('job', '2026-11-18', 'Failed')], next_cursor: Option.none() });
+    const view = renderGallery({ generations: [entry('job', '2026-11-18', 'Failed')], nextCursor: Option.none() });
     expect(textsOf(view, `.${pill.pill}`)).toStrictEqual(['Failed']);
   });
 
   it('links to the next page through its cursor when more generations exist', () => {
-    const view = renderGallery({ generations: [entry('job', '2026-11-18')], next_cursor: Option.some('next') });
+    const view = renderGallery({ generations: [entry('job', '2026-11-18')], nextCursor: Option.some('next') });
     expect(Option.fromNullOr(view.$('#more')?.getAttribute('href'))).toStrictEqual(Option.some('/generations?cursor=next'));
   });
 
   it('invites a first composition when nothing is saved', () => {
-    const view = renderGallery({ generations: [], next_cursor: Option.none() });
+    const view = renderGallery({ generations: [], nextCursor: Option.none() });
     expect([view.$('#empty-state') !== null, view.$$('article').length]).toStrictEqual([true, 0]);
   });
 });

@@ -25,7 +25,7 @@ const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit aga
  * Position of a generation inside an explicitly requested group: the group's request id and the member's one-based
  * index.
  */
-const BATCH_MEMBERSHIP_FIELDS = { batch_id: IdentifierSchema, batch_index: Schema.Int };
+const BATCH_MEMBERSHIP_FIELDS = { batchId: IdentifierSchema, batchIndex: Schema.Int };
 
 /**
  * Position of a generation inside an explicitly requested group.
@@ -66,7 +66,7 @@ const requireGenerationReady = (ready: boolean, message: string): Result.Result<
  * What the tombstone of a generation keeps: its identity, creation, resolution and group membership.
  */
 const tombstoneFields = (generation: Generation) => {
-  return Struct.pick(generation, ['batch_id', 'batch_index', 'created', 'draft_id', 'request_id', 'resolution']);
+  return Struct.pick(generation, ['batchId', 'batchIndex', 'created', 'draftId', 'requestId', 'resolution']);
 };
 
 /**
@@ -76,19 +76,19 @@ const tombstoneFields = (generation: Generation) => {
 export class Generation extends Schema.Class<Generation, { readonly brand: unique symbol }>('Generation')({
   ...Struct.map(BATCH_MEMBERSHIP_FIELDS, Schema.optionalKey),
   ...GenerationRefSchema.fields,
-  bfl_id: Schema.optionalKey(Schema.String),
+  bflId: Schema.optionalKey(Schema.String),
   cost: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   created: Schema.DateTimeUtcFromString,
-  deleted_at: Schema.optionalKey(Schema.DateTimeUtcFromString),
+  deletedAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
   error: Schema.OptionFromOptionalKey(Schema.String).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   input: Schema.optionalKey(GenerationInputSchema),
   message: Schema.optionalKey(Schema.String),
-  polling_url: Schema.optionalKey(Schema.String),
+  pollingUrl: Schema.optionalKey(Schema.String),
   progress: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   resolution: ResolutionSchema,
-  result_source_url: Schema.optionalKey(Schema.String),
+  resultSourceUrl: Schema.optionalKey(Schema.String),
   status: GenerationStatusSchema,
-  submitted_prompt: Schema.optionalKey(Schema.String),
+  submittedPrompt: Schema.optionalKey(Schema.String),
 }) {
   /**
    * Whether the generation was deleted and only a tombstone remains.
@@ -129,7 +129,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
       input,
       resolution: input.resolution,
       status: 'Submitting',
-      submitted_prompt: submittedPrompt,
+      submittedPrompt,
     });
   }
 
@@ -142,14 +142,14 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
       return this;
     }
 
-    return Generation.make({ ...tombstoneFields(this), deleted_at: now, status: 'Deleted' });
+    return Generation.make({ ...tombstoneFields(this), deletedAt: now, status: 'Deleted' });
   }
 
   /**
    * Records the BFL URL the result was downloaded from after it was stored.
    */
   downloaded(sourceUrl: string) {
-    return replaceFields(Generation, this, { result_source_url: sourceUrl });
+    return replaceFields(Generation, this, { resultSourceUrl: sourceUrl });
   }
 
   /**
@@ -163,7 +163,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * The exact prompt sent to BFL; only a tombstone has none.
    */
   promptDetails(): PromptDetails {
-    return Option.match(Option.fromUndefinedOr(this.submitted_prompt), {
+    return Option.match(Option.fromUndefinedOr(this.submittedPrompt), {
       onNone: (): PromptDetails => {
         return { source: 'unavailable', text: '' };
       },
@@ -205,7 +205,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * status, with the input it was generated from, which each card narrows to what it shows.
    */
   summary() {
-    return Struct.pick(this, ['created', 'draft_id', 'input', 'request_id', 'resolution', 'status']);
+    return Struct.pick(this, ['created', 'draftId', 'input', 'requestId', 'resolution', 'status']);
   }
 
   /**

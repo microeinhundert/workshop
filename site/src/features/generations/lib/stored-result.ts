@@ -59,7 +59,7 @@ export type ReadyResult = ReturnType<typeof readyResult>;
  */
 export const resultDescriptor = ({ asset, generation }: ReadyResult) => {
   return {
-    ...Struct.pick(generation, ['draft_id', 'request_id', 'resolution', 'result_source_url']),
+    ...Struct.pick(generation, ['draftId', 'requestId', 'resolution', 'resultSourceUrl']),
     result: { ...Struct.pick(asset, ASSET_TYPE_AND_SIZE_KEYS), available: true },
     status: 'Ready' as const,
   };

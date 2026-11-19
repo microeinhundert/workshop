@@ -13,6 +13,6 @@ export const list = Effect.fn('Generations.list')(function* (cursor?: string) {
     generations: Array.map(page.items, (record) => {
       return record.summary();
     }),
-    next_cursor: page.next_cursor,
+    nextCursor: page.nextCursor,
   };
 });

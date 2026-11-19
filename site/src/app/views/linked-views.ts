@@ -133,7 +133,7 @@ export const LINKED_VIEWS = {
     input: ComposeHistory.parametersSchema,
     link: linkHistory,
     run: (studio, input) => {
-      return studio.history(input.draft_id, input.cursor);
+      return studio.history(input.draftId, input.cursor);
     },
   }),
   listGenerations: linkedView({
@@ -147,20 +147,20 @@ export const LINKED_VIEWS = {
     input: ComposePollBulk.parametersSchema,
     link: linkGroup,
     run: (studio, input) => {
-      return studio.pollGroup(input, input.poll_cursor);
+      return studio.pollGroup(input, input.pollCursor);
     },
   }),
   read: {
     input: ComposeRead.parametersSchema,
     present: loadDraftImages,
     run: (studio: Studio, input: typeof ComposeRead.parametersSchema.Type) => {
-      return studio.read(input.draft_id);
+      return studio.read(input.draftId);
     },
   },
   removeReference: plainView({
     input: ComposeRemoveReference.parametersSchema,
     run: (studio, input) => {
-      return studio.removeReference(input.draft_id, input.reference_key);
+      return studio.removeReference(input.draftId, input.referenceKey);
     },
   }),
   result: linkedView({
@@ -200,14 +200,14 @@ export const LINKED_VIEWS = {
   update: plainView({
     input: ComposeUpdate.parametersSchema,
     run: (studio, input) => {
-      return studio.update(input.draft_id, input);
+      return studio.update(input.draftId, input);
     },
   }),
   waitForGeneration: linkedView({
     input: ComposePoll.parametersSchema,
     link: linkPoll,
     run: (studio, input) => {
-      return studio.waitForGeneration(input, input.wait_seconds);
+      return studio.waitForGeneration(input, input.waitSeconds);
     },
   }),
 };

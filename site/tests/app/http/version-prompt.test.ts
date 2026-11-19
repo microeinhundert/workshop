@@ -61,7 +61,7 @@ const displayedPrompt = Effect.fn('displayedPrompt')(function* (fixture: Studio,
  */
 const withoutSavedPrompt = (fixture: Studio, ref: WireRef) => {
   return reviseJson(fixture.bucket, jobRecord(ref), (record) => {
-    return Struct.omit(record, ['submitted_prompt', 'input']);
+    return Struct.omit(record, ['submittedPrompt', 'input']);
   });
 };
 
@@ -70,7 +70,7 @@ const withoutSavedPrompt = (fixture: Studio, ref: WireRef) => {
  */
 const storePrompt = (fixture: Studio, ref: WireRef, prompt: string) => {
   return reviseJson(fixture.bucket, jobRecord(ref), (record) => {
-    return { ...record, submitted_prompt: prompt };
+    return { ...record, submittedPrompt: prompt };
   });
 };
 
@@ -80,7 +80,7 @@ describe('Version generation prompts', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.submitted;
       const sent = (yield* submission(fixture, 'first')).prompt;
-      expect((yield* storedJson(fixture.bucket, jobRecord(ref))).submitted_prompt).toBe(sent);
+      expect((yield* storedJson(fixture.bucket, jobRecord(ref))).submittedPrompt).toBe(sent);
     });
   });
 
@@ -107,7 +107,7 @@ describe('Version generation prompts', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      yield* fixture.tool('compose_update', { draft_id: ref.draft_id, prompt: 'An entirely different caption for a future generation in this same draft.' });
+      yield* fixture.tool('compose_update', { draftId: ref.draftId, prompt: 'An entirely different caption for a future generation in this same draft.' });
       const displayed = yield* displayedPrompt(fixture, ref);
       const sent = (yield* submission(fixture, 'first')).prompt;
       expect(displayed).toBe(sent);
@@ -144,7 +144,7 @@ describe('Version generation prompts', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.prepared;
       const result = yield* fixture.call('compose_generate', ref);
-      expect(Predicate.hasProperty(result.structuredContent, 'submitted_prompt')).toBe(false);
+      expect(Predicate.hasProperty(result.structuredContent, 'submittedPrompt')).toBe(false);
     });
   });
 

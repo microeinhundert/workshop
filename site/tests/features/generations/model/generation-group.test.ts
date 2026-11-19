@@ -34,7 +34,7 @@ const memberId = (index: number) => {
  */
 const groupOf = (statuses: typeof MemberStatuses.Type) => {
   const members = Array.map(statuses, (_status, index) => {
-    return generationRef('draft', memberId(index)).request_id;
+    return generationRef('draft', memberId(index)).requestId;
   });
 
   const jobs = Array.map(statuses, (status, index) => {
@@ -67,7 +67,7 @@ describe('Group summaries', () => {
       return status === 'Ready';
     });
 
-    return Equal.equals(summaryOf(statuses).cover_request_id, Option.map(firstReady, memberId));
+    return Equal.equals(summaryOf(statuses).coverRequestId, Option.map(firstReady, memberId));
   });
 
   it.prop('reports a group with a generating member as generating', { statuses: MemberStatuses }, ({ statuses }) => {

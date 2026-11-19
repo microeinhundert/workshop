@@ -39,10 +39,10 @@ const readChunks = Effect.fn('readChunks')(function* (fixture: Studio, ref: Wire
   }
 
   const part = yield* fixture.tool('compose_result_chunk', { ...ref, offset });
-  assertTrue(part.next_offset > offset, 'Recovery must advance to the next chunk');
-  const rest = yield* readChunks(fixture, ref, part.next_offset);
+  assertTrue(part.nextOffset > offset, 'Recovery must advance to the next chunk');
+  const rest = yield* readChunks(fixture, ref, part.nextOffset);
 
-  return [part.bytes, ...rest];
+  return [part.data, ...rest];
 });
 
 /**
@@ -63,12 +63,12 @@ describe('Result delivery', () => {
     });
   });
 
-  it.effect('names a stored result by its wire ids and states its size in bytes', () => {
+  it.effect('names a stored result by its ids and states its size in bytes', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
       const { structuredContent } = yield* fixture.call('compose_result', ref);
-      expect(structuredContent).toMatchObject({ ...ref, result: { size_bytes: fixture.state.result.length }, status: 'Ready' });
+      expect(structuredContent).toMatchObject({ ...ref, result: { size: fixture.state.result.length }, status: 'Ready' });
     });
   });
 
@@ -78,7 +78,7 @@ describe('Result delivery', () => {
       const { ref } = yield* fixture.completed;
       const { structuredContent } = yield* fixture.call('compose_result_chunk', { ...ref, offset: 0 });
       const size = fixture.state.result.length;
-      expect(structuredContent).toMatchObject({ eof: true, mime: 'image/png', next_offset: size, offset: 0, total_bytes: size });
+      expect(structuredContent).toMatchObject({ eof: true, mime: 'image/png', nextOffset: size, offset: 0, size });
     });
   });
 
@@ -163,7 +163,7 @@ describe('Result delivery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      expect((yield* fixture.tool('compose_result', ref)).result.view_url).toBe(viewUrl(ref));
+      expect((yield* fixture.tool('compose_result', ref)).result.viewUrl).toBe(viewUrl(ref));
     });
   });
 

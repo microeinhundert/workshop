@@ -49,7 +49,7 @@ describe('Public tool contracts', () => {
 
   it.effect('requires a draft, role and file for attachment', () => {
     return Effect.gen(function* () {
-      expect((yield* attachment).inputSchema.required).toStrictEqual(['draft_id', 'role', 'file']);
+      expect((yield* attachment).inputSchema.required).toStrictEqual(['draftId', 'role', 'file']);
     });
   });
 
@@ -100,7 +100,7 @@ describe('Public tool contracts', () => {
   it.effect('requires a draft and key to remove an optional reference', () => {
     return Effect.gen(function* () {
       const removal = yield* Effect.flatMap(toolContract('compose_remove_reference'), Effect.fromOption);
-      expect(removal.inputSchema.required).toStrictEqual(['draft_id', 'reference_key']);
+      expect(removal.inputSchema.required).toStrictEqual(['draftId', 'referenceKey']);
     });
   });
 

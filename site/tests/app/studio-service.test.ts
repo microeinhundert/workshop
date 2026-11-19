@@ -19,7 +19,7 @@ layer(applicationLayer, { buildPerTest: true })('Composition application use cas
   it.effect('reports the draft an overview is asked about', () => {
     return Effect.gen(function* () {
       const { app, draft } = yield* prepared;
-      strictEqual((yield* app.status({ draft_id: draft.id })).draft_id, draft.id);
+      strictEqual((yield* app.status({ draftId: draft.id })).draftId, draft.id);
     });
   });
 
@@ -27,7 +27,7 @@ layer(applicationLayer, { buildPerTest: true })('Composition application use cas
     return Effect.gen(function* () {
       const { app } = yield* prepared;
       const overview = yield* app.status();
-      assertFalse(Predicate.hasProperty(overview, 'draft_id'));
+      assertFalse(Predicate.hasProperty(overview, 'draftId'));
     });
   });
 

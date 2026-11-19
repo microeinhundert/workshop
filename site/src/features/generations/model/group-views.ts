@@ -12,9 +12,9 @@ import { PromptDetailsSchema } from '@/shared/model/prompt-details';
  */
 export const GroupItemSchema = Schema.Struct({
   ...GenerationRefSchema.fields,
-  download_url: Schema.optionalKey(Schema.String),
+  downloadUrl: Schema.optionalKey(Schema.String),
   error: Schema.OptionFromOptionalKey(Schema.String),
-  image_url: Schema.optionalKey(Schema.String),
+  imageUrl: Schema.optionalKey(Schema.String),
   index: Schema.Int,
   status: MemberStatusSchema,
 });
@@ -31,17 +31,17 @@ const PollErrorSchema = Schema.Struct({ index: Schema.Int, message: Schema.Strin
 export const GroupStateSchema = Schema.Struct({
   ...GroupCardSchema.fields,
   items: Schema.Array(GroupItemSchema),
-  next_poll_cursor: Schema.optionalKey(Schema.Int),
-  poll_errors: Schema.optionalKey(Schema.Array(PollErrorSchema)),
+  nextPollCursor: Schema.optionalKey(Schema.Int),
+  pollErrors: Schema.optionalKey(Schema.Array(PollErrorSchema)),
   polling: PollingGuidanceSchema,
-  prompt_details: PromptDetailsSchema,
-  submission_remaining: Schema.Boolean,
+  promptDetails: PromptDetailsSchema,
+  submissionRemaining: Schema.Boolean,
 });
 
 /**
  * The group state the bulk tools return to the model, which omits the saved prompt.
  */
-export const GroupProgressSchema = GroupStateSchema.mapFields(Struct.omit(['prompt_details']));
+export const GroupProgressSchema = GroupStateSchema.mapFields(Struct.omit(['promptDetails']));
 
 /**
  * The tombstone answer of a deleted generation group.
@@ -52,5 +52,5 @@ export const GroupDeletionSchema = Schema.Struct({
   deleted: Schema.Literal(true),
   kind: Schema.Literal('bulk'),
   status: Schema.Literal('Deleted'),
-  view_url: Schema.String,
+  viewUrl: Schema.String,
 });

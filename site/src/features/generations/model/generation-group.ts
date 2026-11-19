@@ -21,10 +21,10 @@ export type GroupMemberJobs = readonly Option.Option<Generation>[];
 /**
  * The first ready member, whose image represents the group in the gallery, or none while none is ready.
  */
-const firstReadyRequestId = (items: readonly { readonly request_id: string; readonly status: MemberStatus }[]) => {
+const firstReadyRequestId = (items: readonly { readonly requestId: string; readonly status: MemberStatus }[]) => {
   return Array.findFirst(items, (item) => {
     return item.status === 'Ready';
-  }).pipe(Option.map(Struct.get('request_id')));
+  }).pipe(Option.map(Struct.get('requestId')));
 };
 
 /**
@@ -69,14 +69,14 @@ interface GroupCreation {
 export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly brand: unique symbol }>('GenerationGroup')({
   ...GenerationRefSchema.fields,
   created: Schema.DateTimeUtcFromString,
-  deleted_at: Schema.optionalKey(Schema.DateTimeUtcFromString),
+  deletedAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
   input: Schema.optionalKey(Composition),
   kind: Schema.tag('bulk'),
   members: Schema.Array(IdentifierSchema),
-  projection: Schema.optionalKey(Schema.Struct({ counts: GroupCountsSchema, cover_request_id: Schema.OptionFromOptionalKey(Schema.String), status: GroupStatusSchema })),
+  projection: Schema.optionalKey(Schema.Struct({ counts: GroupCountsSchema, coverRequestId: Schema.OptionFromOptionalKey(Schema.String), status: GroupStatusSchema })),
   resolution: ResolutionSchema,
   status: GroupStatusSchema,
-  submitted_prompt: Schema.optionalKey(Schema.String),
+  submittedPrompt: Schema.optionalKey(Schema.String),
 }) {
   /**
    * Number of members in the group.
@@ -97,7 +97,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
    */
   get memberRefs() {
     return Array.map(this.members, (requestId) => {
-      return GenerationRefSchema.make({ draft_id: this.draft_id, request_id: requestId });
+      return GenerationRefSchema.make({ draftId: this.draftId, requestId });
     });
   }
 
@@ -118,7 +118,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
 
       const memberRefs = yield* Result.all(
         Array.map(memberIds, (memberId) => {
-          return requireGenerationRef({ draft_id: ref.draft_id, request_id: `${GROUP_MEMBER_PREFIX}${memberId}` });
+          return requireGenerationRef({ draftId: ref.draftId, requestId: `${GROUP_MEMBER_PREFIX}${memberId}` });
         }),
       );
 
@@ -126,10 +126,10 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
         ...ref,
         created: now,
         input: composition,
-        members: Array.map(memberRefs, Struct.get('request_id')),
+        members: Array.map(memberRefs, Struct.get('requestId')),
         resolution: composition.resolution,
         status: 'Queued',
-        submitted_prompt: prompt,
+        submittedPrompt: prompt,
       });
     });
   }
@@ -139,7 +139,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
    * while its prompt and source composition are purged.
    */
   delete(now: DateTime.Utc) {
-    return GenerationGroup.make({ ...Struct.pick(this, ['created', 'draft_id', 'members', 'request_id', 'resolution']), deleted_at: now, status: 'Deleted' });
+    return GenerationGroup.make({ ...Struct.pick(this, ['created', 'draftId', 'members', 'requestId', 'resolution']), deletedAt: now, status: 'Deleted' });
   }
 
   /**
@@ -153,14 +153,14 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
       ...summary,
       items: this.items(jobs),
       polling: {
-        continue_polling: !this.isDeleted && summary.counts.active > 0,
-        retry_after_seconds: Duration.toSeconds(POLL_CHECK_INTERVAL),
+        continuePolling: !this.isDeleted && summary.counts.active > 0,
+        retryAfterSeconds: Duration.toSeconds(POLL_CHECK_INTERVAL),
       },
-      prompt_details: {
+      promptDetails: {
         source: 'submitted' as const,
-        text: this.submitted_prompt ?? '',
+        text: this.submittedPrompt ?? '',
       },
-      submission_remaining: !this.isDeleted && summary.counts.queued > 0,
+      submissionRemaining: !this.isDeleted && summary.counts.queued > 0,
     };
   }
 
@@ -183,7 +183,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
       return this;
     }
 
-    return replaceFields(GenerationGroup, this, { projection: Struct.pick(this.summary(jobs), ['counts', 'cover_request_id', 'status']) });
+    return replaceFields(GenerationGroup, this, { projection: Struct.pick(this.summary(jobs), ['counts', 'coverRequestId', 'status']) });
   }
 
   /**
@@ -215,10 +215,10 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
     const counts = countStatuses(items);
 
     return {
-      ...Struct.pick(this, ['created', 'draft_id', 'input', 'kind', 'request_id', 'resolution']),
+      ...Struct.pick(this, ['created', 'draftId', 'input', 'kind', 'requestId', 'resolution']),
       count: this.count,
       counts,
-      cover_request_id: firstReadyRequestId(items),
+      coverRequestId: firstReadyRequestId(items),
       status: this.isDeleted ? 'Deleted' : groupStatus(counts),
     };
   }

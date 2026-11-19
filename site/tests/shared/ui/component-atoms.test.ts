@@ -136,15 +136,15 @@ const SEEDED_PAGE: typeof GalleryPageSchema.Type = {
   generations: [
     {
       created: DateTime.makeUnsafe('2026-11-01T10:00:00.000Z'),
-      draft_id: IdentifierSchema.make('draft'),
+      draftId: IdentifierSchema.make('draft'),
       input: { prompt: 'A seeded composition' },
-      request_id: IdentifierSchema.make('job'),
+      requestId: IdentifierSchema.make('job'),
       resolution: '1k',
       status: 'Ready',
-      view_url: '/results/draft/job',
+      viewUrl: '/results/draft/job',
     },
   ],
-  next_cursor: Option.none(),
+  nextCursor: Option.none(),
 };
 
 describe('Component atom binding', () => {

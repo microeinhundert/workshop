@@ -21,13 +21,13 @@ type GroupState = typeof GroupStateSchema.Type;
 /**
  * Members with any status, with or without an image and a provider error.
  */
-const Member = Schema.Struct({ error: Schema.Option(Schema.String), image_url: Schema.optionalKey(Schema.String), status: MemberStatusSchema });
+const Member = Schema.Struct({ error: Schema.Option(Schema.String), imageUrl: Schema.optionalKey(Schema.String), status: MemberStatusSchema });
 
 /**
  * A group member with the given status, image and error.
  */
 const member = (fields: Partial<GroupItem> & Pick<GroupItem, 'status'>): GroupItem => {
-  return { draft_id: IdentifierSchema.make('draft'), error: Option.none(), index: 0, request_id: IdentifierSchema.make('job-1'), ...fields };
+  return { draftId: IdentifierSchema.make('draft'), error: Option.none(), index: 0, requestId: IdentifierSchema.make('job-1'), ...fields };
 };
 
 /**
@@ -37,19 +37,19 @@ const group = (changes: Partial<GroupState> = {}): GroupState => {
   return {
     count: 4,
     counts: { active: 0, deleted: 0, failed: 0, queued: 0, ready: 4, unknown: 0 },
-    cover_request_id: Option.some('job-1'),
+    coverRequestId: Option.some('job-1'),
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draft_id: IdentifierSchema.make('draft'),
+    draftId: IdentifierSchema.make('draft'),
     input: { prompt: 'A person in the scene' },
     items: [],
     kind: 'bulk',
-    polling: { continue_polling: false },
-    prompt_details: { source: 'submitted', text: 'A person in the scene' },
-    request_id: IdentifierSchema.make('group'),
+    polling: { continuePolling: false },
+    promptDetails: { source: 'submitted', text: 'A person in the scene' },
+    requestId: IdentifierSchema.make('group'),
     resolution: '2k',
     status: 'Ready',
-    submission_remaining: false,
-    view_url: '/groups/group',
+    submissionRemaining: false,
+    viewUrl: '/groups/group',
     ...changes,
   };
 };
@@ -67,7 +67,7 @@ describe('Group members', () => {
   });
 
   it.prop('previews a member image only once the member is ready', { fields: Member }, ({ fields }) => {
-    return Option.isSome(previewUrl(member(fields))) === (fields.status === 'Ready' && Predicate.isString(fields.image_url));
+    return Option.isSome(previewUrl(member(fields))) === (fields.status === 'Ready' && Predicate.isString(fields.imageUrl));
   });
 
   it.each([
@@ -85,15 +85,15 @@ describe('Group progress', () => {
   it.each([
     [
       'queued submissions first',
-      group({ counts: counts({ queued: 2, unknown: 1 }), poll_errors: [{ index: 0, message: 'timeout' }], submission_remaining: true }),
+      group({ counts: counts({ queued: 2, unknown: 1 }), pollErrors: [{ index: 0, message: 'timeout' }], submissionRemaining: true }),
       '2 images are queued. Continue your ChatGPT conversation to submit the remaining items.',
     ],
     [
       'failed status checks next',
-      group({ poll_errors: [{ index: 0, message: 'timeout' }], polling: { continue_polling: true, retry_after_seconds: 2 } }),
+      group({ pollErrors: [{ index: 0, message: 'timeout' }], polling: { continuePolling: true, retryAfterSeconds: 2 } }),
       'Some status checks could not complete. Saved images remain available; checking again…',
     ],
-    ['active generation next', group({ counts: counts({ active: 3, ready: 1 }), poll_errors: [], polling: { continue_polling: true, retry_after_seconds: 2 } }), '1 of 4 ready. Updating automatically…'],
+    ['active generation next', group({ counts: counts({ active: 3, ready: 1 }), pollErrors: [], polling: { continuePolling: true, retryAfterSeconds: 2 } }), '1 of 4 ready. Updating automatically…'],
     ['uncertain submissions before failures', group({ counts: counts({ failed: 1, ready: 2, unknown: 1 }) }), 'Some submissions need attention. Their outcome is uncertain; do not submit them again.'],
     ['failures before deletion', group({ counts: counts({ failed: 1, ready: 3 }) }), '3 ready · 1 unsuccessful. No failed items are retried automatically.'],
     ['a fully deleted group', group({ counts: counts({ deleted: 4 }) }), 'All images in this group have been deleted.'],

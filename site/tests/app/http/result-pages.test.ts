@@ -58,11 +58,11 @@ describe('Result pages and files', () => {
     });
   });
 
-  it.effect("keeps the provider's signed source URL and its result_source_url field out of the HTML", () => {
+  it.effect("keeps the provider's signed source URL and its resultSourceUrl field out of the HTML", () => {
     return Effect.gen(function* () {
       const response = yield* completedPage('results');
       const html = yield* responseText(response);
-      expect(html).not.toMatch(/delivery\.bfl|signature=|result_source_url/u);
+      expect(html).not.toMatch(/delivery\.bfl|signature=|resultSourceUrl/u);
     });
   });
 

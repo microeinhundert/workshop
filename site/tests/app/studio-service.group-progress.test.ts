@@ -19,7 +19,7 @@ const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
   fixture.generator.submit.mockImplementation(() => {
     const index = MutableRef.getAndIncrement(submissions);
 
-    return Effect.succeed(AcceptedSubmissionSchema.make({ bfl_id: `job-${index}`, polling_url: `poll-${index}` }));
+    return Effect.succeed(AcceptedSubmissionSchema.make({ bflId: `job-${index}`, pollingUrl: `poll-${index}` }));
   });
 });
 
@@ -55,7 +55,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const { generations } = yield* app.listGenerations();
         deepStrictEqual(
           Array.map(generations, (card) => {
-            return card.request_id;
+            return card.requestId;
           }),
           ['group-request'],
         );
@@ -97,7 +97,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { app, ref } = yield* pendingSixMembers;
         const first = yield* app.pollGroup(ref, 0);
-        yield* app.pollGroup(ref, first.next_poll_cursor);
+        yield* app.pollGroup(ref, first.nextPollCursor);
         const checked = yield* checkedUrlsAfter(3);
         deepStrictEqual(checked, ['poll-3', 'poll-4', 'poll-5']);
       });
@@ -109,7 +109,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const { app, ref } = yield* startedGroup(3);
         fixture.generator.poll.mockReturnValueOnce(Effect.fail(BflError.make({ message: 'Rate limited', reason: BflRequestFailed.make() })));
         const polled = yield* app.pollGroup(ref, 0);
-        deepStrictEqual([polled.counts.ready, polled.poll_errors.length], [2, 1]);
+        deepStrictEqual([polled.counts.ready, polled.pollErrors.length], [2, 1]);
       });
     });
 
@@ -119,7 +119,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const member = yield* memberRef(group, 0);
         yield* app.poll(member);
         const cover = yield* listedCover(app);
-        deepStrictEqual(cover, Option.some(member.request_id));
+        deepStrictEqual(cover, Option.some(member.requestId));
       });
     });
 
@@ -129,7 +129,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const member = yield* memberRef(group, 0);
         yield* app.waitForGeneration(member, 0);
         const cover = yield* listedCover(app);
-        deepStrictEqual(cover, Option.some(member.request_id));
+        deepStrictEqual(cover, Option.some(member.requestId));
       });
     });
 
@@ -137,7 +137,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(2);
         yield* keepPending;
-        strictEqual((yield* app.pollGroup(ref, 0)).polling.continue_polling, true);
+        strictEqual((yield* app.pollGroup(ref, 0)).polling.continuePolling, true);
       });
     });
   });
@@ -175,7 +175,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const states = yield* Fiber.join(following);
 
         const progress = Array.map(states, (state) => {
-          return [state.counts.ready, state.polling.continue_polling];
+          return [state.counts.ready, state.polling.continuePolling];
         });
 
         deepStrictEqual(progress, [

@@ -69,7 +69,7 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (serv
  * result once it is ready.
  */
 const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(function* (services: ObservationServices, generation: Generation, timeout: Duration.Duration) {
-  const { polling_url: pollingUrl } = generation;
+  const { pollingUrl } = generation;
 
   if (!isPresentText(pollingUrl)) {
     return generation;

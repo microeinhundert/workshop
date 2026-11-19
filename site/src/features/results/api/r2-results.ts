@@ -68,7 +68,7 @@ export class R2Results implements ResultStore {
    * The draft-scoped object key of a generation's original.
    */
   path(ref: GenerationRef) {
-    return `results/${ref.draft_id}/${ref.request_id}`;
+    return `results/${ref.draftId}/${ref.requestId}`;
   }
 
   /**
@@ -82,7 +82,7 @@ export class R2Results implements ResultStore {
    * The key prefix under which all previews of a generation are cached.
    */
   previewPrefix(ref: GenerationRef) {
-    return `previews/${ref.draft_id}/${ref.request_id}/`;
+    return `previews/${ref.draftId}/${ref.requestId}/`;
   }
 
   /**

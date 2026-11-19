@@ -11,10 +11,10 @@ import { ASSET_TYPE_AND_SIZE_KEYS } from '@/shared/model/stored-asset';
  * chunk.
  */
 const readChunk = Effect.fnUntraced(function* ({ asset, bytes: source }: ReadyResult, offset: number) {
-  const bytes = yield* source.read(offset, CHUNK_BYTES);
-  const nextOffset = offset + bytes.length;
+  const data = yield* source.read(offset, CHUNK_BYTES);
+  const nextOffset = offset + data.length;
 
-  return { ...Struct.pick(asset, ASSET_TYPE_AND_SIZE_KEYS), bytes, eof: nextOffset >= asset.size, next_offset: nextOffset, offset };
+  return { ...Struct.pick(asset, ASSET_TYPE_AND_SIZE_KEYS), data, eof: nextOffset >= asset.size, nextOffset, offset };
 });
 
 /**

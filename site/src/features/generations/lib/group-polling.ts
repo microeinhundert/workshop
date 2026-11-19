@@ -84,7 +84,7 @@ export const pollGroupOperation = (services: RecordServices, observe: Observe) =
 
     const detail = yield* projectGroup(services.events, group);
 
-    return { ...detail, next_poll_cursor: nextPollCursor(selected, group.count), poll_errors: Array.getFailures(outcomes) };
+    return { ...detail, nextPollCursor: nextPollCursor(selected, group.count), pollErrors: Array.getFailures(outcomes) };
   });
 };
 
@@ -93,11 +93,11 @@ export const pollGroupOperation = (services: RecordServices, observe: Observe) =
  * generating.
  */
 const followingPoll = (group: Effect.Success<ReturnType<ReturnType<typeof pollGroupOperation>>>) => {
-  if (!group.polling.continue_polling) {
+  if (!group.polling.continuePolling) {
     return Option.none<ProgressPoll>();
   }
 
-  return Option.some({ cursor: group.next_poll_cursor, delay: POLL_CHECK_INTERVAL });
+  return Option.some({ cursor: group.nextPollCursor, delay: POLL_CHECK_INTERVAL });
 };
 
 /**

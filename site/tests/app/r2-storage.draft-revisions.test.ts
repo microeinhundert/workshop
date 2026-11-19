@@ -43,10 +43,10 @@ describe('Draft revisions during submission', () => {
       fixture.fetch.mockImplementation(heldSubmission(entered, released));
       const submission = yield* Effect.forkChild(fixture.tool('compose_generate', ref));
       yield* Deferred.await(entered);
-      yield* fixture.tool('compose_update', { draft_id: draft.id, resolution: '4k' });
+      yield* fixture.tool('compose_update', { draftId: draft.id, resolution: '4k' });
       yield* Deferred.succeed(released, Response.json({ id: 'mock', polling_url: 'https://api.bfl.ai/result' }));
       yield* Fiber.join(submission);
-      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
+      expect((yield* fixture.tool('compose_read', { draftId: draft.id })).resolution).toBe('4k');
     });
   });
 
@@ -65,7 +65,7 @@ describe('Draft revisions during submission', () => {
       );
 
       yield* storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', DateTime.makeUnsafe('2026-11-18T00:00:00.000Z'));
-      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
+      expect((yield* fixture.tool('compose_read', { draftId: draft.id })).resolution).toBe('4k');
     });
   });
 });

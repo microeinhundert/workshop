@@ -216,7 +216,7 @@ describe('Resized private image previews', () => {
       const { fixture, ref } = yield* completed();
       const { generations } = yield* fixture.tool('compose_generations');
       const card = yield* Effect.fromOption(Array.head(generations));
-      expect(card.image_url).toBe(`${ORIGIN}${previewPath(ref)}?view=gallery&width=480`);
+      expect(card.imageUrl).toBe(`${ORIGIN}${previewPath(ref)}?view=gallery&width=480`);
     });
   });
 });

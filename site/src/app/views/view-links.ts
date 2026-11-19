@@ -21,7 +21,7 @@ type OperationResult<Name extends keyof Studio> = Effect.Success<ReturnType<Stud
 /**
  * What links a single generation's card: the generation it shows, owned by a draft, and its status.
  */
-type SingleCard = Pick<typeof SingleCardSchema.Type, 'draft_id' | 'request_id' | 'status'>;
+type SingleCard = Pick<typeof SingleCardSchema.Type, 'draftId' | 'requestId' | 'status'>;
 
 /**
  * A generation group's card, as the gallery and the history list it.
@@ -37,7 +37,7 @@ type GenerationParams = Parameters<typeof studioRoutes.files.image.href>[0];
  * Where a preview is shown: the public origin, the draft that owns the generation and the view it renders in.
  */
 interface PreviewContext {
-  readonly draft_id: string;
+  readonly draftId: string;
   readonly origin: string;
   readonly view: typeof PreviewViewSchema.Type;
 }
@@ -73,13 +73,13 @@ const resultPageUrl = (origin: string, params: GenerationParams) => {
 /**
  * The preview image link of a generation in a view, when it has an image.
  */
-const previewLink = (coverId: Option.Option<string>, { draft_id: draftId, origin, view }: PreviewContext) => {
+const previewLink = (coverId: Option.Option<string>, { draftId, origin, view }: PreviewContext) => {
   const width = view === 'gallery' ? GALLERY_PREVIEW_WIDTH : DETAIL_PREVIEW_WIDTH;
 
   return Option.match(coverId, {
     onNone: Function.constant({}),
     onSome: (requestId) => {
-      return { image_url: previewImageUrl(imageUrl(origin, { draft_id: draftId, request_id: requestId }), width, view) };
+      return { imageUrl: previewImageUrl(imageUrl(origin, { draftId, requestId }), width, view) };
     },
   });
 };
@@ -87,8 +87,8 @@ const previewLink = (coverId: Option.Option<string>, { draft_id: draftId, origin
 /**
  * The generation whose image a card or member shows: its own, once it is ready.
  */
-const readyImageId = (shown: { readonly request_id: string; readonly status: string }) => {
-  return Option.filter(presentText(shown.request_id), () => {
+const readyImageId = (shown: { readonly requestId: string; readonly status: string }) => {
+  return Option.filter(presentText(shown.requestId), () => {
     return isGenerationReady(shown.status);
   });
 };
@@ -111,9 +111,9 @@ const isGroupCard = (card: GroupCard | SingleCard): card is GroupCard => {
  * A group card with its group page and the preview of its cover image.
  */
 const linkGroupCard = (card: GroupCard, origin: string): typeof GroupCardSchema.Type => {
-  const context: PreviewContext = { draft_id: card.draft_id, origin, view: 'gallery' };
+  const context: PreviewContext = { draftId: card.draftId, origin, view: 'gallery' };
 
-  return { ...card, view_url: groupUrl(origin, card), ...previewLink(card.cover_request_id, context) };
+  return { ...card, viewUrl: groupUrl(origin, card), ...previewLink(card.coverRequestId, context) };
 };
 
 /**
@@ -124,21 +124,21 @@ const resultPageLink = (card: SingleCard, origin: string) => {
     return {};
   }
 
-  return { view_url: resultPageUrl(origin, card) };
+  return { viewUrl: resultPageUrl(origin, card) };
 };
 
 /**
  * A single generation's card with its result page and its preview once it is ready.
  */
-const linkSingleCard = <Card extends SingleCard>(card: Card, origin: string): Card & Pick<typeof SingleCardSchema.Type, 'image_url' | 'view_url'> => {
-  return { ...card, ...resultPageLink(card, origin), ...previewLink(readyImageId(card), { draft_id: card.draft_id, origin, view: 'gallery' }) };
+const linkSingleCard = <Card extends SingleCard>(card: Card, origin: string): Card & Pick<typeof SingleCardSchema.Type, 'imageUrl' | 'viewUrl'> => {
+  return { ...card, ...resultPageLink(card, origin), ...previewLink(readyImageId(card), { draftId: card.draftId, origin, view: 'gallery' }) };
 };
 
 /**
  * Adds the gallery and connection page links to the Studio overview.
  */
 export const linkOverview = (overview: OperationResult<'status'>, origin: string): typeof StudioOverviewSchema.Type => {
-  return { ...overview, gallery_url: absolute(origin, studioRoutes.pages.generations.href()), setup_url: absolute(origin, studioRoutes.pages.connection.href()) };
+  return { ...overview, galleryUrl: absolute(origin, studioRoutes.pages.generations.href()), setupUrl: absolute(origin, studioRoutes.pages.connection.href()) };
 };
 
 /**
@@ -172,13 +172,13 @@ export const linkHistory = (page: OperationResult<'history'>, origin: string) =>
  * A group member with its detail-sized preview and its download once it is ready.
  */
 const linkGroupItem = (item: ReturnType<GenerationGroup['items']>[number], origin: string): typeof GroupItemSchema.Type => {
-  const linked = { ...item, ...previewLink(readyImageId(item), { draft_id: item.draft_id, origin, view: 'detail' }) };
+  const linked = { ...item, ...previewLink(readyImageId(item), { draftId: item.draftId, origin, view: 'detail' }) };
 
   if (!isGenerationReady(item.status)) {
     return linked;
   }
 
-  return { ...linked, download_url: downloadUrl(origin, item) };
+  return { ...linked, downloadUrl: downloadUrl(origin, item) };
 };
 
 /**
@@ -189,21 +189,21 @@ export const linkGroup = (group: OperationResult<'groupStatus'> | OperationResul
     return linkGroupItem(item, origin);
   });
 
-  return { ...group, items, view_url: groupUrl(origin, group) };
+  return { ...group, items, viewUrl: groupUrl(origin, group) };
 };
 
 /**
  * Links a deleted generation group to the page it had.
  */
 export const linkGroupDeletion = (deletion: OperationResult<'deleteGroup'>, origin: string): typeof GroupDeletionSchema.Type => {
-  return { ...deletion, view_url: groupUrl(origin, deletion) };
+  return { ...deletion, viewUrl: groupUrl(origin, deletion) };
 };
 
 /**
  * A finished result's stored image with its download and detail page links.
  */
 const linkStoredImage = (stored: OperationResult<'result'>, origin: string): (typeof StoredResultSchema.Type)['result'] => {
-  return { ...stored.result, download_url: downloadUrl(origin, stored), view_url: resultPageUrl(origin, stored) };
+  return { ...stored.result, downloadUrl: downloadUrl(origin, stored), viewUrl: resultPageUrl(origin, stored) };
 };
 
 /**
@@ -228,5 +228,5 @@ export const linkPoll = (outcome: OperationResult<'waitForGeneration'>, origin: 
  * Adds the download and the detail-sized preview of its stored image to a finished generation's details.
  */
 export const linkResultInfo = (info: OperationResult<'resultInfo'>, origin: string): typeof ResultInfoSchema.Type => {
-  return { ...info, download_url: downloadUrl(origin, info), preview_url: previewImageUrl(imageUrl(origin, info), DETAIL_PREVIEW_WIDTH) };
+  return { ...info, downloadUrl: downloadUrl(origin, info), previewUrl: previewImageUrl(imageUrl(origin, info), DETAIL_PREVIEW_WIDTH) };
 };

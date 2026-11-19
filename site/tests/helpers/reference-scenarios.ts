@@ -9,7 +9,7 @@ import type { WireArguments } from './wire.ts';
  * Tool arguments that attach the outfit image as an optional reference, with changes.
  */
 export const upload = (id: string, changes: WireArguments = {}): WireArguments => {
-  return { draft_id: id, file: imageFile('outfit'), purpose: 'Use this outfit', reference_key: 'outfit', role: 'reference', ...changes };
+  return { draftId: id, file: imageFile('outfit'), purpose: 'Use this outfit', referenceKey: 'outfit', role: 'reference', ...changes };
 };
 
 /**
@@ -37,7 +37,7 @@ export const prepared = Effect.gen(function* () {
   const fixture = yield* studio();
   const { draft, ref } = yield* fixture.prepared;
   yield* fixture.attachReference(draft.id);
-  yield* fixture.tool('compose_update', { draft_id: draft.id, prompt: `${CAPTION} Use the outfit in <ref_image_2>.` });
+  yield* fixture.tool('compose_update', { draftId: draft.id, prompt: `${CAPTION} Use the outfit in <ref_image_2>.` });
 
   return { draft, fixture, ref };
 });
@@ -58,5 +58,5 @@ export const completed = Effect.gen(function* () {
  * Starts a fresh version of a completed outfit generation.
  */
 export const freshVersion = ({ draft, fixture, ref }: Effect.Success<typeof completed>) => {
-  return fixture.tool('compose_edit', { draft_id: draft.id, instruction: 'Change the pose', source_request_id: ref.request_id });
+  return fixture.tool('compose_edit', { draftId: draft.id, instruction: 'Change the pose', requestId: ref.requestId });
 };

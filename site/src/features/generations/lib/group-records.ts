@@ -44,7 +44,7 @@ const requireGroup = (found: Option.Option<GenerationRecord>, includeDeleted: bo
  * Loads a group after confirming its draft is accessible, optionally including deleted groups.
  */
 export const loadGroup = Effect.fn('Generations.loadGroup')(function* (draftAccess: RecordServices['draftAccess'], ref: GenerationRef, includeDeleted?: boolean) {
-  yield* draftAccess.composition(ref.draft_id);
+  yield* draftAccess.composition(ref.draftId);
   const generations = yield* Generations;
   const found = yield* generations.get(ref);
 
@@ -97,13 +97,13 @@ export const projectGroup = Effect.fn('Generations.projectGroup')(function* (eve
 export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* (services: RecordServices, ref: GenerationRef) {
   const generations = yield* Generations;
   const job = yield* generations.get(ref);
-  const groupId = Option.flatMapNullishOr(Option.filter(job, isSingleGeneration), Struct.get('batch_id'));
+  const groupId = Option.flatMapNullishOr(Option.filter(job, isSingleGeneration), Struct.get('batchId'));
 
   if (Option.isNone(groupId)) {
     return;
   }
 
-  const group = yield* loadGroup(services.draftAccess, GenerationRefSchema.make({ draft_id: ref.draft_id, request_id: groupId.value }), true);
+  const group = yield* loadGroup(services.draftAccess, GenerationRefSchema.make({ draftId: ref.draftId, requestId: groupId.value }), true);
 
   if (group.isDeleted) {
     return;

@@ -65,13 +65,13 @@ describe('Optional reference image attachments', () => {
       const withImages = yield* fixture.draftWithImages;
       const saved = yield* fixture.attachReference(withImages.id);
       const outfit = yield* Effect.fromOption(Array.head(saved.references));
-      expect(Array.last(saved.reference_map)).toStrictEqual(
+      expect(Array.last(saved.referenceMap)).toStrictEqual(
         Option.some({
           id: outfit.id,
-          image_number: 3,
+          imageNumber: 3,
           key: 'outfit',
           purpose: 'Use the clothing cut and fabric',
-          slot: 'ref_image_2',
+          role: 'ref_image_2',
           tag: 'ref_image_2',
         }),
       );
@@ -89,7 +89,7 @@ describe('Optional reference image attachments', () => {
   it.effect('includes optional images in native MCP image content', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      const result = yield* fixture.call('compose_read', { draft_id: draft.id });
+      const result = yield* fixture.call('compose_read', { draftId: draft.id });
       expect(blocksOf(result, McpSchema.ImageContent)).toHaveLength(3);
     });
   });
@@ -130,8 +130,8 @@ describe('Optional reference image attachments', () => {
   });
 
   it.effect.each<readonly [string, WireArguments]>([
-    ['a missing key', { reference_key: undefined }],
-    ['an unsafe key', { reference_key: '../outfit' }],
+    ['a missing key', { referenceKey: undefined }],
+    ['an unsafe key', { referenceKey: '../outfit' }],
     ['a missing purpose', { purpose: undefined }],
   ])('rejects %s before downloading', ([, changes]) => {
     return Effect.gen(function* () {
@@ -147,7 +147,7 @@ describe('Optional reference image attachments', () => {
       const fixture = yield* studio();
       const draft = yield* fullDraft(fixture);
       fixture.fetch.mockClear();
-      yield* fixture.call('compose_attach_image', upload(draft.id, { reference_key: 'ninth' }));
+      yield* fixture.call('compose_attach_image', upload(draft.id, { referenceKey: 'ninth' }));
       expect(fixture.fetch).not.toHaveBeenCalled();
     });
   });
@@ -175,7 +175,7 @@ describe('Optional reference image attachments', () => {
       const { draft, fixture } = yield* prepared;
       fixture.replaceImage('outfit', new TextEncoder().encode('not an image'));
       yield* fixture.call('compose_attach_image', upload(draft.id));
-      const saved = yield* fixture.tool('compose_read', { draft_id: draft.id });
+      const saved = yield* fixture.tool('compose_read', { draftId: draft.id });
       expect(referencePurposes(saved)).toStrictEqual([['outfit', 'Use the clothing cut and fabric']]);
     });
   });

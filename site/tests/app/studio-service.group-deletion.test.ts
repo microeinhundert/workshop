@@ -24,7 +24,7 @@ const deleteGroupAfterClaim = Effect.fn('deleteGroupAfterClaim')(function* (ref:
   afterFirstPut(
     fixture.ports.bucket,
     (write) => {
-      if (!String.endsWith(`/${member.request_id}`)(write.key)) {
+      if (!String.endsWith(`/${member.requestId}`)(write.key)) {
         return Effect.succeed(false);
       }
 
@@ -151,7 +151,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
       yield* app.deleteGeneration(member);
       const remaining = yield* memberRef(group, 1);
       const cover = yield* listedCover(app);
-      deepStrictEqual(cover, Option.some(remaining.request_id));
+      deepStrictEqual(cover, Option.some(remaining.requestId));
     });
   });
 });

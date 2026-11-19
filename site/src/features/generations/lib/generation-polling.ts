@@ -39,7 +39,7 @@ const canContinue = (state: PollState) => {
     return false;
   }
 
-  return isGenerationPending(state.status) && isPresentText(state.polling_url);
+  return isGenerationPending(state.status) && isPresentText(state.pollingUrl);
 };
 
 /**
@@ -67,10 +67,10 @@ const pollSummary = (state: PollState) => {
  */
 const pollingGuidance = (state: PollState) => {
   if (!canContinue(state)) {
-    return { continue_polling: false };
+    return { continuePolling: false };
   }
 
-  return { continue_polling: true, retry_after_seconds: Duration.toSeconds(POLL_CHECK_INTERVAL) };
+  return { continuePolling: true, retryAfterSeconds: Duration.toSeconds(POLL_CHECK_INTERVAL) };
 };
 
 /**

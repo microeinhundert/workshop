@@ -1,29 +1,25 @@
-import { Schema } from 'effect';
+import { Schema, Struct } from 'effect';
 
 import { GenerationRefSchema } from '@/shared/model/identity';
 import { PromptDetailsSchema } from '@/shared/model/prompt-details';
 import { ASSET_TYPE_AND_SIZE_FIELDS } from '@/shared/model/stored-asset';
 
 /**
- * Where a chunk of a stored result sits: its offsets, the result's total size and whether it is the last one.
+ * One slice of a stored result: its bytes as base64, its offsets, the result's type and total size in bytes, and
+ * whether it is the last one.
  */
-const CHUNK_POSITION_FIELDS = {
+export const ResultChunkSchema = Schema.Struct({
   ...ASSET_TYPE_AND_SIZE_FIELDS,
+  data: Schema.Uint8ArrayFromBase64,
   eof: Schema.Boolean,
-  next_offset: Schema.Int,
+  nextOffset: Schema.Int,
   offset: Schema.Int,
-};
+});
 
 /**
- * The position of a result chunk without its bytes, as the model reads it in the text summary; the result's size
- * travels as `total_bytes`.
+ * The position of a result chunk without its bytes, as the model reads it in the text summary.
  */
-export const ResultChunkPositionSchema = Schema.Struct(CHUNK_POSITION_FIELDS).pipe(Schema.encodeKeys({ size: 'total_bytes' }));
-
-/**
- * One slice of a stored result; its bytes travel as base64 under `data`, the result's size as `total_bytes`.
- */
-export const ResultChunkSchema = Schema.Struct({ ...CHUNK_POSITION_FIELDS, bytes: Schema.Uint8ArrayFromBase64 }).pipe(Schema.encodeKeys({ bytes: 'data', size: 'total_bytes' }));
+export const ResultChunkPositionSchema = ResultChunkSchema.mapFields(Struct.omit(['data']));
 
 /**
  * What the detail page of a finished generation shows: its stored image's type, size and dimensions, the prompt it
@@ -32,9 +28,9 @@ export const ResultChunkSchema = Schema.Struct({ ...CHUNK_POSITION_FIELDS, bytes
 export const ResultInfoSchema = Schema.Struct({
   ...GenerationRefSchema.fields,
   ...ASSET_TYPE_AND_SIZE_FIELDS,
-  download_url: Schema.String,
+  downloadUrl: Schema.String,
   height: Schema.Int,
-  preview_url: Schema.String,
+  previewUrl: Schema.String,
   prompt: PromptDetailsSchema,
   width: Schema.Int,
-}).pipe(Schema.encodeKeys({ size: 'size_bytes' }));
+});

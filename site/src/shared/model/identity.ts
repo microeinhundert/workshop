@@ -43,7 +43,7 @@ export const requireIdentifier: (value: string) => Result.Result<Identifier, Val
 /**
  * Identifies one generation request within a draft by the ids of both.
  */
-export const GenerationRefSchema = Schema.Struct({ draft_id: IdentifierSchema, request_id: IdentifierSchema });
+export const GenerationRefSchema = Schema.Struct({ draftId: IdentifierSchema, requestId: IdentifierSchema });
 
 /**
  * Identifies one generation request within a draft by the ids of both.

@@ -17,7 +17,7 @@ export const CollectionToolbar = (handle: Handle<{ readonly page: typeof Gallery
       <div class={styles.toolbar}>
         <Eyebrow text="ALL GENERATIONS" />
         <p aria-live="polite" class={styles.notice} id="notice" role="status">
-          {collectionNotice(page.generations.length, page.next_cursor)}
+          {collectionNotice(page.generations.length, page.nextCursor)}
         </p>
       </div>
     );

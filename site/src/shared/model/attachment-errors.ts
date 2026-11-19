@@ -30,7 +30,7 @@ export class AttachmentUrlRejected extends Schema.TaggedError<AttachmentUrlRejec
  * The attachment download answered with a non-success HTTP status.
  */
 export class AttachmentHttpFailure extends Schema.TaggedError<AttachmentHttpFailure, { readonly brand: unique symbol }>()('AttachmentHttpFailure', {
-  is_retryable: Schema.Boolean,
+  isRetryable: Schema.Boolean,
   status: Schema.Int,
 }) {}
 

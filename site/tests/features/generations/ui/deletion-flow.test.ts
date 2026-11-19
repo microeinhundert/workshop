@@ -31,9 +31,9 @@ const GONE = NotFoundError.make({ message: 'This generation no longer exists.' }
  */
 const GALLERY_PAGE: typeof GalleryPageSchema.Type = {
   generations: [
-    { created: DateTime.makeUnsafe('2026-11-18'), draft_id: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, request_id: IdentifierSchema.make('job'), resolution: '2k', status: 'Ready' },
+    { created: DateTime.makeUnsafe('2026-11-18'), draftId: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, requestId: IdentifierSchema.make('job'), resolution: '2k', status: 'Ready' },
   ],
-  next_cursor: Option.none(),
+  nextCursor: Option.none(),
 };
 
 /**
@@ -87,8 +87,8 @@ describe('Deletion flow', () => {
   it.live('closes the dialog once the confirmed deletion succeeds', () => {
     return Effect.gen(function* () {
       WORKER.serve({
-        DeleteGeneration: Exit.succeed({ deleted: true, draft_id: IdentifierSchema.make('draft'), request_id: IdentifierSchema.make('job'), status: 'Deleted' }),
-        ListGenerations: Exit.succeed({ generations: [], next_cursor: Option.none() }),
+        DeleteGeneration: Exit.succeed({ deleted: true, draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('job'), status: 'Deleted' }),
+        ListGenerations: Exit.succeed({ generations: [], nextCursor: Option.none() }),
       });
       const view = yield* renderGallery();
       yield* click(view, 'article button', dialogOpen);
@@ -134,7 +134,7 @@ describe('Deletion flow', () => {
   it.live('returns to the gallery once the group of the group page is deleted', () => {
     return Effect.gen(function* () {
       WORKER.serve({
-        DeleteGroup: Exit.succeed({ count: 1, deleted: true, draft_id: IdentifierSchema.make('draft'), kind: 'bulk', request_id: IdentifierSchema.make('group'), status: 'Deleted', view_url: '/generations' }),
+        DeleteGroup: Exit.succeed({ count: 1, deleted: true, draftId: IdentifierSchema.make('draft'), kind: 'bulk', requestId: IdentifierSchema.make('group'), status: 'Deleted', viewUrl: '/generations' }),
       });
       const assign = vi.spyOn(globalThis.location, 'assign').mockReturnValue();
       const view = yield* renderScoped(createElement(Group, { address: GROUP_ADDRESS, hydration: groupStatusQuery.seed(GROUP_ADDRESS, finishedGroup(GROUP_ADDRESS)) }));

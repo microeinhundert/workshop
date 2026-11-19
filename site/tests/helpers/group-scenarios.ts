@@ -9,10 +9,10 @@ import type { ToolSuccess } from './tool-results.ts';
 export const setup = Effect.fn('setup')(function* (count: number) {
   const fixture = yield* studio();
   const { ref } = yield* fixture.prepared;
-  const args = { count, draft_id: ref.draft_id, request_id: 'group-request' };
+  const args = { count, draftId: ref.draftId, requestId: 'group-request' };
   const group = yield* fixture.tool('compose_generate_bulk', args);
 
-  return { args, fixture, group, ref: Struct.pick(args, ['draft_id', 'request_id']) };
+  return { args, fixture, group, ref: Struct.pick(args, ['draftId', 'requestId']) };
 });
 
 /**

@@ -10,7 +10,7 @@ describe('Draft overview', () => {
       const fixture = yield* studio();
       const draft = yield* fixture.tool('compose_create');
       const { structuredContent } = yield* fixture.call('compose_status');
-      expect(structuredContent).toMatchObject({ drafts: [{ has_person: false, has_scene: false, id: draft.id }] });
+      expect(structuredContent).toMatchObject({ drafts: [{ hasPerson: false, hasScene: false, id: draft.id }] });
     });
   });
 });
