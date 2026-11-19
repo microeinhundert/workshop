@@ -156,7 +156,7 @@ describe('Remix page and action boundaries', () => {
   it.effect('deletes the selected generation through its native form action', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletionAttempt({ body: new URLSearchParams({ returnTo: '/generations' }) });
-      expect((yield* fixture.api('compose_result', ref)).status).toBe(404);
+      expect((yield* fixture.toolError('compose_result', ref)).message).toBe('Generation deleted');
     });
   });
 

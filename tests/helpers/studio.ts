@@ -5,6 +5,7 @@ import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 
 import { png } from './images.ts';
 import { stubProvider } from './provider-stub.ts';
+import { rpcClients } from './rpc-client.ts';
 import { scenarios } from './scenarios.ts';
 import { createHandler, type HandlerOptions } from './studio-handler.ts';
 import { toolCalls } from './tool-calls.ts';
@@ -36,10 +37,12 @@ export const studio = Effect.fn('studio')(function* (options: StudioOptions = {}
   yield* silenceConsole;
   const provider = stubProvider(options.result ?? png({ color: 32, width: 640 }));
   const bucket = new MemoryBucket();
-  const request = createSend(createHandler(bucket, provider.fetch, options));
-  const tools = toolCalls(request);
+  const handler = createHandler(bucket, provider.fetch, options);
+  const request = createSend(handler);
+  const rpc = rpcClients(handler);
+  const tools = toolCalls(request, rpc);
 
-  return { ...provider, ...tools, ...scenarios({ connect: tools.connect, state: provider.state, tool: tools.tool }), bucket, get: createGet(request), request };
+  return { ...provider, ...tools, ...scenarios({ connect: tools.connect, state: provider.state, tool: tools.tool }), bucket, get: createGet(request), request, rpc };
 });
 
 /**

@@ -178,7 +178,7 @@ describe('Reviewed submission and upload regressions', () => {
           return new Response(data());
         }),
       );
-      expect((yield* fixture.api('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' })).status).toBe(400);
+      expect((yield* fixture.toolError('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' })).message).toMatch(/valid JPEG or PNG/u);
     });
   });
 

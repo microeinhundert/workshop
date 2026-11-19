@@ -40,6 +40,13 @@ const lastItem = (group: { readonly items: readonly any[] }) => {
 };
 
 /**
+ * The generation reference of a group member, as the single-generation tools address it.
+ */
+const memberRef = (item: any) => {
+  return { draft_id: item.draft_id, request_id: item.request_id };
+};
+
+/**
  * Request IDs of every member of a group, in group order.
  */
 const requestIdsOf = (group: any) => {
@@ -166,7 +173,7 @@ describe('User-requested bulk submission', () => {
     return Effect.gen(function* () {
       const { fixture, group } = yield* setup(4);
       fixture.fetch.mockClear();
-      yield* fixture.api('compose_generate', lastItem(group));
+      yield* fixture.call('compose_generate', memberRef(lastItem(group)));
       expect(fixture.fetch).toHaveBeenCalledTimes(0);
     });
   });
@@ -175,7 +182,7 @@ describe('User-requested bulk submission', () => {
     return Effect.gen(function* () {
       const { args, fixture } = yield* setup(2);
       fixture.fetch.mockClear();
-      yield* fixture.api('compose_generate_bulk', { ...args, count: 3 });
+      yield* fixture.call('compose_generate_bulk', { ...args, count: 3 });
       expect(fixture.fetch).toHaveBeenCalledTimes(0);
     });
   });
@@ -189,7 +196,7 @@ describe('User-requested bulk submission', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.prepared;
       fixture.fetch.mockClear();
-      expect((yield* fixture.api('compose_generate_bulk', { ...ref, count })).status).toBe(400);
+      expect((yield* fixture.toolError('compose_generate_bulk', { ...ref, count })).message).toMatch(/count/u);
       expect(fixture.fetch).toHaveBeenCalledTimes(0);
     });
   });
@@ -244,7 +251,7 @@ describe('User-requested bulk submission', () => {
     return Effect.gen(function* () {
       const { args, fixture } = yield* setup(4);
       fixture.fetch.mockClear();
-      yield* fixture.api('compose_generate_bulk', args, 'bob');
+      yield* fixture.call('compose_generate_bulk', args, 'bob');
       expect(fixture.fetch).toHaveBeenCalledTimes(0);
     });
   });
@@ -357,7 +364,7 @@ describe('Bulk progress and grouping', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup();
       fixture.fetch.mockClear();
-      yield* fixture.api('compose_generate', ref);
+      yield* fixture.call('compose_generate', ref);
       expect(fixture.fetch).toHaveBeenCalledTimes(0);
     });
   });
@@ -377,7 +384,7 @@ describe('Bulk deletion', () => {
       const { args, fixture, ref } = yield* setup(4);
       yield* fixture.tool('compose_delete_bulk', ref);
       fixture.fetch.mockClear();
-      yield* fixture.api('compose_generate_bulk', args);
+      yield* fixture.call('compose_generate_bulk', args);
       expect(fixture.fetch).toHaveBeenCalledTimes(0);
     });
   });
@@ -386,7 +393,7 @@ describe('Bulk deletion', () => {
     return Effect.gen(function* () {
       const context = yield* setup(4);
       deleteGroupAfterClaim(context);
-      yield* context.fixture.api('compose_generate_bulk', context.args);
+      yield* context.fixture.call('compose_generate_bulk', context.args);
       const submissions = yield* context.fixture.submissions;
       expect(submissions).toHaveLength(3);
     });
@@ -397,8 +404,7 @@ describe('Bulk deletion', () => {
       const { fixture, group, ref } = yield* setup(4);
       yield* fixture.tool('compose_delete_bulk', ref);
       fixture.fetch.mockClear();
-      const queued = lastItem(group);
-      yield* fixture.tool('compose_generate', { draft_id: queued.draft_id, request_id: queued.request_id });
+      yield* fixture.tool('compose_generate', memberRef(lastItem(group)));
       expect(fixture.fetch).toHaveBeenCalledTimes(0);
     });
   });
@@ -414,7 +420,7 @@ describe('Bulk deletion', () => {
   it.effect('retains the group when an individual member is deleted', () => {
     return Effect.gen(function* () {
       const { fixture, group } = yield* setup(2);
-      yield* fixture.tool('compose_delete_generation', group.items[0]);
+      yield* fixture.tool('compose_delete_generation', memberRef(group.items[0]));
       expect((yield* fixture.tool('compose_generations')).generations).toHaveLength(1);
     });
   });
@@ -422,7 +428,7 @@ describe('Bulk deletion', () => {
   it.effect('reports an individual deletion inside the group', () => {
     return Effect.gen(function* () {
       const { fixture, group, ref } = yield* setup(2);
-      yield* fixture.tool('compose_delete_generation', group.items[0]);
+      yield* fixture.tool('compose_delete_generation', memberRef(group.items[0]));
       expect((yield* fixture.tool('compose_bulk_status', ref)).counts.deleted).toBe(1);
     });
   });
@@ -439,7 +445,7 @@ describe('Bulk deletion', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup(1);
       fixture.fetch.mockImplementation(readyAfter(fixture.tool('compose_delete_bulk', ref), fixture.state.result));
-      yield* fixture.api('compose_poll_bulk', ref);
+      yield* fixture.call('compose_poll_bulk', ref);
       expect((yield* fixture.tool('compose_generations')).generations).toStrictEqual([]);
     });
   });

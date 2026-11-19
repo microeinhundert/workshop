@@ -29,7 +29,7 @@ describe('HTTP authentication', () => {
   it.effect('rejects a tool request without a signed-in user', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      expect((yield* fixture.api('compose_create', {}, null)).status).toBe(401);
+      expect((yield* fixture.toolError('compose_create', {}, null)).message).toBe('Sign in to your private Studio to continue');
     });
   });
 
@@ -45,7 +45,7 @@ describe('HTTP authentication', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const draft = yield* fixture.tool('compose_create');
-      expect((yield* fixture.api('compose_read', { draft_id: draft.id }, 'bob')).status).toBe(404);
+      expect((yield* fixture.toolError('compose_read', { draft_id: draft.id }, 'bob')).message).toBe('Composition not found');
     });
   });
 });

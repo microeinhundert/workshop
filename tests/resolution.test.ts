@@ -134,7 +134,7 @@ describe('Resolution overrides', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft } = yield* fixture.prepared;
-      expect((yield* fixture.api('compose_update', { draft_id: draft.id, resolution })).status).toBe(400);
+      expect((yield* fixture.toolError('compose_update', { draft_id: draft.id, resolution })).message).toMatch(/^Invalid parameters for tool 'compose_update'/u);
     });
   });
 
@@ -142,7 +142,7 @@ describe('Resolution overrides', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft } = yield* fixture.prepared;
-      yield* fixture.api('compose_update', { draft_id: draft.id, resolution: '8k' });
+      yield* fixture.call('compose_update', { draft_id: draft.id, resolution: '8k' });
       expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('2k');
     });
   });
