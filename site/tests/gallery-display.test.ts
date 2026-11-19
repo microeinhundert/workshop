@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { Array, DateTime, Equal, Option, Order, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { deletionChoices, deletionDescription, deletionTitle, generationDeletion, groupDeletion } from '@/features/generations/model/deletion-target';
+import { deletionChoices, deletionDescription, deletionTitle, generationDeletion, groupDeletion, leavesPage } from '@/features/generations/model/deletion-target';
 import { cardState, cardTitle, collectionNotice, deleteLabel, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
 import type { BulkCardSchema, GenerationCardSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationStatusSchema } from '@/shared/model/schemas';
@@ -134,5 +134,13 @@ describe('Deletion targets', () => {
       { confirm: 'Delete generation', keep: 'Keep generation' },
       expect.stringContaining('does not cancel a BFL job or refund its charge'),
     ]);
+  });
+
+  it.each([
+    { leaves: false, page: 'gallery', target: groupDeletion({ count: 2, draft_id: 'draft', request_id: 'group' }) },
+    { leaves: true, page: 'group', target: groupDeletion({ count: 2, draft_id: 'draft', request_id: 'group' }) },
+    { leaves: false, page: 'group', target: generationDeletion({ draft_id: 'draft', request_id: 'job' }) },
+  ] as const)('leaves the $page page after deleting a $target._tag: $leaves', ({ leaves, page, target }) => {
+    expect(leavesPage(target, page)).toBe(leaves);
   });
 });

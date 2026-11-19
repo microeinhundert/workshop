@@ -1,22 +1,19 @@
 import { DateTime } from 'effect';
 import type { Handle } from 'remix/component';
 
-import type { DeletionTarget } from '@/features/generations/model/deletion-target';
 import { cardState, cardTitle, createdDate, promptPreview } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
 import { GenerationCardActions } from '@/features/generations/ui/generation-card-actions';
 import { GenerationCardPreview } from '@/features/generations/ui/generation-card-preview';
-import type { ComponentProgram } from '@/shared/ui/component-programs';
 import { StatePill } from '@/shared/ui/state-pill';
 
 import styles from '@/features/generations/ui/generation-card.module.css';
 
 /**
- * Props of {@link GenerationCard}: the generation or group it shows and the program that asks to delete it.
+ * Props of {@link GenerationCard}: the generation or group it shows.
  */
 interface GenerationCardProps {
   readonly card: typeof GenerationCardSchema.Type;
-  readonly onDelete: (target: DeletionTarget) => ComponentProgram;
 }
 
 /**
@@ -44,7 +41,7 @@ export const GenerationCard = (handle: Handle<GenerationCardProps>) => {
             </p>
           )}
           <p class={styles.prompt}>{promptPreview(card)}</p>
-          <GenerationCardActions card={card} onDelete={handle.props.onDelete} />
+          <GenerationCardActions card={card} />
         </div>
       </article>
     );

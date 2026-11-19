@@ -1,11 +1,10 @@
 import { clientEntry, type Handle } from 'remix/component';
 
-import type { ConnectionNotice, ConnectionView } from '@/features/connections/model/connection-display';
+import type { ConnectionNotice } from '@/features/connections/model/connection-display';
 import { ConnectionCard } from '@/features/connections/ui/connection-card';
-import { connectKey, disconnectKey } from '@/features/connections/ui/connection-changes';
+import { useConnectionChanges } from '@/features/connections/ui/connection-changes';
 import { SetupGuide } from '@/features/connections/ui/setup-guide';
 import { studioClientEntry } from '@/shared/ui/client-entry';
-import { useState } from '@/shared/ui/component-atoms';
 import { Page } from '@/shared/ui/page';
 import { PageFooter } from '@/shared/ui/page-footer';
 import { PageHeading } from '@/shared/ui/page-heading';
@@ -21,7 +20,7 @@ import styles from '@/features/connections/ui/connection.module.css';
  * Studio RPCs and update the page in place; without it they post to the server.
  */
 const ConnectionPage = (handle: Handle<{ readonly notice: ConnectionNotice }>) => {
-  const view = useState<{ readonly notice: ConnectionNotice }, ConnectionView>(handle, { ...handle.props.notice, busy: false });
+  const connection = useConnectionChanges(handle, handle.props.notice);
 
   return () => {
     return (
@@ -36,13 +35,7 @@ const ConnectionPage = (handle: Handle<{ readonly notice: ConnectionNotice }>) =
           </PageTopline>
           <PageHeading eyebrow="THE ENGINE BEHIND YOUR IMAGES" intro="Connect Black Forest Labs. Keep creating in chat." title="A direct connection" />
           <div class={styles.layout}>
-            <ConnectionCard
-              onConnect={(data) => {
-                return connectKey(view.atom, data);
-              }}
-              onDisconnect={disconnectKey(view.atom)}
-              view={view.read()}
-            />
+            <ConnectionCard onConnect={connection.connect} onDisconnect={connection.disconnect} view={connection.view()} />
             <SetupGuide />
           </div>
           <PageFooter />

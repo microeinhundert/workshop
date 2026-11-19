@@ -4,13 +4,12 @@ import { clientEntry, type Handle } from 'remix/component';
 
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { CollectionToolbar } from '@/features/generations/ui/collection-toolbar';
-import { DeleteDialog } from '@/features/generations/ui/delete-dialog';
+import { DeletionFlow } from '@/features/generations/ui/deletion-flow';
 import { GalleryEmptyState } from '@/features/generations/ui/gallery-empty-state';
 import { GalleryHeader } from '@/features/generations/ui/gallery-header';
 import { GalleryPagination } from '@/features/generations/ui/gallery-pagination';
 import { GalleryTopline } from '@/features/generations/ui/gallery-topline';
 import { GenerationGrid } from '@/features/generations/ui/generation-grid';
-import { useDeletionSelection } from '@/features/generations/ui/use-deletion-selection';
 import { presentText } from '@/shared/lib/text';
 import { type GalleryPosition, galleryQuery } from '@/shared/rpc/studio-client';
 import { studioClientEntry } from '@/shared/ui/client-entry';
@@ -50,14 +49,6 @@ const pageQuery = (props: GalleryProps) => {
  */
 const GalleryPage = (handle: Handle<GalleryProps>) => {
   const generations = useQuery(handle, pageQuery, Struct.get('hydration'));
-  const selection = useDeletionSelection(handle);
-
-  /**
-   * Closes the dialog once a card is deleted; the deletion already refreshed the page.
-   */
-  const closeAfterDeletion = () => {
-    return selection.close;
-  };
 
   return () => {
     const result = generations();
@@ -66,16 +57,17 @@ const GalleryPage = (handle: Handle<GalleryProps>) => {
 
     return (
       <Workspace>
-        <Page width="library">
-          <GalleryTopline />
-          <GalleryHeader />
-          <CollectionToolbar failure={AsyncResult.error(result)} page={page} />
-          <GenerationGrid cards={page.generations} onDelete={selection.open} />
-          {page.generations.length === 0 && <GalleryEmptyState />}
-          <GalleryPagination next={presentText(page.next_cursor)} position={handle.props.position} />
-          <PageFooter />
-        </Page>
-        <DeleteDialog onClose={selection.close} onDeleted={closeAfterDeletion} selected={selection.read()} />
+        <DeletionFlow page="gallery">
+          <Page width="library">
+            <GalleryTopline />
+            <GalleryHeader />
+            <CollectionToolbar failure={AsyncResult.error(result)} page={page} />
+            <GenerationGrid cards={page.generations} />
+            {page.generations.length === 0 && <GalleryEmptyState />}
+            <GalleryPagination next={presentText(page.next_cursor)} position={handle.props.position} />
+            <PageFooter />
+          </Page>
+        </DeletionFlow>
       </Workspace>
     );
   };

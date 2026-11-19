@@ -244,7 +244,17 @@ server's result and the page makes no request on load.
   interrupted with the component (`handle.signal`); `onSubmit` cancels the navigation, clears the form and hands the
   program its `FormData`. Programs start synchronously (`Effect.runFork`), so `preventDefault(event)` inside one
   still cancels the browser default. `mutate` runs an `AtomRpc` mutation to completion with its reactivity keys;
-  `navigateTo` wraps Remix `navigate`. Parents pass programs (`onDelete`, `onClose`) to children as props.
+  `navigateTo` wraps Remix `navigate`. Parents pass programs to their direct children as props (`onClose`,
+  `onRefresh`); a capability that actions deep in the page need is offered through Remix component context
+  (`handle.context.set` in a provider, `handle.context.get(Provider)` in the action) instead of a callback drilled
+  through every level.
+- `tracked-mutation.ts`: `useTrackedMutation(handle)` gives a component one tracked mutation. `run(mutation, input,
+  succeeded)` performs an `AtomRpc` mutation through `mutate`, keeps the component busy until it settles, then
+  records `callFailureMessage` of the failure or runs the success continuation; `read()` returns `{ busy, failure }`,
+  `reject(reason)` records a failure for an attempt refused on the page, `clearFailure` forgets the last failure
+  (the Deletion flow clears it when its dialog closes), and `unlessBusy(program)` skips the program
+  while a mutation is in flight. The connection page and the Deletion flow supply only the mutation, its payload
+  and the continuation.
 - `load-failure.ts`: `useLoadFailure(handle)` pairs a `useState` flag with an `onEvent(…, 'error')` mixin, so an
   image renders its fallback once it fails to load.
 - `modal.ts`: a `createMixin` that shows its `<dialog>` host with `showModal()` while its argument is true, after
@@ -252,7 +262,12 @@ server's result and the page makes no request on load.
 
 Pages: the gallery pages through `?cursor=` links (new props switch the query); the group page shows the latest of
 its saved state and live progress, following progress while the group generates or after Refresh; the result page
-reads `ResultInfo`; the connection page runs `Connect`/`Disconnect`. Display logic (labels, states, notices) lives in
+reads `ResultInfo`; the connection page runs `Connect`/`Disconnect`. The **Deletion flow**
+(`features/generations/ui/deletion-flow.tsx`) is mounted once per page that deletes (`<DeletionFlow page="gallery">`
+around the page content): it owns the selected target, the confirmation dialog (`delete-dialog.tsx`), the tracked
+`DeleteGeneration`/`DeleteGroup` mutation and what follows a deletion (`leavesPage` in `model/deletion-target.ts`:
+deleting a group from its own page returns to the gallery, every other deletion closes the dialog). Item actions
+ask for a deletion with the `deletionRequest(handle, target)` mixin, which reaches the flow through component context. Display logic (labels, states, notices) lives in
 each slice's `model/*-display.ts`. In-app links carry `data-rmx-prefetch="intent"`.
 
 **Styling.** Every component styles itself with a CSS module next to it (`<component>.module.css`, one component

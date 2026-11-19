@@ -16,6 +16,11 @@ export const DeletionTargetSchema = Schema.TaggedUnion({
 export type DeletionTarget = typeof DeletionTargetSchema.Type;
 
 /**
+ * The page a deletion is confirmed on: the gallery, or the page of one group.
+ */
+export type DeletionPage = 'gallery' | 'group';
+
+/**
  * Explains what deleting a group removes and what it leaves alone.
  */
 const GROUP_DESCRIPTION = 'This permanently removes every saved image in this group and prevents queued items from being submitted. Drafts and references stay. Running BFL jobs are not cancelled or refunded.';
@@ -75,3 +80,11 @@ export const deletionChoices = DeletionTargetSchema.match({
   Generation: Function.constant({ confirm: 'Delete generation', keep: 'Keep generation' }),
   Group: Function.constant({ confirm: 'Delete group', keep: 'Keep group' }),
 });
+
+/**
+ * Whether deleting the target removes what the page shows, so the page returns to the gallery: only deleting a group
+ * from its own page does.
+ */
+export const leavesPage = (target: DeletionTarget, page: DeletionPage) => {
+  return page === 'group' && DeletionTargetSchema.guards.Group(target);
+};

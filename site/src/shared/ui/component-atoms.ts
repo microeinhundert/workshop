@@ -5,6 +5,12 @@ import type { Handle } from 'remix/component';
 import { pageRegistry } from '@/shared/ui/page-registry';
 
 /**
+ * The parts of a component's handle the bindings use, so any component can bind atoms and programs, whatever context
+ * it provides to its descendants.
+ */
+export type ComponentHandle<Props> = Pick<Handle<Props>, 'props' | 'queueTask' | 'signal' | 'update'>;
+
+/**
  * How a component reads one atom: which atom its current props select, the value it renders before the browser
  * has subscribed (on the server and in the first client render), and what to prepare in the page registry before
  * subscribing.
@@ -65,7 +71,7 @@ const receivedFrom = <Value>(received: ReceivedRef<Value>, atom: Atom.Atom<Value
  * subscription, prepares the registry, records every value and re-renders the component, and ends with the
  * component. Subscribing again to the current atom, or after the component is gone, does nothing.
  */
-const subscriber = <Props, Value>(handle: Handle<Props>, source: AtomSource<Props, Value>, received: ReceivedRef<Value>) => {
+const subscriber = <Props, Value>(handle: ComponentHandle<Props>, source: AtomSource<Props, Value>, received: ReceivedRef<Value>) => {
   const release = MutableRef.make(Option.none<() => void>());
 
   return (atom: Atom.Atom<Value>) => {
@@ -101,7 +107,7 @@ const subscriber = <Props, Value>(handle: Handle<Props>, source: AtomSource<Prop
  * returns the source's initial value. Subscriptions start after commit, switch when the props select another atom,
  * re-render the component on every change and end with the component.
  */
-export const useAtom = <Props, Value>(handle: Handle<Props>, source: AtomSource<Props, Value>) => {
+export const useAtom = <Props, Value>(handle: ComponentHandle<Props>, source: AtomSource<Props, Value>) => {
   const received = MutableRef.make(Option.none<Received<Value>>());
   const subscribe = subscriber(handle, source, received);
 
@@ -126,7 +132,7 @@ export const useAtom = <Props, Value>(handle: Handle<Props>, source: AtomSource<
  * registry before subscribing, so the query starts from the server's result instead of fetching it again, and both
  * renders before the subscription show that result.
  */
-export const useQuery = <Props, Success, Failure>(handle: Handle<Props>, query: (props: Props) => SeededQuery<Success, Failure>, hydration: (props: Props) => readonly Hydration.DehydratedAtom[]) => {
+export const useQuery = <Props, Success, Failure>(handle: ComponentHandle<Props>, query: (props: Props) => SeededQuery<Success, Failure>, hydration: (props: Props) => readonly Hydration.DehydratedAtom[]) => {
   return useAtom(handle, {
     atom: query,
     initial: (props) => {
@@ -142,7 +148,7 @@ export const useQuery = <Props, Success, Failure>(handle: Handle<Props>, query: 
  * Gives a component its own state atom, starting from the given value, and returns the atom with its reader.
  * Event handlers change the state with `Atom.set` or `Atom.update`.
  */
-export const useState = <Props, Value>(handle: Handle<Props>, initial: Value) => {
+export const useState = <Props, Value>(handle: ComponentHandle<Props>, initial: Value) => {
   const atom = Atom.make(initial);
 
   const read = useAtom(handle, {
