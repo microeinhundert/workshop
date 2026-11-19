@@ -209,6 +209,14 @@ layer(NodeServices.layer)((it) => {
   });
 
   describe('Compiled browser modules', () => {
+    it.effect.each(['Connection', 'Gallery', 'Group', 'Result'])('exports the hydrated %s component from the Studio script', (name) => {
+      return Effect.gen(function* () {
+        const response = yield* fetchBuilt(new Request(`${ORIGIN}/assets/studio.js`));
+        const source = yield* responseText(response);
+        expect(source).toMatch(new RegExp(`export\\{[^}]*\\b${name}\\b[^}]*\\}`, 'u'));
+      });
+    });
+
     it.effect('serves every compiled browser module dependency', () => {
       return Effect.gen(function* () {
         const modules = yield* crawlBrowserModules;

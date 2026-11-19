@@ -62,8 +62,10 @@ const contentsOf = (file: Rolldown.OutputAsset | Rolldown.OutputChunk) => {
 class BrowserBundleError extends Schema.TaggedError<BrowserBundleError, { readonly brand: unique symbol }>()('BrowserBundleError', { cause: Schema.Defect() }) {}
 
 /**
- * Runs one in-memory Vite build of the browser entries: minified ES modules, stable entry names, content-hashed
- * shared chunks and one content-hashed stylesheet of every CSS module the entries import, scoped like the Worker's.
+ * Runs one in-memory Vite build of the browser entries: minified ES modules, stable entry names that keep their
+ * exports (an application build would drop them, yet the boot script imports the hydrated components from the
+ * Studio entry), content-hashed shared chunks and one content-hashed stylesheet of every CSS module the entries
+ * import, scoped like the Worker's.
  * The build ignores the project config, so the Worker's plugins never apply to browser code.
  */
 const buildBrowserEntries = (root: string) => {
@@ -75,7 +77,11 @@ const buildBrowserEntries = (root: string) => {
       return build({
         build: {
           cssCodeSplit: false,
-          rolldownOptions: { input: BROWSER_ENTRIES, output: { assetFileNames: STYLESHEET_FILE_NAMES, chunkFileNames: 'shared-[hash].js', entryFileNames: '[name].js' } },
+          rolldownOptions: {
+            input: BROWSER_ENTRIES,
+            output: { assetFileNames: STYLESHEET_FILE_NAMES, chunkFileNames: 'shared-[hash].js', entryFileNames: '[name].js' },
+            preserveEntrySignatures: 'exports-only',
+          },
           target: 'es2022',
           write: false,
         },
