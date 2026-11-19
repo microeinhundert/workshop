@@ -82,15 +82,19 @@ bound body reads, which `HttpClient.timeout` does not cover. Untrusted provider 
 URLs are parsed with `Url.fromString`. The BFL submission body is encoded through its schema
 (`HttpClientRequest.schemaBodyJson`, reference bytes as `Schema.Uint8ArrayFromBase64`), whose fixed
 `aspect_ratio: 'auto'` and `grounding: false` are constructor defaults filled by `make`. BFL's answers decode
-straight into the domain values of `model/provider-outcome.ts`: an accepted submission into the pending
-submission (`AcceptedSubmissionSchema`: `id` renamed to `bfl_id`, the `Pending` status filled in), a status
-answer into `ProviderObservation`. A cost or progress BFL leaves out or reports as `null` is `Option.none()`, so
-BFL's `null` stops at the adapter; the generation record stores both as `Option` and omits the key when none.
+straight into the domain values of `model/provider-outcome.ts` through the adapter's response codecs in
+`bfl-responses.ts`, which derive from the domain schemas: `BflAcceptedSubmissionSchema` decodes an accepted
+submission (`id` renamed to `bfl_id`, the `Pending` status BFL does not send filled in) and `BflObservationSchema`
+a `get_result` answer. The domain holds every value BFL may not report (`cost`, `progress`, `details`, `result`)
+as an `Option`; the codecs decode a key BFL leaves out or reports as `null` (a running job answers `result`,
+`progress`, `details` and `preview` as `null`) to `Option.none()`, so BFL's `null` stops at the adapter and the
+domain knows no BFL key names. The generation record stores cost and progress as `Option` and omits the key when
+none.
 The BFL adapter `BflImageGenerator` (`features/generations/api/bfl-generator.ts`) composes
 helpers: `bfl-client.ts` (the redirect-refusing, retrying clients), `bfl-deadline.ts` (call
 deadlines), `bfl-requests.ts` (the submission body schema and request encoding), `bfl-key-header.ts`
 (the key header),
-`bfl-responses.ts` (decoding each operation's response by status), `bfl-url-guard.ts` (polling and
+`bfl-responses.ts` (the response codecs and decoding each operation's response by status), `bfl-url-guard.ts` (polling and
 result URL policy) and `bfl-result-limit.ts` (result type and size policy). They are private to the
 adapter, with two exceptions: the preview renderer reads the result size limit `MAX_RESULT_BYTES`
 from `bfl-result-limit.ts`, and tests decode the

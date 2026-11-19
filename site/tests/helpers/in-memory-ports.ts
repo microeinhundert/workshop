@@ -60,7 +60,7 @@ const createGenerator = (bytes: Uint8Array, submit: ImageGenerator['submit']) =>
       return Effect.succeed({ data: bytes, mime: PNG_MIME });
     }),
     poll: vi.fn<ImageGenerator['poll']>(() => {
-      return Effect.succeed(ProviderObservationSchema.make({ result: { sample: 'test-result' }, status: 'Ready' }));
+      return Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'test-result' }), status: 'Ready' }));
     }),
     submit: vi.fn<ImageGenerator['submit']>(submit),
   };

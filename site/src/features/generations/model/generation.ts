@@ -4,7 +4,7 @@ import { type GenerationInput, GenerationInputSchema } from '@/features/drafts/m
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { ResolutionSchema } from '@/features/drafts/model/resolution';
 import { GenerationStatusSchema, isGenerationReady } from '@/features/generations/model/generation-status';
-import type { ProviderObservation, ProviderSubmission } from '@/features/generations/model/provider-outcome';
+import { type ProviderObservation, type ProviderSubmission, reportedError } from '@/features/generations/model/provider-outcome';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { GenerationNotReadyError } from '@/shared/model/domain-errors';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
@@ -33,21 +33,10 @@ const BATCH_MEMBERSHIP_FIELDS = { batch_id: IdentifierSchema, batch_index: Schem
 export type BatchMembership = Schema.Struct.Type<typeof BATCH_MEMBERSHIP_FIELDS>;
 
 /**
- * The provider's error value, preferring the top-level error over the nested details error.
- */
-const rawError = (result: ProviderObservation) => {
-  if (Predicate.isTruthy(result.error)) {
-    return result.error;
-  }
-
-  return result.details?.error;
-};
-
-/**
  * The provider error as stored text, truncated to a safe length, if BFL reported one.
  */
 const observedError = (result: ProviderObservation) => {
-  return Option.liftPredicate(rawError(result), Predicate.isString).pipe(Option.map(String.takeLeft(MAX_ERROR_LENGTH)));
+  return reportedError(result).pipe(Option.filter(Predicate.isString), Option.map(String.takeLeft(MAX_ERROR_LENGTH)));
 };
 
 /**

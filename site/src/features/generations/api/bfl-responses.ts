@@ -1,19 +1,40 @@
-import { Effect, Function } from 'effect';
+import { Effect, Function, Schema, Struct } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { downloadFailed, requireResultMime, RESULT_LIMIT } from '@/features/generations/api/bfl-result-limit';
 import { requirePollingUrl } from '@/features/generations/api/bfl-url-guard';
-import { AcceptedSubmissionSchema, ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
+import { AcceptedSubmissionSchema, ProviderFailureDetailsSchema, ProviderObservationSchema, ProviderResultSchema } from '@/features/generations/model/provider-outcome';
 import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { domain } from '@/shared/lib/domain-effect';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '@/shared/model/bfl-errors';
+
+/**
+ * BFL's answer to an accepted submission, decoded straight into the accepted submission: BFL's job `id` is the
+ * `bfl_id`, a cost BFL leaves out or reports as `null` is none, and the `Pending` status BFL does not send is filled in.
+ */
+export const BflAcceptedSubmissionSchema = AcceptedSubmissionSchema.mapFields(Struct.assign({ cost: Schema.OptionFromOptionalNullOr(Schema.Unknown), status: Schema.tagDefaultOmit('Pending') })).pipe(
+  Schema.encodeKeys({ bfl_id: 'id' }),
+);
+
+/**
+ * BFL's `get_result` answer, decoded straight into the observation: the `details`, `progress` and `result` keys BFL
+ * leaves out or reports as `null` while a job runs are none, and keys Studio does not read (`preview`, `id`) are
+ * ignored.
+ */
+export const BflObservationSchema = ProviderObservationSchema.mapFields(
+  Struct.assign({
+    details: Schema.OptionFromOptionalNullOr(ProviderFailureDetailsSchema),
+    progress: Schema.OptionFromOptionalNullOr(Schema.Unknown),
+    result: Schema.OptionFromOptionalNullOr(ProviderResultSchema),
+  }),
+);
 
 /**
  * Reads the response of an accepted submission into a pending provider submission whose polling URL is safe to
  * send the key to.
  */
 const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-  const accepted = yield* HttpIncomingMessage.schemaBodyJson(AcceptedSubmissionSchema)(response).pipe(
+  const accepted = yield* HttpIncomingMessage.schemaBodyJson(BflAcceptedSubmissionSchema)(response).pipe(
     Effect.mapError((cause) => {
       return BflError.make({ cause, message: 'Invalid BFL submission response', reason: BflResponseInvalid.make() });
     }),
@@ -40,7 +61,7 @@ const rejectedSubmission = (response: HttpClientResponse.HttpClientResponse) => 
  * Decodes the job status BFL reported.
  */
 const observation = (response: HttpClientResponse.HttpClientResponse) => {
-  return HttpIncomingMessage.schemaBodyJson(ProviderObservationSchema)(response).pipe(
+  return HttpIncomingMessage.schemaBodyJson(BflObservationSchema)(response).pipe(
     Effect.mapError((cause) => {
       return BflError.make({ cause, message: 'Invalid BFL status response', reason: BflResponseInvalid.make() });
     }),

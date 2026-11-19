@@ -47,7 +47,7 @@ const deleteGroupDuringStatusCheck = Effect.fn('deleteGroupDuringStatusCheck')(f
     return app.deleteGroup(ref);
   });
 
-  fixture.generator.poll.mockReturnValue(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ result: { sample: 'late-result' }, status: 'Ready' }))));
+  fixture.generator.poll.mockReturnValue(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'late-result' }), status: 'Ready' }))));
 });
 
 layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it) => {

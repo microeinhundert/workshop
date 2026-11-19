@@ -160,7 +160,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
     it.effect('preserves the provider failure message', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        fixture.generator.poll.mockReturnValue(Effect.succeed(ProviderObservationSchema.make({ details: { error: 'Provider task failed' }, status: 'Error' })));
+        fixture.generator.poll.mockReturnValue(Effect.succeed(ProviderObservationSchema.make({ details: Option.some({ error: 'Provider task failed' }), status: 'Error' })));
         const { response } = yield* waitForSubmitted(20);
         deepStrictEqual(response, { ...response, error: Option.some('Provider task failed') });
       });

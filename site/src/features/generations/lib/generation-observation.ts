@@ -8,6 +8,7 @@ import type { Generation } from '@/features/generations/model/generation';
 import { type GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import type { Generator } from '@/features/generations/model/image-generator';
 import { POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
+import { deliveredSample } from '@/features/generations/model/provider-outcome';
 import { isPresentText } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
 
@@ -60,7 +61,7 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (serv
     return observed;
   }
 
-  return yield* storeResult(services, observed, observation.result?.sample);
+  return yield* storeResult(services, observed, Option.getOrUndefined(deliveredSample(observation)));
 });
 
 /**
