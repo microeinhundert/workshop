@@ -92,14 +92,14 @@ describe('Attachment URL rejection diagnostics', () => {
   it.effect('records only the rejected HTTP hostname', () => {
     return Effect.gen(function* () {
       const { log } = yield* rejectedUrl('https://unknown.example/private-photo?signature=secret');
-      expect(log.download_host).toBe('unknown.example');
+      expect(log.rejected_url).toMatchObject({ host: 'unknown.example' });
     });
   });
 
   it.effect('reports why the URL was rejected in the structured failure', () => {
     return Effect.gen(function* () {
       const { failure } = yield* rejectedUrl('https://unknown.example/photo?signature=secret');
-      expect(failure.url_rejection).toBe('untrusted_host');
+      expect(failure.rejected_url?.rejection).toBe('untrusted_host');
     });
   });
 

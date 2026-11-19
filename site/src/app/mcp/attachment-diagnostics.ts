@@ -1,9 +1,9 @@
-import { Effect, Function, Option, Predicate, type Record, Schema } from 'effect';
+import { Effect, Function, Option, Predicate, type Record, Schema, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import type { AuthenticationError } from '@/app/http/errors';
 import { isPresentText } from '@/shared/lib/text';
-import { type AttachmentReason, AttachmentReasonSchema } from '@/shared/model/attachment-errors';
+import { type AttachmentReason, AttachmentReasonSchema, AttachmentUrlRejected } from '@/shared/model/attachment-errors';
 import type { StudioFailure } from '@/shared/model/errors';
 import type { AttachmentFileInput } from '@/shared/model/images';
 
@@ -32,11 +32,10 @@ const DEFAULT_DIAGNOSTIC = { code: 'ATTACHMENT_DRAFT_OR_IMAGE_INVALID', stage: '
 type AttachmentFailure = AuthenticationError | StudioFailure;
 
 /**
- * Host and rejection reason of a refused download URL, never the URL itself.
+ * The refused download URL, by its host and rejection reason as the rejection records them, never the URL itself.
  */
 const UrlDiagnosticFields = {
-  download_host: Schema.optionalKey(Schema.NullOr(Schema.String)),
-  url_rejection: Schema.optionalKey(Schema.String),
+  rejected_url: Schema.optionalKey(Schema.Struct(Struct.pick(AttachmentUrlRejected.fields, ['host', 'rejection']))),
 };
 
 /**
@@ -106,8 +105,8 @@ const urlDiagnostic = (error: AttachmentFailure) => {
 
   return Option.match(rejected, {
     onNone: Function.constant({}),
-    onSome: ({ host, rejection }) => {
-      return { download_host: host, url_rejection: rejection };
+    onSome: (reason) => {
+      return { rejected_url: Struct.pick(reason, ['host', 'rejection']) };
     },
   });
 };
