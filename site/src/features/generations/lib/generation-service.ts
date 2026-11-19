@@ -12,9 +12,9 @@ import { refreshGroupOf } from '@/features/generations/lib/group-records';
 import { submitGroupOperation } from '@/features/generations/lib/group-submission';
 import { requireGalleryCursor } from '@/features/generations/lib/guards';
 import { StoredResult } from '@/features/generations/lib/stored-result';
+import { GenerationEvents } from '@/features/generations/model/generation-events';
 import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
-import { DomainEvents } from '@/shared/model/domain-events';
 import type { GenerationRef } from '@/shared/model/identity';
 import { Generator } from '@/shared/model/ports';
 
@@ -23,7 +23,7 @@ import { Generator } from '@/shared/model/ports';
  * the record steps, the check of one generation and the submissions.
  */
 const STEPS = Effect.gen(function* () {
-  const records = { draftAccess: yield* DraftAccess, events: yield* DomainEvents };
+  const records = { draftAccess: yield* DraftAccess, events: yield* GenerationEvents };
   const drafts = yield* DraftService;
   const generator = yield* Generator;
 

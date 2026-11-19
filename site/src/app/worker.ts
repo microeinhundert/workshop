@@ -12,11 +12,13 @@ import { rpcRoutes } from '@/app/rpc/rpc-server';
 import { studioLayer } from '@/app/studio-layer';
 import { UserData } from '@/app/studio-service';
 import { Viewer } from '@/app/views/viewer';
+import { ConnectionEvents, ConnectionEventSchema } from '@/features/connections/model/connection-events';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
+import { GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
-import { domainEventBus, domainEventLog } from '@/shared/lib/domain-event-bus';
+import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
 import { measuredGenerator } from '@/shared/lib/observability';
 import { Attachments, type ChatImages, Generator, type ImageGenerator } from '@/shared/model/ports';
 
@@ -101,13 +103,16 @@ const adapterLayer = (overrides: Overrides) => {
 };
 
 /**
- * Composes the whole application once: the Studio facade on its adapters, the domain event bus with its logging
- * subscriber, and the platform services.
+ * The event buses of the slices that announce domain events, each with its logging subscriber.
+ */
+const DOMAIN_EVENTS = Layer.mergeAll(loggedDomainEvents(ConnectionEvents, ConnectionEventSchema), loggedDomainEvents(GenerationEvents, GenerationEventSchema));
+
+/**
+ * Composes the whole application once: the Studio facade on its adapters, the domain event buses with their logging
+ * subscribers, and the platform services.
  */
 export const applicationLayer = (overrides: Overrides) => {
-  const events = domainEventLog.pipe(Layer.provideMerge(domainEventBus));
-
-  return studioLayer.pipe(Layer.provideMerge(Layer.mergeAll(adapterLayer(overrides), events)), Layer.provideMerge(platformLayer(overrides)));
+  return studioLayer.pipe(Layer.provideMerge(Layer.mergeAll(adapterLayer(overrides), DOMAIN_EVENTS)), Layer.provideMerge(platformLayer(overrides)));
 };
 
 /**

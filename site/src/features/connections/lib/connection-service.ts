@@ -1,15 +1,15 @@
 import { Context, Effect, Layer } from 'effect';
 
 import { requireBflKey } from '@/features/connections/lib/guards';
+import { ConnectionEvents, ConnectionEventSchema } from '@/features/connections/model/connection-events';
 import { domain } from '@/shared/lib/effects';
-import { DomainEvents, DomainEventSchema } from '@/shared/model/domain-events';
 import { Credentials, Generator } from '@/shared/model/ports';
 
 /**
  * Builds the connection service from the credential vault, the BFL generator port and the event bus.
  */
 const make = Effect.gen(function* () {
-  const events = yield* DomainEvents;
+  const events = yield* ConnectionEvents;
   const generator = yield* Generator;
 
   /**
@@ -24,7 +24,7 @@ const make = Effect.gen(function* () {
     yield* generator.verify(validatedKey);
     const credentials = yield* Credentials;
     yield* credentials.save(validatedKey);
-    yield* events.publish(DomainEventSchema.cases.ConnectionChanged.make({ connected: true }));
+    yield* events.publish(ConnectionEventSchema.cases.ConnectionChanged.make({ connected: true }));
 
     return { connected: true };
   });
@@ -35,7 +35,7 @@ const make = Effect.gen(function* () {
   const disconnect = Effect.fn('Connections.disconnect')(function* () {
     const credentials = yield* Credentials;
     yield* credentials.remove;
-    yield* events.publish(DomainEventSchema.cases.ConnectionChanged.make({ connected: false }));
+    yield* events.publish(ConnectionEventSchema.cases.ConnectionChanged.make({ connected: false }));
 
     return { connected: false };
   });

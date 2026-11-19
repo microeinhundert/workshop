@@ -7,12 +7,12 @@ import { Compositions } from '@/features/drafts/model/ports';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
 import { prepareSubmission } from '@/features/generations/lib/submission-preparation';
 import { Generation } from '@/features/generations/model/generation';
+import { type GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { requireUnreservedRequestId } from '@/features/generations/model/generation-group';
 import { isSingleGeneration, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/ports';
 import { SaveOutcomeSchema } from '@/features/generations/model/save-outcome';
 import { domain } from '@/shared/lib/effects';
-import { type DomainEvents, DomainEventSchema } from '@/shared/model/domain-events';
 import { GenerationRef, type Identifier } from '@/shared/model/identity';
 import type { Resolution } from '@/shared/model/image-provider';
 import type { GenerationImages, Generator } from '@/shared/model/ports';
@@ -24,7 +24,7 @@ import type { GenerationImages, Generator } from '@/shared/model/ports';
 export interface SubmissionServices {
   readonly draftAccess: (typeof DraftAccess)['Service'];
   readonly drafts: (typeof DraftService)['Service'];
-  readonly events: (typeof DomainEvents)['Service'];
+  readonly events: (typeof GenerationEvents)['Service'];
   readonly generator: (typeof Generator)['Service'];
 }
 
@@ -107,7 +107,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (ev
     yield* markDraftSubmitted(ref);
   }
 
-  yield* events.publish(DomainEventSchema.cases.GenerationSubmitted.make({ ref, status: generation.status }));
+  yield* events.publish(GenerationEventSchema.cases.GenerationSubmitted.make({ ref, status: generation.status }));
 
   return generation;
 });

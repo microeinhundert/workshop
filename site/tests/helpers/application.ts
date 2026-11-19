@@ -5,7 +5,9 @@ import { SecureRandom } from 'effect/crypto';
 import { studioLayer } from '@/app/studio-layer';
 import { CompositionService, type Studio, UserData, type UserPorts } from '@/app/studio-service';
 import { Viewer } from '@/app/views/viewer';
+import { ConnectionEvents } from '@/features/connections/model/connection-events';
 import { Compositions } from '@/features/drafts/model/ports';
+import { GenerationEvents } from '@/features/generations/model/generation-events';
 import { Generations } from '@/features/generations/model/ports';
 import { PreviewImages } from '@/features/results/model/ports';
 import { domainEventBus } from '@/shared/lib/domain-event-bus';
@@ -45,14 +47,14 @@ const requestLayer = (ports: Ports) => {
 };
 
 /**
- * The Studio layer on the fixture's global adapters, with the domain event bus a test may subscribe to.
+ * The Studio layer on the fixture's global adapters, with the domain event buses a test may subscribe to.
  */
 const fixtureLayer = (ports: Ports) => {
   return studioLayer.pipe(
     Layer.provide(
       Layer.mergeAll(Layer.succeed(Generator, ports.generator), Layer.succeed(Attachments, ports.chatImages), Layer.succeed(PreviewImages, ports.previewRenderer), Layer.succeed(SecureRandom.SecureRandom, ports.random)),
     ),
-    Layer.provideMerge(domainEventBus),
+    Layer.provideMerge(Layer.mergeAll(domainEventBus(ConnectionEvents), domainEventBus(GenerationEvents))),
   );
 };
 

@@ -3,11 +3,11 @@ import { Effect, flow, Option, Result, Struct } from 'effect';
 import type { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
 import { saveLiveRecord } from '@/features/generations/lib/live-records';
+import { type GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import type { GenerationGroup } from '@/features/generations/model/generation-group';
 import { type GenerationRecord, isSingleGeneration, requireGenerationGroup, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
-import { type DomainEvents, DomainEventSchema } from '@/shared/model/domain-events';
 import { GenerationRef } from '@/shared/model/identity';
 
 /**
@@ -21,7 +21,7 @@ const MEMBER_LOOKUP_CONCURRENCY = 6;
  */
 export interface RecordServices {
   readonly draftAccess: (typeof DraftAccess)['Service'];
-  readonly events: (typeof DomainEvents)['Service'];
+  readonly events: (typeof GenerationEvents)['Service'];
 }
 
 /**
@@ -85,7 +85,7 @@ export const projectGroup = Effect.fn('Generations.projectGroup')(function* (eve
   yield* saveLiveRecord(observed);
 
   const detail = observed.detail(jobs);
-  yield* events.publish(DomainEventSchema.cases.GroupProgressed.make({ counts: detail.counts, ref: group.ref }));
+  yield* events.publish(GenerationEventSchema.cases.GroupProgressed.make({ counts: detail.counts, ref: group.ref }));
 
   return detail;
 });

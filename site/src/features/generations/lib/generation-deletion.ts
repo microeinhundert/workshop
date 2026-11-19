@@ -3,9 +3,9 @@ import { DateTime, Effect, Option } from 'effect';
 import { loadGroup, type RecordServices, refreshGroupOf } from '@/features/generations/lib/group-records';
 import { requireStoredGeneration } from '@/features/generations/lib/guards';
 import { Generation } from '@/features/generations/model/generation';
+import { GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
-import { DomainEventSchema } from '@/shared/model/domain-events';
 import { encodeGenerationRef, type GenerationRef } from '@/shared/model/identity';
 import type { Resolution } from '@/shared/model/image-provider';
 import { Results } from '@/shared/model/ports';
@@ -37,7 +37,7 @@ const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: 
   yield* generations.save(generation.delete(now));
   const results = yield* Results;
   yield* results.remove(ref);
-  yield* services.events.publish(DomainEventSchema.cases.GenerationDeleted.make({ ref }));
+  yield* services.events.publish(GenerationEventSchema.cases.GenerationDeleted.make({ ref }));
 });
 
 /**

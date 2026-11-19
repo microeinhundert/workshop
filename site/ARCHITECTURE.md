@@ -55,11 +55,13 @@ measure tool calls by tool and outcome, and BFL provider calls by operation and 
 the latter by wrapping the `Generator` port at the composition root. Metrics live in the
 isolate's registry; no exporter runs, because periodic export needs a background timer.
 
-Domain events (`shared/model/domain-events.ts`) are a `Schema.TaggedUnion`:
-`GenerationSubmitted`, `GenerationCompleted`, `GenerationDeleted`, `GroupProgressed` and
-`ConnectionChanged`, carrying ids, statuses and counts only. Use cases publish them on
-the `DomainEvents` bus, an unbounded `PubSub` per application runtime
-(`shared/lib/domain-event-bus.ts`). The runtime starts one logging subscriber: it
+Domain events are a `Schema.TaggedUnion` per slice, carrying ids, statuses and counts only:
+`ConnectionEvents` (`features/connections/model/connection-events.ts`: `ConnectionChanged`)
+and `GenerationEvents` (`features/generations/model/generation-events.ts`: `GenerationSubmitted`,
+`GenerationCompleted`, `GenerationDeleted`, `GroupProgressed`). Use cases publish them on their
+slice's bus, an `EventBus` (`shared/model/domain-events.ts`) backed by an unbounded `PubSub` per
+application runtime (`domainEventBus` in `shared/lib/domain-event-bus.ts`). The runtime starts one
+logging subscriber per bus (`loggedDomainEvents`): it
 subscribes while the layer is built and consumes on a fiber scoped to the runtime. That
 fiber holds no timer or I/O object; a publish resumes it on a microtask of the
 publishing request (the runtime's `MixedScheduler('sync')` dispatches per fiber on
@@ -339,7 +341,7 @@ Studio uses the official toolchain through Vite+ (`vite.config.ts`):
 
 Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Within a slice:
 
-- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect and lower models only. `shared/model/` keeps only what `shared` code itself needs: identity, errors, domain events, the cross-slice ports and the image and image-provider schemas those ports speak (`images.ts`, `image-provider.ts`).
+- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect and lower models only. `shared/model/` keeps only what `shared` code itself needs: identity, errors, the domain event bus contract, the cross-slice ports and the image and image-provider schemas those ports speak (`images.ts`, `image-provider.ts`).
 - `lib/` holds Effect services and use cases; it depends on ports, never on adapters.
 - `api/` holds outbound adapters and owns R2 paths, encryption, external requests and provider limits.
 - `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.

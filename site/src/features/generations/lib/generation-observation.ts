@@ -5,9 +5,9 @@ import { resultDescriptor, type StoredResult } from '@/features/generations/lib/
 import { requireBflKey } from '@/features/generations/lib/submission-preparation';
 import { DerivedFileSchema } from '@/features/generations/model/derived-file';
 import type { Generation } from '@/features/generations/model/generation';
+import { type GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
 import { isPresentText } from '@/shared/lib/text';
-import { type DomainEvents, DomainEventSchema } from '@/shared/model/domain-events';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { Generator } from '@/shared/model/ports';
 
@@ -21,7 +21,7 @@ const RECONNECT_BFL = 'Reconnect BFL to resume';
  * announce completion.
  */
 interface ObservationServices {
-  readonly events: (typeof DomainEvents)['Service'];
+  readonly events: (typeof GenerationEvents)['Service'];
   readonly generator: (typeof Generator)['Service'];
   readonly storedResult: (typeof StoredResult)['Service'];
 }
@@ -80,7 +80,7 @@ const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(functio
     return observed;
   }
 
-  yield* services.events.publish(DomainEventSchema.cases.GenerationCompleted.make({ ref: observed.ref }));
+  yield* services.events.publish(GenerationEventSchema.cases.GenerationCompleted.make({ ref: observed.ref }));
   const ready = yield* services.storedResult.ready(observed.ref);
 
   return resultDescriptor(ready);
