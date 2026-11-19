@@ -21,13 +21,13 @@ type GroupState = typeof GroupStateSchema.Type;
 /**
  * Members with any status, with or without an image and a provider error.
  */
-const Member = Schema.Struct({ error: Schema.NullOr(Schema.String), image_url: Schema.optionalKey(Schema.String), status: MemberStatusSchema });
+const Member = Schema.Struct({ error: Schema.Option(Schema.String), image_url: Schema.optionalKey(Schema.String), status: MemberStatusSchema });
 
 /**
  * A group member with the given status, image and error.
  */
-const member = (fields: Partial<GroupItem> & Pick<GroupItem, 'error' | 'status'>): GroupItem => {
-  return { draft_id: IdentifierSchema.make('draft'), index: 0, request_id: IdentifierSchema.make('job-1'), ...fields };
+const member = (fields: Partial<GroupItem> & Pick<GroupItem, 'status'>): GroupItem => {
+  return { draftId: IdentifierSchema.make('draft'), error: Option.none(), index: 0, requestId: IdentifierSchema.make('job-1'), ...fields };
 };
 
 /**
@@ -39,13 +39,13 @@ const group = (changes: Partial<GroupState> = {}): GroupState => {
     counts: { active: 0, deleted: 0, failed: 0, queued: 0, ready: 4, unknown: 0 },
     cover_request_id: IdentifierSchema.make('job-1'),
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draft_id: IdentifierSchema.make('draft'),
+    draftId: IdentifierSchema.make('draft'),
+    input: { prompt: 'A person in the scene' },
     items: [],
     kind: 'bulk',
     polling: { continue_polling: false, retry_after_seconds: null },
-    prompt: 'A person in the scene',
     prompt_details: { source: 'submitted', text: 'A person in the scene' },
-    request_id: IdentifierSchema.make('group'),
+    requestId: IdentifierSchema.make('group'),
     resolution: '2k',
     status: 'Ready',
     submission_remaining: false,
@@ -63,7 +63,7 @@ const counts = (changes: Partial<GroupState['counts']>): GroupState['counts'] =>
 
 describe('Group members', () => {
   it.prop('offers deletion for every member except deleted and queued ones', { status: MemberStatusSchema }, ({ status }) => {
-    return isDeletable(member({ error: null, status })) === (status !== 'Deleted' && status !== 'Queued');
+    return isDeletable(member({ status })) === (status !== 'Deleted' && status !== 'Queued');
   });
 
   it.prop('previews a member image only once the member is ready', { fields: Member }, ({ fields }) => {
@@ -71,11 +71,11 @@ describe('Group members', () => {
   });
 
   it.each([
-    ['BFL moderated the request.', member({ error: 'BFL moderated the request.', status: 'Unknown' })],
-    ['This image was deleted.', member({ error: null, status: 'Deleted' })],
-    ['Waiting to be submitted from your conversation.', member({ error: null, status: 'Queued' })],
-    ['Submission outcome is uncertain. Do not resubmit this item.', member({ error: null, status: 'Unknown' })],
-    ['Your image is being generated.', member({ error: null, status: 'Generating' })],
+    ['BFL moderated the request.', member({ error: Option.some('BFL moderated the request.'), status: 'Unknown' })],
+    ['This image was deleted.', member({ status: 'Deleted' })],
+    ['Waiting to be submitted from your conversation.', member({ status: 'Queued' })],
+    ['Submission outcome is uncertain. Do not resubmit this item.', member({ status: 'Unknown' })],
+    ['Your image is being generated.', member({ status: 'Generating' })],
   ])('explains a member without an image as %j', (note, item) => {
     expect(itemStatusNote(item)).toBe(note);
   });

@@ -3,11 +3,13 @@ import { Predicate, Result, Schema } from 'effect';
 import { Generation } from '@/features/generations/model/generation';
 import { GenerationGroup } from '@/features/generations/model/generation-group';
 import { ValidationError } from '@/shared/model/domain-errors';
+import { withWireRef } from '@/shared/model/identity';
 
 /**
- * Any stored job: a generation group or an individual generation, told apart by the group's `kind`.
+ * Any stored job: a generation group or an individual generation, told apart by the group's `kind`, with its draft and
+ * request ids under their wire names.
  */
-export const GenerationRecordSchema = Schema.Union([GenerationGroup, Generation]);
+export const GenerationRecordSchema = Schema.Union([withWireRef(GenerationGroup), withWireRef(Generation)]);
 
 /**
  * Any stored job: a generation group or an individual generation.

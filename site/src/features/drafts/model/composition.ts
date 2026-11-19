@@ -1,10 +1,10 @@
 import { Array, type DateTime, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import { type Choices, requireChoices } from '@/features/drafts/model/composition-choices';
-import { COMPOSITION_FIELDS, type ParentRef } from '@/features/drafts/model/composition-fields';
+import { COMPOSITION_FIELDS } from '@/features/drafts/model/composition-fields';
 import { type Outfit, requireOutfits } from '@/features/drafts/model/composition-outfits';
 import { requirePrompt } from '@/features/drafts/model/composition-prompt';
-import type { GenerationInput } from '@/features/drafts/model/generation-input';
+import { type GenerationInput, GenerationInputSchema } from '@/features/drafts/model/generation-input';
 import { type ImageRole, requireImageRole } from '@/features/drafts/model/image-role';
 import { type LayoutRow, requireLayoutRows } from '@/features/drafts/model/layout-rows';
 import { type OptionalReference, type ReferenceImages, referenceImagesOf } from '@/features/drafts/model/reference-images';
@@ -12,7 +12,7 @@ import { requireReplacementLayout } from '@/features/drafts/model/replacement-la
 import { DEFAULT_RESOLUTION, type Resolution } from '@/features/drafts/model/resolution';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { ValidationError } from '@/shared/model/domain-errors';
-import type { Identifier } from '@/shared/model/identity';
+import type { GenerationRef, Identifier } from '@/shared/model/identity';
 import type { ImageReference } from '@/shared/model/images';
 
 /**
@@ -42,7 +42,7 @@ interface BranchInput {
   readonly id: Identifier;
   readonly instruction: string;
   readonly now: DateTime.Utc;
-  readonly parent: ParentRef;
+  readonly parent: GenerationRef;
   readonly source: GenerationInput;
 }
 
@@ -239,8 +239,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       yield* requireRevisedPrompt(this.revision_pending);
       const { person, scene } = yield* this.referenceImages.requirePair();
       const layout = yield* requireReplacementLayout(this);
-      const { boxes, choices, outfits, parent, prompt, references, resolution } = this;
-      const snapshot: GenerationInput = { boxes, choices, outfits, parent, person, prompt, references, resolution, scene };
+      const snapshot: GenerationInput = { ...Struct.pick(this, Struct.keys(GenerationInputSchema.fields)), person, scene };
 
       return { prompt: layout.toPrompt(), snapshot };
     });
@@ -284,12 +283,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    * Compact listing entry for the drafts overview.
    */
   summary() {
-    return {
-      hasPerson: Predicate.isNotUndefined(this.person),
-      hasScene: Predicate.isNotUndefined(this.scene),
-      id: this.id,
-      updated: this.updated,
-    };
+    return { ...Struct.pick(this, ['id', 'updated']), hasPerson: Predicate.isNotUndefined(this.person), hasScene: Predicate.isNotUndefined(this.scene) };
   }
 
   /**

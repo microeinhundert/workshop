@@ -3,7 +3,6 @@ import { AsyncResult } from 'effect/reactivity';
 
 import { isGenerationReady } from '@/features/generations/model/generation-status';
 import type { GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
-import { isPresentText } from '@/shared/lib/text';
 
 /**
  * A generation group's state.
@@ -49,11 +48,11 @@ export const previewUrl = (item: GroupItem) => {
  * Explains a member without an image: its provider error, a known status note, or that it is generating.
  */
 export const itemStatusNote = (item: GroupItem) => {
-  if (isPresentText(item.error)) {
-    return item.error;
-  }
+  const note = Option.orElse(item.error, () => {
+    return Record.get(ITEM_STATUS_NOTES, item.status);
+  });
 
-  return Option.getOrElse(Record.get(ITEM_STATUS_NOTES, item.status), Function.constant('Your image is being generated.'));
+  return Option.getOrElse(note, Function.constant('Your image is being generated.'));
 };
 
 /**

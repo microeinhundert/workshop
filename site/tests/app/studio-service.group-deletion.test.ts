@@ -7,7 +7,7 @@ import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/a
 import { keysUnder } from '#tests/helpers/bucket.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 import { afterFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
-import { Generation } from '@/features/generations/model/generation';
+import { GenerationRecordSchema } from '@/features/generations/model/generation-record';
 import type { GenerationRef } from '@/shared/model/identity';
 
 /**
@@ -27,7 +27,7 @@ const deleteGroupAfterClaim = Effect.fn('deleteGroupAfterClaim')(function* (ref:
         return Effect.succeed(false);
       }
 
-      return Effect.map(writtenJson(write, Generation), (record) => {
+      return Effect.map(writtenJson(write, GenerationRecordSchema), (record) => {
         return record.status === 'Submitting';
       });
     },

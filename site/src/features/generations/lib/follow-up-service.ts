@@ -6,7 +6,7 @@ import { DraftService } from '@/features/drafts/lib/draft-service';
 import { Composition } from '@/features/drafts/model/composition';
 import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { domain } from '@/shared/lib/domain-effect';
-import { encodeGenerationRef, type GenerationRef, newIdentifier } from '@/shared/model/identity';
+import { type GenerationRef, newIdentifier } from '@/shared/model/identity';
 
 /**
  * Shown when a follow-up edit targets a generation that is missing or not finished.
@@ -37,10 +37,9 @@ const make = Effect.gen(function* () {
 
     const id = yield* newIdentifier(random);
     const now = yield* DateTime.now;
-    const parent = yield* encodeGenerationRef(generation.ref);
 
     const child = yield* domain(() => {
-      return Composition.branch({ id, instruction, now, parent, source });
+      return Composition.branch({ id, instruction, now, parent: generation.ref, source });
     });
 
     return yield* drafts.save(child);

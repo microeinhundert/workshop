@@ -19,7 +19,7 @@ export const ResultContent = (handle: Handle<{ readonly info: typeof ResultInfoS
     return (
       <>
         <ResultHeading downloadHref={info.download_url} format={format} />
-        <ResultFigure format={format} height={info.height} previewUrl={info.preview_url} size={formatSize(info.size_bytes)} width={info.width} />
+        <ResultFigure format={format} height={info.height} previewUrl={info.preview_url} size={formatSize(info.size)} width={info.width} />
         <ResultPrompt prompt={info.prompt} />
         <ResultDownloadHelp />
       </>

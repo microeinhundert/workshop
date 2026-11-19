@@ -2,7 +2,7 @@ import { Array, Effect, Option, Predicate, Struct } from 'effect';
 
 import { CompositionService, type Studio } from '@/app/studio-service';
 
-import { decodeRef, generationRef } from './addresses.ts';
+import { generationRef } from './addresses.ts';
 import { CAPTION, layout } from './draft-inputs.ts';
 
 /**
@@ -75,7 +75,7 @@ export type Group = Effect.Success<ReturnType<Studio['submitGroup']>>;
  * The reference of the group member at the given position, starting at zero; a missing member fails the test.
  */
 export const memberRef = (group: Group, index: number) => {
-  return Effect.flatMap(Effect.fromOption(Array.get(group.items, index)), decodeRef);
+  return Effect.fromOption(Array.get(group.items, index));
 };
 
 /**

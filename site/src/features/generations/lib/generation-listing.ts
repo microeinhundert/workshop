@@ -16,7 +16,7 @@ export const list = Effect.fn('Generations.list')(function* (cursor?: string) {
 
   return {
     generations: Array.map(page.items, (record) => {
-      return record.gallerySummary();
+      return record.summary();
     }),
     next_cursor: page.cursor,
   };

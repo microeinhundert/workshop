@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option } from 'effect';
+import { Context, Effect, Layer, Option, Struct } from 'effect';
 
 import { type ReadyResult, StoredResult } from '@/features/generations/lib/stored-result';
 import { DerivedFileSchema } from '@/features/generations/model/derived-file';
@@ -54,14 +54,7 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
     const ready = yield* dependencies.storedResult.ready(ref);
     const dimensions = yield* imageInfo(dependencies, ready);
 
-    return {
-      draft_id: ref.draftId,
-      mime: ready.asset.mime,
-      prompt: ready.generation.promptDetails(),
-      request_id: ref.requestId,
-      size_bytes: ready.asset.size,
-      ...dimensions,
-    };
+    return { ...ref, ...Struct.pick(ready.asset, ['mime', 'size']), ...dimensions, prompt: ready.generation.promptDetails() };
   });
 };
 

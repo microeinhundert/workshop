@@ -1,19 +1,14 @@
 import { Schema, Struct } from 'effect';
 
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
-import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
+import { GENERATION_REF_KEYS, GenerationRefSchema } from '@/shared/model/identity';
 
 /**
- * The ids of the generation or group a deletion addresses, named as the views that offer the deletion name them.
- */
-const ADDRESS_FIELDS = { draft_id: IdentifierSchema, request_id: IdentifierSchema };
-
-/**
- * The generation or group a deletion is confirmed for; a group names its size.
+ * The generation or group a deletion is confirmed for, by its generation reference; a group names its size.
  */
 export const DeletionTargetSchema = Schema.TaggedUnion({
-  Generation: ADDRESS_FIELDS,
-  Group: { ...ADDRESS_FIELDS, count: Schema.Int },
+  Generation: GenerationRefSchema.fields,
+  Group: { ...GenerationRefSchema.fields, count: Schema.Int },
 });
 
 /**
@@ -30,14 +25,14 @@ export type DeletionPage = 'gallery' | 'group';
  * The deletion of one generation, addressed by its draft and request.
  */
 export const generationDeletion = (generation: Omit<typeof DeletionTargetSchema.cases.Generation.Type, '_tag'>) => {
-  return DeletionTargetSchema.cases.Generation.make(Struct.pick(generation, Struct.keys(ADDRESS_FIELDS)));
+  return DeletionTargetSchema.cases.Generation.make(Struct.pick(generation, GENERATION_REF_KEYS));
 };
 
 /**
  * The deletion of a whole group, addressed by its draft and request and naming its size.
  */
 export const groupDeletion = (group: Omit<typeof DeletionTargetSchema.cases.Group.Type, '_tag'>) => {
-  return DeletionTargetSchema.cases.Group.make(Struct.pick(group, ['count', 'draft_id', 'request_id']));
+  return DeletionTargetSchema.cases.Group.make(Struct.pick(group, ['count', ...GENERATION_REF_KEYS]));
 };
 
 /**
@@ -55,7 +50,7 @@ export const cardDeletion = (card: typeof GenerationCardSchema.Type) => {
  * The generation reference a deletion target addresses, which its RPC deletes.
  */
 export const deletionRef = (target: DeletionTarget) => {
-  return GenerationRefSchema.make({ draftId: target.draft_id, requestId: target.request_id });
+  return Struct.pick(target, GENERATION_REF_KEYS);
 };
 
 /**

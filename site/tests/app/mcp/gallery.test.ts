@@ -4,6 +4,7 @@ import { expect } from 'vite-plus/test';
 
 import { viewUrl } from '#tests/helpers/addresses.ts';
 import { storeJson } from '#tests/helpers/bucket.ts';
+import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import type { ToolSuccess } from '#tests/helpers/tool-results.ts';
@@ -22,7 +23,7 @@ type GalleryEntry = ToolSuccess<'compose_generations'>['generations'][number];
  * Draft ID of a gallery entry.
  */
 const draftIdOf = (item: GalleryEntry) => {
-  return item.draft_id;
+  return item.draftId;
 };
 
 /**
@@ -38,7 +39,7 @@ const distinctDraftIds = (items: readonly GalleryEntry[]) => {
 const storePendingJob = (fixture: Studio, index: number) => {
   const draftId = `draft-${index}`;
 
-  return storeJson(fixture.bucket, jobRecord({ draft_id: draftId, request_id: 'request' }), { created: '2026-01-01T00:00:00.000Z', draft_id: draftId, id: 'request', resolution: '2k', status: 'Pending' });
+  return storeJson(fixture.bucket, jobRecord({ draft_id: draftId, request_id: 'request' }), { created: '2026-01-01T00:00:00.000Z', draft_id: draftId, request_id: 'request', resolution: '2k', status: 'Pending' });
 };
 
 describe('Generation gallery', () => {
@@ -85,6 +86,15 @@ describe('Generation gallery', () => {
       const { generations } = yield* fixture.tool('compose_generations');
       const card = yield* Effect.fromOption(Array.head(generations));
       expect(card.view_url).toBe(viewUrl(ref));
+    });
+  });
+
+  it.effect('shows each card’s prompt under the input its generation was made from', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const { structuredContent } = yield* fixture.call('compose_generations');
+      expect(structuredContent).toMatchObject({ generations: [{ ...ref, input: { prompt: CAPTION } }] });
     });
   });
 

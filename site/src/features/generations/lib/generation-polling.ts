@@ -1,8 +1,8 @@
-import { DateTime, Duration, Effect, Ref, Schedule } from 'effect';
+import { DateTime, Duration, Effect, Ref, Schedule, Struct } from 'effect';
 
 import { requirePollWait } from '@/features/generations/lib/poll-wait';
 import type { resultDescriptor } from '@/features/generations/lib/stored-result';
-import type { Generation } from '@/features/generations/model/generation';
+import { Generation } from '@/features/generations/model/generation';
 import { isSingleGeneration } from '@/features/generations/model/generation-record';
 import { isGenerationPending } from '@/features/generations/model/generation-status';
 import { POLL_CHECK_INTERVAL, POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
@@ -50,21 +50,15 @@ const requestTimeout = (remaining: Duration.Duration) => {
 };
 
 /**
- * The client-facing fields of a poll state; ready results pass through unchanged.
+ * A poll state as plain data, which the poll outcome schema narrows to what clients see; ready results pass through
+ * unchanged.
  */
 const pollSummary = (state: PollState) => {
   if (!isSingleGeneration(state)) {
     return state;
   }
 
-  return {
-    draft_id: state.draft_id,
-    error: state.error ?? null,
-    id: state.id,
-    message: state.message ?? null,
-    progress: state.progress ?? null,
-    status: state.status,
-  };
+  return Struct.pick(state, Struct.keys(Generation.fields));
 };
 
 /**

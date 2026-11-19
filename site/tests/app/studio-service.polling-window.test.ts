@@ -133,7 +133,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         yield* reportStatuses(['Pending', 'Pending']);
         yield* waitOnAdvancingClock(ref, 2);
         const { response } = yield* waitOnAdvancingClock(ref, 20);
-        deepStrictEqual([response.id, response.status], [ref.requestId, 'Ready']);
+        deepStrictEqual([response.requestId, response.status], [ref.requestId, 'Ready']);
       });
     });
 
@@ -161,7 +161,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const fixture = yield* ApplicationFixture;
         fixture.generator.poll.mockReturnValue(Effect.succeed({ details: { error: 'Provider task failed' }, status: 'Error' as const }));
         const { response } = yield* waitForSubmitted(20);
-        deepStrictEqual(response, { ...response, error: 'Provider task failed' });
+        deepStrictEqual(response, { ...response, error: Option.some('Provider task failed') });
       });
     });
 

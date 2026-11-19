@@ -59,7 +59,16 @@ describe('Result delivery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      expect((yield* fixture.tool('compose_result', ref)).result.size_bytes).toBe(fixture.state.result.length);
+      expect((yield* fixture.tool('compose_result', ref)).result.size).toBe(fixture.state.result.length);
+    });
+  });
+
+  it.effect('names a stored result by its wire ids and states its size in bytes', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const { structuredContent } = yield* fixture.call('compose_result', ref);
+      expect(structuredContent).toMatchObject({ ...ref, result: { size_bytes: fixture.state.result.length }, status: 'Ready' });
     });
   });
 

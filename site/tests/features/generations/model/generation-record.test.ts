@@ -12,7 +12,7 @@ import { IdentifierSchema } from '@/shared/model/identity';
  * A queued group of one member.
  */
 const group = () => {
-  return GenerationGroup.make({ created: CREATED, draft_id: IdentifierSchema.make('draft'), id: IdentifierSchema.make('group'), members: [IdentifierSchema.make('bgi_0')], status: 'Queued' });
+  return GenerationGroup.make({ created: CREATED, draftId: IdentifierSchema.make('draft'), members: [IdentifierSchema.make('bgi_0')], requestId: IdentifierSchema.make('group'), resolution: '2k', status: 'Queued' });
 };
 
 describe('Record listings', () => {
@@ -25,8 +25,8 @@ describe('Record listings', () => {
       batch_id: IdentifierSchema.make('group'),
       batch_index: 0,
       created: CREATED,
-      draft_id: IdentifierSchema.make('draft'),
-      id: IdentifierSchema.make('bgi_0'),
+      draftId: IdentifierSchema.make('draft'),
+      requestId: IdentifierSchema.make('bgi_0'),
       resolution: '2k',
       status: 'Ready',
     });

@@ -25,12 +25,15 @@ const Prompt = Schema.String.check(Schema.isMaxLength(400));
 /**
  * A single generation's card created at the given time.
  */
-const singleCard = (overrides: { readonly created?: DateTime.Utc; readonly prompt?: string; readonly status?: typeof GenerationStatusSchema.Type } = {}): typeof GenerationCardSchema.Type => {
+const singleCard = ({
+  prompt = 'A person in the scene',
+  ...overrides
+}: { readonly created?: DateTime.Utc; readonly prompt?: string; readonly status?: typeof GenerationStatusSchema.Type } = {}): typeof GenerationCardSchema.Type => {
   return {
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draft_id: IdentifierSchema.make('draft'),
-    prompt: 'A person in the scene',
-    request_id: IdentifierSchema.make('job'),
+    draftId: IdentifierSchema.make('draft'),
+    input: { prompt },
+    requestId: IdentifierSchema.make('job'),
     resolution: '2k',
     status: 'Ready',
     ...overrides,
@@ -46,10 +49,10 @@ const groupCard = (): typeof GroupCardSchema.Type => {
     counts: { active: 0, deleted: 0, failed: 0, queued: 0, ready: 4, unknown: 0 },
     cover_request_id: IdentifierSchema.make('job-1'),
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draft_id: IdentifierSchema.make('draft'),
+    draftId: IdentifierSchema.make('draft'),
+    input: { prompt: 'A person in the scene' },
     kind: 'bulk',
-    prompt: 'A person in the scene',
-    request_id: IdentifierSchema.make('group'),
+    requestId: IdentifierSchema.make('group'),
     resolution: '2k',
     status: 'Ready',
     view_url: '/groups/group',

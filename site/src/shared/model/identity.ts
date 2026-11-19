@@ -2,7 +2,6 @@ import { Effect, flow, Result, Schema, Struct } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import { ValidationError } from '@/shared/model/domain-errors';
-import { OperationError } from '@/shared/model/errors';
 
 /**
  * Short URL-safe identifier: 1 to 80 letters, digits, underscores or hyphens.
@@ -54,31 +53,33 @@ export type GenerationRef = typeof GenerationRefSchema.Type;
 /**
  * The snake_case wire names of a generation reference's ids.
  */
-const WIRE_KEYS = { draftId: 'draft_id', requestId: 'request_id' } as const;
+export const GENERATION_REF_WIRE_KEYS = { draftId: 'draft_id', requestId: 'request_id' } as const;
+
+/**
+ * A schema whose value carries a generation reference, with the reference's ids under their snake_case wire names: the
+ * records, inputs and views that name a generation encode its ids this one way.
+ */
+export const withWireRef = <Carrier extends Schema.Top & { readonly fields: Schema.Struct.Fields & typeof GenerationRefSchema.fields }>(schema: Carrier) => {
+  return schema.pipe(Schema.encodeKeys(GENERATION_REF_WIRE_KEYS));
+};
 
 /**
  * A generation reference in the snake_case wire form of tool inputs, RPC payloads, API responses and stored records.
  */
-export const GenerationRefWire = GenerationRefSchema.pipe(Schema.encodeKeys(WIRE_KEYS));
+export const GenerationRefWire = withWireRef(GenerationRefSchema);
 
 /**
  * The input of a call that addresses one generation or group and adds its own fields: it decodes straight into a
  * generation reference carrying those fields, with the ids in their snake_case wire form.
  */
 export const addressedInput = <const Fields extends Schema.Struct.Fields>(fields: Fields) => {
-  return GenerationRefSchema.mapFields(Struct.assign(fields)).pipe(Schema.encodeKeys(WIRE_KEYS));
+  return withWireRef(GenerationRefSchema.mapFields(Struct.assign(fields)));
 };
 
 /**
- * Encodes a generation reference into its wire form.
+ * The ids of a generation reference, which records and views carrying one pick it by.
  */
-export const encodeGenerationRef = (ref: GenerationRef) => {
-  return Schema.encodeEffect(GenerationRefWire)(ref).pipe(
-    Effect.mapError((cause) => {
-      return OperationError.make({ cause, message: 'Studio could not present the generation reference' });
-    }),
-  );
-};
+export const GENERATION_REF_KEYS = Struct.keys(GenerationRefSchema.fields);
 
 /**
  * Validates both identifiers of untrusted input and creates the reference.

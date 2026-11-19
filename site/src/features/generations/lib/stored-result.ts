@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Number, Option } from 'effect';
+import { Context, Effect, Layer, Number, Option, Struct } from 'effect';
 
 import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { saveLiveRecord } from '@/features/generations/lib/live-records';
@@ -6,7 +6,6 @@ import { type DerivedFile, derivedFileRef, DerivedFileSchema } from '@/features/
 import type { Generation } from '@/features/generations/model/generation';
 import { requireStoredResult } from '@/features/generations/model/stored-result-guard';
 import { domain } from '@/shared/lib/domain-effect';
-import { textOr } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
 import { Results, type ResultStore } from '@/shared/model/result-store';
 import type { AssetMetadata, RangeImageSource } from '@/shared/model/stored-asset';
@@ -60,15 +59,8 @@ export type ReadyResult = ReturnType<typeof readyResult>;
  */
 export const resultDescriptor = ({ asset, generation }: ReadyResult) => {
   return {
-    draft_id: generation.ref.draftId,
-    id: generation.ref.requestId,
-    resolution: generation.resolution,
-    result: {
-      available: true,
-      fetch_url: textOr(generation.result_source_url, null),
-      mime: asset.mime,
-      size_bytes: asset.size,
-    },
+    ...Struct.pick(generation, ['draftId', 'requestId', 'resolution', 'result_source_url']),
+    result: { ...Struct.pick(asset, ['mime', 'size']), available: true },
     status: 'Ready' as const,
   };
 };

@@ -57,6 +57,16 @@ describe('Generation polling tool contract', () => {
     });
   });
 
+  it.effect('answers a pending check with the generation’s wire ids and no absent error or message', () => {
+    return Effect.gen(function* () {
+      const { fixture } = yield* polling;
+      const { ref } = yield* fixture.submitted;
+      const { structuredContent } = yield* fixture.call('compose_poll', ref);
+      expect(structuredContent).toMatchObject({ ...ref, status: 'Pending' });
+      expect([Predicate.hasProperty(structuredContent, 'error'), Predicate.hasProperty(structuredContent, 'message')]).toStrictEqual([false, false]);
+    });
+  });
+
   it.effect.each([-1, 21, 0.5, '20'])('rejects invalid wait_seconds %j', (seconds) => {
     return Effect.gen(function* () {
       const { fixture } = yield* polling;

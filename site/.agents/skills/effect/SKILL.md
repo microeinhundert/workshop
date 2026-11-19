@@ -142,6 +142,18 @@ Outbound wire shapes: return domain values from use cases and encode them at the
   can be encoded through a full schema and a narrower one (`S.mapFields(Struct.omit([...]))`) for a summary.
   Overriding a spread field keeps its original position, which keeps hydrated prop order stable.
 - `Schema.encodeKeys({ bytes: 'data' })` renames keys on the wire; `Schema.Uint8ArrayFromBase64` encodes bytes.
+- `encodeKeys` also wraps a `Schema.Class` (it only needs `.fields`): `Schema.Union([withWireRef(GenerationGroup),
+  withWireRef(Generation)])` stores records whose Type carries `draftId`/`requestId` under `draft_id`/`request_id`, and
+  `withWireRef(Schema.Struct({ ...GenerationRefSchema.fields, … }))` makes every view of a generation a structural
+  `GenerationRef` (`.to.fields` reads the fields of an `encodeKeys` schema). Two renames go in one mapping
+  (`encodeKeys({ ...GENERATION_REF_WIRE_KEYS, size: 'size_bytes' })`), since `encodeKeys` output has no `.fields`.
+- A view narrows a nested domain value by its field schema (`input: Schema.optional(Schema.Struct(Struct.pick(
+  GenerationInputSchema.fields, ['prompt'])))`), so the card is `Struct.pick(record, [...])` and keeps the record's
+  layout; nothing is copied out of `input`.
+- Absent stays absent: MCP and RPC encode with `Schema.toCodecJson`, which writes a `Schema.optional` key holding
+  `undefined` as `null`. Never set an optional key to `undefined` (`Struct.pick` copies only present keys); a value
+  that can be cleared is an `Option` stored as `Schema.OptionFromOptionalKey(X).pipe(Schema.withConstructorDefault(
+  Effect.succeedNone))`, which omits the key for `None` and lets `make` leave it out.
 - Spreading a `Schema.Class` instance is rejected by `typescript/no-misused-spread`; take its fields with
   `Struct.pick(instance, Struct.keys(Class.fields))`.
 - `effect/ai` `McpSchema` (`CallToolResult`, `TextContent`, `ImageContent`, `ResourceLink`) builds MCP tool

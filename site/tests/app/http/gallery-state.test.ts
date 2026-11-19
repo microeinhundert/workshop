@@ -24,7 +24,7 @@ interface SavedGeneration {
  * The persisted record of a generation of the shared test draft.
  */
 const recordOf = ({ created, id, status = 'Pending' }: SavedGeneration) => {
-  return { created, draft_id: 'draft', id, resolution: '2k', status };
+  return { created, draft_id: 'draft', request_id: id, resolution: '2k', status };
 };
 
 /**

@@ -98,7 +98,7 @@ const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* (
   const jobs = yield* loadMembers(group);
 
   const composition = yield* domain(() => {
-    return group.requireSnapshot();
+    return group.requireInput();
   });
 
   yield* Effect.forEach(

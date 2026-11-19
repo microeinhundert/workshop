@@ -1,4 +1,4 @@
-import { type DateTime, Option, Predicate, Result, Schema, String, Struct } from 'effect';
+import { type DateTime, Effect, Option, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import { type GenerationInput, GenerationInputSchema } from '@/features/drafts/model/generation-input';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
@@ -6,9 +6,8 @@ import { ResolutionSchema } from '@/features/drafts/model/resolution';
 import { GenerationStatusSchema, isGenerationReady } from '@/features/generations/model/generation-status';
 import type { ProviderObservation, ProviderSubmission } from '@/features/generations/model/provider-outcome';
 import { replaceFields } from '@/shared/lib/schema-fields';
-import { textOr } from '@/shared/lib/text';
 import { GenerationNotReadyError } from '@/shared/model/domain-errors';
-import { type GenerationRef, GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
+import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
 import type { PromptDetails } from '@/shared/model/prompt-details';
 
 /**
@@ -45,10 +44,10 @@ const rawError = (result: ProviderObservation) => {
 };
 
 /**
- * The provider error as stored text, truncated to a safe length, or `null` when BFL reported none.
+ * The provider error as stored text, truncated to a safe length, if BFL reported one.
  */
 const observedError = (result: ProviderObservation) => {
-  return Option.liftPredicate(rawError(result), Predicate.isString).pipe(Option.map(String.takeLeft(MAX_ERROR_LENGTH)), Option.getOrNull);
+  return Option.liftPredicate(rawError(result), Predicate.isString).pipe(Option.map(String.takeLeft(MAX_ERROR_LENGTH)));
 };
 
 /**
@@ -80,13 +79,12 @@ const requireGenerationReady = (ready: boolean, message: string): Result.Result<
  */
 export class Generation extends Schema.Class<Generation, { readonly brand: unique symbol }>('Generation')({
   ...Struct.map(BATCH_MEMBERSHIP_FIELDS, Schema.optional),
+  ...GenerationRefSchema.fields,
   bfl_id: Schema.optional(Schema.String),
   cost: Schema.optional(Schema.Unknown),
   created: Schema.DateTimeUtcFromString,
   deleted_at: Schema.optional(Schema.DateTimeUtcFromString),
-  draft_id: IdentifierSchema,
-  error: Schema.optional(Schema.NullOr(Schema.String)),
-  id: IdentifierSchema,
+  error: Schema.OptionFromOptionalKey(Schema.String).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   input: Schema.optional(GenerationInputSchema),
   message: Schema.optional(Schema.String),
   polling_url: Schema.optional(Schema.String),
@@ -114,7 +112,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * The draft and request identity of this generation.
    */
   get ref() {
-    return GenerationRefSchema.make({ draftId: this.draft_id, requestId: this.id });
+    return Struct.pick(this, GENERATION_REF_KEYS);
   }
 
   /**
@@ -130,9 +128,8 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   static start({ group, input, now, ref, submittedPrompt }: GenerationStart) {
     return Generation.make({
       ...group,
+      ...ref,
       created: now,
-      draft_id: ref.draftId,
-      id: ref.requestId,
       input,
       resolution: input.resolution,
       status: 'Submitting',
@@ -149,9 +146,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
       return this;
     }
 
-    const { batch_id: batchId, batch_index: batchIndex, created, draft_id: draftId, id, resolution } = this;
-
-    return Generation.make({ batch_id: batchId, batch_index: batchIndex, created, deleted_at: now, draft_id: draftId, id, resolution, status: 'Deleted' });
+    return Generation.make({ ...Struct.pick(this, ['batch_id', 'batch_index', 'created', 'draftId', 'requestId', 'resolution']), deleted_at: now, status: 'Deleted' });
   }
 
   /**
@@ -159,20 +154,6 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    */
   downloaded(sourceUrl: string) {
     return replaceFields(Generation, this, { result_source_url: sourceUrl });
-  }
-
-  /**
-   * The card data the gallery shows for this generation.
-   */
-  gallerySummary() {
-    return {
-      created: this.created,
-      draft_id: this.draft_id,
-      prompt: this.input?.prompt ?? '',
-      request_id: this.id,
-      resolution: this.resolution,
-      status: this.status,
-    };
   }
 
   /**
@@ -224,19 +205,11 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   }
 
   /**
-   * The history entry the draft view shows for this generation.
+   * The card the gallery and the draft's history show for this generation: its identity, creation, settings and
+   * status, with the input it was generated from, which each card narrows to what it shows.
    */
   summary() {
-    return {
-      boxes: this.input?.boxes ?? null,
-      created: this.created,
-      draft_id: this.draft_id,
-      parent: this.input?.parent ?? null,
-      prompt: textOr(this.input?.prompt, null),
-      request_id: this.id,
-      resolution: this.resolution,
-      status: this.status,
-    };
+    return Struct.pick(this, ['created', 'draftId', 'input', 'requestId', 'resolution', 'status']);
   }
 
   /**

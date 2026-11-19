@@ -29,7 +29,7 @@ const WIRE_REF = { draft_id: 'draft', request_id: 'request' };
  * Pending generation record the conditional-write tests save.
  */
 const job = () => {
-  return Generation.make({ created: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'), draft_id: REF.draftId, id: REF.requestId, resolution: '2k', status: 'Pending' });
+  return Generation.make({ ...REF, created: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'), resolution: '2k', status: 'Pending' });
 };
 
 /**
@@ -48,7 +48,7 @@ const losingToDeletion = (bucket: MemoryBucket) => {
   return vi.spyOn(bucket, 'put').mockImplementation((key) => {
     return Effect.runPromise(
       Effect.gen(function* () {
-        const tombstone = yield* encodeJson({ created: '2026-01-01T00:00:00.000Z', draft_id: 'draft', id: 'request', resolution: '2k', status: 'Deleted' });
+        const tombstone = yield* encodeJson({ created: '2026-01-01T00:00:00.000Z', draft_id: 'draft', request_id: 'request', resolution: '2k', status: 'Deleted' });
         yield* Effect.promise(() => {
           return write(key, tombstone);
         });

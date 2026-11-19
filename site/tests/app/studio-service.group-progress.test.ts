@@ -54,7 +54,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const { generations } = yield* app.listGenerations();
         deepStrictEqual(
           Array.map(generations, (card) => {
-            return card.request_id;
+            return card.requestId;
           }),
           ['group-request'],
         );

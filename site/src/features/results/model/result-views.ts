@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 
+import { GENERATION_REF_WIRE_KEYS, GenerationRefSchema } from '@/shared/model/identity';
 import { PromptDetailsSchema } from '@/shared/model/prompt-details';
 
 /**
@@ -28,13 +29,12 @@ export const ResultChunkSchema = Schema.Struct({ ...CHUNK_POSITION_FIELDS, bytes
  * was generated from, its download and its detail-sized preview.
  */
 export const ResultInfoSchema = Schema.Struct({
+  ...GenerationRefSchema.fields,
   download_url: Schema.String,
-  draft_id: Schema.String,
   height: Schema.Int,
   mime: Schema.String,
   preview_url: Schema.String,
   prompt: PromptDetailsSchema,
-  request_id: Schema.String,
-  size_bytes: Schema.Int,
+  size: Schema.Int,
   width: Schema.Int,
-});
+}).pipe(Schema.encodeKeys({ ...GENERATION_REF_WIRE_KEYS, size: 'size_bytes' }));

@@ -7,7 +7,7 @@ import { isStored, storedEncoded, storedJson } from '#tests/helpers/bucket.ts';
 import { beforeFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
 import { jobKey, jobRecord, resultKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
-import { Generation } from '@/features/generations/model/generation';
+import { GenerationRecordSchema } from '@/features/generations/model/generation-record';
 import { StorageConflictError } from '@/shared/model/errors';
 
 /**
@@ -42,7 +42,7 @@ const deleteBeforeReadySave = (fixture: Studio, ref: WireRef) => {
         return Effect.succeed(false);
       }
 
-      return Effect.map(writtenJson(write, Generation), (record) => {
+      return Effect.map(writtenJson(write, GenerationRecordSchema), (record) => {
         return record.status === 'Ready';
       });
     },
@@ -62,7 +62,7 @@ describe('Individual generation deletion', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
       const marker = yield* storedEncoded(fixture.bucket, jobRecord(ref));
-      expect(Array.sort(Struct.keys(marker), String.Order)).toStrictEqual(['created', 'deleted_at', 'draft_id', 'id', 'resolution', 'status']);
+      expect(Array.sort(Struct.keys(marker), String.Order)).toStrictEqual(['created', 'deleted_at', 'draft_id', 'request_id', 'resolution', 'status']);
     });
   });
 

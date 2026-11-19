@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect, MutableRef } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import type { WireRef } from '#tests/helpers/addresses.ts';
+import { decodeRef, type WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { removeStored } from '#tests/helpers/bucket.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
@@ -50,7 +50,8 @@ describe('Follow-up editing', () => {
   it.effect('records both source IDs in the child draft’s parent', () => {
     return Effect.gen(function* () {
       const { child, ref } = yield* editedCompletion;
-      expect(child.parent).toStrictEqual(ref);
+      const source = yield* decodeRef(ref);
+      expect(child.parent).toStrictEqual(source);
     });
   });
 
@@ -179,7 +180,7 @@ describe('Follow-up editing', () => {
       const { fixture, ref } = yield* editedCompletion;
       const history = yield* fixture.tool('compose_history', { draft_id: ref.draft_id });
       const entry = yield* Effect.fromOption(Array.head(history.generations));
-      expect(entry.request_id).toBe(ref.request_id);
+      expect(entry.requestId).toBe(ref.request_id);
     });
   });
 

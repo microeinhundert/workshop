@@ -1,10 +1,9 @@
 import { layer } from '@effect/vitest';
 import { assertFalse, assertTrue, deepStrictEqual, notDeepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Effect, Predicate, Schema } from 'effect';
+import { Effect, Predicate } from 'effect';
 
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
-import { GenerationRefWire } from '@/shared/model/identity';
 
 layer(applicationLayer, { buildPerTest: true })('Composition application use cases', (it) => {
   it.effect('submits a repeated request ID only once', () => {
@@ -57,8 +56,7 @@ layer(applicationLayer, { buildPerTest: true })('Composition application use cas
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
       const edited = yield* app.edit(ref, 'Extend the hair to the knees');
-      const parent = yield* Schema.encodeEffect(GenerationRefWire)(ref);
-      deepStrictEqual(edited.parent, parent);
+      deepStrictEqual(edited.parent, ref);
     });
   });
 
