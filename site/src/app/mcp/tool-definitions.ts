@@ -5,7 +5,7 @@ import { AuthenticationError } from '@/app/http/errors';
 import { attachmentRequest } from '@/features/drafts/model/attachment-request';
 import { CompositionChangesSchema } from '@/features/drafts/model/composition';
 import { DraftReadSummarySchema, DraftViewSchema, StudioFocusSchema, StudioOverviewSchema } from '@/features/drafts/model/draft-views';
-import { GalleryPageSchema, HistoryPageSchema } from '@/features/generations/model/gallery-views';
+import { GalleryPageSchema, GalleryPositionSchema, HistoryPageSchema } from '@/features/generations/model/gallery-views';
 import { GenerationDeletionSchema, PollOutcomeSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '@/features/generations/model/generation-views';
 import { MAX_GROUP_COUNT } from '@/features/generations/model/group-request';
 import { GroupDeletionSchema, GroupProgressSchema } from '@/features/generations/model/group-views';
@@ -103,7 +103,7 @@ export const ComposeCreate = Tool.make('compose_create', {
 export const ComposeGenerations = Tool.make('compose_generations', {
   description: 'List saved generations across all of the signed-in user’s drafts, with pagination and private preview links. Does not generate or charge.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({ cursor: optional(Schema.String) }),
+  parameters: GalleryPositionSchema,
   success: GalleryPageSchema,
 }).annotateMerge(READING_TOOL);
 
@@ -168,7 +168,7 @@ export const ComposeUpdate = Tool.make('compose_update', {
 export const ComposeHistory = Tool.make('compose_history', {
   description: 'List saved generations of a draft with request IDs and lineage; use these IDs to select any version for prompt revision',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({ cursor: optional(Schema.String), draft_id: Schema.String }),
+  parameters: GalleryPositionSchema.mapFields(Struct.assign({ draft_id: Schema.String })),
   success: HistoryPageSchema,
 }).annotateMerge(READING_TOOL);
 

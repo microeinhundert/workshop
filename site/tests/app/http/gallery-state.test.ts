@@ -79,10 +79,13 @@ describe('Server-owned Remix library state', () => {
     });
   });
 
-  it.effect('answers an empty cursor with a 400 and its JSON error body', () => {
+  it.effect.each([
+    ['an empty', ''],
+    ['an oversized', String.repeat(4097)('x')],
+  ] as const)('answers %s cursor with a 400 and its JSON error body', ([, cursor]) => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      const answer = yield* Effect.flatMap(fixture.get('/generations?cursor='), errorAnswer);
+      const answer = yield* Effect.flatMap(fixture.get(`/generations?cursor=${cursor}`), errorAnswer);
       expect(answer).toStrictEqual({ body: { error: 'Invalid generations cursor' }, status: 400 });
     });
   });

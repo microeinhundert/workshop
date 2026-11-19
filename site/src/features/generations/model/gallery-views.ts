@@ -52,10 +52,15 @@ export const SingleCardSchema = withWireRef(Schema.Struct({ ...CARD_FIELDS, kind
 export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSchema]);
 
 /**
- * Where the gallery starts: after the cursor it names, or at the newest generation when it names none. A cursor is
- * never empty.
+ * Longest listing cursor accepted, rejecting oversized values before they reach storage listing.
  */
-export const GalleryPositionSchema = Schema.Struct({ cursor: Schema.optionalKey(Schema.NonEmptyString) });
+const MAX_CURSOR_LENGTH = 4096;
+
+/**
+ * Where the gallery or a draft's history starts: after the cursor it names, or at the newest generation when it names
+ * none. A cursor is never empty nor longer than any cursor storage issues.
+ */
+export const GalleryPositionSchema = Schema.Struct({ cursor: Schema.optionalKey(Schema.NonEmptyString.check(Schema.isMaxLength(MAX_CURSOR_LENGTH))) });
 
 /**
  * One page of the gallery and the cursor of the next page.
