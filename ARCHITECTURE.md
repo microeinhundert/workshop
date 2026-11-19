@@ -103,11 +103,11 @@ result streams remain usable by the HTTP response and original download route.
 ## Web layer
 
 One Remix router (`app/http/studio-router.ts`) serves every request the Worker receives. The typed route map
-`studioRoutes` (`shared/ui/routes.ts`) names every path, grouped by the controller that owns it:
+`studioRoutes` (`shared/routes/studio-routes.ts`) names every path, grouped by the controller that owns it:
 
 | Group      | Paths                                                           | Controller middleware                                     |
 | ---------- | --------------------------------------------------------------- | --------------------------------------------------------- |
-| `assets`   | `/assets/boot.js`, `/assets/studio.js`, `/assets/:name.js`      | none                                                      |
+| `assets`   | `/assets/boot.js`, `/assets/studio.js`, `/assets/*file`         | none                                                      |
 | `data`     | `POST /rpc` (and `/rpc/`)                                       | `requireChatGptUser`; delegated to the Effect RPC handler |
 | `files`    | `/image/:draftId/:requestId`, `/download/:draftId/:requestId`   | `requireChatGptUser`                                      |
 | `forms`    | `POST /actions/connection`, `POST /actions/disconnect`          | `requireChatGptUser`, `formData()`                        |
@@ -126,7 +126,7 @@ Router middleware, in order (`app/http/studio-middleware.ts`):
    `ForbiddenError` response. It replaces the hand-written same-origin check; `csrf()` is not used because Studio has
    no sessions. Non-browser callers without provenance headers (the platform's MCP calls) pass.
 3. `csp()` generates the request nonce and sets the page policy on HTML responses. `render()` stamps the nonce on
-   generated resources; `StudioDocument` receives it (`context.get(CspNonce)`) for its authored style and boot script.
+   generated resources; `StudioDocument` receives it (`context.get(CspNonce)`) for its stylesheet link and boot script.
 4. `auth()` with `chatGptUserScheme` resolves the Sites identity header `oai-authenticated-user-id`, decoded as the
    branded `Identifier`. A missing header is anonymous; a malformed one is an auth failure. `requireChatGptUser`
    (`requireAuth()`) answers anonymous requests with the 401 and malformed ids with the 400 of the typed failures.
@@ -209,14 +209,32 @@ result and the page makes no request on load.
   another (client navigation keeps the instance), and unsubscribes when `handle.signal` aborts. Until subscribed the
   reader returns `initial`. `useQuery` adds hydration and decodes the seed for the server render; `useState` gives
   a component its own state atom.
-- `component-effects.ts`: `handler`, `action` and `formHandler` turn Effect programs (requiring only the
-  `AtomRegistry`) into event handlers run on the page registry and interrupted with the component; `mutate` runs an
-  `AtomRpc` mutation to completion with its reactivity keys; `navigateTo` wraps Remix `navigate`.
+- `component-programs.ts`: a `ComponentProgram` is an `Effect<void, never, AtomRegistry>`. `onEvent(handle, name,
+  program)` and `onSubmit(handle, program)` are Remix `on` mixins that run the program on the page registry,
+  interrupted with the component (`handle.signal`); `onSubmit` cancels the navigation, clears the form and hands the
+  program its `FormData`. Programs start synchronously (`Effect.runFork`), so `preventDefault(event)` inside one
+  still cancels the browser default. `mutate` runs an `AtomRpc` mutation to completion with its reactivity keys;
+  `navigateTo` wraps Remix `navigate`. Parents pass programs (`onDelete`, `onClose`) to children as props.
+- `modal.ts`: a `createMixin` that shows its `<dialog>` host with `showModal()` while its argument is true, after
+  commit; it never runs on the server.
 
 Pages: the gallery pages through `?cursor=` links (new props switch the query); the group page shows the latest of
 its saved state and live progress, following progress while the group generates or after Refresh; the result page
 reads `ResultInfo`; the connection page runs `Connect`/`Disconnect`. Display logic (labels, states, notices) lives in
 each slice's `model/*-display.ts`. In-app links carry `data-rmx-prefetch="intent"`.
+
+**Styling.** Every component styles itself with a CSS module next to it (`<component>.module.css`, one component
+per `.tsx` file). The design tokens (color, typography, spacing on a 2px/4px grid, sizes, radius, elevation,
+motion, layering) are custom properties in `shared/ui/tokens.module.css`, and component modules use only those
+variables. Two cascade layers order the shared rules: `@layer tokens, base;` (`tokens.module.css` and the element
+defaults in `base.module.css`, scoped below the `<html>` classes `StudioDocument` sets); component rules stay
+unlayered and so outrank both regardless of bundle order. `scripts/vite/css-modules.ts` holds the one
+`generateScopedName` (`[local]_[hash:6]`, hashed from the project-relative path) that the Worker build, the browser
+build and Vitest (`test.css.modules.classNameStrategy: 'scoped'`) share, so server-rendered class names match the
+stylesheet. `vite-css-modules` patches Vite's CSS module handling to export a default class map and writes
+`<name>.module.css.d.ts` typings: an unknown class is a type error. The typings are generated, not committed
+(`.gitignore`): `npm install` (`prepare`) and `npm run check` run `npm run css:types`, and the plugin refreshes them
+on every dev and build run.
 
 ## Hosting platform: ChatGPT Sites
 
@@ -238,7 +256,7 @@ Studio uses the official toolchain through Vite+ (`vite.config.ts`):
 - `sites()` is vendored verbatim from the official Sites plugin in `tooling/vite/sites/` (see its `UPSTREAM.md`). In `vp dev` it emulates ChatGPT sign-in on loopback: `/signin-with-chatgpt?return_to=/` signs in as `local_seedy` and the identity headers are injected on later requests. After `vp build` it copies the manifest to `dist/.openai/hosting.json`.
 - Vitest loads neither plugin: unit tests import the Worker from source in Node with `MemoryBucket` (`scripts/lib/memory-bucket.ts`) as the R2 stand-in.
 
-**Browser assets are embedded in the Worker.** `scripts/vite/studio-assets.ts` serves the virtual `studio:assets` module: an in-memory Vite build of the browser entries (`src/app/ui/entry.ts`, `src/app/ui/client-components.ts`) plus the page stylesheets through Vite's `?inline` CSS, and the Worker serves them below `/assets/`. The deploy is therefore the single `dist/server/index.js` module. The Sites documentation states the server-backed contract only as that module and the manifest, and the official Worker ESM starter tells Sites to embed assets in the Worker rather than ship standalone files. The official Vinext starter additionally emits `dist/client` with a `wrangler.json` `assets` directory, but no Sites reference documents that this configuration is honored for custom Worker builds, so Studio does not rely on it.
+**Browser assets are embedded in the Worker.** `scripts/vite/studio-assets.ts` serves the virtual `studio:assets` module: an in-memory Vite build of the browser entries (`src/app/ui/entry.ts`, `src/app/ui/client-components.ts`, and `src/shared/ui/studio-document.tsx` so that server-only components' styles are included) with `cssCodeSplit: false` and `preserveEntrySignatures: 'exports-only'` (the boot script imports the hydrated components from the Studio entry's exports). It emits one content-hashed stylesheet (`studio-<hash>.css`) of every CSS module the entries import, and the Worker serves it and the shared chunks below `/assets/`. The deploy is therefore the single `dist/server/index.js` module. The Sites documentation states the server-backed contract only as that module and the manifest, and the official Worker ESM starter tells Sites to embed assets in the Worker rather than ship standalone files. The official Vinext starter additionally emits `dist/client` with a `wrangler.json` `assets` directory, but no Sites reference documents that this configuration is honored for custom Worker builds, so Studio does not rely on it.
 
 ## Dependency boundaries
 
@@ -254,19 +272,19 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 
 ## Source map
 
-| Area               | Source                                            | Responsibility                                                              |
-| ------------------ | ------------------------------------------------- | --------------------------------------------------------------------------- |
-| Composition root   | `app/worker.ts`, `app/studio-layer.ts`            | Adapter selection, dependency layers and the Worker entry point             |
-| Application facade | `app/studio-service.ts`                           | Stable entry point for the tool operations                                  |
-| HTTP               | `app/http/`                                       | Remix router and middleware, Effect boundary, pages, forms and files        |
-| RPC                | `app/rpc/`, `shared/rpc/`                         | The pages' RPC contract, its handlers and the browser client                |
-| MCP                | `app/mcp/`                                        | `effect/ai` MCP server, tool definitions, operations and presentation       |
-| Connections        | `features/connections/`                           | Credential validation, verification, encrypted storage and the setup page   |
-| Drafts             | `features/drafts/`                                | Draft revisions, reference ordering, image invariants, layouts and uploads  |
-| Generations        | `features/generations/`                           | Submission, polling, bulk groups, follow-up drafts, history and the gallery |
-| Results            | `features/results/`                               | Original downloads, chunk recovery, previews and the result page            |
-| Shared             | `shared/`                                         | Identity, persisted record schemas, ports, errors and platform helpers      |
-| Build              | `vite.config.ts`, `scripts/vite/studio-assets.ts` | Worker build, embedded browser assets and the local workerd runtime         |
+| Area               | Source                                                                           | Responsibility                                                              |
+| ------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Composition root   | `app/worker.ts`, `app/studio-layer.ts`                                           | Adapter selection, dependency layers and the Worker entry point             |
+| Application facade | `app/studio-service.ts`                                                          | Stable entry point for the tool operations                                  |
+| HTTP               | `app/http/`                                                                      | Remix router and middleware, Effect boundary, pages, forms and files        |
+| RPC                | `app/rpc/`, `shared/rpc/`                                                        | The pages' RPC contract, its handlers and the browser client                |
+| MCP                | `app/mcp/`                                                                       | `effect/ai` MCP server, tool definitions, operations and presentation       |
+| Connections        | `features/connections/`                                                          | Credential validation, verification, encrypted storage and the setup page   |
+| Drafts             | `features/drafts/`                                                               | Draft revisions, reference ordering, image invariants, layouts and uploads  |
+| Generations        | `features/generations/`                                                          | Submission, polling, bulk groups, follow-up drafts, history and the gallery |
+| Results            | `features/results/`                                                              | Original downloads, chunk recovery, previews and the result page            |
+| Shared             | `shared/`                                                                        | Identity, persisted record schemas, ports, errors and platform helpers      |
+| Build              | `vite.config.ts`, `scripts/vite/studio-assets.ts`, `scripts/vite/css-modules.ts` | Worker build, embedded browser assets and the local workerd runtime         |
 
 Source paths in the table are relative to `src/` unless they start with `scripts/`.
 
@@ -379,11 +397,12 @@ entries share content-hashed runtime chunks. The boot module dynamically imports
 the exact same-origin component URL requested by Remix, including its version,
 and validates the requested export. Components have no bootstrap side effects.
 All modules are served by the same Worker at versioned/content-hashed URLs; no Node filesystem compiler runs in
-production. Source styles are selected per page and emitted with the same `csp()`
-nonce as the boot script and generated hydration resources. CSP authorizes only
-same-origin assets, connections, forms and nonce-bearing script/style elements.
-Remix rewrites matching resource nonces on frame responses. Component text serialization
-escapes prompts and hydration props; only trusted build-time CSS uses `unsafeHTML`.
+production. Every page links the one content-hashed stylesheet
+(`<link rel="stylesheet" nonce>`, immutable cache) with the same `csp()` nonce as the boot script and generated
+hydration resources. CSP authorizes only same-origin assets, connections, forms and nonce-bearing script/style
+elements; `style-src-attr 'unsafe-inline'` remains for typed custom properties set through the `style` prop (the
+result preview's `--image-aspect` and `--image-width`). Remix rewrites matching resource nonces on frame responses.
+Component text serialization escapes prompts and hydration props; no component renders raw HTML.
 
 `on`/`ref` mixins own browser behavior and dialog focus. Signal-bound Effects adapt
 foreign frame/update promises and polling timers. Runtime disposal on pagehide
