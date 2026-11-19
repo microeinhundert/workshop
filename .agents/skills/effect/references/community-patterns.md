@@ -182,7 +182,7 @@ const hideUnexpected = Effect.fn('Http.hideUnexpected')(function* (cause: Cause.
 
 `HttpServerResponse.json` returns an `Effect` that can fail with `HttpBodyError` ✅.
 
-**Fit for Studio?** Yes. Studio has `http/defect-response.ts` and `mcp/mcp-responses.ts`; follow this rule there. Each RPC should declare one client-safe error union (beep pattern).
+**Fit for Studio?** Yes. Studio has `http/defect-response.ts`, and `effect/ai` maps MCP failures (`mcp/attachment-diagnostics.ts` adds the attachment codes); follow this rule there. Each RPC should declare one client-safe error union (beep pattern).
 
 ### 2.4 Defects are bugs, not control flow
 
@@ -242,7 +242,7 @@ export const GenerationState = Schema.Union([Queued, Running, Succeeded, Failed]
 **Rationale.** huly-mcp builds MCP `inputSchema` from the same Schema it decodes with:
 `JsonSchema.toDocumentDraft07(Schema.toJsonSchemaDocument(schema, { onExcessProperty: 'error' }))`. `toJsonSchemaDocument` ✅; the `JsonSchema` conversion function name is ⚠️.
 
-**Fit for Studio?** Yes, for `app/mcp/tool-contracts.ts`. There must be one source of truth for the tool input shape.
+**Fit for Studio?** Yes: `app/mcp/tool-definitions.ts` declares each tool's input once as its `Tool.make` parameters, which `effect/ai` publishes and decodes.
 
 ---
 
