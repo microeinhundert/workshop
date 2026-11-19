@@ -6,7 +6,7 @@ import { generationPath, ORIGIN, type WireRef } from '#tests/helpers/addresses.t
 import { keysUnder, reviseJson } from '#tests/helpers/bucket.ts';
 import { dimensionsOf, metadataOf } from '#tests/helpers/image-inspection.ts';
 import { png } from '#tests/helpers/images.ts';
-import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
+import { errorAnswer, responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 import { jobRecord, previewPrefix } from '#tests/helpers/storage-keys.ts';
 import { studio, type StudioOptions } from '#tests/helpers/studio-fixture.ts';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
@@ -117,6 +117,20 @@ describe('Resized private image previews', () => {
     });
   });
 
+  it.effect.each([
+    ['?width=', 'Use gallery or detail preview with a numeric width'],
+    ['?width=0x1E0', 'Use gallery or detail preview with a numeric width'],
+    ['?width=320px', 'Use gallery or detail preview with a numeric width'],
+    ['?view=untrusted', 'Use gallery or detail preview with a numeric width'],
+    ['?view=gallery&width=1536', 'Unsupported preview width'],
+  ] as const)('answers the preview query %s with a 400 and its JSON error body', ([query, message]) => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* completed();
+      const answer = yield* Effect.flatMap(fixture.get(previewPath(ref, query)), errorAnswer);
+      expect(answer).toStrictEqual({ body: { error: message }, status: 400 });
+    });
+  });
+
   it.effect('does not contact BFL when a preview is requested', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completed();
@@ -202,7 +216,7 @@ describe('Resized private image previews', () => {
       const { fixture, ref } = yield* completed();
       const { generations } = yield* fixture.tool('compose_generations');
       const card = yield* Effect.fromOption(Array.head(generations));
-      expect(card.image_url).toBe(`${ORIGIN}${previewPath(ref)}?view=gallery&width=480`);
+      expect(card.imageUrl).toBe(`${ORIGIN}${previewPath(ref)}?view=gallery&width=480`);
     });
   });
 });

@@ -65,9 +65,9 @@ const pollMember = Effect.fn('Generations.pollMember')(function* (observe: Obser
  * cursor for the following poll. Queued members are never submitted here.
  */
 export const pollGroupOperation = (services: RecordServices, observe: Observe) => {
-  return Effect.fn('Generations.pollGroup')(function* (ref: GenerationRef, requestedCursor?: number) {
+  return Effect.fn('Generations.pollGroup')(function* (ref: GenerationRef, requestedCursor: number) {
     const cursor = yield* domain(() => {
-      return requirePollCursor(requestedCursor ?? 0);
+      return requirePollCursor(requestedCursor);
     });
 
     const group = yield* loadGroup(services.draftAccess, ref);
@@ -84,7 +84,7 @@ export const pollGroupOperation = (services: RecordServices, observe: Observe) =
 
     const detail = yield* projectGroup(services.events, group);
 
-    return { ...detail, next_poll_cursor: nextPollCursor(selected, group.count), poll_errors: Array.getFailures(outcomes) };
+    return { ...detail, nextPollCursor: nextPollCursor(selected, group.count), pollErrors: Array.getFailures(outcomes) };
   });
 };
 
@@ -93,11 +93,11 @@ export const pollGroupOperation = (services: RecordServices, observe: Observe) =
  * generating.
  */
 const followingPoll = (group: Effect.Success<ReturnType<ReturnType<typeof pollGroupOperation>>>) => {
-  if (!group.polling.continue_polling) {
+  if (!group.polling.continuePolling) {
     return Option.none<ProgressPoll>();
   }
 
-  return Option.some({ cursor: group.next_poll_cursor, delay: POLL_CHECK_INTERVAL });
+  return Option.some({ cursor: group.nextPollCursor, delay: POLL_CHECK_INTERVAL });
 };
 
 /**

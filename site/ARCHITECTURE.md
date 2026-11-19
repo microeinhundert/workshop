@@ -80,12 +80,21 @@ reads (key verification, result downloads) retry transient failures with
 sent once. Deadlines stay `Effect.timeoutOrElse` around the scoped call because they must also
 bound body reads, which `HttpClient.timeout` does not cover. Untrusted provider and attachment
 URLs are parsed with `Url.fromString`. The BFL submission body is encoded through its schema
-(`HttpClientRequest.schemaBodyJson`, reference bytes as `Schema.Uint8ArrayFromBase64`).
+(`HttpClientRequest.schemaBodyJson`, reference bytes as `Schema.Uint8ArrayFromBase64`), whose fixed
+`aspect_ratio: 'auto'` and `grounding: false` are constructor defaults filled by `make`. BFL's answers decode
+straight into the domain values of `model/provider-outcome.ts` through the adapter's response codecs in
+`bfl-responses.ts`, which derive from the domain schemas: `BflAcceptedSubmissionSchema` decodes an accepted
+submission (`id` decoded as `bflId` and `polling_url` as `pollingUrl`, the `Pending` status BFL does not send filled in) and `BflObservationSchema`
+a `get_result` answer. The domain holds every value BFL may not report (`cost`, `progress`, `details`, `result`)
+as an `Option`; the codecs decode a key BFL leaves out or reports as `null` (a running job answers `result`,
+`progress`, `details` and `preview` as `null`) to `Option.none()`, so BFL's `null` stops at the adapter and the
+domain knows no BFL key names. These codecs and `FluxPromptLayoutSchema` (`features/drafts/model/flux-prompt-layout.ts`, the FLUX bounding-box line of a prompt, which names a layout row's `srcBbox`/`tgtBbox` as `src_bbox`/`tgt_bbox`) hold the only `Schema.encodeKeys` in Studio, since every shape Studio owns uses the domain's camelCase field names. The generation record stores cost and progress as `Option` and omits the key when
+none.
 The BFL adapter `BflImageGenerator` (`features/generations/api/bfl-generator.ts`) composes
 helpers: `bfl-client.ts` (the redirect-refusing, retrying clients), `bfl-deadline.ts` (call
 deadlines), `bfl-requests.ts` (the submission body schema and request encoding), `bfl-key-header.ts`
 (the key header),
-`bfl-responses.ts` (decoding each operation's response by status), `bfl-url-guard.ts` (polling and
+`bfl-responses.ts` (the response codecs and decoding each operation's response by status), `bfl-url-guard.ts` (polling and
 result URL policy) and `bfl-result-limit.ts` (result type and size policy). They are private to the
 adapter, with two exceptions: the preview renderer reads the result size limit `MAX_RESULT_BYTES`
 from `bfl-result-limit.ts`, and tests decode the
@@ -179,17 +188,21 @@ the Studio RPCs.
 `shared/rpc/studio-rpcs.ts` defines `StudioRpcs`, the `RpcGroup` Studio pages call. It is the `contract` role: it
 lives in `shared` so every slice's components can call it, yet describes its calls with the view schemas of every
 slice (the one role allowed to span layers). Successes are the same view schemas the MCP tools present, and every
-call fails with `StudioFailureSchema`. `GenerationAddressSchema` (`shared/model/identity.ts`) is also the MCP tools'
-address parameter; the Linked views module validates it for both with `requireGenerationAddress`:
+call fails with `StudioFailureSchema`. `GenerationRefSchema` (`shared/model/identity.ts`) is also the MCP tools'
+address parameter: it decodes `{draftId, requestId}` straight into a validated `GenerationRef`, so an id that is
+not an identifier fails decoding (invalid parameters), and tools that add fields take `addressedInput({ … })`, a
+`GenerationRef` carrying them. Records and views that name a generation spread the same `draftId`/`requestId`
+fields, so a card, member, deletion or result answer is itself a `GenerationRef` in the browser and the model reads
+the ids it passes back:
 
 | RPC                | Payload                   | Success                                    |
 | ------------------ | ------------------------- | ------------------------------------------ |
 | `ListGenerations`  | optional `cursor`         | `GalleryPageSchema`                        |
-| `GroupStatus`      | `GenerationAddressSchema` | `GroupStateSchema` (saved state)           |
-| `GroupProgress`    | `GenerationAddressSchema` | stream of `GroupStateSchema` until settled |
-| `ResultInfo`       | `GenerationAddressSchema` | `ResultInfoSchema`                         |
-| `DeleteGeneration` | `GenerationAddressSchema` | `GenerationDeletionSchema`                 |
-| `DeleteGroup`      | `GenerationAddressSchema` | `GroupDeletionSchema`                      |
+| `GroupStatus`      | `GenerationRefSchema`     | `GroupStateSchema` (saved state)           |
+| `GroupProgress`    | `GenerationRefSchema`     | stream of `GroupStateSchema` until settled |
+| `ResultInfo`       | `GenerationRefSchema`     | `ResultInfoSchema`                         |
+| `DeleteGeneration` | `GenerationRefSchema`     | `GenerationDeletionSchema`                 |
+| `DeleteGroup`      | `GenerationRefSchema`     | `GroupDeletionSchema`                      |
 | `Connect`          | `ConnectionRequestSchema` | `ConnectionStateSchema`                    |
 | `Disconnect`       | none                      | `ConnectionStateSchema`                    |
 
@@ -217,11 +230,12 @@ the page programs:
 - `linked-views.ts`: `LINKED_VIEWS` maps each facade operation an adapter answers to its `LinkedView`: the schema of
   its input, taken from the contract it is called through (a tool's `parametersSchema` or an RPC's `payloadSchema`,
   so the input type is inferred and never restated; a view shared by an RPC and a tool decodes one contract's input,
-  and the other contract's input must be assignable to it), the use case (validating addressed ids with `requireGenerationAddress`) and its
-  presentation on an origin. `view(linked, input)`
+  and the other contract's input must be assignable to it), the use case, which receives the decoded input as its
+  domain shape (a `GenerationRef`, an `AttachmentRequest`, `CompositionChanges`, defaulted poll window and cursor),
+  and its presentation on an origin. `view(linked, input)`
   runs one for the current viewer; `followGroup(address)` links each state of a group's progress stream.
 - `view-links.ts`: builds every absolute Studio link of every view (result pages, group pages, downloads, preview
-  images, and the result page's own `download_url` and detail-sized `preview_url`). Readiness uses the domain predicate `isGenerationReady`;
+  images, and the result page's own `downloadUrl` and detail-sized `previewUrl`). Readiness uses the domain predicate `isGenerationReady`;
   gallery and history pages link their cards through one `linkCards`.
 - `draft-image-loading.ts`: loads a read draft's reference image bytes.
 - `page-seeds.ts`: `PAGE_HYDRATION`, the seed loader of each seeded page query (see Client data layer).
@@ -235,7 +249,10 @@ page queries once each, with `pageQuery(rpc, query)` (`shared/rpc/page-query.ts`
 family over its payload and a `seed(payload, loaded)`; its key is the RPC tag and the payload encoded as JSON
 through the RPC's payload schema (field order, not construction order), and its codec the `AsyncResult.Schema` of
 the RPC's success and `StudioFailure | RpcClientError`. The gallery's newest page is the payload without a cursor;
-`galleryPosition(cursor)` turns a requested cursor into the payload, and nothing else encodes "no cursor". The
+the payload is `GalleryPositionSchema` (`{ cursor?: non-empty string of at most 4096 characters }`, also the
+`compose_generations` parameters and, with `draftId`, the `compose_history` parameters), and the gallery page
+decodes its URL query straight into it (`decodeQuery` in `app/http/search-params.ts`, `Schema.fromURLSearchParams`),
+so an empty or oversized `?cursor=` is a 400 and nothing else encodes "no cursor". The
 stream atom `groupProgressQuery(address)` is not seeded. Queries carry the reactivity key `generations`; the delete
 mutations invalidate it, so the gallery and group refetch after a deletion and the progress stream restarts.
 
@@ -295,7 +312,8 @@ server's result and the page makes no request on load.
   connection headings stay visible while loading or after a failure) and an optional empty placeholder
   (`{ placeholder, when }`, shown after the content). It owns the main
   landmark, the column, the top line, the footer and the page notice: `queryNotice` (`shared/model/call-display.ts`,
-  beside `callFailureMessage` and the `CallFailure`/`StreamFailure` types)
+  beside `callFailureMessage` and the `CallFailure`/`StreamFailure` types; a `PageNotice` of `shared/model/page-notice.ts`,
+  which the connection notice extends)
   says the page is loading while nothing is known and reports a failed query in one place on every page, above
   the last loaded content when there is one. Its `role="status"` region stays rendered while empty (only its margin
   depends on content), so screen readers announce text that appears in it. Pages without a query (the connection
@@ -388,9 +406,9 @@ Use cases return domain values (records, `DateTime`, bytes); a schema in the own
 read drafts and the Studio overview; `features/generations/model/gallery-views.ts`,
 `group-views.ts` and `generation-views.ts` cover gallery and history cards, group pages,
 submissions, poll outcomes, stored results and deletions; `features/results/model/result-views.ts`
-covers result chunks (bytes encode to base64 `data`) and the result page's `ResultInfoSchema`, whose details `PreviewService.resultInfo`
+covers result chunks (`data` holds the bytes as base64, `size` the result's total size in bytes) and the result page's `ResultInfoSchema`, whose details `PreviewService.resultInfo`
 returns for the result page and its RPC. `app/views/view-links.ts` adds the absolute
-Studio links (pages, downloads, preview images, the result page's `download_url` and `preview_url`) for every view
+Studio links (pages, downloads, preview images, the result page's `downloadUrl` and `previewUrl`) for every view
 (`draft-image-loading.ts` loads reference image bytes); it is the one place that builds them, so no component builds a Studio file URL
 (see Linked views). Each tool's `Tool.make` success schema
 (`app/mcp/tool-definitions.ts`) owns its MCP `structuredContent`, which drops private fields such as
@@ -439,11 +457,17 @@ and (for `tools/call`) `Mcp-Name` headers and the client profile in `params._met
 
 `Composition` owns role attachment, revisions and follow-up branching. `Generation`
 owns lifecycle transitions, input snapshots and history/gallery summaries. Their
-records are immutable `Schema.Class` values whose schemas are also their persisted
-codecs. Commands return a new record; all revision fields must validate before
-committing any change. Gallery summaries read only the required primitive fields
-instead of copying full input snapshots.
-`GenerationRef` groups validated draft/request IDs; `ReferenceImages` is an immutable collection that owns image
+records are immutable `Schema.Class` values; `GenerationRecordSchema` stores them under their own field names.
+Commands return a new record; all revision fields must validate before
+committing any change. A card is a pick of its record (`summary()`), and its view schema narrows the nested `input`
+to what the card shows (`input.prompt`; a history entry also `input.boxes` and `input.parent`), so the card keeps the
+record's layout instead of copying fields out of the input. Absent optionals stay absent on the wire and in storage,
+never `null`: a generation's and a group member's `error`, a generation's `cost` and `progress`, a draft's `parent`,
+a group's `coverRequestId` and a page's `nextCursor` are `Option`s (`Schema.OptionFromOptionalKey`); a stored
+result's `resultSourceUrl`, a poll's `retryAfterSeconds` (only while polling should continue), a rejected
+attachment URL's `host` and the attachment failure log's `httpStatus` are optional keys. Storage pages carry their
+next cursor as an `Option` under the name the views give it (`Page.nextCursor`).
+`GenerationRef` (a `Schema.Struct`, so any value with validated draft/request IDs is one) groups validated draft/request IDs; `ReferenceImages` is an immutable collection that owns image
 numbering (scene, person, then optional references), the `ref_image_N` tags and their validity; `ImageUpload` owns upload bytes and dimensions. Replacement
 regions own the measured box instructions appended to a caption.
 
@@ -451,10 +475,12 @@ Each draft concept owns its schemas and rules in its own `features/drafts/model/
 `reference-images.ts` (the reference set, numbering, reference keys, purposes and capacity),
 `image-role.ts`, `reference-budget.ts` (the combined byte budget),
 `layout-rows.ts` (layout row validation), `composition-prompt.ts` (prompt validation),
-`replacement-layout.ts` (provider prompt assembly), `image-header.ts` (PNG/JPEG header reading),
+`replacement-layout.ts` (provider prompt assembly), `flux-prompt-layout.ts` (the FLUX bounding-box layout line), `image-header.ts` (PNG/JPEG header reading),
 `image-size-limits.ts`, `image-upload.ts` (the validated upload), `resolution.ts`,
-`composition-choices.ts`, `composition-outfits.ts` and `composition.ts` (the draft record, revisions,
-branching and the attach checks that run before a download). The attachment adapter
+`composition-choices.ts`, `composition-outfits.ts`, `composition-fields.ts` (the stored draft fields, built on the
+reference set; `generation-input.ts` picks its snapshot from them), `attachment-request.ts` (the attach tool input,
+decoded into the request the use case takes) and `composition.ts` (the draft record, its `CompositionChangesSchema`,
+revisions, branching and the attach checks that run before a download). The attachment adapter
 `features/drafts/api/chat-image-source.ts` keeps the download itself; its file-input decoding, URL
 policy, size limit, HTTP failure diagnostics, format check and full decode live beside it in
 `attachment-file-binding.ts`, `attachment-url-guard.ts`, `attachment-download-limit.ts`,
@@ -574,7 +600,7 @@ pages. Never hand-edit the build output in `dist/`.
 
 Optional named references live in the composition and generation input snapshots.
 The reference collection (`features/drafts/model/reference-images.ts`) defines deterministic
-provider ordering and a public reference_map. Scene/identity remain first; additional images
+provider ordering and a public referenceMap. Scene/identity remain first; additional images
 use saved insertion order. It alone numbers images and defines the `ref_image_N` tag: prompt
 validation, layout validation and prompt assembly take the collection and ask it which tags
 cite a numbered image, which tag is the scene and each image's tag and number, so no caller
@@ -592,7 +618,11 @@ bounded range-readable source to the pure-JavaScript codec library through a blo
 (`buffered-range-source.ts`). It inspects
 orientation-aware dimensions, crops/resizes without enlargement and emits small
 JPEG or alpha-preserving PNG variants. Policy/URL helpers are shared by HTTP
-views and the browser gallery so the same allowlisted widths drive srcset.
+views and the browser gallery so the same allowlisted widths drive srcset. The preview route decodes its query
+straight into a `PreviewRequest` (`PreviewRequestSchema` in `results/model/preview-policy.ts`: `view` defaults to
+`detail`, `width` is decimal digits only, decoded to an integer by `SchemaTransformation.numberFromString`); a query that does not decode is a 400, and `previewSpec` applies
+the view's default and supported widths. Page and file routes decode their `draftId`/`requestId` params through
+`GenerationRefSchema` (`refFrom`).
 Private R2 variants are scoped by user, draft and generation; all versions are
 purged on deletion, including cache writes that finish after a deletion marker.
 The HTTP adapter revalidates authorization before conditional preview responses.
@@ -602,11 +632,11 @@ R2 adapters each own one repository/store concern. `UserStorage` alone accesses 
 
 ## Generation groups
 
-`GenerationGroup` (`features/generations/model/generation-group.ts`) owns immutable group membership and a complete frozen draft snapshot, and `model/group-request.ts` the group size and member ID rules; how member statuses tally into group counts and an overall group status lives in `model/group-status.ts`. Groups are part of the one generations module, `GenerationService` (`features/generations/lib/generation-service.ts`): its interface submits, polls, waits for, lists and deletes generations by reference (`submit`, `poll`, `wait`, `delete`, `list`, `history`) and groups (`submitGroup`, `pollGroup`, `groupStatus`, `deleteGroup`, `groupProgress`), and the facade exposes each of these operations one to one, keeping the group operations' names (only the MCP tools keep the `compose_*_bulk` wire names, and group records the persisted `kind: bulk`). `groupProgress` is the group counterpart of `wait`: a `Stream.paginate` of group polls that polls once right away, then once per check interval (the same interval a group view advises as `retry_after_seconds`), each poll resuming at the member cursor the previous one returned, and ends once the group no longer reports `continue_polling`; it never submits queued work and lives only as long as its reader. The module keeps the group projection itself: polling, waiting for or deleting a member re-projects its group, so no caller has to. Its private implementation is `generation-submission.ts`, `generation-polling.ts`, `generation-observation.ts`, `generation-deletion.ts`, `group-members.ts`, `group-polling.ts`, `group-records.ts`, `group-submission.ts`, `gallery-cursor.ts`, `poll-wait.ts`, `generation-history.ts`, `generation-listing.ts`, `bfl-key-lookup.ts` and `submission-preparation.ts`; nothing outside the module imports them. The same folder also holds three sibling services the composition root wires separately: `GenerationAccess` (`generation-access.ts`, single-generation access checks), `StoredResult` (`stored-result.ts`, also used by the results feature) and `FollowUpService` (`follow-up-service.ts`); and two helpers shared by the module and those siblings: `generation-guards.ts` (record guards) and `live-records.ts` (`saveLiveRecord`). Each step takes only the collaborators it uses and yields the request's repositories itself. A group call submits or checks at most three members. Each member uses the same conditional claim, provider adapter, result storage and deletion protection as a single generation, and single and group submissions share one pre-claim check (`prepareSubmission`: complete input, stored references, BFL connection) before anything is claimed. A group request requires a user-supplied count from 1 to 50. Repeating its ID resumes only unclaimed slots; changing its count is rejected. Uncertain/failed children are never resubmitted automatically.
+`GenerationGroup` (`features/generations/model/generation-group.ts`) owns immutable group membership, its resolution and a complete frozen draft (its `input`), and `model/group-request.ts` the group size and member ID rules; how member statuses tally into group counts and an overall group status lives in `model/group-status.ts`. Groups are part of the one generations module, `GenerationService` (`features/generations/lib/generation-service.ts`): its interface submits, polls, waits for, lists and deletes generations by reference (`submit`, `poll`, `wait`, `delete`, `list`, `history`) and groups (`submitGroup`, `pollGroup`, `groupStatus`, `deleteGroup`, `groupProgress`), and the facade exposes each of these operations one to one, keeping the group operations' names (only the MCP tools keep the `compose_*_bulk` wire names, and group records the persisted `kind: bulk`). `groupProgress` is the group counterpart of `wait`: a `Stream.paginate` of group polls that polls once right away, then once per check interval (the same interval a group view advises as `retryAfterSeconds`), each poll resuming at the member cursor the previous one returned, and ends once the group no longer reports `continuePolling`; it never submits queued work and lives only as long as its reader. The module keeps the group projection itself: polling, waiting for or deleting a member re-projects its group, so no caller has to. Its private implementation is `generation-submission.ts`, `generation-polling.ts`, `generation-observation.ts`, `generation-deletion.ts`, `group-members.ts`, `group-polling.ts`, `group-records.ts`, `group-submission.ts`, `poll-wait.ts`, `generation-history.ts`, `generation-listing.ts`, `bfl-key-lookup.ts` and `submission-preparation.ts`; nothing outside the module imports them. The same folder also holds three sibling services the composition root wires separately: `GenerationAccess` (`generation-access.ts`, single-generation access checks), `StoredResult` (`stored-result.ts`, also used by the results feature) and `FollowUpService` (`follow-up-service.ts`); and two helpers shared by the module and those siblings: `generation-guards.ts` (record guards) and `live-records.ts` (`saveLiveRecord`). Each step takes only the collaborators it uses and yields the request's repositories itself. A group call submits or checks at most three members. Each member uses the same conditional claim, provider adapter, result storage and deletion protection as a single generation, and single and group submissions share one pre-claim check (`prepareSubmission`: complete input, stored references, BFL connection) before anything is claimed. A group request requires a user-supplied count from 1 to 50. Repeating its ID resumes only unclaimed slots; changing its count is rejected. Uncertain/failed children are never resubmitted automatically.
 
-Group records use the existing user/draft `jobs/` namespace with `kind: bulk`. Members retain `batch_id` and `batch_index`; repository pages filter members and project the group as one library/history entry. The group caches only its latest progress projection for listings, avoiding a fan-out over every member of every group. Detail/status reads compute current member state. Sparse pages preserve cursors. Existing single records and result paths stay compatible.
+Group records use the existing user/draft `jobs/` namespace with `kind: bulk`. Members retain `batchId` and `batchIndex`; repository pages filter members and project the group as one library/history entry. The group caches only its latest progress projection for listings, avoiding a fan-out over every member of every group. Detail/status reads compute current member state. Sparse pages preserve cursors. Existing single records and result paths stay compatible.
 
-`compose_generate_bulk` submits bounded work and returns `submission_remaining`. Only repeating that paid operation with the same IDs and count starts the remaining slots. `compose_bulk_status` reads saved state; `compose_poll_bulk` polls existing jobs using a rotating cursor and never starts queued items. The group page uses these read/poll operations for automatic progress updates, with optimized responsive previews and individual original downloads. Leaving the page disposes Remix, interrupting polling and frame requests; browser back/forward restoration requests fresh saved state. No hidden server background process or automatic re-submission is implied.
+`compose_generate_bulk` submits bounded work and returns `submissionRemaining`. Only repeating that paid operation with the same IDs and count starts the remaining slots. `compose_bulk_status` reads saved state; `compose_poll_bulk` polls existing jobs using a rotating cursor and never starts queued items. The group page uses these read/poll operations for automatic progress updates, with optimized responsive previews and individual original downloads. Leaving the page disposes Remix, interrupting polling and frame requests; browser back/forward restoration requests fresh saved state. No hidden server background process or automatic re-submission is implied.
 
 Group deletion first tombstones the group, then deletes/tombstones every member, including unsubmitted slots. The retained group marker contains membership IDs for purge retries but no saved prompt or references. Individual member deletion preserves the group and updates its progress/cover. Conditional writes prevent late polling/preview work from resurrecting deleted data. Shared deletion-dialog markup/controller serves both library and group pages.
 
@@ -619,7 +649,10 @@ attachment. Header dimensions alone never establish decodability.
 
 HTTP errors are exhaustively matched by tag: authentication 401, ownership/resource
 lookup 404, conflict/state/connection 409, validation 400, upstream 502, unavailable
-storage/previews 503 and credential configuration 500. Native form error pages
+storage/previews 503 and credential configuration 500. The JSON body is made by `ErrorBodySchema`
+(`app/http/error-responses.ts`: `{ error, requestId? }`, `requestId` only on the opaque 500), which has no
+transformations, so its value is its JSON form and the Remix `onDeny`/`onFailure` callbacks can answer
+synchronously. Native form error pages
 preserve the same classification. MCP tool failures are error results built by `effect/ai`; unknown
 tools and protocol violations are JSON-RPC errors.
 Defects are reported through `ErrorReporter` and log a generated request ID, the

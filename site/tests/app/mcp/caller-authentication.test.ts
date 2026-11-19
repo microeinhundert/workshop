@@ -16,7 +16,7 @@ describe('MCP caller authentication', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const draft = yield* fixture.tool('compose_create');
-      expect((yield* fixture.toolError('compose_read', { draft_id: draft.id }, 'bob')).message).toBe('Composition not found');
+      expect((yield* fixture.toolError('compose_read', { draftId: draft.id }, 'bob')).message).toBe('Composition not found');
     });
   });
 });

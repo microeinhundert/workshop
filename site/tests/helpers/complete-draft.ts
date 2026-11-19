@@ -21,12 +21,11 @@ export const draft = () => {
     choices: { pose: { id: 'seated' } },
     id: IdentifierSchema.make('draft'),
     outfits: [],
-    parent: null,
     person: image('person-image'),
     prompt: CAPTION,
     references: [],
     resolution: '2k',
-    revision_pending: false,
+    revisionPending: false,
     scene: image('scene-image'),
     updated: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),
   });

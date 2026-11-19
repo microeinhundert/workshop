@@ -28,7 +28,7 @@ export const imageKey = (imageId: string, owner = OWNER) => {
  * Storage key of a generation record.
  */
 export const jobKey = (ref: WireRef, owner = OWNER) => {
-  return `users/${owner}/jobs/${ref.draft_id}/${ref.request_id}`;
+  return `users/${owner}/jobs/${ref.draftId}/${ref.requestId}`;
 };
 
 /**
@@ -42,12 +42,12 @@ export const jobRecord = (ref: WireRef, owner = OWNER) => {
  * Storage key of a generation's original result image.
  */
 export const resultKey = (ref: WireRef, owner = OWNER) => {
-  return `users/${owner}/results/${ref.draft_id}/${ref.request_id}`;
+  return `users/${owner}/results/${ref.draftId}/${ref.requestId}`;
 };
 
 /**
  * Storage prefix shared by every cached preview of a generation.
  */
 export const previewPrefix = (ref: WireRef, owner = OWNER) => {
-  return `users/${owner}/previews/${ref.draft_id}/${ref.request_id}/`;
+  return `users/${owner}/previews/${ref.draftId}/${ref.requestId}/`;
 };

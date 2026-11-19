@@ -1,4 +1,4 @@
-import { Array, Iterable, Option, pipe, Predicate, Result, Schema, String } from 'effect';
+import { Array, Iterable, Option, pipe, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import type { ImageRole } from '@/features/drafts/model/image-role';
 import { textOr } from '@/shared/lib/text';
@@ -59,15 +59,28 @@ export type OptionalReference = typeof OptionalReferenceSchema.Type;
  * The attached images of a draft or generation input: scene, person and optional references.
  */
 export const ReferenceSetSchema = Schema.Struct({
-  person: Schema.optional(ImageReferenceSchema),
+  person: Schema.optionalKey(ImageReferenceSchema),
   references: Schema.Array(OptionalReferenceSchema),
-  scene: Schema.optional(ImageReferenceSchema),
+  scene: Schema.optionalKey(ImageReferenceSchema),
 });
 
 /**
  * The attached images of a draft or generation input: scene, person and optional references.
  */
 export type ReferenceSet = typeof ReferenceSetSchema.Type;
+
+/**
+ * One attached image of a draft with the tag and number the prompt refers to it by and the role it fills: `scene`,
+ * `person` or, for an optional reference, its tag.
+ */
+export const ReferenceMapEntrySchema = Schema.Struct({
+  id: Schema.String,
+  imageNumber: Schema.Int,
+  key: Schema.String,
+  purpose: Schema.String,
+  role: Schema.String,
+  tag: Schema.String,
+});
 
 /**
  * A numbered image slot: the tag that cites it and its one-based image number.
@@ -93,20 +106,20 @@ const PRIMARY_SLOTS = Array.map(PRIMARY_ROLES, (role, position) => {
 });
 
 /**
- * One attached image with its slot name, tag and image number.
+ * One attached image with its role, tag and image number.
  */
 interface SlottedImage extends ImageSlot {
   readonly image: ImageReference;
-  readonly slot: string;
+  readonly role: string;
 }
 
 /**
  * Attached primary images, scene first, skipping missing ones.
  */
 const primaryImages = (images: Pick<ReferenceSet, 'person' | 'scene'>) => {
-  return Array.flatMap(PRIMARY_SLOTS, ({ role, ...slot }) => {
-    const attached = Option.map(Option.fromNullishOr(images[role]), (image): SlottedImage => {
-      return { ...slot, image, slot: role };
+  return Array.flatMap(PRIMARY_SLOTS, (slot) => {
+    const attached = Option.map(Option.fromNullishOr(images[slot.role]), (image): SlottedImage => {
+      return { ...slot, image };
     });
 
     return Array.fromOption(attached);
@@ -201,12 +214,12 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
   }
 
   /**
-   * Images in generation order as `[slot, image]` pairs: scene, person, then optional references as `ref_image_2`
+   * Images in generation order as `[role, image]` pairs: scene, person, then optional references as `ref_image_2`
    * onwards.
    */
   entries(): readonly (readonly [string, ImageReference])[] {
-    return Array.map(this.slottedImages(), ({ image, slot }) => {
-      return [slot, image] as const;
+    return Array.map(this.slottedImages(), ({ image, role }) => {
+      return [role, image] as const;
     });
   }
 
@@ -244,8 +257,8 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
    * Reference map that tells the client and the model which image number and tag each attached image has.
    */
   mapping() {
-    return Array.map(this.slottedImages(), ({ image, imageNumber, slot, tag }) => {
-      return { id: image.id, image_number: imageNumber, key: textOr(image.key, slot), purpose: textOr(image.purpose, slot), role: slot, tag };
+    return Array.map(this.slottedImages(), ({ image, ...slotted }): typeof ReferenceMapEntrySchema.Type => {
+      return { ...slotted, id: image.id, key: textOr(image.key, slotted.role), purpose: textOr(image.purpose, slotted.role) };
     });
   }
 
@@ -281,7 +294,7 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
     );
 
     if (citesUnknownImage) {
-      return Result.fail(ValidationError.make({ message: 'The prompt or layout cites an image that is not attached; read the draft reference_map' }));
+      return Result.fail(ValidationError.make({ message: 'The prompt or layout cites an image that is not attached; read the draft referenceMap' }));
     }
 
     return Result.void;
@@ -322,11 +335,11 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
   }
 
   /**
-   * Attached images in generation order with their slot names, tags and image numbers.
+   * Attached images in generation order with their roles, tags and image numbers.
    */
   private slottedImages() {
     const optional = Array.map(this.optionalSlots(), ({ reference, ...slot }): SlottedImage => {
-      return { ...slot, image: reference, slot: slot.tag };
+      return { ...slot, image: reference, role: slot.tag };
     });
 
     return Array.appendAll(primaryImages(this), optional);
@@ -336,6 +349,6 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
 /**
  * The attached images of a draft or generation input, in generation order.
  */
-export const referenceImagesOf = ({ person, references, scene }: ReferenceSet) => {
-  return ReferenceImages.make({ person, references, scene });
+export const referenceImagesOf = (set: ReferenceSet) => {
+  return ReferenceImages.make(Struct.pick(set, ['person', 'references', 'scene']));
 };

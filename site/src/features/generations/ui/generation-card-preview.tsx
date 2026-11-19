@@ -16,7 +16,7 @@ export const GenerationCardPreview = (handle: Handle<{ readonly card: typeof Gen
 
     const preview = (
       <>
-        <PreviewImage alt="Generated person composition" placeholder={card.status} src={card.image_url} variant="gallery" />
+        <PreviewImage alt="Generated person composition" placeholder={card.status} src={card.imageUrl} variant="gallery" />
         {Option.match(groupImageCount(card), {
           onNone: Function.constNull,
           onSome: (count) => {
@@ -26,12 +26,12 @@ export const GenerationCardPreview = (handle: Handle<{ readonly card: typeof Gen
       </>
     );
 
-    if (card.view_url === undefined) {
+    if (card.viewUrl === undefined) {
       return <div class={styles.preview}>{preview}</div>;
     }
 
     return (
-      <a aria-label="View composition" class={styles.preview} data-rmx-prefetch="intent" href={card.view_url}>
+      <a aria-label="View composition" class={styles.preview} data-rmx-prefetch="intent" href={card.viewUrl}>
         {preview}
       </a>
     );

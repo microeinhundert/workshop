@@ -7,5 +7,5 @@ import { Composition } from '@/features/drafts/model/composition';
  * returns.
  */
 export const draftView = (composition: Composition) => {
-  return { ...Struct.pick(composition, Struct.keys(Composition.fields)), reference_map: composition.referenceImages.mapping() };
+  return { ...Struct.pick(composition, Struct.keys(Composition.fields)), referenceMap: composition.referenceImages.mapping() };
 };

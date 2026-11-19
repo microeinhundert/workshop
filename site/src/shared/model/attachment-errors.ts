@@ -18,10 +18,11 @@ export class AttachmentFileInputMissing extends Schema.TaggedError<AttachmentFil
 export class AttachmentUrlInvalid extends Schema.TaggedError<AttachmentUrlInvalid, { readonly brand: unique symbol }>()('AttachmentUrlInvalid', {}) {}
 
 /**
- * Studio refused to fetch the attachment download URL; the host is kept only when it is safe to report.
+ * Studio refused to fetch the attachment download URL; the host is kept only when it is safe to report, and absent
+ * otherwise.
  */
 export class AttachmentUrlRejected extends Schema.TaggedError<AttachmentUrlRejected, { readonly brand: unique symbol }>()('AttachmentUrlRejected', {
-  host: Schema.NullOr(Schema.String),
+  host: Schema.optionalKey(Schema.String),
   rejection: Schema.String,
 }) {}
 

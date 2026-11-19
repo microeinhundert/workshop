@@ -9,7 +9,7 @@ import type { Studio } from '#tests/helpers/studio-fixture.ts';
  * Removes the outfit reference from a draft.
  */
 const removeOutfit = (fixture: Studio, draftId: string) => {
-  return fixture.tool('compose_remove_reference', { draft_id: draftId, reference_key: 'outfit' });
+  return fixture.tool('compose_remove_reference', { draftId, referenceKey: 'outfit' });
 };
 
 describe('Removing an optional reference', () => {
@@ -26,7 +26,7 @@ describe('Removing an optional reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
       yield* fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use the shoes' });
-      expect((yield* removeOutfit(fixture, draft.id)).reference_map).toContainEqual(expect.objectContaining({ key: 'shoes', tag: 'ref_image_2' }));
+      expect((yield* removeOutfit(fixture, draft.id)).referenceMap).toContainEqual(expect.objectContaining({ key: 'shoes', tag: 'ref_image_2' }));
     });
   });
 
@@ -51,14 +51,14 @@ describe('Removing an optional reference', () => {
   it.effect('does not allow another user to remove a reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      expect((yield* fixture.toolError('compose_remove_reference', { draft_id: draft.id, reference_key: 'outfit' }, 'bob')).message).toBe('Composition not found');
+      expect((yield* fixture.toolError('compose_remove_reference', { draftId: draft.id, referenceKey: 'outfit' }, 'bob')).message).toBe('Composition not found');
     });
   });
 
   it.effect('rejects removing a scene as an optional reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      expect((yield* fixture.toolError('compose_remove_reference', { draft_id: draft.id, reference_key: 'scene' })).message).toBe('Use a short lowercase reference key, such as outfit or shoes');
+      expect((yield* fixture.toolError('compose_remove_reference', { draftId: draft.id, referenceKey: 'scene' })).message).toBe('Use a short lowercase reference key, such as outfit or shoes');
     });
   });
 });

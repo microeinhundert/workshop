@@ -14,7 +14,7 @@ layer(handlersLayer, { buildPerTest: true })('Studio RPC handlers', (it) => {
       const address = yield* requestedGroup(2);
       const client = yield* RpcTest.makeClient(StudioRpcs);
       const group = yield* client.GroupStatus(address);
-      expect([group.count, group.items.length, group.prompt_details.source]).toStrictEqual([2, 2, 'submitted']);
+      expect([group.count, group.items.length, group.promptDetails.source]).toStrictEqual([2, 2, 'submitted']);
     });
   });
 
@@ -25,7 +25,7 @@ layer(handlersLayer, { buildPerTest: true })('Studio RPC handlers', (it) => {
       const states = yield* Stream.runCollect(client.GroupProgress(address));
 
       const settled = Option.map(Array.last(states), (state) => {
-        return [state.counts.ready, state.polling.continue_polling, String.startsWith(ORIGIN)(state.view_url)];
+        return [state.counts.ready, state.polling.continuePolling, String.startsWith(ORIGIN)(state.viewUrl)];
       });
 
       expect(settled).toStrictEqual(Option.some([1, false, true]));

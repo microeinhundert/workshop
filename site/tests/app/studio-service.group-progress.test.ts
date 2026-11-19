@@ -6,6 +6,7 @@ import { TestClock } from 'effect/testing';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
+import { AcceptedSubmissionSchema } from '@/features/generations/model/provider-outcome';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 
 /**
@@ -18,7 +19,7 @@ const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
   fixture.generator.submit.mockImplementation(() => {
     const index = MutableRef.getAndIncrement(submissions);
 
-    return Effect.succeed({ bfl_id: `job-${index}`, cost: null, polling_url: `poll-${index}`, status: 'Pending' as const });
+    return Effect.succeed(AcceptedSubmissionSchema.make({ bflId: `job-${index}`, pollingUrl: `poll-${index}` }));
   });
 });
 
@@ -54,7 +55,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const { generations } = yield* app.listGenerations();
         deepStrictEqual(
           Array.map(generations, (card) => {
-            return card.request_id;
+            return card.requestId;
           }),
           ['group-request'],
         );
@@ -80,7 +81,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
     it.effect('never submits queued members while polling', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(4);
-        yield* app.pollGroup(ref);
+        yield* app.pollGroup(ref, 0);
         yield* expectSubmissions(3);
       });
     });
@@ -88,15 +89,15 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
     it.effect('records each member’s result independently', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(3);
-        strictEqual((yield* app.pollGroup(ref)).counts.ready, 3);
+        strictEqual((yield* app.pollGroup(ref, 0)).counts.ready, 3);
       });
     });
 
     it.effect('resumes the next poll at the members after those already checked', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* pendingSixMembers;
-        const first = yield* app.pollGroup(ref);
-        yield* app.pollGroup(ref, first.next_poll_cursor);
+        const first = yield* app.pollGroup(ref, 0);
+        yield* app.pollGroup(ref, first.nextPollCursor);
         const checked = yield* checkedUrlsAfter(3);
         deepStrictEqual(checked, ['poll-3', 'poll-4', 'poll-5']);
       });
@@ -107,8 +108,8 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const fixture = yield* ApplicationFixture;
         const { app, ref } = yield* startedGroup(3);
         fixture.generator.poll.mockReturnValueOnce(Effect.fail(BflError.make({ message: 'Rate limited', reason: BflRequestFailed.make() })));
-        const polled = yield* app.pollGroup(ref);
-        deepStrictEqual([polled.counts.ready, polled.poll_errors.length], [2, 1]);
+        const polled = yield* app.pollGroup(ref, 0);
+        deepStrictEqual([polled.counts.ready, polled.pollErrors.length], [2, 1]);
       });
     });
 
@@ -136,7 +137,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(2);
         yield* keepPending;
-        strictEqual((yield* app.pollGroup(ref)).polling.continue_polling, true);
+        strictEqual((yield* app.pollGroup(ref, 0)).polling.continuePolling, true);
       });
     });
   });
@@ -174,7 +175,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const states = yield* Fiber.join(following);
 
         const progress = Array.map(states, (state) => {
-          return [state.counts.ready, state.polling.continue_polling];
+          return [state.counts.ready, state.polling.continuePolling];
         });
 
         deepStrictEqual(progress, [

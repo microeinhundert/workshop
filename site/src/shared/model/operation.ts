@@ -1,10 +1,10 @@
-import type { Effect } from 'effect';
+import type { Effect, Option } from 'effect';
 
 import type { StudioFailure } from '@/shared/model/errors';
 
 export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
 
 export interface Page<Item> {
-  readonly cursor: null | string;
   readonly items: readonly Item[];
+  readonly nextCursor: Option.Option<string>;
 }

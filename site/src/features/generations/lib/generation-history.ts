@@ -13,11 +13,11 @@ export const historyOperation = (draftAccess: (typeof DraftAccess)['Service']) =
     const page = yield* generations.list(id, cursor);
 
     return {
-      draft_id: id,
+      draftId: id,
       generations: Array.map(page.items, (record) => {
         return record.summary();
       }),
-      next_cursor: page.cursor,
+      nextCursor: page.nextCursor,
       parent: composition.parent,
     };
   });

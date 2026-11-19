@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Effect, Option, Predicate, Schema } from 'effect';
 
 /**
  * Statuses BFL reports for a submitted job.
@@ -6,13 +6,26 @@ import { Schema } from 'effect';
 export const ProviderStatusSchema = Schema.Literals(['Pending', 'Reasoning', 'Generating', 'Ready', 'Error', 'Failed', 'Content Moderated', 'Request Moderated', 'Task not found']);
 
 /**
+ * A value the provider may not have reported: none until it reports one.
+ */
+const ReportedValueSchema = Schema.Option(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone));
+
+/**
+ * A submission the provider accepted: its job id, its cost when reported, the URL its status is polled at, and the
+ * `Pending` status every accepted job starts in.
+ */
+export const AcceptedSubmissionSchema = Schema.Struct({
+  bflId: Schema.String,
+  cost: ReportedValueSchema,
+  pollingUrl: Schema.String,
+  status: Schema.tag('Pending'),
+});
+
+/**
  * The outcome of a submission: BFL accepted it and returned its polling URL, or rejected it before any paid
  * work started.
  */
-const ProviderSubmissionSchema = Schema.Union([
-  Schema.Struct({ bfl_id: Schema.String, cost: Schema.Unknown, polling_url: Schema.String, status: Schema.Literal('Pending') }),
-  Schema.Struct({ message: Schema.String, status: Schema.Literal('Rejected') }),
-]);
+const ProviderSubmissionSchema = Schema.Union([AcceptedSubmissionSchema, Schema.Struct({ message: Schema.String, status: Schema.Literal('Rejected') })]);
 
 /**
  * The outcome of a submission: BFL accepted it or rejected it before any paid work started.
@@ -20,17 +33,49 @@ const ProviderSubmissionSchema = Schema.Union([
 export type ProviderSubmission = typeof ProviderSubmissionSchema.Type;
 
 /**
- * The image provider's response when polling a generation's status.
+ * The details the provider attaches to a failed job, which may carry its error.
+ */
+export const ProviderFailureDetailsSchema = Schema.Struct({ error: Schema.optionalKey(Schema.Unknown) });
+
+/**
+ * The provider's result of a finished job: the signed URL its image is delivered from.
+ */
+export const ProviderResultSchema = Schema.Struct({ sample: Schema.optionalKey(Schema.String) });
+
+/**
+ * The job status the provider reported, with its progress, failure details and result each none until reported.
  */
 export const ProviderObservationSchema = Schema.Struct({
-  details: Schema.optional(Schema.Struct({ error: Schema.optional(Schema.Unknown) })),
-  error: Schema.optional(Schema.Unknown),
-  progress: Schema.optional(Schema.Unknown),
-  result: Schema.optional(Schema.Struct({ sample: Schema.optional(Schema.String) })),
+  details: Schema.Option(ProviderFailureDetailsSchema).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
+  error: Schema.optionalKey(Schema.Unknown),
+  progress: ReportedValueSchema,
+  result: Schema.Option(ProviderResultSchema).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   status: ProviderStatusSchema,
 });
 
 /**
- * The image provider's response when polling a generation's status.
+ * The job status the provider reported.
  */
 export type ProviderObservation = typeof ProviderObservationSchema.Type;
+
+/**
+ * The provider's error value, preferring the top-level error over the one in the failure details.
+ */
+export const reportedError = (observation: ProviderObservation) => {
+  if (Predicate.isTruthy(observation.error)) {
+    return Option.some(observation.error);
+  }
+
+  return Option.flatMapNullishOr(observation.details, (details) => {
+    return details.error;
+  });
+};
+
+/**
+ * The URL the finished job's image is delivered from, when the provider reported one.
+ */
+export const deliveredSample = (observation: ProviderObservation) => {
+  return Option.flatMapNullishOr(observation.result, (result) => {
+    return result.sample;
+  });
+};

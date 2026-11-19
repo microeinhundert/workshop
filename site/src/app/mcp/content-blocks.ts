@@ -6,13 +6,13 @@ import type { DraftReadSchema } from '@/features/drafts/model/draft-views';
 /**
  * A resource link to the private page of a generation group.
  */
-export const groupLink = (group: { readonly view_url: string }) => {
+export const groupLink = (group: { readonly viewUrl: string }) => {
   return [
     McpSchema.ResourceLink.make({
       description: 'Open this private generation group to preview and download each original image.',
       mimeType: 'text/html',
       name: 'flux-generation-group',
-      uri: group.view_url,
+      uri: group.viewUrl,
     }),
   ];
 };
@@ -20,13 +20,13 @@ export const groupLink = (group: { readonly view_url: string }) => {
 /**
  * A resource link to the private detail page of a finished result.
  */
-export const resultLink = (stored: { readonly result: { readonly view_url: string } }) => {
+export const resultLink = (stored: { readonly result: { readonly viewUrl: string } }) => {
   return [
     McpSchema.ResourceLink.make({
       description: 'Open the private Studio detail page to preview and download the completed image.',
       mimeType: 'text/html',
       name: 'flux-composition',
-      uri: stored.result.view_url,
+      uri: stored.result.viewUrl,
     }),
   ];
 };

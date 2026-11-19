@@ -4,6 +4,7 @@ import { Array, Effect, Exit, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { expect } from 'vite-plus/test';
 
+import { generationRef } from '#tests/helpers/addresses.ts';
 import { quiet, renderScoped, settled } from '#tests/helpers/component-views.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
@@ -25,7 +26,7 @@ describe('Group page', () => {
   it.live('shows the saved group with the way back to the generations', () => {
     return Effect.gen(function* () {
       WORKER.serve({});
-      const address = { draft_id: 'draft', request_id: 'saved-group' };
+      const address = generationRef('draft', 'saved-group');
       const view = yield* renderScoped(createElement(Group, { address, hydration: groupStatusQuery.seed(address, finishedGroup(address)) }));
       yield* settled(() => {
         return view.$('#group-summary') !== null;
@@ -45,7 +46,7 @@ describe('Group page', () => {
   it.live('reports why the group could not be loaded inside the page', () => {
     return Effect.gen(function* () {
       WORKER.serve({ GroupStatus: Exit.fail(GONE) });
-      const address = { draft_id: 'draft', request_id: 'missing-group' };
+      const address = generationRef('draft', 'missing-group');
       const view = yield* renderScoped(createElement(Group, { address, hydration: [] }));
       yield* settled(() => {
         return view.$('#page-notice')?.textContent === GONE.message;

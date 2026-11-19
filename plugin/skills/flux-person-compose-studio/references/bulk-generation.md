@@ -13,8 +13,8 @@ Without a bulk request, use one ordinary generation. Follow-up changes default t
 ## Submit and resume
 
 1. Verify saved scene/person and optional references, confirmed choices, complete prompt/layout, resolution and BFL connection.
-2. Choose one stable group `request_id`. Call `compose_generate_bulk({draft_id,request_id,count})` without a final approval or Generate button.
-3. The first call reserves exact ordered membership and a frozen draft snapshot. Each call starts at most three unclaimed slots. While `submission_remaining` is true, automatically repeat the operation with the SAME IDs and count. Do not call single-generation tools for members.
+2. Choose one stable group `requestId`. Call `compose_generate_bulk({draftId,requestId,count})` without a final approval or Generate button.
+3. The first call reserves exact ordered membership and a frozen draft snapshot. Each call starts at most three unclaimed slots. While `submissionRemaining` is true, automatically repeat the operation with the SAME IDs and count. Do not call single-generation tools for members.
 4. Lost/interrupted responses resume the same group. Use `compose_bulk_status` to recover its member IDs and progress without provider calls. Completed slots are not generated again.
 5. A reserved group count cannot change, and later draft edits cannot affect remaining slots. A new user-requested output set needs a new group ID. Never replace an ID to recover failure, uncertainty, a duplicate final choice or an old callback.
 
@@ -22,11 +22,11 @@ Failed or Unknown submissions retain their slot and are never retried automatica
 
 ## Poll and deliver
 
-After submission, call `compose_poll_bulk({draft_id,request_id,poll_cursor:0})`. Carry its `next_poll_cursor` into subsequent calls, and continue while `polling.continue_polling` is true using the short returned retry interval. Each call checks at most three already-submitted members. Poll errors do not discard other members; retry status checks with the same IDs, never replace an uncertain submission.
+After submission, call `compose_poll_bulk({draftId,requestId,pollCursor:0})`. Carry its `nextPollCursor` into subsequent calls, and continue while `polling.continuePolling` is true using the short returned retry interval. Each call checks at most three already-submitted members. Poll errors do not discard other members; retry status checks with the same IDs, never replace an uncertain submission.
 
 Polling and browser viewing do not start queued slots. Continue submission only through the original bulk operation, within the requested count and while the user still wants it. The assistant must stay in an active chat turn to submit queued work; do not promise background submission after chat interruption.
 
-At the terminal state, report ready/failed/uncertain counts and deliver one **View generation group** link to the top-level `view_url`. Its single detail page shows ordered previews, progress, the shared prompt and individual full-resolution original downloads. Do not list an individual detail-page link per member, embed image bytes in chat or expose provider signed URLs. Do not call `compose_result` or single-job `compose_poll` using a group ID.
+At the terminal state, report ready/failed/uncertain counts and deliver one **View generation group** link to the top-level `viewUrl`. Its single detail page shows ordered previews, progress, the shared prompt and individual full-resolution original downloads. Do not list an individual detail-page link per member, embed image bytes in chat or expose provider signed URLs. Do not call `compose_result` or single-job `compose_poll` using a group ID.
 
 ## Manage
 

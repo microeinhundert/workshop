@@ -141,13 +141,41 @@ Outbound wire shapes: return domain values from use cases and encode them at the
 - Struct encoding drops keys the schema does not declare and emits keys in field order, so one presented value
   can be encoded through a full schema and a narrower one (`S.mapFields(Struct.omit([...]))`) for a summary.
   Overriding a spread field keeps its original position, which keeps hydrated prop order stable.
-- `Schema.encodeKeys({ bytes: 'data' })` renames keys on the wire; `Schema.Uint8ArrayFromBase64` encodes bytes.
+- `Schema.Uint8ArrayFromBase64` encodes bytes as base64 (`data` of a result chunk or read draft image).
+- Domain fields and every wire or storage shape Studio owns share one camelCase name (CONVENTIONS, naming), so own
+  boundaries map no keys. `Schema.encodeKeys` renames keys only at a foreign seam, in that adapter (BFL's `id →
+  bflId`, `polling_url → pollingUrl`). `encodeKeys` also wraps a `Schema.Class` (it only needs `.fields`); its output
+  has no `.fields` (read `.to.fields`), so all renames of one schema go in one mapping, applied last.
+- `Schema.Struct({ ...GenerationRefSchema.fields, … })` makes every view of a generation a structural `GenerationRef`.
+- A view narrows a nested domain value by its field schema (`input: Schema.optionalKey(Schema.Struct(Struct.pick(
+  GenerationInputSchema.fields, ['prompt'])))`), so the card is `Struct.pick(record, [...])` and keeps the record's
+  layout; nothing is copied out of `input`.
+- Absent stays absent: MCP and RPC encode with `Schema.toCodecJson`, which writes a `Schema.optional` key holding
+  `undefined` as `null`; own schemas use `Schema.optionalKey`, whose Type admits no `undefined`. Never set an optional key to `undefined` (`Struct.pick` copies only present keys); a value
+  that can be cleared is an `Option` stored as `Schema.OptionFromOptionalKey(X).pipe(Schema.withConstructorDefault(
+  Effect.succeedNone))`, which omits the key for `None` and lets `make` leave it out.
 - Spreading a `Schema.Class` instance is rejected by `typescript/no-misused-spread`; take its fields with
   `Struct.pick(instance, Struct.keys(Class.fields))`.
 - `effect/ai` `McpSchema` (`CallToolResult`, `TextContent`, `ImageContent`, `ResourceLink`) builds MCP tool
   results with `.make(...)`; `McpServer` uses a tool's `success` schema as `structuredContent`. Plain JSON
   tools go through `Toolkit` + `McpServer.toolkit`; a result with images or resource links needs
   `McpServer.addTool` (see `references/official-platform.md` for the 4.1.4 MCP wire details).
+
+Inbound wire shapes decode straight into the domain shape the use case takes; no mapping function sits between them.
+Verified in 4.1.4:
+
+- An input names its fields as the domain does, so a tool that addresses a generation and adds fields takes
+  `addressedInput({ … })` (`compose_edit`: `addressedInput({ instruction: Schema.String })`). Tool parameters and RPC
+  payloads accept any `Schema.Constraint`, so they take a transformed schema directly, and the published JSON schema
+  is its encoded side (keys keep the field order).
+- A domain value that inputs extend is a `Schema.Struct`, not a `Schema.Class`: a `Struct` Type is structural, so
+  `Ref.mapFields(Struct.assign({ offset }))` decodes into a value that _is_ a `GenerationRef` carrying the extra field,
+  and JSON-hydrated page props are valid values. A `Class` would need an instance and fail on plain objects.
+- An optional input with a default decodes the default: `X.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0)))`;
+  the encoded (published) side stays optional, the use case takes a plain `number`.
+- A partial update is `Schema.Struct(Struct.pick(FIELDS, [...])).mapFields(Struct.map(Schema.optionalKey))`.
+- An absent optional echoed in an answer stays absent (`Schema.optionalKey` on both sides, spread the input), never
+  `null`.
 
 Other anti-patterns:
 
@@ -172,7 +200,7 @@ Adapter classes and generic functions (verified in 4.1.4):
 - `Effect.when(program, condition)` takes an effectful condition: `Effect.when(program, Effect.map(Atom.get(atom), Predicate.not(isBusy)))`.
 - `Effect.repeat(effect, { schedule, times, until })` needs a concretely typed `until`; the generic `Function.identity` makes the result's error and requirements `unknown`, so pass `Function.identity<boolean>`.
 - A choice the code makes (not a wire shape) is a `Schema.TaggedUnion` built where it is decided (`DeletionTargetSchema.cases.Group.make(…)`) and branched with the data-last `DeletionTargetSchema.match({ … })`, which is exhaustive.
-- A wire default belongs in the decoding schema: `Schema.NullOr(Schema.Unknown).pipe(Schema.withDecodingDefault(Effect.succeed(null)))` instead of `?? null` after decoding.
+- A wire default belongs in the decoding schema, never `?? x` after decoding. A third-party value that may be absent or `null` decodes to an `Option` (`Schema.OptionFromOptionalNullOr(X)`, plus `withConstructorDefault(Effect.succeedNone)` so fakes can leave it out), so foreign `null` stops at the adapter; a constant the foreign wire needs is `Schema.Literal(x).pipe(Schema.withConstructorDefault(Effect.succeed(x)))` filled by `.make`, and a constant it omits is `Schema.tagDefaultOmit(x)`. A response is decoded straight into the domain value by a codec in the adapter (`api/`) derived from the domain schema: the domain holds `Schema.Option(X)` (constructor default none) and the codec overrides the field with `OptionFromOptionalNullOr(X)` (`mapFields(Struct.assign(…))`), renames the foreign keys with `encodeKeys({ bflId: 'id', pollingUrl: 'polling_url' })` and fills an omitted constant with `tagDefaultOmit` where the domain has `Schema.tag` (`BflAcceptedSubmissionSchema`, `BflObservationSchema`), so the domain never sees a foreign key name or `null`.
 
 Lint interactions (`npm run check`):
 

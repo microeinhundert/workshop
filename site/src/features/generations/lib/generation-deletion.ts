@@ -7,7 +7,7 @@ import { Generation } from '@/features/generations/model/generation';
 import { GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/domain-effect';
-import { encodeGenerationRef, type GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identity';
 import { Results } from '@/shared/model/result-store';
 
 /**
@@ -57,12 +57,11 @@ const removeMember = Effect.fn('Generations.removeMember')(function* (services: 
   const deletedAt = yield* DateTime.now;
   yield* generations.save(
     Generation.make({
-      batch_id: groupRef.requestId,
-      batch_index: index + 1,
+      ...member,
+      batchId: groupRef.requestId,
+      batchIndex: index + 1,
       created: deletedAt,
-      deleted_at: deletedAt,
-      draft_id: member.draftId,
-      id: member.requestId,
+      deletedAt,
       resolution,
       status: 'Deleted',
     }),
@@ -77,9 +76,8 @@ export const deleteOperation = (services: RecordServices) => {
   return Effect.fn('Generations.delete')(function* (ref: GenerationRef) {
     yield* deleteRecord(services, ref);
     yield* refreshGroupOf(services, ref);
-    const wire = yield* encodeGenerationRef(ref);
 
-    return { ...wire, deleted: true as const, status: 'Deleted' as const };
+    return { ...ref, deleted: true as const, status: 'Deleted' as const };
   });
 };
 
@@ -90,7 +88,6 @@ export const deleteOperation = (services: RecordServices) => {
 export const deleteGroupOperation = (services: RecordServices) => {
   return Effect.fn('Generations.deleteGroup')(function* (ref: GenerationRef) {
     const group = yield* loadGroup(services.draftAccess, ref, true);
-    const { resolution } = group.summary();
     const generations = yield* Generations;
     const now = yield* DateTime.now;
     yield* generations.save(group.delete(now));
@@ -98,13 +95,11 @@ export const deleteGroupOperation = (services: RecordServices) => {
     yield* Effect.forEach(
       group.memberRefs,
       (member, index) => {
-        return removeMember(services, { groupRef: ref, index, member, resolution });
+        return removeMember(services, { groupRef: ref, index, member, resolution: group.resolution });
       },
       { concurrency: 1, discard: true },
     );
 
-    const wire = yield* encodeGenerationRef(ref);
-
-    return { ...wire, count: group.count, deleted: true as const, kind: 'bulk' as const, status: 'Deleted' as const };
+    return { ...ref, count: group.count, deleted: true as const, kind: 'bulk' as const, status: 'Deleted' as const };
   });
 };

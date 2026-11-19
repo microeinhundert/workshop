@@ -4,13 +4,13 @@ import { Schema } from 'effect';
  * Reference to a stored image with its optional size and role metadata.
  */
 export const ImageReferenceSchema = Schema.Struct({
-  height: Schema.optional(Schema.Int),
+  height: Schema.optionalKey(Schema.Int),
   id: Schema.String,
-  key: Schema.optional(Schema.String),
-  mime: Schema.optional(Schema.String),
-  purpose: Schema.optional(Schema.String),
-  size_bytes: Schema.optional(Schema.Int),
-  width: Schema.optional(Schema.Int),
+  key: Schema.optionalKey(Schema.String),
+  mime: Schema.optionalKey(Schema.String),
+  purpose: Schema.optionalKey(Schema.String),
+  size: Schema.optionalKey(Schema.Int),
+  width: Schema.optionalKey(Schema.Int),
 });
 
 /**
@@ -45,7 +45,12 @@ export const ImageBytesSchema = Schema.Struct({
 export type ImageBytes = typeof ImageBytesSchema.Type;
 
 /**
- * The `file` argument of an attachment call: absent, or whatever JSON the host sent.
- * The attachment adapter validates it as a native file reference, so it can report a precise diagnostic.
+ * The `file` argument of an attachment call as decoded: whatever JSON the host sent. The attachment adapter validates
+ * it as a native file reference, so it can report a precise diagnostic.
  */
-export type AttachmentFileInput = Schema.Json | undefined;
+export const AttachmentFileInputSchema = Schema.Json;
+
+/**
+ * The `file` argument of an attachment call: absent, or whatever JSON the host sent.
+ */
+export type AttachmentFileInput = typeof AttachmentFileInputSchema.Type | undefined;

@@ -1,9 +1,10 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, String } from 'effect';
+import { Array, Effect, Predicate, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { viewUrl } from '#tests/helpers/addresses.ts';
 import { storeJson } from '#tests/helpers/bucket.ts';
+import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import type { ToolSuccess } from '#tests/helpers/tool-results.ts';
@@ -22,7 +23,7 @@ type GalleryEntry = ToolSuccess<'compose_generations'>['generations'][number];
  * Draft ID of a gallery entry.
  */
 const draftIdOf = (item: GalleryEntry) => {
-  return item.draft_id;
+  return item.draftId;
 };
 
 /**
@@ -38,7 +39,7 @@ const distinctDraftIds = (items: readonly GalleryEntry[]) => {
 const storePendingJob = (fixture: Studio, index: number) => {
   const draftId = `draft-${index}`;
 
-  return storeJson(fixture.bucket, jobRecord({ draft_id: draftId, request_id: 'request' }), { created: '2026-01-01T00:00:00.000Z', draft_id: draftId, id: 'request', resolution: '2k', status: 'Pending' });
+  return storeJson(fixture.bucket, jobRecord({ draftId, requestId: 'request' }), { created: '2026-01-01T00:00:00.000Z', draftId, requestId: 'request', resolution: '2k', status: 'Pending' });
 };
 
 describe('Generation gallery', () => {
@@ -48,7 +49,16 @@ describe('Generation gallery', () => {
       const first = yield* fixture.completed;
       const second = yield* fixture.completed;
       const page = yield* fixture.tool('compose_generations');
-      expect(distinctDraftIds(page.generations)).toStrictEqual(Array.sort([first.ref.draft_id, second.ref.draft_id], String.Order));
+      expect(distinctDraftIds(page.generations)).toStrictEqual(Array.sort([first.ref.draftId, second.ref.draftId], String.Order));
+    });
+  });
+
+  it.effect('answers the last page without a next cursor', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.completed;
+      const { structuredContent } = yield* fixture.call('compose_generations');
+      expect(Predicate.hasProperty(structuredContent, 'nextCursor')).toBe(false);
     });
   });
 
@@ -65,7 +75,8 @@ describe('Generation gallery', () => {
       );
 
       const first = yield* fixture.tool('compose_generations');
-      const second = yield* fixture.tool('compose_generations', { cursor: first.next_cursor });
+      const cursor = yield* Effect.fromOption(first.nextCursor);
+      const second = yield* fixture.tool('compose_generations', { cursor });
       expect(distinctDraftIds(Array.appendAll(first.generations, second.generations))).toHaveLength(PAGINATED_JOBS);
     });
   });
@@ -84,7 +95,16 @@ describe('Generation gallery', () => {
       const { ref } = yield* fixture.completed;
       const { generations } = yield* fixture.tool('compose_generations');
       const card = yield* Effect.fromOption(Array.head(generations));
-      expect(card.view_url).toBe(viewUrl(ref));
+      expect(card.viewUrl).toBe(viewUrl(ref));
+    });
+  });
+
+  it.effect('shows each card’s prompt under the input its generation was made from', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const { structuredContent } = yield* fixture.call('compose_generations');
+      expect(structuredContent).toMatchObject({ generations: [{ ...ref, input: { prompt: CAPTION } }] });
     });
   });
 
@@ -94,7 +114,7 @@ describe('Generation gallery', () => {
       yield* fixture.submitted;
       const { generations } = yield* fixture.tool('compose_generations');
       const card = yield* Effect.fromOption(Array.head(generations));
-      expect(card.image_url).toBeUndefined();
+      expect(card.imageUrl).toBeUndefined();
     });
   });
 

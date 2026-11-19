@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Equal, Option, Result, Schema } from 'effect';
+import { Equal, Option, Predicate, Result, Schema } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { requireAttachmentUrl } from '@/features/drafts/api/attachment-url-guard';
@@ -72,8 +72,8 @@ describe('Attachment download URLs', () => {
     expect(rejectedHostOf('https://unknown.example/private-photo?signature=secret')).toStrictEqual(Option.some('unknown.example'));
   });
 
-  it('names no host for a rejected non-HTTP file pointer', () => {
-    expect(rejectedHostOf('sediment://file-secret')).toStrictEqual(Option.some(null));
+  it('reports a rejected non-HTTP file pointer without a host', () => {
+    expect(Option.map(rejectionOf('sediment://file-secret'), Predicate.hasProperty('host'))).toStrictEqual(Option.some(false));
   });
 
   it.prop('rejects every port other than the HTTPS default', { port: NonstandardPort }, ({ port }) => {

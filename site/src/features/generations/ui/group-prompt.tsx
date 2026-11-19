@@ -15,7 +15,7 @@ export const GroupPrompt = (handle: Handle<{ readonly group: typeof GroupStateSc
         <summary class={styles.summary}>Generation prompt</summary>
         <p class={styles.note}>All images use this group's saved prompt, references and resolution.</p>
         <pre class={styles.text} id="group-prompt">
-          {textOr(handle.props.group.prompt_details.text, 'No prompt available.')}
+          {textOr(handle.props.group.promptDetails.text, 'No prompt available.')}
         </pre>
       </details>
     );

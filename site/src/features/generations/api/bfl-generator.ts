@@ -5,10 +5,10 @@ import { KeyVerification, type KeyVerifier } from '@/features/connections/model/
 import { bflClients } from '@/features/generations/api/bfl-client';
 import { type Deadline, withDeadline } from '@/features/generations/api/bfl-deadline';
 import { keyHeader } from '@/features/generations/api/bfl-key-header';
-import { type SubmissionInput, submissionRequest } from '@/features/generations/api/bfl-requests';
+import { submissionRequest } from '@/features/generations/api/bfl-requests';
 import { downloadOutcome, pollOutcome, submissionOutcome, verificationOutcome } from '@/features/generations/api/bfl-responses';
 import { requirePollingUrl, requireResultUrl } from '@/features/generations/api/bfl-url-guard';
-import { Generator, type ImageGenerator } from '@/features/generations/model/image-generator';
+import { Generator, type ImageGenerator, type SubmissionInput } from '@/features/generations/model/image-generator';
 import { domain } from '@/shared/lib/domain-effect';
 import type { BflError } from '@/shared/model/bfl-errors';
 

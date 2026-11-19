@@ -1,8 +1,8 @@
-import { DateTime, Duration, Effect, Ref, Schedule } from 'effect';
+import { DateTime, Duration, Effect, Ref, Schedule, Struct } from 'effect';
 
 import { requirePollWait } from '@/features/generations/lib/poll-wait';
 import type { resultDescriptor } from '@/features/generations/lib/stored-result';
-import type { Generation } from '@/features/generations/model/generation';
+import { Generation } from '@/features/generations/model/generation';
 import { isSingleGeneration } from '@/features/generations/model/generation-record';
 import { isGenerationPending } from '@/features/generations/model/generation-status';
 import { POLL_CHECK_INTERVAL, POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
@@ -39,7 +39,7 @@ const canContinue = (state: PollState) => {
     return false;
   }
 
-  return isGenerationPending(state.status) && isPresentText(state.polling_url);
+  return isGenerationPending(state.status) && isPresentText(state.pollingUrl);
 };
 
 /**
@@ -50,36 +50,34 @@ const requestTimeout = (remaining: Duration.Duration) => {
 };
 
 /**
- * The client-facing fields of a poll state; ready results pass through unchanged.
+ * A poll state as plain data, which the poll outcome schema narrows to what clients see; ready results pass through
+ * unchanged.
  */
 const pollSummary = (state: PollState) => {
   if (!isSingleGeneration(state)) {
     return state;
   }
 
-  return {
-    draft_id: state.draft_id,
-    error: state.error ?? null,
-    id: state.id,
-    message: state.message ?? null,
-    progress: state.progress ?? null,
-    status: state.status,
-  };
+  return Struct.pick(state, Struct.keys(Generation.fields));
+};
+
+/**
+ * Whether and when a client should check a generation again: after the check interval while it can still change,
+ * never once it cannot.
+ */
+const pollingGuidance = (state: PollState) => {
+  if (!canContinue(state)) {
+    return { continuePolling: false };
+  }
+
+  return { continuePolling: true, retryAfterSeconds: Duration.toSeconds(POLL_CHECK_INTERVAL) };
 };
 
 /**
  * Adds polling guidance to a state, telling clients whether and when to check again.
  */
 const pollingResponse = (state: PollState) => {
-  const isActive = canContinue(state);
-
-  return {
-    ...pollSummary(state),
-    polling: {
-      continue_polling: isActive,
-      retry_after_seconds: isActive ? Duration.toSeconds(POLL_CHECK_INTERVAL) : null,
-    },
-  };
+  return { ...pollSummary(state), polling: pollingGuidance(state) };
 };
 
 /**

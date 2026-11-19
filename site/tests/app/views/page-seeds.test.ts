@@ -48,8 +48,7 @@ layer(handlersLayer, { buildPerTest: true })('Page seeds', (it) => {
 
   it.effect('seeds the result page with the answer its RPC gives', () => {
     return Effect.gen(function* () {
-      const { ref } = yield* completed;
-      const address = { draft_id: ref.draftId, request_id: ref.requestId };
+      const { ref: address } = yield* completed;
       const client = yield* RpcTest.makeClient(StudioRpcs);
       const answered = yield* client.ResultInfo(address);
       const seeded = yield* asViewer(PAGE_HYDRATION.result(address));

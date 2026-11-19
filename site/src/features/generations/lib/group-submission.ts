@@ -98,14 +98,14 @@ const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* (
   const jobs = yield* loadMembers(group);
 
   const composition = yield* domain(() => {
-    return group.requireSnapshot();
+    return group.requireInput();
   });
 
   yield* Effect.forEach(
     unsubmittedSlice(group, jobs),
     Effect.fnUntraced(function* (member) {
       yield* loadGroup(services.draftAccess, group.ref);
-      yield* services.submitMember(member.ref, { composition, id: group.ref.requestId, index: member.index + 1 });
+      yield* services.submitMember(member.ref, { batchId: group.ref.requestId, batchIndex: member.index + 1, composition });
     }),
     { concurrency: 1, discard: true },
   );

@@ -3,18 +3,19 @@ import { Effect, Layer } from 'effect';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '@/app/mcp/attachment-diagnostics';
 import { groupLink, referenceImages, resultLink } from '@/app/mcp/content-blocks';
 import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, withoutBlocks } from '@/app/mcp/content-tool';
-import { type AttachImageInputSchema, ComposeAttachImage, ComposeBulkStatus, ComposeGenerateBulk, ComposePollBulk, ComposeRead, ComposeResult, ComposeResultChunk } from '@/app/mcp/tool-definitions';
+import { ComposeAttachImage, ComposeBulkStatus, ComposeGenerateBulk, ComposePollBulk, ComposeRead, ComposeResult, ComposeResultChunk } from '@/app/mcp/tool-definitions';
 import type { Studio } from '@/app/studio-service';
 import { LINKED_VIEWS } from '@/app/views/linked-views';
+import type { AttachmentRequest } from '@/features/drafts/model/attachment-request';
 import { ResultChunkPositionSchema } from '@/features/results/model/result-views';
 
 /**
  * Attaches a chat photo, logging the shape of its file input and, on failure, the attachment diagnostics.
  */
-const attachImage = Effect.fnUntraced(function* (studio: Studio, input: typeof AttachImageInputSchema.Type) {
-  yield* logAttachmentStarted(input.file);
+const attachImage = Effect.fnUntraced(function* (studio: Studio, request: AttachmentRequest) {
+  yield* logAttachmentStarted(request.file);
 
-  return yield* LINKED_VIEWS.attachImage.run(studio, input).pipe(Effect.tapError(logAttachmentFailed));
+  return yield* LINKED_VIEWS.attachImage.run(studio, request).pipe(Effect.tapError(logAttachmentFailed));
 });
 
 /**

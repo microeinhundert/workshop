@@ -1,10 +1,9 @@
-import { Effect, Function, Option, Struct } from 'effect';
+import { Effect, Function, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { type Handle, navigate, type RemixNode } from 'remix/component';
 
-import { type DeletionPage, type DeletionTarget, DeletionTargetSchema, leavesPage } from '@/features/generations/model/deletion-target';
+import { type DeletionPage, deletionRef, type DeletionTarget, DeletionTargetSchema, leavesPage } from '@/features/generations/model/deletion-target';
 import { DeleteDialog } from '@/features/generations/ui/delete-dialog';
-import { GenerationAddressSchema } from '@/shared/model/identity';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 import { GENERATION_KEYS, StudioClient } from '@/shared/rpc/studio-client';
 import { useState } from '@/shared/ui/component-atoms';
@@ -48,7 +47,7 @@ const deletionRpc = DeletionTargetSchema.match({
  * what follows its deletion.
  */
 const deleteTarget = (deletion: TrackedMutation, target: DeletionTarget, deleted: ComponentProgram) => {
-  const input = { payload: Struct.pick(target, Struct.keys(GenerationAddressSchema.fields)), reactivityKeys: GENERATION_KEYS };
+  const input = { payload: deletionRef(target), reactivityKeys: GENERATION_KEYS };
 
   return deletion.run(StudioClient.mutation(deletionRpc(target)), input, Function.constant(deleted));
 };

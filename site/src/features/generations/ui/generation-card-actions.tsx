@@ -27,8 +27,8 @@ export const GenerationCardActions = (handle: Handle<GenerationCardActionsProps>
 
     return (
       <div class={styles.actions}>
-        {card.view_url !== undefined && (
-          <a class={styles.view} data-rmx-prefetch="intent" href={card.view_url}>
+        {card.viewUrl !== undefined && (
+          <a class={styles.view} data-rmx-prefetch="intent" href={card.viewUrl}>
             {viewLabel(card)}
           </a>
         )}

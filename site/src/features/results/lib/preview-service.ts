@@ -1,15 +1,16 @@
-import { Context, Effect, Layer, Option } from 'effect';
+import { Context, Effect, Layer, Option, Struct } from 'effect';
 
 import { type ReadyResult, StoredResult } from '@/features/generations/lib/stored-result';
 import { DerivedFileSchema } from '@/features/generations/model/derived-file';
 import { requireStoredResult } from '@/features/generations/model/stored-result-guard';
-import { type PreviewSpec, previewSpec } from '@/features/results/model/preview-policy';
+import { type PreviewRequest, type PreviewSpec, previewSpec } from '@/features/results/model/preview-policy';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/preview-renderer';
 import { domain } from '@/shared/lib/domain-effect';
 import { perCall } from '@/shared/lib/per-call';
 import { PREVIEW_VERSION } from '@/shared/lib/preview-images';
 import type { GenerationRef } from '@/shared/model/identity';
 import { Results, type ResultStore } from '@/shared/model/result-store';
+import { ASSET_TYPE_AND_SIZE_KEYS } from '@/shared/model/stored-asset';
 
 /**
  * The services the preview use cases work with.
@@ -54,14 +55,7 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
     const ready = yield* dependencies.storedResult.ready(ref);
     const dimensions = yield* imageInfo(dependencies, ready);
 
-    return {
-      draft_id: ref.draftId,
-      mime: ready.asset.mime,
-      prompt: ready.generation.promptDetails(),
-      request_id: ref.requestId,
-      size_bytes: ready.asset.size,
-      ...dimensions,
-    };
+    return { ...ref, ...Struct.pick(ready.asset, ASSET_TYPE_AND_SIZE_KEYS), ...dimensions, prompt: ready.generation.promptDetails() };
   });
 };
 
@@ -70,9 +64,9 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
  * first request.
  */
 const imageOperation = (dependencies: PreviewDependencies) => {
-  return Effect.fn('Previews.image')(function* (ref: GenerationRef, width?: number | string, view?: string) {
+  return Effect.fn('Previews.image')(function* (ref: GenerationRef, request: PreviewRequest) {
     const spec = yield* domain(() => {
-      return previewSpec(width, view);
+      return previewSpec(request);
     });
 
     const ready = yield* dependencies.storedResult.ready(ref);

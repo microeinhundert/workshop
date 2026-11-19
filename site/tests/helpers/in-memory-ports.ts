@@ -7,6 +7,7 @@ import type { Composition } from '@/features/drafts/model/composition';
 import type { CompositionRepository } from '@/features/drafts/model/composition-repository';
 import { R2Generations } from '@/features/generations/api/r2-generations';
 import type { ImageGenerator } from '@/features/generations/model/image-generator';
+import { AcceptedSubmissionSchema, ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import { R2Results } from '@/features/results/api/r2-results';
 import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
 import { UserStorage } from '@/shared/api/r2-user-storage';
@@ -47,7 +48,7 @@ const storedAsset = (image: ImageBytes): StoredAsset => {
  * Accepts a submission with a pending provider job.
  */
 const pendingSubmission: ImageGenerator['submit'] = () => {
-  return Effect.succeed({ bfl_id: 'test-job', cost: null, polling_url: 'test-poll', status: 'Pending' as const });
+  return Effect.succeed(AcceptedSubmissionSchema.make({ bflId: 'test-job', pollingUrl: 'test-poll' }));
 };
 
 /**
@@ -59,7 +60,7 @@ const createGenerator = (bytes: Uint8Array, submit: ImageGenerator['submit']) =>
       return Effect.succeed({ data: bytes, mime: PNG_MIME });
     }),
     poll: vi.fn<ImageGenerator['poll']>(() => {
-      return Effect.succeed({ result: { sample: 'test-result' }, status: 'Ready' as const });
+      return Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'test-result' }), status: 'Ready' }));
     }),
     submit: vi.fn<ImageGenerator['submit']>(submit),
   };

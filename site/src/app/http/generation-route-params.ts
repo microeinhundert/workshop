@@ -1,18 +1,13 @@
-import { Effect } from 'effect';
+import { Effect, flow } from 'effect';
 
-import { requireGenerationRef } from '@/shared/model/identity';
-
-/**
- * The draft and request ids of a generation route.
- */
-export interface RefParams {
-  readonly draftId: string;
-  readonly requestId: string;
-}
+import { type GenerationRefSchema, requireGenerationRef } from '@/shared/model/identity';
 
 /**
- * Validates the draft and request ids of a page route.
+ * The draft and request ids of a generation route, as the route names them.
  */
-export const refFrom = (params: RefParams) => {
-  return Effect.fromResult(requireGenerationRef(params.draftId, params.requestId));
-};
+export type RefParams = typeof GenerationRefSchema.Encoded;
+
+/**
+ * Decodes the draft and request ids of a page route into the generation reference they name.
+ */
+export const refFrom = flow(requireGenerationRef, Effect.fromResult);

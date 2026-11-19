@@ -1,26 +1,28 @@
-import { Schema } from 'effect';
+import { Schema, Struct } from 'effect';
 
-import { ParentSchema } from '@/features/drafts/model/generation-input';
-import { LayoutRowSchema } from '@/features/drafts/model/layout-rows';
-import { ResolutionSchema } from '@/features/drafts/model/resolution';
-import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
+import { COMPOSITION_FIELDS } from '@/features/drafts/model/composition-fields';
+import { GenerationInputSchema } from '@/features/drafts/model/generation-input';
+import { Generation } from '@/features/generations/model/generation';
 import { GroupStatusSchema } from '@/features/generations/model/group-status';
 import { GroupCountsSchema } from '@/shared/model/group-counts';
 
 /**
- * Fields every gallery and history card shows: when and how the generation was made, its status and prompt,
- * plus its preview image and page once available. Cards narrow these fields; their order is the order of the
- * hydrated page props.
+ * The input a card shows of what its generation was made from, narrowed to the given input fields.
+ */
+const shownInput = <const Keys extends readonly (keyof typeof GenerationInputSchema.fields)[]>(keys: Keys) => {
+  return Schema.optionalKey(Schema.Struct(Struct.pick(GenerationInputSchema.fields, keys)));
+};
+
+/**
+ * Fields every gallery and history card shows: the generation, when and how it was made, its status and prompt, plus
+ * its preview image and page once available. Cards narrow these fields; their order is the order of the hydrated page
+ * props.
  */
 const CARD_FIELDS = {
-  created: Schema.DateTimeUtcFromString,
-  draft_id: Schema.String,
-  image_url: Schema.optionalKey(Schema.String),
-  prompt: Schema.String,
-  request_id: Schema.String,
-  resolution: ResolutionSchema,
-  status: GenerationStatusSchema,
-  view_url: Schema.optionalKey(Schema.String),
+  ...Struct.pick(Generation.fields, ['created', 'draftId', 'requestId', 'resolution', 'status']),
+  imageUrl: Schema.optionalKey(Schema.String),
+  input: shownInput(['prompt']),
+  viewUrl: Schema.optionalKey(Schema.String),
 };
 
 /**
@@ -30,19 +32,16 @@ export const GroupCardSchema = Schema.Struct({
   ...CARD_FIELDS,
   count: Schema.Int,
   counts: GroupCountsSchema,
-  cover_request_id: Schema.NullOr(Schema.String),
+  coverRequestId: Schema.OptionFromOptionalKey(Schema.String),
   kind: Schema.Literal('bulk'),
   status: GroupStatusSchema,
-  view_url: Schema.String,
+  viewUrl: Schema.String,
 });
 
 /**
  * Gallery card of a single generation; finished generations link to their result page.
  */
-const SingleCardSchema = Schema.Struct({
-  ...CARD_FIELDS,
-  kind: Schema.optionalKey(Schema.Literal('single')),
-});
+export const SingleCardSchema = Schema.Struct({ ...CARD_FIELDS, kind: Schema.optionalKey(Schema.Literal('single')) });
 
 /**
  * Any gallery card: a group or a single generation.
@@ -50,29 +49,35 @@ const SingleCardSchema = Schema.Struct({
 export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSchema]);
 
 /**
+ * Longest listing cursor accepted, rejecting oversized values before they reach storage listing.
+ */
+const MAX_CURSOR_LENGTH = 4096;
+
+/**
+ * Where the gallery or a draft's history starts: after the cursor it names, or at the newest generation when it names
+ * none. A cursor is never empty nor longer than any cursor storage issues.
+ */
+export const GalleryPositionSchema = Schema.Struct({ cursor: Schema.optionalKey(Schema.NonEmptyString.check(Schema.isMaxLength(MAX_CURSOR_LENGTH))) });
+
+/**
  * One page of the gallery and the cursor of the next page.
  */
 export const GalleryPageSchema = Schema.Struct({
   generations: Schema.Array(GenerationCardSchema),
-  next_cursor: Schema.NullOr(Schema.String),
+  nextCursor: Schema.OptionFromOptionalKey(Schema.String),
 });
 
 /**
- * History entry of a single generation: the layout and parent it was generated from.
+ * History entry of a single generation: the layout and parent it was generated from as well as its prompt.
  */
-const HistoryEntrySchema = Schema.Struct({
-  ...CARD_FIELDS,
-  boxes: Schema.NullOr(Schema.Array(LayoutRowSchema)),
-  parent: Schema.NullOr(ParentSchema),
-  prompt: Schema.NullOr(Schema.String),
-});
+const HistoryEntrySchema = Schema.Struct({ ...CARD_FIELDS, input: shownInput(['boxes', 'parent', 'prompt']) });
 
 /**
  * One page of a draft's generation history, with the draft's own parent and the cursor of the next page.
  */
 export const HistoryPageSchema = Schema.Struct({
-  draft_id: Schema.String,
+  draftId: Schema.String,
   generations: Schema.Array(Schema.Union([GroupCardSchema, HistoryEntrySchema])),
-  next_cursor: Schema.NullOr(Schema.String),
-  parent: Schema.NullOr(ParentSchema),
+  nextCursor: Schema.OptionFromOptionalKey(Schema.String),
+  parent: COMPOSITION_FIELDS.parent,
 });

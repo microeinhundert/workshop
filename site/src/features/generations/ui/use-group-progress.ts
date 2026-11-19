@@ -5,7 +5,7 @@ import type { Handle } from 'remix/component';
 import { isGenerating } from '@/features/generations/model/group-display';
 import type { GroupStateSchema } from '@/features/generations/model/group-views';
 import type { StreamFailure } from '@/shared/model/call-display';
-import type { GenerationAddressSchema } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identity';
 import { groupProgressQuery, groupStatusQuery } from '@/shared/rpc/studio-queries';
 import { useAtom, useQuery, useState } from '@/shared/ui/component-atoms';
 
@@ -23,7 +23,7 @@ type GroupProgress = AsyncResult.AsyncResult<GroupState, StreamFailure>;
  * Props of the group page {@link useGroupProgress} follows: the group's address and the query results the server loaded for it.
  */
 export interface GroupProps {
-  readonly address: typeof GenerationAddressSchema.Type;
+  readonly address: GenerationRef;
   readonly hydration: readonly Hydration.DehydratedAtom[];
 }
 

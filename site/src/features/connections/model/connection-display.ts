@@ -1,18 +1,22 @@
-import { Record, Schema } from 'effect';
+import { Record, Schema, Struct } from 'effect';
 
 import { type MutationProgress, MutationProgressSchema } from '@/shared/model/mutation-progress';
+import { PageNoticeSchema } from '@/shared/model/page-notice';
 
 /**
  * What the connection page shows: whether a key is saved, and the latest notice with whether it reports a failure.
  */
-export const ConnectionNoticeSchema = Schema.Struct({ connected: Schema.Boolean, failed: Schema.Boolean, message: Schema.String });
+export const ConnectionNoticeSchema = PageNoticeSchema.mapFields(Struct.assign({ connected: Schema.Boolean }));
 
 /**
  * What the connection page shows while it may be verifying a key.
  */
-export interface ConnectionView extends ConnectionNotice {
-  readonly busy: boolean;
-}
+const ConnectionViewSchema = ConnectionNoticeSchema.mapFields(Struct.assign({ busy: Schema.Boolean }));
+
+/**
+ * What the connection page shows while it may be verifying a key.
+ */
+export type ConnectionView = typeof ConnectionViewSchema.Type;
 
 /**
  * What the connection page shows: whether a key is saved, and the latest notice with whether it reports a failure.

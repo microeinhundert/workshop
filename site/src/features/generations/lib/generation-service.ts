@@ -56,8 +56,8 @@ const generationOperations = (steps: Steps) => {
       return state;
     }),
     submit: steps.submission.submit,
-    wait: Effect.fn('Generations.wait')(function* (ref: GenerationRef, seconds?: number) {
-      const response = yield* waitForGeneration(ref, seconds ?? 0, steps.observe);
+    wait: Effect.fn('Generations.wait')(function* (ref: GenerationRef, seconds: number) {
+      const response = yield* waitForGeneration(ref, seconds, steps.observe);
       yield* refreshGroupOf(steps.records, ref);
 
       return response;

@@ -33,7 +33,7 @@ export const isListedRecord = (record: GenerationRecord) => {
     return false;
   }
 
-  return isGenerationGroup(record) || Predicate.isUndefined(record.batch_id);
+  return isGenerationGroup(record) || Predicate.isUndefined(record.batchId);
 };
 
 /**

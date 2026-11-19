@@ -8,10 +8,20 @@ import type { StoredAsset } from '@/shared/model/stored-asset';
 
 export type GenerationImages = Record<string, ImageReference & { readonly asset: StoredAsset }>;
 
+/**
+ * The prompt, reference images and resolution of one BFL submission. The images are live asset handles, so this
+ * shape has no Schema.
+ */
+export interface SubmissionInput {
+  readonly images: GenerationImages;
+  readonly prompt: string;
+  readonly resolution: Resolution;
+}
+
 export interface ImageGenerator {
   readonly download: (url: string | undefined) => Operation<ImageBytes>;
   readonly poll: (url: string, key: Redacted.Redacted, timeout?: Duration.Duration) => Operation<ProviderObservation>;
-  readonly submit: (input: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: Resolution }, key: Redacted.Redacted) => Operation<ProviderSubmission>;
+  readonly submit: (input: SubmissionInput, key: Redacted.Redacted) => Operation<ProviderSubmission>;
 }
 
 export class Generator extends Context.Service<Generator, ImageGenerator>()('flux-person-compose-studio/features/generations/model/image-generator/Generator') {}

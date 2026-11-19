@@ -1,7 +1,7 @@
 import { Cause, Effect, ErrorReporter, HashSet } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
-import { UNCACHED_RESPONSE_OPTIONS } from '@/app/http/error-responses';
+import { errorBodyResponse } from '@/app/http/error-responses';
 import { randomUuid } from '@/shared/lib/random-id';
 
 /**
@@ -26,7 +26,7 @@ const reportedErrorType = (error: Error) => {
  * line carries that fiber's log annotations (request id, route, method) and goes to its loggers.
  */
 export const defectReporter = ErrorReporter.make(({ error, fiber }) => {
-  Effect.runSyncWith(fiber.context)(Effect.logError('studio_request_defect').pipe(Effect.annotateLogs({ error_type: reportedErrorType(error) })));
+  Effect.runSyncWith(fiber.context)(Effect.logError('studio_request_defect').pipe(Effect.annotateLogs({ errorType: reportedErrorType(error) })));
 });
 
 /**
@@ -36,7 +36,7 @@ export const defectReporter = ErrorReporter.make(({ error, fiber }) => {
  */
 export const reportDefect = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
   const requestId = yield* randomUuid;
-  yield* ErrorReporter.report(cause).pipe(Effect.annotateLogs({ request_id: requestId }));
+  yield* ErrorReporter.report(cause).pipe(Effect.annotateLogs({ requestId }));
 
   return requestId;
 });
@@ -52,7 +52,7 @@ export const defectResponse = Effect.fnUntraced(function* (cause: Cause.Cause<un
 
   const requestId = yield* reportDefect(cause);
 
-  const response = HttpServerResponse.setStatus(HttpServerResponse.jsonUnsafe({ error: 'Studio request failed', request_id: requestId }, UNCACHED_RESPONSE_OPTIONS), 500);
+  const response = errorBodyResponse({ error: 'Studio request failed', requestId }, 500);
 
   return HttpServerResponse.setHeader(response, 'x-request-id', requestId);
 });

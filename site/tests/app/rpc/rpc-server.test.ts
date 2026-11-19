@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { viewUrl } from '#tests/helpers/addresses.ts';
+import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -19,7 +19,7 @@ describe('Studio RPCs over HTTP', () => {
       const page = yield* client.ListGenerations({});
 
       const views = Array.map(page.generations, (card) => {
-        return card.view_url;
+        return card.viewUrl;
       });
 
       expect(views).toStrictEqual([viewUrl(ref)]);
@@ -30,8 +30,9 @@ describe('Studio RPCs over HTTP', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
+      const address = yield* decodeRef(ref);
       const client = yield* fixture.rpc();
-      const info = yield* client.ResultInfo(ref);
+      const info = yield* client.ResultInfo(address);
       expect([info.mime, info.width, info.prompt.source]).toStrictEqual(['image/png', 640, 'submitted']);
     });
   });
@@ -40,10 +41,11 @@ describe('Studio RPCs over HTTP', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft, ref } = yield* fixture.completed;
+      const address = yield* decodeRef(ref);
       const client = yield* fixture.rpc();
-      yield* client.DeleteGeneration(ref);
+      yield* client.DeleteGeneration(address);
       const result = yield* fixture.toolError('compose_result', ref);
-      const kept = yield* fixture.tool('compose_read', { draft_id: draft.id });
+      const kept = yield* fixture.tool('compose_read', { draftId: draft.id });
       expect([result.message, kept.id]).toStrictEqual(['Generation deleted', draft.id]);
     });
   });
@@ -52,8 +54,9 @@ describe('Studio RPCs over HTTP', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
+      const address = yield* decodeRef(ref);
       const intruder = yield* fixture.rpc({ user: 'bob' });
-      const failure = yield* Effect.flip(intruder.DeleteGeneration(ref));
+      const failure = yield* Effect.flip(intruder.DeleteGeneration(address));
       expect([failure._tag, (yield* fixture.tool('compose_result', ref)).result.available]).toStrictEqual(['NotFoundError', true]);
     });
   });
@@ -62,8 +65,9 @@ describe('Studio RPCs over HTTP', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
+      const address = yield* decodeRef(ref);
       const intruder = yield* fixture.rpc({ requestOrigin: UNTRUSTED_ORIGIN });
-      yield* Effect.flip(intruder.DeleteGeneration(ref));
+      yield* Effect.flip(intruder.DeleteGeneration(address));
       expect((yield* fixture.tool('compose_result', ref)).result.available).toBe(true);
     });
   });

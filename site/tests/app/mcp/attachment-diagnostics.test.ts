@@ -29,7 +29,7 @@ const firstWarning = Effect.gen(function* () {
 const attachThroughMcp = Effect.fn('attachThroughMcp')(function* (file?: WireArguments) {
   const fixture = yield* studio();
   const draft = yield* fixture.tool('compose_create');
-  const response = yield* fixture.call('compose_attach_image', { draft_id: draft.id, file, role: 'scene' });
+  const response = yield* fixture.call('compose_attach_image', { draftId: draft.id, file, role: 'scene' });
   const failure = yield* attachmentFailureOf(response);
 
   return { failure, fixture, response };
@@ -42,7 +42,7 @@ const forbiddenAttachment = Effect.gen(function* () {
   const fixture = yield* studio();
   const draft = yield* fixture.tool('compose_create');
   fixture.fetch.mockResolvedValue(new Response(null, { status: 403 }));
-  yield* fixture.call('compose_attach_image', { draft_id: draft.id, file: imageFile(), role: 'scene' });
+  yield* fixture.call('compose_attach_image', { draftId: draft.id, file: imageFile(), role: 'scene' });
 });
 
 /**
@@ -75,7 +75,7 @@ describe('Attachment failure diagnostics', () => {
       yield* forbiddenAttachment;
       const warning = yield* firstWarning;
       expect(warning.message).toBe('compose_attachment_failed');
-      expect(warning.annotations).toMatchObject({ code: 'ATTACHMENT_HTTP_ERROR', http_status: 403, stage: 'download', tool: 'compose_attach_image' });
+      expect(warning.annotations).toMatchObject({ code: 'ATTACHMENT_HTTP_ERROR', httpStatus: 403, stage: 'download', tool: 'compose_attach_image' });
     });
   });
 
@@ -92,14 +92,24 @@ describe('Attachment URL rejection diagnostics', () => {
   it.effect('records only the rejected HTTP hostname', () => {
     return Effect.gen(function* () {
       const { log } = yield* rejectedUrl('https://unknown.example/private-photo?signature=secret');
-      expect(log.download_host).toBe('unknown.example');
+      expect(log.rejectedUrl).toMatchObject({ host: 'unknown.example' });
+    });
+  });
+
+  it.effect('logs a rejected non-HTTP file pointer with its rejection, no host and no download status', () => {
+    return Effect.gen(function* () {
+      const { failure, log } = yield* rejectedUrl('sediment://file-secret');
+      expect([log, failure.rejectedUrl]).toStrictEqual([
+        { code: 'ATTACHMENT_URL_UNSUPPORTED', rejectedUrl: { rejection: failure.rejectedUrl?.rejection }, stage: 'file_binding', tool: 'compose_attach_image' },
+        { rejection: failure.rejectedUrl?.rejection },
+      ]);
     });
   });
 
   it.effect('reports why the URL was rejected in the structured failure', () => {
     return Effect.gen(function* () {
       const { failure } = yield* rejectedUrl('https://unknown.example/photo?signature=secret');
-      expect(failure.url_rejection).toBe('untrusted_host');
+      expect(failure.rejectedUrl?.rejection).toBe('untrusted_host');
     });
   });
 

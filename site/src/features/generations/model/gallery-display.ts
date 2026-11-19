@@ -120,14 +120,17 @@ export const groupProgress = (card: GenerationCard) => {
 };
 
 /**
- * The prompt excerpt shown on a card, or a placeholder when no caption was saved.
+ * The prompt excerpt shown on a card, from the input its generation was made from, or a placeholder when no caption
+ * was saved.
  */
 export const promptPreview = (card: GenerationCard) => {
-  if (!isPresentText(card.prompt)) {
+  const prompt = card.input?.prompt;
+
+  if (!isPresentText(prompt)) {
     return 'No caption saved';
   }
 
-  return String.takeLeft(card.prompt, PROMPT_PREVIEW_LENGTH);
+  return String.takeLeft(prompt, PROMPT_PREVIEW_LENGTH);
 };
 
 /**

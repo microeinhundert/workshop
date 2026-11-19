@@ -8,7 +8,7 @@ import type { GenerationGroup } from '@/features/generations/model/generation-gr
 import { type GenerationRecord, isSingleGeneration, requireGenerationGroup, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/domain-effect';
-import { GenerationRef } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identity';
 
 /**
  * How many member records are read from storage at once.
@@ -97,13 +97,13 @@ export const projectGroup = Effect.fn('Generations.projectGroup')(function* (eve
 export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* (services: RecordServices, ref: GenerationRef) {
   const generations = yield* Generations;
   const job = yield* generations.get(ref);
-  const groupId = Option.flatMapNullishOr(Option.filter(job, isSingleGeneration), Struct.get('batch_id'));
+  const groupId = Option.flatMapNullishOr(Option.filter(job, isSingleGeneration), Struct.get('batchId'));
 
   if (Option.isNone(groupId)) {
     return;
   }
 
-  const group = yield* loadGroup(services.draftAccess, GenerationRef.make({ draftId: ref.draftId, requestId: groupId.value }), true);
+  const group = yield* loadGroup(services.draftAccess, GenerationRefSchema.make({ draftId: ref.draftId, requestId: groupId.value }), true);
 
   if (group.isDeleted) {
     return;

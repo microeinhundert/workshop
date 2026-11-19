@@ -1,14 +1,13 @@
-import { type DateTime, Option, Predicate, Result, Schema, String } from 'effect';
+import { type DateTime, Effect, Option, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import { type GenerationInput, GenerationInputSchema } from '@/features/drafts/model/generation-input';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { ResolutionSchema } from '@/features/drafts/model/resolution';
 import { GenerationStatusSchema, isGenerationReady } from '@/features/generations/model/generation-status';
-import type { ProviderObservation, ProviderSubmission } from '@/features/generations/model/provider-outcome';
+import { type ProviderObservation, type ProviderSubmission, reportedError } from '@/features/generations/model/provider-outcome';
 import { replaceFields } from '@/shared/lib/schema-fields';
-import { textOr } from '@/shared/lib/text';
 import { GenerationNotReadyError } from '@/shared/model/domain-errors';
-import { GenerationRef, type Identifier, IdentifierSchema } from '@/shared/model/identity';
+import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
 import type { PromptDetails } from '@/shared/model/prompt-details';
 
 /**
@@ -23,29 +22,21 @@ const MAX_ERROR_LENGTH = 2000;
 const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.';
 
 /**
+ * Position of a generation inside an explicitly requested group: the group's request id and the member's one-based
+ * index.
+ */
+const BATCH_MEMBERSHIP_FIELDS = { batchId: IdentifierSchema, batchIndex: Schema.Int };
+
+/**
  * Position of a generation inside an explicitly requested group.
  */
-interface BatchMembership {
-  readonly id: Identifier;
-  readonly index: number;
-}
+export type BatchMembership = Schema.Struct.Type<typeof BATCH_MEMBERSHIP_FIELDS>;
 
 /**
- * The provider's error value, preferring the top-level error over the nested details error.
- */
-const rawError = (result: ProviderObservation) => {
-  if (Predicate.isTruthy(result.error)) {
-    return result.error;
-  }
-
-  return result.details?.error;
-};
-
-/**
- * The provider error as stored text, truncated to a safe length, or `null` when BFL reported none.
+ * The provider error as stored text, truncated to a safe length, if BFL reported one.
  */
 const observedError = (result: ProviderObservation) => {
-  return Option.liftPredicate(rawError(result), Predicate.isString).pipe(Option.map(String.takeLeft(MAX_ERROR_LENGTH)), Option.getOrNull);
+  return reportedError(result).pipe(Option.filter(Predicate.isString), Option.map(String.takeLeft(MAX_ERROR_LENGTH)));
 };
 
 /**
@@ -72,27 +63,32 @@ const requireGenerationReady = (ready: boolean, message: string): Result.Result<
 };
 
 /**
+ * What the tombstone of a generation keeps: its identity, creation, resolution and group membership.
+ */
+const tombstoneFields = (generation: Generation) => {
+  return Struct.pick(generation, ['batchId', 'batchIndex', 'created', 'draftId', 'requestId', 'resolution']);
+};
+
+/**
  * One individual generation: its saved input, provider progress and stored result, with the state
  * transitions the application may apply to it. Every transition returns a new generation.
  */
 export class Generation extends Schema.Class<Generation, { readonly brand: unique symbol }>('Generation')({
-  batch_id: Schema.optional(IdentifierSchema),
-  batch_index: Schema.optional(Schema.Int),
-  bfl_id: Schema.optional(Schema.String),
-  cost: Schema.optional(Schema.Unknown),
+  ...Struct.map(BATCH_MEMBERSHIP_FIELDS, Schema.optionalKey),
+  ...GenerationRefSchema.fields,
+  bflId: Schema.optionalKey(Schema.String),
+  cost: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   created: Schema.DateTimeUtcFromString,
-  deleted_at: Schema.optional(Schema.DateTimeUtcFromString),
-  draft_id: IdentifierSchema,
-  error: Schema.optional(Schema.NullOr(Schema.String)),
-  id: IdentifierSchema,
-  input: Schema.optional(GenerationInputSchema),
-  message: Schema.optional(Schema.String),
-  polling_url: Schema.optional(Schema.String),
-  progress: Schema.optional(Schema.Unknown),
+  deletedAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
+  error: Schema.OptionFromOptionalKey(Schema.String).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
+  input: Schema.optionalKey(GenerationInputSchema),
+  message: Schema.optionalKey(Schema.String),
+  pollingUrl: Schema.optionalKey(Schema.String),
+  progress: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   resolution: ResolutionSchema,
-  result_source_url: Schema.optional(Schema.String),
+  resultSourceUrl: Schema.optionalKey(Schema.String),
   status: GenerationStatusSchema,
-  submitted_prompt: Schema.optional(Schema.String),
+  submittedPrompt: Schema.optionalKey(Schema.String),
 }) {
   /**
    * Whether the generation was deleted and only a tombstone remains.
@@ -112,7 +108,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * The draft and request identity of this generation.
    */
   get ref() {
-    return GenerationRef.make({ draftId: this.draft_id, requestId: this.id });
+    return Struct.pick(this, GENERATION_REF_KEYS);
   }
 
   /**
@@ -127,15 +123,13 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    */
   static start({ group, input, now, ref, submittedPrompt }: GenerationStart) {
     return Generation.make({
-      batch_id: group?.id,
-      batch_index: group?.index,
+      ...group,
+      ...ref,
       created: now,
-      draft_id: ref.draftId,
-      id: ref.requestId,
       input,
       resolution: input.resolution,
       status: 'Submitting',
-      submitted_prompt: submittedPrompt,
+      submittedPrompt,
     });
   }
 
@@ -148,44 +142,28 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
       return this;
     }
 
-    const { batch_id: batchId, batch_index: batchIndex, created, draft_id: draftId, id, resolution } = this;
-
-    return Generation.make({ batch_id: batchId, batch_index: batchIndex, created, deleted_at: now, draft_id: draftId, id, resolution, status: 'Deleted' });
+    return Generation.make({ ...tombstoneFields(this), deletedAt: now, status: 'Deleted' });
   }
 
   /**
    * Records the BFL URL the result was downloaded from after it was stored.
    */
   downloaded(sourceUrl: string) {
-    return replaceFields(Generation, this, { result_source_url: sourceUrl });
-  }
-
-  /**
-   * The card data the gallery shows for this generation.
-   */
-  gallerySummary() {
-    return {
-      created: this.created,
-      draft_id: this.draft_id,
-      prompt: this.input?.prompt ?? '',
-      request_id: this.id,
-      resolution: this.resolution,
-      status: this.status,
-    };
+    return replaceFields(Generation, this, { resultSourceUrl: sourceUrl });
   }
 
   /**
    * Applies a provider status observation: its status, progress and any error message.
    */
   observe(result: ProviderObservation) {
-    return replaceFields(Generation, this, { error: observedError(result), progress: result.progress ?? null, status: result.status });
+    return replaceFields(Generation, this, { error: observedError(result), progress: result.progress, status: result.status });
   }
 
   /**
    * The exact prompt sent to BFL; only a tombstone has none.
    */
   promptDetails(): PromptDetails {
-    return Option.match(Option.fromUndefinedOr(this.submitted_prompt), {
+    return Option.match(Option.fromUndefinedOr(this.submittedPrompt), {
       onNone: (): PromptDetails => {
         return { source: 'unavailable', text: '' };
       },
@@ -223,19 +201,11 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   }
 
   /**
-   * The history entry the draft view shows for this generation.
+   * The card the gallery and the draft's history show for this generation: its identity, creation, settings and
+   * status, with the input it was generated from, which each card narrows to what it shows.
    */
   summary() {
-    return {
-      boxes: this.input?.boxes ?? null,
-      created: this.created,
-      draft_id: this.draft_id,
-      parent: this.input?.parent ?? null,
-      prompt: textOr(this.input?.prompt, null),
-      request_id: this.id,
-      resolution: this.resolution,
-      status: this.status,
-    };
+    return Struct.pick(this, ['created', 'draftId', 'input', 'requestId', 'resolution', 'status']);
   }
 
   /**

@@ -10,9 +10,9 @@ describe('Generation history preview links', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      const history = yield* fixture.tool('compose_history', { draft_id: ref.draft_id });
+      const history = yield* fixture.tool('compose_history', { draftId: ref.draftId });
       const entry = yield* Effect.fromOption(Array.head(history.generations));
-      expect(entry.view_url).toBe(viewUrl(ref));
+      expect(entry.viewUrl).toBe(viewUrl(ref));
     });
   });
 });

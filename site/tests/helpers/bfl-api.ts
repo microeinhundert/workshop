@@ -33,10 +33,11 @@ export const imageResponse = (bytes: Uint8Array<ArrayBuffer>) => {
 };
 
 /**
- * BFL status answer for a job that is still running.
+ * BFL status answer for a job that is still running: its full `get_result` answer, which reports the result,
+ * progress, details and preview as `null`.
  */
 export const pendingStatus = () => {
-  return Response.json({ status: 'Pending' });
+  return Response.json({ details: null, id: 'bfl-test', preview: null, progress: null, result: null, status: 'Pending' });
 };
 
 /**

@@ -1,37 +1,51 @@
-import { Effect, Function, Schema } from 'effect';
+import { Effect, Function, Schema, Struct } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { downloadFailed, requireResultMime, RESULT_LIMIT } from '@/features/generations/api/bfl-result-limit';
 import { requirePollingUrl } from '@/features/generations/api/bfl-url-guard';
-import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
+import { AcceptedSubmissionSchema, ProviderFailureDetailsSchema, ProviderObservationSchema, ProviderResultSchema } from '@/features/generations/model/provider-outcome';
 import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { domain } from '@/shared/lib/domain-effect';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '@/shared/model/bfl-errors';
 
 /**
- * BFL's answer to an accepted submission; a response without a cost reports it as `null`.
+ * BFL's answer to an accepted submission, decoded straight into the accepted submission: BFL's job `id` is the
+ * `bflId` and its `polling_url` the `pollingUrl`, a cost BFL leaves out or reports as `null` is none, and the
+ * `Pending` status BFL does not send is filled in.
  */
-const BflSubmissionResponseSchema = Schema.Struct({
-  cost: Schema.NullOr(Schema.Unknown).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
-  id: Schema.String,
-  polling_url: Schema.String,
-});
+export const BflAcceptedSubmissionSchema = AcceptedSubmissionSchema.mapFields(Struct.assign({ cost: Schema.OptionFromOptionalNullOr(Schema.Unknown), status: Schema.tagDefaultOmit('Pending') })).pipe(
+  Schema.encodeKeys({ bflId: 'id', pollingUrl: 'polling_url' }),
+);
 
 /**
- * Reads the response of an accepted submission into a pending provider submission.
+ * BFL's `get_result` answer, decoded straight into the observation: the `details`, `progress` and `result` keys BFL
+ * leaves out or reports as `null` while a job runs are none, and keys Studio does not read (`preview`, `id`) are
+ * ignored.
+ */
+export const BflObservationSchema = ProviderObservationSchema.mapFields(
+  Struct.assign({
+    details: Schema.OptionFromOptionalNullOr(ProviderFailureDetailsSchema),
+    progress: Schema.OptionFromOptionalNullOr(Schema.Unknown),
+    result: Schema.OptionFromOptionalNullOr(ProviderResultSchema),
+  }),
+);
+
+/**
+ * Reads the response of an accepted submission into a pending provider submission whose polling URL is safe to
+ * send the key to.
  */
 const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-  const accepted = yield* HttpIncomingMessage.schemaBodyJson(BflSubmissionResponseSchema)(response).pipe(
+  const accepted = yield* HttpIncomingMessage.schemaBodyJson(BflAcceptedSubmissionSchema)(response).pipe(
     Effect.mapError((cause) => {
       return BflError.make({ cause, message: 'Invalid BFL submission response', reason: BflResponseInvalid.make() });
     }),
   );
 
   const pollingUrl = yield* domain(() => {
-    return requirePollingUrl(accepted.polling_url);
+    return requirePollingUrl(accepted.pollingUrl);
   });
 
-  return { bfl_id: accepted.id, cost: accepted.cost, polling_url: pollingUrl, status: 'Pending' as const };
+  return { ...accepted, pollingUrl };
 });
 
 /**
@@ -48,7 +62,7 @@ const rejectedSubmission = (response: HttpClientResponse.HttpClientResponse) => 
  * Decodes the job status BFL reported.
  */
 const observation = (response: HttpClientResponse.HttpClientResponse) => {
-  return HttpIncomingMessage.schemaBodyJson(ProviderObservationSchema)(response).pipe(
+  return HttpIncomingMessage.schemaBodyJson(BflObservationSchema)(response).pipe(
     Effect.mapError((cause) => {
       return BflError.make({ cause, message: 'Invalid BFL status response', reason: BflResponseInvalid.make() });
     }),

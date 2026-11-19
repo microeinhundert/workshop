@@ -5,6 +5,7 @@ import { expect } from 'vite-plus/test';
 import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema, GroupCardSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationStatusSchema } from '@/features/generations/model/generation-status';
+import { IdentifierSchema } from '@/shared/model/identity';
 
 /**
  * Longest prompt excerpt a card shows.
@@ -24,8 +25,19 @@ const Prompt = Schema.String.check(Schema.isMaxLength(400));
 /**
  * A single generation's card created at the given time.
  */
-const singleCard = (overrides: { readonly created?: DateTime.Utc; readonly prompt?: string; readonly status?: typeof GenerationStatusSchema.Type } = {}): typeof GenerationCardSchema.Type => {
-  return { created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'), draft_id: 'draft', prompt: 'A person in the scene', request_id: 'job', resolution: '2k', status: 'Ready', ...overrides };
+const singleCard = ({
+  prompt = 'A person in the scene',
+  ...overrides
+}: { readonly created?: DateTime.Utc; readonly prompt?: string; readonly status?: typeof GenerationStatusSchema.Type } = {}): typeof GenerationCardSchema.Type => {
+  return {
+    created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
+    draftId: IdentifierSchema.make('draft'),
+    input: { prompt },
+    requestId: IdentifierSchema.make('job'),
+    resolution: '2k',
+    status: 'Ready',
+    ...overrides,
+  };
 };
 
 /**
@@ -35,15 +47,15 @@ const groupCard = (): typeof GroupCardSchema.Type => {
   return {
     count: 4,
     counts: { active: 0, deleted: 0, failed: 0, queued: 0, ready: 4, unknown: 0 },
-    cover_request_id: 'job-1',
+    coverRequestId: Option.some('job-1'),
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draft_id: 'draft',
+    draftId: IdentifierSchema.make('draft'),
+    input: { prompt: 'A person in the scene' },
     kind: 'bulk',
-    prompt: 'A person in the scene',
-    request_id: 'group',
+    requestId: IdentifierSchema.make('group'),
     resolution: '2k',
     status: 'Ready',
-    view_url: '/groups/group',
+    viewUrl: '/groups/group',
   };
 };
 

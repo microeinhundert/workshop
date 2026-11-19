@@ -1,8 +1,7 @@
-import { Effect, flow, Result, Schema } from 'effect';
+import { Effect, flow, Result, Schema, Struct } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import { ValidationError } from '@/shared/model/domain-errors';
-import { OperationError } from '@/shared/model/errors';
 
 /**
  * Short URL-safe identifier: 1 to 80 letters, digits, underscores or hyphens.
@@ -42,46 +41,30 @@ const invalidIdentifier = () => {
 export const requireIdentifier: (value: string) => Result.Result<Identifier, ValidationError> = flow(Schema.decodeResult(IdentifierSchema), Result.mapError(invalidIdentifier));
 
 /**
- * Identifies one generation request within a draft; two references to the same request are equal.
+ * Identifies one generation request within a draft by the ids of both.
  */
-export class GenerationRef extends Schema.Class<GenerationRef, { readonly brand: unique symbol }>('GenerationRef')({
-  draftId: IdentifierSchema,
-  requestId: IdentifierSchema,
-}) {}
+export const GenerationRefSchema = Schema.Struct({ draftId: IdentifierSchema, requestId: IdentifierSchema });
 
 /**
- * A generation reference in the snake_case wire form of API responses and stored records.
+ * Identifies one generation request within a draft by the ids of both.
  */
-export const GenerationRefWire = GenerationRef.pipe(Schema.encodeKeys({ draftId: 'draft_id', requestId: 'request_id' }));
+export type GenerationRef = typeof GenerationRefSchema.Type;
 
 /**
- * Encodes a generation reference into its wire form.
+ * The input of a call that addresses one generation or group and adds its own fields: it decodes straight into a
+ * generation reference carrying those fields.
  */
-export const encodeGenerationRef = (ref: GenerationRef) => {
-  return Schema.encodeEffect(GenerationRefWire)(ref).pipe(
-    Effect.mapError((cause) => {
-      return OperationError.make({ cause, message: 'Studio could not present the generation reference' });
-    }),
-  );
+export const addressedInput = <const Fields extends Schema.Struct.Fields>(fields: Fields) => {
+  return GenerationRefSchema.mapFields(Struct.assign(fields));
 };
 
 /**
- * Validates both identifiers of untrusted input and creates the reference.
+ * The ids of a generation reference, which records and views carrying one pick it by.
  */
-export const requireGenerationRef = (draftId: string, requestId: string) => {
-  return Result.gen(function* () {
-    return GenerationRef.make({ draftId: yield* requireIdentifier(draftId), requestId: yield* requireIdentifier(requestId) });
-  });
-};
+export const GENERATION_REF_KEYS = Struct.keys(GenerationRefSchema.fields);
 
 /**
- * The generation or group a call addresses, in the wire form of every Studio view; its ids are not yet validated.
+ * Decodes untrusted draft and request ids into a generation reference, failing with a validation error unless both
+ * are identifiers.
  */
-export const GenerationAddressSchema = Schema.Struct({ draft_id: Schema.String, request_id: Schema.String });
-
-/**
- * Validates the ids of an untrusted generation address and creates the reference.
- */
-export const requireGenerationAddress = (address: typeof GenerationAddressSchema.Type) => {
-  return requireGenerationRef(address.draft_id, address.request_id);
-};
+export const requireGenerationRef: (ids: typeof GenerationRefSchema.Encoded) => Result.Result<GenerationRef, ValidationError> = flow(Schema.decodeResult(GenerationRefSchema), Result.mapError(invalidIdentifier));

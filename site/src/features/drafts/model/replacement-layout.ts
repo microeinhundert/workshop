@@ -1,14 +1,10 @@
 import { Array, Function, Result, Schema } from 'effect';
 
 import { requirePrompt } from '@/features/drafts/model/composition-prompt';
+import { encodeFluxPromptLayout } from '@/features/drafts/model/flux-prompt-layout';
 import { type LayoutRow, LayoutRowSchema, requireLayoutRows } from '@/features/drafts/model/layout-rows';
 import { type ImageSlot, ReferenceImages } from '@/features/drafts/model/reference-images';
 import { ValidationError } from '@/shared/model/domain-errors';
-
-/**
- * Serializes the validated layout rows to the JSON text embedded in the prompt.
- */
-const encodeLayoutRows = Schema.encodeResult(Schema.fromJsonString(Schema.Array(LayoutRowSchema)));
 
 /**
  * How the prompt cites a numbered image, by tag and by number.
@@ -58,10 +54,10 @@ const referenceSection = (images: ReferenceImages) => {
 };
 
 /**
- * Serializes layout rows for the prompt, failing when they cannot be represented as JSON.
+ * Serializes layout rows for the prompt in the FLUX layout format, failing when they cannot be represented as JSON.
  */
 const requireLayoutJson = (rows: readonly LayoutRow[]) => {
-  return Result.mapError(encodeLayoutRows(rows), () => {
+  return Result.mapError(encodeFluxPromptLayout(rows), () => {
     return ValidationError.make({ message: 'Save 1–64 measured bounding-box rows before generating' });
   });
 };
@@ -69,7 +65,7 @@ const requireLayoutJson = (rows: readonly LayoutRow[]) => {
 /**
  * Edit instruction for one layout row: remove, create or place the element in its target box.
  */
-const regionInstruction = ({ desc, from, id, tgt_bbox: targetBox }: LayoutRow) => {
+const regionInstruction = ({ desc, from, id, tgtBbox: targetBox }: LayoutRow) => {
   const tag = `<${id}>`;
 
   if (from === null) {

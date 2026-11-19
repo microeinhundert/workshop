@@ -1,18 +1,19 @@
-import { Array, type DateTime, Predicate, Result, Schema, String } from 'effect';
+import { Array, type DateTime, Option, Predicate, Result, Schema, String, Struct } from 'effect';
 
-import { type Choices, ChoicesSchema, requireChoices } from '@/features/drafts/model/composition-choices';
-import { type Outfit, OutfitSchema, requireOutfits } from '@/features/drafts/model/composition-outfits';
+import { type Choices, requireChoices } from '@/features/drafts/model/composition-choices';
+import { COMPOSITION_FIELDS } from '@/features/drafts/model/composition-fields';
+import { type Outfit, requireOutfits } from '@/features/drafts/model/composition-outfits';
 import { requirePrompt } from '@/features/drafts/model/composition-prompt';
-import { type GenerationInput, type ParentRef, ParentSchema } from '@/features/drafts/model/generation-input';
+import { type GenerationInput, GenerationInputSchema } from '@/features/drafts/model/generation-input';
 import { type ImageRole, requireImageRole } from '@/features/drafts/model/image-role';
-import { type LayoutRow, LayoutRowSchema, requireLayoutRows } from '@/features/drafts/model/layout-rows';
-import { type OptionalReference, OptionalReferenceSchema, type ReferenceImages, referenceImagesOf } from '@/features/drafts/model/reference-images';
+import { type LayoutRow, requireLayoutRows } from '@/features/drafts/model/layout-rows';
+import { type OptionalReference, type ReferenceImages, referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
-import { DEFAULT_RESOLUTION, type Resolution, ResolutionSchema } from '@/features/drafts/model/resolution';
+import { DEFAULT_RESOLUTION, type Resolution } from '@/features/drafts/model/resolution';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { ValidationError } from '@/shared/model/domain-errors';
-import { type Identifier, IdentifierSchema } from '@/shared/model/identity';
-import { type ImageReference, ImageReferenceSchema } from '@/shared/model/images';
+import type { GenerationRef, Identifier } from '@/shared/model/identity';
+import type { ImageReference } from '@/shared/model/images';
 
 /**
  * Longest follow-up edit instruction accepted when branching a draft.
@@ -20,34 +21,19 @@ import { type ImageReference, ImageReferenceSchema } from '@/shared/model/images
 const MAX_EDIT_INSTRUCTION_LENGTH = 20_000;
 
 /**
- * The fields of a draft, as stored.
- */
-const COMPOSITION_FIELDS = {
-  boxes: Schema.Array(LayoutRowSchema),
-  choices: ChoicesSchema,
-  id: IdentifierSchema,
-  lastJob: Schema.optional(Schema.String),
-  outfits: Schema.Array(OutfitSchema),
-  parent: Schema.NullOr(ParentSchema),
-  person: Schema.optional(ImageReferenceSchema),
-  prompt: Schema.String,
-  references: Schema.Array(OptionalReferenceSchema),
-  resolution: ResolutionSchema,
-  revision_instruction: Schema.optional(Schema.String),
-  revision_pending: Schema.Boolean,
-  scene: Schema.optional(ImageReferenceSchema),
-  updated: Schema.DateTimeUtcFromString,
-};
-
-/**
  * The stored fields of a draft.
  */
 type CompositionFields = Schema.Struct.Type<typeof COMPOSITION_FIELDS>;
 
 /**
+ * Prompt, layout and setting changes a user may request for a draft: any of its prompt, layout and setting fields.
+ */
+export const CompositionChangesSchema = Schema.Struct(Struct.pick(COMPOSITION_FIELDS, ['boxes', 'choices', 'outfits', 'prompt', 'resolution'])).mapFields(Struct.map(Schema.optionalKey));
+
+/**
  * Prompt, layout and setting changes a user may request for a draft.
  */
-export type CompositionChanges = Partial<Pick<CompositionFields, 'boxes' | 'choices' | 'outfits' | 'prompt' | 'resolution'>>;
+export type CompositionChanges = typeof CompositionChangesSchema.Type;
 
 /**
  * What a follow-up draft branches from: the completed generation, its saved input and the edit instruction.
@@ -56,7 +42,7 @@ interface BranchInput {
   readonly id: Identifier;
   readonly instruction: string;
   readonly now: DateTime.Utc;
-  readonly parent: ParentRef;
+  readonly parent: GenerationRef;
   readonly source: GenerationInput;
 }
 
@@ -147,7 +133,7 @@ const revisePrompt = (draft: CompositionFields, prompt: string | undefined, imag
 
     const validated = yield* requirePrompt(prompt, images);
 
-    return { ...draft, prompt: validated, revision_pending: false };
+    return { ...draft, prompt: validated, revisionPending: false };
   });
 };
 
@@ -198,9 +184,9 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       return Composition.make({
         ...source,
         id,
-        parent,
-        revision_instruction: yield* requireEditInstruction(instruction),
-        revision_pending: true,
+        parent: Option.some(parent),
+        revisionInstruction: yield* requireEditInstruction(instruction),
+        revisionPending: true,
         updated: now,
       });
     });
@@ -215,11 +201,10 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       choices: { clothing: 'reference', mode: 'replace', pose: 'scene' },
       id,
       outfits: [],
-      parent: null,
       prompt: '',
       references: [],
       resolution: DEFAULT_RESOLUTION,
-      revision_pending: false,
+      revisionPending: false,
       updated: now,
     });
   }
@@ -240,7 +225,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
     return Result.gen(this, function* () {
       const entry = { ...image, key, purpose: yield* this.referenceImages.requireNewReference(key, purpose) };
 
-      return replaceFields(Composition, this, { references: upsertReference(this.references, entry), revision_pending: true });
+      return replaceFields(Composition, this, { references: upsertReference(this.references, entry), revisionPending: true });
     });
   }
 
@@ -250,11 +235,10 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    */
   generationInput() {
     return Result.gen(this, function* () {
-      yield* requireRevisedPrompt(this.revision_pending);
+      yield* requireRevisedPrompt(this.revisionPending);
       const { person, scene } = yield* this.referenceImages.requirePair();
       const layout = yield* requireReplacementLayout(this);
-      const { boxes, choices, outfits, parent, prompt, references, resolution } = this;
-      const snapshot: GenerationInput = { boxes, choices, outfits, parent, person, prompt, references, resolution, scene };
+      const snapshot: GenerationInput = { ...Struct.pick(this, Struct.keys(GenerationInputSchema.fields)), person, scene };
 
       return { prompt: layout.toPrompt(), snapshot };
     });
@@ -277,7 +261,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
 
       const references = Array.filter(this.references, Predicate.not(hasKey(key)));
 
-      return replaceFields(Composition, this, { boxes: [], references, revision_pending: true });
+      return replaceFields(Composition, this, { boxes: [], references, revisionPending: true });
     });
   }
 
@@ -298,12 +282,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    * Compact listing entry for the drafts overview.
    */
   summary() {
-    return {
-      hasPerson: Predicate.isNotUndefined(this.person),
-      hasScene: Predicate.isNotUndefined(this.scene),
-      id: this.id,
-      updated: this.updated,
-    };
+    return { ...Struct.pick(this, ['id', 'updated']), hasPerson: Predicate.isNotUndefined(this.person), hasScene: Predicate.isNotUndefined(this.scene) };
   }
 
   /**

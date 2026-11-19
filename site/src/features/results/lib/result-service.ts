@@ -1,19 +1,20 @@
-import { Context, Effect, Layer } from 'effect';
+import { Context, Effect, Layer, Struct } from 'effect';
 
 import { type ReadyResult, resultDescriptor, StoredResult } from '@/features/generations/lib/stored-result';
 import { CHUNK_BYTES, requireChunkOffset } from '@/features/results/model/result-chunks';
 import { domain } from '@/shared/lib/domain-effect';
 import type { GenerationRef } from '@/shared/model/identity';
+import { ASSET_TYPE_AND_SIZE_KEYS } from '@/shared/model/stored-asset';
 
 /**
  * Reads the slice of a stored result that starts at `offset`; an offset at or past the end yields an empty final
  * chunk.
  */
 const readChunk = Effect.fnUntraced(function* ({ asset, bytes: source }: ReadyResult, offset: number) {
-  const bytes = yield* source.read(offset, CHUNK_BYTES);
-  const nextOffset = offset + bytes.length;
+  const data = yield* source.read(offset, CHUNK_BYTES);
+  const nextOffset = offset + data.length;
 
-  return { bytes, eof: nextOffset >= asset.size, mime: asset.mime, next_offset: nextOffset, offset, total_bytes: asset.size };
+  return { ...Struct.pick(asset, ASSET_TYPE_AND_SIZE_KEYS), data, eof: nextOffset >= asset.size, nextOffset, offset };
 });
 
 /**

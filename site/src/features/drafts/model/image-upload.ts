@@ -77,7 +77,7 @@ export class ImageUpload {
       height: this.height,
       id,
       mime: this.mime,
-      size_bytes: this.data.length,
+      size: this.data.length,
       width: this.width,
     };
   }

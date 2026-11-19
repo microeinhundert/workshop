@@ -7,7 +7,8 @@ import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/a
 import { keysUnder } from '#tests/helpers/bucket.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 import { afterFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
-import { Generation } from '@/features/generations/model/generation';
+import { GenerationRecordSchema } from '@/features/generations/model/generation-record';
+import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import type { GenerationRef } from '@/shared/model/identity';
 
 /**
@@ -27,7 +28,7 @@ const deleteGroupAfterClaim = Effect.fn('deleteGroupAfterClaim')(function* (ref:
         return Effect.succeed(false);
       }
 
-      return Effect.map(writtenJson(write, Generation), (record) => {
+      return Effect.map(writtenJson(write, GenerationRecordSchema), (record) => {
         return record.status === 'Submitting';
       });
     },
@@ -46,7 +47,7 @@ const deleteGroupDuringStatusCheck = Effect.fn('deleteGroupDuringStatusCheck')(f
     return app.deleteGroup(ref);
   });
 
-  fixture.generator.poll.mockReturnValue(Effect.andThen(Effect.orDie(deletion), Effect.succeed({ result: { sample: 'late-result' }, status: 'Ready' as const })));
+  fixture.generator.poll.mockReturnValue(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'late-result' }), status: 'Ready' }))));
 });
 
 layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it) => {
@@ -99,7 +100,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* startedGroup(2);
-      yield* app.pollGroup(ref);
+      yield* app.pollGroup(ref, 0);
       yield* app.deleteGroup(ref);
       deepStrictEqual(keysUnder(fixture.ports.bucket, 'users/alice/results/'), []);
     });
@@ -111,7 +112,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
       const { app, group, ref } = yield* startedGroup(1);
       const member = yield* memberRef(group, 0);
       yield* deleteGroupDuringStatusCheck(ref);
-      const polled = yield* Effect.exit(app.pollGroup(ref));
+      const polled = yield* Effect.exit(app.pollGroup(ref, 0));
       assertTrue(Exit.isFailure(polled));
 
       const stored = yield* fixture.ports.generations.get(member);
@@ -145,7 +146,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
   it.effect('moves the listed group’s cover when its cover member is deleted', () => {
     return Effect.gen(function* () {
       const { app, group, ref } = yield* startedGroup(2);
-      yield* app.pollGroup(ref);
+      yield* app.pollGroup(ref, 0);
       const member = yield* memberRef(group, 0);
       yield* app.deleteGeneration(member);
       const remaining = yield* memberRef(group, 1);

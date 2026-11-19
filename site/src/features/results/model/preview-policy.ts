@@ -1,12 +1,42 @@
-import { Array, Number, Option, Predicate, Record, Result } from 'effect';
+import { Array, Effect, type Record, Result, Schema, SchemaTransformation } from 'effect';
 
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '@/shared/lib/preview-images';
 import { ValidationError } from '@/shared/model/domain-errors';
 
+/**
+ * The views a preview is rendered for.
+ */
+export const PreviewViewSchema = Schema.Literals(['detail', 'gallery']);
+
+/**
+ * A view a preview is rendered for.
+ */
+type PreviewView = typeof PreviewViewSchema.Type;
+
+/**
+ * A width in pixels as a query names it: decimal digits only, so an empty, signed, hexadecimal, exponent or padded
+ * value is not a width.
+ */
+const PixelWidthFromDigits = Schema.String.check(Schema.isPattern(/^[0-9]+$/u)).pipe(Schema.decodeTo(Schema.Int, SchemaTransformation.numberFromString));
+
+/**
+ * A preview request as its query names it: the view, `detail` unless named, and the width in pixels, the view's
+ * default unless named.
+ */
+export const PreviewRequestSchema = Schema.Struct({
+  view: PreviewViewSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('detail'))),
+  width: Schema.optionalKey(PixelWidthFromDigits),
+});
+
+/**
+ * A preview request: its view and, if named, its width.
+ */
+export type PreviewRequest = typeof PreviewRequestSchema.Type;
+
 export interface PreviewSpec {
   readonly key: string;
   readonly quality: number;
-  readonly view: string;
+  readonly view: PreviewView;
   readonly width: number;
 }
 
@@ -19,44 +49,21 @@ interface ViewPolicy {
 /**
  * Supported widths, default width and JPEG quality of each preview view.
  */
-const VIEW_POLICIES: Record.ReadonlyRecord<string, ViewPolicy> = {
+const VIEW_POLICIES: Record.ReadonlyRecord<PreviewView, ViewPolicy> = {
   detail: { defaultWidth: DETAIL_PREVIEW_WIDTH, quality: 84, widths: PREVIEW_WIDTHS },
   gallery: { defaultWidth: GALLERY_PREVIEW_WIDTH, quality: 78, widths: GALLERY_PREVIEW_WIDTHS },
 };
 
 /**
- * The requested width as a number, or the view's default when none was given; absent when the text is no
- * number.
+ * Validates a preview request against the widths its view supports, using the view's default width when it names
+ * none.
  */
-const requestedWidth = (width: number | string | undefined, policy: ViewPolicy) => {
-  if (Predicate.isUndefined(width)) {
-    return Option.some(policy.defaultWidth);
+export const previewSpec = ({ view, width = VIEW_POLICIES[view].defaultWidth }: PreviewRequest): Result.Result<PreviewSpec, ValidationError> => {
+  const policy = VIEW_POLICIES[view];
+
+  if (!Array.contains(policy.widths, width)) {
+    return Result.fail(ValidationError.make({ message: 'Unsupported preview width' }));
   }
 
-  if (Predicate.isNumber(width)) {
-    return Option.some(width);
-  }
-
-  return Number.parse(width);
-};
-
-/**
- * Validates a preview request against the widths each view supports.
- */
-export const previewSpec = (width: number | string | undefined, view = 'detail'): Result.Result<PreviewSpec, ValidationError> => {
-  return Result.gen(function* () {
-    const policy = yield* Result.fromOption(Record.get(VIEW_POLICIES, view), () => {
-      return ValidationError.make({ message: 'Use gallery or detail preview' });
-    });
-
-    const supportedWidth = Option.filter(requestedWidth(width, policy), (candidate) => {
-      return Array.contains(policy.widths, candidate);
-    });
-
-    const value = yield* Result.fromOption(supportedWidth, () => {
-      return ValidationError.make({ message: 'Unsupported preview width' });
-    });
-
-    return { key: `${PREVIEW_VERSION}/${view}-${value}`, quality: policy.quality, view, width: value };
-  });
+  return Result.succeed({ key: `${PREVIEW_VERSION}/${view}-${width}`, quality: policy.quality, view, width });
 };

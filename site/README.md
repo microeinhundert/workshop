@@ -77,10 +77,10 @@ Set `CREDENTIAL_ENCRYPTION_KEY` through the hosted secret settings. BFL API keys
 are entered privately through `/connect`, verified with BFL, and stored encrypted
 per user. Do not place credentials in source, hosting manifests, logs or prompts.
 
-Completed results include a private `result.view_url` pointing to
-`/results/:draft_id/:request_id`, a mobile-friendly Studio detail page with an image
-preview and explicit download link. `/image/:draft_id/:request_id` serves a private, optimized
-preview inline; `/download/:draft_id/:request_id` remains the binary download. All
+Completed results include a private `result.viewUrl` pointing to
+`/results/:draftId/:requestId`, a mobile-friendly Studio detail page with an image
+preview and explicit download link. `/image/:draftId/:requestId` serves a private, optimized
+preview inline; `/download/:draftId/:requestId` remains the binary download. All
 three routes enforce the signed-in user's draft ownership. Opening a result page
 uses stored metadata and never submits or polls a BFL generation.
 
@@ -97,8 +97,8 @@ jobs remain visible with their statuses. Delete opens a confirmation dialog.
 MCP operations:
 
 - `compose_generations({cursor?})`: paginated generation summaries and private
-  preview links, with `next_cursor` for subsequent pages.
-- `compose_delete_generation({draft_id,request_id})`: deletes that generation's
+  preview links, with `nextCursor` for subsequent pages (absent on the last page).
+- `compose_delete_generation({draftId,requestId})`: deletes that generation's
   saved result and removes it from gallery/history. It preserves drafts, reference
   photos and existing follow-up drafts. It does not cancel a provider job or refund
   a charge. The operation is idempotent and scoped to the authenticated owner.
@@ -110,12 +110,12 @@ from overwriting the marker; a late result download is purged. A failed image pu
 can be retried with the same deletion arguments. Legacy request-only result files
 are removed unless another live generation still references the same legacy key.
 
-`compose_poll({draft_id,request_id,wait_seconds?})` supports automatic completion
-tracking. `wait_seconds` is an optional integer from 0 to 20; omitted/0 preserves
-the original single-check behavior. A waiting call checks the same saved BFL job
+`compose_poll({draftId,requestId,waitSeconds?})` supports automatic completion
+tracking. `waitSeconds` is an optional integer from 0 to 20; omitted means 0, a
+single check. A waiting call checks the same saved BFL job
 at a two-second cadence until completion, a terminal state, or the wait window
 expires. Pending responses are compact and include
-`polling.continue_polling` / `polling.retry_after_seconds`; ChatGPT continues the
+`polling.continuePolling` and, while polling should continue, `polling.retryAfterSeconds`; ChatGPT continues the
 same request automatically in its active turn and delivers the result viewer link
 when Ready. It never resubmits a paid generation to poll or recover status.
 
@@ -142,7 +142,7 @@ HTML-escaped and remains behind the existing owner-only result access checks.
 Follow-up versions use prompt revision rather than the generated output as an image
 input. `compose_edit` copies the selected generation’s saved caption, layout and
 choices into a child draft, reusing the original uploaded scene and identity.
-`revision_instruction` records the requested change; `revision_pending` blocks
+`revisionInstruction` records the requested change; `revisionPending` blocks
 submission until `compose_update` saves the complete revised prompt. Update all
 relevant layout descriptions and bounds against the original scene as needed.
 Generation snapshots retain choices and reference provenance for later revisions.
@@ -152,10 +152,10 @@ must be replaced with a fresh `compose_edit` branch. Preparing a revision never
 reads/copies result pixels or submits a paid generation.
 
 Optional user-requested images use the existing native `compose_attach_image`
-operation with `role:"reference"`, a stable `reference_key` (such as `outfit`) and a
+operation with `role:"reference"`, a stable `referenceKey` (such as `outfit`) and a
 required `purpose`. Scene and identity retain image positions 1 and 2; up to eight
 optional images follow in insertion order, matching BFL’s ten-reference limit
-(https://docs.bfl.ai/flux_3/flux3_image_overview). `reference_map` returned on draft
+(https://docs.bfl.ai/flux_3/flux3_image_overview). `referenceMap` returned on draft
 reads/writes maps every image key/purpose to its prompt tag and one-based image
 number. `compose_read` includes the optional image contents for inspection.
 Reusing a key replaces that image in place. `compose_remove_reference` detaches
@@ -169,7 +169,7 @@ ref_image_9; unattached tags are rejected. All reference images use the same saf
 attachment downloader and JPEG/PNG validation. Combined inputs are limited to
 20 MiB to bound Worker memory; missing stored images and oversized input sets fail
 before reserving a paid request. Native uploads and reference removal never submit
-to BFL. Reference metadata includes size_bytes; legacy assets use storage metadata.
+to BFL. Reference metadata includes `size` in bytes.
 
 The Studio opens on the private gallery at `/` and `/generations`; connection setup
 remains at `/connect`. All views share the document shell and navigation from
@@ -180,7 +180,7 @@ retain the image download and full prompt. Connection status is read from Studio
 and supports keyboard form submission without exposing or retaining the key input.
 
 Output resolution is a saved draft setting, not prompt prose. User requests such as
-"generate in 4K" are routed by the plugin to `compose_update({draft_id,
+"generate in 4K" are routed by the plugin to `compose_update({draftId,
 resolution:"4k"})`, then the normal generation flow without an extra confirmation. New and legacy drafts
 still default to `2k`. Supported BFL classes are `768sq`, `1k`, `1.5k`, `2k`, `4k`
 and `match_input` (see https://docs.bfl.ai/api-reference/utility/generate-an-image-with-flux-3).
@@ -202,7 +202,7 @@ aspect-correct previews with responsive widths up to 2048 px, selected for the
 rendered size and screen density. Images are never upscaled; opaque previews use
 JPEG, while alpha-bearing previews preserve transparency as PNG. An already-small
 original is reused only when it fits the preview bounds and would be smaller than
-re-encoding it. `/download/:draft_id/:request_id` still streams the untouched
+re-encoding it. `/download/:draftId/:requestId` still streams the untouched
 original file, preserving its MIME type, resolution and byte content.
 
 The pinned purejsimage codec runs inside the existing Worker with bounded input,
@@ -221,4 +221,4 @@ Ask Studio for a specific number of images, for example “Generate 6 variations
 
 The library shows one group card. Open it for ordered results, progress, the shared prompt and a download for each untouched original. Previews use the same optimized image pipeline as individual results. You may delete an image or the whole group. Deletion does not cancel or refund already-running BFL jobs.
 
-The hosted MCP tools are `compose_generate_bulk`, `compose_bulk_status`, `compose_poll_bulk` and `compose_delete_bulk`. Submission starts at most three unsubmitted members per call; continue the same group ID/count while `submission_remaining` is true. Polling rotates through at most three existing members per call. The chat must remain active to submit queued items; reopening a group page checks existing jobs without starting additional paid work. Interrupted requests resume with the original group and member IDs.
+The hosted MCP tools are `compose_generate_bulk`, `compose_bulk_status`, `compose_poll_bulk` and `compose_delete_bulk`. Submission starts at most three unsubmitted members per call; continue the same group ID/count while `submissionRemaining` is true. Polling rotates through at most three existing members per call. The chat must remain active to submit queued items; reopening a group page checks existing jobs without starting additional paid work. Interrupted requests resume with the original group and member IDs.

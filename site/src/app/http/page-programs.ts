@@ -3,19 +3,19 @@ import { createElement } from 'remix/component';
 import { createController } from 'remix/router';
 
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
-import type { RefParams } from '@/app/http/generation-route-params';
+import { refFrom, type RefParams } from '@/app/http/generation-route-params';
 import { type PageRequest, renderDocument } from '@/app/http/page-render';
-import { nonEmptySearchParam } from '@/app/http/search-params';
+import { decodeQuery, nonEmptySearchParam } from '@/app/http/search-params';
 import { type FrontendOptions, userAction } from '@/app/http/user-action';
 import { CompositionService } from '@/app/studio-service';
 import { PAGE_HYDRATION } from '@/app/views/page-seeds';
 import { connectionNotice } from '@/features/connections/model/connection-display';
 import { Connection } from '@/features/connections/ui/connection';
+import { GalleryPositionSchema } from '@/features/generations/model/gallery-views';
 import { Gallery } from '@/features/generations/ui/gallery';
 import { Group } from '@/features/generations/ui/group';
 import { Result } from '@/features/results/ui/result';
 import { studioRoutes } from '@/shared/routes/studio-routes';
-import { galleryPosition } from '@/shared/rpc/studio-queries';
 
 /**
  * The confirmation named by the connection page's `notice` query parameter, if it is a known one.
@@ -25,17 +25,15 @@ const requestedNotice = (url: URL) => {
 };
 
 /**
- * The generation or group a page route addresses, as the RPCs address it; its view validates the ids.
+ * Decodes the gallery position a gallery URL's query names.
  */
-const addressOf = (params: RefParams) => {
-  return { draft_id: params.draftId, request_id: params.requestId };
-};
+const galleryPosition = decodeQuery(GalleryPositionSchema, 'Invalid generations cursor');
 
 /**
  * The gallery page at the requested cursor, seeded with the page of generations the server loaded.
  */
 const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
-  const position = galleryPosition(nonEmptySearchParam(page.url, 'cursor'));
+  const position = yield* galleryPosition(page.url);
   const hydration = yield* PAGE_HYDRATION.gallery(position);
   const node = createElement(Gallery, { hydration, position });
 
@@ -57,7 +55,7 @@ export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, me
  * The page of the group addressed by the route, seeded with its saved state.
  */
 const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  const address = addressOf(params);
+  const address = yield* refFrom(params);
   const hydration = yield* PAGE_HYDRATION.group(address);
   const node = createElement(Group, { address, hydration });
 
@@ -68,7 +66,7 @@ const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPar
  * The detail page of one finished generation, seeded with its details.
  */
 const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  const address = addressOf(params);
+  const address = yield* refFrom(params);
   const hydration = yield* PAGE_HYDRATION.result(address);
   const node = createElement(Result, { address, hydration });
 

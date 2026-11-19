@@ -1,14 +1,14 @@
 import { Schema, Struct } from 'effect';
 
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
-import { GenerationAddressSchema } from '@/shared/model/identity';
+import { GENERATION_REF_KEYS, GenerationRefSchema } from '@/shared/model/identity';
 
 /**
- * The generation or group a deletion is confirmed for; a group names its size.
+ * The generation or group a deletion is confirmed for, by its generation reference; a group names its size.
  */
 export const DeletionTargetSchema = Schema.TaggedUnion({
-  Generation: GenerationAddressSchema.fields,
-  Group: { ...GenerationAddressSchema.fields, count: Schema.Int },
+  Generation: GenerationRefSchema.fields,
+  Group: { ...GenerationRefSchema.fields, count: Schema.Int },
 });
 
 /**
@@ -24,15 +24,15 @@ export type DeletionPage = 'gallery' | 'group';
 /**
  * The deletion of one generation, addressed by its draft and request.
  */
-export const generationDeletion = (generation: typeof GenerationAddressSchema.Type) => {
-  return DeletionTargetSchema.cases.Generation.make(Struct.pick(generation, Struct.keys(GenerationAddressSchema.fields)));
+export const generationDeletion = (generation: Omit<typeof DeletionTargetSchema.cases.Generation.Type, '_tag'>) => {
+  return DeletionTargetSchema.cases.Generation.make(Struct.pick(generation, GENERATION_REF_KEYS));
 };
 
 /**
  * The deletion of a whole group, addressed by its draft and request and naming its size.
  */
 export const groupDeletion = (group: Omit<typeof DeletionTargetSchema.cases.Group.Type, '_tag'>) => {
-  return DeletionTargetSchema.cases.Group.make(Struct.pick(group, ['count', 'draft_id', 'request_id']));
+  return DeletionTargetSchema.cases.Group.make(Struct.pick(group, ['count', ...GENERATION_REF_KEYS]));
 };
 
 /**
@@ -44,6 +44,13 @@ export const cardDeletion = (card: typeof GenerationCardSchema.Type) => {
   }
 
   return generationDeletion(card);
+};
+
+/**
+ * The generation reference a deletion target addresses, which its RPC deletes.
+ */
+export const deletionRef = (target: DeletionTarget) => {
+  return Struct.pick(target, GENERATION_REF_KEYS);
 };
 
 /**

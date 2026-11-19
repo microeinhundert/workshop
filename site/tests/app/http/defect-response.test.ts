@@ -5,6 +5,7 @@ import { expect, vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { everyLoggedLine, loggedLines } from '#tests/helpers/logs.ts';
+import { errorAnswer } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 import { createApplication } from '@/app/worker';
 
@@ -12,7 +13,7 @@ import { createApplication } from '@/app/worker';
  * Fields of the structured error log the diagnostics test inspects.
  */
 const ErrorLog = Schema.Struct({
-  annotations: Schema.Struct({ error_type: Schema.String, method: Schema.String, request_id: Schema.String, route: Schema.String }),
+  annotations: Schema.Struct({ errorType: Schema.String, method: Schema.String, requestId: Schema.String, route: Schema.String }),
   message: Schema.Literal('studio_request_defect'),
 });
 
@@ -25,7 +26,7 @@ const decodeErrorLines = Schema.decodeUnknownEffect(Schema.Tuple([Schema.fromJso
  * Fields of the structured error log a defective tool call writes: the only error line, with the tool's name.
  */
 const ToolErrorLog = Schema.Struct({
-  annotations: Schema.Struct({ error_type: Schema.Literal('TypeError'), request_id: Schema.String, tool: Schema.Literal('compose_create') }),
+  annotations: Schema.Struct({ errorType: Schema.Literal('TypeError'), requestId: Schema.String, tool: Schema.Literal('compose_create') }),
   message: Schema.Literal('studio_request_defect'),
 });
 
@@ -73,7 +74,7 @@ describe('Defect diagnostics', () => {
       const failure = yield* fixture.toolError('compose_create');
       const [record] = yield* Effect.flatMap(loggedLines('error'), decodeToolErrorLines);
       const lines = yield* everyLoggedLine;
-      expect(failure.message).toContain(record.annotations.request_id);
+      expect(failure.message).toContain(record.annotations.requestId);
       expect(Array.join(lines, '\n')).not.toMatch(/secret|private\.example|defect-response/u);
     });
   });
@@ -84,10 +85,19 @@ describe('Defect diagnostics', () => {
       const response = yield* crashingConnectionRequest;
       const lines = yield* loggedLines('error');
       const [record] = yield* decodeErrorLines(lines);
-      expect(record.annotations.request_id).toBe(response.headers.get('x-request-id'));
-      expect(record.annotations.error_type).toBe('TypeError');
+      expect(record.annotations.requestId).toBe(response.headers.get('x-request-id'));
+      expect(record.annotations.errorType).toBe('TypeError');
       expect(record.annotations.route).toBe('/actions/connection');
       expect(Array.join(lines, '\n')).not.toMatch(/secret|private\.example|key/u);
+    });
+  });
+
+  it.effect('answers a defect with an opaque JSON error body carrying only its request id', () => {
+    return Effect.gen(function* () {
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      const response = yield* crashingConnectionRequest;
+      const answer = yield* errorAnswer(response);
+      expect(answer).toStrictEqual({ body: { error: 'Studio request failed', requestId: response.headers.get('x-request-id') }, status: 500 });
     });
   });
 });

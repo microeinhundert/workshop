@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Effect, MutableRef, Predicate } from 'effect';
+import { Array, Effect, MutableRef, Predicate } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';
@@ -34,7 +34,7 @@ const polling = Effect.gen(function* () {
  * Polls a generation, waiting up to the given number of seconds for it to finish.
  */
 const waitFor = (fixture: Studio, ref: WireRef, seconds: number) => {
-  return fixture.tool('compose_poll', { ...ref, wait_seconds: seconds });
+  return fixture.tool('compose_poll', { ...ref, waitSeconds: seconds });
 };
 
 describe('Generation polling tool contract', () => {
@@ -44,7 +44,7 @@ describe('Generation polling tool contract', () => {
       const { ref } = yield* fixture.submitted;
       MutableRef.set(fixture.state.ready, true);
       const outcome = yield* Effect.flatMap(waitFor(fixture, ref, 20), readyOutcome);
-      expect(outcome.result.view_url).toMatch(new RegExp(`/${ref.draft_id}/${ref.request_id}$`, 'u'));
+      expect(outcome.result.viewUrl).toMatch(new RegExp(`/${ref.draftId}/${ref.requestId}$`, 'u'));
     });
   });
 
@@ -57,15 +57,48 @@ describe('Generation polling tool contract', () => {
     });
   });
 
-  it.effect.each([-1, 21, 0.5, '20'])('rejects invalid wait_seconds %j', (seconds) => {
+  it.effect('answers a pending check with the generation’s ids and no absent error, message or progress', () => {
     return Effect.gen(function* () {
       const { fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;
-      expect((yield* fixture.toolError('compose_poll', { ...ref, wait_seconds: seconds })).message).toMatch(/^Invalid parameters for tool 'compose_poll'/u);
+      const { structuredContent } = yield* fixture.call('compose_poll', ref);
+      expect(structuredContent).toMatchObject({ ...ref, status: 'Pending' });
+      expect(
+        Array.map(['error', 'message', 'progress'], (key) => {
+          return Predicate.hasProperty(structuredContent, key);
+        }),
+      ).toStrictEqual([false, false, false]);
     });
   });
 
-  it.effect('checks once without waiting when wait_seconds is omitted', () => {
+  it.effect('tells a client to stop polling a finished generation without a retry delay', () => {
+    return Effect.gen(function* () {
+      const { fixture } = yield* polling;
+      const { ref } = yield* fixture.submitted;
+      MutableRef.set(fixture.state.ready, true);
+      const { structuredContent } = yield* fixture.call('compose_poll', { ...ref, waitSeconds: 20 });
+      expect(structuredContent).toMatchObject({ polling: { continuePolling: false } });
+      expect(Predicate.hasProperty(structuredContent, 'polling') && Predicate.hasProperty(structuredContent.polling, 'retryAfterSeconds')).toBe(false);
+    });
+  });
+
+  it.effect.each([-1, 21, 0.5, '20'])('rejects invalid waitSeconds %j', (seconds) => {
+    return Effect.gen(function* () {
+      const { fixture } = yield* polling;
+      const { ref } = yield* fixture.submitted;
+      expect((yield* fixture.toolError('compose_poll', { ...ref, waitSeconds: seconds })).message).toMatch(/^Invalid parameters for tool 'compose_poll'/u);
+    });
+  });
+
+  it.effect('rejects a generation address whose draft id is not an identifier', () => {
+    return Effect.gen(function* () {
+      const { fixture } = yield* polling;
+      const { ref } = yield* fixture.submitted;
+      expect((yield* fixture.toolError('compose_poll', { ...ref, draftId: '../other' })).message).toMatch(/^Invalid parameters for tool 'compose_poll'/u);
+    });
+  });
+
+  it.effect('checks once without waiting when waitSeconds is omitted', () => {
     return Effect.gen(function* () {
       const { clock, fixture } = yield* polling;
       const { ref } = yield* fixture.submitted;

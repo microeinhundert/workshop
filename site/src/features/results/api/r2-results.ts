@@ -1,13 +1,11 @@
 import { Effect, Option } from 'effect';
 
-import type { ObjectMetadata } from '@/shared/api/object-bucket';
-import { asset, DEFAULT_MIME_TYPE } from '@/shared/api/r2-asset';
+import { asset, assetMetadata } from '@/shared/api/r2-asset';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
-import { textOr } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
 import { type Dimensions, DimensionsSchema, type ImageBytes } from '@/shared/model/images';
 import type { ResultStore } from '@/shared/model/result-store';
-import type { AssetMetadata, ByteRange } from '@/shared/model/stored-asset';
+import type { ByteRange } from '@/shared/model/stored-asset';
 
 /**
  * Read options for an optional byte range; a full read passes none.
@@ -18,13 +16,6 @@ const rangeOptions = (range: ByteRange | undefined) => {
       return { range: bytes };
     }),
   );
-};
-
-/**
- * Size and type of a stored object, as the result store reports them.
- */
-const assetMetadata = (object: ObjectMetadata): AssetMetadata => {
-  return { mime: textOr(object.httpMetadata?.contentType, DEFAULT_MIME_TYPE), size: object.size };
 };
 
 /**

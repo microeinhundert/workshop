@@ -97,7 +97,7 @@ const createToolError = (mcp: ReturnType<typeof createMcp>) => {
  */
 const createReadImages = (call: ReturnType<typeof createCall>) => {
   return Effect.fn('Studio.readImages')(function* (draftId: string) {
-    const result = yield* call('compose_read', { draft_id: draftId });
+    const result = yield* call('compose_read', { draftId });
 
     return Array.map(blocksOf(result, McpSchema.ImageContent), (image) => {
       return image.data;

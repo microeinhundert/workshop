@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Array, DateTime, Option, Schema } from 'effect';
+import { Array, DateTime, Equal, Option, Schema } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -39,11 +39,11 @@ const groupOf = (statuses: typeof MemberStatuses.Type) => {
 
   const jobs = Array.map(statuses, (status, index) => {
     return Option.map(Option.fromNullOr(status), (submitted) => {
-      return Generation.make({ created: CREATED, draft_id: GROUP.draftId, id: generationRef('draft', memberId(index)).requestId, resolution: '2k', status: submitted });
+      return Generation.make({ ...generationRef('draft', memberId(index)), created: CREATED, resolution: '2k', status: submitted });
     });
   });
 
-  return { group: GenerationGroup.make({ created: CREATED, draft_id: GROUP.draftId, id: GROUP.requestId, members, status: 'Queued' }), jobs };
+  return { group: GenerationGroup.make({ ...GROUP, created: CREATED, members, resolution: '2k', status: 'Queued' }), jobs };
 };
 
 /**
@@ -67,7 +67,7 @@ describe('Group summaries', () => {
       return status === 'Ready';
     });
 
-    return summaryOf(statuses).cover_request_id === Option.getOrNull(Option.map(firstReady, memberId));
+    return Equal.equals(summaryOf(statuses).coverRequestId, Option.map(firstReady, memberId));
   });
 
   it.prop('reports a group with a generating member as generating', { statuses: MemberStatuses }, ({ statuses }) => {

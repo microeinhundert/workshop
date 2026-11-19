@@ -41,8 +41,8 @@ export const LayoutRowSchema = Schema.Struct({
   desc: Schema.String,
   from: Schema.NullOr(Schema.String),
   id: Schema.String,
-  src_bbox: Schema.NullOr(BoundingBoxSchema),
-  tgt_bbox: Schema.NullOr(BoundingBoxSchema),
+  srcBbox: Schema.NullOr(BoundingBoxSchema),
+  tgtBbox: Schema.NullOr(BoundingBoxSchema),
 });
 
 /**
@@ -113,11 +113,11 @@ const isAttachedSource = (from: null | string, images: ReferenceImages) => {
  * reference have a source box.
  */
 const requireBoxPresence = (row: LayoutRow) => {
-  if (row.from === null && (row.src_bbox !== null || row.tgt_bbox === null)) {
+  if (row.from === null && (row.srcBbox !== null || row.tgtBbox === null)) {
     return invalid('New rows require null source and a target box');
   }
 
-  if (row.from !== null && row.src_bbox === null) {
+  if (row.from !== null && row.srcBbox === null) {
     return invalid('Reference rows need a source box');
   }
 
@@ -140,7 +140,7 @@ const requireOptionalBox = (box: BoundingBox | null) => {
  * confuse the model and are disabled.
  */
 const requireChangedRegion = (row: LayoutRow, images: ReferenceImages) => {
-  const isPreservation = images.isSceneTag(row.from) && OPTIONAL_BOX_EQUIVALENCE(Option.fromNullOr(row.src_bbox), Option.fromNullOr(row.tgt_bbox));
+  const isPreservation = images.isSceneTag(row.from) && OPTIONAL_BOX_EQUIVALENCE(Option.fromNullOr(row.srcBbox), Option.fromNullOr(row.tgtBbox));
 
   return check(!isPreservation, 'Preservation boxes are disabled. Use boxes only for changed regions; omit preservation instructions.');
 };
@@ -152,11 +152,11 @@ const requireRow = (row: LayoutRow, images: ReferenceImages, seenIds: HashSet.Ha
   return Result.gen(function* () {
     yield* check(isFreshElementId(row.id, seenIds), 'Use unique lowercase element IDs ending in _1, _2, etc.');
     yield* check(isConcreteDescription(row.desc), 'Each box needs a concrete description');
-    yield* check(isAttachedSource(row.from, images), 'Box references must match an attached image in the draft reference_map');
+    yield* check(isAttachedSource(row.from, images), 'Box references must match an attached image in the draft referenceMap');
     yield* images.requireCitations(row.desc);
     yield* requireBoxPresence(row);
-    yield* requireOptionalBox(row.src_bbox);
-    yield* requireOptionalBox(row.tgt_bbox);
+    yield* requireOptionalBox(row.srcBbox);
+    yield* requireOptionalBox(row.tgtBbox);
     yield* requireChangedRegion(row, images);
   });
 };

@@ -91,7 +91,7 @@ export class R2Generations implements GenerationRepository {
   readonly page = Effect.fnUntraced({ self: this }, function* (prefix: string, cursor?: string) {
     const page = yield* this.storage.list(prefix, GenerationRecordSchema, listOptions(cursor));
 
-    return { cursor: page.cursor, items: Array.filter(page.items, isListedRecord) };
+    return { items: Array.filter(page.items, isListedRecord), nextCursor: page.nextCursor };
   });
 
   /**
