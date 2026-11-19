@@ -1,4 +1,4 @@
-import { type Cause, Effect, Result } from 'effect';
+import { type Cause, Effect, Function } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
 import { defectResponse } from '@/app/http/defect-response';
@@ -41,22 +41,15 @@ const defectWebResponse = (cause: Cause.Cause<unknown>) => {
 /**
  * Answers a program's typed failure with its error response, the one exhaustive mapping of failures to HTTP.
  */
-const answerFailures = Effect.fnUntraced(function* (program: Effect.Effect<Response, InboundFailure | StudioFailure, RequestServices>) {
-  const outcome = yield* Effect.result(program);
-
-  if (Result.isFailure(outcome)) {
-    return failureResponse(outcome.failure);
-  }
-
-  return outcome.success;
-});
+const answerFailures = Effect.match({ onFailure: failureResponse, onSuccess: Function.identity<Response> });
 
 /**
  * Runs a Studio program for the signed-in user at the Remix boundary, in its own span with the method and route on
  * its logs. Typed failures become their error responses in one exhaustive place, defects an opaque 500.
  */
 export const runStudioProgram = (boundary: EffectBoundary, target: ProgramRequest, program: StudioProgram) => {
-  const answer = answerFailures(asUser(target.userId, program)).pipe(
+  const answer = asUser(target.userId, program).pipe(
+    answerFailures,
     Effect.catchCause(defectWebResponse),
     Effect.annotateLogs({ method: target.request.method, route: target.route }),
     Effect.withLogSpan('request'),

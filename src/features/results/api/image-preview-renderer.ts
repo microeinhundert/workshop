@@ -1,4 +1,4 @@
-import { Cache, Effect, HashSet, Number } from 'effect';
+import { Cache, Effect, HashSet, Number, Struct } from 'effect';
 import { createImageLibrary, type Image, type ImageMetadata, type ImageSource } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -232,11 +232,7 @@ export class ImagePreviewRenderer implements PreviewRenderer {
    * Reads the displayed dimensions of an original.
    */
   inspect(source: RangeImageSource) {
-    return Effect.gen(function* () {
-      const { size } = yield* openImage(source);
-
-      return size;
-    });
+    return Effect.map(openImage(source), Struct.get('size'));
   }
 
   /**

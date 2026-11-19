@@ -18,12 +18,10 @@ const RequestLogLine = Schema.fromJsonString(Schema.Struct({ duration_ms: Schema
  * Logs one finished request as the `studio_request` entry annotated with the line's fields; a line that does not
  * decode is dropped rather than logged raw.
  */
-const logRequest = (line: string) => {
-  return Effect.gen(function* () {
-    const fields = yield* Schema.decodeEffect(RequestLogLine)(line);
-    yield* Effect.logInfo('studio_request').pipe(Effect.annotateLogs(fields));
-  }).pipe(Effect.ignore);
-};
+const logRequest = Effect.fnUntraced(function* (line: string) {
+  const fields = yield* Schema.decodeEffect(RequestLogLine)(line);
+  yield* Effect.logInfo('studio_request').pipe(Effect.annotateLogs(fields));
+}, Effect.ignore());
 
 /**
  * Remix's request logger, bridged to the application's Effect loggers: every request, including early rejections

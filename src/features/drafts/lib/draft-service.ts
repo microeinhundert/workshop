@@ -1,4 +1,4 @@
-import { Array, Context, DateTime, Effect, Layer, Record, Ref, Result, Struct } from 'effect';
+import { Array, Context, DateTime, Effect, Layer, Number, Record, Ref, Result, Struct } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
@@ -128,21 +128,17 @@ const loadStoredAsset = Effect.fnUntraced(function* (images: DraftDependencies['
  * Adds the stored sizes of the given references to an initial size, which lets an upload
  * be checked against the combined reference budget before it is stored.
  */
-const storedSize = (images: DraftDependencies['images'], entries: readonly (readonly [string, ImageReference])[], initialSize: number) => {
-  return Effect.reduce(
+const storedSize = Effect.fnUntraced(function* (images: DraftDependencies['images'], entries: readonly (readonly [string, ImageReference])[], initialSize: number) {
+  const sizes = yield* Effect.forEach(
     entries,
-    () => {
-      return initialSize;
+    ([, reference]) => {
+      return Effect.map(loadStoredAsset(images, reference), Struct.get('size'));
     },
-    (totalSize, [, reference]) => {
-      return Effect.gen(function* () {
-        const asset = yield* loadStoredAsset(images, reference);
-
-        return totalSize + asset.size;
-      });
-    },
+    { concurrency: 1 },
   );
-};
+
+  return Number.sumAll([initialSize, ...sizes]);
+});
 
 /**
  * Downloads the attached file and validates it as an image upload for the requested role.

@@ -81,11 +81,7 @@ const platformLayer = (overrides: Overrides) => {
 /**
  * The provider adapter below, wrapped so every call is measured on the provider metrics.
  */
-const MEASURED_GENERATOR = Effect.gen(function* () {
-  const generator = yield* Generator;
-
-  return measuredGenerator(generator);
-});
+const MEASURED_GENERATOR = Generator.useSync(measuredGenerator);
 
 /**
  * The BFL provider adapter, with every call measured on the provider metrics.

@@ -27,14 +27,7 @@ export class RpcCaller extends Context.Service<RpcCaller, { readonly origin: str
 const asCaller = Effect.fnUntraced(function* <Value>(run: (studio: Studio) => Effect.Effect<Value, StudioFailure, UserPorts>) {
   const caller = yield* RpcCaller;
 
-  return yield* asUser(
-    caller.userId,
-    Effect.gen(function* () {
-      const studio = yield* CompositionService;
-
-      return yield* run(studio);
-    }),
-  );
+  return yield* asUser(caller.userId, CompositionService.use(run));
 });
 
 /**

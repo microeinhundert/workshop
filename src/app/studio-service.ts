@@ -145,11 +145,9 @@ export type RequestServices = CompositionService | UserData;
 /**
  * Runs a Studio program as the given signed-in user, on that user's repositories in the current request's storage.
  */
-export const asUser = <Value, Failure>(userId: string, program: Effect.Effect<Value, Failure, StudioRequirements>) => {
-  return Effect.gen(function* () {
-    const userData = yield* UserData;
-    const ports = yield* userData.open(userId);
+export const asUser = Effect.fn('Studio.asUser')(function* <Value, Failure>(userId: string, program: Effect.Effect<Value, Failure, StudioRequirements>): Effect.fn.Return<Value, Failure, CompositionService | UserData> {
+  const userData = yield* UserData;
+  const ports = yield* userData.open(userId);
 
-    return yield* program.pipe(Effect.provideContext(ports));
-  });
-};
+  return yield* program.pipe(Effect.provideContext(ports));
+});
