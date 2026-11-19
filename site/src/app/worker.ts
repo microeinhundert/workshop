@@ -14,12 +14,12 @@ import { UserData } from '@/app/studio-service';
 import { Viewer } from '@/app/views/viewer';
 import { measuredKeyVerifier } from '@/features/connections/lib/measured-key-verifier';
 import { ConnectionEvents, ConnectionEventSchema } from '@/features/connections/model/connection-events';
-import { KeyVerification, type KeyVerifier } from '@/features/connections/model/ports';
+import { KeyVerification } from '@/features/connections/model/ports';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { measuredGenerator } from '@/features/generations/lib/measured-generator';
 import { GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
-import { Generator, type ImageGenerator } from '@/features/generations/model/ports';
+import { Generator } from '@/features/generations/model/ports';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
 import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
@@ -32,8 +32,6 @@ export interface Overrides {
   readonly chatImages?: ChatImages | undefined;
   readonly clock?: Clock.Clock | undefined;
   readonly fetch?: typeof globalThis.fetch | undefined;
-  readonly generator?: ImageGenerator | undefined;
-  readonly keyVerifier?: KeyVerifier | undefined;
   readonly previewRenderer?: PreviewRenderer | undefined;
   readonly random?: SecureRandom.SecureRandom['Service'] | undefined;
 }
@@ -90,18 +88,14 @@ const MEASURED_PROVIDER = Layer.mergeAll(Layer.effect(Generator, Generator.useSy
 /**
  * The BFL provider adapters for generations and key checks, with every call measured on the provider metrics.
  */
-const measuredProvider = (overrides: Overrides) => {
-  const provider = Layer.mergeAll(selectLayer(Generator, overrides.generator, BflImageGenerator.layer), selectLayer(KeyVerification, overrides.keyVerifier, BflImageGenerator.keyVerificationLayer));
-
-  return MEASURED_PROVIDER.pipe(Layer.provide(provider));
-};
+const MEASURED_BFL_PROVIDER = MEASURED_PROVIDER.pipe(Layer.provide(Layer.mergeAll(BflImageGenerator.layer, BflImageGenerator.keyVerificationLayer)));
 
 /**
  * The application-wide adapters: the BFL provider, chat image downloads, preview rendering and credential crypto.
  */
 const adapterLayer = (overrides: Overrides) => {
   return Layer.mergeAll(
-    measuredProvider(overrides),
+    MEASURED_BFL_PROVIDER,
     selectLayer(Attachments, overrides.chatImages, ChatImageSource.layer),
     Layer.succeed(PreviewImages, overrides.previewRenderer ?? new ImagePreviewRenderer()),
     Aead.layerWebCrypto,

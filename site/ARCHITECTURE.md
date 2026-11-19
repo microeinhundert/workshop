@@ -82,10 +82,12 @@ bound body reads, which `HttpClient.timeout` does not cover. Untrusted provider 
 URLs are parsed with `Url.fromString`. The BFL submission body is encoded through its schema
 (`HttpClientRequest.schemaBodyJson`, reference bytes as `Schema.Uint8ArrayFromBase64`).
 The BFL adapter `BflImageGenerator` (`features/generations/api/bfl-generator.ts`) composes
-private helpers: `bfl-client.ts` (the redirect-refusing, retrying clients and deadlines),
+helpers: `bfl-client.ts` (the redirect-refusing, retrying clients and deadlines),
 `bfl-requests.ts` (the submission body schema, request encoding and the key header),
 `bfl-responses.ts` (decoding each operation's response by status) and `bfl-guards.ts` (URL, type
-and size policy).
+and size policy). They are private to the adapter, with two exceptions: the preview renderer
+reads the result size limit `MAX_RESULT_BYTES` from `bfl-guards.ts`, and tests decode the
+submission body schema `BflSubmissionBodySchema` from `bfl-requests.ts`.
 
 BFL keys are `Redacted` from validation (`requireBflKey`) and the credential vault through
 the provider ports (`KeyVerification` in `features/connections/model/ports.ts`, `Generator` in

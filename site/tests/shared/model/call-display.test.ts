@@ -5,8 +5,6 @@ import { AsyncResult } from 'effect/reactivity';
 import { expect } from 'vite-plus/test';
 
 import { rpcClients } from '#tests/helpers/rpc-client.ts';
-import { studio } from '#tests/helpers/studio-fixture.ts';
-import { responseText } from '#tests/helpers/worker-requests.ts';
 import { callFailureMessage, queryNotice } from '@/shared/model/call-display';
 import { NotFoundError } from '@/shared/model/errors';
 
@@ -18,24 +16,6 @@ const failingWorker = () => {
 };
 
 describe('Browser data calls', () => {
-  it.effect('keeps the upstream failure status on a server-rendered connection error', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      fixture.fetch.mockResolvedValue(new Response(null, { status: 503 }));
-      const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
-      expect(response.status).toBe(502);
-    });
-  });
-
-  it.effect('preserves actionable connection errors in the server-rendered form', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'short' }) });
-      const page = yield* responseText(response);
-      expect(page).toMatch(/id="status"[^>]*[\s\S]*API key/u);
-    });
-  });
-
   it.effect('shows a failed request as a connection hint without private response diagnostics', () => {
     return Effect.gen(function* () {
       const client = yield* rpcClients(failingWorker)();

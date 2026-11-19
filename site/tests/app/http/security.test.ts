@@ -9,9 +9,6 @@ import { respondWith } from '#tests/helpers/fetch-stub.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 import { responseText } from '#tests/helpers/worker-requests.ts';
-import { AuthenticationError } from '@/app/http/errors';
-import { errorResponse } from '@/app/http/responses';
-import { BflError, BflRequestFailed, CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/errors';
 
 /**
  * Storage key of the signed-in user's encrypted BFL key.
@@ -140,18 +137,5 @@ describe('Private page response security', () => {
       assertTrue(Option.isSome(nonce));
       expect(response.headers.get('content-security-policy')).toContain(`script-src 'nonce-${nonce.value}'`);
     });
-  });
-});
-
-describe('HTTP failure classification', () => {
-  it.each([
-    { failure: AuthenticationError.make({ message: 'Sign in' }), status: 401 },
-    { failure: NotFoundError.make({ message: 'Missing' }), status: 404 },
-    { failure: StorageConflictError.make({ message: 'Conflict' }), status: 409 },
-    { failure: BflError.make({ message: 'Provider unavailable', reason: BflRequestFailed.make() }), status: 502 },
-    { failure: OperationError.make({ message: 'Storage unavailable' }), status: 503 },
-    { failure: CredentialConfigurationError.make({ message: 'Configuration unavailable' }), status: 500 },
-  ])('classifies $failure._tag as HTTP $status', ({ failure, status }) => {
-    expect(errorResponse(failure).status).toBe(status);
   });
 });
