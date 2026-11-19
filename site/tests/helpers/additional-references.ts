@@ -1,0 +1,53 @@
+import { Array, Effect, MutableRef } from 'effect';
+
+import { CAPTION, imageFile } from './images.ts';
+import { studio } from './studio.ts';
+import type { ToolSuccess } from './tool-results.ts';
+import type { WireArguments } from './wire.ts';
+
+/**
+ * Tool arguments that attach the outfit image as an optional reference, with changes.
+ */
+export const upload = (id: string, changes: WireArguments = {}): WireArguments => {
+  return { draft_id: id, file: imageFile('outfit'), purpose: 'Use this outfit', reference_key: 'outfit', role: 'reference', ...changes };
+};
+
+/**
+ * Keys of a draft's optional references, in saved order.
+ */
+export const referenceKeys = (draft: Pick<ToolSuccess<'compose_update'>, 'references'>) => {
+  return Array.map(draft.references, (item) => {
+    return item.key;
+  });
+};
+
+/**
+ * Ready-to-generate draft with an outfit reference that its prompt reviews.
+ */
+export const prepared = Effect.gen(function* () {
+  const fixture = yield* studio();
+  const { draft, ref } = yield* fixture.prepared;
+  yield* fixture.attachReference(draft.id);
+  yield* fixture.tool('compose_update', { draft_id: draft.id, prompt: `${CAPTION} Use the outfit in <ref_image_2>.` });
+
+  return { draft, fixture, ref };
+});
+
+/**
+ * Prepared outfit draft whose first generation completed.
+ */
+export const completed = Effect.gen(function* () {
+  const context = yield* prepared;
+  yield* context.fixture.tool('compose_generate', context.ref);
+  MutableRef.set(context.fixture.state.ready, true);
+  yield* context.fixture.tool('compose_poll', context.ref);
+
+  return context;
+});
+
+/**
+ * Starts a fresh version of a completed outfit generation.
+ */
+export const freshVersion = ({ draft, fixture, ref }: Effect.Success<typeof completed>) => {
+  return fixture.tool('compose_edit', { draft_id: draft.id, instruction: 'Change the pose', source_request_id: ref.request_id });
+};
