@@ -6,7 +6,7 @@ import { OperationError, type StudioFailure, StudioFailureSchema } from '@/share
 /**
  * How the stubbed Worker answers an RPC: the encoded success, or a Studio failure.
  */
-export type RpcAnswer = Exit.Exit<unknown, StudioFailure>;
+type RpcAnswer = Exit.Exit<unknown, StudioFailure>;
 
 /**
  * The answers of the stubbed Worker by RPC tag.

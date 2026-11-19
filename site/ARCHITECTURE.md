@@ -56,7 +56,7 @@ the latter by wrapping the `Generator` port at the composition root. Metrics liv
 isolate's registry; no exporter runs, because periodic export needs a background timer.
 
 Domain events (`shared/model/domain-events.ts`) are a `Schema.TaggedUnion`:
-`GenerationSubmitted`, `GenerationCompleted`, `GenerationDeleted`, `BulkProgressed` and
+`GenerationSubmitted`, `GenerationCompleted`, `GenerationDeleted`, `GroupProgressed` and
 `ConnectionChanged`, carrying ids, statuses and counts only. Use cases publish them on
 the `DomainEvents` bus, an unbounded `PubSub` per application runtime
 (`shared/lib/domain-event-bus.ts`). The runtime starts one logging subscriber: it
@@ -175,7 +175,7 @@ address parameter; the Linked views module validates it for both with `requireGe
 | `GroupProgress`    | `GenerationAddressSchema` | stream of `GroupStateSchema` until settled |
 | `ResultInfo`       | `GenerationAddressSchema` | `ResultInfoSchema`                         |
 | `DeleteGeneration` | `GenerationAddressSchema` | `GenerationDeletionSchema`                 |
-| `DeleteGroup`      | `GenerationAddressSchema` | `BulkDeletionSchema`                       |
+| `DeleteGroup`      | `GenerationAddressSchema` | `GroupDeletionSchema`                      |
 | `Connect`          | `ConnectionRequestSchema` | `ConnectionStateSchema`                    |
 | `Disconnect`       | none                      | `ConnectionStateSchema`                    |
 
@@ -340,20 +340,20 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 
 ## Source map
 
-| Area               | Source                                                                           | Responsibility                                                              |
-| ------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Composition root   | `app/worker.ts`, `app/studio-layer.ts`                                           | Adapter selection, dependency layers and the Worker entry point             |
-| Application facade | `app/studio-service.ts`                                                          | Stable entry point for the linked views and the HTTP actions                |
-| HTTP               | `app/http/`                                                                      | Remix router and middleware, Effect boundary, pages, forms and files        |
-| RPC                | `app/rpc/`, `shared/rpc/`                                                        | The pages' RPC contract, its handlers and the browser client                |
-| MCP                | `app/mcp/`                                                                       | `effect/ai` MCP server, tool definitions and content-tool results           |
-| Linked views       | `app/views/`                                                                     | Viewer, each query and command's linked view, Studio links, page seeds      |
-| Connections        | `features/connections/`                                                          | Credential validation, verification, encrypted storage and the setup page   |
-| Drafts             | `features/drafts/`                                                               | Draft revisions, reference ordering, image invariants, layouts and uploads  |
-| Generations        | `features/generations/`                                                          | Submission, polling, bulk groups, follow-up drafts, history and the gallery |
-| Results            | `features/results/`                                                              | Original downloads, chunk recovery, previews and the result page            |
-| Shared             | `shared/`                                                                        | Identity, persisted record schemas, ports, errors and platform helpers      |
-| Build              | `vite.config.ts`, `scripts/vite/studio-assets.ts`, `scripts/vite/css-modules.ts` | Worker build, embedded browser assets and the local workerd runtime         |
+| Area               | Source                                                                           | Responsibility                                                                    |
+| ------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Composition root   | `app/worker.ts`, `app/studio-layer.ts`                                           | Adapter selection, dependency layers and the Worker entry point                   |
+| Application facade | `app/studio-service.ts`                                                          | Stable entry point for the linked views and the HTTP actions                      |
+| HTTP               | `app/http/`                                                                      | Remix router and middleware, Effect boundary, pages, forms and files              |
+| RPC                | `app/rpc/`, `shared/rpc/`                                                        | The pages' RPC contract, its handlers and the browser client                      |
+| MCP                | `app/mcp/`                                                                       | `effect/ai` MCP server, tool definitions and content-tool results                 |
+| Linked views       | `app/views/`                                                                     | Viewer, each query and command's linked view, Studio links, page seeds            |
+| Connections        | `features/connections/`                                                          | Credential validation, verification, encrypted storage and the setup page         |
+| Drafts             | `features/drafts/`                                                               | Draft revisions, reference ordering, image invariants, layouts and uploads        |
+| Generations        | `features/generations/`                                                          | Submission, polling, generation groups, follow-up drafts, history and the gallery |
+| Results            | `features/results/`                                                              | Original downloads, chunk recovery, previews and the result page                  |
+| Shared             | `shared/`                                                                        | Identity, persisted record schemas, ports, errors and platform helpers            |
+| Build              | `vite.config.ts`, `scripts/vite/studio-assets.ts`, `scripts/vite/css-modules.ts` | Worker build, embedded browser assets and the local workerd runtime               |
 
 Source paths in the table are relative to `src/` unless they start with `scripts/`.
 
@@ -554,9 +554,9 @@ Original files are never overwritten or re-encoded for downloads.
 
 R2 adapters each own one repository/store concern. `UserStorage` alone accesses the raw bucket and user-key prefix; repositories use scoped blob/metadata/JSON operations and prefix removal instead of reaching through to a bucket. Prefix removal streams the listing with `Stream.paginate` (one page requested as the previous is consumed) and deletes each page of keys in one batched R2 `delete` call. `R2Generations` applies the domain's replacement and listing rules to stored records rather than defining them.
 
-## Bulk generations
+## Generation groups
 
-`BulkGeneration` owns immutable group membership and a complete frozen draft snapshot. Groups are part of the one generations module, `GenerationService` (`features/generations/lib/generation-service.ts`): its interface submits, polls, waits for, lists and deletes generations by reference (`submit`, `poll`, `wait`, `delete`, `list`, `history`) and groups (`submitGroup`, `pollGroup`, `groupStatus`, `deleteGroup`, `groupProgress`), and the facade maps its operations one to one. `groupProgress` is the group counterpart of `wait`: a `Stream.paginate` of group polls that polls once right away, then once per check interval (the same interval a group view advises as `retry_after_seconds`), each poll resuming at the member cursor the previous one returned, and ends once the group no longer reports `continue_polling`; it never submits queued work and lives only as long as its reader. The module keeps the group projection itself: polling, waiting for or deleting a member re-projects its group, so no caller has to. The other files in `features/generations/lib/` (`generation-*`, `bulk-*`, `submission-preparation.ts`) are its private implementation; each step takes only the collaborators it uses and yields the request's repositories itself. A group call submits or checks at most three members. Each member uses the same conditional claim, provider adapter, result storage and deletion protection as a single generation, and single and group submissions share one pre-claim check (`prepareSubmission`: complete input, stored references, BFL connection) before anything is claimed. A group request requires a user-supplied count from 1 to 50. Repeating its ID resumes only unclaimed slots; changing its count is rejected. Uncertain/failed children are never resubmitted automatically.
+`GenerationGroup` owns immutable group membership and a complete frozen draft snapshot. Groups are part of the one generations module, `GenerationService` (`features/generations/lib/generation-service.ts`): its interface submits, polls, waits for, lists and deletes generations by reference (`submit`, `poll`, `wait`, `delete`, `list`, `history`) and groups (`submitGroup`, `pollGroup`, `groupStatus`, `deleteGroup`, `groupProgress`), and the facade exposes each of these operations one to one, keeping the group operations' names (only the MCP tools keep the `compose_*_bulk` wire names, and group records the persisted `kind: bulk`). `groupProgress` is the group counterpart of `wait`: a `Stream.paginate` of group polls that polls once right away, then once per check interval (the same interval a group view advises as `retry_after_seconds`), each poll resuming at the member cursor the previous one returned, and ends once the group no longer reports `continue_polling`; it never submits queued work and lives only as long as its reader. The module keeps the group projection itself: polling, waiting for or deleting a member re-projects its group, so no caller has to. Its private implementation is `generation-submission.ts`, `generation-polling.ts`, `generation-observation.ts`, `generation-deletion.ts`, `group-members.ts`, `group-polling.ts`, `group-records.ts`, `group-submission.ts` and `submission-preparation.ts`; nothing outside the module imports them. The same folder also holds three sibling services the composition root wires separately: `GenerationAccess` (`generation-access.ts`, single-generation access checks), `StoredResult` (`stored-result.ts`, also used by the results feature) and `FollowUpService` (`follow-up-service.ts`); and two helpers shared by the module and those siblings: `guards.ts` (record guards) and `live-records.ts` (`saveLiveRecord`). Each step takes only the collaborators it uses and yields the request's repositories itself. A group call submits or checks at most three members. Each member uses the same conditional claim, provider adapter, result storage and deletion protection as a single generation, and single and group submissions share one pre-claim check (`prepareSubmission`: complete input, stored references, BFL connection) before anything is claimed. A group request requires a user-supplied count from 1 to 50. Repeating its ID resumes only unclaimed slots; changing its count is rejected. Uncertain/failed children are never resubmitted automatically.
 
 Group records use the existing user/draft `jobs/` namespace with `kind: bulk`. Members retain `batch_id` and `batch_index`; repository pages filter members and project the group as one library/history entry. The group caches only its latest progress projection for listings, avoiding a fan-out over every member of every group. Detail/status reads compute current member state. Sparse pages preserve cursors. Existing single records and result paths stay compatible.
 

@@ -2,8 +2,8 @@ import { describe, it } from '@effect/vitest';
 import { DateTime, Option, Result, Schema } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { BulkGeneration } from '@/features/generations/model/bulk-generation';
 import { Generation } from '@/features/generations/model/generation';
+import { GenerationGroup } from '@/features/generations/model/generation-group';
 import { isListedRecord } from '@/features/generations/model/generation-record';
 import { refusedSave, requireWritten, SaveOutcomeSchema, WRITTEN } from '@/features/generations/model/save-outcome';
 import { IdentifierSchema } from '@/shared/model/identity';
@@ -37,7 +37,7 @@ const storedRecord = (status: typeof StoredStatus.Type) => {
  * A queued group of one member.
  */
 const group = () => {
-  return BulkGeneration.make({ created: CREATED, draft_id: IdentifierSchema.make('draft'), id: IdentifierSchema.make('group'), members: [IdentifierSchema.make('bgi_0')], status: 'Queued' });
+  return GenerationGroup.make({ created: CREATED, draft_id: IdentifierSchema.make('draft'), id: IdentifierSchema.make('group'), members: [IdentifierSchema.make('bgi_0')], status: 'Queued' });
 };
 
 describe('Record replacement', () => {

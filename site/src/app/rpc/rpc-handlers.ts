@@ -14,7 +14,7 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
     return asViewer(view(LINKED_VIEWS.deleteGeneration, address));
   },
   DeleteGroup: (address) => {
-    return asViewer(view(LINKED_VIEWS.deleteBulk, address));
+    return asViewer(view(LINKED_VIEWS.deleteGroup, address));
   },
   Disconnect: () => {
     return asViewer(view(LINKED_VIEWS.disconnect, {}));
@@ -23,7 +23,7 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
     return streamAsViewer(followGroup(address));
   },
   GroupStatus: (address) => {
-    return asViewer(view(LINKED_VIEWS.bulkStatus, address));
+    return asViewer(view(LINKED_VIEWS.groupStatus, address));
   },
   ListGenerations: (position) => {
     return asViewer(view(LINKED_VIEWS.listGenerations, position));

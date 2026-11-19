@@ -3,7 +3,7 @@ import { Rpc, RpcGroup } from 'effect/rpc';
 
 import { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { GenerationDeletionSchema } from '@/features/generations/model/generation-views';
-import { BulkDeletionSchema, GroupStateSchema } from '@/features/generations/model/group-views';
+import { GroupDeletionSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 import { ResultInfoSchema } from '@/features/results/model/result-views';
 import { StudioFailureSchema } from '@/shared/model/errors';
 import { GenerationAddressSchema } from '@/shared/model/identity';
@@ -49,7 +49,7 @@ export class StudioRpcs extends RpcGroup.make(
   Rpc.make('GroupProgress', { error: StudioFailureSchema, payload: GenerationAddressSchema, stream: true, success: GroupStateSchema }),
   ResultInfo,
   Rpc.make('DeleteGeneration', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: GenerationDeletionSchema }),
-  Rpc.make('DeleteGroup', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: BulkDeletionSchema }),
+  Rpc.make('DeleteGroup', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: GroupDeletionSchema }),
   Rpc.make('Connect', { error: StudioFailureSchema, payload: ConnectionRequestSchema, success: ConnectionStateSchema }),
   Rpc.make('Disconnect', { error: StudioFailureSchema, success: ConnectionStateSchema }),
 ) {}

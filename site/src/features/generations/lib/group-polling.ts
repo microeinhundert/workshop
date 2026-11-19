@@ -1,9 +1,9 @@
 import { Array, Duration, Effect, Option, Result, Schema, Stream } from 'effect';
 
-import { type BulkMember, nextPollCursor, pendingSlice } from '@/features/generations/lib/bulk-members';
-import { loadGroup, loadMembers, projectGroup, type RecordServices } from '@/features/generations/lib/bulk-records';
 import type { observeOperation } from '@/features/generations/lib/generation-observation';
-import { MAX_BULK_COUNT } from '@/features/generations/model/bulk-generation';
+import { type GroupMember, nextPollCursor, pendingSlice } from '@/features/generations/lib/group-members';
+import { loadGroup, loadMembers, projectGroup, type RecordServices } from '@/features/generations/lib/group-records';
+import { MAX_GROUP_COUNT } from '@/features/generations/model/generation-group';
 import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import { domain } from '@/shared/lib/effects';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -17,7 +17,7 @@ const MEMBER_POLL_TIMEOUT = Duration.seconds(5);
 /**
  * Whether a poll cursor names a valid member position.
  */
-const isPollCursor = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_BULK_COUNT - 1, minimum: 0 })));
+const isPollCursor = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_GROUP_COUNT - 1, minimum: 0 })));
 
 /**
  * Checks one generation without touching its group.
@@ -42,7 +42,7 @@ const FIRST_PROGRESS_POLL: ProgressPoll = { cursor: 0, delay: Duration.zero };
  */
 const requirePollCursor = (cursor: number): Result.Result<number, ValidationError> => {
   if (!isPollCursor(cursor)) {
-    return Result.fail(ValidationError.make({ message: `Bulk poll cursor must be an integer from 0 to ${MAX_BULK_COUNT - 1}` }));
+    return Result.fail(ValidationError.make({ message: `Bulk poll cursor must be an integer from 0 to ${MAX_GROUP_COUNT - 1}` }));
   }
 
   return Result.succeed(cursor);
@@ -52,7 +52,7 @@ const requirePollCursor = (cursor: number): Result.Result<number, ValidationErro
  * Checks one member, turning its failure into a per-member error so one bad member cannot fail the whole group
  * poll.
  */
-const pollMember = Effect.fn('Generations.pollMember')(function* (observe: Observe, member: BulkMember) {
+const pollMember = Effect.fn('Generations.pollMember')(function* (observe: Observe, member: GroupMember) {
   const outcome = yield* Effect.result(observe(member.ref, MEMBER_POLL_TIMEOUT));
 
   return Result.mapError(outcome, (failure) => {
@@ -70,9 +70,9 @@ export const pollGroupOperation = (services: RecordServices, observe: Observe) =
       return requirePollCursor(requestedCursor ?? 0);
     });
 
-    const batch = yield* loadGroup(services.draftAccess, ref);
-    const jobs = yield* loadMembers(batch);
-    const selected = pendingSlice(batch, jobs, cursor);
+    const group = yield* loadGroup(services.draftAccess, ref);
+    const jobs = yield* loadMembers(group);
+    const selected = pendingSlice(group, jobs, cursor);
 
     const outcomes = yield* Effect.forEach(
       selected,
@@ -82,9 +82,9 @@ export const pollGroupOperation = (services: RecordServices, observe: Observe) =
       { concurrency: 1 },
     );
 
-    const detail = yield* projectGroup(services.events, batch);
+    const detail = yield* projectGroup(services.events, group);
 
-    return { ...detail, next_poll_cursor: nextPollCursor(selected, batch.count), poll_errors: Array.getFailures(outcomes) };
+    return { ...detail, next_poll_cursor: nextPollCursor(selected, group.count), poll_errors: Array.getFailures(outcomes) };
   });
 };
 
@@ -124,9 +124,9 @@ export const groupProgressOperation = (pollGroup: ReturnType<typeof pollGroupOpe
  */
 export const groupStatusOperation = (draftAccess: RecordServices['draftAccess']) => {
   return Effect.fn('Generations.groupStatus')(function* (ref: GenerationRef) {
-    const batch = yield* loadGroup(draftAccess, ref);
-    const jobs = yield* loadMembers(batch);
+    const group = yield* loadGroup(draftAccess, ref);
+    const jobs = yield* loadMembers(group);
 
-    return batch.detail(jobs);
+    return group.detail(jobs);
   });
 };

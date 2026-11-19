@@ -37,7 +37,7 @@ const seededValues = (hydration: readonly Hydration.DehydratedAtom[]) => {
  */
 const requestedGroup = Effect.fnUntraced(function* (count: number) {
   const { app, ref } = yield* prepared;
-  yield* app.generateBulk(ref, count);
+  yield* app.submitGroup(ref, count);
 
   return { draft_id: ref.draftId, request_id: ref.requestId };
 });

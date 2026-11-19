@@ -1,6 +1,6 @@
 import { DateTime, Effect, Option } from 'effect';
 
-import { loadGroup, type RecordServices, refreshGroupOf } from '@/features/generations/lib/bulk-records';
+import { loadGroup, type RecordServices, refreshGroupOf } from '@/features/generations/lib/group-records';
 import { requireStoredGeneration } from '@/features/generations/lib/guards';
 import { Generation } from '@/features/generations/model/generation';
 import { Generations } from '@/features/generations/model/ports';
@@ -14,7 +14,7 @@ import type { Resolution } from '@/shared/model/schemas';
  * A member slot to remove while deleting its group.
  */
 interface MemberRemoval {
-  readonly batchRef: GenerationRef;
+  readonly groupRef: GenerationRef;
   readonly index: number;
   readonly member: GenerationRef;
   readonly resolution: Resolution;
@@ -44,7 +44,7 @@ const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: 
  * Deletes one member of a deleted group. Members never submitted get a tombstone so a late resume cannot submit
  * them.
  */
-const removeMember = Effect.fn('Generations.removeMember')(function* (services: RecordServices, { batchRef, index, member, resolution }: MemberRemoval) {
+const removeMember = Effect.fn('Generations.removeMember')(function* (services: RecordServices, { groupRef, index, member, resolution }: MemberRemoval) {
   const generations = yield* Generations;
   const job = yield* generations.get(member);
 
@@ -57,7 +57,7 @@ const removeMember = Effect.fn('Generations.removeMember')(function* (services: 
   const deletedAt = yield* DateTime.now;
   yield* generations.save(
     Generation.make({
-      batch_id: batchRef.requestId,
+      batch_id: groupRef.requestId,
       batch_index: index + 1,
       created: deletedAt,
       deleted_at: deletedAt,
@@ -89,22 +89,22 @@ export const deleteOperation = (services: RecordServices) => {
  */
 export const deleteGroupOperation = (services: RecordServices) => {
   return Effect.fn('Generations.deleteGroup')(function* (ref: GenerationRef) {
-    const batch = yield* loadGroup(services.draftAccess, ref, true);
-    const { resolution } = batch.summary();
+    const group = yield* loadGroup(services.draftAccess, ref, true);
+    const { resolution } = group.summary();
     const generations = yield* Generations;
     const now = yield* DateTime.now;
-    yield* generations.save(batch.delete(now));
+    yield* generations.save(group.delete(now));
 
     yield* Effect.forEach(
-      batch.memberRefs,
+      group.memberRefs,
       (member, index) => {
-        return removeMember(services, { batchRef: ref, index, member, resolution });
+        return removeMember(services, { groupRef: ref, index, member, resolution });
       },
       { concurrency: 1, discard: true },
     );
 
     const wire = yield* encodeGenerationRef(ref);
 
-    return { ...wire, count: batch.count, deleted: true as const, kind: 'bulk' as const, status: 'Deleted' as const };
+    return { ...wire, count: group.count, deleted: true as const, kind: 'bulk' as const, status: 'Deleted' as const };
   });
 };

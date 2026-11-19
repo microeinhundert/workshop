@@ -1,13 +1,13 @@
 import { Predicate, Result, Schema } from 'effect';
 
-import { BulkGeneration } from '@/features/generations/model/bulk-generation';
 import { Generation } from '@/features/generations/model/generation';
+import { GenerationGroup } from '@/features/generations/model/generation-group';
 import { ValidationError } from '@/shared/model/domain-errors';
 
 /**
  * Any stored job: a generation group or an individual generation, told apart by the group's `kind`.
  */
-export const GenerationRecordSchema = Schema.Union([BulkGeneration, Generation]);
+export const GenerationRecordSchema = Schema.Union([GenerationGroup, Generation]);
 
 /**
  * Any stored job: a generation group or an individual generation.
@@ -17,7 +17,7 @@ export type GenerationRecord = typeof GenerationRecordSchema.Type;
 /**
  * Whether a stored job is a generation group rather than an individual generation.
  */
-export const isBulkGeneration = Schema.is(BulkGeneration);
+const isGenerationGroup = Schema.is(GenerationGroup);
 
 /**
  * Whether a stored job is an individual generation.
@@ -33,14 +33,14 @@ export const isListedRecord = (record: GenerationRecord) => {
     return false;
   }
 
-  return isBulkGeneration(record) || Predicate.isUndefined(record.batch_id);
+  return isGenerationGroup(record) || Predicate.isUndefined(record.batch_id);
 };
 
 /**
  * Fails unless the record is an individual generation, so group records stay behind the bulk tools.
  */
 export const requireSingleGeneration = (record: GenerationRecord): Result.Result<Generation, ValidationError> => {
-  if (isBulkGeneration(record)) {
+  if (isGenerationGroup(record)) {
     return Result.fail(ValidationError.make({ message: 'Use the bulk tools for this generation group' }));
   }
 
@@ -50,8 +50,8 @@ export const requireSingleGeneration = (record: GenerationRecord): Result.Result
 /**
  * Fails unless the record is a generation group, so individual records stay behind the single-image tools.
  */
-export const requireBulkGeneration = (record: GenerationRecord): Result.Result<BulkGeneration, ValidationError> => {
-  if (!isBulkGeneration(record)) {
+export const requireGenerationGroup = (record: GenerationRecord): Result.Result<GenerationGroup, ValidationError> => {
+  if (!isGenerationGroup(record)) {
     return Result.fail(ValidationError.make({ message: 'This request ID belongs to an individual generation' }));
   }
 

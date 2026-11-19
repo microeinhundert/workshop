@@ -1,9 +1,9 @@
 import { Schema } from 'effect';
 
 /**
- * Number of members of a bulk generation in each status.
+ * Number of members of a generation group in each status.
  */
-export const BulkCountsSchema = Schema.Struct({
+export const GroupCountsSchema = Schema.Struct({
   active: Schema.Int,
   deleted: Schema.Int,
   failed: Schema.Int,
@@ -13,9 +13,9 @@ export const BulkCountsSchema = Schema.Struct({
 });
 
 /**
- * Number of members of a bulk generation in each status.
+ * Number of members of a generation group in each status.
  */
-export type BulkCounts = typeof BulkCountsSchema.Type;
+export type GroupCounts = typeof GroupCountsSchema.Type;
 
 /**
  * The prompt shown for a generation and where it came from.

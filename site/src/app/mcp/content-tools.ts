@@ -239,7 +239,7 @@ export const contentTools = Layer.mergeAll(
     failure: failureResult,
     input: ComposeGenerateBulk.parametersSchema,
     tool: ComposeGenerateBulk,
-    view: LINKED_VIEWS.generateBulk,
+    view: LINKED_VIEWS.submitGroup,
   }),
   contentTool({
     ...outputs(ComposeBulkStatus.successSchema),
@@ -247,7 +247,7 @@ export const contentTools = Layer.mergeAll(
     failure: failureResult,
     input: ComposeBulkStatus.parametersSchema,
     tool: ComposeBulkStatus,
-    view: LINKED_VIEWS.bulkStatus,
+    view: LINKED_VIEWS.groupStatus,
   }),
-  contentTool({ ...outputs(ComposePollBulk.successSchema), blocks: groupLink, failure: failureResult, input: ComposePollBulk.parametersSchema, tool: ComposePollBulk, view: LINKED_VIEWS.pollBulk }),
+  contentTool({ ...outputs(ComposePollBulk.successSchema), blocks: groupLink, failure: failureResult, input: ComposePollBulk.parametersSchema, tool: ComposePollBulk, view: LINKED_VIEWS.pollGroup }),
 );

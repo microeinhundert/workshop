@@ -80,29 +80,23 @@ export const LINKED_VIEWS = {
   attachImage: plainView((studio, input: Parameters<Studio['attachImage']>[1] & { readonly draft_id: string }) => {
     return studio.attachImage(input.draft_id, input);
   }),
-  bulkStatus: linkedView({
-    link: linkGroup,
-    run: forGeneration((studio, ref) => {
-      return studio.bulkStatus(ref);
-    }),
-  }),
   connect: plainView((studio, input: { readonly key: string }) => {
     return studio.connect(input.key);
   }),
   create: plainView((studio) => {
     return studio.create();
   }),
-  deleteBulk: linkedView({
-    link: linkGroupDeletion,
-    run: forGeneration((studio, ref) => {
-      return studio.deleteBulk(ref);
-    }),
-  }),
   deleteGeneration: plainView(
     forGeneration((studio, ref) => {
       return studio.deleteGeneration(ref);
     }),
   ),
+  deleteGroup: linkedView({
+    link: linkGroupDeletion,
+    run: forGeneration((studio, ref) => {
+      return studio.deleteGroup(ref);
+    }),
+  }),
   disconnect: plainView((studio) => {
     return studio.disconnect();
   }),
@@ -112,10 +106,10 @@ export const LINKED_VIEWS = {
       return studio.generate(ref);
     }),
   ),
-  generateBulk: linkedView({
+  groupStatus: linkedView({
     link: linkGroup,
-    run: forGeneration((studio, ref, input: GenerationAddress & { readonly count: number }) => {
-      return studio.generateBulk(ref, input.count);
+    run: forGeneration((studio, ref) => {
+      return studio.groupStatus(ref);
     }),
   }),
   history: linkedView({
@@ -130,10 +124,10 @@ export const LINKED_VIEWS = {
       return studio.listGenerations(input.cursor);
     },
   }),
-  pollBulk: linkedView({
+  pollGroup: linkedView({
     link: linkGroup,
     run: forGeneration((studio, ref, input: GenerationAddress & { readonly poll_cursor?: number }) => {
-      return studio.pollBulk(ref, input.poll_cursor);
+      return studio.pollGroup(ref, input.poll_cursor);
     }),
   }),
   read: {
@@ -167,6 +161,12 @@ export const LINKED_VIEWS = {
     run: (studio, input: { readonly draft_id?: string }) => {
       return studio.status(input.draft_id);
     },
+  }),
+  submitGroup: linkedView({
+    link: linkGroup,
+    run: forGeneration((studio, ref, input: GenerationAddress & { readonly count: number }) => {
+      return studio.submitGroup(ref, input.count);
+    }),
   }),
   update: plainView((studio, input: Parameters<Studio['update']>[1] & { readonly draft_id: string }) => {
     return studio.update(input.draft_id, input);

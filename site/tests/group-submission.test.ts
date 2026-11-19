@@ -35,7 +35,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('submits only the remaining members when the same group is requested again', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(4);
-      yield* app.generateBulk(ref, 4);
+      yield* app.submitGroup(ref, 4);
       yield* expectSubmissions(4);
     });
   });
@@ -43,7 +43,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('does not submit again once every member exists', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(2);
-      yield* app.generateBulk(ref, 2);
+      yield* app.submitGroup(ref, 2);
       yield* expectSubmissions(2);
     });
   });
@@ -51,7 +51,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('keeps member IDs stable when a submission is repeated', () => {
     return Effect.gen(function* () {
       const { app, group, ref } = yield* startedGroup(4);
-      const repeated = yield* app.generateBulk(ref, 4);
+      const repeated = yield* app.submitGroup(ref, 4);
       deepStrictEqual(memberIds(repeated), memberIds(group));
     });
   });
@@ -78,7 +78,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('rejects changing the count of an existing group', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(2);
-      const failure = yield* Effect.flip(app.generateBulk(ref, 3));
+      const failure = yield* Effect.flip(app.submitGroup(ref, 3));
       assertInstanceOf(failure, ValidationError);
       yield* expectSubmissions(2);
     });
@@ -87,7 +87,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('rejects a count above the group limit before submitting', () => {
     return Effect.gen(function* () {
       const { app, draft } = yield* prepared;
-      const failure = yield* Effect.flip(app.generateBulk(generationRef(draft.id, 'bulk-request'), 51));
+      const failure = yield* Effect.flip(app.submitGroup(generationRef(draft.id, 'group-request'), 51));
       assertInstanceOf(failure, ValidationError);
       yield* expectSubmissions(0);
     });
@@ -98,7 +98,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
       const fixture = yield* ApplicationFixture;
       const { app, draft, ref } = yield* startedGroup(4);
       yield* app.update(draft.id, { resolution: '4k' });
-      yield* app.generateBulk(ref, 4);
+      yield* app.submitGroup(ref, 4);
 
       const resolutions = Array.map(fixture.generator.submit.mock.calls, ([submission]) => {
         return submission.resolution;
@@ -112,7 +112,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* startedGroup(4);
       yield* app.update(draft.id, { resolution: '4k' });
-      yield* app.generateBulk(ref, 4);
+      yield* app.submitGroup(ref, 4);
       strictEqual((yield* app.read(draft.id)).resolution, '4k');
     });
   });
@@ -120,7 +120,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('submits each member once when the same group is requested concurrently', () => {
     return Effect.gen(function* () {
       const { app, draft } = yield* prepared;
-      const submit = app.generateBulk(generationRef(draft.id, 'bulk-request'), 3);
+      const submit = app.submitGroup(generationRef(draft.id, 'group-request'), 3);
       yield* Effect.all([submit, submit], { concurrency: 'unbounded' });
       yield* expectSubmissions(3);
     });
@@ -131,9 +131,9 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* startedGroup(4);
       fixture.generator.submit.mockReturnValue(Effect.fail(BflError.make({ message: 'Lost submission response', reason: BflRequestFailed.make() })));
-      yield* app.generateBulk(ref, 4);
+      yield* app.submitGroup(ref, 4);
       fixture.generator.submit.mockClear();
-      yield* app.generateBulk(ref, 4);
+      yield* app.submitGroup(ref, 4);
       yield* expectSubmissions(0);
     });
   });

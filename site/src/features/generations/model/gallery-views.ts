@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
-import { BulkStatusSchema } from '@/features/generations/model/bulk-generation';
+import { GroupStatusSchema } from '@/features/generations/model/generation-group';
 import { GenerationStatusSchema, LayoutRowSchema, ParentSchema, ResolutionSchema } from '@/shared/model/schemas';
-import { BulkCountsSchema } from '@/shared/model/view-models';
+import { GroupCountsSchema } from '@/shared/model/view-models';
 
 /**
  * Fields every gallery and history card shows: when and how the generation was made, its status and prompt,
@@ -21,15 +21,15 @@ const CARD_FIELDS = {
 };
 
 /**
- * Gallery card of a bulk generation, with its member counts, cover image and group page.
+ * Gallery card of a generation group, with its member counts, cover image and group page.
  */
-export const BulkCardSchema = Schema.Struct({
+export const GroupCardSchema = Schema.Struct({
   ...CARD_FIELDS,
   count: Schema.Int,
-  counts: BulkCountsSchema,
+  counts: GroupCountsSchema,
   cover_request_id: Schema.NullOr(Schema.String),
   kind: Schema.Literal('bulk'),
-  status: BulkStatusSchema,
+  status: GroupStatusSchema,
   view_url: Schema.String,
 });
 
@@ -42,9 +42,9 @@ const SingleCardSchema = Schema.Struct({
 });
 
 /**
- * Any gallery card: a bulk or a single generation.
+ * Any gallery card: a group or a single generation.
  */
-export const GenerationCardSchema = Schema.Union([BulkCardSchema, SingleCardSchema]);
+export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSchema]);
 
 /**
  * One page of the gallery and the cursor of the next page.
@@ -69,7 +69,7 @@ const HistoryEntrySchema = Schema.Struct({
  */
 export const HistoryPageSchema = Schema.Struct({
   draft_id: Schema.String,
-  generations: Schema.Array(Schema.Union([BulkCardSchema, HistoryEntrySchema])),
+  generations: Schema.Array(Schema.Union([GroupCardSchema, HistoryEntrySchema])),
   next_cursor: Schema.NullOr(Schema.String),
   parent: Schema.NullOr(ParentSchema),
 });

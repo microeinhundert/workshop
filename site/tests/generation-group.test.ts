@@ -2,8 +2,8 @@ import { describe, it } from '@effect/vitest';
 import { Array, DateTime, Option, Result, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { BulkGeneration, requireBulkCount, requireUnreservedRequestId } from '@/features/generations/model/bulk-generation';
 import { Generation } from '@/features/generations/model/generation';
+import { GenerationGroup, requireGroupCount, requireUnreservedRequestId } from '@/features/generations/model/generation-group';
 import { GenerationStatusSchema } from '@/shared/model/schemas';
 
 import { generationRef } from './helpers/addresses.ts';
@@ -54,7 +54,7 @@ const groupOf = (statuses: typeof MemberStatuses.Type) => {
     });
   });
 
-  return { group: BulkGeneration.make({ created: CREATED, draft_id: GROUP.draftId, id: GROUP.requestId, members, status: 'Queued' }), jobs };
+  return { group: GenerationGroup.make({ created: CREATED, draft_id: GROUP.draftId, id: GROUP.requestId, members, status: 'Queued' }), jobs };
 };
 
 /**
@@ -99,7 +99,7 @@ describe('Group summaries', () => {
 
 describe('Group requests', () => {
   it.prop('accepts exactly the whole group sizes from 1 to 50', { count: RequestedCount }, ({ count }) => {
-    return Result.isSuccess(requireBulkCount(count)) === (Number.isInteger(count) && count >= 1 && count <= 50);
+    return Result.isSuccess(requireGroupCount(count)) === (Number.isInteger(count) && count >= 1 && count <= 50);
   });
 
   it.prop('reserves the member prefix for request IDs inside a group', { requestId: RequestId }, ({ requestId }) => {

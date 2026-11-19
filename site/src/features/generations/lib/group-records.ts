@@ -3,8 +3,8 @@ import { Effect, flow, Option, Result, Struct } from 'effect';
 import type { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
 import { saveLiveRecord } from '@/features/generations/lib/live-records';
-import type { BulkGeneration } from '@/features/generations/model/bulk-generation';
-import { type GenerationRecord, isSingleGeneration, requireBulkGeneration, requireSingleGeneration } from '@/features/generations/model/generation-record';
+import type { GenerationGroup } from '@/features/generations/model/generation-group';
+import { type GenerationRecord, isSingleGeneration, requireGenerationGroup, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import { type DomainEvents, DomainEventSchema } from '@/shared/model/domain-events';
@@ -27,16 +27,16 @@ export interface RecordServices {
 /**
  * Fails unless the record is a group, and, unless deleted groups are allowed, one that is still visible.
  */
-const requireBatch = (found: Option.Option<GenerationRecord>, includeDeleted: boolean) => {
+const requireGroup = (found: Option.Option<GenerationRecord>, includeDeleted: boolean) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found, 'Generation group not found');
-    const batch = yield* requireBulkGeneration(record);
+    const group = yield* requireGenerationGroup(record);
 
     if (!includeDeleted) {
-      yield* requireVisibleGeneration(batch);
+      yield* requireVisibleGeneration(group);
     }
 
-    return batch;
+    return group;
   });
 };
 
@@ -49,7 +49,7 @@ export const loadGroup = Effect.fn('Generations.loadGroup')(function* (draftAcce
   const found = yield* generations.get(ref);
 
   return yield* domain(() => {
-    return requireBatch(found, includeDeleted ?? false);
+    return requireGroup(found, includeDeleted ?? false);
   });
 });
 
@@ -66,9 +66,9 @@ const loadMember = Effect.fn('Generations.loadMember')(function* (ref: Generatio
 /**
  * Loads all member generations of a group in member order.
  */
-export const loadMembers = (batch: BulkGeneration) => {
+export const loadMembers = (group: GenerationGroup) => {
   return Effect.forEach(
-    batch.memberRefs,
+    group.memberRefs,
     (ref) => {
       return loadMember(ref);
     },
@@ -79,13 +79,13 @@ export const loadMembers = (batch: BulkGeneration) => {
 /**
  * Recomputes, saves and announces the group summary from its members, failing when the group was deleted meanwhile.
  */
-export const projectGroup = Effect.fn('Generations.projectGroup')(function* (events: RecordServices['events'], batch: BulkGeneration) {
-  const jobs = yield* loadMembers(batch);
-  const observed = batch.observe(jobs);
+export const projectGroup = Effect.fn('Generations.projectGroup')(function* (events: RecordServices['events'], group: GenerationGroup) {
+  const jobs = yield* loadMembers(group);
+  const observed = group.observe(jobs);
   yield* saveLiveRecord(observed);
 
   const detail = observed.detail(jobs);
-  yield* events.publish(DomainEventSchema.cases.BulkProgressed.make({ counts: detail.counts, ref: batch.ref }));
+  yield* events.publish(DomainEventSchema.cases.GroupProgressed.make({ counts: detail.counts, ref: group.ref }));
 
   return detail;
 });
@@ -97,17 +97,17 @@ export const projectGroup = Effect.fn('Generations.projectGroup')(function* (eve
 export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* (services: RecordServices, ref: GenerationRef) {
   const generations = yield* Generations;
   const job = yield* generations.get(ref);
-  const batchId = Option.flatMapNullishOr(Option.filter(job, isSingleGeneration), Struct.get('batch_id'));
+  const groupId = Option.flatMapNullishOr(Option.filter(job, isSingleGeneration), Struct.get('batch_id'));
 
-  if (Option.isNone(batchId)) {
+  if (Option.isNone(groupId)) {
     return;
   }
 
-  const batch = yield* loadGroup(services.draftAccess, GenerationRef.make({ draftId: ref.draftId, requestId: batchId.value }), true);
+  const group = yield* loadGroup(services.draftAccess, GenerationRef.make({ draftId: ref.draftId, requestId: groupId.value }), true);
 
-  if (batch.isDeleted) {
+  if (group.isDeleted) {
     return;
   }
 
-  yield* projectGroup(services.events, batch);
+  yield* projectGroup(services.events, group);
 });

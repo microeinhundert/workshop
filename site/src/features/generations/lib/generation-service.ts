@@ -3,13 +3,13 @@ import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { DraftService } from '@/features/drafts/lib/draft-service';
-import { groupProgressOperation, groupStatusOperation, pollGroupOperation } from '@/features/generations/lib/bulk-polling';
-import { refreshGroupOf } from '@/features/generations/lib/bulk-records';
-import { submitGroupOperation } from '@/features/generations/lib/bulk-submission';
 import { deleteGroupOperation, deleteOperation } from '@/features/generations/lib/generation-deletion';
 import { observeOperation } from '@/features/generations/lib/generation-observation';
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
 import { submitOperations } from '@/features/generations/lib/generation-submission';
+import { groupProgressOperation, groupStatusOperation, pollGroupOperation } from '@/features/generations/lib/group-polling';
+import { refreshGroupOf } from '@/features/generations/lib/group-records';
+import { submitGroupOperation } from '@/features/generations/lib/group-submission';
 import { requireGalleryCursor } from '@/features/generations/lib/guards';
 import { StoredResult } from '@/features/generations/lib/stored-result';
 import { Generations } from '@/features/generations/model/ports';

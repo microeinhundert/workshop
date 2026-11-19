@@ -6,8 +6,8 @@ import type { Composition } from '@/features/drafts/model/composition';
 import { Compositions } from '@/features/drafts/model/ports';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
 import { prepareSubmission } from '@/features/generations/lib/submission-preparation';
-import { requireUnreservedRequestId } from '@/features/generations/model/bulk-generation';
 import { Generation } from '@/features/generations/model/generation';
+import { requireUnreservedRequestId } from '@/features/generations/model/generation-group';
 import { isSingleGeneration, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/ports';
 import { SaveOutcomeSchema } from '@/features/generations/model/save-outcome';
@@ -31,7 +31,7 @@ export interface SubmissionServices {
 /**
  * Group context for a member submission: the group's composition snapshot and the member's position.
  */
-export interface MemberSubmission {
+interface MemberSubmission {
   readonly composition: Composition;
   readonly id: Identifier;
   readonly index: number;
@@ -74,7 +74,7 @@ const prepare = Effect.fn('Generations.prepare')(function* (drafts: SubmissionSe
 
   const { images, input, key } = yield* prepareSubmission(drafts, composition);
   const now = yield* DateTime.now;
-  const generation = Generation.start({ bulk: member, input: input.snapshot, now, ref, submittedPrompt: input.prompt });
+  const generation = Generation.start({ group: member, input: input.snapshot, now, ref, submittedPrompt: input.prompt });
 
   return { generation, key, member, submission: { images, prompt: input.prompt, resolution: input.snapshot.resolution } };
 });

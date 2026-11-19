@@ -1,8 +1,8 @@
 import { Array, Effect, Function, Option, Predicate, Record } from 'effect';
 
 import type { Studio } from '@/app/studio-service';
-import type { BulkGeneration } from '@/features/generations/model/bulk-generation';
 import { isGenerationReady } from '@/features/generations/model/generation';
+import type { GenerationGroup } from '@/features/generations/model/generation-group';
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, previewImageUrl } from '@/shared/lib/preview-images';
 import { presentText, textOr } from '@/shared/lib/text';
 import type { StoredAsset } from '@/shared/model/ports';
@@ -26,7 +26,7 @@ interface SingleCard {
 /**
  * A generation group's card, as the gallery and the history list it.
  */
-type BulkCard = ReturnType<BulkGeneration['summary']>;
+type GroupCard = ReturnType<GenerationGroup['summary']>;
 
 /**
  * The draft and request ids of the generation a link points to, as the route map names them.
@@ -103,14 +103,14 @@ const groupUrl = (origin: string, group: { readonly draft_id: string; readonly r
 /**
  * Whether a card shows a generation group rather than a single generation.
  */
-const isBulkCard = (card: BulkCard | SingleCard): card is BulkCard => {
+const isGroupCard = (card: GroupCard | SingleCard): card is GroupCard => {
   return Predicate.hasProperty(card, 'kind');
 };
 
 /**
  * A group card with its group page and the preview of its cover image.
  */
-const linkBulkCard = (card: BulkCard, origin: string) => {
+const linkGroupCard = (card: GroupCard, origin: string) => {
   const context: PreviewContext = { draftId: card.draft_id, origin, view: 'gallery' };
 
   return { ...card, view_url: groupUrl(origin, card), ...previewLink(presentText(card.cover_request_id), context) };
@@ -144,10 +144,10 @@ export const linkOverview = (overview: OperationResult<'status'>, origin: string
 /**
  * Links every card of a list of generations, as the gallery and a draft's history show them.
  */
-const linkCards = <Card extends SingleCard>(cards: readonly (BulkCard | Card)[], origin: string) => {
+const linkCards = <Card extends SingleCard>(cards: readonly (Card | GroupCard)[], origin: string) => {
   return Array.map(cards, (card) => {
-    if (isBulkCard(card)) {
-      return linkBulkCard(card, origin);
+    if (isGroupCard(card)) {
+      return linkGroupCard(card, origin);
     }
 
     return linkSingleCard(card, origin);
@@ -171,7 +171,7 @@ export const linkHistory = (page: OperationResult<'history'>, origin: string) =>
 /**
  * A group member with its detail-sized preview and its download once it is ready.
  */
-const linkGroupItem = (item: ReturnType<BulkGeneration['items']>[number], origin: string) => {
+const linkGroupItem = (item: ReturnType<GenerationGroup['items']>[number], origin: string) => {
   const linked = { ...item, ...previewLink(readyImageId(item), { draftId: item.draft_id, origin, view: 'detail' }) };
 
   if (!isGenerationReady(item.status)) {
@@ -184,7 +184,7 @@ const linkGroupItem = (item: ReturnType<BulkGeneration['items']>[number], origin
 /**
  * Links a generation group to its page and links each of its members.
  */
-export const linkGroup = (group: OperationResult<'bulkStatus'> | OperationResult<'pollBulk'>, origin: string) => {
+export const linkGroup = (group: OperationResult<'groupStatus'> | OperationResult<'pollGroup'>, origin: string) => {
   const items = Array.map(group.items, (item) => {
     return linkGroupItem(item, origin);
   });
@@ -195,7 +195,7 @@ export const linkGroup = (group: OperationResult<'bulkStatus'> | OperationResult
 /**
  * Links a deleted generation group to the page it had.
  */
-export const linkGroupDeletion = (deletion: OperationResult<'deleteBulk'>, origin: string) => {
+export const linkGroupDeletion = (deletion: OperationResult<'deleteGroup'>, origin: string) => {
   return { ...deletion, view_url: groupUrl(origin, deletion) };
 };
 

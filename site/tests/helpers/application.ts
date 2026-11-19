@@ -123,8 +123,8 @@ export const completed = Effect.gen(function* () {
  */
 export const startedGroup = Effect.fn('startedGroup')(function* (count: number) {
   const setup = yield* prepared;
-  const ref = generationRef(setup.draft.id, 'bulk-request');
-  const group = yield* setup.app.generateBulk(ref, count);
+  const ref = generationRef(setup.draft.id, 'group-request');
+  const group = yield* setup.app.submitGroup(ref, count);
 
   return { ...setup, group, ref };
 });
@@ -132,7 +132,7 @@ export const startedGroup = Effect.fn('startedGroup')(function* (count: number) 
 /**
  * A generation group as the group submission answers it.
  */
-export type Group = Effect.Success<ReturnType<Studio['generateBulk']>>;
+export type Group = Effect.Success<ReturnType<Studio['submitGroup']>>;
 
 /**
  * The reference of the group member at the given position, starting at zero; a missing member fails the test.
@@ -163,6 +163,13 @@ export const detached = <Value, Failure>(run: (app: Studio) => Effect.Effect<Val
     });
   });
 };
+
+/**
+ * How many status checks the provider received.
+ */
+export const statusChecks = ApplicationFixture.useSync((fixture) => {
+  return fixture.generator.poll.mock.calls.length;
+});
 
 /**
  * Makes the provider report every status check as still pending.

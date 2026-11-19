@@ -3,13 +3,13 @@ import { Array, Effect, Predicate } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { generationPath, ORIGIN } from './helpers/addresses.ts';
-import { type GroupMember, readyGroup, setup } from './helpers/bulk.ts';
+import { readyGroup, setup, type WireGroupMember } from './helpers/group-tools.ts';
 import { responseBytes } from './helpers/transport.ts';
 
 /**
  * The download path of a ready group member; a member without a download fails the test loudly.
  */
-const downloadPathOf = (item: GroupMember) => {
+const downloadPathOf = (item: WireGroupMember) => {
   return Effect.map(Effect.fromNullishOr(item.download_url), (url) => {
     return new URL(url).pathname;
   });

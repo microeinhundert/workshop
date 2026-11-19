@@ -50,7 +50,7 @@ const observedError = (result: ProviderObservation) => {
  * Options for starting a new individual generation record.
  */
 interface GenerationStart {
-  readonly bulk?: BatchMembership | undefined;
+  readonly group?: BatchMembership | undefined;
   readonly input: GenerationInput;
   readonly now: DateTime.Utc;
   readonly ref: GenerationRef;
@@ -116,10 +116,10 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   /**
    * Creates the record for a generation about to be submitted.
    */
-  static start({ bulk, input, now, ref, submittedPrompt }: GenerationStart) {
+  static start({ group, input, now, ref, submittedPrompt }: GenerationStart) {
     return Generation.make({
-      batch_id: bulk?.id,
-      batch_index: bulk?.index,
+      batch_id: group?.id,
+      batch_index: group?.index,
       created: now,
       draft_id: ref.draftId,
       id: ref.requestId,

@@ -38,16 +38,16 @@ const makeGenerationOperations = Effect.gen(function* () {
   const generations = yield* GenerationService;
 
   return {
-    bulkStatus: generations.groupStatus,
-    deleteBulk: generations.deleteGroup,
     deleteGeneration: generations.delete,
+    deleteGroup: generations.deleteGroup,
     generate: generations.submit,
-    generateBulk: generations.submitGroup,
     groupProgress: generations.groupProgress,
+    groupStatus: generations.groupStatus,
     history: generations.history,
     listGenerations: generations.list,
     poll: generations.poll,
-    pollBulk: generations.pollGroup,
+    pollGroup: generations.pollGroup,
+    submitGroup: generations.submitGroup,
     waitForGeneration: generations.wait,
   };
 });

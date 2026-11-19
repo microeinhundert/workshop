@@ -1,12 +1,11 @@
 import { describe, layer } from '@effect/vitest';
 import { deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Array, Clock, Duration, Effect, Fiber, Number, Option, Ref, Schema, Stream } from 'effect';
-import { TestClock } from 'effect/testing';
+import { Array, Clock, Duration, Effect, Number, Option, Ref, Schema } from 'effect';
 
 import { CompositionService } from '@/app/studio-service';
 import type { GenerationRef } from '@/shared/model/identity';
 
-import { ApplicationFixture, applicationLayer, completed, detached, expectSubmissions, keepPending, startedGroup, submitted } from './helpers/application.ts';
+import { ApplicationFixture, applicationLayer, completed, detached, expectSubmissions, keepPending, statusChecks, submitted } from './helpers/application.ts';
 import { testClock } from './helpers/clock.ts';
 
 /**
@@ -78,13 +77,6 @@ const reportStatuses = (statuses: readonly ('Generating' | 'Pending' | 'Reasonin
     }
   });
 };
-
-/**
- * How many status checks the provider received.
- */
-const statusChecks = ApplicationFixture.useSync((fixture) => {
-  return fixture.generator.poll.mock.calls.length;
-});
 
 /**
  * Makes the provider delete the generation during its next status check and report it as still pending.
@@ -223,61 +215,6 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         yield* app.waitForGeneration(ref, 20).pipe(Effect.provideService(Clock.Clock, wakingAt(elapsed, 20_001)));
         const checks = yield* statusChecks;
         strictEqual(checks, 1);
-      });
-    });
-  });
-
-  describe('Group progress', () => {
-    it.effect('polls a generating group right away, then once per check interval', () => {
-      return Effect.gen(function* () {
-        const { app, ref } = yield* startedGroup(2);
-        yield* keepPending;
-        yield* Effect.forkScoped(Stream.runDrain(app.groupProgress(ref)));
-        yield* TestClock.adjust('1 second');
-        const first = yield* statusChecks;
-        yield* TestClock.adjust('1 second');
-        const second = yield* statusChecks;
-        deepStrictEqual([first, second], [2, 4]);
-      });
-    });
-
-    it.effect('resumes after the members already checked and ends once the group settles', () => {
-      return Effect.gen(function* () {
-        const { app, ref } = yield* startedGroup(6);
-        yield* app.generateBulk(ref, 6);
-        const following = yield* Effect.forkScoped(Stream.runCollect(app.groupProgress(ref)));
-        yield* TestClock.adjust('2 seconds');
-        const states = yield* Fiber.join(following);
-
-        const progress = Array.map(states, (state) => {
-          return [state.counts.ready, state.polling.continue_polling];
-        });
-
-        deepStrictEqual(progress, [
-          [3, true],
-          [6, false],
-        ]);
-      });
-    });
-
-    it.effect('never submits queued members while following progress', () => {
-      return Effect.gen(function* () {
-        const { app, ref } = yield* startedGroup(4);
-        yield* Stream.runHead(app.groupProgress(ref));
-        yield* expectSubmissions(3);
-      });
-    });
-
-    it.effect('stops polling once its reader is interrupted', () => {
-      return Effect.gen(function* () {
-        const { app, ref } = yield* startedGroup(2);
-        yield* keepPending;
-        const following = yield* Effect.forkScoped(Stream.runDrain(app.groupProgress(ref)));
-        yield* TestClock.adjust('1 second');
-        yield* Fiber.interrupt(following);
-        yield* TestClock.adjust('30 seconds');
-        const checks = yield* statusChecks;
-        strictEqual(checks, 2);
       });
     });
   });

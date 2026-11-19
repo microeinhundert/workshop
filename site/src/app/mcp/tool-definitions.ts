@@ -3,10 +3,10 @@ import { Tool } from 'effect/ai';
 
 import { AuthenticationError } from '@/app/http/errors';
 import { DraftReadSummarySchema, DraftViewSchema, StudioOverviewSchema } from '@/features/drafts/model/draft-views';
-import { MAX_BULK_COUNT } from '@/features/generations/model/bulk-generation';
 import { GalleryPageSchema, HistoryPageSchema } from '@/features/generations/model/gallery-views';
+import { MAX_GROUP_COUNT } from '@/features/generations/model/generation-group';
 import { GenerationDeletionSchema, PollOutcomeSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '@/features/generations/model/generation-views';
-import { BulkDeletionSchema, GroupProgressSchema } from '@/features/generations/model/group-views';
+import { GroupDeletionSchema, GroupProgressSchema } from '@/features/generations/model/group-views';
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
 import { ResultChunkSchema } from '@/features/results/model/result-views';
 import { StudioFailureSchema } from '@/shared/model/errors';
@@ -246,7 +246,7 @@ export const ComposeGenerateBulk = Tool.make('compose_generate_bulk', {
   description:
     'Submit a user-requested group of 1–50 paid BFL images using one frozen draft snapshot. Starts at most three unsubmitted members per call. When submission_remaining is true, call again with the SAME draft_id, request_id and count. Each member has a stable ID; never replace a group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({ ...GenerationAddressSchema.fields, count: boundedInteger(1, MAX_BULK_COUNT) }),
+  parameters: Schema.Struct({ ...GenerationAddressSchema.fields, count: boundedInteger(1, MAX_GROUP_COUNT) }),
   success: GroupProgressSchema,
 }).annotateMerge(PROVIDER_TOOL);
 
@@ -268,7 +268,7 @@ export const ComposeDeleteBulk = Tool.make('compose_delete_bulk', {
     'Delete a user-selected generation group and all its saved member images/history. Reserves all member IDs, including unsubmitted slots, to prevent future submission on retry. Does not cancel or refund provider jobs. Preserves drafts/references.',
   failure: ToolFailureSchema,
   parameters: GenerationAddressSchema,
-  success: BulkDeletionSchema,
+  success: GroupDeletionSchema,
 }).annotateMerge(DELETING_TOOL);
 
 /**
@@ -278,6 +278,6 @@ export const ComposePollBulk = Tool.make('compose_poll_bulk', {
   description:
     'Check up to three already-submitted members of a group. Never submits or charges. Continue with next_poll_cursor while polling.continue_polling is true. Queued slots require compose_generate_bulk with the original count and IDs. Deliver the group view_url.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({ ...GenerationAddressSchema.fields, poll_cursor: optional(boundedInteger(0, MAX_BULK_COUNT - 1)) }),
+  parameters: Schema.Struct({ ...GenerationAddressSchema.fields, poll_cursor: optional(boundedInteger(0, MAX_GROUP_COUNT - 1)) }),
   success: GroupProgressSchema,
 }).annotateMerge(STUDIO_TOOL);

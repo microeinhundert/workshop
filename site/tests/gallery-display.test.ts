@@ -4,7 +4,7 @@ import { expect } from 'vite-plus/test';
 
 import { deletionChoices, deletionDescription, deletionTitle, generationDeletion, groupDeletion, leavesPage } from '@/features/generations/model/deletion-target';
 import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
-import type { BulkCardSchema, GenerationCardSchema } from '@/features/generations/model/gallery-views';
+import type { GenerationCardSchema, GroupCardSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationStatusSchema } from '@/shared/model/schemas';
 
 /**
@@ -32,7 +32,7 @@ const singleCard = (overrides: { readonly created?: DateTime.Utc; readonly promp
 /**
  * A four-image group's card.
  */
-const groupCard = (): typeof BulkCardSchema.Type => {
+const groupCard = (): typeof GroupCardSchema.Type => {
   return {
     count: 4,
     counts: { active: 0, deleted: 0, failed: 0, queued: 0, ready: 4, unknown: 0 },

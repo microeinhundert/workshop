@@ -45,7 +45,7 @@ const jsonToolHandlers = JsonTools.toLayer({
     return respond(LINKED_VIEWS.create, input);
   },
   compose_delete_bulk: (input) => {
-    return respond(LINKED_VIEWS.deleteBulk, input);
+    return respond(LINKED_VIEWS.deleteGroup, input);
   },
   compose_delete_generation: (input) => {
     return respond(LINKED_VIEWS.deleteGeneration, input);

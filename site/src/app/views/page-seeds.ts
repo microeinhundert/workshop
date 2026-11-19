@@ -20,6 +20,6 @@ const seeding = <Payload, Success, Value, View extends Success>(query: PageQuery
  */
 export const PAGE_HYDRATION = {
   gallery: seeding(galleryQuery, LINKED_VIEWS.listGenerations),
-  group: seeding(groupStatusQuery, LINKED_VIEWS.bulkStatus),
+  group: seeding(groupStatusQuery, LINKED_VIEWS.groupStatus),
   result: seeding(resultInfoQuery, LINKED_VIEWS.resultInfo),
 };

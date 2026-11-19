@@ -20,7 +20,7 @@ const RECONNECT_BFL = 'Reconnect BFL to resume';
  * The collaborators an observation uses: the provider it asks, the stored result it fills and domain events to
  * announce completion.
  */
-export interface ObservationServices {
+interface ObservationServices {
   readonly events: (typeof DomainEvents)['Service'];
   readonly generator: (typeof Generator)['Service'];
   readonly storedResult: (typeof StoredResult)['Service'];

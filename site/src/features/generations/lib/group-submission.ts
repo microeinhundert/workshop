@@ -2,13 +2,13 @@ import { DateTime, Effect, Option, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import type { Composition } from '@/features/drafts/model/composition';
-import { unsubmittedSlice } from '@/features/generations/lib/bulk-members';
-import { loadGroup, loadMembers, projectGroup, type RecordServices } from '@/features/generations/lib/bulk-records';
 import type { SubmissionServices, submitOperations } from '@/features/generations/lib/generation-submission';
+import { unsubmittedSlice } from '@/features/generations/lib/group-members';
+import { loadGroup, loadMembers, projectGroup, type RecordServices } from '@/features/generations/lib/group-records';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
 import { prepareSubmission } from '@/features/generations/lib/submission-preparation';
-import { BulkGeneration, requireBulkCount, requireMatchingBulkCount, requireUnreservedRequestId } from '@/features/generations/model/bulk-generation';
-import { type GenerationRecord, requireBulkGeneration } from '@/features/generations/model/generation-record';
+import { GenerationGroup, requireGroupCount, requireMatchingGroupCount, requireUnreservedRequestId } from '@/features/generations/model/generation-group';
+import { type GenerationRecord, requireGenerationGroup } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import { type GenerationRef, newIdentifier } from '@/shared/model/identity';
@@ -17,7 +17,7 @@ import { type GenerationRef, newIdentifier } from '@/shared/model/identity';
  * The collaborators a group submission uses: the record steps, draft references for the pre-claim checks, secure
  * randomness for member IDs and the member submission it repeats.
  */
-export interface GroupSubmissionServices extends RecordServices {
+interface GroupSubmissionServices extends RecordServices {
   readonly drafts: SubmissionServices['drafts'];
   readonly random: SecureRandom.SecureRandom['Service'];
   readonly submitMember: ReturnType<typeof submitOperations>['submitMember'];
@@ -35,9 +35,9 @@ interface GroupClaim {
 /**
  * Fails unless a group request has a valid size and does not reuse a reserved member ID.
  */
-const requireBulkRequest = (ref: GenerationRef, count: number) => {
+const requireGroupRequest = (ref: GenerationRef, count: number) => {
   return Result.gen(function* () {
-    yield* requireBulkCount(count);
+    yield* requireGroupCount(count);
     yield* requireUnreservedRequestId(ref);
   });
 };
@@ -45,14 +45,14 @@ const requireBulkRequest = (ref: GenerationRef, count: number) => {
 /**
  * Fails unless the record is a visible group created with the same size the request asks for.
  */
-const requireResumableBatch = (found: Option.Option<GenerationRecord>, count: number) => {
+const requireResumableGroup = (found: Option.Option<GenerationRecord>, count: number) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found);
-    const batch = yield* requireBulkGeneration(record);
-    yield* requireMatchingBulkCount(batch, count);
-    yield* requireVisibleGeneration(batch);
+    const group = yield* requireGenerationGroup(record);
+    yield* requireMatchingGroupCount(group, count);
+    yield* requireVisibleGeneration(group);
 
-    return batch;
+    return group;
   });
 };
 
@@ -66,7 +66,7 @@ const claimGroup = Effect.fn('Generations.claimGroup')(function* (services: Grou
   const now = yield* DateTime.now;
 
   const candidate = yield* domain(() => {
-    return BulkGeneration.create({ composition, count, memberIds, now, ref });
+    return GenerationGroup.create({ composition, count, memberIds, now, ref });
   });
 
   const generations = yield* Generations;
@@ -93,18 +93,18 @@ const findOrClaim = Effect.fn('Generations.findOrClaim')(function* (services: Gr
 /**
  * Submits the next slice of unsubmitted members, re-checking before each one that the group was not deleted.
  */
-const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* (services: GroupSubmissionServices, batch: BulkGeneration) {
-  const jobs = yield* loadMembers(batch);
+const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* (services: GroupSubmissionServices, group: GenerationGroup) {
+  const jobs = yield* loadMembers(group);
 
   const composition = yield* domain(() => {
-    return batch.requireSnapshot();
+    return group.requireSnapshot();
   });
 
   yield* Effect.forEach(
-    unsubmittedSlice(batch, jobs),
+    unsubmittedSlice(group, jobs),
     Effect.fnUntraced(function* (member) {
-      yield* loadGroup(services.draftAccess, batch.ref);
-      yield* services.submitMember(member.ref, { composition, id: batch.ref.requestId, index: member.index + 1 });
+      yield* loadGroup(services.draftAccess, group.ref);
+      yield* services.submitMember(member.ref, { composition, id: group.ref.requestId, index: member.index + 1 });
     }),
     { concurrency: 1, discard: true },
   );
@@ -116,16 +116,16 @@ const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* (
 export const submitGroupOperation = (services: GroupSubmissionServices) => {
   return Effect.fn('Generations.submitGroup')(function* (ref: GenerationRef, count: number) {
     yield* domain(() => {
-      return requireBulkRequest(ref, count);
+      return requireGroupRequest(ref, count);
     });
     const found = yield* findOrClaim(services, ref, count);
 
-    const batch = yield* domain(() => {
-      return requireResumableBatch(found, count);
+    const group = yield* domain(() => {
+      return requireResumableGroup(found, count);
     });
 
-    yield* submitNextMembers(services, batch);
+    yield* submitNextMembers(services, group);
 
-    return yield* projectGroup(services.events, batch);
+    return yield* projectGroup(services.events, group);
   });
 };

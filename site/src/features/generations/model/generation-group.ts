@@ -9,22 +9,22 @@ import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
 import { GenerationRef, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
 import { DEFAULT_RESOLUTION, GenerationStatusSchema } from '@/shared/model/schemas';
-import { type BulkCounts, BulkCountsSchema } from '@/shared/model/view-models';
+import { type GroupCounts, GroupCountsSchema } from '@/shared/model/view-models';
 
 /**
  * Largest group a single request may ask for, bounding paid BFL submissions per request ID.
  */
-export const MAX_BULK_COUNT = 50;
+export const MAX_GROUP_COUNT = 50;
 
 /**
  * Request ID prefix reserved for group members, so they can only be submitted through their group.
  */
-const BULK_MEMBER_PREFIX = 'bgi_';
+const GROUP_MEMBER_PREFIX = 'bgi_';
 
 /**
  * The summary count each member status contributes to; members not submitted yet are queued.
  */
-const COUNT_CATEGORIES: Record.ReadonlyRecord<MemberStatus, keyof BulkCounts> = {
+const COUNT_CATEGORIES: Record.ReadonlyRecord<MemberStatus, keyof GroupCounts> = {
   'Content Moderated': 'failed',
   Deleted: 'deleted',
   Error: 'failed',
@@ -44,22 +44,22 @@ const COUNT_CATEGORIES: Record.ReadonlyRecord<MemberStatus, keyof BulkCounts> = 
 /**
  * Overall statuses of a generation group.
  */
-export const BulkStatusSchema = Schema.Literals(['Queued', 'Generating', 'Needs attention', 'Partial', 'Failed', 'Ready', 'Empty', 'Deleted']);
+export const GroupStatusSchema = Schema.Literals(['Queued', 'Generating', 'Needs attention', 'Partial', 'Failed', 'Ready', 'Empty', 'Deleted']);
 
 /**
  * Overall status of a generation group.
  */
-type BulkStatus = typeof BulkStatusSchema.Type;
+type GroupStatus = typeof GroupStatusSchema.Type;
 
 /**
  * Whether a requested group size is a whole number within the allowed range.
  */
-const isBulkCount = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_BULK_COUNT, minimum: 1 })));
+const isGroupCount = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_GROUP_COUNT, minimum: 1 })));
 
 /**
  * Loaded member generations in group order, absent for members not submitted yet.
  */
-export type BulkMembers = readonly Option.Option<Generation>[];
+export type GroupMemberJobs = readonly Option.Option<Generation>[];
 
 /**
  * The statuses a group member shows: its generation's status, or queued before it is submitted.
@@ -74,7 +74,7 @@ type MemberStatus = typeof MemberStatusSchema.Type;
 /**
  * Tallies member statuses into the summary counts shown for a group.
  */
-const countStatuses = (items: readonly { readonly status: MemberStatus }[]): BulkCounts => {
+const countStatuses = (items: readonly { readonly status: MemberStatus }[]): GroupCounts => {
   const categories = Array.map(items, (item) => {
     return COUNT_CATEGORIES[item.status];
   });
@@ -82,7 +82,7 @@ const countStatuses = (items: readonly { readonly status: MemberStatus }[]): Bul
   /**
    * How many members fall into one summary category.
    */
-  const count = (category: keyof BulkCounts) => {
+  const count = (category: keyof GroupCounts) => {
     return Array.countBy(categories, (member) => {
       return member === category;
     });
@@ -94,7 +94,7 @@ const countStatuses = (items: readonly { readonly status: MemberStatus }[]): Bul
 /**
  * Status of a group whose members have all settled, judged by how many succeeded and failed.
  */
-const settledBulkStatus = (counts: BulkCounts): BulkStatus => {
+const settledGroupStatus = (counts: GroupCounts): GroupStatus => {
   if (counts.failed > 0 && counts.ready > 0) {
     return 'Partial';
   }
@@ -146,7 +146,7 @@ const memberStatus = (job: Option.Option<Generation>): MemberStatus => {
 /**
  * Overall group status: work still in progress or needing attention wins over the settled outcome.
  */
-const bulkStatus = (counts: BulkCounts): BulkStatus => {
+const groupStatus = (counts: GroupCounts): GroupStatus => {
   if (counts.active > 0) {
     return 'Generating';
   }
@@ -159,15 +159,15 @@ const bulkStatus = (counts: BulkCounts): BulkStatus => {
     return 'Needs attention';
   }
 
-  return settledBulkStatus(counts);
+  return settledGroupStatus(counts);
 };
 
 /**
  * Fails unless the requested group size is a whole number within the allowed range.
  */
-export const requireBulkCount = (count: number): Result.Result<number, ValidationError> => {
-  if (!isBulkCount(count)) {
-    return Result.fail(ValidationError.make({ message: `Bulk count must be an integer from 1 to ${MAX_BULK_COUNT}` }));
+export const requireGroupCount = (count: number): Result.Result<number, ValidationError> => {
+  if (!isGroupCount(count)) {
+    return Result.fail(ValidationError.make({ message: `Bulk count must be an integer from 1 to ${MAX_GROUP_COUNT}` }));
   }
 
   return Result.succeed(count);
@@ -176,8 +176,8 @@ export const requireBulkCount = (count: number): Result.Result<number, Validatio
 /**
  * Fails when a resumed group request asks for a different size than the group was created with.
  */
-export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): Result.Result<void, ValidationError> => {
-  if (batch.count !== count) {
+export const requireMatchingGroupCount = (group: GenerationGroup, count: number): Result.Result<void, ValidationError> => {
+  if (group.count !== count) {
     return Result.fail(ValidationError.make({ message: 'This bulk request ID already has a different count. Resume it with its original count; use a new request ID only for a new requested group.' }));
   }
 
@@ -188,7 +188,7 @@ export const requireMatchingBulkCount = (batch: BulkGeneration, count: number): 
  * Fails when a request ID outside a group uses the prefix reserved for group members.
  */
 export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<void, ValidationError> => {
-  if (String.startsWith(BULK_MEMBER_PREFIX)(ref.requestId)) {
+  if (String.startsWith(GROUP_MEMBER_PREFIX)(ref.requestId)) {
     return Result.fail(ValidationError.make({ message: 'Bulk member IDs are reserved; resume submission through the original group' }));
   }
 
@@ -198,7 +198,7 @@ export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<vo
 /**
  * Options for creating a new generation group.
  */
-interface BulkCreation {
+interface GroupCreation {
   readonly composition: Composition;
   readonly count: number;
   readonly memberIds: readonly string[];
@@ -210,16 +210,16 @@ interface BulkCreation {
  * Immutable membership and source snapshot for one explicitly requested group, plus the last projected
  * summary of its members.
  */
-export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly brand: unique symbol }>('BulkGeneration')({
+export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly brand: unique symbol }>('GenerationGroup')({
   created: Schema.DateTimeUtcFromString,
   deleted_at: Schema.optional(Schema.DateTimeUtcFromString),
   draft_id: IdentifierSchema,
   id: IdentifierSchema,
   kind: Schema.tag('bulk'),
   members: Schema.Array(IdentifierSchema),
-  projection: Schema.optional(Schema.Struct({ counts: BulkCountsSchema, cover_request_id: Schema.NullOr(Schema.String), status: BulkStatusSchema })),
+  projection: Schema.optional(Schema.Struct({ counts: GroupCountsSchema, cover_request_id: Schema.NullOr(Schema.String), status: GroupStatusSchema })),
   snapshot: Schema.optional(Composition),
-  status: BulkStatusSchema,
+  status: GroupStatusSchema,
   submitted_prompt: Schema.optional(Schema.String),
 }) {
   /**
@@ -255,18 +255,18 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
   /**
    * Creates a queued group with freshly allocated member IDs, validating the size and the composition first.
    */
-  static create({ composition, count, memberIds, now, ref }: BulkCreation) {
+  static create({ composition, count, memberIds, now, ref }: GroupCreation) {
     return Result.gen(function* () {
-      yield* requireBulkCount(count);
+      yield* requireGroupCount(count);
       const input = yield* composition.generationInput();
 
       const memberRefs = yield* Result.all(
         Array.map(memberIds, (memberId) => {
-          return requireGenerationRef(ref.draftId, `${BULK_MEMBER_PREFIX}${memberId}`);
+          return requireGenerationRef(ref.draftId, `${GROUP_MEMBER_PREFIX}${memberId}`);
         }),
       );
 
-      return BulkGeneration.make({
+      return GenerationGroup.make({
         created: now,
         draft_id: ref.draftId,
         id: ref.requestId,
@@ -285,14 +285,14 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
   delete(now: DateTime.Utc) {
     const { created, draft_id: draftId, id, members } = this;
 
-    return BulkGeneration.make({ created, deleted_at: now, draft_id: draftId, id, members, status: 'Deleted' });
+    return GenerationGroup.make({ created, deleted_at: now, draft_id: draftId, id, members, status: 'Deleted' });
   }
 
   /**
    * The full group view: summary, per-member items, prompt and whether clients should keep polling or
    * submitting.
    */
-  detail(jobs: BulkMembers) {
+  detail(jobs: GroupMemberJobs) {
     const summary = this.summary(jobs);
 
     return {
@@ -320,7 +320,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
   /**
    * One entry per member with its position, status and any error; unsubmitted members show as queued.
    */
-  items(jobs: BulkMembers) {
+  items(jobs: GroupMemberJobs) {
     return Array.map(this.memberRefs, (ref, index) => {
       const job = Option.flatten(Array.get(jobs, index));
 
@@ -337,12 +337,12 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
   /**
    * The group with the summary projected from the current members, unless it is already deleted.
    */
-  observe(jobs: BulkMembers) {
+  observe(jobs: GroupMemberJobs) {
     if (this.isDeleted) {
       return this;
     }
 
-    return replaceFields(BulkGeneration, this, { projection: Struct.pick(this.summary(jobs), ['counts', 'cover_request_id', 'status']) });
+    return replaceFields(GenerationGroup, this, { projection: Struct.pick(this.summary(jobs), ['counts', 'cover_request_id', 'status']) });
   }
 
   /**
@@ -357,7 +357,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
   /**
    * Summarises the group from the given members, or from the last projection when none are given.
    */
-  summary(jobs?: BulkMembers) {
+  summary(jobs?: GroupMemberJobs) {
     if (jobs === undefined) {
       return { ...this.memberSummary([]), ...this.projection };
     }
@@ -368,7 +368,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
   /**
    * Summarises the group from the given members.
    */
-  private memberSummary(jobs: BulkMembers) {
+  private memberSummary(jobs: GroupMemberJobs) {
     const items = this.items(jobs);
     const counts = countStatuses(items);
 
@@ -382,7 +382,7 @@ export class BulkGeneration extends Schema.Class<BulkGeneration, { readonly bran
       prompt: this.snapshot?.prompt ?? '',
       request_id: this.id,
       resolution: this.snapshot?.resolution ?? DEFAULT_RESOLUTION,
-      status: this.isDeleted ? 'Deleted' : bulkStatus(counts),
+      status: this.isDeleted ? 'Deleted' : groupStatus(counts),
     };
   }
 }
