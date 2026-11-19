@@ -1,18 +1,9 @@
 import { Array, Option, Schema } from 'effect';
 
 import { requireReferencePair } from '@/features/drafts/model/guards';
+import { PRIMARY_IMAGE_COUNT, PRIMARY_ROLES, referenceTag } from '@/features/drafts/model/reference-tags';
 import { textOr } from '@/shared/lib/text';
 import { type ImageReference, type OptionalReference, type ReferenceSet, ReferenceSetSchema } from '@/shared/model/schemas';
-
-/**
- * Primary roles in generation order: the scene is image 1, the person image 2.
- */
-const PRIMARY_ROLES = ['scene', 'person'] as const;
-
-/**
- * Number of image slots the primary roles occupy ahead of optional references.
- */
-const PRIMARY_IMAGE_COUNT = 2;
 
 /**
  * One attached image with its slot name and zero-based position in the generation request.
@@ -45,7 +36,7 @@ const additionalImages = (references: readonly OptionalReference[]) => {
   return Array.map(references, (reference, position): SlottedImage => {
     const index = position + PRIMARY_IMAGE_COUNT;
 
-    return { image: reference, index, slot: `ref_image_${index}` };
+    return { image: reference, index, slot: referenceTag(index) };
   });
 };
 
@@ -75,7 +66,7 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
         key: textOr(image.key, slot),
         purpose: textOr(image.purpose, slot),
         role: slot,
-        tag: `ref_image_${index}`,
+        tag: referenceTag(index),
       };
     });
   }

@@ -8,7 +8,7 @@ import { BFL_SUBMIT_URL, bodyText } from './provider.ts';
 /**
  * One outbound network call captured by the fetch stub.
  */
-export interface CapturedRequest {
+interface CapturedRequest {
   readonly init: RequestInit | undefined;
   readonly url: string;
 }

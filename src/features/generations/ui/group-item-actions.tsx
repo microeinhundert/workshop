@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component';
 
+import { type DeletionTarget, generationDeletion } from '@/features/generations/model/deletion-target';
 import { isDeletable } from '@/features/generations/model/group-display';
 import type { GroupItemSchema } from '@/features/generations/model/group-views';
 import { Button, ButtonLink } from '@/shared/ui/button';
@@ -12,7 +13,7 @@ import styles from '@/features/generations/ui/group-item-actions.module.css';
  */
 interface GroupItemActionsProps {
   readonly item: typeof GroupItemSchema.Type;
-  readonly onDelete: (item: typeof GroupItemSchema.Type) => ComponentProgram;
+  readonly onDelete: (target: DeletionTarget) => ComponentProgram;
 }
 
 /**
@@ -20,7 +21,7 @@ interface GroupItemActionsProps {
  */
 export const GroupItemActions = (handle: Handle<GroupItemActionsProps>) => {
   const requestDeletion = onEvent(handle, 'click', () => {
-    return handle.props.onDelete(handle.props.item);
+    return handle.props.onDelete(generationDeletion(handle.props.item));
   });
 
   return () => {

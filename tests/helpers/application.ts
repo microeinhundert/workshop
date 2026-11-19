@@ -1,4 +1,4 @@
-import { Array, Context, Effect, Layer, MutableHashMap, Option, Redacted, Result } from 'effect';
+import { Array, Context, Effect, Function, Layer, MutableHashMap, Option, Redacted, Result } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { vi } from 'vite-plus/test';
 
@@ -38,20 +38,6 @@ const recordKey = (ref: GenerationRef) => {
 };
 
 /**
- * View of the value stored under a key, or null when nothing is stored there.
- */
-const lookup = <Key, Value, View>(map: MutableHashMap.MutableHashMap<Key, Value>, key: Key, view: (value: Value) => View) => {
-  return Option.getOrNull(Option.map(MutableHashMap.get(map, key), view));
-};
-
-/**
- * A stored value as it is; domain values are immutable, so no copy is needed.
- */
-const storedValue = <Value>(value: Value) => {
-  return value;
-};
-
-/**
  * Stored asset view of in-memory image bytes.
  */
 const storedAsset = (image: ImageBytes): StoredAsset => {
@@ -82,9 +68,7 @@ const createGenerator = (bytes: Uint8Array, submit: ImageGenerator['submit']) =>
       return Effect.succeed({ result: { sample: 'test-result' }, status: 'Ready' as const });
     }),
     submit: vi.fn<ImageGenerator['submit']>(submit),
-    verify: () => {
-      return Effect.void;
-    },
+    verify: Function.constant(Effect.void),
   };
 };
 
@@ -95,7 +79,7 @@ const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Compos
   return {
     get: (id) => {
       return Effect.sync(() => {
-        return lookup(drafts, id, storedValue);
+        return MutableHashMap.get(drafts, id);
       });
     },
     list: Effect.sync(() => {
@@ -184,7 +168,7 @@ const createGenerations = (jobs: MutableHashMap.MutableHashMap<string, Generatio
     claim: createClaim(jobs),
     get: (ref) => {
       return Effect.sync(() => {
-        return lookup(jobs, recordKey(ref), storedValue);
+        return MutableHashMap.get(jobs, recordKey(ref));
       });
     },
     list: (draftId) => {
@@ -193,9 +177,7 @@ const createGenerations = (jobs: MutableHashMap.MutableHashMap<string, Generatio
       });
     },
     listAll: () => {
-      return visiblePage(jobs, () => {
-        return true;
-      });
+      return visiblePage(jobs, Function.constTrue);
     },
     save: createSave(jobs),
   };
@@ -208,7 +190,7 @@ const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>)
   return {
     get: (id) => {
       return Effect.sync(() => {
-        return lookup(images, id, storedAsset);
+        return Option.map(MutableHashMap.get(images, id), storedAsset);
       });
     },
     put: (id, image) => {
@@ -225,11 +207,9 @@ const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>)
 const createHead = (results: MutableHashMap.MutableHashMap<string, ImageBytes>, bytes: Uint8Array): ResultStore['head'] => {
   return (ref) => {
     return Effect.sync(() => {
-      if (!MutableHashMap.has(results, recordKey(ref))) {
-        return null;
-      }
-
-      return { mime: PNG_MIME, size: bytes.length };
+      return Option.map(MutableHashMap.get(results, recordKey(ref)), () => {
+        return { mime: PNG_MIME, size: bytes.length };
+      });
     });
   };
 };
@@ -241,7 +221,7 @@ const createResults = (results: MutableHashMap.MutableHashMap<string, ImageBytes
   return {
     get: (ref) => {
       return Effect.sync(() => {
-        return lookup(results, recordKey(ref), storedAsset);
+        return Option.map(MutableHashMap.get(results, recordKey(ref)), storedAsset);
       });
     },
     getPreview: unexpected,
@@ -280,7 +260,7 @@ const createPorts = (bytes: Uint8Array) => {
        * The connected test key; an accessor, so a test can spy on it.
        */
       get get() {
-        return Effect.succeed(Redacted.make('test-key'));
+        return Effect.succeedSome(Redacted.make('test-key'));
       },
       remove: unexpected(),
       save: unexpected,

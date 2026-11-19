@@ -1,4 +1,4 @@
-import { Option, Predicate, String } from 'effect';
+import { Function, Option, Predicate, String } from 'effect';
 
 /**
  * Whether a value is a non-empty string, narrowing it to `string` when it is.
@@ -20,7 +20,5 @@ export const presentText = (value: null | string | undefined): Option.Option<str
  * never show blank strings.
  */
 export const textOr = <Fallback>(value: null | string | undefined, fallback: Fallback): Fallback | string => {
-  return Option.getOrElse(presentText(value), () => {
-    return fallback;
-  });
+  return Option.getOrElse(presentText(value), Function.constant(fallback));
 };

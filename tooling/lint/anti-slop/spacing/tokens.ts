@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Function, Option } from 'effect';
 import type { Comment, ESTree, Fix, Fixer, Location, SourceCode, Token } from 'vite-plus/lint/plugins';
 
 /**
@@ -37,7 +37,7 @@ export const isNotSemicolon = (token: TokenOrComment): boolean => {
 /**
  * Whether the second location starts on the line where the first one ends.
  */
-export const isOnSameLine = (left: Located, right: Located): boolean => {
+const isOnSameLine = (left: Located, right: Located): boolean => {
   return left.loc.end.line === right.loc.start.line;
 };
 
@@ -71,9 +71,7 @@ const semicolonLessEnd = (statement: ESTree.Node, lastToken: Token, sourceCode: 
  */
 const statementEnd = (statement: ESTree.Node, sourceCode: SourceCode): Option.Option<Token> => {
   return Option.map(Option.fromNullishOr(sourceCode.getLastToken(statement)), (lastToken) => {
-    return Option.getOrElse(semicolonLessEnd(statement, lastToken, sourceCode), () => {
-      return lastToken;
-    });
+    return Option.getOrElse(semicolonLessEnd(statement, lastToken, sourceCode), Function.constant(lastToken));
   });
 };
 
@@ -128,9 +126,7 @@ export const insertBlankLine = (fixer: Fixer, statements: { readonly next: ESTre
   const { next, previous } = statements;
 
   return Option.match(statementEnd(previous, sourceCode), {
-    onNone: () => {
-      return null;
-    },
+    onNone: Function.constNull,
     onSome: (end) => {
       const anchor = lineEnd(end, next, sourceCode);
 
@@ -154,9 +150,7 @@ export const firstLineLocation = (statement: ESTree.Node, sourceCode: SourceCode
   }
 
   return Option.match(Array.get(sourceCode.lines, start.line - 1), {
-    onNone: () => {
-      return statement.loc;
-    },
+    onNone: Function.constant(statement.loc),
     onSome: (firstLine) => {
       return { end: { column: firstLine.length, line: start.line }, start };
     },

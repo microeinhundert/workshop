@@ -9,7 +9,7 @@ import { pageRegistry } from '@/shared/ui/page-registry';
  * has subscribed (on the server and in the first client render), and what to prepare in the page registry before
  * subscribing.
  */
-export interface AtomSource<Props, Value> {
+interface AtomSource<Props, Value> {
   readonly atom: (props: Props) => Atom.Atom<Value>;
   readonly initial: (props: Props) => Value;
   readonly prepare?: (props: Props) => void;
@@ -18,7 +18,7 @@ export interface AtomSource<Props, Value> {
 /**
  * A query atom whose result the server dehydrates into the page.
  */
-export type SeededQuery<Success, Failure> = Atom.Atom<AsyncResult.AsyncResult<Success, Failure>> & Atom.Serializable<Schema.ConstraintCodec<AsyncResult.AsyncResult<Success, Failure>, unknown>>;
+type SeededQuery<Success, Failure> = Atom.Atom<AsyncResult.AsyncResult<Success, Failure>> & Atom.Serializable<Schema.ConstraintCodec<AsyncResult.AsyncResult<Success, Failure>, unknown>>;
 
 /**
  * The value a component last received from the atom it is subscribed to.
@@ -146,12 +146,8 @@ export const useState = <Props, Value>(handle: Handle<Props>, initial: Value) =>
   const atom = Atom.make(initial);
 
   const read = useAtom(handle, {
-    atom: () => {
-      return atom;
-    },
-    initial: () => {
-      return initial;
-    },
+    atom: Function.constant(atom),
+    initial: Function.constant(initial),
   });
 
   return { atom, read };

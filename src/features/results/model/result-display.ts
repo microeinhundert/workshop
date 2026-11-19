@@ -1,4 +1,4 @@
-import { Number, Option, Record } from 'effect';
+import { Function, Number, Option, Record } from 'effect';
 
 import type { PromptDetails } from '@/shared/model/view-models';
 
@@ -29,9 +29,7 @@ export const PROMPT_NOTES: Record.ReadonlyRecord<PromptDetails['source'], string
  * The display name of an image MIME type, or `image` for an unknown type.
  */
 export const formatName = (mime: string) => {
-  return Option.getOrElse(Record.get(FORMAT_NAMES, mime), () => {
-    return 'image';
-  });
+  return Option.getOrElse(Record.get(FORMAT_NAMES, mime), Function.constant('image'));
 };
 
 /**

@@ -1,4 +1,4 @@
-import { Effect, Option, Predicate, Stream } from 'effect';
+import { Effect, Function, Option, Predicate, Stream } from 'effect';
 import { HttpServerResponse, Mime } from 'effect/http';
 import { ContentDisposition } from 'remix/headers';
 import { createFileResponse, type FileResponseOptions } from 'remix/response/file';
@@ -21,9 +21,7 @@ export interface FileDelivery {
  * The file extension for an image MIME type; an unknown type is saved as `.jpg`.
  */
 const fileExtension = (mime: string) => {
-  return Option.getOrElse(Mime.getExtension(mime), () => {
-    return 'jpg';
-  });
+  return Option.getOrElse(Mime.getExtension(mime), Function.constant('jpg'));
 };
 
 /**
@@ -89,7 +87,7 @@ const storedValidator = (asset: StoredAsset): FileResponseOptions<ReturnType<typ
     onSome: (etag) => {
       return {
         digest: () => {
-          return Effect.runPromise(Effect.succeed(etag));
+          return Promise.resolve(etag);
         },
         etag: 'strong',
       };
@@ -101,7 +99,7 @@ const storedValidator = (asset: StoredAsset): FileResponseOptions<ReturnType<typ
  * Cancels a storage stream the response did not send, such as for a 304, so its read is released.
  */
 const releaseUnsentBody = (asset: StoredAsset, response: Response) => {
-  if (response.body !== null || Predicate.isUint8Array(asset.body)) {
+  if (Predicate.isNotNull(response.body) || Predicate.isUint8Array(asset.body)) {
     return Effect.void;
   }
 

@@ -1,4 +1,4 @@
-import { Effect, Option } from 'effect';
+import { Effect, Function, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { createController } from 'remix/router';
 
@@ -38,11 +38,9 @@ const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
   const requested = nonEmptySearchParam(page.url, 'cursor');
   const generations = yield* studio.listGenerations(Option.getOrUndefined(requested));
 
-  const cursor = Option.getOrElse(requested, () => {
-    return '';
-  });
+  const cursor = Option.getOrElse(requested, Function.constant(''));
 
-  const presented = yield* presentGallery(generations, page.url.origin);
+  const presented = presentGallery(generations, page.url.origin);
   const node = createElement(Gallery, { cursor, hydration: dehydrateGenerations(cursor, presented) });
 
   return yield* renderDocument(page, { active: 'library', node, title: 'Your generations' });
@@ -66,7 +64,7 @@ const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPar
   const ref = yield* refFrom(params);
   const studio = yield* CompositionService;
   const group = yield* studio.bulkStatus(ref);
-  const presented = yield* presentGroup(group, page.url.origin);
+  const presented = presentGroup(group, page.url.origin);
   const address = addressOf(ref);
   const node = createElement(Group, { address, hydration: dehydrateGroup(address, presented) });
 
@@ -90,12 +88,7 @@ const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPa
  * The connection page with the confirmation named by its `notice` query parameter.
  */
 const noticedConnectionPage = (page: PageRequest) => {
-  return connectionPage(
-    page,
-    Option.getOrElse(requestedNotice(page.url), () => {
-      return '';
-    }),
-  );
+  return connectionPage(page, Option.getOrElse(requestedNotice(page.url), Function.constant('')));
 };
 
 /**

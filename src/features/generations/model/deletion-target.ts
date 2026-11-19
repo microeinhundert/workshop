@@ -1,12 +1,14 @@
-import { Schema } from 'effect';
+import { Function, Schema, Struct } from 'effect';
+
+import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
 
 /**
  * The generation or group a deletion is confirmed for; a group names its size.
  */
-export const DeletionTargetSchema = Schema.Union([
-  Schema.Struct({ count: Schema.Int, draft_id: Schema.String, kind: Schema.Literal('bulk'), request_id: Schema.String }),
-  Schema.Struct({ draft_id: Schema.String, kind: Schema.optionalKey(Schema.Literal('single')), request_id: Schema.String }),
-]);
+export const DeletionTargetSchema = Schema.TaggedUnion({
+  Generation: { draft_id: Schema.String, request_id: Schema.String },
+  Group: { count: Schema.Int, draft_id: Schema.String, request_id: Schema.String },
+});
 
 /**
  * The generation or group a deletion is confirmed for.
@@ -24,34 +26,52 @@ const GROUP_DESCRIPTION = 'This permanently removes every saved image in this gr
 const GENERATION_DESCRIPTION = 'This permanently removes its saved image and history entry. Drafts and reference photos stay. This does not cancel a BFL job or refund its charge.';
 
 /**
- * The confirmation heading, naming the group size when a group is being deleted.
+ * The deletion of one generation, addressed by its draft and request.
  */
-export const deletionTitle = (target: DeletionTarget) => {
-  if (target.kind === 'bulk') {
-    return `Delete this ${target.count}-image group?`;
+export const generationDeletion = (generation: { readonly draft_id: string; readonly request_id: string }) => {
+  return DeletionTargetSchema.cases.Generation.make(Struct.pick(generation, ['draft_id', 'request_id']));
+};
+
+/**
+ * The deletion of a whole group, addressed by its draft and request and naming its size.
+ */
+export const groupDeletion = (group: { readonly count: number; readonly draft_id: string; readonly request_id: string }) => {
+  return DeletionTargetSchema.cases.Group.make(Struct.pick(group, ['count', 'draft_id', 'request_id']));
+};
+
+/**
+ * The deletion a gallery card asks for: its group for a group card, otherwise its generation.
+ */
+export const cardDeletion = (card: typeof GenerationCardSchema.Type) => {
+  if (card.kind === 'bulk') {
+    return groupDeletion(card);
   }
 
-  return 'Delete this generation?';
+  return generationDeletion(card);
 };
+
+/**
+ * The confirmation heading, naming the group size when a group is being deleted.
+ */
+export const deletionTitle = DeletionTargetSchema.match({
+  Generation: Function.constant('Delete this generation?'),
+  Group: (group) => {
+    return `Delete this ${group.count}-image group?`;
+  },
+});
 
 /**
  * What deleting the target removes and what it leaves alone.
  */
-export const deletionDescription = (target: DeletionTarget) => {
-  if (target.kind === 'bulk') {
-    return GROUP_DESCRIPTION;
-  }
-
-  return GENERATION_DESCRIPTION;
-};
+export const deletionDescription = DeletionTargetSchema.match({
+  Generation: Function.constant(GENERATION_DESCRIPTION),
+  Group: Function.constant(GROUP_DESCRIPTION),
+});
 
 /**
  * The labels of the buttons that keep or delete the target.
  */
-export const deletionChoices = (target: DeletionTarget) => {
-  if (target.kind === 'bulk') {
-    return { confirm: 'Delete group', keep: 'Keep group' };
-  }
-
-  return { confirm: 'Delete generation', keep: 'Keep generation' };
-};
+export const deletionChoices = DeletionTargetSchema.match({
+  Generation: Function.constant({ confirm: 'Delete generation', keep: 'Keep generation' }),
+  Group: Function.constant({ confirm: 'Delete group', keep: 'Keep group' }),
+});

@@ -1,23 +1,14 @@
-import { Effect, Layer, Result, type Scope } from 'effect';
-import { HttpClient, HttpIncomingMessage } from 'effect/http';
+import { Effect, flow, Layer, Result, type Scope } from 'effect';
+import { HttpClient } from 'effect/http';
 
-import {
-  AttachmentHeaders,
-  attachmentHttpFailure,
-  decodeFileBinding,
-  downloadFailed,
-  requireAttachmentBody,
-  requireAttachmentMime,
-  requireAttachmentSize,
-  requireAttachmentUrl,
-  requireDeclaredAttachmentSize,
-} from '@/features/drafts/api/attachment-guards';
+import { ATTACHMENT_LIMIT, attachmentHttpFailure, decodeFileBinding, downloadFailed, requireAttachmentMime, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
 import { validateUpload } from '@/features/drafts/api/upload-validation';
-import { readBounded } from '@/shared/api/byte-stream';
+import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { isSuccessfulStatus, outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import type { AttachmentError } from '@/shared/model/errors';
 import { Attachments, type ChatImages } from '@/shared/model/ports';
+import type { AttachmentFileInput } from '@/shared/model/schemas';
 
 /**
  * Longest time an attachment download may take before it counts as failed.
@@ -46,9 +37,7 @@ export class ChatImageSource implements ChatImages {
    */
   static readonly layer = Layer.effect(
     Attachments,
-    Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-
+    HttpClient.HttpClient.useSync((client) => {
       return new ChatImageSource(client);
     }),
   );
@@ -56,35 +45,20 @@ export class ChatImageSource implements ChatImages {
   readonly client: HttpClient.HttpClient.With<AttachmentError, Scope.Scope>;
 
   /**
-   * Uses the given HTTP client, which tests back with a stub.
-   */
-  constructor(client: HttpClient.HttpClient) {
-    this.client = attachmentClient(client);
-  }
-
-  /**
    * Downloads a native file input from a trusted host within the size limit and timeout
    * and verifies the bytes decode as a valid image. The file input arrives unparsed from
    * the tool call, so it is decoded here, where its precise diagnostics belong.
    */
-  readonly download: ChatImages['download'] = (file) => {
-    /**
-     * The download itself, run in a scope so the response stream is released even when a
-     * check fails before the body is read.
-     */
-    const transfer = Effect.gen({ self: this }, function* () {
+  readonly download = Effect.fn('ChatImageSource.download')(
+    { self: this },
+    function* (file: AttachmentFileInput) {
       const url = yield* domain(() => {
         return Result.flatMap(decodeFileBinding(file), requireAttachmentUrl);
       });
 
       const response = yield* this.client.get(url);
-      const headers = yield* HttpIncomingMessage.schemaHeaders(AttachmentHeaders)(response).pipe(Effect.mapError(downloadFailed));
-
-      yield* domain(() => {
-        return Result.andThen(requireDeclaredAttachmentSize(headers), requireAttachmentBody(response));
-      });
-
-      const data = yield* readBounded(response.stream, requireAttachmentSize, downloadFailed);
+      yield* checkDownload(response, ATTACHMENT_LIMIT);
+      const data = yield* readDownload(response, ATTACHMENT_LIMIT);
 
       const mime = yield* domain(() => {
         return requireAttachmentMime(data);
@@ -93,15 +67,19 @@ export class ChatImageSource implements ChatImages {
       yield* validateUpload(data, mime);
 
       return { data, mime };
-    });
+    },
+    // The scope releases the response stream even when a check fails before the body is read.
+    Effect.scoped,
+    Effect.timeoutOrElse({
+      duration: DOWNLOAD_TIMEOUT,
+      orElse: flow(downloadFailed, Effect.fail),
+    }),
+  );
 
-    return Effect.scoped(transfer).pipe(
-      Effect.timeoutOrElse({
-        duration: DOWNLOAD_TIMEOUT,
-        orElse: () => {
-          return Effect.fail(downloadFailed());
-        },
-      }),
-    );
-  };
+  /**
+   * Uses the given HTTP client, which tests back with a stub.
+   */
+  constructor(client: HttpClient.HttpClient) {
+    this.client = attachmentClient(client);
+  }
 }

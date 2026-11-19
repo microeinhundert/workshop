@@ -2,7 +2,8 @@ import { describe, it } from '@effect/vitest';
 import { Equal, Option, Result, Schema } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { attachmentHttpFailure, requireAttachmentMime, requireAttachmentSize, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
+import { ATTACHMENT_LIMIT, attachmentHttpFailure, requireAttachmentMime, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
+import { requireDownloadSize } from '@/shared/api/bounded-download';
 import { AttachmentHttpFailure, AttachmentUrlRejected } from '@/shared/model/errors';
 
 import { png } from './helpers/images.ts';
@@ -106,7 +107,7 @@ describe('Attachment download failures', () => {
 
 describe('Attachment content', () => {
   it.prop('accepts exactly the attachments within the 9 MiB limit', { size: AttachmentSize }, ({ size }) => {
-    return Result.isSuccess(requireAttachmentSize(size)) === size <= UPLOAD_LIMIT;
+    return Result.isSuccess(requireDownloadSize(ATTACHMENT_LIMIT, size)) === size <= UPLOAD_LIMIT;
   });
 
   it('identifies PNG content by its signature', () => {

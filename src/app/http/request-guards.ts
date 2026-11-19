@@ -26,20 +26,18 @@ export const requireRequestUrl = (href: string) => {
 export const requireAuthenticatedUser = (headers: Headers.Headers): Result.Result<Identifier, AuthenticationError | ValidationError> => {
   const userId = Option.flatMap(Headers.get(headers, AUTHENTICATED_USER_HEADER), presentText);
 
-  if (Option.isNone(userId)) {
-    return Result.fail(AuthenticationError.make({ message: 'Sign in to your private Studio to continue' }));
-  }
+  const signedIn = Result.fromOption(userId, () => {
+    return AuthenticationError.make({ message: 'Sign in to your private Studio to continue' });
+  });
 
-  return requireIdentifier(userId.value);
+  return Result.flatMap(signedIn, requireIdentifier);
 };
 
 /**
  * Requires a stored result before it is streamed as a download.
  */
-export const requireDownloadAsset = <Asset>(asset: Asset | null) => {
-  if (asset === null) {
-    return Result.fail(DownloadNotFoundError.make({ message: 'Result not stored' }));
-  }
-
-  return Result.succeed(asset);
+export const requireDownloadAsset = <Asset>(asset: Option.Option<Asset>) => {
+  return Result.fromOption(asset, () => {
+    return DownloadNotFoundError.make({ message: 'Result not stored' });
+  });
 };

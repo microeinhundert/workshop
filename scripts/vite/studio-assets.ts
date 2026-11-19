@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Predicate, Record, Schema, String } from 'effect';
+import { Array, Effect, Function, Option, Predicate, Record, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
 import { build, type Plugin, type Rolldown, type ViteDevServer } from 'vite-plus';
 
@@ -128,9 +128,7 @@ const entryCode = (files: readonly (Rolldown.OutputAsset | Rolldown.OutputChunk)
       return file.type === 'chunk' && file.isEntry && file.name === name;
     }),
     {
-      onNone: () => {
-        return '';
-      },
+      onNone: Function.constant(''),
       onSome: contentsOf,
     },
   );
@@ -163,9 +161,7 @@ const stylesheetName = (files: readonly (Rolldown.OutputAsset | Rolldown.OutputC
       return file.type === 'asset' && String.endsWith('.css')(file.fileName);
     }),
     {
-      onNone: () => {
-        return '';
-      },
+      onNone: Function.constant(''),
       onSome: (file) => {
         return file.fileName;
       },

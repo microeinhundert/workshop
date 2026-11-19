@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component';
 
+import type { DeletionTarget } from '@/features/generations/model/deletion-target';
 import type { GroupItemSchema } from '@/features/generations/model/group-views';
 import { GroupItemActions } from '@/features/generations/ui/group-item-actions';
 import { GroupItemPreview } from '@/features/generations/ui/group-item-preview';
@@ -13,7 +14,7 @@ import styles from '@/features/generations/ui/group-item.module.css';
  */
 interface GroupItemProps {
   readonly item: typeof GroupItemSchema.Type;
-  readonly onDelete: (item: typeof GroupItemSchema.Type) => ComponentProgram;
+  readonly onDelete: (target: DeletionTarget) => ComponentProgram;
 }
 
 /**

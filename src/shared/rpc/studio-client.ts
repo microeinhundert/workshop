@@ -1,4 +1,4 @@
-import { type Cause, Effect, Layer, Predicate, Schema, Stream } from 'effect';
+import { type Cause, Layer, Predicate, Schema, Stream } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { AsyncResult, Atom, AtomRegistry, AtomRpc, Hydration } from 'effect/reactivity';
 import { RpcClient, RpcClientError, RpcSerialization } from 'effect/rpc';
@@ -160,9 +160,7 @@ export const dehydrateGroup = (address: GenerationAddress, group: typeof GroupSt
  */
 export const groupProgressQuery = Atom.family((address: GenerationAddress) => {
   const progress = Stream.unwrap(
-    Effect.gen(function* () {
-      const client = yield* StudioClient;
-
+    StudioClient.useSync((client) => {
       return client('GroupProgress', address);
     }),
   );

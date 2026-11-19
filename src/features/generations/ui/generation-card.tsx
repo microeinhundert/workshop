@@ -1,6 +1,7 @@
 import { DateTime } from 'effect';
 import type { Handle } from 'remix/component';
 
+import type { DeletionTarget } from '@/features/generations/model/deletion-target';
 import { cardState, cardTitle, createdDate, promptPreview } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
 import { GenerationCardActions } from '@/features/generations/ui/generation-card-actions';
@@ -15,7 +16,7 @@ import styles from '@/features/generations/ui/generation-card.module.css';
  */
 interface GenerationCardProps {
   readonly card: typeof GenerationCardSchema.Type;
-  readonly onDelete: (card: typeof GenerationCardSchema.Type) => ComponentProgram;
+  readonly onDelete: (target: DeletionTarget) => ComponentProgram;
 }
 
 /**

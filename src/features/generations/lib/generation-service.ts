@@ -1,4 +1,4 @@
-import { Array, Context, DateTime, type Duration, Effect, Layer, Option, Predicate, type Redacted, Result } from 'effect';
+import { Array, Context, DateTime, type Duration, Effect, Function, Layer, Option, Predicate, type Redacted, Result } from 'effect';
 
 import { requireBflConnection } from '@/features/connections/lib/guards';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
@@ -76,7 +76,7 @@ type Restore = <Success, Failure, Requirements>(effect: Effect.Effect<Success, F
 /**
  * Fails unless the record is an individual generation, then turns it into a deletion tombstone.
  */
-const requireDeletableGeneration = (found: GenerationRecord | null, now: DateTime.Utc) => {
+const requireDeletableGeneration = (found: Option.Option<GenerationRecord>, now: DateTime.Utc) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found);
     const generation = yield* requireSingleGeneration(record);
@@ -88,7 +88,7 @@ const requireDeletableGeneration = (found: GenerationRecord | null, now: DateTim
 /**
  * Fails unless a member's group still exists and is not deleted.
  */
-const requireVisibleParent = (parent: GenerationRecord | null) => {
+const requireVisibleParent = (parent: Option.Option<GenerationRecord>) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(parent);
 
@@ -270,12 +270,9 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependen
   const isClaimed = yield* dependencies.jobs.claim(generation);
 
   if (!isClaimed) {
-    const stored = yield* dependencies.jobs.get(generation.ref).pipe(Effect.map(Option.fromNullOr));
-    const claimed = Option.filter(stored, isSingleGeneration);
+    const stored = yield* dependencies.jobs.get(generation.ref);
 
-    return Option.getOrElse(claimed, () => {
-      return generation;
-    });
+    return Option.getOrElse(Option.filter(stored, isSingleGeneration), Function.constant(generation));
   }
 
   if (Predicate.isNotUndefined(bulk)) {
@@ -303,7 +300,7 @@ const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (dependen
 const submitOperation = (dependencies: GenerationDependencies) => {
   return Effect.fn('Generations.submit')(function* (ref: GenerationRef, bulk?: BulkSubmission) {
     const current = yield* dependencies.draftAccess.composition(ref.draftId);
-    const existing = yield* dependencies.jobs.get(ref).pipe(Effect.map(Option.fromNullOr));
+    const existing = yield* dependencies.jobs.get(ref);
 
     if (Option.isSome(existing)) {
       return yield* domain(() => {
@@ -354,7 +351,7 @@ const storedReadyResult = Effect.fn('Generations.storedReadyResult')(function* (
 
   const asset = yield* dependencies.results.head(generation.ref);
 
-  return Option.map(Option.fromNullishOr(asset), (storedAsset) => {
+  return Option.map(asset, (storedAsset) => {
     return resultDescriptor(generation, storedAsset);
   });
 });
@@ -388,7 +385,7 @@ const saveObservation = Effect.fn('Generations.saveObservation')(function* (depe
   yield* dependencies.results.remove(generation.ref);
   const deleted = yield* dependencies.jobs.get(generation.ref);
   yield* domain(() => {
-    return requireVisibleGeneration(deleted);
+    return Result.flatMap(requireGeneration(deleted, 'Generation deleted'), requireVisibleGeneration);
   });
 });
 

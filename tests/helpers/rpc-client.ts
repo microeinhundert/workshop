@@ -1,4 +1,4 @@
-import { Effect, flow, Option } from 'effect';
+import { Effect, flow, Function, Option } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 
@@ -12,7 +12,7 @@ import type { Handler } from './transport.ts';
 /**
  * Who a fixture RPC client calls as: the signed-in user, or nobody, and the origin a browser would report.
  */
-export interface RpcCallerOptions {
+interface RpcCallerOptions {
   readonly requestOrigin?: string;
   readonly user?: null | string;
 }
@@ -27,9 +27,7 @@ const RPC_URL = `${ORIGIN}${studioRoutes.data.rpc.href()}`;
  */
 const callerHeaders = ({ requestOrigin = ORIGIN, user = OWNER }: RpcCallerOptions) => {
   const signedIn = Option.match(Option.fromNullOr(user), {
-    onNone: () => {
-      return {};
-    },
+    onNone: Function.constant({}),
     onSome: (id) => {
       return { 'oai-authenticated-user-id': id };
     },

@@ -1,4 +1,4 @@
-import { Option, Struct } from 'effect';
+import { Function, Option, Struct } from 'effect';
 import { AsyncResult, type Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
@@ -34,9 +34,7 @@ const ResultPage = (handle: Handle<ResultProps>) => {
     return (
       <Workspace>
         {Option.match(AsyncResult.value(info()), {
-          onNone: () => {
-            return null;
-          },
+          onNone: Function.constNull,
           onSome: (loaded) => {
             return <ResultContent info={loaded} />;
           },

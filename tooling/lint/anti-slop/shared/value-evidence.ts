@@ -10,7 +10,7 @@ import { classifyUnsafeDictionaryValue } from './unsafe-dictionary.ts';
 /**
  * Source and type environment of the file whose call arguments are inspected.
  */
-export interface EvidenceContext {
+interface EvidenceContext {
   readonly environment: TypeEnvironment;
   readonly sourceCode: SourceCode;
 }
@@ -87,9 +87,7 @@ const bindingEvidenceStep = (evidence: EvidenceContext, identifier: ESTree.Ident
     return { expression, visited: [...visited, variable.value] };
   });
 
-  return Result.fromOption(next, () => {
-    return false;
-  });
+  return Result.fromOption(next, Function.constFalse);
 };
 
 /**

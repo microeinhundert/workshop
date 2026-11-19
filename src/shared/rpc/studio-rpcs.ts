@@ -17,7 +17,7 @@ export const STUDIO_RPC_PATH = '/rpc';
 /**
  * The BFL API key a user connects with, also posted by the connection page's form.
  */
-export const ConnectionRequestSchema = Schema.Struct({ key: Schema.String });
+const ConnectionRequestSchema = Schema.Struct({ key: Schema.String });
 
 /**
  * The connection page's form, which posts a {@link ConnectionRequestSchema}.

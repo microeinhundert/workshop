@@ -4,7 +4,7 @@ import { Array, HashMap, Option, type Record, String } from 'effect';
  * Source layers from lowest to highest.
  * A module may depend only on its own layer and the layers listed before it.
  */
-export const SOURCE_LAYERS = ['shared', 'features/connections', 'features/drafts', 'features/generations', 'features/results', 'app'] as const;
+const SOURCE_LAYERS = ['shared', 'features/connections', 'features/drafts', 'features/generations', 'features/results', 'app'] as const;
 
 /**
  * Hexagonal role of a source module, derived from its path.
@@ -28,7 +28,7 @@ interface RoleRule {
 /**
  * Where a source module sits in the architecture: its layer and its hexagonal role.
  */
-export interface SourceModule {
+interface SourceModule {
   /**
    * Index into {@link SOURCE_LAYERS}.
    */
@@ -43,7 +43,7 @@ export interface SourceModule {
  * Dependency rules of the hexagonal architecture.
  * Domain and application code stay free of infrastructure; adapters depend inward only.
  */
-export const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule> = {
+const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule> = {
   application: { packages: ['effect'], roles: ['application', 'domain', 'kernel'] },
   composition: { packages: ['*'], roles: ['application', 'composition', 'contract', 'domain', 'inbound', 'kernel', 'outbound', 'presentation'] },
   contract: { packages: ['effect'], roles: ['contract', 'domain', 'kernel'] },
@@ -119,7 +119,7 @@ export const classifySource = (path: string): Option.Option<SourceModule> => {
 /**
  * Package name of a bare import specifier (`remix/component` → `remix`).
  */
-export const packageOf = (specifier: string): string => {
+const packageOf = (specifier: string): string => {
   const segments = String.split(specifier, '/');
 
   if (String.startsWith('@')(specifier)) {

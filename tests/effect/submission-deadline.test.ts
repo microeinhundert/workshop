@@ -1,6 +1,6 @@
 import { layer } from '@effect/vitest';
 import { assertTrue, strictEqual } from '@effect/vitest/utils';
-import { Deferred, Effect, Fiber, Redacted, Ref } from 'effect';
+import { Deferred, Effect, Fiber, Option, Redacted, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 import { vi } from 'vite-plus/test';
 
@@ -63,7 +63,8 @@ layer(applicationLayer, { buildPerTest: true })('Paid submission deadlines', (it
       yield* Fiber.join(fiber);
       yield* app.generate(ref);
       strictEqual(fetch.mock.calls.length, 1);
-      strictEqual((yield* fixture.ports.generations.get(ref))?.status, 'Unknown');
+      const stored = yield* fixture.ports.generations.get(ref);
+      strictEqual(Option.getOrUndefined(Option.map(stored, Struct.get('status'))), 'Unknown');
     });
   });
 

@@ -1,4 +1,4 @@
-import { Cache, Effect, HashSet, Number } from 'effect';
+import { Cache, Effect, flow, HashSet, Number, Struct } from 'effect';
 import { createImageLibrary, type Image, type ImageMetadata, type ImageSource } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -232,22 +232,14 @@ export class ImagePreviewRenderer implements PreviewRenderer {
    * Reads the displayed dimensions of an original.
    */
   inspect(source: RangeImageSource) {
-    return Effect.gen(function* () {
-      const { size } = yield* openImage(source);
-
-      return size;
-    });
+    return Effect.map(openImage(source), Struct.get('size'));
   }
 
   /**
    * Renders a preview under the shared codec permit; rendering is uninterruptible so codec memory is always released.
    */
   render(source: RangeImageSource, spec: PreviewSpec) {
-    const rendered = renderPreview(source, spec).pipe(
-      Effect.catchCause((cause) => {
-        return Effect.fail(previewUnavailable(cause));
-      }),
-    );
+    const rendered = renderPreview(source, spec).pipe(Effect.catchCause(flow(previewUnavailable, Effect.fail)));
 
     return codecPermit.withPermit(Effect.uninterruptible(rendered));
   }

@@ -1,12 +1,13 @@
 import { describe, it } from '@effect/vitest';
 import { deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Array, Clock, Duration, Effect, Number, Ref, Schema, Struct } from 'effect';
+import { Array, Clock, Duration, Effect, Number, Option, Ref, Schema } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
 
 import { generationRef } from './helpers/addresses.ts';
 import { testClock } from './helpers/clock.ts';
+import { polledGeneration } from './helpers/generations.ts';
 
 /**
  * Provider status check the polling loop calls.
@@ -16,12 +17,7 @@ type Check = Parameters<typeof waitForGeneration<never>>[2];
 /**
  * Provider status of a generation that is still running.
  */
-const PENDING = {
-  draft_id: 'draft',
-  id: 'request',
-  polling_url: 'private-poll-url',
-  status: 'Pending',
-};
+const PENDING = polledGeneration('Pending');
 
 /**
  * Generation the polling loop waits for.
@@ -108,9 +104,9 @@ describe('Bounded polling waits', () => {
   it.effect('continues through reasoning and generating states', () => {
     const check = vi
       .fn<Check>()
-      .mockReturnValueOnce(Effect.succeed({ ...PENDING, status: 'Reasoning' }))
-      .mockReturnValueOnce(Effect.succeed({ ...PENDING, status: 'Generating' }))
-      .mockReturnValue(Effect.succeed({ ...PENDING, status: 'Ready' }));
+      .mockReturnValueOnce(Effect.succeed(polledGeneration('Reasoning')))
+      .mockReturnValueOnce(Effect.succeed(polledGeneration('Generating')))
+      .mockReturnValue(Effect.succeed(polledGeneration('Ready')));
 
     return Effect.gen(function* () {
       const { response } = yield* waitOnAdvancingClock(20, check);
@@ -119,7 +115,7 @@ describe('Bounded polling waits', () => {
   });
 
   it.effect('does not wait for a generation without a polling URL', () => {
-    const check = vi.fn<Check>().mockReturnValue(Effect.succeed(Struct.omit(PENDING, ['polling_url'])));
+    const check = vi.fn<Check>().mockReturnValue(Effect.succeed(polledGeneration('Pending', Option.none())));
 
     return Effect.gen(function* () {
       const { response, sleeps } = yield* waitOnAdvancingClock(20, check);
@@ -128,7 +124,7 @@ describe('Bounded polling waits', () => {
   });
 
   it.effect.prop('stops after the first check of a terminal status', { status: TerminalStatus }, ({ status }) => {
-    const check = vi.fn<Check>().mockReturnValue(Effect.succeed({ ...PENDING, status }));
+    const check = vi.fn<Check>().mockReturnValue(Effect.succeed(polledGeneration(status)));
 
     return Effect.gen(function* () {
       yield* waitOnAdvancingClock(20, check);
@@ -142,7 +138,7 @@ describe('Polling deadline boundaries', () => {
     const check = vi
       .fn<Check>()
       .mockReturnValueOnce(Effect.succeed(PENDING))
-      .mockReturnValueOnce(Effect.succeed({ ...PENDING, status: 'Ready' }));
+      .mockReturnValueOnce(Effect.succeed(polledGeneration('Ready')));
 
     return Effect.gen(function* () {
       const elapsed = yield* Ref.make(0);

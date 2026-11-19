@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component';
 
+import { cardDeletion, type DeletionTarget } from '@/features/generations/model/deletion-target';
 import { deleteLabel, viewLabel } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
 import { type ComponentProgram, onEvent } from '@/shared/ui/component-programs';
@@ -11,7 +12,7 @@ import styles from '@/features/generations/ui/generation-card-actions.module.css
  */
 interface GenerationCardActionsProps {
   readonly card: typeof GenerationCardSchema.Type;
-  readonly onDelete: (card: typeof GenerationCardSchema.Type) => ComponentProgram;
+  readonly onDelete: (target: DeletionTarget) => ComponentProgram;
 }
 
 /**
@@ -19,7 +20,7 @@ interface GenerationCardActionsProps {
  */
 export const GenerationCardActions = (handle: Handle<GenerationCardActionsProps>) => {
   const requestDeletion = onEvent(handle, 'click', () => {
-    return handle.props.onDelete(handle.props.card);
+    return handle.props.onDelete(cardDeletion(handle.props.card));
   });
 
   return () => {

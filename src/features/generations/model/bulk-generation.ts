@@ -1,4 +1,4 @@
-import { Array, type DateTime, Duration, Option, type Record, Result, Schema, String } from 'effect';
+import { Array, type DateTime, Duration, Function, Option, type Record, Result, Schema, String } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import type { Generation } from '@/features/generations/model/generation';
@@ -147,9 +147,7 @@ const memberError = (job: Option.Option<Generation>) => {
  */
 const memberStatus = (job: Option.Option<Generation>): MemberStatus => {
   return Option.match(job, {
-    onNone: () => {
-      return 'Queued';
-    },
+    onNone: Function.constant('Queued'),
     onSome: (generation) => {
       return generation.status;
     },
@@ -211,7 +209,7 @@ export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<vo
 /**
  * Options for creating a new generation group.
  */
-export interface BulkCreation {
+interface BulkCreation {
   readonly composition: Composition;
   readonly count: number;
   readonly memberIds: readonly string[];

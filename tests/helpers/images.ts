@@ -20,7 +20,7 @@ interface PngOptions {
 /**
  * Layout row that is also a JSON object, so tests can send it as tool arguments as is.
  */
-export interface LayoutWireRow extends LayoutRow, WireArguments {}
+interface LayoutWireRow extends LayoutRow, WireArguments {}
 
 /**
  * Caption that matches the default scene and person references.

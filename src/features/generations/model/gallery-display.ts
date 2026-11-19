@@ -1,6 +1,7 @@
-import { Array, DateTime, HashSet, Option, Order, String } from 'effect';
+import { Array, DateTime, Option, Order, String } from 'effect';
 
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
+import { isGenerationPending } from '@/features/generations/model/generation';
 import { isPresentText } from '@/shared/lib/text';
 
 /**
@@ -12,11 +13,6 @@ type GenerationCard = typeof GenerationCardSchema.Type;
  * Longest prompt excerpt shown on a card, keeping cards a uniform height.
  */
 const PROMPT_PREVIEW_LENGTH = 180;
-
-/**
- * Card statuses shown as still in progress rather than failed.
- */
-const PENDING_CARD_STATUSES = HashSet.make('Pending', 'Reasoning', 'Generating', 'Submitting');
 
 /**
  * Date format for card dates; formatted in UTC so server and browser render the same text.
@@ -35,7 +31,7 @@ const NEWEST_FIRST = Order.flip(
 /**
  * Whether a card shows a group of generations.
  */
-export const isGroupCard = (card: GenerationCard) => {
+const isGroupCard = (card: GenerationCard) => {
   return card.kind === 'bulk';
 };
 
@@ -61,7 +57,7 @@ export const cardState = (card: GenerationCard) => {
     return 'ready';
   }
 
-  if (HashSet.has(PENDING_CARD_STATUSES, card.status)) {
+  if (isGenerationPending(card.status) || card.status === 'Submitting') {
     return 'pending';
   }
 

@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Result } from 'effect';
+import { Context, Effect, Layer, Option, Result } from 'effect';
 
 import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { requireDownloadOffset, requireStoredResult } from '@/features/generations/lib/guards';
@@ -92,7 +92,7 @@ const resultChunkOperation = ({ generationAccess, results }: ResultDependencies)
 };
 
 /**
- * Builds the operation that returns the stored original of a finished generation, or null while it is not
+ * Builds the operation that returns the stored original of a finished generation, or none while it is not
  * ready.
  */
 const downloadOperation = ({ generationAccess, results }: ResultDependencies) => {
@@ -100,7 +100,7 @@ const downloadOperation = ({ generationAccess, results }: ResultDependencies) =>
     const generation = yield* generationAccess.generation(ref);
 
     if (!generation.isReady) {
-      return null;
+      return Option.none();
     }
 
     return yield* results.get(ref);

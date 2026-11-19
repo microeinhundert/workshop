@@ -1,8 +1,9 @@
-import { Array, Effect, Option, Predicate, Schema, Stream } from 'effect';
+import { Array, Effect, Option, Schema, Stream } from 'effect';
 
-import type { ObjectBody, ObjectBucket, ObjectListing, ObjectListOptions, ObjectReadOptions, ObjectWriteCondition } from '@/shared/api/object-bucket';
+import type { ObjectBody, ObjectBucket, ObjectListing, ObjectListOptions, ObjectReadOptions, ObjectVersion, ObjectWriteCondition } from '@/shared/api/object-bucket';
 import { io } from '@/shared/lib/effects';
-import { OperationError } from '@/shared/model/errors';
+import { OperationError, type StudioFailure } from '@/shared/model/errors';
+import type { Page } from '@/shared/model/ports';
 import type { ImageBytes } from '@/shared/model/schemas';
 
 /**
@@ -56,6 +57,113 @@ const listedKeys = (page: ObjectListing) => {
 };
 
 /**
+ * Reads the object at a full bucket key, or none when it does not exist.
+ */
+const getObject = (bucket: ObjectBucket, key: string, options?: ObjectReadOptions) => {
+  return io(() => {
+    return bucket.get(key, options);
+  }).pipe(Effect.map(Option.fromNullOr));
+};
+
+/**
+ * Parses an object's JSON body with a schema.
+ * Unreadable or invalid data fails as an OperationError instead of leaking the parse error.
+ */
+const decodeRecord = Effect.fn('UserStorage.decode')(
+  function* <Value>(object: ObjectBody, schema: Schema.Codec<Value, unknown>): Effect.fn.Return<Value, Schema.SchemaError | StudioFailure> {
+    const json = yield* io(() => {
+      return object.json();
+    });
+
+    return yield* Schema.decodeEffect(schema)(json);
+  },
+  Effect.mapError((cause) => {
+    return OperationError.make({ cause, message: 'Saved Studio data is invalid' });
+  }),
+);
+
+/**
+ * Reads and decodes the JSON record at a full bucket key, or none when it does not exist.
+ */
+const readRecord = Effect.fnUntraced(function* <Value>(bucket: ObjectBucket, key: string, schema: Schema.Codec<Value, unknown>): Effect.fn.Return<Option.Option<Value>, StudioFailure> {
+  const object = yield* getObject(bucket, key);
+
+  return yield* Effect.transposeOption(
+    Option.map(object, (found) => {
+      return decodeRecord(found, schema);
+    }),
+  );
+});
+
+/**
+ * Lists one page of keys under a full bucket key prefix.
+ */
+const listPage = (bucket: ObjectBucket, options: ObjectListOptions) => {
+  return io(() => {
+    return bucket.list(options);
+  });
+};
+
+/**
+ * Reads one page of JSON records listed with the given options, in key order.
+ * Records deleted between listing and reading are skipped; `cursor` is null on the last page.
+ */
+const listRecords = Effect.fn('UserStorage.list')(function* <Value>(bucket: ObjectBucket, options: ObjectListOptions, schema: Schema.Codec<Value, unknown>): Effect.fn.Return<Page<Value>, StudioFailure> {
+  const page = yield* listPage(bucket, options);
+
+  const items = yield* Effect.forEach(
+    page.objects,
+    (entry) => {
+      return readRecord(bucket, entry.key, schema);
+    },
+    { concurrency: STORAGE_CONCURRENCY },
+  );
+
+  return { cursor: page.truncated ? page.cursor : null, items: Array.getSomes(items) };
+});
+
+/**
+ * Encodes a value with its schema as a JSON record at a full bucket key and resolves the written object, or none
+ * when the optional R2 precondition fails.
+ */
+const writeRecord = Effect.fn('UserStorage.write')(function* <Value>(bucket: ObjectBucket, key: string, { onlyIf, schema, value }: RecordWrite<Value>): Effect.fn.Return<Option.Option<ObjectVersion>, StudioFailure> {
+  const text = yield* Schema.encodeEffect(Schema.fromJsonString(schema))(value).pipe(
+    Effect.mapError((cause) => {
+      return OperationError.make({ cause, message: 'Studio data could not be saved' });
+    }),
+  );
+
+  const written = yield* io(() => {
+    return bucket.put(key, text, { httpMetadata: { contentType: 'application/json' }, onlyIf });
+  });
+
+  return Option.fromNullOr(written);
+});
+
+/**
+ * Deletes the objects at one or more full bucket keys in a single R2 call.
+ */
+const deleteObjects = (bucket: ObjectBucket, keys: readonly string[] | string) => {
+  return io(() => {
+    return bucket.delete(keys);
+  });
+};
+
+/**
+ * Every key under a full bucket key prefix, listed page by page as the stream is consumed.
+ * R2 lists at most a page per call, so large prefixes take several listing calls.
+ */
+const keysUnder = (bucket: ObjectBucket, prefix: string) => {
+  const firstPage: ObjectListOptions = { limit: REMOVE_PAGE_SIZE, prefix };
+
+  return Stream.paginate(firstPage, (options) => {
+    return Effect.map(listPage(bucket, options), (page) => {
+      return [listedKeys(page), nextPageOptions(options, page)] as const;
+    });
+  });
+};
+
+/**
  * One user's slice of the R2 bucket, addressed by paths relative to that user's root.
  * Every key is prefixed with `users/<userId>/`, so one user can never address another user's data.
  */
@@ -79,28 +187,17 @@ export class UserStorage {
   }
 
   /**
-   * Reads a stored binary object, optionally a byte range of it, or null when it does not exist.
+   * Reads a stored binary object, optionally a byte range of it, or none when it does not exist.
    */
   blob(path: string, options?: ObjectReadOptions) {
-    return this.#getObject(this.key(path), options);
+    return getObject(this.#bucket, this.key(path), options);
   }
 
   /**
-   * Parses an object's JSON body with a schema.
-   * Unreadable or invalid data fails as an OperationError instead of leaking the parse error.
+   * Parses an object's JSON body with a schema, failing as an OperationError when it is unreadable or invalid.
    */
   decode<Value>(object: ObjectBody, schema: Schema.Codec<Value, unknown>) {
-    return Effect.gen(function* () {
-      const json = yield* io(() => {
-        return object.json();
-      });
-
-      return yield* Schema.decodeEffect(schema)(json);
-    }).pipe(
-      Effect.mapError((cause) => {
-        return OperationError.make({ cause, message: 'Saved Studio data is invalid' });
-      }),
-    );
+    return decodeRecord(object, schema);
   }
 
   /**
@@ -111,35 +208,19 @@ export class UserStorage {
   }
 
   /**
-   * Reads one page of JSON records under a path, in key order.
-   * Records deleted between listing and reading are skipped; `cursor` is null on the last page.
+   * Reads one page of JSON records under a path, in key order; `cursor` is null on the last page.
    */
   list<Value>(path: string, schema: Schema.Codec<Value, unknown>, options: ListOptions = {}) {
-    return Effect.gen({ self: this }, function* () {
-      const page = yield* this.#listPage({ ...options, prefix: this.key(path) });
-
-      const items = yield* Effect.forEach(
-        page.objects,
-        (entry) => {
-          return this.#readObject(entry.key, schema);
-        },
-        { concurrency: STORAGE_CONCURRENCY },
-      );
-
-      return {
-        cursor: page.truncated ? page.cursor : null,
-        items: Array.filter(items, Predicate.isNotNull),
-      };
-    });
+    return listRecords(this.#bucket, { ...options, prefix: this.key(path) }, schema);
   }
 
   /**
-   * Reads an object's size and HTTP metadata without its body, or null when it does not exist.
+   * Reads an object's size and HTTP metadata without its body, or none when it does not exist.
    */
   metadata(path: string) {
     return io(() => {
       return this.#bucket.head(this.key(path));
-    });
+    }).pipe(Effect.map(Option.fromNullOr));
   }
 
   /**
@@ -152,102 +233,35 @@ export class UserStorage {
   }
 
   /**
-   * Reads and decodes one JSON record, or null when it does not exist.
+   * Reads and decodes one JSON record, or none when it does not exist.
    */
   read<Value>(path: string, schema: Schema.Codec<Value, unknown>) {
-    return this.#readObject(this.key(path), schema);
+    return readRecord(this.#bucket, this.key(path), schema);
   }
 
   /**
    * Deletes one object; deleting a missing object succeeds.
    */
   remove(path: string) {
-    return this.#deleteObjects(this.key(path));
+    return deleteObjects(this.#bucket, this.key(path));
   }
 
   /**
    * Deletes every object under a path, one batched R2 delete per page of listed keys.
    */
   removePrefix(path: string) {
-    return this.#keysUnder(this.key(path)).pipe(
+    return keysUnder(this.#bucket, this.key(path)).pipe(
       Stream.grouped(REMOVE_PAGE_SIZE),
       Stream.runForEach((keys) => {
-        return this.#deleteObjects(keys);
+        return deleteObjects(this.#bucket, keys);
       }),
     );
   }
 
   /**
-   * Encodes a value with its schema as a JSON record and resolves the written object, or null when the
-   * optional R2 precondition fails.
+   * Stores a value as a JSON record under its path, or resolves none when the optional R2 precondition fails.
    */
-  write<Value>({ onlyIf, path, schema, value }: RecordWrite<Value>) {
-    return Effect.gen({ self: this }, function* () {
-      const text = yield* Schema.encodeEffect(Schema.fromJsonString(schema))(value).pipe(
-        Effect.mapError((cause) => {
-          return OperationError.make({ cause, message: 'Studio data could not be saved' });
-        }),
-      );
-
-      return yield* io(() => {
-        return this.#bucket.put(this.key(path), text, { httpMetadata: { contentType: 'application/json' }, onlyIf });
-      });
-    });
-  }
-
-  /**
-   * Deletes the objects at one or more full bucket keys in a single R2 call.
-   */
-  #deleteObjects(keys: readonly string[] | string) {
-    return io(() => {
-      return this.#bucket.delete(keys);
-    });
-  }
-
-  /**
-   * Reads the object at a full bucket key, or null when it does not exist.
-   */
-  #getObject(key: string, options?: ObjectReadOptions) {
-    return io(() => {
-      return this.#bucket.get(key, options);
-    });
-  }
-
-  /**
-   * Every key under a full bucket key prefix, listed page by page as the stream is consumed.
-   * R2 lists at most a page per call, so large prefixes take several listing calls.
-   */
-  #keysUnder(prefix: string) {
-    const firstPage: ObjectListOptions = { limit: REMOVE_PAGE_SIZE, prefix };
-
-    return Stream.paginate(firstPage, (options) => {
-      return Effect.map(this.#listPage(options), (page) => {
-        return [listedKeys(page), nextPageOptions(options, page)] as const;
-      });
-    });
-  }
-
-  /**
-   * Lists one page of keys under a full bucket key prefix.
-   */
-  #listPage(options: ObjectListOptions) {
-    return io(() => {
-      return this.#bucket.list(options);
-    });
-  }
-
-  /**
-   * Reads and decodes the JSON record at a full bucket key, or null when it does not exist.
-   */
-  #readObject<Value>(key: string, schema: Schema.Codec<Value, unknown>) {
-    return Effect.gen({ self: this }, function* () {
-      const object = yield* this.#getObject(key);
-
-      if (object === null) {
-        return null;
-      }
-
-      return yield* this.decode(object, schema);
-    });
+  write<Value>(record: RecordWrite<Value>) {
+    return writeRecord(this.#bucket, this.key(record.path), record);
   }
 }

@@ -1,4 +1,4 @@
-import { Match, Result } from 'effect';
+import { Function, Match, Result } from 'effect';
 import { Headers } from 'effect/http';
 import { type AuthScheme, type AuthSchemeFailure, type BadAuth, requireAuth } from 'remix/middleware/auth';
 
@@ -18,9 +18,7 @@ const SIGN_IN_MESSAGE = 'Sign in to your private Studio to continue';
  */
 const schemeFailure = (failure: AuthenticationError | ValidationError): AuthSchemeFailure | null => {
   return Match.valueTags(failure, {
-    AuthenticationError: () => {
-      return null;
-    },
+    AuthenticationError: Function.constNull,
     ValidationError: (invalid): AuthSchemeFailure => {
       return { code: 'invalid_credentials', message: invalid.message, status: 'failure' };
     },

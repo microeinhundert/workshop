@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf } from '@effect/vitest/utils';
-import { Array, DateTime, Effect } from 'effect';
+import { Array, DateTime, Effect, Option } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
@@ -187,7 +187,8 @@ describe('Native R2 image streams', () => {
       const bucket = new MemoryBucket();
       yield* storeObject(bucket, 'image', Uint8Array.of(1, 2, 3));
       const object = yield* r2Object(bucket, 'image');
-      expect((yield* asset(object))?.body).toBe(object.body);
+      const stored = yield* Effect.flatMap(asset(Option.some(object)), Effect.fromOption);
+      expect(stored.body).toBe(object.body);
     });
   });
 
@@ -197,8 +198,8 @@ describe('Native R2 image streams', () => {
       const bytes = Uint8Array.of(1, 2, 3);
       yield* storeObject(bucket, 'image', bytes);
       const object = yield* r2Object(bucket, 'image');
-      const stored = yield* asset(object);
-      const body = stored?.body;
+      const stored = yield* Effect.flatMap(asset(Option.some(object)), Effect.fromOption);
+      const { body } = stored;
       assertInstanceOf(body, ReadableStream);
       const delivered = yield* responseBytes(new Response(body));
       expect(delivered).toStrictEqual(bytes);
@@ -210,7 +211,7 @@ describe('Native R2 image streams', () => {
       const bucket = new MemoryBucket();
       yield* storeObject(bucket, 'image', Uint8Array.of(1));
       const object = yield* r2Object(bucket, 'image');
-      const failure = yield* Effect.flip(asset({ ...object, body: null }));
+      const failure = yield* Effect.flip(asset(Option.some({ ...object, body: null })));
       expect(failure).toBeInstanceOf(OperationError);
     });
   });

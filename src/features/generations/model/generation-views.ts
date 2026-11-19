@@ -14,7 +14,7 @@ export const PollingGuidanceSchema = Schema.Struct({
 /**
  * A submitted generation as the submission tool answers it; the exact prompt sent to BFL stays private.
  */
-export const SubmittedGenerationSchema = Schema.Struct(Struct.omit(Generation.fields, ['submitted_prompt']));
+const SubmittedGenerationSchema = Schema.Struct(Struct.omit(Generation.fields, ['submitted_prompt']));
 
 /**
  * A submitted generation as the model sees it, without the internal BFL polling URL.

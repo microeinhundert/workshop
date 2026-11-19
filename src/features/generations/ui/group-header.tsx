@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component';
 
-import type { DeletionTarget } from '@/features/generations/model/deletion-target';
+import { type DeletionTarget, groupDeletion } from '@/features/generations/model/deletion-target';
 import { groupSummary } from '@/features/generations/model/group-display';
 import type { GroupStateSchema } from '@/features/generations/model/group-views';
 import { Button } from '@/shared/ui/button';
@@ -20,7 +20,7 @@ interface GroupHeaderProps {
  */
 export const GroupHeader = (handle: Handle<GroupHeaderProps>) => {
   const requestDeletion = onEvent(handle, 'click', () => {
-    return handle.props.onDelete(handle.props.group);
+    return handle.props.onDelete(groupDeletion(handle.props.group));
   });
 
   return () => {

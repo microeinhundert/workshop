@@ -1,18 +1,8 @@
-import { Duration, Effect, Layer, Option, Predicate, Record, Redacted, Schedule, Schema, type Scope } from 'effect';
+import { Duration, Effect, Function, Layer, Record, Redacted, Schedule, Schema, type Scope } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
-import {
-  downloadFailed,
-  requireDeclaredResultSize,
-  requirePollingUrl,
-  requireResultMime,
-  requireResultSize,
-  requireResultUrl,
-  ResultHeaders,
-  resultTooLarge,
-  unexpectedRedirect,
-} from '@/features/generations/api/bfl-guards';
-import { readBounded } from '@/shared/api/byte-stream';
+import { downloadFailed, requirePollingUrl, requireResultMime, requireResultUrl, RESULT_LIMIT, unexpectedRedirect } from '@/features/generations/api/bfl-guards';
+import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { isRedirectStatus, outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid, BflTimedOut } from '@/shared/model/errors';
@@ -53,10 +43,10 @@ export const BflSubmissionBodySchema = Schema.Struct({
 });
 
 /**
- * BFL's answer to an accepted submission.
+ * BFL's answer to an accepted submission; a response without a cost reports it as `null`.
  */
 const BflSubmissionResponseSchema = Schema.Struct({
-  cost: Schema.optional(Schema.Unknown),
+  cost: Schema.NullOr(Schema.Unknown).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   id: Schema.String,
   polling_url: Schema.String,
 });
@@ -134,27 +124,20 @@ const imageBytes = (image: GenerationImage) => {
 };
 
 /**
- * Whether the platform response carries no body at all, so there is nothing to download.
- */
-const hasNoBody = (response: HttpClientResponse.HttpClientResponse) => {
-  return Option.exists(HttpClientResponse.toWeb(response), (native) => {
-    return Predicate.isNull(native.body);
-  });
-};
-
-/**
  * Runs a scoped BFL call and fails with a `BflError` when it exceeds its deadline, so a hanging provider
  * cannot hold a request open. The deadline covers reading and decoding the body, which a client timeout would not.
  */
-const withDeadline = <Success, Failure, Requirements>(call: Effect.Effect<Success, Failure, Requirements>, { duration, message }: Deadline) => {
-  return Effect.scoped(call).pipe(
-    Effect.timeoutOrElse({
-      duration,
-      orElse: () => {
-        return Effect.fail(BflError.make({ message, reason: BflTimedOut.make() }));
-      },
-    }),
-  );
+const withDeadline = ({ duration, message }: Deadline) => {
+  return <Success, Failure, Requirements>(call: Effect.Effect<Success, Failure, Requirements>) => {
+    return Effect.scoped(call).pipe(
+      Effect.timeoutOrElse({
+        duration,
+        orElse: () => {
+          return Effect.fail(BflError.make({ message, reason: BflTimedOut.make() }));
+        },
+      }),
+    );
+  };
 };
 
 /**
@@ -185,7 +168,7 @@ const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResp
     return requirePollingUrl(accepted.polling_url);
   });
 
-  return { bfl_id: accepted.id, cost: accepted.cost ?? null, polling_url: pollingUrl, status: 'Pending' as const };
+  return { bfl_id: accepted.id, cost: accepted.cost, polling_url: pollingUrl, status: 'Pending' as const };
 });
 
 /**
@@ -219,9 +202,7 @@ const pollFailed = () => {
 /**
  * A key BFL accepted.
  */
-const acceptedKey = () => {
-  return Effect.void;
-};
+const acceptedKey = Function.constant(Effect.void);
 
 /**
  * The failure for a key BFL did not accept.
@@ -241,21 +222,13 @@ const refusedDownload = () => {
  * Reads a delivered result within the type and size limits: the declared headers first, then the bounded body.
  */
 const resultImage = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-  const headers = yield* HttpIncomingMessage.schemaHeaders(ResultHeaders)(response).pipe(Effect.mapError(resultTooLarge));
+  const contentType = yield* checkDownload(response, RESULT_LIMIT);
 
   const mime = yield* domain(() => {
-    return requireResultMime(headers['content-type']);
+    return requireResultMime(contentType);
   });
 
-  if (hasNoBody(response)) {
-    return yield* downloadFailed();
-  }
-
-  yield* domain(() => {
-    return requireDeclaredResultSize(headers['content-length']);
-  });
-
-  const data = yield* readBounded(response.stream, requireResultSize, downloadFailed);
+  const data = yield* readDownload(response, RESULT_LIMIT);
 
   return { data, mime };
 });
@@ -270,9 +243,7 @@ export class BflImageGenerator implements ImageGenerator {
    */
   static readonly layer = Layer.effect(
     Generator,
-    Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-
+    HttpClient.HttpClient.useSync((client) => {
       return new BflImageGenerator(client);
     }),
   );
@@ -288,6 +259,63 @@ export class BflImageGenerator implements ImageGenerator {
   readonly retryingClient: HttpClient.HttpClient.With<BflError, Scope.Scope>;
 
   /**
+   * Downloads a result image from a validated delivery URL, enforcing the type and size limits.
+   */
+  readonly download = Effect.fn('BflImageGenerator.download')(
+    { self: this },
+    function* (value: string | undefined) {
+      const url = yield* domain(() => {
+        return requireResultUrl(value);
+      });
+
+      const response = yield* this.retryingClient.get(url);
+
+      return yield* HttpClientResponse.matchStatus(response, { '2xx': resultImage, orElse: refusedDownload });
+    },
+    withDeadline(DOWNLOAD_DEADLINE),
+  );
+
+  /**
+   * Submits a generation; an HTTP refusal becomes a `Rejected` status.
+   */
+  readonly submit = Effect.fn('BflImageGenerator.submit')(
+    { self: this },
+    function* (input: SubmissionInput, key: Redacted.Redacted) {
+      const request = yield* submissionRequest(input, key);
+      const response = yield* this.client.execute(request);
+
+      return yield* HttpClientResponse.matchStatus(response, { '2xx': acceptedSubmission, orElse: rejectedSubmission });
+    },
+    withDeadline(SUBMISSION_DEADLINE),
+  );
+
+  /**
+   * Confirms BFL accepts the key by reading the account's credits.
+   */
+  readonly verify = Effect.fn('BflImageGenerator.verify')(
+    { self: this },
+    function* (key: Redacted.Redacted) {
+      const response = yield* this.retryingClient.get(CREDITS_URL, { headers: keyHeader(key) });
+
+      return yield* HttpClientResponse.matchStatus(response, { '2xx': acceptedKey, orElse: keyRejected });
+    },
+    withDeadline(VERIFICATION_DEADLINE),
+  );
+
+  /**
+   * Fetches the current status of a submitted job from its validated polling URL.
+   */
+  readonly #pollStatus = Effect.fnUntraced({ self: this }, function* (url: string, key: Redacted.Redacted) {
+    const pollingUrl = yield* domain(() => {
+      return requirePollingUrl(url);
+    });
+
+    const response = yield* this.client.get(pollingUrl, { headers: keyHeader(key) });
+
+    return yield* HttpClientResponse.matchStatus(response, { '2xx': observation, orElse: pollFailed });
+  });
+
+  /**
    * Creates the generator on the given HTTP client, which tests back with a stub.
    */
   constructor(client: HttpClient.HttpClient) {
@@ -297,67 +325,9 @@ export class BflImageGenerator implements ImageGenerator {
   }
 
   /**
-   * Downloads a result image from a validated delivery URL, enforcing the type and size limits.
-   */
-  download(value: string | undefined) {
-    return withDeadline(
-      Effect.gen({ self: this }, function* () {
-        const url = yield* domain(() => {
-          return requireResultUrl(value);
-        });
-
-        const response = yield* this.retryingClient.get(url);
-
-        return yield* HttpClientResponse.matchStatus(response, { '2xx': resultImage, orElse: refusedDownload });
-      }),
-      DOWNLOAD_DEADLINE,
-    );
-  }
-
-  /**
-   * Fetches the current status of a submitted job from its validated polling URL.
+   * Fetches the current status of a submitted job within the caller's timeout.
    */
   poll(url: string, key: Redacted.Redacted, timeout: Duration.Duration = DEFAULT_POLL_TIMEOUT) {
-    return withDeadline(
-      Effect.gen({ self: this }, function* () {
-        const pollingUrl = yield* domain(() => {
-          return requirePollingUrl(url);
-        });
-
-        const response = yield* this.client.get(pollingUrl, { headers: keyHeader(key) });
-
-        return yield* HttpClientResponse.matchStatus(response, { '2xx': observation, orElse: pollFailed });
-      }),
-      { duration: timeout, message: 'Polling failed; resume the same job later' },
-    );
-  }
-
-  /**
-   * Submits a generation; an HTTP refusal becomes a `Rejected` status.
-   */
-  submit({ images, prompt, resolution }: SubmissionInput, key: Redacted.Redacted) {
-    return withDeadline(
-      Effect.gen({ self: this }, function* () {
-        const request = yield* submissionRequest({ images, prompt, resolution }, key);
-        const response = yield* this.client.execute(request);
-
-        return yield* HttpClientResponse.matchStatus(response, { '2xx': acceptedSubmission, orElse: rejectedSubmission });
-      }),
-      SUBMISSION_DEADLINE,
-    );
-  }
-
-  /**
-   * Confirms BFL accepts the key by reading the account's credits.
-   */
-  verify(key: Redacted.Redacted) {
-    return withDeadline(
-      Effect.gen({ self: this }, function* () {
-        const response = yield* this.retryingClient.get(CREDITS_URL, { headers: keyHeader(key) });
-
-        return yield* HttpClientResponse.matchStatus(response, { '2xx': acceptedKey, orElse: keyRejected });
-      }),
-      VERIFICATION_DEADLINE,
-    );
+    return withDeadline({ duration: timeout, message: 'Polling failed; resume the same job later' })(this.#pollStatus(url, key));
   }
 }

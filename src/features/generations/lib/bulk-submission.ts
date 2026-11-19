@@ -1,4 +1,4 @@
-import { DateTime, Effect, Predicate, Result } from 'effect';
+import { DateTime, Effect, Option, Result } from 'effect';
 
 import { requireBflConnection } from '@/features/connections/lib/guards';
 import type { Composition } from '@/features/drafts/model/composition';
@@ -37,7 +37,7 @@ const requireBulkRequest = (ref: GenerationRef, count: number) => {
 /**
  * Fails unless the record is a visible group created with the same size the request asks for.
  */
-const requireResumableBatch = (found: GenerationRecord | null, count: number) => {
+const requireResumableBatch = (found: Option.Option<GenerationRecord>, count: number) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found);
     const batch = yield* requireBulkGeneration(record);
@@ -78,7 +78,7 @@ const findOrClaim = Effect.fn('Bulk.findOrClaim')(function* (dependencies: BulkD
   const composition = yield* dependencies.draftAccess.composition(ref.draftId);
   const existing = yield* dependencies.records.get(ref);
 
-  if (Predicate.isNotNull(existing)) {
+  if (Option.isSome(existing)) {
     return existing;
   }
 

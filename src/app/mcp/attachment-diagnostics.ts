@@ -1,4 +1,4 @@
-import { Effect, Option, Predicate, type Record, Schema } from 'effect';
+import { Effect, Function, Option, Predicate, type Record, Schema } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import type { AuthenticationError } from '@/app/http/errors';
@@ -78,9 +78,7 @@ const attachmentReason = (error: AttachmentFailure): Option.Option<AttachmentRea
  */
 const diagnostic = (error: AttachmentFailure) => {
   return Option.match(attachmentReason(error), {
-    onNone: () => {
-      return DEFAULT_DIAGNOSTIC;
-    },
+    onNone: Function.constant(DEFAULT_DIAGNOSTIC),
     onSome: (reason) => {
       return ATTACHMENT_DIAGNOSTICS[reason._tag];
     },
@@ -105,11 +103,12 @@ const isRetryable = (reason: AttachmentReason) => {
 const urlDiagnostic = (error: AttachmentFailure) => {
   const rejected = Option.filter(attachmentReason(error), AttachmentReasonSchema.guards.AttachmentUrlRejected);
 
-  if (Option.isNone(rejected)) {
-    return {};
-  }
-
-  return { download_host: rejected.value.host, url_rejection: rejected.value.rejection };
+  return Option.match(rejected, {
+    onNone: Function.constant({}),
+    onSome: ({ host, rejection }) => {
+      return { download_host: host, url_rejection: rejection };
+    },
+  });
 };
 
 /**

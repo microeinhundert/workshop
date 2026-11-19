@@ -1,6 +1,7 @@
-import { Array, HashSet, Option, Result, Schema, String } from 'effect';
+import { Array, HashSet, Option, Result, String } from 'effect';
 import { Url } from 'effect/http';
 
+import type { DownloadLimit } from '@/shared/api/bounded-download';
 import { hasCredentials, hasHostSuffix } from '@/shared/api/http-client';
 import { BflError, BflRequestFailed, BflResponseInvalid } from '@/shared/model/errors';
 
@@ -29,22 +30,6 @@ const RESULT_HOST_SUFFIXES = ['.bfl.ai', '.bfl.ml', '.blob.core.windows.net', '.
  * Image types accepted as generation results.
  */
 const RESULT_MIME_TYPES = HashSet.make('image/jpeg', 'image/png', 'image/webp');
-
-/**
- * The headers a result download is checked against before its body is read: the declared content type and,
- * when present, a finite declared length.
- */
-export const ResultHeaders = Schema.Struct({
-  'content-length': Schema.optional(Schema.FiniteFromString),
-  'content-type': Schema.optional(Schema.String),
-});
-
-/**
- * The failure for a result whose size cannot be accepted.
- */
-export const resultTooLarge = () => {
-  return BflError.make({ message: 'Result too large', reason: BflResponseInvalid.make() });
-};
 
 /**
  * Whether a hostname belongs to BFL and may receive the API key.
@@ -148,25 +133,13 @@ export const requireResultMime = (contentType: string | undefined): Result.Resul
 };
 
 /**
- * Fails when a result's streamed size exceeds the allowed maximum.
+ * The failure for a result whose size cannot be accepted.
  */
-export const requireResultSize = (size: number): Result.Result<void, BflError> => {
-  if (size > MAX_RESULT_BYTES) {
-    return Result.fail(resultTooLarge());
-  }
-
-  return Result.void;
+const resultTooLarge = () => {
+  return BflError.make({ message: 'Result too large', reason: BflResponseInvalid.make() });
 };
 
 /**
- * Fails when a result's declared content length exceeds the allowed maximum; an absent header defers the
- * check to the streamed size.
+ * How much a result download may hold and how it fails.
  */
-export const requireDeclaredResultSize = (contentLength: number | undefined): Result.Result<void, BflError> => {
-  return Option.match(Option.fromUndefinedOr(contentLength), {
-    onNone: () => {
-      return Result.void;
-    },
-    onSome: requireResultSize,
-  });
-};
+export const RESULT_LIMIT: DownloadLimit<BflError> = { failed: downloadFailed, maxBytes: MAX_RESULT_BYTES, tooLarge: resultTooLarge };

@@ -1,7 +1,7 @@
-import { Effect, Option, Result } from 'effect';
+import { Effect, Option, Struct } from 'effect';
 import { Atom } from 'effect/reactivity';
 
-import type { DeletionTarget } from '@/features/generations/model/deletion-target';
+import { type DeletionTarget, DeletionTargetSchema } from '@/features/generations/model/deletion-target';
 import { callFailureMessage, GENERATION_KEYS, StudioClient } from '@/shared/rpc/studio-client';
 import { type ComponentProgram, mutate } from '@/shared/ui/component-programs';
 
@@ -22,13 +22,16 @@ export const IDLE: DeletionProgress = { busy: false, error: '' };
  * Deletes the target through the Studio RPCs, refreshing every query that shows generations.
  */
 const deleteTarget = (target: DeletionTarget) => {
-  const input = { payload: { draft_id: target.draft_id, request_id: target.request_id }, reactivityKeys: GENERATION_KEYS };
+  const input = { payload: Struct.pick(target, ['draft_id', 'request_id']), reactivityKeys: GENERATION_KEYS };
 
-  if (target.kind === 'bulk') {
-    return Effect.asVoid(mutate(StudioClient.mutation('DeleteGroup'), input));
-  }
-
-  return Effect.asVoid(mutate(StudioClient.mutation('DeleteGeneration'), input));
+  return DeletionTargetSchema.match(target, {
+    Generation: () => {
+      return Effect.asVoid(mutate(StudioClient.mutation('DeleteGeneration'), input));
+    },
+    Group: () => {
+      return Effect.asVoid(mutate(StudioClient.mutation('DeleteGroup'), input));
+    },
+  });
 };
 
 /**
@@ -41,16 +44,17 @@ export const confirmDeletion = Effect.fnUntraced(function* (target: Option.Optio
   }
 
   yield* Atom.set(progress, { busy: true, error: '' });
-  const outcome = yield* Effect.result(deleteTarget(target.value));
 
-  if (Result.isFailure(outcome)) {
-    yield* Atom.set(progress, { busy: false, error: callFailureMessage(outcome.failure) });
-
-    return;
-  }
-
-  yield* Atom.set(progress, IDLE);
-  yield* deleted(target.value);
+  yield* deleteTarget(target.value).pipe(
+    Effect.matchEffect({
+      onFailure: (failure) => {
+        return Atom.set(progress, { busy: false, error: callFailureMessage(failure) });
+      },
+      onSuccess: () => {
+        return Effect.andThen(Atom.set(progress, IDLE), deleted(target.value));
+      },
+    }),
+  );
 });
 
 /**
