@@ -352,7 +352,8 @@ describe('Bulk progress and grouping', () => {
   it.effect('offers an untouched original download for each ready member', () => {
     return Effect.gen(function* () {
       const { fixture, state } = yield* readyGroup(1);
-      const path = yield* downloadPathOf(state.items[0]);
+      const member = yield* Effect.fromOption(Array.head(state.items));
+      const path = yield* downloadPathOf(member);
       const response = yield* fixture.get(path);
       const bytes = yield* responseBytes(response);
       expect(bytes).toStrictEqual(fixture.state.result);
@@ -362,7 +363,10 @@ describe('Bulk progress and grouping', () => {
   it.effect('makes the first ready item the group cover', () => {
     return Effect.gen(function* () {
       const { fixture, state } = yield* readyGroup(1);
-      expect((yield* fixture.tool('compose_generations')).generations[0].image_url).toContain(state.items[0].request_id);
+      const { generations } = yield* fixture.tool('compose_generations');
+      const cover = yield* Effect.fromOption(Array.head(generations));
+      const member = yield* Effect.fromOption(Array.head(state.items));
+      expect(cover.image_url).toContain(member.request_id);
     });
   });
 
@@ -440,7 +444,8 @@ describe('Bulk deletion', () => {
   it.effect('retains the group when an individual member is deleted', () => {
     return Effect.gen(function* () {
       const { fixture, group } = yield* setup(2);
-      yield* fixture.tool('compose_delete_generation', memberRef(group.items[0]));
+      const member = yield* Effect.fromOption(Array.head(group.items));
+      yield* fixture.tool('compose_delete_generation', memberRef(member));
       expect((yield* fixture.tool('compose_generations')).generations).toHaveLength(1);
     });
   });
@@ -448,7 +453,8 @@ describe('Bulk deletion', () => {
   it.effect('reports an individual deletion inside the group', () => {
     return Effect.gen(function* () {
       const { fixture, group, ref } = yield* setup(2);
-      yield* fixture.tool('compose_delete_generation', memberRef(group.items[0]));
+      const member = yield* Effect.fromOption(Array.head(group.items));
+      yield* fixture.tool('compose_delete_generation', memberRef(member));
       expect((yield* fixture.tool('compose_bulk_status', ref)).counts.deleted).toBe(1);
     });
   });

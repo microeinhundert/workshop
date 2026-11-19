@@ -139,7 +139,9 @@ describe('Generation gallery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      expect((yield* fixture.tool('compose_generations')).generations[0].view_url).toBe(viewUrl(ref));
+      const { generations } = yield* fixture.tool('compose_generations');
+      const card = yield* Effect.fromOption(Array.head(generations));
+      expect(card.view_url).toBe(viewUrl(ref));
     });
   });
 
@@ -147,7 +149,9 @@ describe('Generation gallery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* fixture.submitted;
-      expect((yield* fixture.tool('compose_generations')).generations[0].image_url).toBeUndefined();
+      const { generations } = yield* fixture.tool('compose_generations');
+      const card = yield* Effect.fromOption(Array.head(generations));
+      expect(card.image_url).toBeUndefined();
     });
   });
 
@@ -292,7 +296,9 @@ describe('Generation history preview links', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      expect((yield* fixture.tool('compose_history', { draft_id: ref.draft_id })).generations[0].view_url).toBe(viewUrl(ref));
+      const history = yield* fixture.tool('compose_history', { draft_id: ref.draft_id });
+      const entry = yield* Effect.fromOption(Array.head(history.generations));
+      expect(entry.view_url).toBe(viewUrl(ref));
     });
   });
 });

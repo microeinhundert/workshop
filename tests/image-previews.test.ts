@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertTrue, deepStrictEqual } from '@effect/vitest/utils';
-import { Bytes, Effect, Match, Option, Result, String, Struct } from 'effect';
+import { Array, Bytes, Effect, Match, Option, Result, String, Struct } from 'effect';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -377,7 +377,9 @@ describe('Resized private image previews', () => {
   it.effect('uses gallery-sized links in the generation descriptor', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completed();
-      expect((yield* fixture.tool('compose_generations')).generations[0].image_url).toBe(`${ORIGIN}${previewPath(ref)}?view=gallery&width=480`);
+      const { generations } = yield* fixture.tool('compose_generations');
+      const card = yield* Effect.fromOption(Array.head(generations));
+      expect(card.image_url).toBe(`${ORIGIN}${previewPath(ref)}?view=gallery&width=480`);
     });
   });
 });
