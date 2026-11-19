@@ -1,8 +1,8 @@
-import { Option } from 'effect';
+import { Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
-import type { DeletionTarget } from '@/features/generations/model/deletion-target';
+import { DeletionTargetSchema } from '@/features/generations/model/deletion-target';
 import { latestGroupState } from '@/features/generations/model/group-display';
 import { DeleteDialog } from '@/features/generations/ui/delete-dialog';
 import { GroupContent } from '@/features/generations/ui/group-content';
@@ -20,13 +20,12 @@ import styles from '@/features/generations/ui/group.module.css';
  * closes the dialog.
  */
 const afterDeletion = (close: ComponentProgram) => {
-  return (target: DeletionTarget) => {
-    if (target.kind !== 'bulk') {
-      return close;
-    }
-
-    return navigateTo(studioRoutes.pages.generations.href());
-  };
+  return DeletionTargetSchema.match({
+    Generation: Function.constant(close),
+    Group: () => {
+      return navigateTo(studioRoutes.pages.generations.href());
+    },
+  });
 };
 
 /**

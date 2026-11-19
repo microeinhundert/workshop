@@ -1,4 +1,4 @@
-import { Effect, Option, Stream } from 'effect';
+import { Effect, Option, Result, Stream } from 'effect';
 import { MemorySource } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -51,16 +51,16 @@ const codecFor = (mime: string): ImageCodec => {
  * Fails for animated images, which the provider cannot use; a codec that reports no frame
  * count decodes a still image.
  */
-const requireSingleFrame = (frames: number | undefined): Effect.Effect<void, AttachmentError> => {
+const requireSingleFrame = (frames: number | undefined): Result.Result<void, AttachmentError> => {
   const isAnimated = Option.exists(Option.fromUndefinedOr(frames), (count) => {
     return count !== 1;
   });
 
   if (isAnimated) {
-    return Effect.fail(invalidImage());
+    return Result.fail(invalidImage());
   }
 
-  return Effect.void;
+  return Result.void;
 };
 
 /**
@@ -74,27 +74,25 @@ const requireDecoderFactory = (codec: ImageCodec) => {
  * Decodes the whole image without keeping the pixels, proving the file is complete and
  * valid before it is stored.
  */
-const decodeEveryPixel = (codec: ImageCodec, createDecoder: DecoderFactory, source: MemorySource) => {
-  return Effect.gen(function* () {
-    const metadata = yield* Effect.tryPromise({
-      catch: invalidImage,
-      try: (signal) => {
-        return codec.metadata(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
-      },
-    });
-
-    yield* requireSingleFrame(metadata.frames);
-
-    const decoder = yield* Effect.tryPromise({
-      catch: invalidImage,
-      try: (signal) => {
-        return createDecoder(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
-      },
-    });
-
-    yield* Stream.fromAsyncIterable(decoder.decode(), invalidImage).pipe(Stream.runDrain);
+const decodeEveryPixel = Effect.fnUntraced(function* (codec: ImageCodec, createDecoder: DecoderFactory, source: MemorySource) {
+  const metadata = yield* Effect.tryPromise({
+    catch: invalidImage,
+    try: (signal) => {
+      return codec.metadata(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
+    },
   });
-};
+
+  yield* Effect.fromResult(requireSingleFrame(metadata.frames));
+
+  const decoder = yield* Effect.tryPromise({
+    catch: invalidImage,
+    try: (signal) => {
+      return createDecoder(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
+    },
+  });
+
+  yield* Stream.fromAsyncIterable(decoder.decode(), invalidImage).pipe(Stream.runDrain);
+});
 
 /**
  * Decode every pixel block without retaining/re-encoding the original upload.

@@ -8,7 +8,7 @@ import type { Tool, ToolCalls } from './tool-calls.ts';
 /**
  * Named reference image to attach; each part defaults to the fixture's outfit.
  */
-export interface ReferenceOptions {
+interface ReferenceOptions {
   readonly fileRole?: string;
   readonly key?: string;
   readonly purpose?: string;

@@ -1,4 +1,4 @@
-import { Effect, Option, Result } from 'effect';
+import { Effect, flow, Option, Result } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
@@ -6,7 +6,6 @@ import { DraftService } from '@/features/drafts/lib/draft-service';
 import { GenerationService } from '@/features/generations/lib/generation-service';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
 import type { BulkGeneration } from '@/features/generations/model/bulk-generation';
-import type { Generation } from '@/features/generations/model/generation';
 import { type GenerationRecord, requireBulkGeneration, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
@@ -22,7 +21,7 @@ const MEMBER_LOOKUP_CONCURRENCY = 6;
 /**
  * Fails unless the record is a group, and, unless deleted groups are allowed, one that is still visible.
  */
-const requireBatch = (found: GenerationRecord | null, includeDeleted: boolean) => {
+const requireBatch = (found: Option.Option<GenerationRecord>, includeDeleted: boolean) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found, 'Generation group not found');
     const batch = yield* requireBulkGeneration(record);
@@ -79,17 +78,9 @@ export const loadBatch = Effect.fn('Bulk.load')(function* (dependencies: BulkDep
  * Loads one member generation, absent when it was not submitted yet.
  */
 const loadMember = Effect.fn('Bulk.loadMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
-  const record = yield* dependencies.records.get(ref).pipe(Effect.map(Option.fromNullOr));
+  const record = yield* dependencies.records.get(ref);
 
-  if (Option.isNone(record)) {
-    return Option.none<Generation>();
-  }
-
-  const generation = yield* domain(() => {
-    return requireSingleGeneration(record.value);
-  });
-
-  return Option.some(generation);
+  return yield* Effect.transposeOption(Option.map(record, flow(requireSingleGeneration, Effect.fromResult)));
 });
 
 /**

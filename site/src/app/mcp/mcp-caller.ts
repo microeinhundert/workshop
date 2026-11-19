@@ -1,4 +1,4 @@
-import { Cause, Context, Effect, Option } from 'effect';
+import { Cause, Context, Effect, flow, Function, Option } from 'effect';
 import { McpSchema, McpServer } from 'effect/ai';
 import { HttpServerRequest } from 'effect/http';
 
@@ -14,7 +14,7 @@ import { OperationError } from '@/shared/model/errors';
  * Who calls an MCP tool: the public origin the tool's links are built on, and a runner that executes Studio
  * programs as the signed-in user of the request, on that request's storage.
  */
-export class McpCaller extends Context.Service<
+class McpCaller extends Context.Service<
   McpCaller,
   {
     readonly origin: string;
@@ -32,9 +32,7 @@ const INVALID_REQUEST_URL = McpSchema.InvalidRequest.make({ message: 'Invalid re
  * application's Studio facade.
  */
 const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
-  const url = yield* Effect.mapError(Effect.fromResult(requireRequestUrl(request.originalUrl)), () => {
-    return INVALID_REQUEST_URL;
-  });
+  const url = yield* Effect.mapError(Effect.fromResult(requireRequestUrl(request.originalUrl)), Function.constant(INVALID_REQUEST_URL));
 
   const userData = yield* UserData;
   const studio = yield* CompositionService;
@@ -44,11 +42,11 @@ const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpSer
   return McpCaller.of({
     origin: url.origin,
     provide: (effect) => {
-      return Effect.gen(function* () {
-        const userId = yield* Effect.fromResult(identity);
-
-        return yield* asUser(userId, effect).pipe(Effect.provideContext(services));
+      const program = Effect.flatMap(Effect.fromResult(identity), (userId) => {
+        return asUser(userId, effect);
       });
+
+      return Effect.provideContext(program, services);
     },
   });
 });
@@ -57,11 +55,11 @@ const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpSer
  * Reports a defect through the application's error reporters, which log only its error type, and succeeds with
  * the message a caller sees instead of the defect's message or stack: an opaque failure with the report's request id.
  */
-const reportedDefectMessage = Effect.fnUntraced(function* (cause: Cause.Cause<never>) {
-  const requestId = yield* reportDefect(cause);
-
-  return `Studio request failed (request id ${requestId})`;
-});
+const reportedDefectMessage = (cause: Cause.Cause<never>) => {
+  return Effect.map(reportDefect(cause), (requestId) => {
+    return `Studio request failed (request id ${requestId})`;
+  });
+};
 
 /**
  * Recovers from a program's defects by reporting them and failing with the given failure, so no MCP server path
@@ -70,9 +68,7 @@ const reportedDefectMessage = Effect.fnUntraced(function* (cause: Cause.Cause<ne
 const failingDefectsWith = <Reported>(failure: (message: string) => Reported) => {
   return <Value, Failure, Requirements>(program: Effect.Effect<Value, Failure, Requirements>) => {
     return Effect.catchDefect(program, (defect) => {
-      return Effect.flatMap(reportedDefectMessage(Cause.die(defect)), (message) => {
-        return Effect.fail(failure(message));
-      });
+      return Effect.flatMap(reportedDefectMessage(Cause.die(defect)), flow(failure, Effect.fail));
     });
   };
 };

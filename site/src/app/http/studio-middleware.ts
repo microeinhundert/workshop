@@ -16,7 +16,7 @@ import { failureResponse } from '@/app/http/responses';
 /**
  * What the router-wide middleware needs: the browser bundle and the request's Effect boundary.
  */
-export interface StudioMiddlewareOptions {
+interface StudioMiddlewareOptions {
   readonly assets: FrontendAssets;
   readonly boundary: EffectBoundary;
 }
@@ -65,7 +65,7 @@ export const studioMiddleware = (options: StudioMiddlewareOptions) => {
 /**
  * The request context every Studio action receives from the router-wide middleware.
  */
-export type StudioContext = MiddlewareContext<ReturnType<typeof studioMiddleware>>;
+type StudioContext = MiddlewareContext<ReturnType<typeof studioMiddleware>>;
 
 declare module 'remix' {
   interface RouterTypes {

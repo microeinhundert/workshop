@@ -1,12 +1,13 @@
-import { Array, ByteSize, HashSet, Iterable, Number, Option, pipe, Result, String } from 'effect';
+import { Array, ByteSize, Iterable, Number, Option, pipe, Result, String } from 'effect';
 
+import { isReferenceTagLike, PRIMARY_ROLES, PROMPT_REFERENCE_PATTERN } from '@/features/drafts/model/reference-tags';
 import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
 import type { OptionalReference } from '@/shared/model/schemas';
 
 /**
  * Most optional references a draft may carry next to the scene and person.
  */
-export const MAX_ADDITIONAL_REFERENCES = 8;
+const MAX_ADDITIONAL_REFERENCES = 8;
 
 /**
  * Combined size limit of all reference images sent with one generation.
@@ -17,16 +18,6 @@ const MAX_REFERENCE_SIZE = ByteSize.mebibytes(20);
  * Longest description of what to use from a reference.
  */
 const MAX_PURPOSE_LENGTH = 500;
-
-/**
- * Roles reserved for the primary images, which optional references cannot use as keys.
- */
-const PRIMARY_ROLES = HashSet.make('scene', 'person');
-
-/**
- * Matches every `ref_image_N` citation in a prompt and captures its image index.
- */
-const PROMPT_REFERENCE_PATTERN = /ref_image_(\d+)/gu;
 
 /**
  * Reference keys are short lowercase identifiers such as `outfit` or `shoes`.
@@ -47,7 +38,7 @@ const hasReferenceKey = (references: readonly OptionalReference[], key: string) 
  * make the reference map ambiguous.
  */
 export const requireReferenceKey = (key: string): Result.Result<string, ValidationError> => {
-  const isValidKey = REFERENCE_KEY_PATTERN.test(key) && !HashSet.has(PRIMARY_ROLES, key) && !String.startsWith('ref_image_')(key);
+  const isValidKey = REFERENCE_KEY_PATTERN.test(key) && !Array.contains(PRIMARY_ROLES, key) && !isReferenceTagLike(key);
 
   if (!isValidKey) {
     return Result.fail(ValidationError.make({ message: 'Use a short lowercase reference key, such as outfit or shoes' }));
@@ -107,8 +98,8 @@ export const requireReferenceBudget = (bytes: number): Result.Result<void, Valid
  * Fails with MissingReferenceError when a reference's stored image has vanished, so the
  * user attaches it again instead of generating with a gap.
  */
-export const requireStoredReference = <Asset>(asset: Asset | null | undefined): Result.Result<NonNullable<Asset>, MissingReferenceError> => {
-  return Result.fromNullishOr(asset, () => {
+export const requireStoredReference = <Asset>(asset: Option.Option<Asset>): Result.Result<Asset, MissingReferenceError> => {
+  return Result.fromOption(asset, () => {
     return MissingReferenceError.make({ message: 'A saved reference image is unavailable; attach it again before generating' });
   });
 };

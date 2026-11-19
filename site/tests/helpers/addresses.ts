@@ -80,13 +80,6 @@ export const generationPath = (route: string, ref: WireRef) => {
 };
 
 /**
- * Native form action that deletes a generation.
- */
-export const deletionPath = (ref: WireRef) => {
-  return `${generationPath('actions/generations', ref)}/delete`;
-};
-
-/**
  * Absolute URL of a generation's detail page.
  */
 export const viewUrl = (ref: WireRef) => {

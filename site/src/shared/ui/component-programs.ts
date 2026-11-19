@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, type Scope } from 'effect';
 import { Atom, AtomRegistry } from 'effect/reactivity';
 import { type Handle, navigate, on } from 'remix/component';
 
@@ -64,16 +64,15 @@ export const onSubmit = (handle: Handle<unknown>, program: (data: FormData) => C
  * Runs a mutation atom with its input and succeeds with its result. The mutation stays mounted until it settles,
  * and its reactivity keys invalidate the queries that depend on it.
  */
-export const mutate = <Input, Success, Failure>(mutation: Atom.AtomResultFn<Input, Success, Failure>, input: Input) => {
-  return Effect.scoped(
-    Effect.gen(function* () {
-      yield* Atom.mount(mutation);
-      yield* Atom.set(mutation, input);
+export const mutate = Effect.fnUntraced(function* <Input, Success, Failure>(
+  mutation: Atom.AtomResultFn<Input, Success, Failure>,
+  input: Input,
+): Effect.fn.Return<Success, Failure, AtomRegistry.AtomRegistry | Scope.Scope> {
+  yield* Atom.mount(mutation);
+  yield* Atom.set(mutation, input);
 
-      return yield* Atom.getResult(mutation, { suspendOnWaiting: true });
-    }),
-  );
-};
+  return yield* Atom.getResult(mutation, { suspendOnWaiting: true });
+}, Effect.scoped);
 
 /**
  * Navigates the page to another Studio location through the Remix runtime.

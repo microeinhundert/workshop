@@ -1,20 +1,16 @@
-import { Array, Result, Schema } from 'effect';
+import { Array, Function, Result, Schema } from 'effect';
 
 import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
 import { requirePromptReferences } from '@/features/drafts/model/reference-guards';
+import { PRIMARY_IMAGE_COUNT, referenceTag } from '@/features/drafts/model/reference-tags';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { type LayoutRow, LayoutRowSchema, type OptionalReference, OptionalReferenceSchema, type ReferenceSet } from '@/shared/model/schemas';
-
-/**
- * Scene and person always occupy the first two image slots, ahead of optional references.
- */
-const PRIMARY_IMAGE_COUNT = 2;
 
 /**
  * Opening of every provider prompt, naming the scene as the image to edit and the
  * person as the identity reference.
  */
-const PROMPT_PREAMBLE = 'Edit <ref_image_0> (image 1) directly. Use <ref_image_1> (image 2) as the identity reference for the edited person.\n\n';
+const PROMPT_PREAMBLE = `Edit <${referenceTag(0)}> (image 1) directly. Use <${referenceTag(1)}> (image 2) as the identity reference for the edited person.\n\n`;
 
 /**
  * Serializes the validated layout rows to the JSON text embedded in the prompt.
@@ -26,7 +22,9 @@ const encodeLayoutRows = Schema.encodeResult(Schema.fromJsonString(Schema.Array(
  * position; optional references follow the scene and person, so they start at image 3.
  */
 const referenceLine = (reference: OptionalReference, index: number) => {
-  return `Use <ref_image_${index + 2}> (image ${index + 3}) for ${reference.key}: ${reference.purpose}.`;
+  const position = index + PRIMARY_IMAGE_COUNT;
+
+  return `Use <${referenceTag(position)}> (image ${position + 1}) for ${reference.key}: ${reference.purpose}.`;
 };
 
 /**
@@ -35,9 +33,7 @@ const referenceLine = (reference: OptionalReference, index: number) => {
  */
 const referenceSection = (references: readonly OptionalReference[]) => {
   return Array.match(references, {
-    onEmpty: () => {
-      return '';
-    },
+    onEmpty: Function.constant(''),
     onNonEmpty: (attached) => {
       return `${Array.join(Array.map(attached, referenceLine), '\n')}\n\n`;
     },
@@ -73,7 +69,7 @@ const regionInstruction = ({ desc, from, id, tgt_bbox: targetBox }: LayoutRow) =
 /**
  * A validated prompt and layout that render into the final provider prompt.
  */
-export class ReplacementLayout extends Schema.Class<ReplacementLayout, { readonly brand: unique symbol }>('ReplacementLayout')({
+class ReplacementLayout extends Schema.Class<ReplacementLayout, { readonly brand: unique symbol }>('ReplacementLayout')({
   caption: Schema.String,
   layoutJson: Schema.String,
   references: Schema.Array(OptionalReferenceSchema),

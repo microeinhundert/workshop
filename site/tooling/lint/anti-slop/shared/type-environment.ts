@@ -1,4 +1,4 @@
-import { Array, HashMap, HashSet, Option } from 'effect';
+import { Array, Function, HashMap, HashSet, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { createTypeAliasEnvironment, hasVisibleTypeBinding, type TypeAliasEnvironment, visibleTypeAlias } from './type-alias-resolution.ts';
@@ -38,7 +38,7 @@ export interface TypeResolution {
 /**
  * An alias reference expanded one step: the alias and the resolution its body is read in.
  */
-export interface ExpandedAlias {
+interface ExpandedAlias {
   readonly alias: ESTree.TSTypeAliasDeclaration;
   readonly resolution: TypeResolution;
 }
@@ -190,9 +190,7 @@ const resolvedSubstitutionArgument = (type: ESTree.TSType, substitutions: Substi
     });
   });
 
-  return Option.getOrElse(resolved, () => {
-    return type;
-  });
+  return Option.getOrElse(resolved, Function.constant(type));
 };
 
 /**

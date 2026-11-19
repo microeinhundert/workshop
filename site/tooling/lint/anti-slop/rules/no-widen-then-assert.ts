@@ -1,4 +1,4 @@
-import { Array, HashSet, Option, Predicate } from 'effect';
+import { Array, Function, HashSet, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type Scope, type Variable } from 'vite-plus/lint/plugins';
 
 import { type BroadTypeKind, broadTypeKind, isDefinitelyNarrowerRecordType, isDefinitelyObjectType, typesHaveSameSyntax } from '../shared/broad-types.ts';
@@ -239,9 +239,7 @@ const declarationWidening = (binding: ESTree.BindingIdentifier, initializer: EST
   });
 
   const widened = Option.match(assertion, {
-    onNone: () => {
-      return initializer;
-    },
+    onNone: Function.constant(initializer),
     onSome: (widening) => {
       return unwrapParentheses(widening.expression);
     },

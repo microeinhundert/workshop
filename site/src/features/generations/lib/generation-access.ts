@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Result } from 'effect';
+import { Context, Effect, Layer, type Option, Result } from 'effect';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/guards';
@@ -10,7 +10,7 @@ import type { GenerationRef } from '@/shared/model/identity';
 /**
  * Fails unless the record exists, is not deleted and is an individual generation rather than a group.
  */
-const requireVisibleSingleGeneration = (found: GenerationRecord | null, message?: string) => {
+const requireVisibleSingleGeneration = (found: Option.Option<GenerationRecord>, message?: string) => {
   return Result.gen(function* () {
     const record = yield* requireGeneration(found, message);
     yield* requireVisibleGeneration(record);

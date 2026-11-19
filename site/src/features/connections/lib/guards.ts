@@ -18,8 +18,8 @@ const MAX_KEY_LENGTH = 4096;
  * Fails with ConnectionRequiredError when no BFL key is saved, using the caller's message
  * to explain which action needs the connection.
  */
-export const requireBflConnection = (key: null | Redacted.Redacted, message: string): Result.Result<Redacted.Redacted, ConnectionRequiredError> => {
-  const connected = Option.filter(Option.fromNullOr(key), (saved) => {
+export const requireBflConnection = (key: Option.Option<Redacted.Redacted>, message: string): Result.Result<Redacted.Redacted, ConnectionRequiredError> => {
+  const connected = Option.filter(key, (saved) => {
     return isPresentText(Redacted.value(saved));
   });
 

@@ -1,8 +1,8 @@
-import { DateTime, Effect, Predicate } from 'effect';
+import { DateTime, Effect, Option, Struct } from 'effect';
 
 import { type BulkDependencies, loadBatch, project } from '@/features/generations/lib/bulk-records';
 import { Generation } from '@/features/generations/model/generation';
-import { isBulkGeneration } from '@/features/generations/model/generation-record';
+import { isSingleGeneration } from '@/features/generations/model/generation-record';
 import { encodeGenerationRef, GenerationRef } from '@/shared/model/identity';
 import type { Resolution } from '@/shared/model/schemas';
 
@@ -22,12 +22,13 @@ interface MemberRemoval {
  */
 export const refreshMember = Effect.fn('Bulk.refreshMember')(function* (dependencies: BulkDependencies, ref: GenerationRef) {
   const job = yield* dependencies.records.get(ref);
+  const batchId = Option.flatMapNullishOr(Option.filter(job, isSingleGeneration), Struct.get('batch_id'));
 
-  if (Predicate.isNull(job) || isBulkGeneration(job) || Predicate.isUndefined(job.batch_id)) {
+  if (Option.isNone(batchId)) {
     return;
   }
 
-  const batch = yield* loadBatch(dependencies, GenerationRef.make({ draftId: ref.draftId, requestId: job.batch_id }), true);
+  const batch = yield* loadBatch(dependencies, GenerationRef.make({ draftId: ref.draftId, requestId: batchId.value }), true);
 
   if (batch.isDeleted) {
     return;
@@ -55,7 +56,7 @@ export const deleteItemOperation = (dependencies: BulkDependencies) => {
 const removeMember = Effect.fn('Bulk.removeMember')(function* (dependencies: BulkDependencies, { batchRef, index, member, resolution }: MemberRemoval) {
   const job = yield* dependencies.records.get(member);
 
-  if (Predicate.isNotNull(job)) {
+  if (Option.isSome(job)) {
     yield* dependencies.generations.deleteGeneration(member);
 
     return;

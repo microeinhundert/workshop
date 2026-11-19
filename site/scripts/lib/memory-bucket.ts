@@ -1,4 +1,4 @@
-import { Array, Effect, flow, MutableHashMap, MutableRef, Option, Order, Predicate, Schema, String } from 'effect';
+import { Array, Effect, flow, Function, MutableHashMap, MutableRef, Option, Order, Predicate, Schema, String } from 'effect';
 
 import type {
   ObjectBody,
@@ -17,7 +17,7 @@ import type {
 /**
  * One stored object: its bytes, the etag assigned on write and its HTTP metadata.
  */
-export interface StoredObject {
+interface StoredObject {
   readonly data: Uint8Array<ArrayBuffer>;
   readonly etag: string;
   readonly httpMetadata: ObjectHttpMetadata | undefined;
@@ -140,9 +140,7 @@ export class MemoryBucket implements ObjectBucket {
   readonly get = flow((key: string, options: ObjectReadOptions = {}) => {
     return Effect.sync(() => {
       return Option.match(MutableHashMap.get(this.objects, key), {
-        onNone: () => {
-          return null;
-        },
+        onNone: Function.constNull,
         onSome: (stored) => {
           return objectBody(stored, options.range);
         },
@@ -156,9 +154,7 @@ export class MemoryBucket implements ObjectBucket {
   readonly head = flow((key: string) => {
     return Effect.sync(() => {
       return Option.match(MutableHashMap.get(this.objects, key), {
-        onNone: () => {
-          return null;
-        },
+        onNone: Function.constNull,
         onSome: (stored): ObjectMetadata => {
           return { httpMetadata: stored.httpMetadata, size: stored.data.length };
         },

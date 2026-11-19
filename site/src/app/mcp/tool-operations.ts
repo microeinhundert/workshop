@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect';
+import { Effect, flow, Schema } from 'effect';
 
 import { logAttachmentFailed, logAttachmentStarted } from '@/app/mcp/attachment-diagnostics';
 import { currentCaller, reportingDefects } from '@/app/mcp/mcp-caller';
@@ -45,6 +45,13 @@ interface OperationSpec<Input, Value, Presented> {
 }
 
 /**
+ * A tool whose presentation only adds links on the caller's origin, which needs no effect.
+ */
+interface LinkedOperationSpec<Input, Value, Linked> extends Omit<OperationSpec<Input, Value, Linked>, 'present'> {
+  readonly link: (value: Value, origin: string) => Linked;
+}
+
+/**
  * Turns a schema encoding failure into the failure Studio reports for values it cannot present.
  */
 const presentationFailure = (cause: Schema.SchemaError) => {
@@ -74,21 +81,14 @@ export const encodeJsonWith = <Type, Encoded>(schema: Schema.Codec<Type, Encoded
 };
 
 /**
- * Presents a value as it is.
- */
-const unchanged = <Value>(value: Value) => {
-  return Effect.succeed(value);
-};
-
-/**
  * Runs a tool's use case on the Studio facade.
  */
 const performWith = <Input, Value>(run: OperationSpec<Input, Value, unknown>['run']) => {
-  return Effect.fnUntraced(function* (input: Input) {
-    const studio = yield* CompositionService;
-
-    return yield* run(studio, input);
-  });
+  return (input: Input) => {
+    return CompositionService.use((studio) => {
+      return run(studio, input);
+    });
+  };
 };
 
 /**
@@ -107,7 +107,14 @@ export type Operation<Input, Value, Presented> = ReturnType<typeof operation<Inp
  * Builds the operation of a tool whose use case result needs no presentation.
  */
 const plainOperation = <Input, Value>(spec: Omit<OperationSpec<Input, Value, Value>, 'present'>) => {
-  return operation({ ...spec, present: unchanged<Value> });
+  return operation({ ...spec, present: Effect.succeed<Value> });
+};
+
+/**
+ * Builds the operation of a tool whose result is presented by adding the links of the caller's origin.
+ */
+const linkedOperation = <Input, Value, Linked>({ link, ...spec }: LinkedOperationSpec<Input, Value, Linked>) => {
+  return operation({ ...spec, present: flow(link, Effect.succeed) });
 };
 
 /**
@@ -158,9 +165,9 @@ const edit = Effect.fnUntraced(function* (studio: Studio, input: typeof ComposeE
  */
 export const TOOL_OPERATIONS = {
   compose_attach_image: plainOperation({ input: AttachImageInputSchema, run: attachImage }),
-  compose_bulk_status: operation({
+  compose_bulk_status: linkedOperation({
     input: ComposeBulkStatus.parametersSchema,
-    present: presentGroup,
+    link: presentGroup,
     run: forGeneration((studio, ref) => {
       return studio.bulkStatus(ref);
     }),
@@ -171,9 +178,9 @@ export const TOOL_OPERATIONS = {
       return studio.create();
     },
   }),
-  compose_delete_bulk: operation({
+  compose_delete_bulk: linkedOperation({
     input: ComposeDeleteBulk.parametersSchema,
-    present: presentGroupDeletion,
+    link: presentGroupDeletion,
     run: forGeneration((studio, ref) => {
       return studio.deleteBulk(ref);
     }),
@@ -191,44 +198,44 @@ export const TOOL_OPERATIONS = {
       return studio.generate(ref);
     }),
   }),
-  compose_generate_bulk: operation({
+  compose_generate_bulk: linkedOperation({
     input: ComposeGenerateBulk.parametersSchema,
-    present: presentGroup,
+    link: presentGroup,
     run: forGeneration((studio, ref, input) => {
       return studio.generateBulk(ref, input.count);
     }),
   }),
-  compose_generations: operation({
+  compose_generations: linkedOperation({
     input: ComposeGenerations.parametersSchema,
-    present: presentGallery,
+    link: presentGallery,
     run: (studio, input) => {
       return studio.listGenerations(input.cursor);
     },
   }),
-  compose_history: operation({
+  compose_history: linkedOperation({
     input: ComposeHistory.parametersSchema,
-    present: presentHistory,
+    link: presentHistory,
     run: (studio, input) => {
       return studio.history(input.draft_id, input.cursor);
     },
   }),
-  compose_open: operation({
+  compose_open: linkedOperation({
     input: ComposeOpen.parametersSchema,
-    present: presentOverview,
+    link: presentOverview,
     run: (studio, input) => {
       return studio.status(input.draft_id);
     },
   }),
-  compose_poll: operation({
+  compose_poll: linkedOperation({
     input: ComposePoll.parametersSchema,
-    present: presentPoll,
+    link: presentPoll,
     run: forGeneration((studio, ref, input) => {
       return studio.waitForGeneration(ref, input.wait_seconds);
     }),
   }),
-  compose_poll_bulk: operation({
+  compose_poll_bulk: linkedOperation({
     input: ComposePollBulk.parametersSchema,
-    present: presentGroup,
+    link: presentGroup,
     run: forGeneration((studio, ref, input) => {
       return studio.pollBulk(ref, input.poll_cursor);
     }),
@@ -246,9 +253,9 @@ export const TOOL_OPERATIONS = {
       return studio.removeReference(input.draft_id, input.reference_key);
     },
   }),
-  compose_result: operation({
+  compose_result: linkedOperation({
     input: ComposeResult.parametersSchema,
-    present: presentStoredResult,
+    link: presentStoredResult,
     run: forGeneration((studio, ref) => {
       return studio.result(ref);
     }),
@@ -259,9 +266,9 @@ export const TOOL_OPERATIONS = {
       return studio.resultChunk(ref, input.offset);
     }),
   }),
-  compose_status: operation({
+  compose_status: linkedOperation({
     input: ComposeStatus.parametersSchema,
-    present: presentOverview,
+    link: presentOverview,
     run: (studio) => {
       return studio.status();
     },

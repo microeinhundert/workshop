@@ -44,24 +44,19 @@ const requestedWidth = (width: number | string | undefined, policy: ViewPolicy) 
  * Validates a preview request against the widths each view supports.
  */
 export const previewSpec = (width: number | string | undefined, view = 'detail'): Result.Result<PreviewSpec, ValidationError> => {
-  const policy = Record.get(VIEW_POLICIES, view);
+  return Result.gen(function* () {
+    const policy = yield* Result.fromOption(Record.get(VIEW_POLICIES, view), () => {
+      return ValidationError.make({ message: 'Use gallery or detail preview' });
+    });
 
-  if (Option.isNone(policy)) {
-    return Result.fail(ValidationError.make({ message: 'Use gallery or detail preview' }));
-  }
+    const supportedWidth = Option.filter(requestedWidth(width, policy), (candidate) => {
+      return Array.contains(policy.widths, candidate);
+    });
 
-  const value = Option.filter(requestedWidth(width, policy.value), (candidate) => {
-    return Array.contains(policy.value.widths, candidate);
-  });
+    const value = yield* Result.fromOption(supportedWidth, () => {
+      return ValidationError.make({ message: 'Unsupported preview width' });
+    });
 
-  if (Option.isNone(value)) {
-    return Result.fail(ValidationError.make({ message: 'Unsupported preview width' }));
-  }
-
-  return Result.succeed({
-    key: `${PREVIEW_VERSION}/${view}-${value.value}`,
-    quality: policy.value.quality,
-    view,
-    width: value.value,
+    return { key: `${PREVIEW_VERSION}/${view}-${value}`, quality: policy.quality, view, width: value };
   });
 };

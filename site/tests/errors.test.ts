@@ -67,7 +67,7 @@ layer(applicationLayer, { buildPerTest: true })('Typed Studio failures', (it) =>
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const credentials: CredentialVault = fixture.ports.credentials;
-      vi.spyOn(credentials, 'get', 'get').mockReturnValue(Effect.succeed(null));
+      vi.spyOn(credentials, 'get', 'get').mockReturnValue(Effect.succeedNone);
       const { app, ref } = yield* prepared;
       const failure = yield* Effect.flip(app.generate(ref));
       assertInstanceOf(failure, ConnectionRequiredError);
@@ -78,7 +78,7 @@ layer(applicationLayer, { buildPerTest: true })('Typed Studio failures', (it) =>
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      vi.spyOn(fixture.ports.results, 'head').mockReturnValue(Effect.succeed(null));
+      vi.spyOn(fixture.ports.results, 'head').mockReturnValue(Effect.succeedNone);
       const failure = yield* Effect.flip(app.result(ref));
       assertInstanceOf(failure, ResultUnavailableError);
     });

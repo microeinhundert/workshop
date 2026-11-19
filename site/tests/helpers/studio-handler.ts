@@ -12,7 +12,7 @@ import type { Handler } from './transport.ts';
 /**
  * Controllable clock for polling tests; sleeping advances or awaits test-owned time.
  */
-export interface PollingClock {
+interface PollingClock {
   readonly now: () => number;
   readonly sleep: (ms: number) => Effect.Effect<void>;
 }

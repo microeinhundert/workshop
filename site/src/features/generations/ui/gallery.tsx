@@ -1,4 +1,4 @@
-import { Option, Struct } from 'effect';
+import { Function, Option, Struct } from 'effect';
 import { AsyncResult, type Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
@@ -63,9 +63,7 @@ const GalleryPage = (handle: Handle<GalleryProps>) => {
   return () => {
     const result = generations();
 
-    const page = Option.getOrElse(AsyncResult.value(result), () => {
-      return EMPTY_PAGE;
-    });
+    const page = Option.getOrElse(AsyncResult.value(result), Function.constant(EMPTY_PAGE));
 
     return (
       <Workspace>

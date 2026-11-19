@@ -16,7 +16,7 @@ import { studioRoutes } from '@/shared/routes/studio-routes';
  * What the router serves one request with: the browser bundle, the request's Effect boundary and the Effect HTTP
  * handlers of the MCP endpoint and of the pages' RPCs.
  */
-export interface StudioRouterOptions extends FrontendOptions {
+interface StudioRouterOptions extends FrontendOptions {
   readonly mcp: (request: Request) => Promise<Response>;
   readonly rpc: (request: Request, caller: RpcCaller['Service']) => Promise<Response>;
 }

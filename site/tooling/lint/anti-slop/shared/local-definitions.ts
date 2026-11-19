@@ -19,7 +19,7 @@ const FUNCTION_LIKE_TYPES = HashSet.make('ArrowFunctionExpression', 'FunctionDec
 /**
  * Whether a node is function-like.
  */
-export const isFunctionLike = (node: ESTree.Node): node is FunctionLike => {
+const isFunctionLike = (node: ESTree.Node): node is FunctionLike => {
   return HashSet.has(FUNCTION_LIKE_TYPES, node.type);
 };
 

@@ -1,4 +1,4 @@
-import { Array, HashSet, Option, Record } from 'effect';
+import { Array, Function, HashSet, Option, Record } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
@@ -52,9 +52,7 @@ export const itemStatusNote = (item: GroupItem) => {
     return item.error;
   }
 
-  return Option.getOrElse(Record.get(ITEM_STATUS_NOTES, item.status), () => {
-    return 'Your image is being generated.';
-  });
+  return Option.getOrElse(Record.get(ITEM_STATUS_NOTES, item.status), Function.constant('Your image is being generated.'));
 };
 
 /**

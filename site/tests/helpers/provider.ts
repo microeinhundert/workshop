@@ -1,4 +1,4 @@
-import { Effect, String } from 'effect';
+import { Effect, Predicate, String } from 'effect';
 import { vi } from 'vite-plus/test';
 
 /**
@@ -30,7 +30,7 @@ type Responder = (url: string) => Response;
  * Text of a captured request body; the provider client sends JSON as UTF-8 bytes.
  */
 export const bodyText = (body: BodyInit | null | undefined) => {
-  if (body instanceof Uint8Array) {
+  if (Predicate.isUint8Array(body)) {
     return new TextDecoder().decode(body);
   }
 

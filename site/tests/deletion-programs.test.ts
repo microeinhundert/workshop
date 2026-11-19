@@ -3,13 +3,13 @@ import { Effect, MutableRef, Option } from 'effect';
 import { Atom, AtomRegistry } from 'effect/reactivity';
 import { expect, vi } from 'vite-plus/test';
 
-import type { DeletionTarget } from '@/features/generations/model/deletion-target';
+import { generationDeletion } from '@/features/generations/model/deletion-target';
 import { closeUnlessBusy, confirmDeletion, type DeletionProgress, IDLE } from '@/features/generations/ui/deletion-programs';
 
 /**
  * The generation a deletion is confirmed for.
  */
-const TARGET: DeletionTarget = { draft_id: 'draft', request_id: 'job' };
+const TARGET = generationDeletion({ draft_id: 'draft', request_id: 'job' });
 
 /**
  * A program that records in a reference that it ran.
