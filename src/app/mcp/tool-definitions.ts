@@ -171,10 +171,10 @@ export const ComposeUpdate = Tool.make('compose_update', {
   description: 'Save creative choices, output resolution and a complete final-image prompt; does not generate',
   failure: ToolFailureSchema,
   parameters: Schema.Struct({
-    boxes: optional(Schema.mutable(Schema.Array(LayoutRowSchema))),
+    boxes: optional(Schema.Array(LayoutRowSchema)),
     choices: optional(Schema.JsonObject),
     draft_id: Schema.String,
-    outfits: optional(Schema.mutable(Schema.Array(OutfitSchema))),
+    outfits: optional(Schema.Array(OutfitSchema)),
     prompt: optional(Schema.String),
     resolution: optional(ResolutionSchema),
   }),
