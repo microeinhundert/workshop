@@ -234,6 +234,9 @@ export default defineConfig({
       'perfectionist/sort-union-types': 'error',
       'perfectionist/sort-variable-declarations': 'error',
       'promise/avoid-new': 'off',
+      // Read Effect's `Effect.catch(effect, f)` as a Promise `.catch` call; Promises appear only at foreign boundaries and `await` is banned by `effecttsgo/async-function`.
+      'promise/prefer-await-to-then': 'off',
+      'promise/valid-params': 'off',
       'studio/hexagonal-architecture': 'error',
       'studio/no-mutation': 'error',
       'studio/no-return-ternary': 'error',
