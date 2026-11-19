@@ -35,7 +35,7 @@
   | Parameters per function                         | 3       | `eslint/max-params`             |
   | Block nesting depth                             | 2       | `eslint/max-depth`              |
   | Nested callbacks                                | 3       | `eslint/max-nested-callbacks`   |
-  | Lines per module (excluding blanks, comments)   | 300     | `eslint/max-lines`              |
+  | Lines per module (excluding blanks, comments)   | 250     | `eslint/max-lines`              |
 
   A function or module that exceeds a limit is split into named functions or modules; suppression is not permitted. More than three inputs are passed as one options object. Test files (`*.test.ts`) are exempt from the line and statement limits because a suite groups its cases in one `describe` callback, and their callback nesting limit is 5 to account for the `describe` and `it` levels; test helpers follow the general limits.
 
