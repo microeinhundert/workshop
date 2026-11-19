@@ -1,8 +1,11 @@
-import { Array, Option, Record, Result, String } from 'effect';
-import { HttpServerResponse, Url, UrlParams } from 'effect/http';
-import { createAction } from 'remix/router';
+import { Effect, Option, Record, String } from 'effect';
+import { Url, UrlParams } from 'effect/http';
+import { createFileResponse } from 'remix/response/file';
+import { createController } from 'remix/router';
 
-import { studioRoutes } from '@/shared/ui/routes';
+import { notFoundResponse } from '@/app/http/responses';
+import { OperationError } from '@/shared/model/errors';
+import { STUDIO_CLIENT_SOURCE, studioRoutes } from '@/shared/ui/routes';
 
 /**
  * The built browser bundle: boot and Studio scripts, code-split chunks by file name, per-page styles and
@@ -22,6 +25,16 @@ export interface FrontendAssets {
 const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 
 /**
+ * Cache policy of unversioned script URLs, which always serve the deployed script.
+ */
+const UNCACHED = 'no-store';
+
+/**
+ * Media type of every served script; Remix adds the UTF-8 charset when it sets the content type.
+ */
+const SCRIPT_TYPE = 'text/javascript';
+
+/**
  * A query parameter's first value, treating an empty value like an absent one.
  */
 export const nonEmptySearchParam = (url: URL, name: string) => {
@@ -29,82 +42,95 @@ export const nonEmptySearchParam = (url: URL, name: string) => {
 };
 
 /**
- * The URL of a native request, or nothing in the impossible case that the runtime handed over an invalid one.
+ * The URL of a script pinned to the deployed version.
  */
-export const requestUrl = (request: Request) => {
-  return Result.getSuccess(Url.fromString(request.url));
+const versionedHref = (href: string, assets: FrontendAssets) => {
+  return `${href}?v=${assets.version}`;
 };
 
 /**
- * The plain-text 404 for unknown or outdated script requests.
+ * A bundled script as a file.
  */
-const notFound = () => {
-  return HttpServerResponse.raw('Not found', { headers: { 'cache-control': 'no-store' }, status: 404 });
+const scriptFile = (name: string, source: string) => {
+  return new File([source], name, { type: SCRIPT_TYPE });
 };
 
 /**
- * Serves a browser script; only versioned requests may be cached, and then forever.
+ * Serves a script file: content type, length, `nosniff` and `HEAD` handling come from Remix.
  */
-const scriptResponse = (body: string, isImmutable: boolean) => {
-  return HttpServerResponse.raw(body, {
-    headers: {
-      'cache-control': isImmutable ? IMMUTABLE_CACHE : 'no-store',
-      'content-type': 'text/javascript;charset=utf-8',
-      'x-content-type-options': 'nosniff',
+const scriptResponse = (request: Request, file: File, cacheControl: string) => {
+  return createFileResponse(file, request, { cacheControl, etag: false, lastModified: false });
+};
+
+/**
+ * Serves a top-level script, refusing a version other than the deployed one so stale pages fail loudly; only
+ * versioned requests may be cached, and then forever.
+ */
+const serveScript = (assets: FrontendAssets, context: { readonly request: Request; readonly url: URL }, source: string) => {
+  const version = nonEmptySearchParam(context.url, 'v');
+
+  if (Option.isNone(version)) {
+    return scriptResponse(context.request, scriptFile(context.url.pathname, source), UNCACHED);
+  }
+
+  if (version.value !== assets.version) {
+    return notFoundResponse();
+  }
+
+  return scriptResponse(context.request, scriptFile(context.url.pathname, source), IMMUTABLE_CACHE);
+};
+
+/**
+ * Resolves the Studio client module to the deployed, versioned Studio script; other sources are not bundled.
+ */
+const studioScriptEntry = Effect.fnUntraced(function* (assets: FrontendAssets, source: string) {
+  if (source !== STUDIO_CLIENT_SOURCE) {
+    return yield* OperationError.make({ message: 'Studio has no bundled script for this client entry' });
+  }
+
+  return { href: versionedHref(studioRoutes.assets.script.href(), assets), importMap: { imports: {} }, preloads: [] };
+});
+
+/**
+ * The script entries `render()` resolves hydrated components through: every client entry lives in the Studio script.
+ */
+export const studioScripts = (assets: FrontendAssets) => {
+  return {
+    getScriptEntry: (source: string) => {
+      return Effect.runPromise(studioScriptEntry(assets, source));
+    },
+  };
+};
+
+/**
+ * The versioned URL of the boot script every page loads.
+ */
+export const bootHref = (assets: FrontendAssets) => {
+  return versionedHref(studioRoutes.assets.boot.href(), assets);
+};
+
+/**
+ * The controller of the browser scripts, which need no signed-in user.
+ */
+export const assetsController = (assets: FrontendAssets) => {
+  return createController(studioRoutes.assets, {
+    actions: {
+      boot: (context) => {
+        return serveScript(assets, context, assets.boot);
+      },
+      chunk: (context) => {
+        const name = `${context.params.name}.js`;
+
+        return Option.match(Record.get(assets.chunks, name), {
+          onNone: notFoundResponse,
+          onSome: (source) => {
+            return scriptResponse(context.request, scriptFile(name, source), IMMUTABLE_CACHE);
+          },
+        });
+      },
+      script: (context) => {
+        return serveScript(assets, context, assets.script);
+      },
     },
   });
-};
-
-/**
- * Serves a top-level script, refusing a version other than the deployed one so stale pages fail loudly.
- */
-const serveScript = (assets: FrontendAssets, request: Request, body: string) => {
-  const version = Option.flatMap(requestUrl(request), (url) => {
-    return nonEmptySearchParam(url, 'v');
-  });
-
-  if (Option.isSome(version) && version.value !== assets.version) {
-    return notFound();
-  }
-
-  return scriptResponse(body, Option.isSome(version));
-};
-
-/**
- * Serves a code-split chunk of the browser bundle by name.
- */
-const serveChunk = (assets: FrontendAssets, name: string) => {
-  const chunk = Record.get(assets.chunks, `${name}.js`);
-
-  if (Option.isNone(chunk)) {
-    return notFound();
-  }
-
-  return scriptResponse(chunk.value, true);
-};
-
-/**
- * The export a client entry id names after its `#`, or an empty name when it has none.
- */
-export const clientExportName = (entryId: string) => {
-  return Option.getOrElse(Array.get(String.split(entryId, '#'), 1), () => {
-    return '';
-  });
-};
-
-/**
- * Actions serving the browser scripts, which need no signed-in user.
- */
-export const scriptActions = (assets: FrontendAssets) => {
-  return {
-    boot: createAction(studioRoutes.boot, ({ request }) => {
-      return HttpServerResponse.toWeb(serveScript(assets, request, assets.boot));
-    }),
-    chunk: createAction(studioRoutes.chunk, ({ params }) => {
-      return HttpServerResponse.toWeb(serveChunk(assets, params.name));
-    }),
-    script: createAction(studioRoutes.script, ({ request }) => {
-      return HttpServerResponse.toWeb(serveScript(assets, request, assets.script));
-    }),
-  };
 };

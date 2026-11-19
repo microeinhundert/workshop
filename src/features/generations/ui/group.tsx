@@ -8,7 +8,7 @@ import { isPresentText, textOr } from '@/shared/lib/text';
 import type { BulkCounts } from '@/shared/model/view-models';
 import { refreshFrame, startPolling, updateView } from '@/shared/ui/effects';
 import { PageFooter } from '@/shared/ui/page-layout';
-import { studioRoutes } from '@/shared/ui/routes';
+import { studioClientEntry, studioRoutes } from '@/shared/ui/routes';
 import { mergeState } from '@/shared/ui/state';
 
 /**
@@ -222,7 +222,7 @@ const pollRequest = (state: GroupState) => {
   return {
     body,
     method: 'POST' as const,
-    src: studioRoutes.pollGroup.href({ draftId: state.draft_id, requestId: state.request_id }),
+    src: studioRoutes.forms.pollGroup.href({ draftId: state.draft_id, requestId: state.request_id }),
   };
 };
 
@@ -374,7 +374,7 @@ const groupPage = (page: GroupPageView) => {
     <main class="workspace" data-draft={state.draft_id} data-request={state.request_id} id="main">
       <div class="page">
         <div class="page-topline">
-          <a href={studioRoutes.generations.href()}>← Back to generations</a>
+          <a href={studioRoutes.pages.generations.href()}>← Back to generations</a>
           <span class="private-label">Private generation group</span>
         </div>
         {groupHeader(state, select)}
@@ -384,7 +384,7 @@ const groupPage = (page: GroupPageView) => {
         <p class="save-note">Download saves the untouched full-resolution original. On iPhone or iPad, choose Save Image or Save to Files in the share sheet when available.</p>
         <PageFooter />
       </div>
-      <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.group.href({ draftId: state.draft_id, requestId: state.request_id })} selected={MutableRef.get(view).selected} />
+      <DeleteDialog onClose={closeDialog} returnTo={studioRoutes.pages.group.href({ draftId: state.draft_id, requestId: state.request_id })} selected={MutableRef.get(view).selected} />
     </main>
   );
 };
@@ -428,4 +428,4 @@ const GroupView = (handle: Handle<GroupProps>) => {
 /**
  * The group page, hydrated in the browser from the Studio client bundle.
  */
-export const Group = clientEntry('/assets/studio.js#Group', GroupView);
+export const Group = clientEntry(studioClientEntry('Group'), GroupView);

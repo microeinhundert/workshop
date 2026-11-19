@@ -103,7 +103,7 @@ const ResultTopline = () => {
   return () => {
     return (
       <div class="page-topline">
-        <a href={studioRoutes.generations.href()}>
+        <a href={studioRoutes.pages.generations.href()}>
           <span aria-hidden="true">←</span> Back to generations
         </a>
         <span class="private-label">
@@ -243,8 +243,8 @@ export const ResultView = (handle: Handle<ResultProps>) => {
       <main class="workspace" id="main">
         <div class="page detail-page">
           <ResultTopline />
-          <ResultHeading downloadHref={`/download/${props.draftId}/${props.requestId}`} format={format} />
-          <ResultFigure format={format} height={props.height} previewBase={`/image/${props.draftId}/${props.requestId}`} size={formatSize(props.sizeBytes)} width={props.width} />
+          <ResultHeading downloadHref={studioRoutes.files.download.href({ draftId: props.draftId, requestId: props.requestId })} format={format} />
+          <ResultFigure format={format} height={props.height} previewBase={studioRoutes.files.image.href({ draftId: props.draftId, requestId: props.requestId })} size={formatSize(props.sizeBytes)} width={props.width} />
           <GenerationPrompt prompt={props.prompt} />
           <DownloadHelp />
           <PageFooter />

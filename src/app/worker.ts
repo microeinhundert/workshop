@@ -4,8 +4,9 @@ import { FetchHttpClient, HttpRouter } from 'effect/http';
 import { assetVersion, browserBoot, browserChunks, browserScript, styles } from 'studio:assets';
 
 import { defectReporter } from '@/app/http/defect-response';
-import { createStudioFrontend } from '@/app/http/frontend';
+import type { EffectBoundary } from '@/app/http/effect-boundary';
 import { apiRoutes } from '@/app/http/http-handler';
+import { serveStudio } from '@/app/http/studio-router';
 import { type Environment, r2UserData } from '@/app/r2-storage';
 import { studioLayer } from '@/app/studio-layer';
 import { UserData } from '@/app/studio-service';
@@ -28,11 +29,6 @@ export interface Overrides {
   readonly previewRenderer?: PreviewRenderer;
   readonly random?: SecureRandom.SecureRandom['Service'];
 }
-
-/**
- * Paths served by the Effect HTTP router (MCP, API, images and downloads); everything else is a Remix page or asset.
- */
-const API_PATH_PATTERN = /^\/(?:mcp(?:\/|$)|api\/|image\/|download\/)/u;
 
 /**
  * The crypto services the credential vaults of every request seal keys with.
@@ -119,9 +115,10 @@ export const applicationLayer = (overrides: Overrides) => {
 };
 
 /**
- * Builds the application runtime once and returns the Worker's fetch handler. API paths go to the Effect HTTP
- * router and everything else to the Remix frontend; both share the runtime's services and receive the request's
- * bindings as request context: its storage and the configuration provider every `Config` of the request reads.
+ * Builds the application runtime once and returns the Worker's fetch handler. The Remix router serves every
+ * request; its actions run Effect programs on the runtime and delegate the MCP and JSON API paths to the Effect HTTP
+ * handler sharing its memo map. Both receive the request's bindings as request context: its storage and the
+ * configuration provider every `Config` of the request reads.
  */
 export const createApplication = (overrides: Overrides = {}) => {
   const memoMap = Layer.makeMemoMapUnsafe();
@@ -135,18 +132,25 @@ export const createApplication = (overrides: Overrides = {}) => {
   return (request: Request, environment: Environment) => {
     const requestContext = Context.make(UserData, r2UserData(crypto, environment)).pipe(Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)));
 
-    if (API_PATH_PATTERN.test(new URL(request.url).pathname)) {
-      return api.handler(request, requestContext);
-    }
-
-    const frontend = createStudioFrontend({
-      ...assets,
-      run: (page, signal) => {
-        return runtime.runPromise(page.pipe(Effect.provideContext(requestContext)), { signal });
+    const boundary: EffectBoundary = {
+      run: (program, signal) => {
+        return runtime.runPromise(program.pipe(Effect.provideContext(requestContext)), { signal });
       },
-    });
+      runSync: (effect) => {
+        runtime.runSync(effect.pipe(Effect.provideContext(requestContext)));
+      },
+    };
 
-    return frontend(request);
+    return serveStudio(
+      {
+        api: (incoming) => {
+          return api.handler(incoming, requestContext);
+        },
+        assets,
+        boundary,
+      },
+      request,
+    );
   };
 };
 

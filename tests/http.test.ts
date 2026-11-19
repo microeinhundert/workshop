@@ -102,12 +102,11 @@ describe('HTTP guard response compatibility', () => {
     });
   });
 
-  it.effect('answers a download method rejection with its plain-text message', () => {
+  it.effect('answers a download method rejection with the methods the route allows', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const response = yield* fixture.request('/download/draft/job');
-      const text = yield* responseText(response);
-      expect(text).toBe('Method not allowed');
+      expect([response.status, response.headers.get('allow')]).toStrictEqual([405, 'GET, HEAD']);
     });
   });
 

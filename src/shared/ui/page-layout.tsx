@@ -25,7 +25,7 @@ interface StudioDocumentProps {
 const StudioBrand = () => {
   return () => {
     return (
-      <a aria-label="FLUX Person Compose Studio home" class="brand" href={studioRoutes.generations.href()}>
+      <a aria-label="FLUX Person Compose Studio home" class="brand" href={studioRoutes.pages.generations.href()}>
         <span class="brand-word">
           FLUX
           <span aria-hidden="true" class="brand-dot">
@@ -83,11 +83,11 @@ export const StudioNavigation = (handle: Handle<{ readonly active: ActivePage }>
         <aside aria-label="Studio navigation" class="sidebar">
           <StudioBrand />
           <nav aria-label="Studio">
-            <a aria-current={handle.props.active === 'library' ? 'page' : undefined} class="nav-link" href={studioRoutes.generations.href()}>
+            <a aria-current={handle.props.active === 'library' ? 'page' : undefined} class="nav-link" href={studioRoutes.pages.generations.href()}>
               <GenerationsIcon />
               Generations
             </a>
-            <a aria-current={handle.props.active === 'connection' ? 'page' : undefined} class="nav-link" href={studioRoutes.connection.href()}>
+            <a aria-current={handle.props.active === 'connection' ? 'page' : undefined} class="nav-link" href={studioRoutes.pages.connection.href()}>
               <ConnectionIcon />
               Connection
             </a>
@@ -134,7 +134,7 @@ export const PageFooter = () => {
     return (
       <footer class="page-footer">
         <span>FLUX Person Compose Studio</span>
-        <a href={studioRoutes.generations.href()}>Back to your collection ↑</a>
+        <a href={studioRoutes.pages.generations.href()}>Back to your collection ↑</a>
       </footer>
     );
   };
