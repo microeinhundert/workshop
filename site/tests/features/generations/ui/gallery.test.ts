@@ -48,22 +48,22 @@ const textsOf = (view: ReturnType<typeof render>, selector: string) => {
 
 describe('Gallery page', () => {
   it('shows one card per saved generation, newest first', () => {
-    const view = renderGallery({ generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')], next_cursor: null });
+    const view = renderGallery({ generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')], next_cursor: Option.none() });
     expect(textsOf(view, `.${card.date}`)).toStrictEqual(['18 Nov 2026', '15 Nov 2026']);
   });
 
   it('shows the saved status of each generation', () => {
-    const view = renderGallery({ generations: [entry('job', '2026-11-18', 'Failed')], next_cursor: null });
+    const view = renderGallery({ generations: [entry('job', '2026-11-18', 'Failed')], next_cursor: Option.none() });
     expect(textsOf(view, `.${pill.pill}`)).toStrictEqual(['Failed']);
   });
 
   it('links to the next page through its cursor when more generations exist', () => {
-    const view = renderGallery({ generations: [entry('job', '2026-11-18')], next_cursor: 'next' });
+    const view = renderGallery({ generations: [entry('job', '2026-11-18')], next_cursor: Option.some('next') });
     expect(Option.fromNullOr(view.$('#more')?.getAttribute('href'))).toStrictEqual(Option.some('/generations?cursor=next'));
   });
 
   it('invites a first composition when nothing is saved', () => {
-    const view = renderGallery({ generations: [], next_cursor: null });
+    const view = renderGallery({ generations: [], next_cursor: Option.none() });
     expect([view.$('#empty-state') !== null, view.$$('article').length]).toStrictEqual([true, 0]);
   });
 });

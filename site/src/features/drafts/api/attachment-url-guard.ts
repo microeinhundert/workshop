@@ -100,6 +100,18 @@ const diagnosticHost = (url: URL) => {
 };
 
 /**
+ * The rejected host as the rejection reports it: present only when it is safe to report.
+ */
+const reportedHost = (host: Option.Option<string>) => {
+  return Option.match(host, {
+    onNone: Function.constant({}),
+    onSome: (hostname) => {
+      return { host: hostname };
+    },
+  });
+};
+
+/**
  * Diagnostic suffix naming the rejected host, or nothing when it is unknown.
  */
 const hostNote = (host: Option.Option<string>) => {
@@ -119,7 +131,7 @@ const unsupportedUrl = (url: URL, rejection: string) => {
 
   return AttachmentError.make({
     message: `Studio rejected the attachment URL: ${rejection}${hostNote(host)}. Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.`,
-    reason: AttachmentUrlRejected.make({ host: Option.getOrNull(host), rejection }),
+    reason: AttachmentUrlRejected.make({ ...reportedHost(host), rejection }),
   });
 };
 

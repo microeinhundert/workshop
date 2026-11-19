@@ -62,18 +62,22 @@ const pollSummary = (state: PollState) => {
 };
 
 /**
+ * Whether and when a client should check a generation again: after the check interval while it can still change,
+ * never once it cannot.
+ */
+const pollingGuidance = (state: PollState) => {
+  if (!canContinue(state)) {
+    return { continue_polling: false };
+  }
+
+  return { continue_polling: true, retry_after_seconds: Duration.toSeconds(POLL_CHECK_INTERVAL) };
+};
+
+/**
  * Adds polling guidance to a state, telling clients whether and when to check again.
  */
 const pollingResponse = (state: PollState) => {
-  const isActive = canContinue(state);
-
-  return {
-    ...pollSummary(state),
-    polling: {
-      continue_polling: isActive,
-      retry_after_seconds: isActive ? Duration.toSeconds(POLL_CHECK_INTERVAL) : null,
-    },
-  };
+  return { ...pollSummary(state), polling: pollingGuidance(state) };
 };
 
 /**

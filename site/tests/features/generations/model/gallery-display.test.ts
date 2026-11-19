@@ -47,7 +47,7 @@ const groupCard = (): typeof GroupCardSchema.Type => {
   return {
     count: 4,
     counts: { active: 0, deleted: 0, failed: 0, queued: 0, ready: 4, unknown: 0 },
-    cover_request_id: IdentifierSchema.make('job-1'),
+    cover_request_id: Option.some('job-1'),
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
     draftId: IdentifierSchema.make('draft'),
     input: { prompt: 'A person in the scene' },

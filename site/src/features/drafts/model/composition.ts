@@ -1,4 +1,4 @@
-import { Array, type DateTime, Predicate, Result, Schema, String, Struct } from 'effect';
+import { Array, type DateTime, Option, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import { type Choices, requireChoices } from '@/features/drafts/model/composition-choices';
 import { COMPOSITION_FIELDS } from '@/features/drafts/model/composition-fields';
@@ -184,7 +184,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       return Composition.make({
         ...source,
         id,
-        parent,
+        parent: Option.some(parent),
         revision_instruction: yield* requireEditInstruction(instruction),
         revision_pending: true,
         updated: now,
@@ -201,7 +201,6 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       choices: { clothing: 'reference', mode: 'replace', pose: 'scene' },
       id,
       outfits: [],
-      parent: null,
       prompt: '',
       references: [],
       resolution: DEFAULT_RESOLUTION,

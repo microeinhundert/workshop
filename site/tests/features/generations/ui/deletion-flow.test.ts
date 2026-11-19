@@ -33,7 +33,7 @@ const GALLERY_PAGE: typeof GalleryPageSchema.Type = {
   generations: [
     { created: DateTime.makeUnsafe('2026-11-18'), draftId: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, requestId: IdentifierSchema.make('job'), resolution: '2k', status: 'Ready' },
   ],
-  next_cursor: null,
+  next_cursor: Option.none(),
 };
 
 /**
@@ -88,7 +88,7 @@ describe('Deletion flow', () => {
     return Effect.gen(function* () {
       WORKER.serve({
         DeleteGeneration: Exit.succeed({ deleted: true, draft_id: IdentifierSchema.make('draft'), request_id: IdentifierSchema.make('job'), status: 'Deleted' }),
-        ListGenerations: Exit.succeed({ generations: [], next_cursor: null }),
+        ListGenerations: Exit.succeed({ generations: [], next_cursor: Option.none() }),
       });
       const view = yield* renderGallery();
       yield* click(view, 'article button', dialogOpen);

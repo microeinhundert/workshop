@@ -46,7 +46,7 @@ const AttachmentStartedLogSchema = Schema.Struct({ has_download_url: Schema.Bool
 /**
  * Log annotations of a failed attachment, without URLs, payloads or secrets.
  */
-const AttachmentFailedLogSchema = Schema.Struct({ code: Schema.String, http_status: Schema.NullOr(Schema.Int), stage: Schema.String, ...UrlDiagnosticFields });
+const AttachmentFailedLogSchema = Schema.Struct({ code: Schema.String, http_status: Schema.optionalKey(Schema.Int), stage: Schema.String, ...UrlDiagnosticFields });
 
 /**
  * The structured content of a failed attachment: a machine-readable error the model can act on.
@@ -112,15 +112,15 @@ const urlDiagnostic = (error: AttachmentFailure) => {
 };
 
 /**
- * The HTTP status a failed attachment download answered with, or null when there was none.
+ * The HTTP status a failed attachment download answered with, absent when there was none.
  */
 const downloadStatus = (error: AttachmentFailure) => {
-  return Option.filter(attachmentReason(error), AttachmentReasonSchema.guards.AttachmentHttpFailure).pipe(
-    Option.map((reason) => {
-      return reason.status;
-    }),
-    Option.getOrNull,
-  );
+  return Option.match(Option.filter(attachmentReason(error), AttachmentReasonSchema.guards.AttachmentHttpFailure), {
+    onNone: Function.constant({}),
+    onSome: (reason) => {
+      return { http_status: reason.status };
+    },
+  });
 };
 
 /**
@@ -141,7 +141,7 @@ export const logAttachmentStarted = (file: AttachmentFileInput) => {
  */
 export const logAttachmentFailed = (error: AttachmentFailure) => {
   const { code, stage } = diagnostic(error);
-  const annotations = AttachmentFailedLogSchema.make({ code, http_status: downloadStatus(error), stage, ...urlDiagnostic(error) });
+  const annotations = AttachmentFailedLogSchema.make({ code, stage, ...downloadStatus(error), ...urlDiagnostic(error) });
 
   return Effect.logWarning('compose_attachment_failed').pipe(Effect.annotateLogs(annotations));
 };

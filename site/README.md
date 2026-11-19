@@ -97,7 +97,7 @@ jobs remain visible with their statuses. Delete opens a confirmation dialog.
 MCP operations:
 
 - `compose_generations({cursor?})`: paginated generation summaries and private
-  preview links, with `next_cursor` for subsequent pages.
+  preview links, with `next_cursor` for subsequent pages (absent on the last page).
 - `compose_delete_generation({draft_id,request_id})`: deletes that generation's
   saved result and removes it from gallery/history. It preserves drafts, reference
   photos and existing follow-up drafts. It does not cancel a provider job or refund
@@ -115,7 +115,7 @@ tracking. `wait_seconds` is an optional integer from 0 to 20; omitted means 0, a
 single check. A waiting call checks the same saved BFL job
 at a two-second cadence until completion, a terminal state, or the wait window
 expires. Pending responses are compact and include
-`polling.continue_polling` / `polling.retry_after_seconds`; ChatGPT continues the
+`polling.continue_polling` and, while polling should continue, `polling.retry_after_seconds`; ChatGPT continues the
 same request automatically in its active turn and delivers the result viewer link
 when Ready. It never resubmits a paid generation to poll or recover status.
 

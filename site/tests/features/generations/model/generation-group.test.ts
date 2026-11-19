@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Array, DateTime, Option, Schema } from 'effect';
+import { Array, DateTime, Equal, Option, Schema } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -67,7 +67,7 @@ describe('Group summaries', () => {
       return status === 'Ready';
     });
 
-    return summaryOf(statuses).cover_request_id === Option.getOrNull(Option.map(firstReady, memberId));
+    return Equal.equals(summaryOf(statuses).cover_request_id, Option.map(firstReady, memberId));
   });
 
   it.prop('reports a group with a generating member as generating', { statuses: MemberStatuses }, ({ statuses }) => {

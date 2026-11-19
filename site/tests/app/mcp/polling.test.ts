@@ -71,6 +71,17 @@ describe('Generation polling tool contract', () => {
     });
   });
 
+  it.effect('tells a client to stop polling a finished generation without a retry delay', () => {
+    return Effect.gen(function* () {
+      const { fixture } = yield* polling;
+      const { ref } = yield* fixture.submitted;
+      MutableRef.set(fixture.state.ready, true);
+      const { structuredContent } = yield* fixture.call('compose_poll', { ...ref, wait_seconds: 20 });
+      expect(structuredContent).toMatchObject({ polling: { continue_polling: false } });
+      expect(Predicate.hasProperty(structuredContent, 'polling') && Predicate.hasProperty(structuredContent.polling, 'retry_after_seconds')).toBe(false);
+    });
+  });
+
   it.effect.each([-1, 21, 0.5, '20'])('rejects invalid wait_seconds %j', (seconds) => {
     return Effect.gen(function* () {
       const { fixture } = yield* polling;

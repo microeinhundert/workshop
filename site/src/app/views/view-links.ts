@@ -112,7 +112,7 @@ const isGroupCard = (card: GroupCard | SingleCard): card is GroupCard => {
 const linkGroupCard = (card: GroupCard, origin: string): typeof GroupCardSchema.Type => {
   const context: PreviewContext = { draftId: card.draftId, origin, view: 'gallery' };
 
-  return { ...card, view_url: groupUrl(origin, card), ...previewLink(presentText(card.cover_request_id), context) };
+  return { ...card, view_url: groupUrl(origin, card), ...previewLink(card.cover_request_id, context) };
 };
 
 /**

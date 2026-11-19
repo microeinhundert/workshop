@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it } from '@effect/vitest';
-import { Array, DateTime, Effect, MutableRef } from 'effect';
+import { Array, DateTime, Effect, MutableRef, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
 import { renderToString } from 'remix/component/server';
@@ -144,7 +144,7 @@ const SEEDED_PAGE: typeof GalleryPageSchema.Type = {
       view_url: '/results/draft/job',
     },
   ],
-  next_cursor: null,
+  next_cursor: Option.none(),
 };
 
 describe('Component atom binding', () => {

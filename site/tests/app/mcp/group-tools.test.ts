@@ -40,6 +40,14 @@ describe('Generation group tools and pages', () => {
     });
   });
 
+  it.effect('answers a group without a ready member without a cover', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* setup(4);
+      const result = yield* fixture.call('compose_bulk_status', ref);
+      expect(Predicate.hasProperty(result.structuredContent, 'cover_request_id')).toBe(false);
+    });
+  });
+
   it.effect('offers an untouched original download for each ready member', () => {
     return Effect.gen(function* () {
       const { fixture, state } = yield* readyGroup(1);

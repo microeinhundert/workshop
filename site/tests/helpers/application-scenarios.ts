@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Predicate, Struct } from 'effect';
+import { Array, Effect, Option, Struct } from 'effect';
 
 import { CompositionService, type Studio } from '@/app/studio-service';
 
@@ -85,5 +85,13 @@ export const memberRef = (group: Group, index: number) => {
 export const listedCover = Effect.fn('listedCover')(function* (app: Studio) {
   const { generations } = yield* app.listGenerations();
 
-  return Option.map(Array.findFirst(generations, Predicate.hasProperty('cover_request_id')), Struct.get('cover_request_id'));
+  const group = Array.findFirst(generations, (card) => {
+    if (!('cover_request_id' in card)) {
+      return Option.none();
+    }
+
+    return Option.some(card);
+  });
+
+  return Option.flatMap(group, Struct.get('cover_request_id'));
 });

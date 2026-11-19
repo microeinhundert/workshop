@@ -1,6 +1,6 @@
 import { layer } from '@effect/vitest';
 import { assertFalse, assertTrue, deepStrictEqual, notDeepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Effect, Predicate } from 'effect';
+import { Effect, Option, Predicate } from 'effect';
 
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
@@ -56,7 +56,7 @@ layer(applicationLayer, { buildPerTest: true })('Composition application use cas
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
       const edited = yield* app.edit(ref, 'Extend the hair to the knees');
-      deepStrictEqual(edited.parent, ref);
+      deepStrictEqual(edited.parent, Option.some(ref));
     });
   });
 

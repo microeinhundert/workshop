@@ -4,11 +4,12 @@ import { Generation } from '@/features/generations/model/generation';
 import { GenerationRefSchema, withWireRef } from '@/shared/model/identity';
 
 /**
- * Whether a client should check a generation again, and after how many seconds.
+ * Whether a client should check a generation again, and after how many seconds; a client that should stop gets no
+ * delay.
  */
 export const PollingGuidanceSchema = Schema.Struct({
   continue_polling: Schema.Boolean,
-  retry_after_seconds: Schema.NullOr(Schema.Finite),
+  retry_after_seconds: Schema.optionalKey(Schema.Finite),
 });
 
 /**

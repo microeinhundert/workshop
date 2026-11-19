@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, String } from 'effect';
+import { Array, Effect, Predicate, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { viewUrl } from '#tests/helpers/addresses.ts';
@@ -53,6 +53,15 @@ describe('Generation gallery', () => {
     });
   });
 
+  it.effect('answers the last page without a next cursor', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.completed;
+      const { structuredContent } = yield* fixture.call('compose_generations');
+      expect(Predicate.hasProperty(structuredContent, 'next_cursor')).toBe(false);
+    });
+  });
+
   it.effect('paginates beyond the draft-list limit', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
@@ -66,7 +75,8 @@ describe('Generation gallery', () => {
       );
 
       const first = yield* fixture.tool('compose_generations');
-      const second = yield* fixture.tool('compose_generations', { cursor: first.next_cursor });
+      const cursor = yield* Effect.fromOption(first.next_cursor);
+      const second = yield* fixture.tool('compose_generations', { cursor });
       expect(distinctDraftIds(Array.appendAll(first.generations, second.generations))).toHaveLength(PAGINATED_JOBS);
     });
   });

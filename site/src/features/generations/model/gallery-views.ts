@@ -34,7 +34,7 @@ export const GroupCardSchema = withWireRef(
     ...CARD_FIELDS,
     count: Schema.Int,
     counts: GroupCountsSchema,
-    cover_request_id: Schema.NullOr(Schema.String),
+    cover_request_id: Schema.OptionFromOptionalKey(Schema.String),
     kind: Schema.Literal('bulk'),
     status: GroupStatusSchema,
     view_url: Schema.String,
@@ -62,7 +62,7 @@ export const GalleryPositionSchema = Schema.Struct({ cursor: Schema.optionalKey(
  */
 export const GalleryPageSchema = Schema.Struct({
   generations: Schema.Array(GenerationCardSchema),
-  next_cursor: Schema.NullOr(Schema.String),
+  next_cursor: Schema.OptionFromOptionalKey(Schema.String),
 });
 
 /**
@@ -76,6 +76,6 @@ const HistoryEntrySchema = withWireRef(Schema.Struct({ ...CARD_FIELDS, input: sh
 export const HistoryPageSchema = Schema.Struct({
   draft_id: Schema.String,
   generations: Schema.Array(Schema.Union([GroupCardSchema, HistoryEntrySchema])),
-  next_cursor: Schema.NullOr(Schema.String),
+  next_cursor: Schema.OptionFromOptionalKey(Schema.String),
   parent: COMPOSITION_FIELDS.parent,
 });

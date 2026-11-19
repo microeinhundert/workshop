@@ -37,14 +37,23 @@ interface RecordWrite<Value> {
 }
 
 /**
- * The listing options that continue after a page, or none when the page completed the listing.
+ * The cursor the next page starts after, or none when the page completed the listing.
  */
-const nextPageOptions = (options: ObjectListOptions, page: ObjectListing): Option.Option<ObjectListOptions> => {
+const nextCursor = (page: ObjectListing): Option.Option<string> => {
   if (!page.truncated || page.cursor === '') {
     return Option.none();
   }
 
-  return Option.some({ ...options, cursor: page.cursor });
+  return Option.some(page.cursor);
+};
+
+/**
+ * The listing options that continue after a page, or none when the page completed the listing.
+ */
+const nextPageOptions = (options: ObjectListOptions, page: ObjectListing): Option.Option<ObjectListOptions> => {
+  return Option.map(nextCursor(page), (cursor) => {
+    return { ...options, cursor };
+  });
 };
 
 /**
@@ -106,7 +115,7 @@ const listPage = (bucket: ObjectBucket, options: ObjectListOptions) => {
 
 /**
  * Reads one page of JSON records listed with the given options, in key order.
- * Records deleted between listing and reading are skipped; `cursor` is null on the last page.
+ * Records deleted between listing and reading are skipped; the last page has no `cursor`.
  */
 const listRecords = Effect.fn('UserStorage.list')(function* <Value>(bucket: ObjectBucket, options: ObjectListOptions, schema: Schema.Codec<Value, unknown>): Effect.fn.Return<Page<Value>, StudioFailure> {
   const page = yield* listPage(bucket, options);
@@ -119,7 +128,7 @@ const listRecords = Effect.fn('UserStorage.list')(function* <Value>(bucket: Obje
     { concurrency: STORAGE_CONCURRENCY },
   );
 
-  return { cursor: page.truncated ? page.cursor : null, items: Array.getSomes(items) };
+  return { cursor: nextCursor(page), items: Array.getSomes(items) };
 });
 
 /**

@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 
 import { ChoicesSchema } from '@/features/drafts/model/composition-choices';
 import { OutfitSchema } from '@/features/drafts/model/composition-outfits';
@@ -9,7 +9,8 @@ import { GenerationRefWire, IdentifierSchema } from '@/shared/model/identity';
 
 /**
  * The fields of a draft, as stored: its attached images, its prompt, layout and settings, the generation it was
- * derived from (its reference, with the ids under their wire names) and its revision state. A generation input snapshots a subset of them.
+ * derived from (its reference, with the ids under their wire names, absent for a draft started fresh) and its
+ * revision state. A generation input snapshots a subset of them.
  */
 export const COMPOSITION_FIELDS = {
   ...ReferenceSetSchema.fields,
@@ -18,7 +19,7 @@ export const COMPOSITION_FIELDS = {
   id: IdentifierSchema,
   lastJob: Schema.optional(Schema.String),
   outfits: Schema.Array(OutfitSchema),
-  parent: Schema.NullOr(GenerationRefWire),
+  parent: Schema.OptionFromOptionalKey(GenerationRefWire).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   prompt: Schema.String,
   resolution: ResolutionSchema,
   revision_instruction: Schema.optional(Schema.String),

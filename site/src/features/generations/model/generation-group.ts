@@ -19,12 +19,12 @@ import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, Identifie
 export type GroupMemberJobs = readonly Option.Option<Generation>[];
 
 /**
- * The first ready member, whose image represents the group in the gallery, or `null` while none is ready.
+ * The first ready member, whose image represents the group in the gallery, or none while none is ready.
  */
 const firstReadyRequestId = (items: readonly { readonly requestId: string; readonly status: MemberStatus }[]) => {
   return Array.findFirst(items, (item) => {
     return item.status === 'Ready';
-  }).pipe(Option.map(Struct.get('requestId')), Option.getOrNull);
+  }).pipe(Option.map(Struct.get('requestId')));
 };
 
 /**
@@ -73,7 +73,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
   input: Schema.optional(Composition),
   kind: Schema.tag('bulk'),
   members: Schema.Array(IdentifierSchema),
-  projection: Schema.optional(Schema.Struct({ counts: GroupCountsSchema, cover_request_id: Schema.NullOr(Schema.String), status: GroupStatusSchema })),
+  projection: Schema.optional(Schema.Struct({ counts: GroupCountsSchema, cover_request_id: Schema.OptionFromOptionalKey(Schema.String), status: GroupStatusSchema })),
   resolution: ResolutionSchema,
   status: GroupStatusSchema,
   submitted_prompt: Schema.optional(Schema.String),

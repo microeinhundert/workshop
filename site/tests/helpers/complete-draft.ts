@@ -21,7 +21,6 @@ export const draft = () => {
     choices: { pose: { id: 'seated' } },
     id: IdentifierSchema.make('draft'),
     outfits: [],
-    parent: null,
     person: image('person-image'),
     prompt: CAPTION,
     references: [],

@@ -73,7 +73,7 @@ describe('Server-owned Remix library state', () => {
       const fixture = yield* studio();
       yield* saveMany(fixture, 55);
       const { next_cursor: cursor } = yield* fixture.tool('compose_generations');
-      const nextCursor = yield* Effect.fromNullishOr(cursor);
+      const nextCursor = yield* Effect.fromOption(cursor);
       const page = yield* html(fixture, `/generations?cursor=${encodeURIComponent(nextCursor)}`);
       expect(page).toMatch(/5 generations shown/u);
     });

@@ -1,12 +1,12 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef } from 'effect';
+import { Array, Effect, MutableRef, Option, Predicate } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { decodeRef, type WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
-import { removeStored } from '#tests/helpers/bucket.ts';
+import { removeStored, storedEncoded } from '#tests/helpers/bucket.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
-import { resultKey } from '#tests/helpers/storage-keys.ts';
+import { draftRecord, resultKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import type { WireArguments } from '#tests/helpers/wire.ts';
 
@@ -47,11 +47,20 @@ describe('Follow-up editing', () => {
     });
   });
 
+  it.effect('stores the child draft’s parent under its wire ids and no parent on a fresh draft', () => {
+    return Effect.gen(function* () {
+      const { child, draft, fixture, ref } = yield* editedCompletion;
+      const fresh = yield* storedEncoded(fixture.bucket, draftRecord(draft.id));
+      const edited = yield* storedEncoded(fixture.bucket, draftRecord(child.id));
+      expect([Predicate.hasProperty(fresh, 'parent'), edited.parent]).toStrictEqual([false, ref]);
+    });
+  });
+
   it.effect('records both source IDs in the child draft’s parent', () => {
     return Effect.gen(function* () {
       const { child, ref } = yield* editedCompletion;
       const source = yield* decodeRef(ref);
-      expect(child.parent).toStrictEqual(source);
+      expect(child.parent).toStrictEqual(Option.some(source));
     });
   });
 

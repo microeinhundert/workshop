@@ -457,9 +457,12 @@ records are immutable `Schema.Class` values; `GenerationRecordSchema` stores the
 (`withWireRef`, `draft_id`/`request_id`). Commands return a new record; all revision fields must validate before
 committing any change. A card is a pick of its record (`summary()`), and its view schema narrows the nested `input`
 to what the card shows (`input.prompt`; a history entry also `input.boxes` and `input.parent`), so the card keeps the
-record's layout instead of copying fields out of the input. Absent optionals stay absent on the wire: a generation's
-and a group member's `error` is an `Option` (`Schema.OptionFromOptionalKey`), a stored result's
-`result_source_url` an optional key.
+record's layout instead of copying fields out of the input. Absent optionals stay absent on the wire and in storage,
+never `null`: a generation's and a group member's `error`, a generation's `cost` and `progress`, a draft's `parent`,
+a group's `cover_request_id` and a page's `next_cursor` are `Option`s (`Schema.OptionFromOptionalKey`); a stored
+result's `result_source_url`, a poll's `retry_after_seconds` (only while polling should continue), a rejected
+attachment URL's `host` and the attachment failure log's `http_status` are optional keys. Storage pages carry their
+next cursor as an `Option` (`Page.cursor`).
 `GenerationRef` (a `Schema.Struct`, so any value with validated draft/request IDs is one) groups validated draft/request IDs; `ReferenceImages` is an immutable collection that owns image
 numbering (scene, person, then optional references), the `ref_image_N` tags and their validity; `ImageUpload` owns upload bytes and dimensions. Replacement
 regions own the measured box instructions appended to a caption.

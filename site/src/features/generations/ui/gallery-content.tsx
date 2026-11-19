@@ -4,7 +4,6 @@ import type { GalleryPageSchema } from '@/features/generations/model/gallery-vie
 import { CollectionToolbar } from '@/features/generations/ui/collection-toolbar';
 import { GalleryPagination } from '@/features/generations/ui/gallery-pagination';
 import { GenerationGrid } from '@/features/generations/ui/generation-grid';
-import { presentText } from '@/shared/lib/text';
 import type { GalleryPosition } from '@/shared/rpc/studio-queries';
 
 /**
@@ -26,7 +25,7 @@ export const GalleryContent = (handle: Handle<GalleryContentProps>) => {
       <>
         <CollectionToolbar page={page} />
         <GenerationGrid cards={page.generations} />
-        <GalleryPagination next={presentText(page.next_cursor)} position={position} />
+        <GalleryPagination next={page.next_cursor} position={position} />
       </>
     );
   };

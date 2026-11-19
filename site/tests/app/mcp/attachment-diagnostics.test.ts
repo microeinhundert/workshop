@@ -96,6 +96,16 @@ describe('Attachment URL rejection diagnostics', () => {
     });
   });
 
+  it.effect('logs a rejected non-HTTP file pointer with its rejection, no host and no download status', () => {
+    return Effect.gen(function* () {
+      const { failure, log } = yield* rejectedUrl('sediment://file-secret');
+      expect([log, failure.rejected_url]).toStrictEqual([
+        { code: 'ATTACHMENT_URL_UNSUPPORTED', rejected_url: { rejection: failure.rejected_url?.rejection }, stage: 'file_binding', tool: 'compose_attach_image' },
+        { rejection: failure.rejected_url?.rejection },
+      ]);
+    });
+  });
+
   it.effect('reports why the URL was rejected in the structured failure', () => {
     return Effect.gen(function* () {
       const { failure } = yield* rejectedUrl('https://unknown.example/photo?signature=secret');
