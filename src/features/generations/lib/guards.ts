@@ -1,4 +1,4 @@
-import { Option, Result, Schema, String } from 'effect';
+import { Duration, Option, Result, Schema, String } from 'effect';
 
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
@@ -76,12 +76,12 @@ export const requireGalleryCursor = (cursor: string | undefined): Result.Result<
 };
 
 /**
- * Fails unless the requested polling wait is a whole number of seconds within the allowed window.
+ * The requested polling wait as a duration, failing unless it is a whole number of seconds within the allowed window.
  */
-export const requirePollWait = (seconds: number): Result.Result<void, ValidationError> => {
+export const requirePollWait = (seconds: number): Result.Result<Duration.Duration, ValidationError> => {
   if (!isPollWait(seconds)) {
     return Result.fail(ValidationError.make({ message: `Polling wait must be an integer from 0 to ${MAX_POLL_WAIT_SECONDS} seconds` }));
   }
 
-  return Result.void;
+  return Result.succeed(Duration.seconds(seconds));
 };

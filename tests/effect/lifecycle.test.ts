@@ -6,6 +6,7 @@ import { vi } from 'vite-plus/test';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer, prepared } from '#tests/helpers/application.ts';
+import { polledGeneration } from '#tests/helpers/generations.ts';
 import { stubClient } from '#tests/helpers/http-client.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { waitForGeneration } from '@/features/generations/lib/generation-polling';
@@ -16,12 +17,7 @@ import { type GenerationRef, requireGenerationRef } from '@/shared/model/identit
 /**
  * Provider status of a generation that is still running.
  */
-const PENDING = {
-  draft_id: 'draft',
-  id: 'request',
-  polling_url: 'https://api.bfl.ai/poll',
-  status: 'Pending',
-};
+const PENDING = polledGeneration('Pending');
 
 /**
  * Generation the polling tests wait for.
@@ -120,7 +116,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
 
         const check = Ref.updateAndGet(calls, increment).pipe(
           Effect.map((count) => {
-            return { ...PENDING, status: count === 2 ? 'Ready' : 'Pending' };
+            return polledGeneration(count === 2 ? 'Ready' : 'Pending');
           }),
         );
 
