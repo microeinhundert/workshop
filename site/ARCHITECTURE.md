@@ -88,7 +88,7 @@ submission (`id` decoded as `bflId` and `polling_url` as `pollingUrl`, the `Pend
 a `get_result` answer. The domain holds every value BFL may not report (`cost`, `progress`, `details`, `result`)
 as an `Option`; the codecs decode a key BFL leaves out or reports as `null` (a running job answers `result`,
 `progress`, `details` and `preview` as `null`) to `Option.none()`, so BFL's `null` stops at the adapter and the
-domain knows no BFL key names; these codecs hold the only `Schema.encodeKeys` in Studio, since every shape Studio owns uses the domain's camelCase field names. The generation record stores cost and progress as `Option` and omits the key when
+domain knows no BFL key names. These codecs and `FluxPromptLayoutSchema` (`features/drafts/model/flux-prompt-layout.ts`, the FLUX bounding-box line of a prompt, which names a layout row's `srcBbox`/`tgtBbox` as `src_bbox`/`tgt_bbox`) hold the only `Schema.encodeKeys` in Studio, since every shape Studio owns uses the domain's camelCase field names. The generation record stores cost and progress as `Option` and omits the key when
 none.
 The BFL adapter `BflImageGenerator` (`features/generations/api/bfl-generator.ts`) composes
 helpers: `bfl-client.ts` (the redirect-refusing, retrying clients), `bfl-deadline.ts` (call
@@ -475,7 +475,7 @@ Each draft concept owns its schemas and rules in its own `features/drafts/model/
 `reference-images.ts` (the reference set, numbering, reference keys, purposes and capacity),
 `image-role.ts`, `reference-budget.ts` (the combined byte budget),
 `layout-rows.ts` (layout row validation), `composition-prompt.ts` (prompt validation),
-`replacement-layout.ts` (provider prompt assembly), `image-header.ts` (PNG/JPEG header reading),
+`replacement-layout.ts` (provider prompt assembly), `flux-prompt-layout.ts` (the FLUX bounding-box layout line), `image-header.ts` (PNG/JPEG header reading),
 `image-size-limits.ts`, `image-upload.ts` (the validated upload), `resolution.ts`,
 `composition-choices.ts`, `composition-outfits.ts`, `composition-fields.ts` (the stored draft fields, built on the
 reference set; `generation-input.ts` picks its snapshot from them), `attachment-request.ts` (the attach tool input,

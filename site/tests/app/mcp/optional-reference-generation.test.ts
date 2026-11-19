@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, Option, String } from 'effect';
+import { Array, Effect, Option, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { generationPath } from '#tests/helpers/addresses.ts';
@@ -10,7 +10,7 @@ import { completed, freshVersion, prepared, referencePurposes, upload } from '#t
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { imageKey, jobKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
-import { decodeJson } from '#tests/helpers/wire.ts';
+import { FluxPromptLayoutSchema } from '@/features/drafts/model/flux-prompt-layout';
 
 /**
  * Body of the most recent paid BFL submission, failing the test when nothing was submitted.
@@ -47,7 +47,7 @@ describe('Optional references in generation and versioning', () => {
       yield* fixture.tool('compose_update', { boxes: rows, draftId: draft.id });
       yield* fixture.tool('compose_generate', ref);
       const { prompt } = yield* latestSubmission(fixture);
-      const sentLayout = yield* decodeJson(Array.lastNonEmpty(String.split(prompt, '\n')));
+      const sentLayout = yield* Schema.decodeEffect(FluxPromptLayoutSchema)(Array.lastNonEmpty(String.split(prompt, '\n')));
       expect(sentLayout).toStrictEqual(rows);
     });
   });

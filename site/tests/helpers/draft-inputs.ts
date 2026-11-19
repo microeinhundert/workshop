@@ -32,15 +32,15 @@ export const layout = (): readonly [person: LayoutWireRow, hair: LayoutWireRow] 
       desc: 'The reference person wearing a blue jacket',
       from: 'ref_image_1',
       id: 'person_1',
-      src_bbox: [50, 100, 950, 900],
-      tgt_bbox: [100, 300, 900, 700],
+      srcBbox: [50, 100, 950, 900],
+      tgtBbox: [100, 300, 900, 700],
     },
     {
       desc: 'Hair hanging to the knees behind the shoulders',
       from: null,
       id: 'hair_1',
-      src_bbox: null,
-      tgt_bbox: [150, 330, 850, 680],
+      srcBbox: null,
+      tgtBbox: [150, 330, 850, 680],
     },
   ];
 };

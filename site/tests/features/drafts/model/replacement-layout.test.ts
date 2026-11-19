@@ -3,13 +3,14 @@ import { Array, Option, Result, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { CAPTION, layout, PERSON_ROW, PRIMARY_IMAGES } from '#tests/helpers/draft-inputs.ts';
-import { type LayoutRow, LayoutRowSchema } from '@/features/drafts/model/layout-rows';
+import { FluxPromptLayoutSchema } from '@/features/drafts/model/flux-prompt-layout';
+import type { LayoutRow } from '@/features/drafts/model/layout-rows';
 import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
 
 /**
- * Decodes the layout rows the last line of a provider prompt carries.
+ * Decodes the layout rows the last line of a provider prompt carries, in the FLUX layout format.
  */
-const decodeLayoutLine = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(LayoutRowSchema)));
+const decodeLayoutLine = Schema.decodeUnknownOption(FluxPromptLayoutSchema);
 
 /**
  * The provider prompt of the default caption over the given layout rows.
@@ -46,8 +47,8 @@ describe('Provider prompt assembly', () => {
 
   it.each<readonly [string, LayoutRow]>([
     ['Place <person_1> from <ref_image_1> in its target box', PERSON_ROW],
-    ['Create <hair_1> in its target box', { desc: 'Hair to the knees', from: null, id: 'hair_1', src_bbox: null, tgt_bbox: [150, 330, 850, 680] }],
-    ['Remove <lamp_1> from <ref_image_0> and restore the scene behind it', { desc: 'A floor lamp', from: 'ref_image_0', id: 'lamp_1', src_bbox: [0, 0, 100, 400], tgt_bbox: null }],
+    ['Create <hair_1> in its target box', { desc: 'Hair to the knees', from: null, id: 'hair_1', srcBbox: null, tgtBbox: [150, 330, 850, 680] }],
+    ['Remove <lamp_1> from <ref_image_0> and restore the scene behind it', { desc: 'A floor lamp', from: 'ref_image_0', id: 'lamp_1', srcBbox: [0, 0, 100, 400], tgtBbox: null }],
   ])('instructs the provider to %s', (instruction, row) => {
     expect(Result.map(promptOf([row]), String.includes(instruction))).toStrictEqual(Result.succeed(true));
   });
