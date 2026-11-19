@@ -1,21 +1,9 @@
 import { Array, Function, HashMap, Option, Record, Result } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import {
-  expandedAliasBody,
-  initialResolution,
-  isBuiltIn,
-  isTransparentWrapper,
-  readIn,
-  type ResolvedType,
-  substitutedType,
-  type Substitutions,
-  typeArgument,
-  type TypeEnvironment,
-  typeReferenceName,
-  type TypeResolution,
-  unwrapTransparentType,
-} from './type-environment.ts';
+import { expandedAliasBody, initialResolution, readIn, type ResolvedType, substitutedType, type Substitutions, type TypeResolution } from './alias-expansion.ts';
+import type { TypeEnvironment } from './type-environment.ts';
+import { isBuiltIn, isTransparentWrapper, typeArgument, typeReferenceName, unwrapTransparentType } from './type-references.ts';
 
 /**
  * Escape hatch a dictionary value type contains: a top type, the broad `object` type, an empty object type, or a union with one of them.

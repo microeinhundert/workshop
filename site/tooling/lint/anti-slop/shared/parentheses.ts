@@ -10,3 +10,14 @@ export const unwrapParentheses = (expression: ESTree.Expression): ESTree.Express
 
   return unwrapParentheses(expression.expression);
 };
+
+/**
+ * Type inside any number of wrapping parentheses.
+ */
+export const unwrapTypeParentheses = (type: ESTree.TSType): ESTree.TSType => {
+  if (type.type !== 'TSParenthesizedType') {
+    return type;
+  }
+
+  return unwrapTypeParentheses(type.typeAnnotation);
+};
