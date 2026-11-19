@@ -2,22 +2,22 @@
 
 ## Primary action in chat
 
-After `compose_result`, use the exact returned `result.view_url` for a **View composition** link. It opens the existing private Studio Site's HTML detail page with the stored image visible and a separate **Download <format>** button. The format must come from the actual image MIME. Keep inline chat image previews disabled.
+After `compose_result`, use the exact returned `result.viewUrl` for a **View composition** link. It opens the existing private Studio Site's HTML detail page with the stored image visible and a separate **Download <format>** button. The format must come from the actual image MIME. Keep inline chat image previews disabled.
 
-An optional **Copy page link** button uses `GenUI.copy` with the same literal server-returned `view_url`. Do not send a new chat turn or claim that copying the link saved an image.
+An optional **Copy page link** button uses `GenUI.copy` with the same literal server-returned `viewUrl`. Do not send a new chat turn or claim that copying the link saved an image.
 
 ```jsx
-<text><Link url="<actual returned result.view_url>" title="View composition"/></text>
-<button variant="outline" onClick={() => GenUI.copy("<actual returned result.view_url>")}>Copy page link</button>
+<text><Link url="<actual returned result.viewUrl>" title="View composition"/></text>
+<button variant="outline" onClick={() => GenUI.copy("<actual returned result.viewUrl>")}>Copy page link</button>
 ```
 
-Do not link the main chat action directly to the binary `download_url` or expose the signed provider `fetch_url`. If the response omits `view_url`, obtain a fresh descriptor and report an outdated tool/backend mismatch if it remains absent; never manufacture a result URL.
+Do not link the main chat action directly to the binary `downloadUrl` or expose the signed provider `fetch_url`. If the response omits `viewUrl`, obtain a fresh descriptor and report an outdated tool/backend mismatch if it remains absent; never manufacture a result URL.
 
 ## Hosted routes
 
-- `GET /results/:draft_id/:request_id`: authenticated HTML detail page with an image preview, actual format and size, and an explicit file-download button.
-- `GET /image/:draft_id/:request_id`: authenticated stored bytes with actual image MIME and inline content disposition, used by the page's image element.
-- `GET /download/:draft_id/:request_id`: existing authenticated file attachment with the actual image MIME and filename. Old download links remain valid. This is the button destination inside the detail page, not its main navigation target.
+- `GET /results/:draftId/:requestId`: authenticated HTML detail page with an image preview, actual format and size, and an explicit file-download button.
+- `GET /image/:draftId/:requestId`: authenticated stored bytes with actual image MIME and inline content disposition, used by the page's image element.
+- `GET /download/:draftId/:requestId`: existing authenticated file attachment with the actual image MIME and filename. Old download links remain valid. This is the button destination inside the detail page, not its main navigation target.
 
 Each route uses signed-in draft ownership. The HTML uses the same-origin stored-image endpoint rather than a temporary BFL URL. Refreshing or opening it does not submit or poll a generation. Do not imply the page is public or promise access for another account.
 
