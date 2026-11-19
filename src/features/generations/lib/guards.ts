@@ -1,6 +1,6 @@
 import { Duration, Option, Result, Schema, String } from 'effect';
 
-import type { GenerationRecord } from '@/features/generations/model/generation-record';
+import { type GenerationRecord, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError, ResultUnavailableError } from '@/shared/model/errors';
@@ -27,6 +27,13 @@ export const requireGeneration = (value: Option.Option<GenerationRecord>, messag
   return Result.fromOption(value, () => {
     return NotFoundError.make({ message });
   });
+};
+
+/**
+ * Fails unless a stored record exists and is an individual generation.
+ */
+export const requireStoredGeneration = (found: Option.Option<GenerationRecord>) => {
+  return Result.flatMap(requireGeneration(found), requireSingleGeneration);
 };
 
 /**
