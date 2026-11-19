@@ -1,43 +1,24 @@
 import { Array, type DateTime, Predicate, Result, Schema, String, Struct } from 'effect';
 
-import { type Choices, ChoicesSchema, requireChoices } from '@/features/drafts/model/composition-choices';
-import { type Outfit, OutfitSchema, requireOutfits } from '@/features/drafts/model/composition-outfits';
+import { type Choices, requireChoices } from '@/features/drafts/model/composition-choices';
+import { COMPOSITION_FIELDS, type ParentRef } from '@/features/drafts/model/composition-fields';
+import { type Outfit, requireOutfits } from '@/features/drafts/model/composition-outfits';
 import { requirePrompt } from '@/features/drafts/model/composition-prompt';
-import { type GenerationInput, type ParentRef, ParentSchema } from '@/features/drafts/model/generation-input';
+import type { GenerationInput } from '@/features/drafts/model/generation-input';
 import { type ImageRole, requireImageRole } from '@/features/drafts/model/image-role';
-import { type LayoutRow, LayoutRowSchema, requireLayoutRows } from '@/features/drafts/model/layout-rows';
-import { type OptionalReference, OptionalReferenceSchema, type ReferenceImages, referenceImagesOf } from '@/features/drafts/model/reference-images';
+import { type LayoutRow, requireLayoutRows } from '@/features/drafts/model/layout-rows';
+import { type OptionalReference, type ReferenceImages, referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
-import { DEFAULT_RESOLUTION, type Resolution, ResolutionSchema } from '@/features/drafts/model/resolution';
+import { DEFAULT_RESOLUTION, type Resolution } from '@/features/drafts/model/resolution';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { ValidationError } from '@/shared/model/domain-errors';
-import { type Identifier, IdentifierSchema } from '@/shared/model/identity';
-import { type ImageReference, ImageReferenceSchema } from '@/shared/model/images';
+import type { Identifier } from '@/shared/model/identity';
+import type { ImageReference } from '@/shared/model/images';
 
 /**
  * Longest follow-up edit instruction accepted when branching a draft.
  */
 const MAX_EDIT_INSTRUCTION_LENGTH = 20_000;
-
-/**
- * The fields of a draft, as stored.
- */
-const COMPOSITION_FIELDS = {
-  boxes: Schema.Array(LayoutRowSchema),
-  choices: ChoicesSchema,
-  id: IdentifierSchema,
-  lastJob: Schema.optional(Schema.String),
-  outfits: Schema.Array(OutfitSchema),
-  parent: Schema.NullOr(ParentSchema),
-  person: Schema.optional(ImageReferenceSchema),
-  prompt: Schema.String,
-  references: Schema.Array(OptionalReferenceSchema),
-  resolution: ResolutionSchema,
-  revision_instruction: Schema.optional(Schema.String),
-  revision_pending: Schema.Boolean,
-  scene: Schema.optional(ImageReferenceSchema),
-  updated: Schema.DateTimeUtcFromString,
-};
 
 /**
  * The stored fields of a draft.

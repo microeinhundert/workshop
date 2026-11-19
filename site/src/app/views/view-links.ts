@@ -1,6 +1,7 @@
 import { Array, type Effect, Function, Option, Predicate } from 'effect';
 
 import type { Studio } from '@/app/studio-service';
+import type { SingleCardSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationGroup } from '@/features/generations/model/generation-group';
 import { isGenerationReady } from '@/features/generations/model/generation-status';
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, previewImageUrl } from '@/shared/lib/preview-images';
@@ -13,13 +14,9 @@ import { studioRoutes } from '@/shared/routes/studio-routes';
 type OperationResult<Name extends keyof Studio> = Effect.Success<ReturnType<Studio[Name]>>;
 
 /**
- * A single generation's card: the generation it shows, owned by a draft, and its status.
+ * What links a single generation's card: the generation it shows, owned by a draft, and its status.
  */
-interface SingleCard {
-  readonly draft_id: string;
-  readonly request_id: string;
-  readonly status: string;
-}
+type SingleCard = Pick<typeof SingleCardSchema.Type, 'draft_id' | 'request_id' | 'status'>;
 
 /**
  * A generation group's card, as the gallery and the history list it.

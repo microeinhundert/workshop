@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { ParentSchema } from '@/features/drafts/model/generation-input';
+import { ParentSchema } from '@/features/drafts/model/composition-fields';
 import { LayoutRowSchema } from '@/features/drafts/model/layout-rows';
 import { ResolutionSchema } from '@/features/drafts/model/resolution';
 import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
@@ -40,7 +40,7 @@ export const GroupCardSchema = Schema.Struct({
 /**
  * Gallery card of a single generation; finished generations link to their result page.
  */
-const SingleCardSchema = Schema.Struct({
+export const SingleCardSchema = Schema.Struct({
   ...CARD_FIELDS,
   kind: Schema.optionalKey(Schema.Literal('single')),
 });
