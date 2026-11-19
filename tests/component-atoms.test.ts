@@ -1,15 +1,17 @@
 // @vitest-environment happy-dom
 import { describe, it } from '@effect/vitest';
-import { DateTime, Effect } from 'effect';
+import { DateTime, Effect, MutableRef } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
+import { renderToString } from 'remix/component/server';
 import { render } from 'remix/component/test';
 import { expect, vi } from 'vite-plus/test';
 
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { Gallery } from '@/features/generations/ui/gallery';
 import { dehydrateGenerations } from '@/shared/rpc/studio-client';
-import { useAtom } from '@/shared/ui/component-atoms';
+import { useAtom, useState } from '@/shared/ui/component-atoms';
+import { onEvent } from '@/shared/ui/component-programs';
 import { pageRegistry } from '@/shared/ui/page-registry';
 
 import card from '@/features/generations/ui/generation-card.module.css';
@@ -38,6 +40,88 @@ const CounterProbe = (handle: Handle) => {
 };
 
 /**
+ * Atoms a probe can select by name.
+ */
+const NAMED = { first: Atom.make('first').pipe(Atom.keepAlive), second: Atom.make('second').pipe(Atom.keepAlive) };
+
+/**
+ * Props of the selecting probe: the name of the atom it shows.
+ */
+interface SelectingProbeProps {
+  readonly name: keyof typeof NAMED;
+}
+
+/**
+ * A component that shows the atom its props name.
+ */
+const SelectingProbe = (handle: Handle<SelectingProbeProps>) => {
+  const value = useAtom(handle, {
+    atom: (props) => {
+      return NAMED[props.name];
+    },
+    initial: () => {
+      return 'initial';
+    },
+  });
+
+  return () => {
+    return createElement('output', {}, value());
+  };
+};
+
+/**
+ * Whether the tracked atom is currently mounted in the page registry.
+ */
+const MOUNTED = MutableRef.make(false);
+
+/**
+ * An atom that records in {@link MOUNTED} whether anything subscribes to it.
+ */
+const TRACKED = Atom.make((get) => {
+  MutableRef.set(MOUNTED, true);
+  get.addFinalizer(() => {
+    MutableRef.set(MOUNTED, false);
+  });
+
+  return 'tracked';
+});
+
+/**
+ * A component that subscribes to the tracked atom.
+ */
+const TrackingProbe = (handle: Handle) => {
+  const value = useAtom(handle, {
+    atom: () => {
+      return TRACKED;
+    },
+    initial: () => {
+      return '';
+    },
+  });
+
+  return () => {
+    return createElement('output', {}, value());
+  };
+};
+
+/**
+ * A component with its own click count, which its button increments.
+ */
+const StateProbe = (handle: Handle) => {
+  const { atom, read } = useState(handle, 0);
+
+  const click = onEvent(handle, 'click', () => {
+    return Atom.update(atom, (count) => {
+      return count + 1;
+    });
+  });
+
+  return () => {
+    return createElement('button', { mix: click, type: 'button' }, String(read()));
+  };
+};
+
+/**
  * A gallery page with one finished generation, as the server would load it.
  */
 const SEEDED_PAGE: typeof GalleryPageSchema.Type = {
@@ -55,6 +139,56 @@ describe('Component atom binding', () => {
         });
       });
       expect(view.$('output')?.textContent).toBe('2');
+      view.cleanup();
+    });
+  });
+
+  it.effect('renders the initial value on the server, before any subscription', () => {
+    return Effect.gen(function* () {
+      const html = yield* Effect.promise(() => {
+        return renderToString(createElement(SelectingProbe, { name: 'first' }));
+      });
+
+      expect(html).toBe('<output>initial</output>');
+    });
+  });
+
+  it.effect('switches to the atom new props select', () => {
+    return Effect.gen(function* () {
+      const view = render(createElement(SelectingProbe, { name: 'first' }));
+
+      yield* Effect.promise(() => {
+        return view.act(() => {
+          view.root.render(createElement(SelectingProbe, { name: 'second' }));
+        });
+      });
+
+      expect(view.$('output')?.textContent).toBe('second');
+      view.cleanup();
+    });
+  });
+
+  it.live('ends its subscription when the component is removed', () => {
+    return Effect.gen(function* () {
+      const view = render(createElement(TrackingProbe, {}));
+      const mounted = MutableRef.get(MOUNTED);
+      view.cleanup();
+      yield* Effect.sleep('20 millis');
+      expect([mounted, MutableRef.get(MOUNTED)]).toStrictEqual([true, false]);
+    });
+  });
+
+  it.effect('re-renders a component when its own state changes', () => {
+    return Effect.gen(function* () {
+      const view = render(createElement(StateProbe, {}));
+
+      yield* Effect.promise(() => {
+        return view.act(() => {
+          view.$('button')?.click();
+        });
+      });
+
+      expect(view.$('button')?.textContent).toBe('1');
       view.cleanup();
     });
   });
