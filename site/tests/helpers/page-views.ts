@@ -15,14 +15,14 @@ export const finishedGroup = (address: GenerationRef): typeof GroupStateSchema.T
     cover_request_id: Option.some('member'),
     created: DateTime.makeUnsafe('2026-11-18'),
     input: { prompt: 'A saved composition' },
-    items: [{ download_url: `/download/${address.draftId}/member`, draftId: address.draftId, error: Option.none(), index: 1, requestId: IdentifierSchema.make('member'), status: 'Ready' }],
+    items: [{ download_url: `/download/${address.draft_id}/member`, draft_id: address.draft_id, error: Option.none(), index: 1, request_id: IdentifierSchema.make('member'), status: 'Ready' }],
     kind: 'bulk',
     polling: { continue_polling: false },
     prompt_details: { source: 'submitted', text: 'A saved composition' },
     resolution: '2k',
     status: 'Ready',
     submission_remaining: false,
-    view_url: `/generations/${address.draftId}/${address.requestId}`,
+    view_url: `/generations/${address.draft_id}/${address.request_id}`,
   };
 };
 
@@ -32,10 +32,10 @@ export const finishedGroup = (address: GenerationRef): typeof GroupStateSchema.T
 export const finishedResult = (address: GenerationRef): typeof ResultInfoSchema.Type => {
   return {
     ...address,
-    download_url: `https://studio.example/download/${address.draftId}/${address.requestId}`,
+    download_url: `https://studio.example/download/${address.draft_id}/${address.request_id}`,
     height: 1024,
     mime: 'image/png',
-    preview_url: `https://studio.example/image/${address.draftId}/${address.requestId}?view=detail&width=960`,
+    preview_url: `https://studio.example/image/${address.draft_id}/${address.request_id}?view=detail&width=960`,
     prompt: { source: 'submitted', text: 'A saved composition' },
     size: 2_097_152,
     width: 768,

@@ -12,7 +12,7 @@ import { GroupDeletionSchema, GroupProgressSchema } from '@/features/generations
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
 import { ResultChunkSchema } from '@/features/results/model/result-views';
 import { StudioFailureSchema } from '@/shared/model/errors';
-import { addressedInput, GenerationRefSchema, GenerationRefWire } from '@/shared/model/identity';
+import { addressedInput, GenerationRefSchema } from '@/shared/model/identity';
 
 /**
  * Shorthand for an optional struct key, which keeps the parameter schemas below readable.
@@ -114,7 +114,7 @@ export const ComposeDeleteGeneration = Tool.make('compose_delete_generation', {
   description:
     'Delete one generation’s saved image and history entry. Preserves drafts and reference images. Keeps a minimal deletion marker to prevent request-ID reuse. Does not cancel BFL jobs or refund charges. Use only when the user requests deletion of the selected generation.',
   failure: ToolFailureSchema,
-  parameters: GenerationRefWire,
+  parameters: GenerationRefSchema,
   success: GenerationDeletionSchema,
 }).annotateMerge(DELETING_TOOL);
 
@@ -179,7 +179,7 @@ export const ComposeEdit = Tool.make('compose_edit', {
   description:
     'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. Does not generate or charge.',
   failure: ToolFailureSchema,
-  parameters: GenerationRefSchema.mapFields(Struct.assign({ instruction: Schema.String })).pipe(Schema.encodeKeys({ draftId: 'draft_id', requestId: 'source_request_id' })),
+  parameters: GenerationRefSchema.mapFields(Struct.assign({ instruction: Schema.String })).pipe(Schema.encodeKeys({ request_id: 'source_request_id' })),
   success: DraftViewSchema,
 }).annotateMerge(STUDIO_TOOL);
 
@@ -189,7 +189,7 @@ export const ComposeEdit = Tool.make('compose_edit', {
 export const ComposeGenerate = Tool.make('compose_generate', {
   description: 'Submit one paid FLUX 3 Image generation for this draft. Never retry with a different request_id after an uncertain response.',
   failure: ToolFailureSchema,
-  parameters: GenerationRefWire,
+  parameters: GenerationRefSchema,
   success: SubmittedGenerationSummarySchema,
 }).annotateMerge(PROVIDER_TOOL);
 
@@ -199,7 +199,7 @@ export const ComposeGenerate = Tool.make('compose_generate', {
 export const ComposeResult = Tool.make('compose_result', {
   description: 'Get the private Studio image preview page (result.view_url) and download link for a completed image; return the view_url to the user. No new generation',
   failure: ToolFailureSchema,
-  parameters: GenerationRefWire,
+  parameters: GenerationRefSchema,
   success: StoredResultSchema,
 }).annotateMerge(READING_TOOL);
 
@@ -241,7 +241,7 @@ export const ComposeGenerateBulk = Tool.make('compose_generate_bulk', {
 export const ComposeBulkStatus = Tool.make('compose_bulk_status', {
   description: 'Read one saved generation group, progress counts and ordered member IDs without contacting BFL or submitting anything. Returns its single Studio group detail URL.',
   failure: ToolFailureSchema,
-  parameters: GenerationRefWire,
+  parameters: GenerationRefSchema,
   success: GroupProgressSchema,
 }).annotateMerge(READING_TOOL);
 
@@ -252,7 +252,7 @@ export const ComposeDeleteBulk = Tool.make('compose_delete_bulk', {
   description:
     'Delete a user-selected generation group and all its saved member images/history. Reserves all member IDs, including unsubmitted slots, to prevent future submission on retry. Does not cancel or refund provider jobs. Preserves drafts/references.',
   failure: ToolFailureSchema,
-  parameters: GenerationRefWire,
+  parameters: GenerationRefSchema,
   success: GroupDeletionSchema,
 }).annotateMerge(DELETING_TOOL);
 

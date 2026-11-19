@@ -142,16 +142,16 @@ Outbound wire shapes: return domain values from use cases and encode them at the
   can be encoded through a full schema and a narrower one (`S.mapFields(Struct.omit([...]))`) for a summary.
   Overriding a spread field keeps its original position, which keeps hydrated prop order stable.
 - `Schema.encodeKeys({ bytes: 'data' })` renames keys on the wire; `Schema.Uint8ArrayFromBase64` encodes bytes.
-- `encodeKeys` also wraps a `Schema.Class` (it only needs `.fields`): `Schema.Union([withWireRef(GenerationGroup),
-  withWireRef(Generation)])` stores records whose Type carries `draftId`/`requestId` under `draft_id`/`request_id`, and
-  `withWireRef(Schema.Struct({ ...GenerationRefSchema.fields, … }))` makes every view of a generation a structural
-  `GenerationRef` (`.to.fields` reads the fields of an `encodeKeys` schema). Two renames go in one mapping
-  (`encodeKeys({ ...GENERATION_REF_WIRE_KEYS, size: 'size_bytes' })`), since `encodeKeys` output has no `.fields`.
-- A view narrows a nested domain value by its field schema (`input: Schema.optional(Schema.Struct(Struct.pick(
+- Domain field names are the wire's snake_case names (CONVENTIONS, naming), so `encodeKeys` only renames a field the
+  wire calls something else (`size → size_bytes`, `bytes → data`, `request_id → source_request_id`, BFL's `id →
+  bfl_id`). `encodeKeys` also wraps a `Schema.Class` (it only needs `.fields`); its output has no `.fields` (read
+  `.to.fields`), so all renames of one schema go in one mapping, applied last.
+- `Schema.Struct({ ...GenerationRefSchema.fields, … })` makes every view of a generation a structural `GenerationRef`.
+- A view narrows a nested domain value by its field schema (`input: Schema.optionalKey(Schema.Struct(Struct.pick(
   GenerationInputSchema.fields, ['prompt'])))`), so the card is `Struct.pick(record, [...])` and keeps the record's
   layout; nothing is copied out of `input`.
 - Absent stays absent: MCP and RPC encode with `Schema.toCodecJson`, which writes a `Schema.optional` key holding
-  `undefined` as `null`. Never set an optional key to `undefined` (`Struct.pick` copies only present keys); a value
+  `undefined` as `null`; own schemas use `Schema.optionalKey`, whose Type admits no `undefined`. Never set an optional key to `undefined` (`Struct.pick` copies only present keys); a value
   that can be cleared is an `Option` stored as `Schema.OptionFromOptionalKey(X).pipe(Schema.withConstructorDefault(
   Effect.succeedNone))`, which omits the key for `None` and lets `make` leave it out.
 - Spreading a `Schema.Class` instance is rejected by `typescript/no-misused-spread`; take its fields with
@@ -164,10 +164,10 @@ Outbound wire shapes: return domain values from use cases and encode them at the
 Inbound wire shapes decode straight into the domain shape the use case takes; no mapping function sits between them.
 Verified in 4.1.4:
 
-- A snake_case input decodes into camelCase domain fields with `Schema.encodeKeys`: `GenerationRefWire =
-  GenerationRefSchema.pipe(Schema.encodeKeys({ draftId: 'draft_id', requestId: 'request_id' }))`. Tool parameters
-  and RPC payloads accept any `Schema.Constraint`, so they take the transformed schema directly, and the published
-  JSON schema is its encoded side (keys keep the field order).
+- An input field the wire names differently decodes into its domain name with `Schema.encodeKeys`
+  (`compose_edit`: `encodeKeys({ request_id: 'source_request_id' })`). Tool parameters and RPC payloads accept any
+  `Schema.Constraint`, so they take the transformed schema directly, and the published JSON schema is its encoded
+  side (keys keep the field order).
 - A domain value that inputs extend is a `Schema.Struct`, not a `Schema.Class`: a `Struct` Type is structural, so
   `Ref.mapFields(Struct.assign({ offset }))` decodes into a value that _is_ a `GenerationRef` carrying the extra field,
   and JSON-hydrated page props are valid values. A `Class` would need an instance and fail on plain objects.

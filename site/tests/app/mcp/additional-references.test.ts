@@ -68,7 +68,7 @@ describe('Optional reference image attachments', () => {
       expect(Array.last(saved.reference_map)).toStrictEqual(
         Option.some({
           id: outfit.id,
-          imageNumber: 3,
+          image_number: 3,
           key: 'outfit',
           purpose: 'Use the clothing cut and fabric',
           slot: 'ref_image_2',

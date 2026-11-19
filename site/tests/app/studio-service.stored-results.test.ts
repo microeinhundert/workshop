@@ -10,7 +10,7 @@ import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 import type { PreviewRequest } from '@/features/results/model/preview-policy';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
-import { type GenerationRef, GenerationRefWire } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identity';
 
 /**
  * A request for the 320-pixel gallery preview.
@@ -119,7 +119,7 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      const wire = yield* Schema.encodeEffect(GenerationRefWire)(ref);
+      const wire = yield* Schema.encodeEffect(GenerationRefSchema)(ref);
       yield* deleteBeforeWrite(ref, previewPrefix(wire));
       const failure = yield* Effect.flip(app.image(ref, GALLERY_320));
       assertInstanceOf(failure, NotFoundError);
@@ -132,7 +132,7 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* prepared;
       yield* app.generate(ref);
-      const wire = yield* Schema.encodeEffect(GenerationRefWire)(ref);
+      const wire = yield* Schema.encodeEffect(GenerationRefSchema)(ref);
       yield* deleteBeforeWrite(ref, resultKey(wire));
       const failure = yield* Effect.flip(app.poll(ref));
       assertInstanceOf(failure, NotFoundError);

@@ -65,7 +65,7 @@ describe('Generation group tools and pages', () => {
       const { generations } = yield* fixture.tool('compose_generations');
       const cover = yield* Effect.fromOption(Array.head(generations));
       const member = yield* Effect.fromOption(Array.head(state.items));
-      expect(cover.image_url).toContain(member.requestId);
+      expect(cover.image_url).toContain(member.request_id);
     });
   });
 

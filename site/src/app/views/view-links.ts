@@ -21,7 +21,7 @@ type OperationResult<Name extends keyof Studio> = Effect.Success<ReturnType<Stud
 /**
  * What links a single generation's card: the generation it shows, owned by a draft, and its status.
  */
-type SingleCard = Pick<typeof SingleCardSchema.Type, 'draftId' | 'requestId' | 'status'>;
+type SingleCard = Pick<typeof SingleCardSchema.Type, 'draft_id' | 'request_id' | 'status'>;
 
 /**
  * A generation group's card, as the gallery and the history list it.
@@ -37,7 +37,7 @@ type GenerationParams = Parameters<typeof studioRoutes.files.image.href>[0];
  * Where a preview is shown: the public origin, the draft that owns the generation and the view it renders in.
  */
 interface PreviewContext {
-  readonly draftId: string;
+  readonly draft_id: string;
   readonly origin: string;
   readonly view: typeof PreviewViewSchema.Type;
 }
@@ -73,13 +73,13 @@ const resultPageUrl = (origin: string, params: GenerationParams) => {
 /**
  * The preview image link of a generation in a view, when it has an image.
  */
-const previewLink = (coverId: Option.Option<string>, { draftId, origin, view }: PreviewContext) => {
+const previewLink = (coverId: Option.Option<string>, { draft_id: draftId, origin, view }: PreviewContext) => {
   const width = view === 'gallery' ? GALLERY_PREVIEW_WIDTH : DETAIL_PREVIEW_WIDTH;
 
   return Option.match(coverId, {
     onNone: Function.constant({}),
     onSome: (requestId) => {
-      return { image_url: previewImageUrl(imageUrl(origin, { draftId, requestId }), width, view) };
+      return { image_url: previewImageUrl(imageUrl(origin, { draft_id: draftId, request_id: requestId }), width, view) };
     },
   });
 };
@@ -87,8 +87,8 @@ const previewLink = (coverId: Option.Option<string>, { draftId, origin, view }: 
 /**
  * The generation whose image a card or member shows: its own, once it is ready.
  */
-const readyImageId = (shown: { readonly requestId: string; readonly status: string }) => {
-  return Option.filter(presentText(shown.requestId), () => {
+const readyImageId = (shown: { readonly request_id: string; readonly status: string }) => {
+  return Option.filter(presentText(shown.request_id), () => {
     return isGenerationReady(shown.status);
   });
 };
@@ -111,7 +111,7 @@ const isGroupCard = (card: GroupCard | SingleCard): card is GroupCard => {
  * A group card with its group page and the preview of its cover image.
  */
 const linkGroupCard = (card: GroupCard, origin: string): typeof GroupCardSchema.Type => {
-  const context: PreviewContext = { draftId: card.draftId, origin, view: 'gallery' };
+  const context: PreviewContext = { draft_id: card.draft_id, origin, view: 'gallery' };
 
   return { ...card, view_url: groupUrl(origin, card), ...previewLink(card.cover_request_id, context) };
 };
@@ -131,7 +131,7 @@ const resultPageLink = (card: SingleCard, origin: string) => {
  * A single generation's card with its result page and its preview once it is ready.
  */
 const linkSingleCard = <Card extends SingleCard>(card: Card, origin: string): Card & Pick<typeof SingleCardSchema.Type, 'image_url' | 'view_url'> => {
-  return { ...card, ...resultPageLink(card, origin), ...previewLink(readyImageId(card), { draftId: card.draftId, origin, view: 'gallery' }) };
+  return { ...card, ...resultPageLink(card, origin), ...previewLink(readyImageId(card), { draft_id: card.draft_id, origin, view: 'gallery' }) };
 };
 
 /**
@@ -172,7 +172,7 @@ export const linkHistory = (page: OperationResult<'history'>, origin: string) =>
  * A group member with its detail-sized preview and its download once it is ready.
  */
 const linkGroupItem = (item: ReturnType<GenerationGroup['items']>[number], origin: string): typeof GroupItemSchema.Type => {
-  const linked = { ...item, ...previewLink(readyImageId(item), { draftId: item.draftId, origin, view: 'detail' }) };
+  const linked = { ...item, ...previewLink(readyImageId(item), { draft_id: item.draft_id, origin, view: 'detail' }) };
 
   if (!isGenerationReady(item.status)) {
     return linked;

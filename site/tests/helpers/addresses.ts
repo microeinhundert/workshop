@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { GenerationRefSchema, GenerationRefWire, IdentifierSchema } from '@/shared/model/identity';
+import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
 
 import type { WireArguments } from './wire.ts';
 
@@ -8,12 +8,12 @@ import type { WireArguments } from './wire.ts';
  * Wire-format reference to one generation, as tools, routes and stored records name it.
  * It is a JSON object, so it can be sent as tool arguments as is.
  */
-export type WireRef = typeof GenerationRefWire.Encoded & WireArguments;
+export type WireRef = typeof GenerationRefSchema.Encoded & WireArguments;
 
 /**
  * Decodes a wire-format reference into the generation reference that RPCs and use cases take.
  */
-export const decodeRef = Schema.decodeEffect(GenerationRefWire);
+export const decodeRef = Schema.decodeEffect(GenerationRefSchema);
 
 /**
  * Signed-in user every fixture request acts as unless a test names another.
@@ -43,5 +43,5 @@ export const viewUrl = (ref: WireRef) => {
  * Validated reference to a generation of the fixture user, from known-good test identifiers.
  */
 export const generationRef = (draftId: string, requestId: string) => {
-  return GenerationRefSchema.make({ draftId: IdentifierSchema.make(draftId), requestId: IdentifierSchema.make(requestId) });
+  return GenerationRefSchema.make({ draft_id: IdentifierSchema.make(draftId), request_id: IdentifierSchema.make(requestId) });
 };

@@ -28,7 +28,7 @@ const make = Effect.gen(function* () {
    * compound artefacts from generated images.
    */
   const edit = Effect.fn('FollowUps.edit')(function* (ref: GenerationRef, instruction: string) {
-    yield* draftAccess.composition(ref.draftId);
+    yield* draftAccess.composition(ref.draft_id);
     const generation = yield* generationAccess.generation(ref, SELECT_COMPLETED);
 
     const source = yield* domain(() => {

@@ -55,7 +55,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const { generations } = yield* app.listGenerations();
         deepStrictEqual(
           Array.map(generations, (card) => {
-            return card.requestId;
+            return card.request_id;
           }),
           ['group-request'],
         );
@@ -119,7 +119,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const member = yield* memberRef(group, 0);
         yield* app.poll(member);
         const cover = yield* listedCover(app);
-        deepStrictEqual(cover, Option.some(member.requestId));
+        deepStrictEqual(cover, Option.some(member.request_id));
       });
     });
 
@@ -129,7 +129,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const member = yield* memberRef(group, 0);
         yield* app.waitForGeneration(member, 0);
         const cover = yield* listedCover(app);
-        deepStrictEqual(cover, Option.some(member.requestId));
+        deepStrictEqual(cover, Option.some(member.request_id));
       });
     });
 

@@ -136,9 +136,9 @@ const SEEDED_PAGE: typeof GalleryPageSchema.Type = {
   generations: [
     {
       created: DateTime.makeUnsafe('2026-11-01T10:00:00.000Z'),
-      draftId: IdentifierSchema.make('draft'),
+      draft_id: IdentifierSchema.make('draft'),
       input: { prompt: 'A seeded composition' },
-      requestId: IdentifierSchema.make('job'),
+      request_id: IdentifierSchema.make('job'),
       resolution: '1k',
       status: 'Ready',
       view_url: '/results/draft/job',

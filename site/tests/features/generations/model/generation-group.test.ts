@@ -34,7 +34,7 @@ const memberId = (index: number) => {
  */
 const groupOf = (statuses: typeof MemberStatuses.Type) => {
   const members = Array.map(statuses, (_status, index) => {
-    return generationRef('draft', memberId(index)).requestId;
+    return generationRef('draft', memberId(index)).request_id;
   });
 
   const jobs = Array.map(statuses, (status, index) => {

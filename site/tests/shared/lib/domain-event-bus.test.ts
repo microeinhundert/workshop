@@ -27,7 +27,7 @@ layer(loggedBus)('Domain event log', (it) => {
   it.effect('logs each published event with its encoded fields', () => {
     return Effect.gen(function* () {
       const events = yield* GenerationEvents;
-      const ref = GenerationRefSchema.make({ draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('request') });
+      const ref = GenerationRefSchema.make({ draft_id: IdentifierSchema.make('draft'), request_id: IdentifierSchema.make('request') });
       const event = GenerationEventSchema.cases.GenerationCompleted.make({ ref });
       yield* events.publish(event);
       yield* Effect.yieldNow;

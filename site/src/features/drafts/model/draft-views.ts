@@ -33,7 +33,7 @@ export const DraftReadSummarySchema = Schema.Struct({ ...DRAFT_FIELDS, images: S
 /**
  * Compact listing entry of a draft.
  */
-const DraftSummarySchema = Schema.Struct({ ...Struct.pick(Composition.fields, ['id', 'updated']), hasPerson: Schema.Boolean, hasScene: Schema.Boolean });
+const DraftSummarySchema = Schema.Struct({ ...Struct.pick(Composition.fields, ['id', 'updated']), has_person: Schema.Boolean, has_scene: Schema.Boolean });
 
 /**
  * The draft a Studio overview is asked about, if any.

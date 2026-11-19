@@ -128,14 +128,14 @@ result streams remain usable by the HTTP response and original download route.
 One Remix router (`app/http/studio-router.ts`) serves every request the Worker receives. The typed route map
 `studioRoutes` (`shared/routes/studio-routes.ts`) names every path, grouped by the controller that owns it:
 
-| Group      | Paths                                                           | Controller middleware                                     |
-| ---------- | --------------------------------------------------------------- | --------------------------------------------------------- |
-| `assets`   | `/assets/boot.js`, `/assets/studio.js`, `/assets/*file`         | none                                                      |
-| `data`     | `POST /rpc` (and `/rpc/`)                                       | `requireChatGptUser`; delegated to the Effect RPC handler |
-| `files`    | `/image/:draftId/:requestId`, `/download/:draftId/:requestId`   | `requireChatGptUser`                                      |
-| `forms`    | `POST /actions/connection`, `POST /actions/disconnect`          | `requireChatGptUser`, `formData()`                        |
-| `pages`    | `/`, `/generations`, `/connect`, `/batches/...`, `/results/...` | `requireChatGptUser`                                      |
-| `platform` | `/mcp` (any method)                                             | none; delegated to the Effect handler                     |
+| Group      | Paths                                                             | Controller middleware                                     |
+| ---------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
+| `assets`   | `/assets/boot.js`, `/assets/studio.js`, `/assets/*file`           | none                                                      |
+| `data`     | `POST /rpc` (and `/rpc/`)                                         | `requireChatGptUser`; delegated to the Effect RPC handler |
+| `files`    | `/image/:draft_id/:request_id`, `/download/:draft_id/:request_id` | `requireChatGptUser`                                      |
+| `forms`    | `POST /actions/connection`, `POST /actions/disconnect`            | `requireChatGptUser`, `formData()`                        |
+| `pages`    | `/`, `/generations`, `/connect`, `/batches/...`, `/results/...`   | `requireChatGptUser`                                      |
+| `platform` | `/mcp` (any method)                                               | none; delegated to the Effect handler                     |
 
 Any other path gets the router's `defaultHandler`, a plain-text `Not found` 404. Links, forms and redirects build
 URLs from the same map (`studioRoutes.pages.group.href(...)`).
@@ -188,22 +188,21 @@ the Studio RPCs.
 `shared/rpc/studio-rpcs.ts` defines `StudioRpcs`, the `RpcGroup` Studio pages call. It is the `contract` role: it
 lives in `shared` so every slice's components can call it, yet describes its calls with the view schemas of every
 slice (the one role allowed to span layers). Successes are the same view schemas the MCP tools present, and every
-call fails with `StudioFailureSchema`. `GenerationRefWire` (`shared/model/identity.ts`) is also the MCP tools'
-address parameter: it decodes the snake_case `{draft_id, request_id}` wire form straight into a validated
-`GenerationRef`, so an id that is not an identifier fails decoding (invalid parameters), and tools that add fields
-take `addressedInput({ … })`, a `GenerationRef` carrying them. Records and views that name a generation carry the
-same `draftId`/`requestId` fields and put them on the wire as `draft_id`/`request_id` through `withWireRef`, so a
-card, member, deletion or result answer is itself a `GenerationRef` in the browser and the model reads the ids it
-passes back:
+call fails with `StudioFailureSchema`. `GenerationRefSchema` (`shared/model/identity.ts`) is also the MCP tools'
+address parameter: it decodes `{draft_id, request_id}` straight into a validated `GenerationRef`, so an id that is
+not an identifier fails decoding (invalid parameters), and tools that add fields take `addressedInput({ … })`, a
+`GenerationRef` carrying them. Records and views that name a generation spread the same `draft_id`/`request_id`
+fields, so a card, member, deletion or result answer is itself a `GenerationRef` in the browser and the model reads
+the ids it passes back:
 
 | RPC                | Payload                   | Success                                    |
 | ------------------ | ------------------------- | ------------------------------------------ |
 | `ListGenerations`  | optional `cursor`         | `GalleryPageSchema`                        |
-| `GroupStatus`      | `GenerationRefWire`       | `GroupStateSchema` (saved state)           |
-| `GroupProgress`    | `GenerationRefWire`       | stream of `GroupStateSchema` until settled |
-| `ResultInfo`       | `GenerationRefWire`       | `ResultInfoSchema`                         |
-| `DeleteGeneration` | `GenerationRefWire`       | `GenerationDeletionSchema`                 |
-| `DeleteGroup`      | `GenerationRefWire`       | `GroupDeletionSchema`                      |
+| `GroupStatus`      | `GenerationRefSchema`     | `GroupStateSchema` (saved state)           |
+| `GroupProgress`    | `GenerationRefSchema`     | stream of `GroupStateSchema` until settled |
+| `ResultInfo`       | `GenerationRefSchema`     | `ResultInfoSchema`                         |
+| `DeleteGeneration` | `GenerationRefSchema`     | `GenerationDeletionSchema`                 |
+| `DeleteGroup`      | `GenerationRefSchema`     | `GroupDeletionSchema`                      |
 | `Connect`          | `ConnectionRequestSchema` | `ConnectionStateSchema`                    |
 | `Disconnect`       | none                      | `ConnectionStateSchema`                    |
 
@@ -458,8 +457,8 @@ and (for `tools/call`) `Mcp-Name` headers and the client profile in `params._met
 
 `Composition` owns role attachment, revisions and follow-up branching. `Generation`
 owns lifecycle transitions, input snapshots and history/gallery summaries. Their
-records are immutable `Schema.Class` values; `GenerationRecordSchema` stores them with their reference ids renamed
-(`withWireRef`, `draft_id`/`request_id`). Commands return a new record; all revision fields must validate before
+records are immutable `Schema.Class` values; `GenerationRecordSchema` stores them under their own field names.
+Commands return a new record; all revision fields must validate before
 committing any change. A card is a pick of its record (`summary()`), and its view schema narrows the nested `input`
 to what the card shows (`input.prompt`; a history entry also `input.boxes` and `input.parent`), so the card keeps the
 record's layout instead of copying fields out of the input. Absent optionals stay absent on the wire and in storage,
@@ -467,7 +466,7 @@ never `null`: a generation's and a group member's `error`, a generation's `cost`
 a group's `cover_request_id` and a page's `next_cursor` are `Option`s (`Schema.OptionFromOptionalKey`); a stored
 result's `result_source_url`, a poll's `retry_after_seconds` (only while polling should continue), a rejected
 attachment URL's `host` and the attachment failure log's `http_status` are optional keys. Storage pages carry their
-next cursor as an `Option` (`Page.cursor`).
+next cursor as an `Option` under the name the views give it (`Page.next_cursor`).
 `GenerationRef` (a `Schema.Struct`, so any value with validated draft/request IDs is one) groups validated draft/request IDs; `ReferenceImages` is an immutable collection that owns image
 numbering (scene, person, then optional references), the `ref_image_N` tags and their validity; `ImageUpload` owns upload bytes and dimensions. Replacement
 regions own the measured box instructions appended to a caption.
@@ -622,7 +621,7 @@ JPEG or alpha-preserving PNG variants. Policy/URL helpers are shared by HTTP
 views and the browser gallery so the same allowlisted widths drive srcset. The preview route decodes its query
 straight into a `PreviewRequest` (`PreviewRequestSchema` in `results/model/preview-policy.ts`: `view` defaults to
 `detail`, `width` is decimal digits only, decoded to an integer by `SchemaTransformation.numberFromString`); a query that does not decode is a 400, and `previewSpec` applies
-the view's default and supported widths. Page and file routes decode their `draftId`/`requestId` params through
+the view's default and supported widths. Page and file routes decode their `draft_id`/`request_id` params through
 `GenerationRefSchema` (`refFrom`).
 Private R2 variants are scoped by user, draft and generation; all versions are
 purged on deletion, including cache writes that finish after a deletion marker.

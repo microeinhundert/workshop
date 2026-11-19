@@ -30,7 +30,7 @@ const make = Effect.gen(function* () {
    * replaces the default not-found text.
    */
   const generation = Effect.fn('GenerationAccess.generation')(function* (ref: GenerationRef, message?: string) {
-    yield* draftAccess.composition(ref.draftId);
+    yield* draftAccess.composition(ref.draft_id);
     const generations = yield* Generations;
     const found = yield* generations.get(ref);
 

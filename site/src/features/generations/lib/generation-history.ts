@@ -17,7 +17,7 @@ export const historyOperation = (draftAccess: (typeof DraftAccess)['Service']) =
       generations: Array.map(page.items, (record) => {
         return record.summary();
       }),
-      next_cursor: page.cursor,
+      next_cursor: page.next_cursor,
       parent: composition.parent,
     };
   });

@@ -23,7 +23,7 @@ type GalleryPage = typeof GalleryPageSchema.Type;
  * A saved single generation created on the given day.
  */
 const entry = (requestId: string, created: string, status: typeof GenerationStatusSchema.Type = 'Ready') => {
-  return { created: DateTime.makeUnsafe(created), draftId: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, requestId: IdentifierSchema.make(requestId), resolution: '2k', status } as const;
+  return { created: DateTime.makeUnsafe(created), draft_id: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, request_id: IdentifierSchema.make(requestId), resolution: '2k', status } as const;
 };
 
 /**

@@ -66,7 +66,7 @@ const requireGenerationReady = (ready: boolean, message: string): Result.Result<
  * What the tombstone of a generation keeps: its identity, creation, resolution and group membership.
  */
 const tombstoneFields = (generation: Generation) => {
-  return Struct.pick(generation, ['batch_id', 'batch_index', 'created', 'draftId', 'requestId', 'resolution']);
+  return Struct.pick(generation, ['batch_id', 'batch_index', 'created', 'draft_id', 'request_id', 'resolution']);
 };
 
 /**
@@ -205,7 +205,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * status, with the input it was generated from, which each card narrows to what it shows.
    */
   summary() {
-    return Struct.pick(this, ['created', 'draftId', 'input', 'requestId', 'resolution', 'status']);
+    return Struct.pick(this, ['created', 'draft_id', 'input', 'request_id', 'resolution', 'status']);
   }
 
   /**

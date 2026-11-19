@@ -43,7 +43,7 @@ export const requireIdentifier: (value: string) => Result.Result<Identifier, Val
 /**
  * Identifies one generation request within a draft by the ids of both.
  */
-export const GenerationRefSchema = Schema.Struct({ draftId: IdentifierSchema, requestId: IdentifierSchema });
+export const GenerationRefSchema = Schema.Struct({ draft_id: IdentifierSchema, request_id: IdentifierSchema });
 
 /**
  * Identifies one generation request within a draft by the ids of both.
@@ -51,29 +51,11 @@ export const GenerationRefSchema = Schema.Struct({ draftId: IdentifierSchema, re
 export type GenerationRef = typeof GenerationRefSchema.Type;
 
 /**
- * The snake_case wire names of a generation reference's ids.
- */
-export const GENERATION_REF_WIRE_KEYS = { draftId: 'draft_id', requestId: 'request_id' } as const;
-
-/**
- * A schema whose value carries a generation reference, with the reference's ids under their snake_case wire names: the
- * records, inputs and views that name a generation encode its ids this one way.
- */
-export const withWireRef = <Carrier extends Schema.Top & { readonly fields: Schema.Struct.Fields & typeof GenerationRefSchema.fields }>(schema: Carrier) => {
-  return schema.pipe(Schema.encodeKeys(GENERATION_REF_WIRE_KEYS));
-};
-
-/**
- * A generation reference in the snake_case wire form of tool inputs, RPC payloads, API responses and stored records.
- */
-export const GenerationRefWire = withWireRef(GenerationRefSchema);
-
-/**
  * The input of a call that addresses one generation or group and adds its own fields: it decodes straight into a
- * generation reference carrying those fields, with the ids in their snake_case wire form.
+ * generation reference carrying those fields.
  */
 export const addressedInput = <const Fields extends Schema.Struct.Fields>(fields: Fields) => {
-  return withWireRef(GenerationRefSchema.mapFields(Struct.assign(fields)));
+  return GenerationRefSchema.mapFields(Struct.assign(fields));
 };
 
 /**

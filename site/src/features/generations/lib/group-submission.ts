@@ -78,7 +78,7 @@ const claimGroup = Effect.fn('Generations.claimGroup')(function* (services: Grou
  * Returns the stored record for the request ID, claiming a new group first when none exists.
  */
 const findOrClaim = Effect.fn('Generations.findOrClaim')(function* (services: GroupSubmissionServices, ref: GenerationRef, count: number) {
-  const composition = yield* services.draftAccess.composition(ref.draftId);
+  const composition = yield* services.draftAccess.composition(ref.draft_id);
   const generations = yield* Generations;
   const existing = yield* generations.get(ref);
 
@@ -105,7 +105,7 @@ const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* (
     unsubmittedSlice(group, jobs),
     Effect.fnUntraced(function* (member) {
       yield* loadGroup(services.draftAccess, group.ref);
-      yield* services.submitMember(member.ref, { batch_id: group.ref.requestId, batch_index: member.index + 1, composition });
+      yield* services.submitMember(member.ref, { batch_id: group.ref.request_id, batch_index: member.index + 1, composition });
     }),
     { concurrency: 1, discard: true },
   );

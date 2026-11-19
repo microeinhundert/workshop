@@ -248,7 +248,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    * Records the request id of the generation submitted from this draft.
    */
   markSubmitted(requestId: string, now: DateTime.Utc) {
-    return replaceFields(Composition, this, { lastJob: requestId, updated: now });
+    return replaceFields(Composition, this, { last_job: requestId, updated: now });
   }
 
   /**
@@ -282,7 +282,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    * Compact listing entry for the drafts overview.
    */
   summary() {
-    return { ...Struct.pick(this, ['id', 'updated']), hasPerson: Predicate.isNotUndefined(this.person), hasScene: Predicate.isNotUndefined(this.scene) };
+    return { ...Struct.pick(this, ['id', 'updated']), has_person: Predicate.isNotUndefined(this.person), has_scene: Predicate.isNotUndefined(this.scene) };
   }
 
   /**

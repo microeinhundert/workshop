@@ -21,10 +21,10 @@ export type GroupMemberJobs = readonly Option.Option<Generation>[];
 /**
  * The first ready member, whose image represents the group in the gallery, or none while none is ready.
  */
-const firstReadyRequestId = (items: readonly { readonly requestId: string; readonly status: MemberStatus }[]) => {
+const firstReadyRequestId = (items: readonly { readonly request_id: string; readonly status: MemberStatus }[]) => {
   return Array.findFirst(items, (item) => {
     return item.status === 'Ready';
-  }).pipe(Option.map(Struct.get('requestId')));
+  }).pipe(Option.map(Struct.get('request_id')));
 };
 
 /**
@@ -97,7 +97,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
    */
   get memberRefs() {
     return Array.map(this.members, (requestId) => {
-      return GenerationRefSchema.make({ draftId: this.draftId, requestId });
+      return GenerationRefSchema.make({ draft_id: this.draft_id, request_id: requestId });
     });
   }
 
@@ -118,7 +118,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
 
       const memberRefs = yield* Result.all(
         Array.map(memberIds, (memberId) => {
-          return requireGenerationRef({ draftId: ref.draftId, requestId: `${GROUP_MEMBER_PREFIX}${memberId}` });
+          return requireGenerationRef({ draft_id: ref.draft_id, request_id: `${GROUP_MEMBER_PREFIX}${memberId}` });
         }),
       );
 
@@ -126,7 +126,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
         ...ref,
         created: now,
         input: composition,
-        members: Array.map(memberRefs, Struct.get('requestId')),
+        members: Array.map(memberRefs, Struct.get('request_id')),
         resolution: composition.resolution,
         status: 'Queued',
         submitted_prompt: prompt,
@@ -139,7 +139,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
    * while its prompt and source composition are purged.
    */
   delete(now: DateTime.Utc) {
-    return GenerationGroup.make({ ...Struct.pick(this, ['created', 'draftId', 'members', 'requestId', 'resolution']), deleted_at: now, status: 'Deleted' });
+    return GenerationGroup.make({ ...Struct.pick(this, ['created', 'draft_id', 'members', 'request_id', 'resolution']), deleted_at: now, status: 'Deleted' });
   }
 
   /**
@@ -215,7 +215,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
     const counts = countStatuses(items);
 
     return {
-      ...Struct.pick(this, ['created', 'draftId', 'input', 'kind', 'requestId', 'resolution']),
+      ...Struct.pick(this, ['created', 'draft_id', 'input', 'kind', 'request_id', 'resolution']),
       count: this.count,
       counts,
       cover_request_id: firstReadyRequestId(items),

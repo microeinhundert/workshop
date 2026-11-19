@@ -128,7 +128,7 @@ const listRecords = Effect.fn('UserStorage.list')(function* <Value>(bucket: Obje
     { concurrency: STORAGE_CONCURRENCY },
   );
 
-  return { cursor: nextCursor(page), items: Array.getSomes(items) };
+  return { items: Array.getSomes(items), next_cursor: nextCursor(page) };
 });
 
 /**

@@ -25,7 +25,7 @@ interface MemberRemoval {
  * refund a running BFL job.
  */
 const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: RecordServices, ref: GenerationRef) {
-  yield* services.draftAccess.composition(ref.draftId);
+  yield* services.draftAccess.composition(ref.draft_id);
   const generations = yield* Generations;
   const found = yield* generations.get(ref);
 
@@ -58,7 +58,7 @@ const removeMember = Effect.fn('Generations.removeMember')(function* (services: 
   yield* generations.save(
     Generation.make({
       ...member,
-      batch_id: groupRef.requestId,
+      batch_id: groupRef.request_id,
       batch_index: index + 1,
       created: deletedAt,
       deleted_at: deletedAt,

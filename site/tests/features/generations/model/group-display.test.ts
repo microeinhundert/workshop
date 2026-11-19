@@ -27,7 +27,7 @@ const Member = Schema.Struct({ error: Schema.Option(Schema.String), image_url: S
  * A group member with the given status, image and error.
  */
 const member = (fields: Partial<GroupItem> & Pick<GroupItem, 'status'>): GroupItem => {
-  return { draftId: IdentifierSchema.make('draft'), error: Option.none(), index: 0, requestId: IdentifierSchema.make('job-1'), ...fields };
+  return { draft_id: IdentifierSchema.make('draft'), error: Option.none(), index: 0, request_id: IdentifierSchema.make('job-1'), ...fields };
 };
 
 /**
@@ -39,13 +39,13 @@ const group = (changes: Partial<GroupState> = {}): GroupState => {
     counts: { active: 0, deleted: 0, failed: 0, queued: 0, ready: 4, unknown: 0 },
     cover_request_id: Option.some('job-1'),
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draftId: IdentifierSchema.make('draft'),
+    draft_id: IdentifierSchema.make('draft'),
     input: { prompt: 'A person in the scene' },
     items: [],
     kind: 'bulk',
     polling: { continue_polling: false },
     prompt_details: { source: 'submitted', text: 'A person in the scene' },
-    requestId: IdentifierSchema.make('group'),
+    request_id: IdentifierSchema.make('group'),
     resolution: '2k',
     status: 'Ready',
     submission_remaining: false,

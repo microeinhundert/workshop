@@ -23,7 +23,7 @@ type GalleryEntry = ToolSuccess<'compose_generations'>['generations'][number];
  * Draft ID of a gallery entry.
  */
 const draftIdOf = (item: GalleryEntry) => {
-  return item.draftId;
+  return item.draft_id;
 };
 
 /**

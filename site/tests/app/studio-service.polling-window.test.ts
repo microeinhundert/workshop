@@ -134,7 +134,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         yield* reportStatuses(['Pending', 'Pending']);
         yield* waitOnAdvancingClock(ref, 2);
         const { response } = yield* waitOnAdvancingClock(ref, 20);
-        deepStrictEqual([response.requestId, response.status], [ref.requestId, 'Ready']);
+        deepStrictEqual([response.request_id, response.status], [ref.request_id, 'Ready']);
       });
     });
 

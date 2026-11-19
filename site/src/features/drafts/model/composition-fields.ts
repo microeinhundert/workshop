@@ -5,7 +5,7 @@ import { OutfitSchema } from '@/features/drafts/model/composition-outfits';
 import { LayoutRowSchema } from '@/features/drafts/model/layout-rows';
 import { ReferenceSetSchema } from '@/features/drafts/model/reference-images';
 import { ResolutionSchema } from '@/features/drafts/model/resolution';
-import { GenerationRefWire, IdentifierSchema } from '@/shared/model/identity';
+import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
 
 /**
  * The fields of a draft, as stored: its attached images, its prompt, layout and settings, the generation it was
@@ -17,9 +17,9 @@ export const COMPOSITION_FIELDS = {
   boxes: Schema.Array(LayoutRowSchema),
   choices: ChoicesSchema,
   id: IdentifierSchema,
-  lastJob: Schema.optionalKey(Schema.String),
+  last_job: Schema.optionalKey(Schema.String),
   outfits: Schema.Array(OutfitSchema),
-  parent: Schema.OptionFromOptionalKey(GenerationRefWire).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
+  parent: Schema.OptionFromOptionalKey(GenerationRefSchema).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   prompt: Schema.String,
   resolution: ResolutionSchema,
   revision_instruction: Schema.optionalKey(Schema.String),

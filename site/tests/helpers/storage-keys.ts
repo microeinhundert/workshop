@@ -1,6 +1,5 @@
 import { Composition } from '@/features/drafts/model/composition';
 import { Generation } from '@/features/generations/model/generation';
-import { withWireRef } from '@/shared/model/identity';
 
 import { OWNER, type WireRef } from './addresses.ts';
 
@@ -36,7 +35,7 @@ export const jobKey = (ref: WireRef, owner = OWNER) => {
  * The stored record of an individual generation.
  */
 export const jobRecord = (ref: WireRef, owner = OWNER) => {
-  return { key: jobKey(ref, owner), schema: withWireRef(Generation) };
+  return { key: jobKey(ref, owner), schema: Generation };
 };
 
 /**

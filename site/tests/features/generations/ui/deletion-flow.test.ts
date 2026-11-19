@@ -31,7 +31,7 @@ const GONE = NotFoundError.make({ message: 'This generation no longer exists.' }
  */
 const GALLERY_PAGE: typeof GalleryPageSchema.Type = {
   generations: [
-    { created: DateTime.makeUnsafe('2026-11-18'), draftId: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, requestId: IdentifierSchema.make('job'), resolution: '2k', status: 'Ready' },
+    { created: DateTime.makeUnsafe('2026-11-18'), draft_id: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, request_id: IdentifierSchema.make('job'), resolution: '2k', status: 'Ready' },
   ],
   next_cursor: Option.none(),
 };

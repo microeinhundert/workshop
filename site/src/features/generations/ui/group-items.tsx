@@ -22,7 +22,7 @@ export const GroupItems = (handle: Handle<GroupItemsProps>) => {
     return (
       <div aria-busy={handle.props.busy ? 'true' : 'false'} aria-label="Images in this generation group" class={styles.items} id="group-items">
         {Array.map(handle.props.items, (item) => {
-          return <GroupItem item={item} key={item.requestId} />;
+          return <GroupItem item={item} key={item.request_id} />;
         })}
       </div>
     );

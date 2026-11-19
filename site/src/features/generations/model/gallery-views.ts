@@ -5,7 +5,6 @@ import { GenerationInputSchema } from '@/features/drafts/model/generation-input'
 import { Generation } from '@/features/generations/model/generation';
 import { GroupStatusSchema } from '@/features/generations/model/group-status';
 import { GroupCountsSchema } from '@/shared/model/group-counts';
-import { withWireRef } from '@/shared/model/identity';
 
 /**
  * The input a card shows of what its generation was made from, narrowed to the given input fields.
@@ -20,7 +19,7 @@ const shownInput = <const Keys extends readonly (keyof typeof GenerationInputSch
  * props.
  */
 const CARD_FIELDS = {
-  ...Struct.pick(Generation.fields, ['created', 'draftId', 'requestId', 'resolution', 'status']),
+  ...Struct.pick(Generation.fields, ['created', 'draft_id', 'request_id', 'resolution', 'status']),
   image_url: Schema.optionalKey(Schema.String),
   input: shownInput(['prompt']),
   view_url: Schema.optionalKey(Schema.String),
@@ -29,22 +28,20 @@ const CARD_FIELDS = {
 /**
  * Gallery card of a generation group, with its member counts, cover image and group page.
  */
-export const GroupCardSchema = withWireRef(
-  Schema.Struct({
-    ...CARD_FIELDS,
-    count: Schema.Int,
-    counts: GroupCountsSchema,
-    cover_request_id: Schema.OptionFromOptionalKey(Schema.String),
-    kind: Schema.Literal('bulk'),
-    status: GroupStatusSchema,
-    view_url: Schema.String,
-  }),
-);
+export const GroupCardSchema = Schema.Struct({
+  ...CARD_FIELDS,
+  count: Schema.Int,
+  counts: GroupCountsSchema,
+  cover_request_id: Schema.OptionFromOptionalKey(Schema.String),
+  kind: Schema.Literal('bulk'),
+  status: GroupStatusSchema,
+  view_url: Schema.String,
+});
 
 /**
  * Gallery card of a single generation; finished generations link to their result page.
  */
-export const SingleCardSchema = withWireRef(Schema.Struct({ ...CARD_FIELDS, kind: Schema.optionalKey(Schema.Literal('single')) }));
+export const SingleCardSchema = Schema.Struct({ ...CARD_FIELDS, kind: Schema.optionalKey(Schema.Literal('single')) });
 
 /**
  * Any gallery card: a group or a single generation.
@@ -73,7 +70,7 @@ export const GalleryPageSchema = Schema.Struct({
 /**
  * History entry of a single generation: the layout and parent it was generated from as well as its prompt.
  */
-const HistoryEntrySchema = withWireRef(Schema.Struct({ ...CARD_FIELDS, input: shownInput(['boxes', 'parent', 'prompt']) }));
+const HistoryEntrySchema = Schema.Struct({ ...CARD_FIELDS, input: shownInput(['boxes', 'parent', 'prompt']) });
 
 /**
  * One page of a draft's generation history, with the draft's own parent and the cursor of the next page.

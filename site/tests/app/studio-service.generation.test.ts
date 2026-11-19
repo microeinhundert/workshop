@@ -7,14 +7,14 @@ import { ApplicationFixture, applicationLayer } from '#tests/helpers/application
 import { isStored, removeStored } from '#tests/helpers/bucket.ts';
 import { keepPending } from '#tests/helpers/provider-probes.ts';
 import { resultKey } from '#tests/helpers/storage-keys.ts';
-import { type GenerationRef, GenerationRefWire } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identity';
 
 /**
  * Removes a finished generation's stored original, as a lost or purged write would.
  */
 const loseStoredResult = Effect.fn('loseStoredResult')(function* (ref: GenerationRef) {
   const fixture = yield* ApplicationFixture;
-  const wire = yield* Schema.encodeEffect(GenerationRefWire)(ref);
+  const wire = yield* Schema.encodeEffect(GenerationRefSchema)(ref);
   yield* removeStored(fixture.ports.bucket, resultKey(wire));
 
   return resultKey(wire);

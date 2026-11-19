@@ -11,6 +11,6 @@ const FailureStatus = Schema.Int.check(Schema.isBetween({ maximum: 599, minimum:
 
 describe('Attachment download failures', () => {
   it.prop('marks every failed status except a redirect as retryable', { status: FailureStatus }, ({ status }) => {
-    return Equal.equals(attachmentHttpFailure({ status }).reason, AttachmentHttpFailure.make({ isRetryable: status >= 400, status }));
+    return Equal.equals(attachmentHttpFailure({ status }).reason, AttachmentHttpFailure.make({ is_retryable: status >= 400, status }));
   });
 });

@@ -82,7 +82,7 @@ const prepare = Effect.fn('Generations.prepare')(function* (drafts: SubmissionSe
 const markDraftSubmitted = Effect.fn('Generations.markDraftSubmitted')(function* (ref: GenerationRef) {
   const compositions = yield* Compositions;
   const now = yield* DateTime.now;
-  yield* compositions.markSubmitted(ref.draftId, ref.requestId, now);
+  yield* compositions.markSubmitted(ref.draft_id, ref.request_id, now);
 });
 
 /**
@@ -115,7 +115,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (ev
  */
 const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (ref: GenerationRef, member: MemberSubmission) {
   const generations = yield* Generations;
-  const parent = yield* generations.get(GenerationRefSchema.make({ draftId: ref.draftId, requestId: member.batch_id }));
+  const parent = yield* generations.get(GenerationRefSchema.make({ draft_id: ref.draft_id, request_id: member.batch_id }));
   yield* domain(() => {
     return Result.flatMap(requireGeneration(parent), requireVisibleGeneration);
   });
@@ -182,7 +182,7 @@ const submitOnce = Effect.fn('Generations.submitOnce')(function* (services: Subm
 export const submitOperations = (services: SubmissionServices) => {
   return {
     submit: Effect.fn('Generations.submit')(function* (ref: GenerationRef) {
-      const composition = yield* services.draftAccess.composition(ref.draftId);
+      const composition = yield* services.draftAccess.composition(ref.draft_id);
 
       return yield* submitOnce(services, { composition, member: undefined, ref });
     }),

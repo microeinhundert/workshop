@@ -7,7 +7,7 @@ import { ResultInfoSchema } from '@/features/results/model/result-views';
 import { ConnectionRequestSchema } from '@/shared/model/connection-request';
 import { ConnectionStateSchema } from '@/shared/model/connection-state';
 import { StudioFailureSchema } from '@/shared/model/errors';
-import { GenerationRefWire } from '@/shared/model/identity';
+import { GenerationRefSchema } from '@/shared/model/identity';
 
 /**
  * Path of the Worker endpoint that answers the calls; the browser client posts to it with a trailing slash.
@@ -22,12 +22,12 @@ export const ListGenerations = Rpc.make('ListGenerations', { error: StudioFailur
 /**
  * The saved state of a generation group.
  */
-export const GroupStatus = Rpc.make('GroupStatus', { error: StudioFailureSchema, payload: GenerationRefWire, success: GroupStateSchema });
+export const GroupStatus = Rpc.make('GroupStatus', { error: StudioFailureSchema, payload: GenerationRefSchema, success: GroupStateSchema });
 
 /**
  * The details of a finished generation its result page shows.
  */
-export const ResultInfo = Rpc.make('ResultInfo', { error: StudioFailureSchema, payload: GenerationRefWire, success: ResultInfoSchema });
+export const ResultInfo = Rpc.make('ResultInfo', { error: StudioFailureSchema, payload: GenerationRefSchema, success: ResultInfoSchema });
 
 /**
  * Removes the signed-in user's saved key.
@@ -41,10 +41,10 @@ export const Disconnect = Rpc.make('Disconnect', { error: StudioFailureSchema, s
 export class StudioRpcs extends RpcGroup.make(
   ListGenerations,
   GroupStatus,
-  Rpc.make('GroupProgress', { error: StudioFailureSchema, payload: GenerationRefWire, stream: true, success: GroupStateSchema }),
+  Rpc.make('GroupProgress', { error: StudioFailureSchema, payload: GenerationRefSchema, stream: true, success: GroupStateSchema }),
   ResultInfo,
-  Rpc.make('DeleteGeneration', { error: StudioFailureSchema, payload: GenerationRefWire, success: GenerationDeletionSchema }),
-  Rpc.make('DeleteGroup', { error: StudioFailureSchema, payload: GenerationRefWire, success: GroupDeletionSchema }),
+  Rpc.make('DeleteGeneration', { error: StudioFailureSchema, payload: GenerationRefSchema, success: GenerationDeletionSchema }),
+  Rpc.make('DeleteGroup', { error: StudioFailureSchema, payload: GenerationRefSchema, success: GroupDeletionSchema }),
   Rpc.make('Connect', { error: StudioFailureSchema, payload: ConnectionRequestSchema, success: ConnectionStateSchema }),
   Disconnect,
 ) {}

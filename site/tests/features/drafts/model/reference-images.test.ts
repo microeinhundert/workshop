@@ -78,7 +78,7 @@ const collectionWith = (optionalCount: number) => {
 
 describe('Reference image numbering', () => {
   it.prop('numbers the scene, the person and every optional reference consecutively', { optionalCount: OptionalCount }, ({ optionalCount }) => {
-    const numbering = Array.map(collectionWith(optionalCount).mapping(), ({ imageNumber, slot, tag }) => {
+    const numbering = Array.map(collectionWith(optionalCount).mapping(), ({ image_number: imageNumber, slot, tag }) => {
       return [slot, tag, imageNumber];
     });
 
@@ -92,17 +92,17 @@ describe('Reference image numbering', () => {
   it('keeps the person as image 2 before a scene is attached', () => {
     const [person] = referenceImagesOf({ person: image('person'), references: [] }).mapping();
 
-    expect([person?.tag, person?.imageNumber]).toStrictEqual(['ref_image_1', 2]);
+    expect([person?.tag, person?.image_number]).toStrictEqual(['ref_image_1', 2]);
   });
 
   it.prop('gives each optional reference the tag and number its reference map entry shows', { optionalCount: OptionalCount }, ({ optionalCount }) => {
     const collection = collectionWith(optionalCount);
 
-    const slots = Array.map(collection.optionalSlots(), ({ imageNumber, reference, tag }) => {
+    const slots = Array.map(collection.optionalSlots(), ({ image_number: imageNumber, reference, tag }) => {
       return { imageNumber, key: reference.key, tag };
     });
 
-    const mapped = Array.map(Array.drop(collection.mapping(), 2), ({ imageNumber, key, tag }) => {
+    const mapped = Array.map(Array.drop(collection.mapping(), 2), ({ image_number: imageNumber, key, tag }) => {
       return { imageNumber, key, tag };
     });
 

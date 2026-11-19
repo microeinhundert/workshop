@@ -91,7 +91,7 @@ const diagnostic = (error: AttachmentFailure) => {
  */
 const isRetryable = (reason: AttachmentReason) => {
   if (AttachmentReasonSchema.guards.AttachmentHttpFailure(reason)) {
-    return reason.isRetryable;
+    return reason.is_retryable;
   }
 
   return AttachmentReasonSchema.guards.AttachmentDownloadFailed(reason);

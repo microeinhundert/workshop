@@ -189,7 +189,7 @@ describe('Follow-up editing', () => {
       const { fixture, ref } = yield* editedCompletion;
       const history = yield* fixture.tool('compose_history', { draft_id: ref.draft_id });
       const entry = yield* Effect.fromOption(Array.head(history.generations));
-      expect(entry.requestId).toBe(ref.request_id);
+      expect(entry.request_id).toBe(ref.request_id);
     });
   });
 

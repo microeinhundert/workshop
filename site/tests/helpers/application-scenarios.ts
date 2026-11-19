@@ -15,7 +15,7 @@ export const prepared = Effect.gen(function* () {
   yield* Effect.forEach(
     ['scene', 'person'] as const,
     (role) => {
-      return app.attachImage({ draftId: draft.id, file: {}, purpose: '', referenceKey: '', role });
+      return app.attachImage({ draft_id: draft.id, file: {}, purpose: '', reference_key: '', role });
     },
     { concurrency: 1, discard: true },
   );

@@ -3,17 +3,17 @@ import { Context, Schema } from 'effect';
 import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 import type { EventBus } from '@/shared/model/domain-events';
 import { GroupCountsSchema } from '@/shared/model/group-counts';
-import { GenerationRefWire } from '@/shared/model/identity';
+import { GenerationRefSchema } from '@/shared/model/identity';
 
 /**
  * What the generation use cases announce: a generation was submitted, completed or deleted, or a generation group
  * progressed. Each event carries ids, states and counts only.
  */
 export const GenerationEventSchema = Schema.TaggedUnion({
-  GenerationCompleted: { ref: GenerationRefWire },
-  GenerationDeleted: { ref: GenerationRefWire },
-  GenerationSubmitted: { ref: GenerationRefWire, status: GenerationStatusSchema },
-  GroupProgressed: { counts: GroupCountsSchema, ref: GenerationRefWire },
+  GenerationCompleted: { ref: GenerationRefSchema },
+  GenerationDeleted: { ref: GenerationRefSchema },
+  GenerationSubmitted: { ref: GenerationRefSchema, status: GenerationStatusSchema },
+  GroupProgressed: { counts: GroupCountsSchema, ref: GenerationRefSchema },
 });
 
 /**

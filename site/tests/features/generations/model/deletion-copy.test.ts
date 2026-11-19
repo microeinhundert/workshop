@@ -6,7 +6,7 @@ import { IdentifierSchema } from '@/shared/model/identity';
 
 describe('Deletion copy', () => {
   it('names the group size and explains what deleting a group leaves alone', () => {
-    const target = groupDeletion({ count: 4, draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('group') });
+    const target = groupDeletion({ count: 4, draft_id: IdentifierSchema.make('draft'), request_id: IdentifierSchema.make('group') });
 
     expect([deletionTitle(target), deletionChoices(target), deletionDescription(target)]).toStrictEqual([
       'Delete this 4-image group?',
@@ -16,7 +16,7 @@ describe('Deletion copy', () => {
   });
 
   it('explains what deleting a single generation leaves alone', () => {
-    const target = generationDeletion({ draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('job') });
+    const target = generationDeletion({ draft_id: IdentifierSchema.make('draft'), request_id: IdentifierSchema.make('job') });
 
     expect([deletionTitle(target), deletionChoices(target), deletionDescription(target)]).toStrictEqual([
       'Delete this generation?',

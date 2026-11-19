@@ -75,18 +75,18 @@ export type ReferenceSet = typeof ReferenceSetSchema.Type;
  */
 export const ReferenceMapEntrySchema = Schema.Struct({
   id: Schema.String,
-  imageNumber: Schema.Int,
+  image_number: Schema.Int,
   key: Schema.String,
   purpose: Schema.String,
   slot: Schema.String,
   tag: Schema.String,
-}).pipe(Schema.encodeKeys({ imageNumber: 'image_number', slot: 'role' }));
+}).pipe(Schema.encodeKeys({ image_number: 'image_number', slot: 'role' }));
 
 /**
  * A numbered image slot: the tag that cites it and its one-based image number.
  */
 export interface ImageSlot {
-  readonly imageNumber: number;
+  readonly image_number: number;
   readonly tag: string;
 }
 
@@ -94,7 +94,7 @@ export interface ImageSlot {
  * The slot at a zero-based position in the generation request.
  */
 const slotAt = (position: number): ImageSlot => {
-  return { imageNumber: position + 1, tag: `${REFERENCE_TAG_PREFIX}${position}` };
+  return { image_number: position + 1, tag: `${REFERENCE_TAG_PREFIX}${position}` };
 };
 
 /**
