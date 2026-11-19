@@ -1,4 +1,4 @@
-import { Array, Bytes, Data, HashSet, Iterable, Option, Result } from 'effect';
+import { Array, Bytes, Data, Function, HashSet, Iterable, Option, Result } from 'effect';
 
 import { requireImageRole } from '@/features/drafts/model/guards';
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -216,9 +216,7 @@ const jpegScanSteps = (data: Uint8Array) => {
       Continue: ({ next }) => {
         return next;
       },
-      Done: () => {
-        return data.length;
-      },
+      Done: Function.constant(data.length),
     });
 
     return Option.some([step, nextOffset] as const);
@@ -257,13 +255,9 @@ const imageSize = (data: Uint8Array, mime: string): Option.Option<ImageSize> => 
  * valid image of the declared format.
  */
 export const imageDimensions = (data: Uint8Array, mime: string): Result.Result<ImageSize, ValidationError> => {
-  const size = imageSize(data, mime);
-
-  if (Option.isNone(size)) {
-    return Result.fail(ValidationError.make({ message: 'Use a valid JPEG or PNG image' }));
-  }
-
-  return Result.succeed(size.value);
+  return Result.fromOption(imageSize(data, mime), () => {
+    return ValidationError.make({ message: 'Use a valid JPEG or PNG image' });
+  });
 };
 
 /**

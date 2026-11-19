@@ -26,11 +26,11 @@ export const requireRequestUrl = (href: string) => {
 export const requireAuthenticatedUser = (headers: Headers.Headers): Result.Result<Identifier, AuthenticationError | ValidationError> => {
   const userId = Option.flatMap(Headers.get(headers, AUTHENTICATED_USER_HEADER), presentText);
 
-  if (Option.isNone(userId)) {
-    return Result.fail(AuthenticationError.make({ message: 'Sign in to your private Studio to continue' }));
-  }
+  const signedIn = Result.fromOption(userId, () => {
+    return AuthenticationError.make({ message: 'Sign in to your private Studio to continue' });
+  });
 
-  return requireIdentifier(userId.value);
+  return Result.flatMap(signedIn, requireIdentifier);
 };
 
 /**
