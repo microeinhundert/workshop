@@ -13,6 +13,16 @@ export const GALLERY_PREVIEW_WIDTHS: readonly number[] = Array.filter(PREVIEW_WI
 });
 
 /**
+ * Preview width a detail or group view requests when it names none.
+ */
+export const DETAIL_PREVIEW_WIDTH = 960;
+
+/**
+ * Preview width a gallery card requests when it names none, since cards render as small tiles.
+ */
+export const GALLERY_PREVIEW_WIDTH = 480;
+
+/**
  * Version prefix of stored previews and their saved dimensions.
  * Changing it makes Studio render fresh previews instead of reusing ones from an older rendering.
  */
