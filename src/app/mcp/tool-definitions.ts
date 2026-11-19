@@ -10,7 +10,7 @@ import { BulkDeletionSchema, GroupProgressSchema } from '@/features/generations/
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
 import { ResultChunkSchema } from '@/features/results/model/result-views';
 import { StudioFailureSchema } from '@/shared/model/errors';
-import { LayoutRowSchema, OutfitSchema, ResolutionSchema } from '@/shared/model/schemas';
+import { ImageRoleSchema, LayoutRowSchema, OutfitSchema, ResolutionSchema } from '@/shared/model/schemas';
 
 /**
  * Shorthand for an optional struct key, which keeps the parameter schemas below readable.
@@ -51,7 +51,7 @@ const REF_FIELDS = { draft_id: Schema.String, request_id: Schema.String };
 /**
  * Input fields that name the draft and slot an attachment goes to, in the order the published schema requires them.
  */
-const ATTACHMENT_TARGET_FIELDS = { draft_id: Schema.String, role: Schema.Literals(['scene', 'person', 'reference']) };
+const ATTACHMENT_TARGET_FIELDS = { draft_id: Schema.String, role: ImageRoleSchema };
 
 /**
  * Optional input fields of a named reference attachment.

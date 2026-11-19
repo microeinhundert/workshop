@@ -3,6 +3,8 @@ import { Context, Duration, Effect, Option, Stream } from 'effect';
 import { type Operation, TOOL_OPERATIONS } from '@/app/mcp/tool-operations';
 import { presentResultInfo } from '@/app/mcp/tool-presenter';
 import { asUser, CompositionService, type Studio, type UserPorts } from '@/app/studio-service';
+import { isGenerating } from '@/features/generations/model/group-display';
+import type { GroupStateSchema } from '@/features/generations/model/group-views';
 import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import { domain } from '@/shared/lib/effects';
 import type { StudioFailure } from '@/shared/model/errors';
@@ -79,8 +81,8 @@ interface ProgressPoll {
 /**
  * The poll that follows a group's state, one check interval later, while the group still reports active polling.
  */
-const followingPoll = (group: { readonly next_poll_cursor?: number; readonly polling: { readonly continue_polling: boolean } }) => {
-  if (!group.polling.continue_polling) {
+const followingPoll = (group: typeof GroupStateSchema.Type) => {
+  if (!isGenerating(group)) {
     return Option.none<ProgressPoll>();
   }
 
