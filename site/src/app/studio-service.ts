@@ -111,7 +111,10 @@ export type RequestServices = CompositionService | UserData;
 /**
  * Runs a Studio program as the given signed-in user, on that user's repositories in the current request's storage.
  */
-export const asUser = Effect.fn('Studio.asUser')(function* <Value, Failure>(userId: string, program: Effect.Effect<Value, Failure, StudioRequirements>): Effect.fn.Return<Value, Failure, CompositionService | UserData> {
+export const asUser = Effect.fn('Studio.asUser')(function* <Value, Failure, Requirements>(
+  userId: string,
+  program: Effect.Effect<Value, Failure, Requirements>,
+): Effect.fn.Return<Value, Failure, Exclude<Requirements, UserPorts> | UserData> {
   const userData = yield* UserData;
   const ports = yield* userData.open(userId);
 
@@ -122,7 +125,7 @@ export const asUser = Effect.fn('Studio.asUser')(function* <Value, Failure>(user
  * Runs a Studio stream as the given signed-in user: the user's repositories are opened once, when the stream starts,
  * and serve every element it pulls.
  */
-export const streamAsUser = <Value, Failure>(userId: string, stream: Stream.Stream<Value, Failure, StudioRequirements>): Stream.Stream<Value, Failure, CompositionService | UserData> => {
+export const streamAsUser = <Value, Failure, Requirements>(userId: string, stream: Stream.Stream<Value, Failure, Requirements>): Stream.Stream<Value, Failure, Exclude<Requirements, UserPorts> | UserData> => {
   return Stream.unwrap(
     UserData.use((userData) => {
       return Effect.map(userData.open(userId), (ports) => {

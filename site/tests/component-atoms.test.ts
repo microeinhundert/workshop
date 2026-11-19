@@ -9,7 +9,7 @@ import { expect, vi } from 'vite-plus/test';
 
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { Gallery } from '@/features/generations/ui/gallery';
-import { dehydrateGenerations } from '@/shared/rpc/studio-client';
+import { galleryQuery } from '@/shared/rpc/studio-client';
 import { useAtom, useState } from '@/shared/ui/component-atoms';
 import { onEvent } from '@/shared/ui/component-programs';
 import { pageRegistry } from '@/shared/ui/page-registry';
@@ -196,7 +196,7 @@ describe('Component atom binding', () => {
   it.live('renders a seeded query without calling the Worker', () => {
     return Effect.gen(function* () {
       const fetch = vi.spyOn(globalThis, 'fetch');
-      const view = render(createElement(Gallery, { cursor: '', hydration: dehydrateGenerations('', SEEDED_PAGE) }));
+      const view = render(createElement(Gallery, { hydration: galleryQuery.seed({}, SEEDED_PAGE), position: {} }));
       yield* Effect.sleep('20 millis');
       expect([view.$(`.${card.prompt}`)?.textContent, fetch.mock.calls.length]).toStrictEqual(['A seeded composition', 0]);
       view.cleanup();

@@ -117,7 +117,7 @@ export const renderDocument = (page: PageRequest, view: PageView) => {
 export const userAction = <Params>(options: FrontendOptions, route: { readonly pattern: RoutePattern }, build: ProgramBuilder<Params>) => {
   return (context: UserContext<Params> & { readonly formData?: FormData }) => {
     const page = { assets: options.assets, form: context.formData ?? new FormData(), nonce: context.get(CspNonce), render: context.render, request: context.request, url: context.url };
-    const target = { request: context.request, route: route.pattern.source, userId: context.auth.identity };
+    const target = { request: context.request, route: route.pattern.source, viewer: { origin: context.url.origin, userId: context.auth.identity } };
 
     return runStudioProgram(options.boundary, target, build(page, context.params));
   };

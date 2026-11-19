@@ -4,9 +4,9 @@ import { HttpServerResponse } from 'effect/http';
 import { defectResponse } from '@/app/http/defect-response';
 import type { InboundFailure } from '@/app/http/errors';
 import { failureResponse } from '@/app/http/responses';
-import { asUser, type RequestServices, type StudioRequirements } from '@/app/studio-service';
+import type { RequestServices, StudioRequirements } from '@/app/studio-service';
+import { asViewer, Viewer } from '@/app/views/viewer';
 import type { StudioFailure } from '@/shared/model/errors';
-import type { Identifier } from '@/shared/model/identity';
 
 /**
  * How Remix handlers reach the application runtime: both runners provide the services of the current request
@@ -18,17 +18,19 @@ export interface EffectBoundary {
 }
 
 /**
- * A program answering one request with the signed-in user's Studio; its typed failures become error responses.
+ * A program answering one request with the signed-in user's Studio, as the request's viewer; its typed failures
+ * become error responses.
  */
-export type StudioProgram = Effect.Effect<Response, InboundFailure | StudioFailure, StudioRequirements>;
+export type StudioProgram = Effect.Effect<Response, InboundFailure | StudioFailure, StudioRequirements | Viewer>;
 
 /**
- * The request a Studio program answers: the native request, the route pattern its logs name and the signed-in user.
+ * The request a Studio program answers: the native request, the route pattern its logs name and the viewer it runs
+ * for, the signed-in user on the request's origin.
  */
 interface ProgramRequest {
   readonly request: Request;
   readonly route: string;
-  readonly userId: Identifier;
+  readonly viewer: Viewer['Service'];
 }
 
 /**
@@ -44,11 +46,12 @@ const defectWebResponse = (cause: Cause.Cause<unknown>) => {
 const answerFailures = Effect.match({ onFailure: failureResponse, onSuccess: Function.identity<Response> });
 
 /**
- * Runs a Studio program for the signed-in user at the Remix boundary, in its own span with the method and route on
+ * Runs a Studio program as the request's viewer at the Remix boundary, in its own span with the method and route on
  * its logs. Typed failures become their error responses in one exhaustive place, defects an opaque 500.
  */
 export const runStudioProgram = (boundary: EffectBoundary, target: ProgramRequest, program: StudioProgram) => {
-  const answer = asUser(target.userId, program).pipe(
+  const answer = asViewer(program).pipe(
+    Effect.provideService(Viewer, target.viewer),
     answerFailures,
     Effect.catchCause(defectWebResponse),
     Effect.annotateLogs({ method: target.request.method, route: target.route }),

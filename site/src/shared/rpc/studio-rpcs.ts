@@ -25,14 +25,29 @@ const ConnectionRequestSchema = Schema.Struct({ key: Schema.String });
 export const ConnectionFormSchema = Schema.fromFormData(ConnectionRequestSchema);
 
 /**
+ * One page of the gallery, from the cursor of its payload or from the newest generation when the payload has none.
+ */
+export const ListGenerations = Rpc.make('ListGenerations', { error: StudioFailureSchema, payload: { cursor: Schema.optionalKey(Schema.String) }, success: GalleryPageSchema });
+
+/**
+ * The saved state of a generation group.
+ */
+export const GroupStatus = Rpc.make('GroupStatus', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: GroupStateSchema });
+
+/**
+ * The details of a finished generation its result page shows.
+ */
+export const ResultInfo = Rpc.make('ResultInfo', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: ResultInfoSchema });
+
+/**
  * The calls Studio pages make to the Worker, each answered for the signed-in user. Successes are the view
  * schemas the pages render; failures are Studio's tagged errors.
  */
 export class StudioRpcs extends RpcGroup.make(
-  Rpc.make('ListGenerations', { error: StudioFailureSchema, payload: { cursor: Schema.optionalKey(Schema.String) }, success: GalleryPageSchema }),
-  Rpc.make('GroupStatus', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: GroupStateSchema }),
+  ListGenerations,
+  GroupStatus,
   Rpc.make('GroupProgress', { error: StudioFailureSchema, payload: GenerationAddressSchema, stream: true, success: GroupStateSchema }),
-  Rpc.make('ResultInfo', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: ResultInfoSchema }),
+  ResultInfo,
   Rpc.make('DeleteGeneration', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: GenerationDeletionSchema }),
   Rpc.make('DeleteGroup', { error: StudioFailureSchema, payload: GenerationAddressSchema, success: BulkDeletionSchema }),
   Rpc.make('Connect', { error: StudioFailureSchema, payload: ConnectionRequestSchema, success: ConnectionStateSchema }),

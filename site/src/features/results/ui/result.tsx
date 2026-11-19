@@ -21,7 +21,7 @@ interface ResultProps {
  * The query of the generation the props name.
  */
 const infoQuery = (props: ResultProps) => {
-  return resultInfoQuery(props.address);
+  return resultInfoQuery.atom(props.address);
 };
 
 /**

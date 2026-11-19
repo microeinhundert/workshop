@@ -12,7 +12,7 @@ import { GalleryTopline } from '@/features/generations/ui/gallery-topline';
 import { GenerationGrid } from '@/features/generations/ui/generation-grid';
 import { useDeletionSelection } from '@/features/generations/ui/use-deletion-selection';
 import { presentText } from '@/shared/lib/text';
-import { generationsQuery } from '@/shared/rpc/studio-client';
+import { type GalleryPosition, galleryQuery } from '@/shared/rpc/studio-client';
 import { studioClientEntry } from '@/shared/ui/client-entry';
 import { useQuery } from '@/shared/ui/component-atoms';
 import { Page } from '@/shared/ui/page';
@@ -25,12 +25,11 @@ import { Workspace } from '@/shared/ui/workspace';
 type GenerationsPage = typeof GalleryPageSchema.Type;
 
 /**
- * Props of {@link GalleryPage}: the cursor its page starts at (empty for the newest page) and the query results the
- * server loaded for it.
+ * Props of {@link GalleryPage}: the position its page starts at and the query results the server loaded for it.
  */
 interface GalleryProps {
-  readonly cursor: string;
   readonly hydration: readonly Hydration.DehydratedAtom[];
+  readonly position: GalleryPosition;
 }
 
 /**
@@ -42,7 +41,7 @@ const EMPTY_PAGE: GenerationsPage = { generations: [], next_cursor: null };
  * The query of the gallery page the props name.
  */
 const pageQuery = (props: GalleryProps) => {
-  return generationsQuery(props.cursor);
+  return galleryQuery.atom(props.position);
 };
 
 /**
@@ -73,7 +72,7 @@ const GalleryPage = (handle: Handle<GalleryProps>) => {
           <CollectionToolbar failure={AsyncResult.error(result)} page={page} />
           <GenerationGrid cards={page.generations} onDelete={selection.open} />
           {page.generations.length === 0 && <GalleryEmptyState />}
-          <GalleryPagination cursor={handle.props.cursor} next={presentText(page.next_cursor)} />
+          <GalleryPagination next={presentText(page.next_cursor)} position={handle.props.position} />
           <PageFooter />
         </Page>
         <DeleteDialog onClose={selection.close} onDeleted={closeAfterDeletion} selected={selection.read()} />

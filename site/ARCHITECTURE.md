@@ -27,7 +27,7 @@ of that layer through the request's `EffectBoundary`; the MCP and RPC routes run
 request-bound lives in that graph: each request provides only a `UserData` opener
 bound to its Worker bindings and a `ConfigProvider.fromUnknown` over those bindings,
 and inbound adapters open the signed-in user's R2 repositories and credential vault
-from it (`asUser`). Use cases resolve these request-scoped ports per call, either through
+from it (`asUser`, which every adapter reaches through `asViewer`, see Linked views). Use cases resolve these request-scoped ports per call, either through
 `perCall` or by yielding the port inside each step, instead of capturing them when built. Time comes from `Clock`/`DateTime`, ids from
 `SecureRandom`.
 
@@ -144,7 +144,8 @@ without JavaScript and calling the RPCs with it. Deletions and group refreshes n
 **Effect boundary.** The Worker builds the router per request, because the request's bindings (storage and
 configuration) are only known then; the router itself is cheap. `EffectBoundary` (`app/http/effect-boundary.ts`)
 carries two runners that provide the request's services to programs on the shared runtime. `userAction` turns a
-program builder into a controller action: it runs the program as the signed-in user (`asUser`) in a
+program builder into a controller action: it runs the program as the request's `Viewer` (the signed-in user and
+the request's origin, through `asViewer`) in a
 `Studio.request` span with the method and route pattern on its logs, maps typed failures to responses in one
 exhaustive place (`errorResponse`) and defects to the reported, correlated 500. `serveStudio` wraps
 `router.fetch` the same way, so anything a middleware throws also becomes the reported 500.
@@ -165,7 +166,7 @@ the Studio RPCs.
 lives in `shared` so every slice's components can call it, yet describes its calls with the view schemas of every
 slice (the one role allowed to span layers). Successes are the same view schemas the MCP tools present, and every
 call fails with `StudioFailureSchema`. `GenerationAddressSchema` (`shared/model/identity.ts`) is also the MCP tools'
-address parameter; both adapters validate it with `requireGenerationAddress`:
+address parameter; the Linked views module validates it for both with `requireGenerationAddress`:
 
 | RPC                | Payload                   | Success                                    |
 | ------------------ | ------------------------- | ------------------------------------------ |
@@ -179,28 +180,55 @@ address parameter; both adapters validate it with `requireGenerationAddress`:
 | `Disconnect`       | none                      | `ConnectionStateSchema`                    |
 
 The Remix `data` controller admits signed-in, same-origin callers (`requireChatGptUser`, `cop()`) and hands the
-request with an `RpcCaller` (the user and the public origin) to the Effect handler (`app/rpc/rpc-server.ts`). Each
+request with its `Viewer` (the user and the public origin) to the Effect handler (`app/rpc/rpc-server.ts`). Each
 request runs `RpcServer.toHttpEffect(StudioRpcs)` with NDJSON framing in its own scope, so no fiber outlives the
-response. The handlers (`app/rpc/rpc-handlers.ts`, `StudioRpcs.toLayer`) reuse the tool operations: they run the use
-case as the caller and present it on the caller's origin. `GroupProgress` forwards the generations module's
-`groupProgress` stream (run as the caller with `streamAsUser`) and only presents each group state; the module owns
-the cadence, cursor and end of following a group (see Generation groups). Failures travel as their tagged errors; a defect's cause is encoded by `Schema.Defect`
+response. The handlers (`app/rpc/rpc-handlers.ts`, `StudioRpcs.toLayer`) are one line each:
+`asViewer(view(LINKED_VIEWS.…, payload))`, the linked view of their query or command (see Linked views).
+`GroupProgress` is `streamAsViewer(followGroup(address))`: it forwards the generations module's `groupProgress`
+stream and only links each group state; the module owns the cadence, cursor and end of following a group (see
+Generation groups). `ListGenerations`, `GroupStatus` and `ResultInfo` are also exported as `Rpc` values, from which
+the client declares the seeded page queries. Failures travel as their tagged errors; a defect's cause is encoded by `Schema.Defect`
 (its name and message, never a stack).
+
+## Linked views
+
+`app/views/` is the one transport-neutral path from a Studio query or command to the view an inbound adapter answers
+with. It sits in `app/` because it composes the application facade with the route map (it has the inbound role, so
+it may import application, contract and presentation code), and it is shared by the MCP tools, the RPC handlers and
+the page programs:
+
+- `viewer.ts`: `Viewer`, the signed-in user and the public origin of the request, which every adapter provides
+  (the Worker for RPC, `McpCaller` for MCP, `runStudioProgram` for pages and forms). `asViewer(program)` and
+  `streamAsViewer(stream)` run Studio programs as the viewer's user (`asUser`/`streamAsUser`).
+- `linked-views.ts`: `LINKED_VIEWS` maps each facade operation an adapter answers to its `LinkedView`, the use case
+  (validating addressed ids with `requireGenerationAddress`) and its presentation on an origin. `view(linked, input)`
+  runs one for the current viewer; `followGroup(address)` links each state of a group's progress stream.
+- `view-links.ts`: builds every absolute Studio link of every view (result pages, group pages, downloads, preview
+  images, and the result page's own `download_url` and `preview_url`) and loads a read draft's reference image bytes. Readiness uses the domain predicate `isGenerationReady`;
+  gallery and history pages link their cards through one `linkCards`.
+- `page-seeds.ts`: `PAGE_HYDRATION`, the seed loader of each seeded page query (see Client data layer).
 
 ## Client data layer
 
 The browser calls the contract through `StudioClient` (`shared/rpc/studio-client.ts`), an `AtomRpc.Service` over
-`RpcClient.layerProtocolHttp` with `FetchHttpClient` and NDJSON. It defines the pages' queries as atom families:
-`generationsQuery(cursor)`, `groupStatusQuery(address)`, `resultInfoQuery(address)` and the stream atom
-`groupProgressQuery(address)`. Queries carry the reactivity key `generations`; the delete mutations invalidate it, so
-the gallery and group refetch after a deletion and the progress stream restarts.
+`RpcClient.layerProtocolHttp` with `FetchHttpClient` and NDJSON. It declares the seeded page queries once each,
+with `pageQuery(rpc, query)` from the RPC's `Rpc` value: `galleryQuery` (`ListGenerations`, payload
+`GalleryPosition`), `groupStatusQuery` (`GroupStatus`) and `resultInfoQuery` (`ResultInfo`). Each has an `atom`
+family over its payload and a `seed(payload, loaded)`; its key is the RPC tag and the payload encoded as JSON
+through the RPC's payload schema (field order, not construction order), and its codec the `AsyncResult.Schema` of
+the RPC's success and `StudioFailure | RpcClientError`. The gallery's newest page is the payload without a cursor;
+`galleryPosition(cursor)` turns a requested cursor into the payload, and nothing else encodes "no cursor". The
+stream atom `groupProgressQuery(address)` is not seeded. Queries carry the reactivity key `generations`; the delete
+mutations invalidate it, so the gallery and group refetch after a deletion and the progress stream restarts.
 
-**Server seeding.** Seeded queries are `Atom.serializable` with `skipInitialRun`. A page program loads the same value
-the query would, and `dehydrateGenerations`/`dehydrateGroup`/`dehydrateResultInfo` dehydrate it under the query's
-key (`Hydration.dehydrate` of a value atom with the query's key and codec, `AsyncResult.Schema` of the success and
-`StudioFailure | RpcClientError`). The dehydrated atoms travel as the client entry's `hydration` prop; in the browser
-they are hydrated into the page registry before the component subscribes, so the query starts from the server's
-result and the page makes no request on load.
+**Server seeding.** Seeded queries are `Atom.serializable` with `skipInitialRun`. The contract cannot import `app/`,
+so the seed loader is supplied there: `PAGE_HYDRATION` (`app/views/page-seeds.ts`) pairs each page query with the
+linked view its RPC handler answers with, runs that view for the payload and dehydrates it with the query's `seed`
+(`Hydration.dehydrate` of a value atom with the query's key and codec). Page programs only ask
+`PAGE_HYDRATION.gallery(position)`, `.group(address)` or `.result(address)` for their `hydration` prop and never name
+a key or a presenter; `tests/rpc-handlers.test.ts` checks that a seed equals the RPC's answer. In the browser the
+dehydrated atoms are hydrated into the page registry before the component subscribes, so the query starts from the
+server's result and the page makes no request on load.
 
 **Component binding** (`shared/ui/`) is the only place components meet Effect:
 
@@ -281,10 +309,11 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 | Area               | Source                                                                           | Responsibility                                                              |
 | ------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Composition root   | `app/worker.ts`, `app/studio-layer.ts`                                           | Adapter selection, dependency layers and the Worker entry point             |
-| Application facade | `app/studio-service.ts`                                                          | Stable entry point for the tool operations                                  |
+| Application facade | `app/studio-service.ts`                                                          | Stable entry point for the linked views and the HTTP actions                |
 | HTTP               | `app/http/`                                                                      | Remix router and middleware, Effect boundary, pages, forms and files        |
 | RPC                | `app/rpc/`, `shared/rpc/`                                                        | The pages' RPC contract, its handlers and the browser client                |
-| MCP                | `app/mcp/`                                                                       | `effect/ai` MCP server, tool definitions, operations and presentation       |
+| MCP                | `app/mcp/`                                                                       | `effect/ai` MCP server, tool definitions and content-tool results           |
+| Linked views       | `app/views/`                                                                     | Viewer, each query and command's linked view, Studio links, page seeds      |
 | Connections        | `features/connections/`                                                          | Credential validation, verification, encrypted storage and the setup page   |
 | Drafts             | `features/drafts/`                                                               | Draft revisions, reference ordering, image invariants, layouts and uploads  |
 | Generations        | `features/generations/`                                                          | Submission, polling, bulk groups, follow-up drafts, history and the gallery |
@@ -301,12 +330,14 @@ Use cases return domain values (records, `DateTime`, bytes); a schema in the own
 read drafts and the Studio overview; `features/generations/model/gallery-views.ts`,
 `group-views.ts` and `generation-views.ts` cover gallery and history cards, group pages,
 submissions, poll outcomes, stored results and deletions; `features/results/model/result-views.ts`
-covers result chunks (bytes encode to base64 `data`) and the result page's `ResultInfoSchema`, which `PreviewService.resultInfo`
-returns directly for the result page and its RPC. `app/mcp/tool-presenter.ts` adds the absolute
-Studio links and loads reference image bytes. Each tool's `Tool.make` success schema
+covers result chunks (bytes encode to base64 `data`) and the result page's `ResultInfoSchema`, whose details `PreviewService.resultInfo`
+returns for the result page and its RPC. `app/views/view-links.ts` adds the absolute
+Studio links (pages, downloads, preview images, the result page's `download_url` and `preview_url`) for every view
+and loads reference image bytes; it is the one place that builds them, so no component builds a Studio file URL
+(see Linked views). Each tool's `Tool.make` success schema
 (`app/mcp/tool-definitions.ts`) owns its MCP `structuredContent`, which drops private fields such as
 the BFL polling URL or a group's prompt. The RPCs answer with the complete view schemas; page programs
-present the same values and dehydrate them into the page, so components work on each schema's `Type`.
+seed the same linked views into the page, so components work on each schema's `Type`.
 
 ## MCP server
 
@@ -331,15 +362,17 @@ and (for `tools/call`) `Mcp-Name` headers and the client profile in `params._met
   and `compose_attach_image` reports failures with a machine-readable `structuredContent` error
   (`attachment-diagnostics.ts`, whose log annotations are Schemas too).
 - **Callers:** the global MCP middleware `callerMiddleware` (`mcp-caller.ts`) builds an `McpCaller`
-  from each call's `HttpServerRequest` and the request's `UserData`: the public origin for links,
-  and a runner for Studio programs as the signed-in user. It measures the call on the tool metrics,
+  from each call's `HttpServerRequest` and the request's `UserData`: a runner for Studio programs
+  as the request's `Viewer` (the signed-in user and the public origin, through `asViewer`). It measures the call on the tool metrics,
   annotates its logs with the tool name and logs its completion. `addTool` handlers cannot declare
   request-level requirements, so tools read the caller with `Effect.serviceOption`; a missing
   caller is a wiring defect. Defects never reach `effect/ai`, which would log the raw cause: `respond`
   turns a tool program's defect into an `OperationError`, and the middleware a plumbing defect into an
   `InternalError`, both after reporting it through `reportDefect` and naming only its request id.
-- **Operations** (`tool-operations.ts`) pair each tool's input schema with its use case and presentation;
-  the MCP tools and the RPC handlers share them.
+- **Answers:** every tool answers with `respond(LINKED_VIEWS.…, input)` (`mcp-caller.ts`), the same linked
+  views the RPC handlers and pages use (see Linked views). MCP keeps only what is MCP-specific: tool
+  definitions, input decoding, content blocks, summaries and the attachment diagnostics around
+  `compose_attach_image`.
 - **Tests** reach the wire through HTTP (`tests/helpers/tool-calls.ts` speaks the stateless
   protocol) and the published contracts through `McpTest.makeClient(studioTools, …)`.
 

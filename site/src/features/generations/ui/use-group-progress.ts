@@ -35,7 +35,7 @@ const NOT_FOLLOWED: Atom.Atom<GroupProgress> = Atom.make(AsyncResult.initial<Gro
  * The saved-state query of the group the props name.
  */
 const statusQuery = (props: GroupProps) => {
-  return groupStatusQuery(props.address);
+  return groupStatusQuery.atom(props.address);
 };
 
 /**

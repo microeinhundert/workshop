@@ -1,6 +1,7 @@
 import { Array, Function, HashSet, Option, Record } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
+import { isGenerationReady } from '@/features/generations/model/generation';
 import type { GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 import { isPresentText } from '@/shared/lib/text';
 
@@ -40,7 +41,7 @@ export const isDeletable = (item: GroupItem) => {
  */
 export const previewUrl = (item: GroupItem) => {
   return Option.filter(Option.fromUndefinedOr(item.image_url), () => {
-    return item.status === 'Ready';
+    return isGenerationReady(item.status);
   });
 };
 

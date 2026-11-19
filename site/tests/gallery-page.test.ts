@@ -8,7 +8,7 @@ import { expect } from 'vite-plus/test';
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { Gallery } from '@/features/generations/ui/gallery';
 import type { GenerationStatusSchema } from '@/shared/model/schemas';
-import { dehydrateGenerations } from '@/shared/rpc/studio-client';
+import { galleryQuery } from '@/shared/rpc/studio-client';
 
 import card from '@/features/generations/ui/generation-card.module.css';
 import pill from '@/shared/ui/state-pill.module.css';
@@ -29,7 +29,7 @@ const entry = (requestId: string, created: string, status: typeof GenerationStat
  * Renders the newest gallery page as the server seeded it.
  */
 const renderGallery = (page: GalleryPage) => {
-  return render(createElement(Gallery, { cursor: '', hydration: dehydrateGenerations('', page) }));
+  return render(createElement(Gallery, { hydration: galleryQuery.seed({}, page), position: {} }));
 };
 
 /**

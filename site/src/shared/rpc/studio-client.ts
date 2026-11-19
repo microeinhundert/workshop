@@ -1,14 +1,11 @@
-import { type Cause, Layer, Predicate, Schema, Stream } from 'effect';
+import { type Cause, Function, Layer, Option, Predicate, Schema, Stream } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { AsyncResult, Atom, AtomRegistry, AtomRpc, Hydration } from 'effect/reactivity';
-import { RpcClient, RpcClientError, RpcSerialization } from 'effect/rpc';
+import { type Rpc, RpcClient, RpcClientError, RpcSerialization } from 'effect/rpc';
 
-import { GalleryPageSchema } from '@/features/generations/model/gallery-views';
-import { GroupStateSchema } from '@/features/generations/model/group-views';
-import { ResultInfoSchema } from '@/features/results/model/result-views';
 import { StudioFailureSchema } from '@/shared/model/errors';
 import type { GenerationAddressSchema } from '@/shared/model/identity';
-import { STUDIO_RPC_PATH, StudioRpcs } from '@/shared/rpc/studio-rpcs';
+import { GroupStatus, ListGenerations, ResultInfo, STUDIO_RPC_PATH, StudioRpcs } from '@/shared/rpc/studio-rpcs';
 
 /**
  * The generation or group a query addresses.
@@ -27,6 +24,16 @@ interface QuerySeed<Result extends ResultCodec> {
  * A codec of a query result that needs no services.
  */
 type ResultCodec = Schema.ConstraintCodec<unknown, unknown>;
+
+/**
+ * A codec of an RPC payload that encodes without services.
+ */
+type PayloadCodec = Schema.ConstraintEncoder<unknown> & Schema.Top;
+
+/**
+ * A codec of an RPC success that needs no services.
+ */
+type SuccessCodec = ResultCodec & Schema.Top;
 
 /**
  * Every failure a Studio call can end with: a Studio failure the Worker answered, or a failed request.
@@ -98,61 +105,91 @@ const dehydrate = <Result extends ResultCodec>(seed: QuerySeed<Result>, loaded: 
 };
 
 /**
- * Where the gallery page that starts at a cursor is seeded; the newest page has the empty cursor.
+ * Declares a page query the server seeds, once, from its RPC: the query atom of each payload, and the seed of the
+ * result the server loaded for a payload. Both live under the key of the RPC and its encoded payload, and the seed
+ * is encoded with the RPC's success schema.
  */
-const generationsSeed = (cursor: string) => {
-  return { key: `ListGenerations/${cursor}`, schema: queryResultSchema(GalleryPageSchema) };
+const pageQuery = <Tag extends string, Payload extends PayloadCodec, Success extends SuccessCodec>(
+  rpc: Rpc.Rpc<Tag, Payload, Success, typeof StudioFailureSchema>,
+  query: (payload: Payload['Type']) => Atom.Atom<AsyncResult.AsyncResult<Success['Type'], CallFailure>>,
+) => {
+  const encodePayload = Schema.encodeOption(Schema.fromJsonString(rpc.payloadSchema));
+
+  /**
+   * The key of a payload's result: the RPC and its payload as JSON text, in the payload schema's field order. A
+   * payload its own schema cannot encode is never sent, so its key only needs to name the RPC.
+   */
+  const keyOf = (payload: Payload['Type']) => {
+    return Option.match(encodePayload(payload), {
+      onNone: Function.constant(rpc._tag),
+      onSome: (json) => {
+        return `${rpc._tag}/${json}`;
+      },
+    });
+  };
+
+  /**
+   * Where the result for a payload is seeded.
+   */
+  const seedOf = (payload: Payload['Type']) => {
+    return { key: keyOf(payload), schema: queryResultSchema(rpc.successSchema) };
+  };
+
+  return {
+    atom: Atom.family((payload: Payload['Type']) => {
+      return seeded(query(payload), seedOf(payload));
+    }),
+    seed: (payload: Payload['Type'], loaded: Success['Type']) => {
+      return dehydrate(seedOf(payload), AsyncResult.success(loaded));
+    },
+  };
 };
 
 /**
- * The call payload of the gallery page that starts at a cursor.
+ * A page query the server seeds: the seed of the result loaded for a payload, which the page carries as its
+ * `hydration` prop.
  */
-const generationsPayload = (cursor: string) => {
-  if (cursor === '') {
-    return {};
-  }
+export interface PageQuery<Payload, Success> {
+  readonly seed: (payload: Payload, loaded: Success) => readonly Hydration.DehydratedAtom[];
+}
 
-  return { cursor };
+/**
+ * Where the gallery starts: after the cursor it names, or at the newest generation when it names none.
+ */
+export type GalleryPosition = Rpc.Payload<typeof ListGenerations>;
+
+/**
+ * The gallery position a requested cursor names; no cursor is the newest page.
+ */
+export const galleryPosition = (cursor: Option.Option<string>): GalleryPosition => {
+  return Option.match(cursor, {
+    onNone: Function.constant({}),
+    onSome: (start) => {
+      return { cursor: start };
+    },
+  });
 };
 
 /**
- * The gallery page that starts at a cursor; deletions refresh it.
+ * The gallery page at a position; deletions refresh it.
  */
-export const generationsQuery = Atom.family((cursor: string) => {
-  const query = StudioClient.query('ListGenerations', generationsPayload(cursor), { reactivityKeys: GENERATION_KEYS });
-
-  return seeded(query, generationsSeed(cursor));
+export const galleryQuery = pageQuery(ListGenerations, (position) => {
+  return StudioClient.query(ListGenerations._tag, position, { reactivityKeys: GENERATION_KEYS });
 });
-
-/**
- * Dehydrates the gallery page the server loaded at a cursor.
- */
-export const dehydrateGenerations = (cursor: string, page: typeof GalleryPageSchema.Type) => {
-  return dehydrate(generationsSeed(cursor), AsyncResult.success(page));
-};
-
-/**
- * Where a group's saved state is seeded.
- */
-const groupSeed = (address: GenerationAddress) => {
-  return { key: `GroupStatus/${address.draft_id}/${address.request_id}`, schema: queryResultSchema(GroupStateSchema) };
-};
 
 /**
  * A group's saved state; deletions refresh it.
  */
-export const groupStatusQuery = Atom.family((address: GenerationAddress) => {
-  const query = StudioClient.query('GroupStatus', address, { reactivityKeys: GENERATION_KEYS });
-
-  return seeded(query, groupSeed(address));
+export const groupStatusQuery = pageQuery(GroupStatus, (address) => {
+  return StudioClient.query(GroupStatus._tag, address, { reactivityKeys: GENERATION_KEYS });
 });
 
 /**
- * Dehydrates the group state the server loaded.
+ * The details of one finished generation.
  */
-export const dehydrateGroup = (address: GenerationAddress, group: typeof GroupStateSchema.Type) => {
-  return dehydrate(groupSeed(address), AsyncResult.success(group));
-};
+export const resultInfoQuery = pageQuery(ResultInfo, (address) => {
+  return StudioClient.query(ResultInfo._tag, address);
+});
 
 /**
  * The live progress of a group while its members generate: the latest state of each poll the Worker streams until
@@ -167,24 +204,3 @@ export const groupProgressQuery = Atom.family((address: GenerationAddress) => {
 
   return StudioClient.runtime.atom(progress).pipe(Atom.withReactivity(GENERATION_KEYS));
 });
-
-/**
- * Where a finished generation's details are seeded.
- */
-const resultSeed = (address: GenerationAddress) => {
-  return { key: `ResultInfo/${address.draft_id}/${address.request_id}`, schema: queryResultSchema(ResultInfoSchema) };
-};
-
-/**
- * The details of one finished generation.
- */
-export const resultInfoQuery = Atom.family((address: GenerationAddress) => {
-  return seeded(StudioClient.query('ResultInfo', address), resultSeed(address));
-});
-
-/**
- * Dehydrates the generation details the server loaded.
- */
-export const dehydrateResultInfo = (address: GenerationAddress, info: typeof ResultInfoSchema.Type) => {
-  return dehydrate(resultSeed(address), AsyncResult.success(info));
-};

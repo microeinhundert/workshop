@@ -1,18 +1,19 @@
-import { Option } from 'effect';
+import { Option, Predicate } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { studioRoutes } from '@/shared/routes/studio-routes';
+import type { GalleryPosition } from '@/shared/rpc/studio-client';
 import { ButtonLink } from '@/shared/ui/button';
 
 import styles from '@/features/generations/ui/gallery-pagination.module.css';
 
 /**
- * Props of {@link GalleryPagination}: the cursor the shown page starts at (empty for the newest page) and the cursor
- * of the next page, if there is one.
+ * Props of {@link GalleryPagination}: the position the shown page starts at and the cursor of the next page, if
+ * there is one.
  */
 interface GalleryPaginationProps {
-  readonly cursor: string;
   readonly next: Option.Option<string>;
+  readonly position: GalleryPosition;
 }
 
 /**
@@ -27,11 +28,11 @@ const pageHref = (cursor: string) => {
  */
 export const GalleryPagination = (handle: Handle<GalleryPaginationProps>) => {
   return () => {
-    const { cursor, next } = handle.props;
+    const { next, position } = handle.props;
 
     return (
       <div class={styles.pagination}>
-        {cursor !== '' && (
+        {Predicate.isNotUndefined(position.cursor) && (
           <ButtonLink data-rmx-prefetch="intent" href={studioRoutes.pages.generations.href()} variant="secondary">
             Back to newest
           </ButtonLink>

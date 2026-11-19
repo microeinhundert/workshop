@@ -1,7 +1,7 @@
 import { Array, DateTime, Option, Order, String } from 'effect';
 
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
-import { isGenerationPending } from '@/features/generations/model/generation';
+import { isGenerationPending, isGenerationReady } from '@/features/generations/model/generation';
 import { isPresentText } from '@/shared/lib/text';
 
 /**
@@ -53,7 +53,7 @@ export const createdDate = (card: GenerationCard) => {
  * The visual state of a card's status pill: ready, still pending, or an error.
  */
 export const cardState = (card: GenerationCard) => {
-  if (card.status === 'Ready') {
+  if (isGenerationReady(card.status)) {
     return 'ready';
   }
 

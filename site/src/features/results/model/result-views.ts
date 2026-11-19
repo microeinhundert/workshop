@@ -24,13 +24,15 @@ export const ResultChunkPositionSchema = Schema.Struct(CHUNK_POSITION_FIELDS);
 export const ResultChunkSchema = Schema.Struct({ ...CHUNK_POSITION_FIELDS, bytes: Schema.Uint8ArrayFromBase64 }).pipe(Schema.encodeKeys({ bytes: 'data' }));
 
 /**
- * What the detail page of a finished generation shows: its stored image's type, size and dimensions, and the
- * prompt it was generated from.
+ * What the detail page of a finished generation shows: its stored image's type, size and dimensions, the prompt it
+ * was generated from, its download and the stored image its previews are sized from.
  */
 export const ResultInfoSchema = Schema.Struct({
+  download_url: Schema.String,
   draft_id: Schema.String,
   height: Schema.Int,
   mime: Schema.String,
+  preview_url: Schema.String,
   prompt: PromptDetailsSchema,
   request_id: Schema.String,
   size_bytes: Schema.Int,

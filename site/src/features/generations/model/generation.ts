@@ -58,6 +58,11 @@ interface GenerationStart {
 }
 
 /**
+ * Whether a status shows a finished generation whose result is stored.
+ */
+export const isGenerationReady = Schema.is(Schema.Literal('Ready'));
+
+/**
  * One individual generation: its saved input, provider progress and stored result, with the state
  * transitions the application may apply to it. Every transition returns a new generation.
  */
@@ -91,7 +96,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * Whether BFL finished the image and its result was stored.
    */
   get isReady() {
-    return this.status === 'Ready';
+    return isGenerationReady(this.status);
   }
 
   /**
@@ -215,6 +220,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
     return {
       boxes: this.input?.boxes ?? null,
       created: this.created,
+      draft_id: this.draft_id,
       parent: this.input?.parent ?? null,
       prompt: textOr(this.input?.prompt, null),
       request_id: this.id,

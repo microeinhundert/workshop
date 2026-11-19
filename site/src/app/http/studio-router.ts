@@ -9,7 +9,7 @@ import { pagesController } from '@/app/http/page-programs';
 import type { FrontendOptions } from '@/app/http/page-runtime';
 import { notFoundResponse } from '@/app/http/responses';
 import { studioMiddleware } from '@/app/http/studio-middleware';
-import type { RpcCaller } from '@/app/rpc/rpc-handlers';
+import type { Viewer } from '@/app/views/viewer';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 
 /**
@@ -18,7 +18,7 @@ import { studioRoutes } from '@/shared/routes/studio-routes';
  */
 interface StudioRouterOptions extends FrontendOptions {
   readonly mcp: (request: Request) => Promise<Response>;
-  readonly rpc: (request: Request, caller: RpcCaller['Service']) => Promise<Response>;
+  readonly rpc: (request: Request, viewer: Viewer['Service']) => Promise<Response>;
 }
 
 /**

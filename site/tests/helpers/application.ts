@@ -2,9 +2,9 @@ import { strictEqual } from '@effect/vitest/utils';
 import { Array, Context, Effect, Layer, Option, Predicate, Struct } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
-import { RpcCaller } from '@/app/rpc/rpc-handlers';
 import { studioLayer } from '@/app/studio-layer';
 import { CompositionService, type Studio, UserData, type UserPorts } from '@/app/studio-service';
+import { Viewer } from '@/app/views/viewer';
 import { Compositions } from '@/features/drafts/model/ports';
 import { Generations } from '@/features/generations/model/ports';
 import { PreviewImages } from '@/features/results/model/ports';
@@ -30,7 +30,7 @@ const userContext = (ports: Ports) => {
 
 /**
  * The request services of the fixture user: their repositories, opened for whichever user a request names, and the
- * RPC caller the Worker derives from the signed-in request.
+ * viewer every inbound adapter derives from the signed-in request.
  */
 const requestLayer = (ports: Ports) => {
   return Layer.mergeAll(
@@ -40,7 +40,7 @@ const requestLayer = (ports: Ports) => {
         return Effect.succeed(userContext(ports));
       },
     }),
-    Layer.succeed(RpcCaller, { origin: ORIGIN, userId: IdentifierSchema.make('alice') }),
+    Layer.succeed(Viewer, { origin: ORIGIN, userId: IdentifierSchema.make('alice') }),
   );
 };
 
@@ -66,7 +66,7 @@ export class ApplicationFixture extends Context.Service<ApplicationFixture, { re
 
 /**
  * Application-level fixture: the composition use cases wired to fresh in-memory ports, with the fixture user's
- * repositories and RPC caller provided as the Worker provides them per request. Suites build it per test with
+ * repositories and viewer provided as the Worker provides them per request. Suites build it per test with
  * `layer(applicationLayer, { buildPerTest: true })`; a test steers the provider through `generator.submit`.
  */
 export const applicationLayer = Layer.unwrap(
