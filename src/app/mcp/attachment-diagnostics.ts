@@ -51,7 +51,7 @@ const AttachmentFailedLogSchema = Schema.Struct({ code: Schema.String, http_stat
 /**
  * The structured content of a failed attachment: a machine-readable error the model can act on.
  */
-const AttachmentFailureContentSchema = Schema.Struct({
+export const AttachmentFailureContentSchema = Schema.Struct({
   error: Schema.Struct({ code: Schema.String, message: Schema.String, retryable: Schema.Boolean, ...UrlDiagnosticFields }),
 });
 
