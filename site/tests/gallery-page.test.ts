@@ -6,8 +6,8 @@ import { render } from 'remix/component/test';
 import { expect, onTestFinished } from 'vite-plus/test';
 
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
+import type { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 import { Gallery } from '@/features/generations/ui/gallery';
-import type { GenerationStatusSchema } from '@/shared/model/image-provider';
 import { galleryQuery } from '@/shared/rpc/studio-client';
 
 import card from '@/features/generations/ui/generation-card.module.css';

@@ -6,11 +6,12 @@ import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type { Composition } from '@/features/drafts/model/composition';
 import type { CompositionRepository } from '@/features/drafts/model/ports';
 import { R2Generations } from '@/features/generations/api/r2-generations';
+import type { ImageGenerator } from '@/features/generations/model/ports';
 import { R2Results } from '@/features/results/api/r2-results';
 import type { PreviewRenderer } from '@/features/results/model/ports';
 import { UserStorage } from '@/shared/api/r2-user-storage';
 import type { ImageBytes } from '@/shared/model/images';
-import type { ImageGenerator, ImageStore, StoredAsset } from '@/shared/model/ports';
+import type { ImageStore, StoredAsset } from '@/shared/model/ports';
 
 /**
  * MIME type of every fixture image.
@@ -60,7 +61,6 @@ const createGenerator = (bytes: Uint8Array, submit: ImageGenerator['submit']) =>
       return Effect.succeed({ result: { sample: 'test-result' }, status: 'Ready' as const });
     }),
     submit: vi.fn<ImageGenerator['submit']>(submit),
-    verify: Function.constant(Effect.void),
   };
 };
 
@@ -158,6 +158,7 @@ export const createPorts = (bytes: Uint8Array) => {
     generations: new R2Generations(storage),
     generator: createGenerator(bytes, pendingSubmission),
     images: createImages(MutableHashMap.empty()),
+    keyVerifier: { verify: Function.constant(Effect.void) },
     previewRenderer: createPreviewRenderer(),
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
     results: new R2Results(storage),

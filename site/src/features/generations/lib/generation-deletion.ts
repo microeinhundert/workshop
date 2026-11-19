@@ -1,5 +1,6 @@
 import { DateTime, Effect, Option } from 'effect';
 
+import type { Resolution } from '@/features/drafts/model/composition-settings';
 import { loadGroup, type RecordServices, refreshGroupOf } from '@/features/generations/lib/group-records';
 import { requireStoredGeneration } from '@/features/generations/lib/guards';
 import { Generation } from '@/features/generations/model/generation';
@@ -7,7 +8,6 @@ import { GenerationEventSchema } from '@/features/generations/model/generation-e
 import { Generations } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import { encodeGenerationRef, type GenerationRef } from '@/shared/model/identity';
-import type { Resolution } from '@/shared/model/image-provider';
 import { Results } from '@/shared/model/ports';
 
 /**

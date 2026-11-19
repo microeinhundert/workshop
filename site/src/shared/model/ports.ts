@@ -1,9 +1,8 @@
-import { Context, type Duration, type Effect, type Option, type Redacted } from 'effect';
+import { Context, type Effect, type Option, type Redacted } from 'effect';
 
 import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
-import type { ProviderObservation, ProviderSubmission, Resolution } from '@/shared/model/image-provider';
-import type { AttachmentFileInput, Dimensions, ImageBytes, ImageReference } from '@/shared/model/images';
+import type { AttachmentFileInput, Dimensions, ImageBytes } from '@/shared/model/images';
 
 export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
 
@@ -33,8 +32,6 @@ export interface RangeImageSource {
   readonly size: number;
 }
 
-export type GenerationImages = Record<string, ImageReference & { readonly asset: StoredAsset }>;
-
 export interface ImageStore {
   readonly get: (id: string) => Operation<Option.Option<StoredAsset>>;
   readonly put: (id: string, value: ImageBytes) => Operation<void>;
@@ -57,13 +54,6 @@ export interface CredentialVault {
   readonly get: Operation<Option.Option<Redacted.Redacted>>;
   readonly remove: Operation<void>;
   readonly save: (value: Redacted.Redacted) => Operation<void>;
-}
-
-export interface ImageGenerator {
-  readonly download: (url: string | undefined) => Operation<ImageBytes>;
-  readonly poll: (url: string, key: Redacted.Redacted, timeout?: Duration.Duration) => Operation<ProviderObservation>;
-  readonly submit: (input: { readonly images: GenerationImages; readonly prompt: string; readonly resolution: Resolution }, key: Redacted.Redacted) => Operation<ProviderSubmission>;
-  readonly verify: (key: Redacted.Redacted) => Operation<void>;
 }
 
 export interface ChatImages {
@@ -93,7 +83,5 @@ export class Results extends Context.Service<Results, ResultStore>()('flux-perso
  * @effect-leakable-service
  */
 export class Credentials extends Context.Service<Credentials, CredentialVault>()('flux-person-compose-studio/shared/model/ports/Credentials') {}
-
-export class Generator extends Context.Service<Generator, ImageGenerator>()('flux-person-compose-studio/shared/model/ports/Generator') {}
 
 export class Attachments extends Context.Service<Attachments, ChatImages>()('flux-person-compose-studio/shared/model/ports/Attachments') {}

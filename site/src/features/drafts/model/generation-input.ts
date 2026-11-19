@@ -1,10 +1,9 @@
 import { Schema } from 'effect';
 
-import { ChoicesSchema, OutfitSchema } from '@/features/drafts/model/composition-settings';
+import { ChoicesSchema, OutfitSchema, ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { LayoutRowSchema } from '@/features/drafts/model/layout-row';
 import { OptionalReferenceSchema } from '@/features/drafts/model/reference-set';
 import { GenerationRefWire } from '@/shared/model/identity';
-import { ResolutionSchema } from '@/shared/model/image-provider';
 import { ImageReferenceSchema } from '@/shared/model/images';
 
 /**

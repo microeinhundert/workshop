@@ -12,15 +12,18 @@ import { rpcRoutes } from '@/app/rpc/rpc-server';
 import { studioLayer } from '@/app/studio-layer';
 import { UserData } from '@/app/studio-service';
 import { Viewer } from '@/app/views/viewer';
+import { measuredKeyVerifier } from '@/features/connections/lib/measured-key-verifier';
 import { ConnectionEvents, ConnectionEventSchema } from '@/features/connections/model/connection-events';
+import { KeyVerification, type KeyVerifier } from '@/features/connections/model/ports';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
+import { measuredGenerator } from '@/features/generations/lib/measured-generator';
 import { GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
+import { Generator, type ImageGenerator } from '@/features/generations/model/ports';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
 import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
-import { measuredGenerator } from '@/shared/lib/observability';
-import { Attachments, type ChatImages, Generator, type ImageGenerator } from '@/shared/model/ports';
+import { Attachments, type ChatImages } from '@/shared/model/ports';
 
 /**
  * Platform services and adapters a test may replace instead of the deployed defaults.
@@ -30,6 +33,7 @@ export interface Overrides {
   readonly clock?: Clock.Clock | undefined;
   readonly fetch?: typeof globalThis.fetch | undefined;
   readonly generator?: ImageGenerator | undefined;
+  readonly keyVerifier?: KeyVerifier | undefined;
   readonly previewRenderer?: PreviewRenderer | undefined;
   readonly random?: SecureRandom.SecureRandom['Service'] | undefined;
 }
@@ -79,15 +83,17 @@ const platformLayer = (overrides: Overrides) => {
 };
 
 /**
- * The provider adapter below, wrapped so every call is measured on the provider metrics.
+ * The provider adapters below, wrapped so every call is measured on the provider metrics.
  */
-const MEASURED_GENERATOR = Generator.useSync(measuredGenerator);
+const MEASURED_PROVIDER = Layer.mergeAll(Layer.effect(Generator, Generator.useSync(measuredGenerator)), Layer.effect(KeyVerification, KeyVerification.useSync(measuredKeyVerifier)));
 
 /**
- * The BFL provider adapter, with every call measured on the provider metrics.
+ * The BFL provider adapters for generations and key checks, with every call measured on the provider metrics.
  */
 const measuredProvider = (overrides: Overrides) => {
-  return Layer.effect(Generator, MEASURED_GENERATOR).pipe(Layer.provide(selectLayer(Generator, overrides.generator, BflImageGenerator.layer)));
+  const provider = Layer.mergeAll(selectLayer(Generator, overrides.generator, BflImageGenerator.layer), selectLayer(KeyVerification, overrides.keyVerifier, BflImageGenerator.keyVerificationLayer));
+
+  return MEASURED_PROVIDER.pipe(Layer.provide(provider));
 };
 
 /**

@@ -2,23 +2,15 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect, Metric, Option, Record, Redacted, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { measuredGenerator, measureToolCall } from '@/shared/lib/observability';
+import { measuredKeyVerifier } from '@/features/connections/lib/measured-key-verifier';
+import type { KeyVerifier } from '@/features/connections/model/ports';
+import { measureToolCall } from '@/shared/lib/observability';
 import { OperationError } from '@/shared/model/errors';
-import type { ImageGenerator } from '@/shared/model/ports';
 
 /**
- * A provider stub whose key check fails and whose other calls are never made.
+ * A provider key check that fails.
  */
-const REJECTING_PROVIDER: ImageGenerator = {
-  download: () => {
-    return Effect.die('unused');
-  },
-  poll: () => {
-    return Effect.die('unused');
-  },
-  submit: () => {
-    return Effect.die('unused');
-  },
+const REJECTING_PROVIDER: KeyVerifier = {
   verify: () => {
     return Effect.fail(OperationError.make({ message: 'Rejected key' }));
   },
@@ -57,7 +49,7 @@ describe('Studio metrics', () => {
 
   it.effect('counts provider calls by operation and outcome', () => {
     return Effect.gen(function* () {
-      yield* Effect.flip(measuredGenerator(REJECTING_PROVIDER).verify(Redacted.make('key')));
+      yield* Effect.flip(measuredKeyVerifier(REJECTING_PROVIDER).verify(Redacted.make('key')));
       const failed = yield* counted('studio_provider_calls', { operation: 'verify', outcome: 'failure' });
       expect(failed).toStrictEqual(Option.some({ count: 1, incremental: true }));
     });

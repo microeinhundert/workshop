@@ -1,9 +1,10 @@
 import { Schema } from 'effect';
 
+import { ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { ParentSchema } from '@/features/drafts/model/generation-input';
 import { LayoutRowSchema } from '@/features/drafts/model/layout-row';
 import { GroupStatusSchema } from '@/features/generations/model/generation-group';
-import { GenerationStatusSchema, ResolutionSchema } from '@/shared/model/image-provider';
+import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 import { GroupCountsSchema } from '@/shared/model/view-models';
 
 /**

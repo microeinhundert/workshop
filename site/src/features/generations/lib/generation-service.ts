@@ -13,10 +13,9 @@ import { submitGroupOperation } from '@/features/generations/lib/group-submissio
 import { requireGalleryCursor } from '@/features/generations/lib/guards';
 import { StoredResult } from '@/features/generations/lib/stored-result';
 import { GenerationEvents } from '@/features/generations/model/generation-events';
-import { Generations } from '@/features/generations/model/ports';
+import { Generations, Generator } from '@/features/generations/model/ports';
 import { domain } from '@/shared/lib/effects';
 import type { GenerationRef } from '@/shared/model/identity';
-import { Generator } from '@/shared/model/ports';
 
 /**
  * Resolves the module's collaborators once, when the module is built, and builds the steps several operations share:

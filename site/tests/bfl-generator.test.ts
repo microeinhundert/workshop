@@ -3,10 +3,10 @@ import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils'
 import { Array, Effect, Option, Record, Redacted, Result, Schema } from 'effect';
 import { vi } from 'vite-plus/test';
 
+import { type Resolution, RESOLUTIONS } from '@/features/drafts/model/composition-settings';
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { BflImageGenerator, BflSubmissionBodySchema } from '@/features/generations/api/bfl-generator';
-import { type Resolution, RESOLUTIONS } from '@/shared/model/image-provider';
 
 import { type Fetcher, stubClient } from './helpers/http-client.ts';
 import { CAPTION, layout } from './helpers/images.ts';

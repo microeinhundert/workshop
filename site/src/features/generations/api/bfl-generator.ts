@@ -1,13 +1,15 @@
 import { Duration, Effect, Function, Layer, Record, Redacted, Schedule, Schema, type Scope } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
+import { KeyVerification, type KeyVerifier } from '@/features/connections/model/ports';
+import { type Resolution, ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { downloadFailed, requirePollingUrl, requireResultMime, requireResultUrl, RESULT_LIMIT, unexpectedRedirect } from '@/features/generations/api/bfl-guards';
+import { ProviderObservationSchema } from '@/features/generations/model/generation-status';
+import { type GenerationImages, Generator, type ImageGenerator } from '@/features/generations/model/ports';
 import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { isRedirectStatus, outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid, BflTimedOut } from '@/shared/model/errors';
-import { ProviderObservationSchema, type Resolution, ResolutionSchema } from '@/shared/model/image-provider';
-import { type GenerationImages, Generator, type ImageGenerator } from '@/shared/model/ports';
 
 /**
  * BFL endpoint used to verify a key without spending credits.
@@ -237,7 +239,17 @@ const resultImage = Effect.fnUntraced(function* (response: HttpClientResponse.Ht
  * Talks to the BFL API: submits generations, polls their progress, downloads results and verifies keys.
  * Every call is time-boxed and refuses redirects so the key never leaks.
  */
-export class BflImageGenerator implements ImageGenerator {
+export class BflImageGenerator implements ImageGenerator, KeyVerifier {
+  /**
+   * The key check on the application's HTTP client.
+   */
+  static readonly keyVerificationLayer = Layer.effect(
+    KeyVerification,
+    HttpClient.HttpClient.useSync((client) => {
+      return new BflImageGenerator(client);
+    }),
+  );
+
   /**
    * The generator on the application's HTTP client.
    */

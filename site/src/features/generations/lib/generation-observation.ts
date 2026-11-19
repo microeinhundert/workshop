@@ -7,9 +7,9 @@ import { DerivedFileSchema } from '@/features/generations/model/derived-file';
 import type { Generation } from '@/features/generations/model/generation';
 import { type GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
+import type { Generator } from '@/features/generations/model/ports';
 import { isPresentText } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
-import type { Generator } from '@/shared/model/ports';
 
 /**
  * Shown when polling a submitted job finds the BFL key missing, which blocks resuming it.

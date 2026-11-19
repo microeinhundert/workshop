@@ -1,6 +1,6 @@
 import { Array, type DateTime, Predicate, Result, Schema, String } from 'effect';
 
-import { type Choices, ChoicesSchema, DEFAULT_RESOLUTION, type Outfit, OutfitSchema } from '@/features/drafts/model/composition-settings';
+import { type Choices, ChoicesSchema, DEFAULT_RESOLUTION, type Outfit, OutfitSchema, type Resolution, ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { type GenerationInput, type ParentRef, ParentSchema } from '@/features/drafts/model/generation-input';
 import { requireChoices, requireEditInstruction, requireOutfits, requireRevisedPrompt } from '@/features/drafts/model/guards';
 import { requireReplacementLayout } from '@/features/drafts/model/layout';
@@ -11,7 +11,6 @@ import { type ReferenceImages, referenceImagesOf } from '@/features/drafts/model
 import { type ImageRole, type OptionalReference, OptionalReferenceSchema } from '@/features/drafts/model/reference-set';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { type Identifier, IdentifierSchema } from '@/shared/model/identity';
-import { type Resolution, ResolutionSchema } from '@/shared/model/image-provider';
 import { type ImageReference, ImageReferenceSchema } from '@/shared/model/images';
 
 /**

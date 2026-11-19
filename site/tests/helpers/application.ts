@@ -6,13 +6,14 @@ import { studioLayer } from '@/app/studio-layer';
 import { CompositionService, type Studio, UserData, type UserPorts } from '@/app/studio-service';
 import { Viewer } from '@/app/views/viewer';
 import { ConnectionEvents } from '@/features/connections/model/connection-events';
+import { KeyVerification } from '@/features/connections/model/ports';
 import { Compositions } from '@/features/drafts/model/ports';
 import { GenerationEvents } from '@/features/generations/model/generation-events';
-import { Generations } from '@/features/generations/model/ports';
+import { Generations, Generator } from '@/features/generations/model/ports';
 import { PreviewImages } from '@/features/results/model/ports';
 import { domainEventBus } from '@/shared/lib/domain-event-bus';
 import { IdentifierSchema } from '@/shared/model/identity';
-import { Attachments, Credentials, Generator, Images, Results } from '@/shared/model/ports';
+import { Attachments, Credentials, Images, Results } from '@/shared/model/ports';
 
 import { generationRef, ORIGIN } from './addresses.ts';
 import { CAPTION, layout, png } from './images.ts';
@@ -52,7 +53,13 @@ const requestLayer = (ports: Ports) => {
 const fixtureLayer = (ports: Ports) => {
   return studioLayer.pipe(
     Layer.provide(
-      Layer.mergeAll(Layer.succeed(Generator, ports.generator), Layer.succeed(Attachments, ports.chatImages), Layer.succeed(PreviewImages, ports.previewRenderer), Layer.succeed(SecureRandom.SecureRandom, ports.random)),
+      Layer.mergeAll(
+        Layer.succeed(Generator, ports.generator),
+        Layer.succeed(KeyVerification, ports.keyVerifier),
+        Layer.succeed(Attachments, ports.chatImages),
+        Layer.succeed(PreviewImages, ports.previewRenderer),
+        Layer.succeed(SecureRandom.SecureRandom, ports.random),
+      ),
     ),
     Layer.provideMerge(Layer.mergeAll(domainEventBus(ConnectionEvents), domainEventBus(GenerationEvents))),
   );

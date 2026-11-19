@@ -3,13 +3,13 @@ import { Array, type DateTime, Duration, Function, Option, type Record, Result, 
 import { Composition } from '@/features/drafts/model/composition';
 import { DEFAULT_RESOLUTION } from '@/features/drafts/model/composition-settings';
 import type { Generation } from '@/features/generations/model/generation';
+import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
 import { GenerationRef, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
-import { GenerationStatusSchema } from '@/shared/model/image-provider';
 import { type GroupCounts, GroupCountsSchema } from '@/shared/model/view-models';
 
 /**

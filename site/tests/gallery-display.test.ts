@@ -5,7 +5,7 @@ import { expect } from 'vite-plus/test';
 import { deletionChoices, deletionDescription, deletionTitle, generationDeletion, groupDeletion, leavesPage } from '@/features/generations/model/deletion-target';
 import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema, GroupCardSchema } from '@/features/generations/model/gallery-views';
-import type { GenerationStatusSchema } from '@/shared/model/image-provider';
+import type { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 
 /**
  * Longest prompt excerpt a card shows.

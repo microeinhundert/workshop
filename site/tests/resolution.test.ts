@@ -3,9 +3,9 @@ import { assertInstanceOf, assertMatch, strictEqual } from '@effect/vitest/utils
 import { Array, Bytes, Effect, MutableRef, Option, Schema } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
+import { RESOLUTIONS, ResolutionSchema } from '@/features/drafts/model/composition-settings';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { BflError } from '@/shared/model/errors';
-import { RESOLUTIONS, ResolutionSchema } from '@/shared/model/image-provider';
 
 import { jobRecord } from './helpers/addresses.ts';
 import { storedJson } from './helpers/bucket.ts';

@@ -1,8 +1,8 @@
 import { Context, Schema } from 'effect';
 
+import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 import type { EventBus } from '@/shared/model/domain-events';
 import { GenerationRefWire } from '@/shared/model/identity';
-import { GenerationStatusSchema } from '@/shared/model/image-provider';
 import { GroupCountsSchema } from '@/shared/model/view-models';
 
 /**

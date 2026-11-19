@@ -52,7 +52,9 @@ actions run in a `Studio.request` span and API routes in the `HttpRouter` server
 `ErrorReporter`; its reporter logs `studio_request_defect` with the request id and the
 allowlisted error type. `Metric` counters and timers (`shared/lib/observability.ts`)
 measure tool calls by tool and outcome, and BFL provider calls by operation and outcome,
-the latter by wrapping the `Generator` port at the composition root. Metrics live in the
+the latter by wrapping the provider ports at the composition root (`measuredGenerator` in
+`features/generations/lib/measured-generator.ts` for the `Generator` port, `measuredKeyVerifier` in
+`features/connections/lib/measured-key-verifier.ts` for the `KeyVerification` port). Metrics live in the
 isolate's registry; no exporter runs, because periodic export needs a background timer.
 
 Domain events are a `Schema.TaggedUnion` per slice, carrying ids, statuses and counts only:
@@ -81,7 +83,8 @@ URLs are parsed with `Url.fromString`. The BFL submission body is encoded throug
 (`HttpClientRequest.schemaBodyJson`, reference bytes as `Schema.Uint8ArrayFromBase64`).
 
 BFL keys are `Redacted` from validation (`requireBflKey`) and the credential vault through
-the generator port; the adapter unwraps a key only to set the `x-key` header, which the
+the provider ports (`KeyVerification` in `features/connections/model/ports.ts`, `Generator` in
+`features/generations/model/ports.ts`, both served by `BflImageGenerator`); the adapter unwraps a key only to set the `x-key` header, which the
 outbound client adds to `Headers.CurrentRedactedNames` so traces never record it.
 
 Effects run only at the native Worker/DOM entry points. The foreign image codec
@@ -341,7 +344,7 @@ Studio uses the official toolchain through Vite+ (`vite.config.ts`):
 
 Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Within a slice:
 
-- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect and lower models only. `shared/model/` keeps only what `shared` code itself needs: identity, errors, the domain event bus contract, the cross-slice ports and the image and image-provider schemas those ports speak (`images.ts`, `image-provider.ts`).
+- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect and lower models only. `shared/model/` keeps only what `shared` code itself needs: identity, errors, the domain event bus contract, the cross-slice storage and attachment ports and the image schemas those ports speak (`images.ts`). Provider statuses and responses belong to generations (`features/generations/model/generation-status.ts`), output resolutions to drafts (`features/drafts/model/composition-settings.ts`).
 - `lib/` holds Effect services and use cases; it depends on ports, never on adapters.
 - `api/` holds outbound adapters and owns R2 paths, encryption, external requests and provider limits.
 - `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.
@@ -363,7 +366,7 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 | Drafts             | `features/drafts/`                                                               | Draft revisions, reference ordering, image invariants, layouts and uploads        |
 | Generations        | `features/generations/`                                                          | Submission, polling, generation groups, follow-up drafts, history and the gallery |
 | Results            | `features/results/`                                                              | Original downloads, chunk recovery, previews and the result page                  |
-| Shared             | `shared/`                                                                        | Identity, image and image-provider schemas, ports, errors and platform helpers    |
+| Shared             | `shared/`                                                                        | Identity, image schemas, storage ports, errors and platform helpers               |
 | Build              | `vite.config.ts`, `scripts/vite/studio-assets.ts`, `scripts/vite/css-modules.ts` | Worker build, embedded browser assets and the local workerd runtime               |
 
 Source paths in the table are relative to `src/` unless they start with `scripts/`.
