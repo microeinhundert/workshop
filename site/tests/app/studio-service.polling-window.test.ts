@@ -2,8 +2,10 @@ import { describe, layer } from '@effect/vitest';
 import { deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Array, Clock, Duration, Effect, Number, Option, Ref, Schema } from 'effect';
 
-import { ApplicationFixture, applicationLayer, completed, detached, expectSubmissions, keepPending, statusChecks, submitted } from '#tests/helpers/application.ts';
+import { completed, submitted } from '#tests/helpers/application-scenarios.ts';
+import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application.ts';
 import { controlledClock } from '#tests/helpers/controlled-clock.ts';
+import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
 import { CompositionService } from '@/app/studio-service';
 import type { GenerationRef } from '@/shared/model/identity';
 

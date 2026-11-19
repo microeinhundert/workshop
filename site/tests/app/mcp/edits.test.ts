@@ -2,10 +2,11 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect, MutableRef } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { resultKey, type WireRef } from '#tests/helpers/addresses.ts';
-import { submission } from '#tests/helpers/bfl-api.ts';
+import type { WireRef } from '#tests/helpers/addresses.ts';
+import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { removeStored } from '#tests/helpers/bucket.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
+import { resultKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import type { WireArguments } from '#tests/helpers/wire.ts';
 

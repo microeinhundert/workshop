@@ -4,7 +4,7 @@ import { expect, vi } from 'vite-plus/test';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
-import { readyOutcome } from '#tests/helpers/tool-results.ts';
+import { readyOutcome } from '#tests/helpers/tool-outcomes.ts';
 
 /**
  * Studio fixture on a test-owned clock whose sleeps advance time instantly.

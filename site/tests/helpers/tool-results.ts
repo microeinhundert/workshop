@@ -1,7 +1,6 @@
-import { Array, Effect, Schema } from 'effect';
-import { McpSchema } from 'effect/ai';
+import { type Effect, Schema } from 'effect';
+import type { McpSchema } from 'effect/ai';
 
-import { AttachmentFailureContentSchema } from '@/app/mcp/attachment-diagnostics';
 import {
   ComposeAttachImage,
   ComposeBulkStatus,
@@ -23,7 +22,6 @@ import {
   ComposeStatus,
   ComposeUpdate,
 } from '@/app/mcp/tool-definitions';
-import { StoredResultSchema } from '@/features/generations/model/generation-views';
 
 /**
  * Every public tool by the name a test calls it with.
@@ -109,81 +107,3 @@ export const decodeToolSuccess = <Name extends ToolName>(name: Name, result: Mcp
 
   return decode(result);
 };
-
-/**
- * A JSON-RPC error reply of the MCP endpoint.
- */
-const McpErrorReplySchema = Schema.Struct({ code: Schema.Finite, message: Schema.String });
-
-/**
- * A JSON-RPC reply of the MCP endpoint: a result, whose shape depends on the method, or an error.
- */
-export const McpReplySchema = Schema.Struct({ error: Schema.optionalKey(McpErrorReplySchema), result: Schema.optionalKey(Schema.Json) });
-
-/**
- * A JSON-RPC reply of the MCP endpoint.
- */
-type McpReply = typeof McpReplySchema.Type;
-
-/**
- * Decodes the result of a JSON-RPC reply through the schema of its method's result; a reply without a result fails
- * the test loudly.
- */
-export const decodeReplyResult = Effect.fn('decodeReplyResult')(function* <Result, Encoded>(reply: McpReply, schema: Schema.Codec<Result, Encoded>) {
-  if (reply.result === undefined) {
-    return yield* Effect.die(`MCP request failed: ${reply.error?.message ?? 'no result'}`);
-  }
-
-  return yield* Schema.decodeUnknownEffect(schema)(reply.result);
-});
-
-/**
- * The text of a result's first content block, which is the summary of a successful call and the message of a failed
- * one.
- */
-export const summaryText = (result: McpSchema.CallToolResult) => {
-  const [first] = result.content;
-
-  if (!Schema.is(McpSchema.TextContent)(first)) {
-    return Effect.die('The result does not start with a text block');
-  }
-
-  return Effect.succeed(first.text);
-};
-
-/**
- * The content blocks of a result that a content block schema accepts, such as its images or resource links.
- */
-export const blocksOf = <Block extends McpSchema.ContentBlock>(result: McpSchema.CallToolResult, schema: Schema.Schema<Block>) => {
-  return Array.filter(result.content, Schema.is(schema));
-};
-
-/**
- * Whether a poll outcome carries the stored result of a ready generation.
- */
-const isStoredResult = Schema.is(StoredResultSchema);
-
-/**
- * The ready outcome of a poll; a generation that is not ready yet fails the test loudly.
- */
-export const readyOutcome = (outcome: ToolSuccess<'compose_poll'>) => {
-  if (!isStoredResult(outcome)) {
-    return Effect.die(`The generation is ${outcome.status}, not Ready`);
-  }
-
-  return Effect.succeed(outcome);
-};
-
-/**
- * Decodes the machine-readable error of a failed attachment.
- */
-const decodeAttachmentFailure = Schema.decodeUnknownEffect(AttachmentFailureContentSchema);
-
-/**
- * The machine-readable error a failed attachment reports in its structured content.
- */
-export const attachmentFailureOf = Effect.fn('attachmentFailureOf')(function* (result: McpSchema.CallToolResult) {
-  const { error } = yield* decodeAttachmentFailure(result.structuredContent);
-
-  return error;
-});

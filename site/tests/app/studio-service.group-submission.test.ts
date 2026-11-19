@@ -3,7 +3,9 @@ import { assertInstanceOf, deepStrictEqual, strictEqual } from '@effect/vitest/u
 import { Array, Effect, HashSet } from 'effect';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
-import { ApplicationFixture, applicationLayer, expectSubmissions, type Group, memberRef, prepared, startedGroup } from '#tests/helpers/application.ts';
+import { type Group, memberRef, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
+import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 import { ValidationError } from '@/shared/model/domain-errors';
 

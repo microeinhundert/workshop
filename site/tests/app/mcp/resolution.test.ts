@@ -1,33 +1,11 @@
 import { describe, it } from '@effect/vitest';
-import { assertInstanceOf, assertMatch, strictEqual } from '@effect/vitest/utils';
-import { Array, Bytes, Effect, MutableRef, Option, Schema } from 'effect';
-import { expect, vi } from 'vite-plus/test';
+import { Array, Effect, MutableRef, Option } from 'effect';
+import { expect } from 'vite-plus/test';
 
-import { jobRecord } from '#tests/helpers/addresses.ts';
-import { imageResponse } from '#tests/helpers/bfl-api.ts';
 import { storedJson } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
-import { respondWith } from '#tests/helpers/fetch-stub.ts';
-import { type Fetcher, stubClient } from '#tests/helpers/http-client.ts';
+import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
-import { RESOLUTIONS, ResolutionSchema } from '@/features/drafts/model/resolution';
-import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
-import { BflError } from '@/shared/model/bfl-errors';
-
-/**
- * Whether a value is a resolution class the provider supports.
- */
-const isResolution = Schema.is(ResolutionSchema);
-
-/**
- * Delivery URL the download tests fetch.
- */
-const RESULT_URL = 'https://delivery.bfl.ai/result.png';
-
-/**
- * Largest result the adapter accepts, in bytes.
- */
-const RESULT_LIMIT = 48 * 1024 * 1024;
 
 /**
  * Prepares a draft at the given resolution and submits its first generation.
@@ -57,51 +35,6 @@ const completed = Effect.fn('completed')(function* (resolution: string) {
  */
 const editOf = (context: Effect.Success<ReturnType<typeof completed>>, instruction: string) => {
   return context.fixture.tool('compose_edit', { draft_id: context.draft.id, instruction, source_request_id: context.ref.request_id });
-};
-
-/**
- * Downloads a result through a stub provider and returns the typed failure.
- */
-const failedDownload = (fetch: Fetcher) => {
-  return Effect.flip(new BflImageGenerator(stubClient(fetch)).download(RESULT_URL));
-};
-
-/**
- * Result stream that reports cancellation and outgrows its false one-byte length header.
- */
-const oversizedStream = (cancel: () => void) => {
-  return () => {
-    const chunk = new Uint8Array(16 * 1024 * 1024);
-
-    const body = new ReadableStream({
-      cancel,
-      start: (controller) => {
-        for (const part of [chunk, chunk, chunk, new Uint8Array([1])]) {
-          controller.enqueue(part);
-        }
-      },
-    });
-
-    return new Response(body, { headers: { 'content-length': '1', 'content-type': 'image/png' } });
-  };
-};
-
-/**
- * Declares an oversized result whose body must never be read.
- */
-const oversizedDeclaration = () => {
-  const response = new Response(new Uint8Array([1]), { headers: { 'content-length': `${RESULT_LIMIT + 1}`, 'content-type': 'image/png' } });
-  const { body } = response;
-
-  if (body === null) {
-    throw new Error('A byte response always has a body');
-  }
-
-  vi.spyOn(body, 'getReader').mockImplementation(() => {
-    throw new Error('Body must not be read');
-  });
-
-  return response;
 };
 
 describe('Resolution overrides', () => {
@@ -210,49 +143,6 @@ describe('Resolution overrides', () => {
       yield* context.fixture.tool('compose_generate', { draft_id: child.id, request_id: 'resolution-version' });
       const submissions = yield* context.fixture.submissions;
       expect(Option.getOrThrow(Array.last(submissions)).resolution).toBe('1k');
-    });
-  });
-});
-
-describe('Resolution classes', () => {
-  it.each(['8k', '', '4K', '2048x2048'])('rejects the unsupported class %j', (resolution) => {
-    expect(isResolution(resolution)).toBe(false);
-  });
-
-  it.prop('accepts no value outside the provider classes', { value: Schema.Union([Schema.String, Schema.Finite, Schema.Boolean, Schema.Null]) }, ({ value }) => {
-    return isResolution(value) === Array.contains(RESOLUTIONS, value);
-  });
-});
-
-describe('Bounded high-resolution result downloads', () => {
-  it.effect('reports a missing result body through the provider error class', () => {
-    return Effect.gen(function* () {
-      const failure = yield* failedDownload(vi.fn<Fetcher>().mockResolvedValue(new Response(null, { headers: { 'content-type': 'image/png' } })));
-      assertInstanceOf(failure, BflError);
-    });
-  });
-
-  it.effect('rejects an oversized declared result before reading its body', () => {
-    return Effect.gen(function* () {
-      assertMatch((yield* failedDownload(respondWith(oversizedDeclaration))).message, /Result too large/u);
-    });
-  });
-
-  it.effect('cancels an oversized streamed result even with a false content length', () => {
-    const cancel = vi.fn<() => void>();
-
-    return Effect.gen(function* () {
-      yield* failedDownload(respondWith(oversizedStream(cancel)));
-      strictEqual(cancel.mock.calls.length, 1);
-    });
-  });
-
-  it.effect('retains all bytes of a larger valid result', () => {
-    const chunk = Bytes.concat([new Uint8Array(25 * 1024 * 1024 - 1), Uint8Array.of(99)]);
-
-    return Effect.gen(function* () {
-      const image = yield* new BflImageGenerator(stubClient(vi.fn<Fetcher>().mockResolvedValue(imageResponse(chunk)))).download(RESULT_URL);
-      strictEqual(image.data.at(-1), 99);
     });
   });
 });

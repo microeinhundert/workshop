@@ -1,54 +1,9 @@
-import { DateTime, Equal, Option, Result, String } from 'effect';
+import { Equal, Option, Result, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
-import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
-import { Generation } from '@/features/generations/model/generation';
+import { draft, image } from '#tests/helpers/complete-draft.ts';
+import type { CompositionChanges } from '@/features/drafts/model/composition';
 import { ValidationError } from '@/shared/model/domain-errors';
-import { IdentifierSchema } from '@/shared/model/identity';
-
-/**
- * Metadata of a stored reference image.
- */
-const image = (id: string) => {
-  return { height: 256, id, mime: 'image/png', width: 256 };
-};
-
-/**
- * Complete draft with layout, choices and both references.
- */
-const draft = () => {
-  return Composition.make({
-    boxes: layout(),
-    choices: { pose: { id: 'seated' } },
-    id: IdentifierSchema.make('draft'),
-    outfits: [],
-    parent: null,
-    person: image('person-image'),
-    prompt: CAPTION,
-    references: [],
-    resolution: '2k',
-    revision_pending: false,
-    scene: image('scene-image'),
-    updated: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),
-  });
-};
-
-/**
- * Generation submitted from the complete draft.
- */
-const generation = () => {
-  const { snapshot } = Result.getOrThrow(draft().generationInput());
-
-  return Generation.make({
-    created: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),
-    draft_id: IdentifierSchema.make('draft'),
-    id: IdentifierSchema.make('request'),
-    input: snapshot,
-    resolution: '2k',
-    status: 'Pending',
-  });
-};
 
 describe('Immutable domain state', () => {
   it('leaves the original draft unchanged when a revision succeeds', () => {
@@ -65,12 +20,6 @@ describe('Immutable domain state', () => {
 
   it('compares drafts with the same fields as equal', () => {
     expect(Equal.equals(draft(), draft())).toBe(true);
-  });
-
-  it('leaves the original generation unchanged when the provider answers', () => {
-    const original = generation();
-    const observed = original.observe({ progress: 0.5, status: 'Ready' });
-    expect([original.status, observed.status]).toStrictEqual(['Pending', 'Ready']);
   });
 });
 

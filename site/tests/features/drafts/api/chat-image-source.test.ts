@@ -184,3 +184,12 @@ describe('Azure Blob attachment hosts', () => {
     });
   });
 });
+
+describe('Native file bindings', () => {
+  it.effect('identifies an invalid native file binding as an attachment failure', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(new ChatImageSource(stubClient(vi.fn<typeof fetch>())).download({}));
+      assertInstanceOf(failure, AttachmentError);
+    });
+  });
+});

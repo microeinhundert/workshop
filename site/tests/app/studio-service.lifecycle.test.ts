@@ -1,56 +1,13 @@
 import { describe, layer } from '@effect/vitest';
-import { assertInstanceOf, strictEqual } from '@effect/vitest/utils';
-import { Deferred, Effect, Fiber, Option, Ref, Struct } from 'effect';
+import { strictEqual } from '@effect/vitest/utils';
+import { Deferred, Effect, Fiber, Option, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
-import { vi } from 'vite-plus/test';
 
-import { ApplicationFixture, applicationLayer, keepPending, prepared, submitted } from '#tests/helpers/application.ts';
-import { stubClient } from '#tests/helpers/http-client.ts';
-import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
+import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
+import { keepPending } from '#tests/helpers/provider-probes.ts';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
-import { ValidationError } from '@/shared/model/domain-errors';
-import { type GenerationRef, requireGenerationRef } from '@/shared/model/identity';
-
-/**
- * Native chat file the attachment tests download.
- */
-const FILE = {
-  download_url: 'https://files.oaiusercontent.com/photo',
-  file_id: 'file',
-};
-
-/**
- * Adds one to a counter.
- */
-const increment = (count: number) => {
-  return count + 1;
-};
-
-/**
- * Chat image source whose response body is the given stream.
- */
-const streamingSource = (body: ReadableStream<Uint8Array>) => {
-  return new ChatImageSource(stubClient(vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(body))));
-};
-
-/**
- * Stream that counts its cancellations and optionally signals its first pull.
- */
-const cancellableBody = (cancelled: Ref.Ref<number>, pulled?: Deferred.Deferred<void>) => {
-  return new ReadableStream<Uint8Array>(
-    {
-      cancel: () => {
-        Effect.runSync(Ref.update(cancelled, increment));
-      },
-      pull: () => {
-        if (pulled !== undefined) {
-          Effect.runSync(Deferred.succeed(pulled, undefined));
-        }
-      },
-    },
-    { highWaterMark: 0 },
-  );
-};
+import type { GenerationRef } from '@/shared/model/identity';
 
 /**
  * Submission that fails with a typed provider error after the request may have been paid for.
@@ -85,7 +42,6 @@ const storedStatus = Effect.fn('storedStatus')(function* (ref: GenerationRef) {
   return Option.getOrUndefined(Option.map(stored, Struct.get('status')));
 });
 
-// Every case runs on its own application fixture; the download cases leave it unused.
 layer(applicationLayer, { buildPerTest: true })((it) => {
   describe('Generation polling lifecycle', () => {
     it.effect('polls until ready using the Effect clock', () => {
@@ -121,32 +77,6 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         yield* TestClock.adjust('1 second');
         yield* Fiber.join(fiber);
         strictEqual(fixture.generator.poll.mock.calls.length, 1);
-      });
-    });
-  });
-
-  describe('Attachment download lifecycle', () => {
-    it.effect('cancels an unfinished attachment body when its fiber is interrupted', () => {
-      return Effect.gen(function* () {
-        const pulled = yield* Deferred.make<void>();
-        const cancelled = yield* Ref.make(0);
-        const fiber = yield* Effect.forkScoped(streamingSource(cancellableBody(cancelled, pulled)).download(FILE));
-        yield* Deferred.await(pulled);
-        yield* Fiber.interrupt(fiber);
-        const cancellations = yield* Ref.get(cancelled);
-        strictEqual(cancellations, 1);
-      });
-    });
-
-    it.effect('releases a stalled attachment when its download deadline expires', () => {
-      return Effect.gen(function* () {
-        const cancelled = yield* Ref.make(0);
-        const body = cancellableBody(cancelled);
-        const fiber = yield* streamingSource(body).download(FILE).pipe(Effect.result, Effect.forkScoped);
-        yield* TestClock.adjust('20 seconds');
-        yield* Fiber.join(fiber);
-        const cancellations = yield* Ref.get(cancelled);
-        strictEqual(cancellations, 1);
       });
     });
   });
@@ -188,13 +118,6 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         yield* Fiber.join(interrupting);
         const status = yield* storedStatus(ref);
         strictEqual(status, 'Unknown');
-      });
-    });
-
-    it.effect('rejects invalid identifiers as a typed Result without throwing', () => {
-      return Effect.gen(function* () {
-        const failure = yield* Effect.flip(Effect.fromResult(requireGenerationRef('../other', 'request')));
-        assertInstanceOf(failure, ValidationError);
       });
     });
   });

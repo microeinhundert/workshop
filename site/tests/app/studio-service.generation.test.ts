@@ -2,9 +2,11 @@ import { layer } from '@effect/vitest';
 import { assertTrue, strictEqual } from '@effect/vitest/utils';
 import { Effect, Schema } from 'effect';
 
-import { resultKey } from '#tests/helpers/addresses.ts';
-import { ApplicationFixture, applicationLayer, completed, keepPending, prepared } from '#tests/helpers/application.ts';
+import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
 import { isStored, removeStored } from '#tests/helpers/bucket.ts';
+import { keepPending } from '#tests/helpers/provider-probes.ts';
+import { resultKey } from '#tests/helpers/storage-keys.ts';
 import { type GenerationRef, GenerationRefWire } from '@/shared/model/identity';
 
 /**

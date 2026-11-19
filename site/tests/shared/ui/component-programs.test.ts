@@ -6,9 +6,7 @@ import { createElement, type Handle } from 'remix/component';
 import { render } from 'remix/component/test';
 import { expect, onTestFinished } from 'vite-plus/test';
 
-import { renderScoped } from '#tests/helpers/component-views.ts';
 import { type ComponentProgram, onEvent, onSubmit, preventDefault } from '@/shared/ui/component-programs';
-import { modal } from '@/shared/ui/modal';
 import { pageRegistry } from '@/shared/ui/page-registry';
 
 /**
@@ -23,13 +21,6 @@ interface ButtonProbeProps {
  */
 interface FormProbeProps {
   readonly onData: (data: FormData) => ComponentProgram;
-}
-
-/**
- * Props of {@link DialogProbe}: whether the dialog is shown.
- */
-interface DialogProbeProps {
-  readonly open: boolean;
 }
 
 /**
@@ -66,15 +57,6 @@ const FormProbe = (handle: Handle<FormProbeProps>) => {
 
   return () => {
     return createElement('form', { mix: submit }, createElement('input', { name: 'key' }));
-  };
-};
-
-/**
- * A dialog shown as a modal while it is open.
- */
-const DialogProbe = (handle: Handle<DialogProbeProps>) => {
-  return () => {
-    return createElement('dialog', { mix: modal(handle.props.open) }, 'Dialog');
   };
 };
 
@@ -145,22 +127,5 @@ describe('Form programs', () => {
     field?.setRangeText('secret-key');
     const navigationCancelled = cancelled(view.$('form'), new Event('submit', { cancelable: true }));
     expect([navigationCancelled, pageRegistry.get(SUBMITTED_KEY), field?.value]).toStrictEqual([true, 'secret-key', '']);
-  });
-});
-
-describe('Modal dialogs', () => {
-  it.effect('shows the dialog as a modal while open and closes it otherwise', () => {
-    return Effect.gen(function* () {
-      const view = yield* renderScoped(createElement(DialogProbe, { open: true }));
-      const opened = view.$('dialog')?.hasAttribute('open');
-
-      yield* Effect.promise(() => {
-        return view.act(() => {
-          view.root.render(createElement(DialogProbe, { open: false }));
-        });
-      });
-
-      expect([opened, view.$('dialog')?.hasAttribute('open')]).toStrictEqual([true, false]);
-    });
   });
 });

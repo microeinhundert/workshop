@@ -1,7 +1,8 @@
 import { Array, Effect, MutableRef, Option, Record } from 'effect';
 import { vi } from 'vite-plus/test';
 
-import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, createSubmissions, imageResponse, pendingStatus, readyStatus } from './bfl-api.ts';
+import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from './bfl-api.ts';
+import { createSubmissions } from './bfl-submissions.ts';
 import { imageFile } from './draft-inputs.ts';
 import { createRequests } from './fetch-stub.ts';
 import { png } from './images.ts';

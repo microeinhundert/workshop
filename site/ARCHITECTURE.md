@@ -244,7 +244,7 @@ so the seed loader is supplied there: `PAGE_HYDRATION` (`app/views/page-seeds.ts
 linked view its RPC handler answers with, runs that view for the payload and dehydrates it with the query's `seed`
 (`Hydration.dehydrate` of a value atom with the query's key and codec). Page programs only ask
 `PAGE_HYDRATION.gallery(position)`, `.group(address)` or `.result(address)` for their `hydration` prop and never name
-a key or a presenter; `tests/app/rpc/rpc-handlers.test.ts` checks that a seed equals the RPC's answer. In the browser the
+a key or a presenter; `tests/app/views/page-seeds.test.ts` checks that a seed equals the RPC's answer. In the browser the
 dehydrated atoms are hydrated into the page registry before the component subscribes, so the query starts from the
 server's result and the page makes no request on load.
 

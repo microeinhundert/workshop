@@ -3,13 +3,13 @@ import { Array, Bytes, Effect, Option } from 'effect';
 import { McpSchema } from 'effect/ai';
 import { expect } from 'vite-plus/test';
 
-import { imageKey } from '#tests/helpers/addresses.ts';
 import { storedBytes } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { png } from '#tests/helpers/images.ts';
 import { prepared, referenceKeys, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
+import { imageKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
-import { blocksOf } from '#tests/helpers/tool-results.ts';
+import { blocksOf } from '#tests/helpers/tool-outcomes.ts';
 import type { WireArguments } from '#tests/helpers/wire.ts';
 
 /**

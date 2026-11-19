@@ -1,30 +1,9 @@
 import { describe, it } from '@effect/vitest';
-import { Effect, Option, Predicate, String } from 'effect';
+import { Effect, Predicate } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
+import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
-import { TEST_KEY } from '#tests/helpers/studio-network.ts';
-import { responseText } from '#tests/helpers/worker-requests.ts';
-
-/**
- * Origin of a site that must not be able to drive Studio forms.
- */
-const UNTRUSTED_ORIGIN = 'https://untrusted.example';
-
-/**
- * Nonce a CSP directive authorizes; a missing policy authorizes none.
- */
-const nonceOf = (policy: null | string, directive: string): Option.Option<string> => {
-  if (policy === null) {
-    return Option.none();
-  }
-
-  return String.match(new RegExp(`${directive}[^;]*'nonce-([^']+)'`, 'u'))(policy).pipe(
-    Option.flatMapNullishOr((match) => {
-      return match[1];
-    }),
-  );
-};
 
 /**
  * Makes `addEventListener` reject a `signal` option that is not a real AbortSignal, as workerd's native
@@ -52,9 +31,6 @@ describe('Server rendering on the Workers runtime', () => {
       expect([response.status, text]).toStrictEqual([200, expect.stringContaining('A direct connection')]);
     });
   });
-});
-
-describe('Remix page and action boundaries', () => {
   it.effect('server-renders saved generations before browser hydration', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
@@ -71,24 +47,6 @@ describe('Remix page and action boundaries', () => {
       const page = yield* fixture.get('/generations');
       const text = yield* responseText(page);
       expect(text).toMatch(/^<!doctype html>/iu);
-    });
-  });
-
-  it.effect('shares its CSP nonce between scripts and styles for frame navigation', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const policy = (yield* fixture.get('/generations')).headers.get('content-security-policy');
-      const script = nonceOf(policy, 'script-src');
-      expect(Option.isSome(script)).toBe(true);
-      expect(nonceOf(policy, 'style-src')).toStrictEqual(script);
-    });
-  });
-
-  it.effect('rejects a cross-origin connection form', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: TEST_KEY }), requestOrigin: UNTRUSTED_ORIGIN });
-      expect(response.status).toBe(403);
     });
   });
 });

@@ -1,21 +1,9 @@
 import { describe, it } from '@effect/vitest';
-import { Effect, Option, Redacted } from 'effect';
+import { Effect, Option } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { counted } from '#tests/helpers/metrics.ts';
-import { measuredKeyVerifier } from '@/features/connections/lib/measured-key-verifier';
-import type { KeyVerifier } from '@/features/connections/model/key-verification';
 import { measureToolCall } from '@/shared/lib/observability';
-import { OperationError } from '@/shared/model/errors';
-
-/**
- * A provider key check that fails.
- */
-const REJECTING_PROVIDER: KeyVerifier = {
-  verify: () => {
-    return Effect.fail(OperationError.make({ message: 'Rejected key' }));
-  },
-};
 
 describe('Studio metrics', () => {
   it.effect('counts tool calls by tool and outcome', () => {
@@ -25,14 +13,6 @@ describe('Studio metrics', () => {
       const succeeded = yield* counted('studio_tool_calls', { outcome: 'success', tool: 'compose_create' });
       const failed = yield* counted('studio_tool_calls', { outcome: 'failure', tool: 'compose_create' });
       expect([succeeded, failed]).toStrictEqual([Option.some({ count: 1, incremental: true }), Option.some({ count: 1, incremental: true })]);
-    });
-  });
-
-  it.effect('counts provider calls by operation and outcome', () => {
-    return Effect.gen(function* () {
-      yield* Effect.flip(measuredKeyVerifier(REJECTING_PROVIDER).verify(Redacted.make('key')));
-      const failed = yield* counted('studio_provider_calls', { operation: 'verify', outcome: 'failure' });
-      expect(failed).toStrictEqual(Option.some({ count: 1, incremental: true }));
     });
   });
 });

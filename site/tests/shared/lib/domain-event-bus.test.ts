@@ -1,23 +1,11 @@
 import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { Array, Effect, Layer, Logger, PubSub, Schema } from 'effect';
+import { Effect, Layer, Logger, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { applicationLayer, prepared } from '#tests/helpers/application.ts';
 import { GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
 import { GenerationRef, IdentifierSchema } from '@/shared/model/identity';
-
-/**
- * The tags of the events published since the subscription was taken.
- */
-const publishedTags = Effect.fn('publishedTags')(function* (subscription: PubSub.Subscription<typeof GenerationEventSchema.Type>) {
-  const events = yield* PubSub.takeAll(subscription);
-
-  return Array.map(events, (event) => {
-    return event._tag;
-  });
-});
 
 /**
  * The logging subscriber on its bus, logging message and annotations to the test console.
@@ -34,21 +22,6 @@ const loggedBus = loggedDomainEvents(GenerationEvents, GenerationEventSchema).pi
   ),
   Layer.provideMerge(TestConsole.layer),
 );
-
-layer(applicationLayer, { buildPerTest: true })('Domain events of the use cases', (it) => {
-  it.effect('announces a generation through submission, completion and deletion', () => {
-    return Effect.gen(function* () {
-      const events = yield* GenerationEvents;
-      const subscription = yield* events.subscribe;
-      const { app, ref } = yield* prepared;
-      yield* app.generate(ref);
-      yield* app.poll(ref);
-      yield* app.deleteGeneration(ref);
-      const tags = yield* publishedTags(subscription);
-      deepStrictEqual(tags, ['GenerationSubmitted', 'GenerationCompleted', 'GenerationDeleted']);
-    });
-  });
-});
 
 layer(loggedBus)('Domain event log', (it) => {
   it.effect('logs each published event with its encoded fields', () => {

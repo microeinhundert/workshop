@@ -1,30 +1,15 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Equal, Option, Result, Schema, String, Struct } from 'effect';
+import { Array, Equal, Option, Result, Schema, Struct } from 'effect';
 import { expect } from 'vite-plus/test';
 
+import { offeredWidths, View } from '#tests/helpers/preview-views.ts';
 import { previewSpec } from '@/features/results/model/preview-policy';
-import { GALLERY_PREVIEW_WIDTHS, PREVIEW_WIDTHS, previewImageUrl, previewSourceSet } from '@/shared/lib/preview-images';
+import { GALLERY_PREVIEW_WIDTHS, PREVIEW_WIDTHS } from '@/shared/lib/preview-images';
 
 /**
  * Requested widths from zero to well past the largest offered width.
  */
 const RequestedWidth = Schema.Int.check(Schema.isBetween({ maximum: 4096, minimum: 0 }));
-
-/**
- * The views a preview can be requested for.
- */
-const View = Schema.Literals(['detail', 'gallery']);
-
-/**
- * The widths offered for a view.
- */
-const offeredWidths = (view: typeof View.Type) => {
-  if (view === 'gallery') {
-    return GALLERY_PREVIEW_WIDTHS;
-  }
-
-  return PREVIEW_WIDTHS;
-};
 
 /**
  * The width a preview request resolves to, if Studio serves it.
@@ -69,19 +54,5 @@ describe('Preview requests', () => {
 
   it('rejects a view it does not render', () => {
     expect(Result.isFailure(previewSpec(320, 'untrusted'))).toBe(true);
-  });
-});
-
-describe('Preview links', () => {
-  it('replaces any query on the image URL', () => {
-    expect(previewImageUrl('/image?signature=signed', 320, 'gallery')).toBe('/image?view=gallery&width=320');
-  });
-
-  it.each(View.literals)('offers every %s width in its source set', (view) => {
-    const candidates = Array.map(offeredWidths(view), (width) => {
-      return `${previewImageUrl('/image', width, view)} ${width}w`;
-    });
-
-    expect(String.split(previewSourceSet('/image', view), ', ')).toStrictEqual(candidates);
   });
 });

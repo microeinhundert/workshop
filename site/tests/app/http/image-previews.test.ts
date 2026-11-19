@@ -2,11 +2,13 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Struct } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { generationPath, jobRecord, ORIGIN, previewPrefix, type WireRef } from '#tests/helpers/addresses.ts';
+import { generationPath, ORIGIN, type WireRef } from '#tests/helpers/addresses.ts';
 import { keysUnder, reviseJson } from '#tests/helpers/bucket.ts';
-import { dimensionsOf, metadataOf, png } from '#tests/helpers/images.ts';
+import { dimensionsOf, metadataOf } from '#tests/helpers/image-inspection.ts';
+import { png } from '#tests/helpers/images.ts';
+import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
+import { jobRecord, previewPrefix } from '#tests/helpers/storage-keys.ts';
 import { studio, type StudioOptions } from '#tests/helpers/studio-fixture.ts';
-import { responseBytes, responseText } from '#tests/helpers/worker-requests.ts';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 
 /**

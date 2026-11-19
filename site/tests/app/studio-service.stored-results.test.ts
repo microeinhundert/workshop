@@ -2,9 +2,11 @@ import { layer } from '@effect/vitest';
 import { assertFalse, assertInstanceOf, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Effect, Schema, String } from 'effect';
 
-import { previewPrefix, resultKey } from '#tests/helpers/addresses.ts';
-import { ApplicationFixture, applicationLayer, completed, detached, prepared } from '#tests/helpers/application.ts';
-import { beforeFirstPut, isStored, keysUnder } from '#tests/helpers/bucket.ts';
+import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
+import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application.ts';
+import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
+import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
+import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
 import { type GenerationRef, GenerationRefWire } from '@/shared/model/identity';

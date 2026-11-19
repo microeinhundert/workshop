@@ -2,11 +2,11 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { jobRecord, viewUrl } from '#tests/helpers/addresses.ts';
+import { viewUrl } from '#tests/helpers/addresses.ts';
 import { storedEncoded, storeJson } from '#tests/helpers/bucket.ts';
+import { responseText } from '#tests/helpers/response-bodies.ts';
+import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
-import { TEST_KEY } from '#tests/helpers/studio-network.ts';
-import { responseText } from '#tests/helpers/worker-requests.ts';
 import type { Generation } from '@/features/generations/model/generation';
 
 import actions from '@/features/generations/ui/generation-card-actions.module.css';
@@ -85,15 +85,6 @@ describe('Server-owned Remix library state', () => {
       const nextCursor = yield* Effect.fromNullishOr(cursor);
       const page = yield* html(fixture, `/generations?cursor=${encodeURIComponent(nextCursor)}`);
       expect(page).toMatch(/5 generations shown/u);
-    });
-  });
-
-  it.effect('does not serialize a saved connection key into page HTML', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      yield* fixture.connect;
-      const page = yield* html(fixture, '/connect');
-      expect(page).not.toContain(TEST_KEY);
     });
   });
 

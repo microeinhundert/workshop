@@ -2,11 +2,12 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Predicate, String, Struct } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { generationPath, jobRecord, type WireRef } from '#tests/helpers/addresses.ts';
-import { submission } from '#tests/helpers/bfl-api.ts';
+import { generationPath, type WireRef } from '#tests/helpers/addresses.ts';
+import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { reviseJson, storedJson } from '#tests/helpers/bucket.ts';
+import { responseText } from '#tests/helpers/response-bodies.ts';
+import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
-import { responseText } from '#tests/helpers/worker-requests.ts';
 
 import promptStyles from '@/features/results/ui/result-prompt.module.css';
 

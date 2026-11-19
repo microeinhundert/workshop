@@ -2,7 +2,8 @@ import { layer } from '@effect/vitest';
 import { assertFalse, assertTrue, deepStrictEqual, notDeepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Effect, Predicate, Schema } from 'effect';
 
-import { ApplicationFixture, applicationLayer, completed, prepared } from '#tests/helpers/application.ts';
+import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
 import { GenerationRefWire } from '@/shared/model/identity';
 
 layer(applicationLayer, { buildPerTest: true })('Composition application use cases', (it) => {

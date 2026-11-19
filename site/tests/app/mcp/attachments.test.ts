@@ -2,10 +2,10 @@ import { describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { draftKey, imageKey } from '#tests/helpers/addresses.ts';
 import { storedBytes, storedText } from '#tests/helpers/bucket.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { png } from '#tests/helpers/images.ts';
+import { draftKey, imageKey } from '#tests/helpers/storage-keys.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 /**

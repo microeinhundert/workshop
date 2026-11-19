@@ -2,9 +2,12 @@ import { Array, Effect, Predicate } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import { OWNER } from './addresses.ts';
-import { blocksOf, decodeReplyResult, decodeToolSuccess, McpReplySchema, summaryText, type ToolName } from './tool-results.ts';
+import { decodeReplyResult, McpReplySchema } from './mcp-replies.ts';
+import { responseJson } from './response-bodies.ts';
+import { blocksOf, summaryText } from './tool-outcomes.ts';
+import { decodeToolSuccess, type ToolName } from './tool-results.ts';
 import type { WireArguments } from './wire.ts';
-import { responseJson, type Send } from './worker-requests.ts';
+import type { Send } from './worker-requests.ts';
 
 /**
  * MCP protocol version the fixture's client speaks: the stateless revision the Studio serves.

@@ -4,7 +4,7 @@ import { expect } from 'vite-plus/test';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
 import { readyGroup, setup, type WireGroupMember } from '#tests/helpers/group-scenarios.ts';
-import { responseBytes } from '#tests/helpers/worker-requests.ts';
+import { responseBytes } from '#tests/helpers/response-bodies.ts';
 
 /**
  * The download path of a ready group member; a member without a download fails the test loudly.

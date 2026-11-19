@@ -1,9 +1,8 @@
 import { describe, it } from '@effect/vitest';
-import { Effect, Result } from 'effect';
+import { Result } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { layout } from '#tests/helpers/draft-inputs.ts';
-import { studio } from '#tests/helpers/studio-fixture.ts';
 import { type LayoutRow, requireLayoutRows } from '@/features/drafts/model/layout-rows';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 
@@ -31,16 +30,5 @@ describe('Bounding-box validation', () => {
     ['preservation boxes', [{ desc: 'Preserve background', from: 'ref_image_0', id: 'keep_1', src_bbox: [0, 0, 200, 200], tgt_bbox: [0, 0, 200, 200] }]],
   ])('rejects %s', (_, invalid) => {
     expect(Result.isFailure(requireLayoutRows(invalid, PRIMARY_IMAGES))).toBe(true);
-  });
-
-  it.effect('rejects invalid layout updates before contacting BFL', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { draft } = yield* fixture.prepared;
-      fixture.fetch.mockClear();
-      const failure = yield* fixture.toolError('compose_update', { boxes: [], draft_id: draft.id });
-      expect(failure.message).toBe('Save 1–64 measured bounding-box rows before generating');
-      expect(fixture.requests('bfl.ai')).toHaveLength(0);
-    });
   });
 });

@@ -1,18 +1,19 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf } from '@effect/vitest/utils';
-import { Array, DateTime, Effect, Option } from 'effect';
+import { Array, ConfigProvider, Context, DateTime, Effect, Redacted } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
-import { generationRef, previewPrefix, resultKey } from '#tests/helpers/addresses.ts';
-import { storedKeys } from '#tests/helpers/bucket.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
+import { storedKeys, storeObject } from '#tests/helpers/bucket.ts';
+import { UNUSED_CRYPTO } from '#tests/helpers/crypto.ts';
+import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 import { encodeJson } from '#tests/helpers/wire.ts';
-import { responseBytes } from '#tests/helpers/worker-requests.ts';
-import { storageAdapters } from '@/app/r2-storage';
+import { r2UserData, storageAdapters } from '@/app/r2-storage';
 import { Generation } from '@/features/generations/model/generation';
 import { SaveOutcomeSchema, WRITTEN } from '@/features/generations/model/save-outcome';
-import { asset } from '@/shared/api/r2-asset';
-import { OperationError, StorageConflictError } from '@/shared/model/errors';
+import { Credentials } from '@/shared/model/credential-vault';
+import { CredentialConfigurationError, OperationError, StorageConflictError } from '@/shared/model/errors';
 
 /**
  * Generation whose storage the tests manage.
@@ -36,26 +37,6 @@ const job = () => {
  */
 const adapters = (bucket: MemoryBucket) => {
   return storageAdapters(bucket, 'alice');
-};
-
-/**
- * Stored object as the platform R2 binding returns it; a missing object fails the test.
- */
-const r2Object = (bucket: MemoryBucket, key: string) => {
-  const stored = Effect.promise(() => {
-    return bucket.get(key);
-  });
-
-  return Effect.flatMap(stored, Effect.fromNullishOr);
-};
-
-/**
- * Writes an object through the bucket's Promise API as an Effect.
- */
-const storeObject = (bucket: MemoryBucket, key: string, value: string | Uint8Array) => {
-  return Effect.promise(() => {
-    return bucket.put(key, value);
-  });
 };
 
 /**
@@ -90,6 +71,19 @@ const storeThreePagesOfPreviews = (bucket: MemoryBucket) => {
     { concurrency: 1, discard: true },
   );
 };
+
+/**
+ * The credential vault a request opens for alice on Worker bindings whose credential key is the given value.
+ */
+const vaultWithKey = Effect.fn('vaultWithKey')(function* (key: string) {
+  const bindings = { BUCKET: new MemoryBucket(), CREDENTIAL_ENCRYPTION_KEY: key };
+
+  const ports = yield* r2UserData(UNUSED_CRYPTO, bindings)
+    .open('alice')
+    .pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(bindings)));
+
+  return Context.get(ports, Credentials);
+});
 
 describe('Scoped preview storage cleanup', () => {
   it.effect('removes variants beyond the first storage page', () => {
@@ -181,38 +175,12 @@ describe('Conditional generation writes', () => {
   });
 });
 
-describe('Native R2 image streams', () => {
-  it.effect('passes through the original stream without wrapping it', () => {
+describe('User data credential configuration', () => {
+  it.effect('fails saving a credential on a malformed key with a configuration failure', () => {
     return Effect.gen(function* () {
-      const bucket = new MemoryBucket();
-      yield* storeObject(bucket, 'image', Uint8Array.of(1, 2, 3));
-      const object = yield* r2Object(bucket, 'image');
-      const stored = yield* Effect.flatMap(asset(Option.some(object)), Effect.fromOption);
-      expect(stored.body).toBe(object.body);
-    });
-  });
-
-  it.effect('leaves the original bytes available for HTTP delivery', () => {
-    return Effect.gen(function* () {
-      const bucket = new MemoryBucket();
-      const bytes = Uint8Array.of(1, 2, 3);
-      yield* storeObject(bucket, 'image', bytes);
-      const object = yield* r2Object(bucket, 'image');
-      const stored = yield* Effect.flatMap(asset(Option.some(object)), Effect.fromOption);
-      const { body } = stored;
-      assertInstanceOf(body, ReadableStream);
-      const delivered = yield* responseBytes(new Response(body));
-      expect(delivered).toStrictEqual(bytes);
-    });
-  });
-
-  it.effect('rejects an invalid platform body through the typed error channel', () => {
-    return Effect.gen(function* () {
-      const bucket = new MemoryBucket();
-      yield* storeObject(bucket, 'image', Uint8Array.of(1));
-      const object = yield* r2Object(bucket, 'image');
-      const failure = yield* Effect.flip(asset(Option.some({ ...object, body: null })));
-      expect(failure).toBeInstanceOf(OperationError);
+      const vault = yield* vaultWithKey('abc');
+      const failure = yield* Effect.flip(vault.save(Redacted.make('bfl-key')));
+      assertInstanceOf(failure, CredentialConfigurationError);
     });
   });
 });

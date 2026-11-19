@@ -2,8 +2,9 @@ import { describe, it } from '@effect/vitest';
 import { DateTime, Deferred, Effect, Fiber } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { draftKey, draftRecord } from '#tests/helpers/addresses.ts';
-import { beforeFirstPut, type PutCall, reviseJson } from '#tests/helpers/bucket.ts';
+import { reviseJson } from '#tests/helpers/bucket.ts';
+import { beforeFirstPut, type PutCall } from '#tests/helpers/put-hooks.ts';
+import { draftKey, draftRecord } from '#tests/helpers/storage-keys.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 import { storageAdapters } from '@/app/r2-storage';
 import type { Composition } from '@/features/drafts/model/composition';
