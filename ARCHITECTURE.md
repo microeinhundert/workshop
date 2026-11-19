@@ -12,8 +12,8 @@ and use cases use `Effect.fn` and `Effect.gen`. Pure fallible domain operations
 return `Result`, lifted with `Effect.fromResult` at the application boundary.
 Expected errors are tagged unions; defects remain distinct from typed failures.
 
-First-party `effect/http` provides MCP/JSON/file routing, Fetch clients, response streams and
-Schema body decoding. `Schema` owns MCP input contracts, every tool output, the page
+First-party `effect/http` provides the MCP and JSON API routes, Fetch clients, response streams and
+Schema body decoding; Remix is the web layer in front of it (see "Web layer"). `Schema` owns MCP input contracts, every tool output, the page
 view models and persisted record decoding. `Result` represents pure validation and
 recoverable per-item polling outcomes. No asynchronous legacy application is
 wrapped behind a Promise facade.
@@ -21,8 +21,9 @@ wrapped behind a Promise facade.
 The Worker composes the application layer once per isolate (`createApplication` in
 `app/worker.ts`): the use cases, the BFL and chat image adapters on `HttpClient`
 (`FetchHttpClient.layer`), preview rendering, `Aead`/`SecureRandom` on Web Crypto,
-Effect's `Clock` and a microtask `Scheduler`. Pages run on a `ManagedRuntime` of that
-layer; API routes run on `HttpRouter.toWebHandler` sharing its memo map. Nothing
+Effect's `Clock` and a microtask `Scheduler`. Remix actions run their programs on a `ManagedRuntime`
+of that layer through the request's `EffectBoundary`; the MCP and JSON API routes run on
+`HttpRouter.toWebHandler` sharing its memo map. Nothing
 request-bound lives in that graph: each request provides only a `UserData` opener
 bound to its Worker bindings and a `ConfigProvider.fromUnknown` over those bindings,
 and inbound adapters open the signed-in user's R2 repositories and credential vault
@@ -44,9 +45,10 @@ keep request-derived bindings and the request's key in isolate state and needs i
 timers that Workers does not run between requests, for no saved I/O.
 
 Observability: the runtime logs through `Logger.withLeveledConsole(Logger.formatJson)`,
-one JSON line per entry, which Workers Logs indexes. HTTP routes and pages annotate
-their logs with method and route (`Effect.annotateLogs`, `Effect.withLogSpan`), pages
-run in a `Page.run` span and API routes in the `HttpRouter` server span. Defects go to
+one JSON line per entry, which Workers Logs indexes. Remix's `logger()` middleware logs every
+request as `studio_request` with method, status and duration only. Remix actions and API routes
+annotate their logs with method and route pattern (`Effect.annotateLogs`, `Effect.withLogSpan`);
+actions run in a `Studio.request` span and API routes in the `HttpRouter` server span. Defects go to
 `ErrorReporter`; its reporter logs `studio_request_defect` with the request id and the
 allowlisted error type. `Metric` counters and timers (`shared/lib/observability.ts`)
 measure tool calls by tool and outcome, and BFL provider calls by operation and outcome,
@@ -91,12 +93,69 @@ or interruption persists `Unknown` before cancellation is honored; paid requests
 are never retried. Submission metadata is patched against the latest draft using
 ETag-conditional writes, preserving concurrent prompt/reference/resolution edits.
 
-Remix owns page routing, server rendering, component lifetimes and native forms.
+Remix owns routing for every path, server rendering, component lifetimes and native forms.
 Hydrated components use closure state and `handle.update()`. Component abort signals
 own Effect polling fibers; Remix owns frame requests. Pagehide disposes the runtime
 and back/forward cache restoration performs a safe fresh GET. Bounded HTTP
 response streams release on success, failure, timeout and interruption. Native R2
 result streams remain usable by the HTTP response and original download route.
+
+## Web layer
+
+One Remix router (`app/http/studio-router.ts`) serves every request the Worker receives. The typed route map
+`studioRoutes` (`shared/ui/routes.ts`) names every path, grouped by the controller that owns it:
+
+| Group      | Paths                                                           | Controller middleware                 |
+| ---------- | --------------------------------------------------------------- | ------------------------------------- |
+| `assets`   | `/assets/boot.js`, `/assets/studio.js`, `/assets/:name.js`      | none                                  |
+| `files`    | `/image/:draftId/:requestId`, `/download/:draftId/:requestId`   | `requireChatGptUser`                  |
+| `forms`    | `/actions/...`, `POST /batches/:draftId/:requestId`             | `requireChatGptUser`, `formData()`    |
+| `pages`    | `/`, `/generations`, `/connect`, `/batches/...`, `/results/...` | `requireChatGptUser`                  |
+| `platform` | `/mcp` (any method), `POST /api/*path`                          | none; delegated to the Effect handler |
+
+Any other path gets the router's `defaultHandler`, a plain-text `Not found` 404. Links, forms and redirects build
+URLs from the same map (`studioRoutes.pages.group.href(...)`).
+
+Router middleware, in order (`app/http/studio-middleware.ts`):
+
+1. `logger()` writes one line per request in a JSON format of method, status and duration only. Its `log`
+   callback decodes the line with a Schema and logs `studio_request` through the application's Effect loggers, so
+   no URL, path id or query reaches Workers Logs.
+2. `cop()` rejects unsafe cross-origin browser requests (`Sec-Fetch-Site`, then `Origin`) with the typed
+   `ForbiddenError` response. It replaces the hand-written same-origin check; `csrf()` is not used because Studio has
+   no sessions. Non-browser callers without provenance headers (the platform's MCP calls) pass.
+3. `csp()` generates the request nonce and sets the page policy on HTML responses. `render()` stamps the nonce on
+   generated resources; `StudioDocument` receives it (`context.get(CspNonce)`) for its authored style and boot script.
+4. `auth()` with `chatGptUserScheme` resolves the Sites identity header `oai-authenticated-user-id`, decoded as the
+   branded `Identifier`. A missing header is anonymous; a malformed one is an auth failure. `requireChatGptUser`
+   (`requireAuth()`) answers anonymous requests with the 401 and malformed ids with the 400 of the typed failures.
+   The platform owns `/signin-with-chatgpt`, `/signout-with-chatgpt` and `/callback`; Studio never routes them.
+5. `render()` streams component pages. Its `assets` resolve the client entry id `STUDIO_CLIENT_SOURCE` (the
+   `file:` id of `app/ui/client-components.ts`) to the deployed, versioned `/assets/studio.js?v=…`; its `onError`
+   reports rendering failures as defects.
+
+`formData({ suppressErrors: true })` runs only on the `forms` controller. Form bodies are decoded with
+`Schema.fromFormData` (`app/http/form-bodies.ts`); the connection form shares `ConnectionRequestSchema` with
+`POST /api/connect`, and the group refresh form reuses the `compose_poll_bulk` tool's `poll_cursor` schema.
+
+**Effect boundary.** The Worker builds the router per request, because the request's bindings (storage and
+configuration) are only known then; the router itself is cheap. `EffectBoundary` (`app/http/effect-boundary.ts`)
+carries two runners that provide the request's services to programs on the shared runtime. `userAction` turns a
+program builder into a controller action: it runs the program as the signed-in user (`asUser`) in a
+`Studio.request` span with the method and route pattern on its logs, maps typed failures to responses in one
+exhaustive place (`errorResponse`) and defects to the reported, correlated 500. `serveStudio` wraps
+`router.fetch` the same way, so anything a middleware throws also becomes the reported 500.
+
+**Responses** come from Remix helpers: `context.render` for pages (headers via `SuperHeaders`),
+`createRedirectResponse` for post-redirect-get, and `createFileResponse` for scripts and stored images. A stored
+image is served as a file-like view of its R2 object: the storage ETag as a strong validator, `304` for a current
+copy, single byte ranges (`206`, read from the buffered bytes), `HEAD`, `nosniff` and a `ContentDisposition` header.
+A storage stream the response does not send (a `304`) is cancelled so its read is released.
+
+**Platform endpoints.** `/mcp` and `/api/*path` delegate to the Effect HTTP handler (`app/http/http-handler.ts`),
+which authenticates per operation: the platform lists MCP tools without a signed-in user. The `/mcp` mount is a thin
+delegation, so the effect/ai `McpServer` route layer replaces the hand-rolled JSON-RPC handler without touching the
+router. `/api/*` is removed once `/rpc` exists.
 
 ## Hosting platform: ChatGPT Sites
 
@@ -128,7 +187,7 @@ Source layers depend only downward: `src/shared` → `features/connections` → 
 - `lib/` holds Effect services and use cases; it depends on ports, never on adapters.
 - `api/` holds outbound adapters and owns R2 paths, encryption, external requests and provider limits.
 - `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.
-- `src/app/http` and `src/app/mcp` own inbound parsing, authorization, CSRF and serialization; `src/app/worker.ts` is the composition root.
+- `src/app/http` and `src/app/mcp` own inbound parsing, authorization, cross-origin protection and serialization; `src/app/worker.ts` is the composition root.
 
 Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.config.ts`). `tests/architecture.test.ts` checks the bundled dependency graph, including the browser entry points, and rejects circular production imports.
 
@@ -138,7 +197,7 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 | ------------------ | ------------------------------------------------- | --------------------------------------------------------------------------- |
 | Composition root   | `app/worker.ts`, `app/studio-layer.ts`            | Adapter selection, dependency layers and the Worker entry point             |
 | Application facade | `app/studio-service.ts`                           | Stable entry point for the tool operations                                  |
-| HTTP               | `app/http/`                                       | Routing, response policy and page presentation                              |
+| HTTP               | `app/http/`                                       | Remix router and middleware, Effect boundary, pages, forms and files        |
 | MCP                | `app/mcp/`                                        | Protocol dispatch, tool contracts, routing and output presentation          |
 | Connections        | `features/connections/`                           | Credential validation, verification, encrypted storage and the setup page   |
 | Drafts             | `features/drafts/`                                | Draft revisions, reference ordering, image invariants, layouts and uploads  |
@@ -212,10 +271,9 @@ historical generated-base ancestry is resolved back to its original references.
 ## Browser build and response policy
 
 Remix 3.2.0 components under the slices' `ui/` folders replace HTML templates and imperative
-controllers. The shared route map names page, action and asset URLs. The inbound
-frontend controller loads saved data through the per-user Effect layer, then
-streams component SSR with `renderToStream` and first-party `createHtmlResponse`.
-The latter ensures standards-mode DOCTYPE while retaining streaming.
+controllers. The shared route map names every URL. Page actions load saved data through the
+per-user Effect layer, then stream component SSR through the `render()` middleware
+(`context.render`), which adds the standards-mode DOCTYPE while retaining streaming.
 
 Server rendering supplies the gallery page, connection status, result prompt and
 group progress before hydration. Native actions perform authorized connection and
@@ -228,10 +286,10 @@ entries share content-hashed runtime chunks. The boot module dynamically imports
 the exact same-origin component URL requested by Remix, including its version,
 and validates the requested export. Components have no bootstrap side effects.
 All modules are served by the same Worker at versioned/content-hashed URLs; no Node filesystem compiler runs in
-production. Source styles are selected per page and emitted with the same fresh
+production. Source styles are selected per page and emitted with the same `csp()`
 nonce as the boot script and generated hydration resources. CSP authorizes only
 same-origin assets, connections, forms and nonce-bearing script/style elements.
-Nonce headers are retained through frame responses. Component text serialization
+Remix rewrites matching resource nonces on frame responses. Component text serialization
 escapes prompts and hydration props; only trusted build-time CSS uses `unsafeHTML`.
 
 `on`/`ref` mixins own browser behavior and dialog focus. Signal-bound Effects adapt
