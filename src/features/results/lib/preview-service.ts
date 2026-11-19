@@ -2,7 +2,6 @@ import { Context, Effect, Layer, Number, Predicate } from 'effect';
 
 import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { requireStoredResult } from '@/features/generations/lib/guards';
-import { resultDescriptor } from '@/features/generations/lib/result-descriptor';
 import { storedResultMetadata } from '@/features/results/lib/stored-result';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
 import { type PreviewSpec, previewSpec } from '@/features/results/model/preview-policy';
@@ -99,18 +98,22 @@ const renderAndCachePreview = Effect.fnUntraced(function* (dependencies: Preview
 });
 
 /**
- * Builds the operation that describes a finished generation for its detail page: result metadata, image
- * dimensions and prompt.
+ * Builds the operation that describes a finished generation for its detail page: its stored image's type, size and
+ * dimensions, and the prompt it was generated from.
  */
-const describeOperation = (dependencies: PreviewDependencies) => {
-  return Effect.fn('Previews.describe')(function* (ref: GenerationRef) {
+const resultInfoOperation = (dependencies: PreviewDependencies) => {
+  return Effect.fn('Previews.resultInfo')(function* (ref: GenerationRef) {
     const generation = yield* readyGeneration(dependencies, ref);
     const asset = yield* storedResultMetadata(dependencies.results, ref);
+    const dimensions = yield* imageInfo(dependencies, ref, asset);
 
     return {
-      ...resultDescriptor(generation, asset),
-      image_dimensions: yield* imageInfo(dependencies, ref, asset),
-      prompt_details: generation.promptDetails(),
+      draft_id: ref.draftId,
+      mime: asset.mime,
+      prompt: generation.promptDetails(),
+      request_id: ref.requestId,
+      size_bytes: asset.size,
+      ...dimensions,
     };
   });
 };
@@ -152,7 +155,7 @@ const make = Effect.gen(function* () {
     return { generationAccess, renderer, results };
   });
 
-  return { image: perCall(dependencies, imageOperation), preview: perCall(dependencies, describeOperation) };
+  return { image: perCall(dependencies, imageOperation), resultInfo: perCall(dependencies, resultInfoOperation) };
 });
 
 export class PreviewService extends Context.Service<PreviewService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/results/lib/preview-service/PreviewService') {

@@ -186,20 +186,6 @@ export const presentPoll = (outcome: OperationResult<'waitForGeneration'>, origi
 };
 
 /**
- * The details of a finished generation that its result page shows.
- */
-export const presentResultInfo = (preview: OperationResult<'preview'>) => {
-  return Effect.succeed({
-    draft_id: preview.draft_id,
-    mime: preview.result.mime,
-    prompt: preview.prompt_details,
-    request_id: preview.id,
-    size_bytes: preview.result.size_bytes,
-    ...preview.image_dimensions,
-  });
-};
-
-/**
  * Reads a saved reference image and attaches its bytes under its slot.
  */
 const loadImage = Effect.fnUntraced(function* ([slot, { asset, ...reference }]: readonly [string, ImageReference & { readonly asset: StoredAsset }]) {

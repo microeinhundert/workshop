@@ -1,7 +1,6 @@
 import { Context, Duration, Effect, Option, Stream } from 'effect';
 
 import { type Operation, TOOL_OPERATIONS } from '@/app/mcp/tool-operations';
-import { presentResultInfo } from '@/app/mcp/tool-presenter';
 import { asUser, CompositionService, type Studio, type UserPorts } from '@/app/studio-service';
 import { isGenerating } from '@/features/generations/model/group-display';
 import type { GroupStateSchema } from '@/features/generations/model/group-views';
@@ -63,11 +62,9 @@ const refOf = (address: GenerationAddress) => {
 const resultInfo = Effect.fnUntraced(function* (address: GenerationAddress) {
   const ref = yield* refOf(address);
 
-  const preview = yield* asCaller((studio) => {
-    return studio.preview(ref);
+  return yield* asCaller((studio) => {
+    return studio.resultInfo(ref);
   });
-
-  return yield* presentResultInfo(preview);
 });
 
 /**
