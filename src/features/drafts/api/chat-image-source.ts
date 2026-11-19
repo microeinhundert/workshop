@@ -1,4 +1,4 @@
-import { Effect, Layer, Result, type Scope } from 'effect';
+import { Effect, flow, Layer, Result, type Scope } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { ATTACHMENT_LIMIT, attachmentHttpFailure, decodeFileBinding, downloadFailed, requireAttachmentMime, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
@@ -72,9 +72,7 @@ export class ChatImageSource implements ChatImages {
     Effect.scoped,
     Effect.timeoutOrElse({
       duration: DOWNLOAD_TIMEOUT,
-      orElse: () => {
-        return Effect.fail(downloadFailed());
-      },
+      orElse: flow(downloadFailed, Effect.fail),
     }),
   );
 
