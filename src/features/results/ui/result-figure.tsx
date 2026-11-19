@@ -7,7 +7,7 @@ import { DETAIL_PREVIEW_WIDTH, previewImageUrl, previewSourceSet } from '@/share
 import styles from '@/features/results/ui/result-figure.module.css';
 
 /**
- * Props of the preview figure.
+ * Props of {@link ResultFigure}: the preview's base URL, the image's width and height, and its format and file size.
  */
 interface ResultFigureProps {
   readonly format: string;

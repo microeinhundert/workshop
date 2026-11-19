@@ -10,7 +10,7 @@ import { useQuery } from '@/shared/ui/component-atoms';
 import { Workspace } from '@/shared/ui/workspace';
 
 /**
- * Props of the result page: the generation it shows and the query results the server loaded for it.
+ * Props of {@link ResultPage}: the generation it shows and the query results the server loaded for it.
  */
 interface ResultProps {
   readonly address: typeof GenerationAddressSchema.Type;

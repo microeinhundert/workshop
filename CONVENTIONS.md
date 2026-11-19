@@ -109,6 +109,7 @@ Data is immutable: a value is never changed after construction; a change produce
 - Boolean values and predicates start with `is`, `has` or `should`. Functions that validate and return a `Result` start with `require`.
 - Module-scope constants holding data (strings, numbers, lookup tables, lists) use `SCREAMING_SNAKE_CASE`. Functions, effects, schemas and classes use their conventional casing.
 - Every function and module-scope constant, exported or not, is preceded by a multi-line JSDoc block comment stating its purpose (`studio/require-block-comments`). Inline comments only explain a non-obvious reason.
+- A component's props interface is documented as `Props of {@link Component}: …` followed by what its fields carry, in one sentence (_review_).
 
 ## Tests
 

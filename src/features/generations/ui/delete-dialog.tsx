@@ -11,7 +11,7 @@ import { modal } from '@/shared/ui/modal';
 import styles from '@/features/generations/ui/delete-dialog.module.css';
 
 /**
- * Props of the deletion dialog: the selected target, what to run once it is deleted, and how to close.
+ * Props of {@link DeleteDialog}: the selected target, what to run once it is deleted, and how to close.
  */
 interface DeleteDialogProps {
   readonly onClose: ComponentProgram;

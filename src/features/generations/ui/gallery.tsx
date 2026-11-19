@@ -25,7 +25,7 @@ import { Workspace } from '@/shared/ui/workspace';
 type GenerationsPage = typeof GalleryPageSchema.Type;
 
 /**
- * Props of the gallery page: the cursor its page starts at (empty for the newest page) and the query results the
+ * Props of {@link GalleryPage}: the cursor its page starts at (empty for the newest page) and the query results the
  * server loaded for it.
  */
 interface GalleryProps {

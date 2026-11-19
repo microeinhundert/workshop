@@ -3,7 +3,7 @@ import type { Handle, RemixNode } from 'remix/component';
 import styles from '@/shared/ui/navigation-link.module.css';
 
 /**
- * Props of {@link NavigationLink}.
+ * Props of {@link NavigationLink}: its target, whether it is the current page, and its label.
  */
 interface NavigationLinkProps {
   readonly children?: RemixNode;
