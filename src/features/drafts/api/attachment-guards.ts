@@ -1,7 +1,8 @@
-import { Array, Bytes, flow, HashSet, Number, Option, Result, Schema, String } from 'effect';
-import { HttpClientResponse, Url } from 'effect/http';
+import { Array, Bytes, flow, HashSet, Option, Result, Schema } from 'effect';
+import { HttpClientResponse, HttpStatus, Url } from 'effect/http';
 
 import { hasPngSignature } from '@/features/drafts/model/image-guards';
+import { hasCredentials, hasHostSuffix, isRedirectStatus } from '@/shared/api/http-client';
 import {
   AttachmentDownloadFailed,
   AttachmentError,
@@ -22,11 +23,6 @@ export const MAX_ATTACHMENT_BYTES = 9 * 1024 * 1024;
  * Longest download URL accepted from a file binding.
  */
 const MAX_DOWNLOAD_URL_LENGTH = 16_384;
-
-/**
- * HTTP status for rate limiting, which calls for waiting rather than a new upload.
- */
-const TOO_MANY_REQUESTS = 429;
 
 /**
  * Exact hosts ChatGPT serves attachment downloads from.
@@ -106,12 +102,7 @@ const parseDownloadUrl = (downloadUrl: string) => {
  * Whether a host belongs to the services ChatGPT serves attachments from.
  */
 const isTrustedHost = (hostname: string) => {
-  return (
-    HashSet.has(TRUSTED_HOSTS, hostname) ||
-    Array.some(TRUSTED_HOST_SUFFIXES, (suffix) => {
-      return String.endsWith(suffix)(hostname);
-    })
-  );
+  return HashSet.has(TRUSTED_HOSTS, hostname) || hasHostSuffix(hostname, TRUSTED_HOST_SUFFIXES);
 };
 
 /**
@@ -135,7 +126,7 @@ const URL_REJECTIONS: readonly (readonly [string, (url: URL) => boolean])[] = [
   [
     'embedded_credentials',
     (url) => {
-      return url.username !== '' || url.password !== '';
+      return hasCredentials(url);
     },
   ],
   [
@@ -228,16 +219,6 @@ export const requireAttachmentUrl = (binding: FileBinding): Result.Result<string
 };
 
 /**
- * Whether an HTTP status is a redirect, which Studio never follows.
- */
-const isRedirect = Number.between({ maximum: 399, minimum: 300 });
-
-/**
- * Whether an HTTP status reports a successful download.
- */
-export const isSuccessfulStatus = Number.between({ maximum: 299, minimum: 200 });
-
-/**
  * The headers of an attachment download checked before its body is read: the declared length, when present.
  */
 export const AttachmentHeaders = Schema.Struct({
@@ -248,11 +229,11 @@ export const AttachmentHeaders = Schema.Struct({
  * User-facing guidance for a failed download, tailored to redirects and rate limits.
  */
 const httpErrorMessage = (status: number) => {
-  if (isRedirect(status)) {
+  if (isRedirectStatus(status)) {
     return `ChatGPT file access returned a redirect (HTTP ${status}). Studio did not follow it; report this error instead of requesting another upload.`;
   }
 
-  if (status === TOO_MANY_REQUESTS) {
+  if (status === HttpStatus.fromLiteral('TooManyRequests')) {
     return `ChatGPT file access returned HTTP ${status}. Wait before retrying file access.`;
   }
 
@@ -264,7 +245,7 @@ const httpErrorMessage = (status: number) => {
  * following them is never allowed.
  */
 export const attachmentHttpFailure = ({ status }: Pick<HttpClientResponse.HttpClientResponse, 'status'>) => {
-  return AttachmentError.make({ message: httpErrorMessage(status), reason: AttachmentHttpFailure.make({ isRetryable: !isRedirect(status), status }) });
+  return AttachmentError.make({ message: httpErrorMessage(status), reason: AttachmentHttpFailure.make({ isRetryable: !isRedirectStatus(status), status }) });
 };
 
 /**
