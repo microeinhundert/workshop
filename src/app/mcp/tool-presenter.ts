@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Record } from 'effect';
+import { Array, Effect, Option, Predicate, Record } from 'effect';
 
 import type { Studio } from '@/app/studio-service';
 import type { BulkGeneration } from '@/features/generations/model/bulk-generation';
@@ -82,7 +82,7 @@ const linkSingleCard = <Card extends { readonly request_id: string; readonly sta
  * Adds the gallery and connection page links to the Studio overview.
  */
 export const presentOverview = (overview: OperationResult<'status'>, origin: string) => {
-  return Effect.succeed({ ...overview, gallery_url: `${origin}${studioRoutes.pages.generations.href()}`, setup_url: `${origin}${studioRoutes.pages.connection.href()}` });
+  return { ...overview, gallery_url: `${origin}${studioRoutes.pages.generations.href()}`, setup_url: `${origin}${studioRoutes.pages.connection.href()}` };
 };
 
 /**
@@ -90,14 +90,14 @@ export const presentOverview = (overview: OperationResult<'status'>, origin: str
  */
 export const presentGallery = (page: OperationResult<'listGenerations'>, origin: string) => {
   const generations = Array.map(page.generations, (card) => {
-    if ('kind' in card) {
+    if (Predicate.hasProperty(card, 'kind')) {
       return linkBulkCard(card, origin);
     }
 
     return linkSingleCard(card, { draftId: card.draft_id, origin, view: 'gallery' });
   });
 
-  return Effect.succeed({ ...page, generations });
+  return { ...page, generations };
 };
 
 /**
@@ -105,14 +105,14 @@ export const presentGallery = (page: OperationResult<'listGenerations'>, origin:
  */
 export const presentHistory = (page: OperationResult<'history'>, origin: string) => {
   const generations = Array.map(page.generations, (entry) => {
-    if ('kind' in entry) {
+    if (Predicate.hasProperty(entry, 'kind')) {
       return linkBulkCard(entry, origin);
     }
 
     return linkSingleCard(entry, { draftId: page.draft_id, origin, view: 'gallery' });
   });
 
-  return Effect.succeed({ ...page, generations });
+  return { ...page, generations };
 };
 
 /**
@@ -136,14 +136,14 @@ export const presentGroup = (group: OperationResult<'bulkStatus'> | OperationRes
     return linkGroupItem(item, origin);
   });
 
-  return Effect.succeed({ ...group, items, view_url: groupUrl(origin, group.draft_id, group.request_id) });
+  return { ...group, items, view_url: groupUrl(origin, group.draft_id, group.request_id) };
 };
 
 /**
  * Links a deleted generation group to the page it had.
  */
 export const presentGroupDeletion = (deletion: OperationResult<'deleteBulk'>, origin: string) => {
-  return Effect.succeed({ ...deletion, view_url: groupUrl(origin, deletion.draft_id, deletion.request_id) });
+  return { ...deletion, view_url: groupUrl(origin, deletion.draft_id, deletion.request_id) };
 };
 
 /**
@@ -159,20 +159,18 @@ const linkStoredImage = (stored: OperationResult<'result'>, origin: string) => {
  * Adds the download and detail page links to a finished result.
  */
 export const presentStoredResult = (stored: OperationResult<'result'>, origin: string) => {
-  return Effect.succeed({ ...stored, result: linkStoredImage(stored, origin) });
+  return { ...stored, result: linkStoredImage(stored, origin) };
 };
 
 /**
  * Links the stored result of a poll that found the generation ready; progress passes unchanged.
  */
 export const presentPoll = (outcome: OperationResult<'waitForGeneration'>, origin: string) => {
-  return Effect.sync(() => {
-    if ('result' in outcome) {
-      return { ...outcome, result: linkStoredImage(outcome, origin) };
-    }
+  if (Predicate.hasProperty(outcome, 'result')) {
+    return { ...outcome, result: linkStoredImage(outcome, origin) };
+  }
 
-    return outcome;
-  });
+  return outcome;
 };
 
 /**
