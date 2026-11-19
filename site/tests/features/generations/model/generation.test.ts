@@ -1,0 +1,30 @@
+import { DateTime, Result } from 'effect';
+import { describe, expect, it } from 'vite-plus/test';
+
+import { draft } from '#tests/helpers/complete-draft.ts';
+import { Generation } from '@/features/generations/model/generation';
+import { IdentifierSchema } from '@/shared/model/identity';
+
+/**
+ * Generation submitted from the complete draft.
+ */
+const generation = () => {
+  const { snapshot } = Result.getOrThrow(draft().generationInput());
+
+  return Generation.make({
+    created: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),
+    draft_id: IdentifierSchema.make('draft'),
+    id: IdentifierSchema.make('request'),
+    input: snapshot,
+    resolution: '2k',
+    status: 'Pending',
+  });
+};
+
+describe('Immutable domain state', () => {
+  it('leaves the original generation unchanged when the provider answers', () => {
+    const original = generation();
+    const observed = original.observe({ progress: 0.5, status: 'Ready' });
+    expect([original.status, observed.status]).toStrictEqual(['Pending', 'Ready']);
+  });
+});

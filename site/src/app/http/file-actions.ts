@@ -1,10 +1,12 @@
-import { Effect, Option } from 'effect';
-import { Url, UrlParams } from 'effect/http';
+import { Effect } from 'effect';
 import { createController } from 'remix/router';
 
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
 import { type FileDelivery, storedFileResponse } from '@/app/http/file-responses';
-import { type FrontendOptions, type PageRequest, refFrom, type RefParams, userAction } from '@/app/http/page-runtime';
+import { refFrom, type RefParams } from '@/app/http/generation-route-params';
+import type { PageRequest } from '@/app/http/page-render';
+import { searchParam } from '@/app/http/search-params';
+import { type FrontendOptions, userAction } from '@/app/http/user-action';
 import { CompositionService } from '@/app/studio-service';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 
@@ -17,13 +19,6 @@ const PREVIEW_DELIVERY: FileDelivery = { baseName: 'flux-preview', cacheControl:
  * Originals are private downloads that no cache keeps.
  */
 const DOWNLOAD_DELIVERY: FileDelivery = { baseName: 'flux-composition', cacheControl: 'private, no-store', disposition: 'attachment' };
-
-/**
- * A query parameter's first value, or `undefined` when it is absent.
- */
-const searchParam = (url: URL, name: string) => {
-  return Option.getOrUndefined(UrlParams.getFirst(Url.urlParams(url), name));
-};
 
 /**
  * Serves a cached or freshly rendered preview of a finished generation.

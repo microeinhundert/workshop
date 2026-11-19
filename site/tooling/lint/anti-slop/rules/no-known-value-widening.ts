@@ -1,12 +1,12 @@
 import { Array, Function, Option } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { unwrapTypedExpression } from '../shared/expression-evidence.ts';
 import { containsUnknownType, parameterBindingName, parameterTypeAnnotation } from '../shared/function-parameters.ts';
 import { type FunctionLike, localFunctionForCall, variableDeclarator } from '../shared/local-definitions.ts';
 import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 import { resolveVariable } from '../shared/scope.ts';
 import { createTypeEnvironment, type TypeEnvironment } from '../shared/type-environment.ts';
+import { unwrapTypedExpression } from '../shared/typed-wrappers.ts';
 import { hasKnownCallArgumentEvidence, hasKnownEvidence } from '../shared/value-evidence.ts';
 import { classifyWideningTarget, type WideningTargetKind } from '../shared/widening-target.ts';
 

@@ -5,8 +5,9 @@ import { asset, DEFAULT_MIME_TYPE } from '@/shared/api/r2-asset';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { textOr } from '@/shared/lib/text';
 import type { GenerationRef } from '@/shared/model/identity';
-import type { AssetMetadata, ByteRange, ResultStore } from '@/shared/model/ports';
-import { type Dimensions, DimensionsSchema, type ImageBytes } from '@/shared/model/schemas';
+import { type Dimensions, DimensionsSchema, type ImageBytes } from '@/shared/model/images';
+import type { ResultStore } from '@/shared/model/result-store';
+import type { AssetMetadata, ByteRange } from '@/shared/model/stored-asset';
 
 /**
  * Read options for an optional byte range; a full read passes none.

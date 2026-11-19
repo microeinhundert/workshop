@@ -3,6 +3,7 @@ import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
 import { resolveVariable } from './scope.ts';
+import { constInitializer, isReassigned } from './variable-bindings.ts';
 
 /**
  * Syntax-only wrappers around an expression: parentheses, optional chains and type-level annotations.
@@ -108,34 +109,6 @@ const isArrayAnnotation = (type: ESTree.TSType): boolean => {
 };
 
 /**
- * Whether a binding is assigned again after its declaration.
- */
-export const isReassigned = (variable: Variable): boolean => {
-  return Array.some(variable.references, (reference) => {
-    return reference.isWrite() && !reference.init;
-  });
-};
-
-/**
- * Initializer of a binding declared once by `const name = initializer`.
- */
-export const constInitializer = (variable: Variable): Option.Option<ESTree.Expression> => {
-  return Array.findFirst(variable.defs, (definition) => {
-    const { node } = definition;
-
-    if (node.type !== 'VariableDeclarator' || definition.type !== 'Variable' || node.id.type !== 'Identifier' || node.init === null) {
-      return Option.none();
-    }
-
-    if (node.parent.type !== 'VariableDeclaration' || node.parent.kind !== 'const') {
-      return Option.none();
-    }
-
-    return Option.some(node.init);
-  });
-};
-
-/**
  * Type annotation of the first annotated identifier that declares a binding.
  */
 const bindingAnnotation = (variable: Variable): Option.Option<ESTree.TSType> => {
@@ -143,15 +116,6 @@ const bindingAnnotation = (variable: Variable): Option.Option<ESTree.TSType> => 
     return Option.map(Option.fromNullishOr(identifier.typeAnnotation), (annotation) => {
       return annotation.typeAnnotation;
     });
-  });
-};
-
-/**
- * Whether a binding is one of the given bindings, compared by identity.
- */
-export const isAmongVariables = (variables: readonly Variable[], variable: Variable): boolean => {
-  return Array.some(variables, (candidate) => {
-    return candidate === variable;
   });
 };
 

@@ -1,16 +1,17 @@
-import { Cache, Effect, flow, HashSet, Number, Struct } from 'effect';
-import { createImageLibrary, type Image, type ImageMetadata, type ImageSource } from 'purejsimage/browser';
+import { Effect, flow, HashSet, Number, Struct } from 'effect';
+import { createImageLibrary, type Image, type ImageMetadata } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
 import { webpCodec } from 'purejsimage/codecs/webp';
 
-import { MAX_RESULT_BYTES } from '@/features/generations/api/bfl-guards';
-import type { PreviewRenderer } from '@/features/results/model/ports';
+import { MAX_RESULT_BYTES } from '@/features/generations/api/bfl-result-limit';
+import { bufferedSource } from '@/features/results/api/buffered-range-source';
 import type { PreviewSpec } from '@/features/results/model/preview-policy';
+import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
 import { codecPermit } from '@/shared/api/image-codec-runtime';
-import { PreviewUnavailableError, type StudioFailure } from '@/shared/model/errors';
-import type { RangeImageSource } from '@/shared/model/ports';
-import type { Dimensions } from '@/shared/model/schemas';
+import { PreviewUnavailableError } from '@/shared/model/errors';
+import type { Dimensions } from '@/shared/model/images';
+import type { RangeImageSource } from '@/shared/model/stored-asset';
 
 /**
  * The codec library, limited to the formats the generator and uploads produce.
@@ -30,19 +31,9 @@ const LIMITS = {
 };
 
 /**
- * Read blocks cached per source; codecs mostly read forward, so two blocks absorb small look-backs.
- */
-const MAX_CACHED_BLOCKS = 2;
-
-/**
  * Originals up to this size are served unchanged when they fit and are no larger than the rendered preview.
  */
 const MAX_PASSTHROUGH_BYTES = 256 * 1024;
-
-/**
- * Size of one buffered range read from storage.
- */
-const READ_BLOCK_BYTES = 1024 * 1024;
 
 /**
  * EXIF orientations that rotate the image by 90 degrees and so swap width and height.
@@ -55,63 +46,6 @@ const SWAPPED_ORIENTATIONS = HashSet.make(5, 6, 7, 8);
 const previewUnavailable = (cause: unknown) => {
   return PreviewUnavailableError.make({ cause, message: 'Preview unavailable. The original image can still be downloaded.' });
 };
-
-/**
- * A source together with the cache of its blocks, keyed by block start offset.
- */
-interface BlockedSource {
-  readonly blocks: Cache.Cache<number, Uint8Array, StudioFailure>;
-  readonly source: RangeImageSource;
-}
-
-/**
- * Serves one codec read. A read inside one block comes from the block cache; a read that spans blocks goes straight
- * to storage.
- */
-const readRange = Effect.fnUntraced(function* ({ blocks, source }: BlockedSource, offset: number, length: number) {
-  const amount = Number.min(length, source.size - offset);
-
-  if (amount <= 0) {
-    return new Uint8Array();
-  }
-
-  const start = Math.floor(offset / READ_BLOCK_BYTES) * READ_BLOCK_BYTES;
-
-  if (offset + amount > start + READ_BLOCK_BYTES) {
-    return yield* source.read(offset, amount);
-  }
-
-  const block = yield* Cache.get(blocks, start);
-
-  return block.subarray(offset - start, offset - start + amount);
-});
-
-/**
- * Adapts a range-readable source to the codec's reader. Blocks of {@link READ_BLOCK_BYTES} are kept in a small
- * least-recently-used `Cache`, avoiding a storage request for every codec read; concurrent reads of one block share
- * its lookup. The foreign codec requires Promise callbacks, so reads run on the calling fiber's services (scheduler,
- * clock, tracer) rather than a separate runtime.
- */
-const bufferedSource = Effect.fnUntraced(function* (source: RangeImageSource) {
-  const blocks = yield* Cache.make({
-    capacity: MAX_CACHED_BLOCKS,
-    lookup: (start: number) => {
-      return source.read(start, Number.min(READ_BLOCK_BYTES, source.size - start));
-    },
-  });
-
-  const services = yield* Effect.context();
-  const runPromise = Effect.runPromiseWith(services);
-
-  const reader: ImageSource = {
-    read: (offset: number, length: number) => {
-      return runPromise(readRange({ blocks, source }, offset, length));
-    },
-    size: source.size,
-  };
-
-  return reader;
-});
 
 /**
  * The displayed dimensions of an image, after applying its EXIF orientation.

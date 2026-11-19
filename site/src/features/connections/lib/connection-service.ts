@@ -1,16 +1,17 @@
 import { Context, Effect, Layer } from 'effect';
 
-import { requireBflKey } from '@/features/connections/lib/guards';
-import { domain } from '@/shared/lib/effects';
-import { DomainEvents, DomainEventSchema } from '@/shared/model/domain-events';
-import { Credentials, Generator } from '@/shared/model/ports';
+import { requireBflKey } from '@/features/connections/lib/bfl-key-input';
+import { ConnectionEvents, ConnectionEventSchema } from '@/features/connections/model/connection-events';
+import { KeyVerification } from '@/features/connections/model/key-verification';
+import { domain } from '@/shared/lib/domain-effect';
+import { Credentials } from '@/shared/model/credential-vault';
 
 /**
- * Builds the connection service from the credential vault, the BFL generator port and the event bus.
+ * Builds the connection service from the credential vault, the provider's key check and the connection event bus.
  */
 const make = Effect.gen(function* () {
-  const events = yield* DomainEvents;
-  const generator = yield* Generator;
+  const events = yield* ConnectionEvents;
+  const verification = yield* KeyVerification;
 
   /**
    * Validates a BFL key, verifies it with the provider and stores it encrypted, so only
@@ -21,10 +22,10 @@ const make = Effect.gen(function* () {
       return requireBflKey(key);
     });
 
-    yield* generator.verify(validatedKey);
+    yield* verification.verify(validatedKey);
     const credentials = yield* Credentials;
     yield* credentials.save(validatedKey);
-    yield* events.publish(DomainEventSchema.cases.ConnectionChanged.make({ connected: true }));
+    yield* events.publish(ConnectionEventSchema.cases.ConnectionChanged.make({ connected: true }));
 
     return { connected: true };
   });
@@ -35,7 +36,7 @@ const make = Effect.gen(function* () {
   const disconnect = Effect.fn('Connections.disconnect')(function* () {
     const credentials = yield* Credentials;
     yield* credentials.remove;
-    yield* events.publish(DomainEventSchema.cases.ConnectionChanged.make({ connected: false }));
+    yield* events.publish(ConnectionEventSchema.cases.ConnectionChanged.make({ connected: false }));
 
     return { connected: false };
   });

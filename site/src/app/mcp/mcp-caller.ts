@@ -1,16 +1,27 @@
-import { Cause, Context, Effect, flow, Function, Option } from 'effect';
+import { Cause, Context, Effect, flow, Function, Option, Result } from 'effect';
 import { McpSchema, McpServer } from 'effect/ai';
-import { HttpServerRequest } from 'effect/http';
+import { HttpServerRequest, Url } from 'effect/http';
 
+import { requireAuthenticatedUser } from '@/app/http/authenticated-user';
 import { reportDefect } from '@/app/http/defect-response';
 import type { AuthenticationError } from '@/app/http/errors';
-import { requireAuthenticatedUser, requireRequestUrl } from '@/app/http/request-guards';
-import { CompositionService, type StudioRequirements, UserData } from '@/app/studio-service';
+import type { StudioRequirements } from '@/app/studio-requirements';
+import { CompositionService } from '@/app/studio-service';
+import { UserData } from '@/app/user-data';
 import { type LinkedView, view } from '@/app/views/linked-views';
 import { asViewer, Viewer } from '@/app/views/viewer';
 import { measureToolCall } from '@/shared/lib/observability';
-import type { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/domain-errors';
 import { OperationError } from '@/shared/model/errors';
+
+/**
+ * Parses the absolute URL of an incoming request; the runtime only hands over valid URLs.
+ */
+const requireRequestUrl = (href: string) => {
+  return Result.mapError(Url.fromString(href), () => {
+    return ValidationError.make({ message: 'Invalid request URL' });
+  });
+};
 
 /**
  * Who calls an MCP tool: a runner that executes Studio programs for the signed-in user of the request as the

@@ -1,25 +1,12 @@
-import { Effect, Option, Record, String } from 'effect';
-import { Url, UrlParams } from 'effect/http';
+import { Option, Record } from 'effect';
 import { detectMimeType } from 'remix/mime';
 import { createFileResponse } from 'remix/response/file';
 import { createController } from 'remix/router';
 
-import { notFoundResponse } from '@/app/http/responses';
-import { OperationError } from '@/shared/model/errors';
+import { notFoundResponse } from '@/app/http/error-responses';
+import type { FrontendAssets } from '@/app/http/frontend-assets';
+import { nonEmptySearchParam } from '@/app/http/search-params';
 import { studioRoutes } from '@/shared/routes/studio-routes';
-import { STUDIO_CLIENT_SOURCE } from '@/shared/ui/client-entry';
-
-/**
- * The built browser bundle: the boot and Studio scripts, the content-hashed shared chunks and stylesheet by file
- * name, the stylesheet's file name and the deployed version that versioned script URLs must name.
- */
-export interface FrontendAssets {
-  readonly boot: string;
-  readonly files: Record<string, string>;
-  readonly script: string;
-  readonly stylesheet: string;
-  readonly version: string;
-}
 
 /**
  * Cache policy of versioned scripts and content-hashed files, whose URL changes whenever their content does.
@@ -30,20 +17,6 @@ const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
  * Cache policy of unversioned script URLs, which always serve the deployed script.
  */
 const UNCACHED = 'no-store';
-
-/**
- * A query parameter's first value, treating an empty value like an absent one.
- */
-export const nonEmptySearchParam = (url: URL, name: string) => {
-  return Option.filter(UrlParams.getFirst(Url.urlParams(url), name), String.isNonEmpty);
-};
-
-/**
- * The URL of a script pinned to the deployed version.
- */
-const versionedHref = (href: string, assets: FrontendAssets) => {
-  return `${href}?v=${assets.version}`;
-};
 
 /**
  * Built browser code as a file of the media type its name implies.
@@ -87,42 +60,6 @@ const serveBuiltFile = (assets: FrontendAssets, request: Request, name: string) 
       return assetResponse(request, builtFile(name, source), IMMUTABLE_CACHE);
     },
   });
-};
-
-/**
- * Resolves the Studio client module to the deployed, versioned Studio script; other sources are not bundled.
- */
-const studioScriptEntry = Effect.fnUntraced(function* (assets: FrontendAssets, source: string) {
-  if (source !== STUDIO_CLIENT_SOURCE) {
-    return yield* OperationError.make({ message: 'Studio has no bundled script for this client entry' });
-  }
-
-  return { href: versionedHref(studioRoutes.assets.script.href(), assets), importMap: { imports: {} }, preloads: [] };
-});
-
-/**
- * The script entries `render()` resolves hydrated components through: every client entry lives in the Studio script.
- */
-export const studioScripts = (assets: FrontendAssets) => {
-  return {
-    getScriptEntry: (source: string) => {
-      return Effect.runPromise(studioScriptEntry(assets, source));
-    },
-  };
-};
-
-/**
- * The versioned URL of the boot script every page loads.
- */
-export const bootHref = (assets: FrontendAssets) => {
-  return versionedHref(studioRoutes.assets.boot.href(), assets);
-};
-
-/**
- * The content-hashed URL of the stylesheet every page links.
- */
-export const stylesheetHref = (assets: FrontendAssets) => {
-  return studioRoutes.assets.file.href({ file: assets.stylesheet });
 };
 
 /**

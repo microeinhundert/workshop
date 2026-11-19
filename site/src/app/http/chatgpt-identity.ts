@@ -2,9 +2,9 @@ import { Function, Match, Result } from 'effect';
 import { Headers } from 'effect/http';
 import { type AuthScheme, type AuthSchemeFailure, type BadAuth, requireAuth } from 'remix/middleware/auth';
 
+import { requireAuthenticatedUser } from '@/app/http/authenticated-user';
+import { failureResponse } from '@/app/http/error-responses';
 import { AuthenticationError } from '@/app/http/errors';
-import { requireAuthenticatedUser } from '@/app/http/request-guards';
-import { failureResponse } from '@/app/http/responses';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { Identifier } from '@/shared/model/identity';
 

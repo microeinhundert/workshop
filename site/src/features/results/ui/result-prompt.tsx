@@ -2,7 +2,7 @@ import type { Handle } from 'remix/component';
 
 import { PROMPT_NOTES } from '@/features/results/model/result-display';
 import { textOr } from '@/shared/lib/text';
-import type { PromptDetails } from '@/shared/model/view-models';
+import type { PromptDetails } from '@/shared/model/prompt-details';
 
 import styles from '@/features/results/ui/result-prompt.module.css';
 

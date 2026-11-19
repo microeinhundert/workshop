@@ -1,36 +1,20 @@
-import { Array, Context, DateTime, Effect, Layer, Number, Record, Ref, Result, Struct } from 'effect';
+import { Array, Context, DateTime, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
+import { attachDraftImage } from '@/features/drafts/lib/draft-attachment';
+import { loadDraftReferences } from '@/features/drafts/lib/draft-references';
+import { saveDraft } from '@/features/drafts/lib/draft-save';
+import { draftView } from '@/features/drafts/lib/draft-view';
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
-import { requireImageRole } from '@/features/drafts/model/guards';
-import { ImageUpload } from '@/features/drafts/model/image-upload';
-import { Compositions } from '@/features/drafts/model/ports';
-import { requireReferenceBudget, requireStoredReference } from '@/features/drafts/model/reference-guards';
-import type { ReferenceImages } from '@/features/drafts/model/reference-images';
-import { domain, perCall } from '@/shared/lib/effects';
+import { Compositions } from '@/features/drafts/model/composition-repository';
+import { domain } from '@/shared/lib/domain-effect';
+import { perCall } from '@/shared/lib/per-call';
 import { textOr } from '@/shared/lib/text';
+import { Attachments } from '@/shared/model/chat-images';
+import { Credentials } from '@/shared/model/credential-vault';
 import { newIdentifier } from '@/shared/model/identity';
-import { Attachments, Credentials, Images } from '@/shared/model/ports';
-import type { AttachmentFileInput, ImageReference, ImageRole } from '@/shared/model/schemas';
-
-interface AttachImageInput {
-  readonly file?: AttachmentFileInput;
-  readonly purpose?: string;
-  readonly reference_key?: string;
-  readonly role: ImageRole;
-}
-
-/**
- * An attach request with its optional reference fields defaulted to empty strings,
- * so every later step can rely on plain string values.
- */
-interface AttachmentRequest {
-  readonly file: AttachmentFileInput;
-  readonly purpose: string;
-  readonly referenceKey: string;
-  readonly role: ImageRole;
-}
+import { Images } from '@/shared/model/image-store';
 
 /**
  * Resolves the services the draft use cases share once, when the service layer is built.
@@ -58,159 +42,6 @@ const DRAFT_PORTS = Effect.gen(function* () {
  * The services and request ports every draft operation receives as one plain dependencies object.
  */
 type DraftDependencies = Effect.Success<typeof DRAFT_PORTS> & Effect.Success<typeof DRAFT_SERVICES>;
-
-/**
- * The stored fields of a draft as plain data together with its reference map, the view every draft operation
- * returns.
- */
-const draftView = (composition: Composition) => {
-  return { ...Struct.pick(composition, Struct.keys(Composition.fields)), reference_map: composition.referenceImages.mapping() };
-};
-
-/**
- * Converts the wire-format attach input into an attachment request whose reference key
- * and purpose default to empty strings, matching what the domain guards expect.
- */
-const attachmentRequest = (input: AttachImageInput): AttachmentRequest => {
-  const { file, purpose = '', reference_key: referenceKey = '', role } = input;
-
-  return { file, purpose, referenceKey, role };
-};
-
-/**
- * Checks that the requested role is valid and, for optional references, that the key and
- * purpose fit the draft before any bytes are downloaded.
- */
-const requireAttachableImage = (composition: Composition, request: AttachmentRequest) => {
-  return Result.gen(function* () {
-    yield* requireImageRole(request.role);
-
-    if (request.role === 'reference') {
-      yield* composition.validateReferenceAttachment(request.referenceKey, request.purpose);
-    }
-  });
-};
-
-/**
- * Lists the references that stay on the draft after the attachment replaces the image in
- * the same primary slot or under the same optional reference key.
- */
-const retainedReferences = (references: ReferenceImages, request: AttachmentRequest) => {
-  return Array.filter(references.entries(), ([slot, reference]) => {
-    const isReplaced = slot === request.role || (request.role === 'reference' && reference.key === request.referenceKey);
-
-    return !isReplaced;
-  });
-};
-
-/**
- * Places a stored image on the draft, either in its primary slot or as an optional
- * reference under the requested key and purpose.
- */
-const placeImage = (composition: Composition, request: AttachmentRequest, image: ImageReference) => {
-  if (request.role === 'reference') {
-    return composition.attachReference(request.referenceKey, request.purpose, image);
-  }
-
-  return Result.succeed(composition.attach(request.role, image));
-};
-
-/**
- * Loads the stored metadata of a referenced image and fails when the image has vanished,
- * so a draft never points at missing bytes.
- */
-const loadStoredAsset = Effect.fnUntraced(function* (images: DraftDependencies['images'], reference: ImageReference) {
-  const found = yield* images.get(reference.id);
-
-  return yield* Effect.fromResult(requireStoredReference(found));
-});
-
-/**
- * Adds the stored sizes of the given references to an initial size, which lets an upload
- * be checked against the combined reference budget before it is stored.
- */
-const storedSize = Effect.fnUntraced(function* (images: DraftDependencies['images'], entries: readonly (readonly [string, ImageReference])[], initialSize: number) {
-  const sizes = yield* Effect.forEach(
-    entries,
-    ([, reference]) => {
-      return Effect.map(loadStoredAsset(images, reference), Struct.get('size'));
-    },
-    { concurrency: 1 },
-  );
-
-  return Number.sumAll([initialSize, ...sizes]);
-});
-
-/**
- * Downloads the attached file and validates it as an image upload for the requested role.
- */
-const downloadImage = Effect.fnUntraced(function* (attachments: DraftDependencies['attachments'], request: AttachmentRequest) {
-  const bytes = yield* attachments.download(request.file);
-
-  return yield* domain(() => {
-    return ImageUpload.make({ role: request.role, ...bytes });
-  });
-});
-
-/**
- * Stores a validated upload under a fresh image id and returns the reference the draft keeps.
- */
-const storeImage = Effect.fnUntraced(function* (dependencies: DraftDependencies, image: ImageUpload) {
-  const imageId = yield* newIdentifier(dependencies.random);
-  yield* dependencies.images.put(imageId, image);
-
-  return image.reference(imageId);
-});
-
-/**
- * Loads one role's reference with its stored asset and adds its size to the running total, failing once the
- * total exceeds the combined reference budget.
- */
-const loadBudgetedReference = Effect.fnUntraced(function* (images: DraftDependencies['images'], totalSize: Ref.Ref<number>, [role, reference]: readonly [string, ImageReference]) {
-  const asset = yield* loadStoredAsset(images, reference);
-
-  const loadedSize = yield* Ref.updateAndGet(totalSize, (size) => {
-    return size + asset.size;
-  });
-
-  yield* Effect.fromResult(requireReferenceBudget(loadedSize));
-
-  return [role, { ...reference, asset }] as const;
-});
-
-/**
- * Builds the operation that loads every reference of a draft with its stored asset,
- * failing as soon as the running total exceeds the combined reference budget.
- */
-const loadDraftReferences = (dependencies: DraftDependencies) => {
-  return Effect.fn('Drafts.loadReferences')(function* (references: ReferenceImages) {
-    const totalSize = yield* Ref.make(0);
-
-    const loadedEntries = yield* Effect.forEach(
-      references.entries(),
-      (entry) => {
-        return loadBudgetedReference(dependencies.images, totalSize, entry);
-      },
-      { concurrency: 1 },
-    );
-
-    return Record.fromEntries(loadedEntries);
-  });
-};
-
-/**
- * Builds the operation that stamps a draft with the current time, persists it and returns
- * it with its reference map.
- */
-const saveDraft = (dependencies: DraftDependencies) => {
-  return Effect.fn('Drafts.save')(function* (composition: Composition) {
-    const now = yield* DateTime.now;
-    const touched = composition.touch(now);
-    yield* dependencies.compositions.save(touched);
-
-    return draftView(touched);
-  });
-};
 
 /**
  * Builds the operation that reports whether a BFL key is connected together with the
@@ -257,32 +88,6 @@ const readDraft = (dependencies: DraftDependencies) => {
     const loadedImages = yield* loadReferences(composition.referenceImages);
 
     return { ...draftView(composition), images: loadedImages };
-  });
-};
-
-/**
- * Builds the operation that downloads a chat attachment, checks it against the combined
- * reference budget, stores it and places it on the draft.
- */
-const attachDraftImage = (dependencies: DraftDependencies) => {
-  const save = saveDraft(dependencies);
-
-  return Effect.fn('Drafts.attachImage')(function* (id: string, input: AttachImageInput) {
-    const composition = yield* dependencies.access.composition(id);
-    const request = attachmentRequest(input);
-    yield* domain(() => {
-      return requireAttachableImage(composition, request);
-    });
-    const image = yield* downloadImage(dependencies.attachments, request);
-    const totalSize = yield* storedSize(dependencies.images, retainedReferences(composition.referenceImages, request), image.data.length);
-    yield* Effect.fromResult(requireReferenceBudget(totalSize));
-    const reference = yield* storeImage(dependencies, image);
-
-    const placed = yield* domain(() => {
-      return placeImage(composition, request, reference);
-    });
-
-    return yield* save(placed);
   });
 };
 

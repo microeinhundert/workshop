@@ -2,15 +2,12 @@ import { Array, Effect, Predicate } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import { OWNER } from './addresses.ts';
-import type { rpcClients } from './rpc-client.ts';
-import { blocksOf, decodeReplyResult, decodeToolSuccess, McpReplySchema, summaryText, type ToolName } from './tool-results.ts';
-import { responseJson, type Send } from './transport.ts';
+import { decodeReplyResult, McpReplySchema } from './mcp-replies.ts';
+import { responseJson } from './response-bodies.ts';
+import { blocksOf, summaryText } from './tool-outcomes.ts';
+import { decodeToolSuccess, type ToolName } from './tool-results.ts';
 import type { WireArguments } from './wire.ts';
-
-/**
- * BFL key the fixture connects with.
- */
-export const TEST_KEY = 'bfl-test-private-key';
+import type { Send } from './worker-requests.ts';
 
 /**
  * MCP protocol version the fixture's client speaks: the stateless revision the Studio serves.
@@ -109,34 +106,16 @@ const createReadImages = (call: ReturnType<typeof createCall>) => {
 };
 
 /**
- * Saves the fixture's BFL key for the signed-in user, as the connection page does.
- */
-const createConnect = (rpc: ReturnType<typeof rpcClients>) => {
-  return Effect.scoped(
-    Effect.gen(function* () {
-      const client = yield* rpc();
-
-      return yield* client.Connect({ key: TEST_KEY });
-    }),
-  ).pipe(Effect.orDie, Effect.asVoid);
-};
-
-/**
  * Calls a tool that must succeed.
  */
 export type Tool = ReturnType<typeof createTool>;
 
 /**
- * The ways a test calls Studio tools over MCP, and connects its BFL key over the pages' RPCs.
+ * The ways a test calls Studio tools over MCP.
  */
-export const toolCalls = (send: Send, rpc: ReturnType<typeof rpcClients>) => {
+export const toolCalls = (send: Send) => {
   const mcp = createMcp(send);
   const call = createCall(mcp);
 
-  return { call, connect: createConnect(rpc), mcp, readImages: createReadImages(call), tool: createTool(call), toolError: createToolError(mcp) };
+  return { call, mcp, readImages: createReadImages(call), tool: createTool(call), toolError: createToolError(mcp) };
 };
-
-/**
- * The tool-calling operations of one fixture.
- */
-export type ToolCalls = ReturnType<typeof toolCalls>;

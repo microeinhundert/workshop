@@ -2,7 +2,7 @@ import { Context, Effect, Layer } from 'effect';
 
 import { type ReadyResult, resultDescriptor, StoredResult } from '@/features/generations/lib/stored-result';
 import { CHUNK_BYTES, requireChunkOffset } from '@/features/results/model/result-chunks';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 import type { GenerationRef } from '@/shared/model/identity';
 
 /**

@@ -1,27 +1,14 @@
 import { Effect } from 'effect';
 
-import { requireBflConnection } from '@/features/connections/lib/guards';
 import type { DraftService } from '@/features/drafts/lib/draft-service';
 import type { Composition } from '@/features/drafts/model/composition';
-import { domain } from '@/shared/lib/effects';
-import { Credentials } from '@/shared/model/ports';
+import { requireBflKey } from '@/features/generations/lib/bfl-key-lookup';
+import { domain } from '@/shared/lib/domain-effect';
 
 /**
  * Shown when a new generation or group is requested before a BFL key was saved.
  */
 const CONNECT_BFL = 'Connect BFL on the private setup page first';
-
-/**
- * Reads the saved BFL key, failing with the given message when none is connected.
- */
-export const requireBflKey = Effect.fn('Generations.requireBflKey')(function* (message: string) {
-  const credentials = yield* Credentials;
-  const storedKey = yield* credentials.get;
-
-  return yield* domain(() => {
-    return requireBflConnection(storedKey, message);
-  });
-});
 
 /**
  * Checks everything a paid submission needs before anything is claimed: a complete input, every stored reference

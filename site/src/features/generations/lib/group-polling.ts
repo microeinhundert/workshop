@@ -3,9 +3,9 @@ import { Array, Duration, Effect, Option, Result, Schema, Stream } from 'effect'
 import type { observeOperation } from '@/features/generations/lib/generation-observation';
 import { type GroupMember, nextPollCursor, pendingSlice } from '@/features/generations/lib/group-members';
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '@/features/generations/lib/group-records';
-import { MAX_GROUP_COUNT } from '@/features/generations/model/generation-group';
+import { MAX_GROUP_COUNT } from '@/features/generations/model/group-request';
 import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 import { ValidationError } from '@/shared/model/domain-errors';
 import type { GenerationRef } from '@/shared/model/identity';
 

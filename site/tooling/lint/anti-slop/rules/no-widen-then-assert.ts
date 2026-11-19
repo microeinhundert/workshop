@@ -1,9 +1,10 @@
 import { Array, Function, HashSet, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type Scope, type Variable } from 'vite-plus/lint/plugins';
 
-import { type BroadTypeKind, broadTypeKind, isDefinitelyNarrowerRecordType, isDefinitelyObjectType, typesHaveSameSyntax } from '../shared/broad-types.ts';
+import { type BroadTypeKind, broadTypeKind, isDefinitelyNarrowerRecordType, isDefinitelyObjectType } from '../shared/broad-types.ts';
 import { unwrapParentheses } from '../shared/parentheses.ts';
 import { isTypeAssertion, type TypeAssertion } from '../shared/type-assertions.ts';
+import { typesHaveSameSyntax } from '../shared/type-syntax.ts';
 
 /**
  * Nodes that start a new function body, so bindings on either side of them belong to different flows.

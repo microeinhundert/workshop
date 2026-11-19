@@ -1,7 +1,7 @@
 import { Array, DateTime, Option, Order, String } from 'effect';
 
 import type { GalleryPageSchema, GenerationCardSchema } from '@/features/generations/model/gallery-views';
-import { isGenerationPending, isGenerationReady } from '@/features/generations/model/generation';
+import { isGenerationPending, isGenerationReady } from '@/features/generations/model/generation-status';
 import { isPresentText } from '@/shared/lib/text';
 
 /**

@@ -1,14 +1,19 @@
 import { Effect, flow, Layer, Result, type Scope } from 'effect';
 import { HttpClient } from 'effect/http';
 
-import { ATTACHMENT_LIMIT, attachmentHttpFailure, decodeFileBinding, downloadFailed, requireAttachmentMime, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
-import { validateUpload } from '@/features/drafts/api/upload-validation';
+import { ATTACHMENT_LIMIT, downloadFailed } from '@/features/drafts/api/attachment-download-limit';
+import { decodeFileBinding } from '@/features/drafts/api/attachment-file-binding';
+import { attachmentHttpFailure } from '@/features/drafts/api/attachment-http-failure';
+import { requireAttachmentMime } from '@/features/drafts/api/attachment-mime-guard';
+import { requireAttachmentUrl } from '@/features/drafts/api/attachment-url-guard';
+import { validateUpload } from '@/features/drafts/api/image-decode-validation';
 import { checkDownload, readDownload } from '@/shared/api/bounded-download';
-import { isSuccessfulStatus, outboundClient } from '@/shared/api/http-client';
-import { domain } from '@/shared/lib/effects';
-import type { AttachmentError } from '@/shared/model/errors';
-import { Attachments, type ChatImages } from '@/shared/model/ports';
-import type { AttachmentFileInput } from '@/shared/model/schemas';
+import { outboundClient } from '@/shared/api/http-client';
+import { isSuccessfulStatus } from '@/shared/api/http-status';
+import { domain } from '@/shared/lib/domain-effect';
+import type { AttachmentError } from '@/shared/model/attachment-errors';
+import { Attachments, type ChatImages } from '@/shared/model/chat-images';
+import type { AttachmentFileInput } from '@/shared/model/images';
 
 /**
  * Longest time an attachment download may take before it counts as failed.

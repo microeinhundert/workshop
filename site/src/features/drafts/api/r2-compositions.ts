@@ -1,9 +1,9 @@
 import { type DateTime, Effect, type Option, Predicate, Result, Struct } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
-import type { CompositionRepository } from '@/features/drafts/model/ports';
+import type { CompositionRepository } from '@/features/drafts/model/composition-repository';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 import { NotFoundError, StorageConflictError } from '@/shared/model/errors';
 import { requireIdentifier } from '@/shared/model/identity';
 

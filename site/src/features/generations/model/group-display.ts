@@ -1,7 +1,7 @@
 import { Array, Function, HashSet, Option, Record } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { isGenerationReady } from '@/features/generations/model/generation';
+import { isGenerationReady } from '@/features/generations/model/generation-status';
 import type { GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 import { isPresentText } from '@/shared/lib/text';
 

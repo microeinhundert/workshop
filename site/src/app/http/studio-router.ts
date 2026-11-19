@@ -1,15 +1,15 @@
-import { createController, createRouter } from 'remix/router';
+import { createRouter } from 'remix/router';
 
 import { assetsController } from '@/app/http/browser-assets';
-import { requireChatGptUser } from '@/app/http/chatgpt-identity';
+import { dataController, type RpcHandler } from '@/app/http/data-controller';
 import { answerSafely } from '@/app/http/effect-boundary';
+import { notFoundResponse } from '@/app/http/error-responses';
 import { filesController } from '@/app/http/file-actions';
 import { formsController } from '@/app/http/form-actions';
 import { pagesController } from '@/app/http/page-programs';
-import type { FrontendOptions } from '@/app/http/page-runtime';
-import { notFoundResponse } from '@/app/http/responses';
+import { type McpHandler, platformController } from '@/app/http/platform-controller';
 import { studioMiddleware } from '@/app/http/studio-middleware';
-import type { Viewer } from '@/app/views/viewer';
+import type { FrontendOptions } from '@/app/http/user-action';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 
 /**
@@ -17,38 +17,9 @@ import { studioRoutes } from '@/shared/routes/studio-routes';
  * handlers of the MCP endpoint and of the pages' RPCs.
  */
 interface StudioRouterOptions extends FrontendOptions {
-  readonly mcp: (request: Request) => Promise<Response>;
-  readonly rpc: (request: Request, viewer: Viewer['Service']) => Promise<Response>;
+  readonly mcp: McpHandler;
+  readonly rpc: RpcHandler;
 }
-
-/**
- * The controller delegating the pages' RPCs to their Effect HTTP handler, for signed-in users only; the handlers
- * run as the user the router authenticated and build links on the request's origin.
- */
-const dataController = (options: StudioRouterOptions) => {
-  return createController(studioRoutes.data, {
-    actions: {
-      rpc: ({ auth, request, url }) => {
-        return options.rpc(request, { origin: url.origin, userId: auth.identity });
-      },
-    },
-    middleware: [requireChatGptUser],
-  });
-};
-
-/**
- * The controller delegating the MCP endpoint to its Effect HTTP handler, which authenticates per operation: the
- * platform lists MCP tools without a signed-in user.
- */
-const platformController = (options: StudioRouterOptions) => {
-  return createController(studioRoutes.platform, {
-    actions: {
-      mcp: ({ request }) => {
-        return options.mcp(request);
-      },
-    },
-  });
-};
 
 /**
  * The Studio's web layer: one Remix router over the whole route map, behind the router-wide middleware, with a
@@ -58,11 +29,11 @@ const createStudioRouter = (options: StudioRouterOptions) => {
   const router = createRouter({ defaultHandler: notFoundResponse, middleware: studioMiddleware(options) });
 
   router.map(studioRoutes.assets, assetsController(options.assets));
-  router.map(studioRoutes.data, dataController(options));
+  router.map(studioRoutes.data, dataController(options.rpc));
   router.map(studioRoutes.files, filesController(options));
   router.map(studioRoutes.forms, formsController(options));
   router.map(studioRoutes.pages, pagesController(options));
-  router.map(studioRoutes.platform, platformController(options));
+  router.map(studioRoutes.platform, platformController(options.mcp));
 
   return router;
 };

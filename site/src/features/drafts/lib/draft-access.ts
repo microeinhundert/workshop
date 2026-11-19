@@ -1,8 +1,19 @@
-import { Context, Effect, Layer } from 'effect';
+import { Context, Effect, Layer, type Option, Result } from 'effect';
 
-import { requireComposition } from '@/features/drafts/lib/guards';
-import { Compositions } from '@/features/drafts/model/ports';
-import { domain } from '@/shared/lib/effects';
+import type { Composition } from '@/features/drafts/model/composition';
+import { Compositions } from '@/features/drafts/model/composition-repository';
+import { domain } from '@/shared/lib/domain-effect';
+import { NotFoundError } from '@/shared/model/errors';
+
+/**
+ * Turns a repository lookup into a Result that fails with NotFoundError when the draft
+ * does not exist, so callers can treat a missing draft as a typed failure.
+ */
+const requireComposition = (value: Option.Option<Composition>): Result.Result<Composition, NotFoundError> => {
+  return Result.fromOption(value, () => {
+    return NotFoundError.make({ message: 'Composition not found' });
+  });
+};
 
 /**
  * Loads a draft by id from the signed-in user's repository and fails with NotFoundError when it does not

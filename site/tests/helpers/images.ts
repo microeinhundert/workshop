@@ -2,10 +2,6 @@ import { crc32, deflateSync } from 'node:zlib';
 
 import { Array, Bytes } from 'effect';
 
-import type { LayoutRow } from '@/shared/model/schemas';
-
-import type { WireArguments } from './wire.ts';
-
 /**
  * Pixel and encoding parameters of a generated PNG.
  */
@@ -16,16 +12,6 @@ interface PngOptions {
   readonly height?: number;
   readonly width?: number;
 }
-
-/**
- * Layout row that is also a JSON object, so tests can send it as tool arguments as is.
- */
-interface LayoutWireRow extends LayoutRow, WireArguments {}
-
-/**
- * Caption that matches the default scene and person references.
- */
-export const CAPTION = 'Edit image 1 by replacing the person with the person from image 2.';
 
 /**
  * Bytes every PNG file starts with.
@@ -76,36 +62,4 @@ export const png = ({ alpha, color = 96, compression = 6, height = 384, width = 
   const rows = scanlines({ alpha, color, height, width });
 
   return Bytes.concat([PNG_SIGNATURE, chunk('IHDR', imageHeader(width, height, alpha !== undefined)), chunk('IDAT', deflateSync(rows, { level: compression })), chunk('IEND', new Uint8Array())]);
-};
-
-/**
- * Native chat attachment pointing at the fixture image for one role.
- */
-export const imageFile = (role = 'scene') => {
-  return {
-    download_url: `https://files.oaiusercontent.com/${role}.png?signature=test-private`,
-    file_id: `file-${role}`,
-  };
-};
-
-/**
- * Valid replacement layout for the default scene and person references: the person row, then a synthesized hair row.
- */
-export const layout = (): readonly [person: LayoutWireRow, hair: LayoutWireRow] => {
-  return [
-    {
-      desc: 'The reference person wearing a blue jacket',
-      from: 'ref_image_1',
-      id: 'person_1',
-      src_bbox: [50, 100, 950, 900],
-      tgt_bbox: [100, 300, 900, 700],
-    },
-    {
-      desc: 'Hair hanging to the knees behind the shoulders',
-      from: null,
-      id: 'hair_1',
-      src_bbox: null,
-      tgt_bbox: [150, 330, 850, 680],
-    },
-  ];
 };

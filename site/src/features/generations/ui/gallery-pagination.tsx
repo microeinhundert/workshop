@@ -2,7 +2,7 @@ import { Option, Predicate } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { studioRoutes } from '@/shared/routes/studio-routes';
-import type { GalleryPosition } from '@/shared/rpc/studio-client';
+import type { GalleryPosition } from '@/shared/rpc/studio-queries';
 import { ButtonLink } from '@/shared/ui/button';
 
 import styles from '@/features/generations/ui/gallery-pagination.module.css';

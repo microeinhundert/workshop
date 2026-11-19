@@ -1,0 +1,59 @@
+import { Effect } from 'effect';
+import { createElement, type RemixNode } from 'remix/component';
+import { SuperHeaders, type SuperHeadersInit } from 'remix/headers';
+import type { RenderFunction } from 'remix/middleware/render';
+
+import { bootHref, stylesheetHref } from '@/app/http/asset-urls';
+import type { FrontendAssets } from '@/app/http/frontend-assets';
+import { StudioDocument } from '@/shared/ui/studio-document';
+import type { ActivePage } from '@/shared/ui/studio-sidebar';
+
+/**
+ * The request a page or form program answers: its URL, the renderer and CSP nonce of its document, the assets
+ * that document links to and the submitted form, which is empty for a page.
+ */
+export interface PageRequest {
+  readonly assets: FrontendAssets;
+  readonly form: FormData;
+  readonly nonce: string;
+  readonly render: RenderFunction;
+  readonly request: Request;
+  readonly url: URL;
+}
+
+/**
+ * What a page renders inside the shared Studio document, and the sidebar entry it belongs to.
+ */
+interface PageView {
+  readonly active: ActivePage;
+  readonly node: RemixNode;
+  readonly status?: number;
+  readonly title: string;
+}
+
+/**
+ * Headers of every Studio page: private and uncached, because pages carry user data and a per-request nonce.
+ */
+const PAGE_HEADERS: SuperHeadersInit = { cacheControl: { noStore: true, private: true }, referrerPolicy: 'no-referrer', xContentTypeOptions: 'nosniff' };
+
+/**
+ * Streams a page inside the Studio document, which links the deployed stylesheet and boot script; hydrated components
+ * load from the versioned Studio script.
+ */
+export const renderDocument = (page: PageRequest, view: PageView) => {
+  const document = createElement(
+    StudioDocument,
+    {
+      active: view.active,
+      nonce: page.nonce,
+      scriptHref: bootHref(page.assets),
+      stylesheetHref: stylesheetHref(page.assets),
+      title: view.title,
+    },
+    view.node,
+  );
+
+  return Effect.sync(() => {
+    return page.render(document, { headers: new SuperHeaders(PAGE_HEADERS), status: view.status ?? 200 });
+  });
+};

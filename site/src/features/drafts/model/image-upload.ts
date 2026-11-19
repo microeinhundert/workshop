@@ -1,14 +1,40 @@
-import { Result } from 'effect';
+import { HashSet, Result } from 'effect';
 
-import { imageDimensions, requireImageDimensions, requireImageFormat } from '@/features/drafts/model/image-guards';
+import { requireImageRole } from '@/features/drafts/model/image-role';
+import { requireImageSize } from '@/features/drafts/model/image-size-limits';
+import { ValidationError } from '@/shared/model/domain-errors';
 
-export { imageDimensions } from '@/features/drafts/model/image-guards';
+/**
+ * Image formats Studio accepts for uploads.
+ */
+const IMAGE_MIME_TYPES = HashSet.make('image/jpeg', 'image/png');
 
 interface ImageUploadInput {
   readonly data: Uint8Array;
   readonly mime: string;
   readonly role: string;
 }
+
+/**
+ * Fails unless the MIME type is a supported image format.
+ */
+const requireImageMime = (mime: string): Result.Result<void, ValidationError> => {
+  if (!HashSet.has(IMAGE_MIME_TYPES, mime)) {
+    return Result.fail(ValidationError.make({ message: 'Invalid image format' }));
+  }
+
+  return Result.void;
+};
+
+/**
+ * Checks that an upload's role and MIME type are both supported.
+ */
+const requireImageFormat = (role: string, mime: string) => {
+  return Result.gen(function* () {
+    yield* requireImageRole(role);
+    yield* requireImageMime(mime);
+  });
+};
 
 /**
  * An uploaded image whose role, format and dimensions are validated.
@@ -37,8 +63,7 @@ export class ImageUpload {
   static make(input: ImageUploadInput) {
     return Result.gen(function* () {
       yield* requireImageFormat(input.role, input.mime);
-      const [width, height] = yield* imageDimensions(input.data, input.mime);
-      yield* requireImageDimensions(width, height);
+      const [width, height] = yield* requireImageSize(input.data, input.mime);
 
       return new ImageUpload(input, width, height);
     });

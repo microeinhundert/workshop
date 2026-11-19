@@ -1,22 +1,10 @@
 import { Array, Function, HashMap, HashSet, Option, Result } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { expandAlias, expandedAliasBody, initialResolution, readIn, type ResolvedType, substitutedType, type TypeResolution } from './alias-expansion.ts';
 import { visibleTypeAlias } from './type-alias-resolution.ts';
-import {
-  expandAlias,
-  expandedAliasBody,
-  initialResolution,
-  isBuiltIn,
-  isTransparentWrapper,
-  readIn,
-  type ResolvedType,
-  substitutedType,
-  typeArgument,
-  type TypeEnvironment,
-  typeReferenceName,
-  type TypeResolution,
-  unwrapTransparentType,
-} from './type-environment.ts';
+import type { TypeEnvironment } from './type-environment.ts';
+import { isBuiltIn, isTransparentWrapper, typeArgument, typeReferenceName, unwrapTransparentType } from './type-references.ts';
 
 /**
  * Broad or anonymous type that discards the evidence of a known value flowing into it.

@@ -1,7 +1,8 @@
 import { Effect } from 'effect';
 
 import { LINKED_VIEWS, type LinkedView, view } from '@/app/views/linked-views';
-import { galleryQuery, groupStatusQuery, type PageQuery, resultInfoQuery } from '@/shared/rpc/studio-client';
+import type { PageQuery } from '@/shared/rpc/page-query';
+import { galleryQuery, groupStatusQuery, resultInfoQuery } from '@/shared/rpc/studio-queries';
 
 /**
  * Seeds a page query for the viewer: runs the linked view its RPC answers with for the payload, and dehydrates the

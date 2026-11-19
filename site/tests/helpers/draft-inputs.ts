@@ -1,0 +1,56 @@
+import type { LayoutRow } from '@/features/drafts/model/layout-rows';
+import { referenceImagesOf } from '@/features/drafts/model/reference-images';
+
+import type { WireArguments } from './wire.ts';
+
+/**
+ * Layout row that is also a JSON object, so tests can send it as tool arguments as is.
+ */
+interface LayoutWireRow extends LayoutRow, WireArguments {}
+
+/**
+ * Caption that matches the default scene and person references.
+ */
+export const CAPTION = 'Edit image 1 by replacing the person with the person from image 2.';
+
+/**
+ * Native chat attachment pointing at the fixture image for one role.
+ */
+export const imageFile = (role = 'scene') => {
+  return {
+    download_url: `https://files.oaiusercontent.com/${role}.png?signature=test-private`,
+    file_id: `file-${role}`,
+  };
+};
+
+/**
+ * Valid replacement layout for the default scene and person references: the person row, then a synthesized hair row.
+ */
+export const layout = (): readonly [person: LayoutWireRow, hair: LayoutWireRow] => {
+  return [
+    {
+      desc: 'The reference person wearing a blue jacket',
+      from: 'ref_image_1',
+      id: 'person_1',
+      src_bbox: [50, 100, 950, 900],
+      tgt_bbox: [100, 300, 900, 700],
+    },
+    {
+      desc: 'Hair hanging to the knees behind the shoulders',
+      from: null,
+      id: 'hair_1',
+      src_bbox: null,
+      tgt_bbox: [150, 330, 850, 680],
+    },
+  ];
+};
+
+/**
+ * First row of the valid default layout: the reference person placed in the scene.
+ */
+export const [PERSON_ROW] = layout();
+
+/**
+ * The images of a draft with a scene and person but no optional references.
+ */
+export const PRIMARY_IMAGES = referenceImagesOf({ references: [] });

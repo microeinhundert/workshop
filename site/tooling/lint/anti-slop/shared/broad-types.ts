@@ -1,5 +1,7 @@
-import { Array, HashSet, Option, String } from 'effect';
+import { Array, HashSet, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
+
+import { unwrapTypeParentheses } from './parentheses.ts';
 
 /**
  * How a broad type erases evidence: as a top type (`unknown`, `any`), as `object`, or as an open record of top values.
@@ -20,17 +22,6 @@ const TOP_TYPES = HashSet.make('TSAnyKeyword', 'TSUnknownKeyword');
  * Types whose values are always objects, whatever their members.
  */
 const OBJECT_TYPES = HashSet.make('TSArrayType', 'TSConstructorType', 'TSFunctionType', 'TSMappedType', 'TSObjectKeyword', 'TSTupleType');
-
-/**
- * Type inside any number of wrapping parentheses.
- */
-const unwrapTypeParentheses = (type: ESTree.TSType): ESTree.TSType => {
-  if (type.type !== 'TSParenthesizedType') {
-    return type;
-  }
-
-  return unwrapTypeParentheses(type.typeAnnotation);
-};
 
 /**
  * Explicit type arguments of a type when it references the plain type name `name`.
@@ -151,22 +142,6 @@ export const broadTypeKind = (type: ESTree.TSType): Option.Option<BroadTypeKind>
   }
 
   return Option.none();
-};
-
-/**
- * Whether a type is written the same as another one, ignoring whitespace and wrapping parentheses.
- */
-export const typesHaveSameSyntax = (sourceText: string, left: ESTree.TSType, right: ESTree.TSType): boolean => {
-  /**
-   * Source text of a type without whitespace.
-   */
-  const normalizedText = (type: ESTree.TSType) => {
-    const unwrapped = unwrapTypeParentheses(type);
-
-    return String.replaceAll(/\s+/gu, '')(String.slice(unwrapped.start, unwrapped.end)(sourceText));
-  };
-
-  return normalizedText(left) === normalizedText(right);
 };
 
 /**

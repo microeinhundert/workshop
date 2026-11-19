@@ -4,7 +4,7 @@ import { clientEntry, type Handle } from 'remix/component';
 
 import { ResultContent } from '@/features/results/ui/result-content';
 import type { GenerationAddressSchema } from '@/shared/model/identity';
-import { resultInfoQuery } from '@/shared/rpc/studio-client';
+import { resultInfoQuery } from '@/shared/rpc/studio-queries';
 import { studioClientEntry } from '@/shared/ui/client-entry';
 import { useQuery } from '@/shared/ui/component-atoms';
 import { PAGE_TOPLINE, PageFrame } from '@/shared/ui/page-frame';

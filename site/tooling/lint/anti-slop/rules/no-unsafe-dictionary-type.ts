@@ -3,7 +3,8 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
 import { visibleTypeAlias } from '../shared/type-alias-resolution.ts';
-import { createTypeEnvironment, type TypeEnvironment, typeReferenceName } from '../shared/type-environment.ts';
+import { createTypeEnvironment, type TypeEnvironment } from '../shared/type-environment.ts';
+import { typeReferenceName } from '../shared/type-references.ts';
 import { classifyUnsafeDictionary, classifyUnsafeDictionaryValue, type UnsafeValue } from '../shared/unsafe-dictionary.ts';
 
 /**

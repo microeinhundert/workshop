@@ -1,16 +1,26 @@
 import { Effect, Result } from 'effect';
+import { SuperHeaders } from 'remix/headers';
 import { formData } from 'remix/middleware/form-data';
+import { createRedirectResponse } from 'remix/response/redirect';
 import { createController } from 'remix/router';
 
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
+import { errorResponse } from '@/app/http/error-responses';
 import { decodeForm } from '@/app/http/form-bodies';
 import { connectionPage } from '@/app/http/page-programs';
-import { type FrontendOptions, type PageRequest, redirect, userAction } from '@/app/http/page-runtime';
-import { errorResponse } from '@/app/http/responses';
+import type { PageRequest } from '@/app/http/page-render';
+import { type FrontendOptions, userAction } from '@/app/http/user-action';
 import { CompositionService } from '@/app/studio-service';
 import { INVALID_KEY_NOTICE } from '@/features/connections/model/connection-display';
+import { ConnectionFormSchema } from '@/shared/model/connection-request';
 import { studioRoutes } from '@/shared/routes/studio-routes';
-import { ConnectionFormSchema } from '@/shared/rpc/studio-rpcs';
+
+/**
+ * Redirects a completed form submission so a reload does not submit it again.
+ */
+const redirect = (location: string) => {
+  return createRedirectResponse(location, { headers: new SuperHeaders({ cacheControl: { noStore: true, private: true } }), status: 303 });
+};
 
 /**
  * Saves a submitted BFL API key; a rejected key re-renders the connection page with the reason.

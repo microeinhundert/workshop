@@ -6,7 +6,7 @@ import { isEmptyCollection } from '@/features/generations/model/gallery-display'
 import { DeletionFlow } from '@/features/generations/ui/deletion-flow';
 import { GalleryContent } from '@/features/generations/ui/gallery-content';
 import { GalleryEmptyState } from '@/features/generations/ui/gallery-empty-state';
-import { type GalleryPosition, galleryQuery } from '@/shared/rpc/studio-client';
+import { type GalleryPosition, galleryQuery } from '@/shared/rpc/studio-queries';
 import { ButtonLink } from '@/shared/ui/button';
 import { studioClientEntry } from '@/shared/ui/client-entry';
 import { useQuery } from '@/shared/ui/component-atoms';

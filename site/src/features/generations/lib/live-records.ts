@@ -1,9 +1,9 @@
 import { Effect } from 'effect';
 
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
-import { Generations } from '@/features/generations/model/ports';
+import { Generations } from '@/features/generations/model/generation-repository';
 import { requireWritten } from '@/features/generations/model/save-outcome';
-import { domain } from '@/shared/lib/effects';
+import { domain } from '@/shared/lib/domain-effect';
 
 /**
  * Saves a generation or group record that must still be live: observed progress, the generation that points at a

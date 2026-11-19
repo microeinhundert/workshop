@@ -1,0 +1,50 @@
+import { describe, it } from '@effect/vitest';
+import { Effect } from 'effect';
+import { expect } from 'vite-plus/test';
+
+import { untrustedRedirect } from '#tests/helpers/bfl-api.ts';
+import { isStored, storedText } from '#tests/helpers/bucket.ts';
+import { respondWith } from '#tests/helpers/fetch-stub.ts';
+import { studio } from '#tests/helpers/studio-fixture.ts';
+import { TEST_KEY } from '#tests/helpers/studio-network.ts';
+
+/**
+ * Storage key of the signed-in user's encrypted BFL key.
+ */
+const CREDENTIAL_KEY = 'users/alice/credential';
+
+describe('BFL credentials', () => {
+  it.effect('stores the key encrypted', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.connect;
+      expect(storedText(fixture.bucket, CREDENTIAL_KEY)).not.toContain(TEST_KEY);
+    });
+  });
+
+  it.effect('reports a successfully saved connection', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.connect;
+      expect((yield* fixture.tool('compose_status')).connected).toBe(true);
+    });
+  });
+
+  it.effect('keeps connection status scoped to the signed-in user', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      yield* fixture.connect;
+      expect((yield* fixture.tool('compose_status', {}, 'bob')).connected).toBe(false);
+    });
+  });
+
+  it.effect('does not persist credentials after a provider redirect', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      fixture.fetch.mockImplementation(respondWith(untrustedRedirect));
+      const client = yield* fixture.rpc();
+      yield* Effect.exit(client.Connect({ key: TEST_KEY }));
+      expect(isStored(fixture.bucket, CREDENTIAL_KEY)).toBe(false);
+    });
+  });
+});

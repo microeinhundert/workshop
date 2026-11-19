@@ -2,9 +2,9 @@ import { type Cause, Effect, Function } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
 import { defectResponse } from '@/app/http/defect-response';
+import { failureResponse } from '@/app/http/error-responses';
 import type { InboundFailure } from '@/app/http/errors';
-import { failureResponse } from '@/app/http/responses';
-import type { RequestServices, StudioRequirements } from '@/app/studio-service';
+import type { RequestServices, StudioRequirements } from '@/app/studio-requirements';
 import { asViewer, Viewer } from '@/app/views/viewer';
 import type { StudioFailure } from '@/shared/model/errors';
 

@@ -1,6 +1,7 @@
 import { Context, type Effect, Stream } from 'effect';
 
-import { asUser, streamAsUser, type StudioRequirements } from '@/app/studio-service';
+import type { StudioRequirements } from '@/app/studio-requirements';
+import { asUser, streamAsUser } from '@/app/user-data';
 import type { Identifier } from '@/shared/model/identity';
 
 /**

@@ -72,7 +72,7 @@ export const layer = Layer.effect(Drafts, make);
 - **Don'ts.**
   - No `make = Effect.succeed(...)`. Use `Layer.succeed` / `Layer.sync` for pure services (t3code).
   - No `yield* (yield* Foo).bar()`. Bind the service to a variable first (opencode AGENTS.md).
-- **Fit for Studio?** Yes, this is the target shape. It matches Studio's role layout: ports in `*/model/ports.ts`, adapters in `*/api/`, layers in `app/studio-layer.ts`. Keep the tag in the port module and the `layer` in the adapter module.
+- **Fit for Studio?** Yes, this is the target shape. It matches Studio's role layout: ports in `*/model/`, one per file named after it (`generation-repository.ts`), adapters in `*/api/`, layers in `app/studio-layer.ts`. Keep the tag in the port module and the `layer` in the adapter module.
 
 ### 1.2 Composition root: build the graph once, provide at the edge
 
@@ -103,7 +103,7 @@ The per-user part of Studio's graph is not a layer: `UserData.open(userId)` retu
 
 **Rationale.** In t3code, Barake and opencode, `Effect.run*` appears only in entry points: the Worker `fetch`, Remix glue, and the atom runtime. Never call it inside Effect code. Bridge callbacks with `Effect.callback`, `Queue`, `Deferred` or `FiberSet`.
 
-**Fit for Studio?** Yes. Allowed places are `worker.ts`, `page-runtime.ts`, and the browser atom runtime.
+**Fit for Studio?** Yes. Allowed places are `worker.ts`, `request-boundary.ts`, and the browser atom runtime.
 
 ### 1.5 Wrapping a Promise SDK
 
@@ -210,7 +210,7 @@ export const PromptText = Schema.NonEmptyString.check(Schema.isTrimmed(), Schema
 
 - opencode attaches `statics(schema => ({ create: () => schema.make('ses_' + ...) }))` for id creation ⚠️. `statics` is a house helper, not Effect.
 
-**Fit for Studio?** Yes, for ids, prompt text and storage keys in `shared/model/identity.ts` / `schemas.ts`.
+**Fit for Studio?** Yes, for ids, prompt text and storage keys in `shared/model/identity.ts` and the owning slice's `model/`.
 
 ### 3.2 Records, variants and tagged unions
 

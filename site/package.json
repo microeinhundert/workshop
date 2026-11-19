@@ -19,7 +19,7 @@
     "prepare": "effect-tsgo patch --typescript && npm run css:types",
     "pretest": "npm run build",
     "test": "vp test",
-    "test:artifact": "vp test tests/artifact.test.ts"
+    "test:artifact": "vp test tests/codebase/artifact.test.ts"
   },
   "dependencies": {
     "effect": "4.1.4",

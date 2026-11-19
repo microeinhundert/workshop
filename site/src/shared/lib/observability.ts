@@ -1,7 +1,5 @@
 import { Cause, Effect, Exit, Metric } from 'effect';
 
-import type { ImageGenerator } from '@/shared/model/ports';
-
 /**
  * Counts tool calls by tool and outcome.
  */
@@ -63,26 +61,6 @@ export const measureToolCall = <Success, Failure, Requirements>(tool: string, ef
 /**
  * Measures one provider call on the provider metrics.
  */
-const measureProviderCall = <Success, Failure, Requirements>(operation: string, effect: Effect.Effect<Success, Failure, Requirements>) => {
+export const measureProviderCall = <Success, Failure, Requirements>(operation: string, effect: Effect.Effect<Success, Failure, Requirements>) => {
   return measure(effect, { calls: providerCalls, duration: providerDuration }, { operation });
-};
-
-/**
- * The image provider with every call measured on the provider metrics.
- */
-export const measuredGenerator = (generator: ImageGenerator): ImageGenerator => {
-  return {
-    download: (url) => {
-      return measureProviderCall('download', generator.download(url));
-    },
-    poll: (url, key, timeout) => {
-      return measureProviderCall('poll', generator.poll(url, key, timeout));
-    },
-    submit: (input, key) => {
-      return measureProviderCall('submit', generator.submit(input, key));
-    },
-    verify: (key) => {
-      return measureProviderCall('verify', generator.verify(key));
-    },
-  };
 };

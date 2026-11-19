@@ -2,13 +2,14 @@ import { Context, Effect, Layer, Option } from 'effect';
 
 import { type ReadyResult, StoredResult } from '@/features/generations/lib/stored-result';
 import { DerivedFileSchema } from '@/features/generations/model/derived-file';
-import { requireStoredResult } from '@/features/generations/model/guards';
-import { PreviewImages, type PreviewRenderer } from '@/features/results/model/ports';
+import { requireStoredResult } from '@/features/generations/model/stored-result-guard';
 import { type PreviewSpec, previewSpec } from '@/features/results/model/preview-policy';
-import { domain, perCall } from '@/shared/lib/effects';
+import { PreviewImages, type PreviewRenderer } from '@/features/results/model/preview-renderer';
+import { domain } from '@/shared/lib/domain-effect';
+import { perCall } from '@/shared/lib/per-call';
 import { PREVIEW_VERSION } from '@/shared/lib/preview-images';
 import type { GenerationRef } from '@/shared/model/identity';
-import { Results, type ResultStore } from '@/shared/model/ports';
+import { Results, type ResultStore } from '@/shared/model/result-store';
 
 /**
  * The services the preview use cases work with.

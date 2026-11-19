@@ -1,41 +1,23 @@
 import { Array, type DateTime, Predicate, Result, Schema, String } from 'effect';
 
-import { requireChoices, requireEditInstruction, requireOutfits, requireRevisedPrompt } from '@/features/drafts/model/guards';
-import { requireReplacementLayout } from '@/features/drafts/model/layout';
-import { requireLayoutRows, requirePrompt } from '@/features/drafts/model/layout-guards';
-import { requireReferenceCapacity, requireReferenceExists, requireReferenceKey, requireReferencePurpose } from '@/features/drafts/model/reference-guards';
-import { type ReferenceImages, referenceImagesOf } from '@/features/drafts/model/reference-images';
+import { type Choices, ChoicesSchema, requireChoices } from '@/features/drafts/model/composition-choices';
+import { type Outfit, OutfitSchema, requireOutfits } from '@/features/drafts/model/composition-outfits';
+import { requirePrompt } from '@/features/drafts/model/composition-prompt';
+import { type GenerationInput, type ParentRef, ParentSchema } from '@/features/drafts/model/generation-input';
+import { type ImageRole, requireImageRole } from '@/features/drafts/model/image-role';
+import { type LayoutRow, LayoutRowSchema, requireLayoutRows } from '@/features/drafts/model/layout-rows';
+import { type OptionalReference, OptionalReferenceSchema, type ReferenceImages, referenceImagesOf } from '@/features/drafts/model/reference-images';
+import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
+import { DEFAULT_RESOLUTION, type Resolution, ResolutionSchema } from '@/features/drafts/model/resolution';
 import { replaceFields } from '@/shared/lib/schema-fields';
+import { ValidationError } from '@/shared/model/domain-errors';
 import { type Identifier, IdentifierSchema } from '@/shared/model/identity';
-import {
-  type Choices,
-  ChoicesSchema,
-  DEFAULT_RESOLUTION,
-  type GenerationInput,
-  type ImageReference,
-  ImageReferenceSchema,
-  type ImageRole,
-  type LayoutRow,
-  LayoutRowSchema,
-  type OptionalReference,
-  OptionalReferenceSchema,
-  type Outfit,
-  OutfitSchema,
-  type ParentRef,
-  ParentSchema,
-  type Resolution,
-  ResolutionSchema,
-} from '@/shared/model/schemas';
+import { type ImageReference, ImageReferenceSchema } from '@/shared/model/images';
 
 /**
- * Outfit titles are clipped to this length instead of being rejected.
+ * Longest follow-up edit instruction accepted when branching a draft.
  */
-const MAX_OUTFIT_TITLE_LENGTH = 100;
-
-/**
- * Outfit descriptions are clipped to this length instead of being rejected.
- */
-const MAX_OUTFIT_DESCRIPTION_LENGTH = 1000;
+const MAX_EDIT_INSTRUCTION_LENGTH = 20_000;
 
 /**
  * The fields of a draft, as stored.
@@ -106,13 +88,27 @@ const upsertReference = (references: readonly OptionalReference[], entry: Option
 };
 
 /**
- * Clips an outfit's title and description to their storage limits.
+ * Validates a follow-up edit instruction and returns it trimmed.
  */
-const clipOutfit = (outfit: Outfit): Outfit => {
-  return {
-    description: String.takeLeft(outfit.description, MAX_OUTFIT_DESCRIPTION_LENGTH),
-    title: String.takeLeft(outfit.title, MAX_OUTFIT_TITLE_LENGTH),
-  };
+const requireEditInstruction = (instruction: string): Result.Result<string, ValidationError> => {
+  const trimmed = String.trim(instruction);
+
+  if (String.isEmpty(trimmed) || String.length(instruction) > MAX_EDIT_INSTRUCTION_LENGTH) {
+    return Result.fail(ValidationError.make({ message: 'Provide the follow-up edit instruction' }));
+  }
+
+  return Result.succeed(trimmed);
+};
+
+/**
+ * Fails while a draft still needs its prompt revised after its references changed.
+ */
+const requireRevisedPrompt = (pending: boolean): Result.Result<void, ValidationError> => {
+  if (pending) {
+    return Result.fail(ValidationError.make({ message: 'Save the complete revised composition prompt before generating this fresh version' }));
+  }
+
+  return Result.void;
 };
 
 /**
@@ -177,9 +173,7 @@ const reviseOutfits = (draft: CompositionFields, outfits: readonly Outfit[] | un
       return draft;
     }
 
-    yield* requireOutfits(outfits);
-
-    return { ...draft, outfits: Array.map(outfits, clipOutfit) };
+    return { ...draft, outfits: yield* requireOutfits(outfits) };
   });
 };
 
@@ -244,7 +238,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    */
   attachReference(key: string, purpose: string, image: ImageReference) {
     return Result.gen(this, function* () {
-      const entry = { ...image, key, purpose: yield* this.validateReferenceAttachment(key, purpose) };
+      const entry = { ...image, key, purpose: yield* this.referenceImages.requireNewReference(key, purpose) };
 
       return replaceFields(Composition, this, { references: upsertReference(this.references, entry), revision_pending: true });
     });
@@ -279,8 +273,7 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    */
   removeReference(key: string) {
     return Result.gen(this, function* () {
-      yield* requireReferenceKey(key);
-      yield* requireReferenceExists(this.references, key);
+      yield* this.referenceImages.requireAttached(key);
 
       const references = Array.filter(this.references, Predicate.not(hasKey(key)));
 
@@ -321,16 +314,16 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
   }
 
   /**
-   * Checks that an optional reference key and purpose are valid and that the draft has room for another
-   * reference, before any image is downloaded, and returns the trimmed purpose to store.
+   * Checks, before any image is downloaded, that the role is valid and, for an optional reference, that its key
+   * and purpose are valid and the draft has room for it.
    */
-  validateReferenceAttachment(key: string, purpose: string) {
+  validateAttachment(role: string, key: string, purpose: string) {
     return Result.gen(this, function* () {
-      yield* requireReferenceKey(key);
-      const validPurpose = yield* requireReferencePurpose(purpose);
-      yield* requireReferenceCapacity(this.references, key);
+      yield* requireImageRole(role);
 
-      return validPurpose;
+      if (role === 'reference') {
+        yield* this.referenceImages.requireNewReference(key, purpose);
+      }
     });
   }
 }

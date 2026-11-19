@@ -7,7 +7,7 @@ import { StudioRpcs } from '@/shared/rpc/studio-rpcs';
 
 import { ORIGIN, OWNER } from './addresses.ts';
 import { stubClient } from './http-client.ts';
-import type { Handler } from './transport.ts';
+import type { Handler } from './worker-requests.ts';
 
 /**
  * Who a fixture RPC client calls as: the signed-in user, or nobody, and the origin a browser would report.

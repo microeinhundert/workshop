@@ -1,10 +1,11 @@
 import { Array, Function, Option, Result } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
-import { isKnownEvidenceExpression, unwrapTypedExpression } from './expression-evidence.ts';
+import { isKnownEvidenceExpression } from './expression-evidence.ts';
 import { localFunctionForCall, stableConstInitializer, variableTypeAnnotation } from './local-definitions.ts';
 import { resolveVariable } from './scope.ts';
 import type { TypeEnvironment } from './type-environment.ts';
+import { unwrapTypedExpression } from './typed-wrappers.ts';
 import { classifyUnsafeDictionaryValue } from './unsafe-dictionary.ts';
 
 /**
