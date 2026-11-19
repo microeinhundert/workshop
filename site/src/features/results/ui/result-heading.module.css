@@ -1,4 +1,6 @@
-@media (max-width: 760px) {
+@value tablet from '#breakpoints';
+
+@media tablet {
   .download {
     width: 100%;
   }

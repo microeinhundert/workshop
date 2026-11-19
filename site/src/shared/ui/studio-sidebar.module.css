@@ -1,3 +1,5 @@
+@value tablet, laptop from '#breakpoints';
+
 .sidebar {
   width: var(--size-rail);
   position: fixed;
@@ -28,13 +30,13 @@
   font-size: var(--font-size-note);
 }
 
-@media (max-width: 1100px) {
+@media laptop {
   .sidebar {
     padding-inline: var(--space-3-5);
   }
 }
 
-@media (max-width: 760px) {
+@media tablet {
   .sidebar {
     position: static;
     width: 100%;

@@ -157,9 +157,7 @@ const galleryCrop = (size: Dimensions) => {
   return {
     height,
     width,
-    // oxlint-disable-next-line eslint/id-length -- purejsimage's CropOptions names the offsets x and y
     x: Math.floor((size.width - width) / 2),
-    // oxlint-disable-next-line eslint/id-length -- purejsimage's CropOptions names the offsets x and y
     y: Math.floor((size.height - height) / 2),
   };
 };

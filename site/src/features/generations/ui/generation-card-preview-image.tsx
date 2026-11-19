@@ -1,10 +1,8 @@
-import { Atom } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
 import { GALLERY_PREVIEW_SIZES, previewSourceSet } from '@/shared/lib/preview-images';
-import { useState } from '@/shared/ui/component-atoms';
-import { onEvent } from '@/shared/ui/component-programs';
+import { useLoadFailure } from '@/shared/ui/load-failure';
 
 import styles from '@/features/generations/ui/generation-card-preview-image.module.css';
 
@@ -12,16 +10,12 @@ import styles from '@/features/generations/ui/generation-card-preview-image.modu
  * The card's preview image, or a text fallback when the card has no image or it failed to load.
  */
 export const GenerationCardPreviewImage = (handle: Handle<{ readonly card: typeof GenerationCardSchema.Type }>) => {
-  const unavailable = useState(handle, false);
-
-  const markUnavailable = onEvent(handle, 'error', () => {
-    return Atom.set(unavailable.atom, true);
-  });
+  const { failed, markFailed } = useLoadFailure(handle);
 
   return () => {
     const { card } = handle.props;
 
-    if (unavailable.read()) {
+    if (failed()) {
       return <span class={styles.fallback}>Preview unavailable</span>;
     }
 
@@ -35,7 +29,7 @@ export const GenerationCardPreviewImage = (handle: Handle<{ readonly card: typeo
         class={styles.image}
         decoding="async"
         loading="lazy"
-        mix={markUnavailable}
+        mix={markFailed}
         sizes={GALLERY_PREVIEW_SIZES}
         src={card.image_url}
         srcset={previewSourceSet(card.image_url, 'gallery')}

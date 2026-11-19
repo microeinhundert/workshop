@@ -1,12 +1,10 @@
 import { Option } from 'effect';
-import { Atom } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
 import { itemStatusNote, previewUrl } from '@/features/generations/model/group-display';
 import type { GroupItemSchema } from '@/features/generations/model/group-views';
 import { previewSourceSet } from '@/shared/lib/preview-images';
-import { useState } from '@/shared/ui/component-atoms';
-import { onEvent } from '@/shared/ui/component-programs';
+import { useLoadFailure } from '@/shared/ui/load-failure';
 
 import styles from '@/features/generations/ui/group-item-preview.module.css';
 
@@ -19,16 +17,12 @@ const DETAIL_PREVIEW_SIZES = 'auto, (max-width: 760px) calc(100vw - 44px), (max-
  * The member's preview image, or explanatory text when it has none or the preview failed to load.
  */
 export const GroupItemPreview = (handle: Handle<{ readonly item: typeof GroupItemSchema.Type }>) => {
-  const unavailable = useState(handle, false);
-
-  const markUnavailable = onEvent(handle, 'error', () => {
-    return Atom.set(unavailable.atom, true);
-  });
+  const { failed, markFailed } = useLoadFailure(handle);
 
   return () => {
     const { item } = handle.props;
 
-    if (unavailable.read()) {
+    if (failed()) {
       return <div class={styles.preview}>Preview unavailable. You can still download the original.</div>;
     }
 
@@ -40,7 +34,7 @@ export const GroupItemPreview = (handle: Handle<{ readonly item: typeof GroupIte
           },
           onSome: (url) => {
             return (
-              <img alt={`Generated composition ${item.index}`} class={styles.image} decoding="async" loading="lazy" mix={markUnavailable} sizes={DETAIL_PREVIEW_SIZES} src={url} srcset={previewSourceSet(url, 'detail')} />
+              <img alt={`Generated composition ${item.index}`} class={styles.image} decoding="async" loading="lazy" mix={markFailed} sizes={DETAIL_PREVIEW_SIZES} src={url} srcset={previewSourceSet(url, 'detail')} />
             );
           },
         })}

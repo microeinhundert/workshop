@@ -169,7 +169,8 @@ export default defineConfig({
       'eslint/complexity': ['error', 10],
       'eslint/func-names': 'off',
       'eslint/func-style': ['error', 'expression'],
-      'eslint/id-length': ['error', { exceptions: ['_'], min: 2 }],
+      // `x` and `y` are the coordinate names image APIs use, such as purejsimage's crop offsets.
+      'eslint/id-length': ['error', { exceptions: ['_', 'x', 'y'], min: 2 }],
       'eslint/init-declarations': 'off',
       'eslint/max-classes-per-file': 'off',
       'eslint/max-depth': ['error', 2],
