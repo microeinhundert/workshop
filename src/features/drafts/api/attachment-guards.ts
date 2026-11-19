@@ -1,7 +1,7 @@
-import { Array, Bytes, flow, HashSet, Option, Result, Schema } from 'effect';
+import { Array, flow, HashSet, Option, Result, Schema } from 'effect';
 import { HttpClientResponse, HttpStatus, Url } from 'effect/http';
 
-import { hasPngSignature } from '@/features/drafts/model/image-guards';
+import { detectImageMime } from '@/features/drafts/model/image-guards';
 import { hasCredentials, hasHostSuffix, isRedirectStatus } from '@/shared/api/http-client';
 import {
   AttachmentDownloadFailed,
@@ -43,11 +43,6 @@ const DIAGNOSTIC_PROTOCOLS = HashSet.make('https:', 'http:');
  * Host names plain enough to echo back in a rejection diagnostic.
  */
 const DIAGNOSTIC_HOST_PATTERN = /^[a-z0-9.:[\]-]{1,253}$/iu;
-
-/**
- * Leading bytes of every JPEG file: the start-of-image marker and the next marker prefix.
- */
-const JPEG_SIGNATURE = Uint8Array.of(255, 216, 255);
 
 /**
  * Native file input ChatGPT passes to a tool call: a non-blank file id and a download URL
@@ -288,25 +283,10 @@ export const requireAttachmentBody = (response: HttpClientResponse.HttpClientRes
 };
 
 /**
- * Detects PNG or JPEG from the leading bytes, ignoring the declared content type.
- */
-const detectMime = (data: Uint8Array): Option.Option<string> => {
-  if (hasPngSignature(data)) {
-    return Option.some('image/png');
-  }
-
-  if (Bytes.Equivalence(data.subarray(0, 3), JPEG_SIGNATURE)) {
-    return Option.some('image/jpeg');
-  }
-
-  return Option.none();
-};
-
-/**
  * Fails unless the downloaded bytes are a PNG or JPEG and returns the detected type.
  */
 export const requireAttachmentMime = (data: Uint8Array): Result.Result<string, AttachmentError> => {
-  const mime = detectMime(data);
+  const mime = detectImageMime(data);
 
   if (Option.isNone(mime)) {
     return Result.fail(AttachmentError.make({ message: 'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.', reason: AttachmentFormatUnsupported.make() }));

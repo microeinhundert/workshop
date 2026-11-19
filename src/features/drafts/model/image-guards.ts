@@ -98,10 +98,25 @@ const isPngHeader = (data: Uint8Array) => {
 };
 
 /**
- * Whether the bytes start with the JPEG start-of-image marker.
+ * Whether the bytes start with the JPEG start-of-image marker followed by the prefix of the next marker.
  */
 const isJpegStart = (data: Uint8Array) => {
-  return data[0] === JPEG_MARKER_PREFIX && data[1] === JPEG_START_OF_IMAGE;
+  return Bytes.Equivalence(data.subarray(0, 3), Uint8Array.of(JPEG_MARKER_PREFIX, JPEG_START_OF_IMAGE, JPEG_MARKER_PREFIX));
+};
+
+/**
+ * Detects PNG or JPEG from the leading bytes, ignoring any declared content type.
+ */
+export const detectImageMime = (data: Uint8Array): Option.Option<string> => {
+  if (hasPngSignature(data)) {
+    return Option.some('image/png');
+  }
+
+  if (isJpegStart(data)) {
+    return Option.some('image/jpeg');
+  }
+
+  return Option.none();
 };
 
 /**
