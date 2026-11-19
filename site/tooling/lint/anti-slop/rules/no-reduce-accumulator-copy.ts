@@ -1,7 +1,8 @@
 import { Array, HashSet, Option } from 'effect';
 import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
-import { arrayMethodTarget, constInitializer, isAmongVariables, isKnownArrayExpression, isReassigned, isSyntaxWrapper, resolveArrayBinding, unwrapArrayExpression } from '../shared/array-method.ts';
+import { arrayMethodTarget, isKnownArrayExpression, isSyntaxWrapper, resolveArrayBinding, unwrapArrayExpression } from '../shared/array-method.ts';
+import { constInitializer, isAmongVariables, isReassigned } from '../shared/variable-bindings.ts';
 
 /**
  * Function expression passed to `reduce` or `reduceRight`.

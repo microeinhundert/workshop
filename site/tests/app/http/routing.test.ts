@@ -6,6 +6,15 @@ import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 describe('Request routing', () => {
+  it.effect('opens the generations gallery at the Studio root', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const response = yield* fixture.get('/');
+      const page = yield* responseText(response);
+      expect(page).toMatch(/id="grid"/u);
+    });
+  });
+
   it.effect('answers an unknown path with a plain-text 404', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();

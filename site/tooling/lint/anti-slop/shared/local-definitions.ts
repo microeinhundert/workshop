@@ -1,10 +1,10 @@
 import { Array, HashSet, Option } from 'effect';
 import type { Definition, ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
-import { isReassigned } from './array-method.ts';
 import { parameterBindingName, parameterTypeAnnotation } from './function-parameters.ts';
 import { resolveVariable } from './scope.ts';
 import { unwrapTypedExpression } from './typed-wrappers.ts';
+import { isReassigned } from './variable-bindings.ts';
 
 /**
  * Function declaration, expression, overload or body-less signature, all of which declare parameters and a return type.

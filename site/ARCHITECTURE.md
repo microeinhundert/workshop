@@ -262,7 +262,7 @@ server's result and the page makes no request on load.
   interrupted with the component (`handle.signal`); `onSubmit` cancels the navigation, clears the form and hands the
   program its `FormData`. Programs start synchronously (`Effect.runFork`), so `preventDefault(event)` inside one
   still cancels the browser default. `mutate` (`atom-mutation.ts`) runs an `AtomRpc` mutation to completion with
-  its reactivity keys; `navigateTo` (`page-navigation.ts`) wraps Remix `navigate`. Parents pass programs to their direct children as props (`onClose`,
+  its reactivity keys. Parents pass programs to their direct children as props (`onClose`,
   `onRefresh`); a capability that actions deep in the page need is offered through Remix component context
   (`handle.context.set` in a provider, `handle.context.get(Provider)` in the action) instead of a callback drilled
   through every level.
@@ -354,7 +354,7 @@ Studio uses the official toolchain through Vite+ (`vite.config.ts`):
 
 Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Within a slice:
 
-- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect and lower models only. `shared/model/` keeps only what `shared` code itself needs: identity, errors, the domain event bus contract, the cross-slice storage and attachment ports and the image schemas those ports speak (`images.ts`). Provider statuses and responses belong to generations (`features/generations/model/provider-outcome.ts`), output resolutions to drafts (`features/drafts/model/composition-settings.ts`).
+- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect and lower models only. `shared/model/` keeps only what `shared` code itself needs: identity, errors, the domain event bus contract, the cross-slice storage and attachment ports and the image schemas those ports speak (`images.ts`). Provider statuses and responses belong to generations (`features/generations/model/provider-outcome.ts`), output resolutions to drafts (`features/drafts/model/resolution.ts`).
 - `lib/` holds Effect services and use cases; it depends on ports, never on adapters.
 - `api/` holds outbound adapters and owns R2 paths, encryption, external requests and provider limits.
 - `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.
@@ -449,7 +449,7 @@ regions own the measured box instructions appended to a caption.
 
 Each draft concept owns its schemas and rules in its own `features/drafts/model/` module:
 `reference-images.ts` (the reference set, numbering, reference keys, purposes and capacity),
-`image-role.ts`, `reference-budget.ts` (the combined byte budget), `stored-reference-guard.ts`,
+`image-role.ts`, `reference-budget.ts` (the combined byte budget),
 `layout-rows.ts` (layout row validation), `composition-prompt.ts` (prompt validation),
 `replacement-layout.ts` (provider prompt assembly), `image-header.ts` (PNG/JPEG header reading),
 `image-size-limits.ts`, `image-upload.ts` (the validated upload), `resolution.ts`,

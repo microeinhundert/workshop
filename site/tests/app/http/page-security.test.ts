@@ -3,8 +3,8 @@ import { assertTrue } from '@effect/vitest/utils';
 import { Effect, Option, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { responseText } from '#tests/helpers/response-bodies.ts';
-import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
+import { html, responseText } from '#tests/helpers/response-bodies.ts';
+import { studio } from '#tests/helpers/studio-fixture.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 
 /**
@@ -25,33 +25,15 @@ const nonceOf = (policy: null | string, directive: string): Option.Option<string
 /**
  * Nonce of the first script a page renders.
  */
-const scriptNonce = (html: string) => {
-  return String.match(/<script nonce="([^"]+)"/u)(html).pipe(
+const scriptNonce = (page: string) => {
+  return String.match(/<script nonce="([^"]+)"/u)(page).pipe(
     Option.flatMapNullishOr((match) => {
       return match[1];
     }),
   );
 };
 
-/**
- * HTML of a Studio page, the library unless another path is given.
- */
-const html = Effect.fn('html')(function* (fixture: Studio, path?: string) {
-  const response = yield* fixture.get(path ?? '/generations');
-
-  return yield* responseText(response);
-});
-
 describe('Private page response security', () => {
-  it.effect('opens the generations gallery at the Studio root', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const response = yield* fixture.get('/');
-      const page = yield* responseText(response);
-      expect(page).toMatch(/id="grid"/u);
-    });
-  });
-
   it.effect('requires authentication at the Studio root', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();

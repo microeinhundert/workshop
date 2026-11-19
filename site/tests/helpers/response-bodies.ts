@@ -1,5 +1,7 @@
 import { Effect, Schema } from 'effect';
 
+import type { Studio } from './studio-fixture.ts';
+
 /**
  * Text of a Studio response body.
  */
@@ -8,6 +10,15 @@ export const responseText = (response: Response) => {
     return response.text();
   });
 };
+
+/**
+ * HTML of a Studio page, the library unless another path is given.
+ */
+export const html = Effect.fn('html')(function* (fixture: Studio, path?: string) {
+  const response = yield* fixture.get(path ?? '/generations');
+
+  return yield* responseText(response);
+});
 
 /**
  * Bytes of a Studio response body.

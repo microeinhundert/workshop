@@ -2,19 +2,8 @@ import { describe, it } from '@effect/vitest';
 import { Result } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { layout } from '#tests/helpers/draft-inputs.ts';
+import { PERSON_ROW, PRIMARY_IMAGES } from '#tests/helpers/draft-inputs.ts';
 import { type LayoutRow, requireLayoutRows } from '@/features/drafts/model/layout-rows';
-import { referenceImagesOf } from '@/features/drafts/model/reference-images';
-
-/**
- * First row of the valid default layout: the reference person placed in the scene.
- */
-const [PERSON_ROW] = layout();
-
-/**
- * The images of a draft with a scene and person but no optional references.
- */
-const PRIMARY_IMAGES = referenceImagesOf({ references: [] });
 
 describe('Bounding-box validation', () => {
   it.each<readonly [string, readonly LayoutRow[]]>([

@@ -1,8 +1,8 @@
-import { Effect, Number, Record, Ref, Struct } from 'effect';
+import { Effect, Number, type Option, Record, Ref, Result, Struct } from 'effect';
 
 import { requireReferenceBudget } from '@/features/drafts/model/reference-budget';
 import type { ReferenceImages } from '@/features/drafts/model/reference-images';
-import { requireStoredReference } from '@/features/drafts/model/stored-reference-guard';
+import { MissingReferenceError } from '@/shared/model/domain-errors';
 import type { Images } from '@/shared/model/image-store';
 import type { ImageReference } from '@/shared/model/images';
 
@@ -10,6 +10,16 @@ import type { ImageReference } from '@/shared/model/images';
  * The signed-in user's image store, which holds the bytes and sizes of every reference.
  */
 type ImageStore = Images['Service'];
+
+/**
+ * Fails with MissingReferenceError when a reference's stored image has vanished, so the
+ * user attaches it again instead of generating with a gap.
+ */
+const requireStoredReference = <Asset>(asset: Option.Option<Asset>): Result.Result<Asset, MissingReferenceError> => {
+  return Result.fromOption(asset, () => {
+    return MissingReferenceError.make({ message: 'A saved reference image is unavailable; attach it again before generating' });
+  });
+};
 
 /**
  * Loads the stored metadata of a referenced image and fails when the image has vanished,

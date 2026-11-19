@@ -4,7 +4,7 @@ import { expect } from 'vite-plus/test';
 
 import { viewUrl } from '#tests/helpers/addresses.ts';
 import { storedEncoded, storeJson } from '#tests/helpers/bucket.ts';
-import { responseText } from '#tests/helpers/response-bodies.ts';
+import { html } from '#tests/helpers/response-bodies.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import type { Generation } from '@/features/generations/model/generation';
@@ -46,15 +46,6 @@ const saveMany = (fixture: Studio, count: number) => {
     { concurrency: 1, discard: true },
   );
 };
-
-/**
- * HTML of a Studio page, the library unless another path is given.
- */
-const html = Effect.fn('html')(function* (fixture: Studio, path?: string) {
-  const response = yield* fixture.get(path ?? '/generations');
-
-  return yield* responseText(response);
-});
 
 /**
  * Every capture of a pattern's first group in a page.
