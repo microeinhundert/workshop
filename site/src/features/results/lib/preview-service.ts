@@ -10,6 +10,7 @@ import { perCall } from '@/shared/lib/per-call';
 import { PREVIEW_VERSION } from '@/shared/lib/preview-images';
 import type { GenerationRef } from '@/shared/model/identity';
 import { Results, type ResultStore } from '@/shared/model/result-store';
+import { ASSET_TYPE_AND_SIZE_KEYS } from '@/shared/model/stored-asset';
 
 /**
  * The services the preview use cases work with.
@@ -54,7 +55,7 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
     const ready = yield* dependencies.storedResult.ready(ref);
     const dimensions = yield* imageInfo(dependencies, ready);
 
-    return { ...ref, ...Struct.pick(ready.asset, ['mime', 'size']), ...dimensions, prompt: ready.generation.promptDetails() };
+    return { ...ref, ...Struct.pick(ready.asset, ASSET_TYPE_AND_SIZE_KEYS), ...dimensions, prompt: ready.generation.promptDetails() };
   });
 };
 

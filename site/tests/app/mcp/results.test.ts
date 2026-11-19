@@ -72,6 +72,16 @@ describe('Result delivery', () => {
     });
   });
 
+  it.effect("states a result chunk's position and the result's total size in bytes", () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { ref } = yield* fixture.completed;
+      const { structuredContent } = yield* fixture.call('compose_result_chunk', { ...ref, offset: 0 });
+      const size = fixture.state.result.length;
+      expect(structuredContent).toMatchObject({ eof: true, mime: 'image/png', next_offset: size, offset: 0, total_bytes: size });
+    });
+  });
+
   it.effect('keeps an MCP polling response small for a multi-megabyte image', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio({ result: largeResult() });

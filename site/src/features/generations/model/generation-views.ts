@@ -2,6 +2,7 @@ import { Schema, Struct } from 'effect';
 
 import { Generation } from '@/features/generations/model/generation';
 import { GenerationRefSchema, withWireRef } from '@/shared/model/identity';
+import { ASSET_TYPE_AND_SIZE_FIELDS } from '@/shared/model/stored-asset';
 
 /**
  * Whether a client should check a generation again, and after how many seconds; a client that should stop gets no
@@ -23,10 +24,9 @@ export const SubmittedGenerationSummarySchema = withWireRef(Schema.Struct(Struct
  * detail page.
  */
 const StoredImageSchema = Schema.Struct({
+  ...ASSET_TYPE_AND_SIZE_FIELDS,
   available: Schema.Boolean,
   download_url: Schema.String,
-  mime: Schema.String,
-  size: Schema.Int,
   view_url: Schema.String,
 }).pipe(Schema.encodeKeys({ size: 'size_bytes' }));
 

@@ -8,7 +8,7 @@ import { requireStoredResult } from '@/features/generations/model/stored-result-
 import { domain } from '@/shared/lib/domain-effect';
 import type { GenerationRef } from '@/shared/model/identity';
 import { Results, type ResultStore } from '@/shared/model/result-store';
-import type { AssetMetadata, RangeImageSource } from '@/shared/model/stored-asset';
+import { ASSET_TYPE_AND_SIZE_KEYS, type AssetMetadata, type RangeImageSource } from '@/shared/model/stored-asset';
 
 /**
  * Exposes a stored original as a ranged byte source: each read is clamped to the end of the original, and a read at
@@ -60,7 +60,7 @@ export type ReadyResult = ReturnType<typeof readyResult>;
 export const resultDescriptor = ({ asset, generation }: ReadyResult) => {
   return {
     ...Struct.pick(generation, ['draftId', 'requestId', 'resolution', 'result_source_url']),
-    result: { ...Struct.pick(asset, ['mime', 'size']), available: true },
+    result: { ...Struct.pick(asset, ASSET_TYPE_AND_SIZE_KEYS), available: true },
     status: 'Ready' as const,
   };
 };
