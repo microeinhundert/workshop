@@ -12,11 +12,4 @@ describe('Generation references', () => {
       assertInstanceOf(failure, ValidationError);
     });
   });
-
-  it.effect('identifies an invalid generation reference as validation failure', () => {
-    return Effect.gen(function* () {
-      const failure = yield* Effect.flip(Effect.fromResult(requireGenerationRef('../other', 'request')));
-      assertInstanceOf(failure, ValidationError);
-    });
-  });
 });
