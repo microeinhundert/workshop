@@ -3,10 +3,12 @@ import { formData } from 'remix/middleware/form-data';
 import { createController } from 'remix/router';
 
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
+import { errorResponse } from '@/app/http/error-responses';
 import { decodeForm } from '@/app/http/form-bodies';
 import { connectionPage } from '@/app/http/page-programs';
-import { type FrontendOptions, type PageRequest, redirect, userAction } from '@/app/http/page-runtime';
-import { errorResponse } from '@/app/http/responses';
+import type { PageRequest } from '@/app/http/page-render';
+import { redirect } from '@/app/http/redirect-response';
+import { type FrontendOptions, userAction } from '@/app/http/user-action';
 import { CompositionService } from '@/app/studio-service';
 import { INVALID_KEY_NOTICE } from '@/features/connections/model/connection-display';
 import { ConnectionFormSchema } from '@/shared/model/connection-request';

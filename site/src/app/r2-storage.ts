@@ -1,6 +1,7 @@
 import { ConfigProvider, Context, Effect } from 'effect';
 
-import type { UserData } from '@/app/studio-service';
+import type { UserData } from '@/app/user-data';
+import type { Environment } from '@/app/worker-environment';
 import { EncryptedCredentialVault, type VaultCrypto } from '@/features/connections/api/credential-vault';
 import { R2Compositions } from '@/features/drafts/api/r2-compositions';
 import { R2Images } from '@/features/drafts/api/r2-images';
@@ -30,15 +31,6 @@ export const storageAdapters = (bucket: ObjectBucket, userId: string) => {
     storage,
   };
 };
-
-/**
- * The Worker bindings of one request: the storage bucket and the secrets `Config` reads, such as
- * `CREDENTIAL_ENCRYPTION_KEY`.
- */
-export interface Environment {
-  readonly BUCKET: ObjectBucket;
-  readonly CREDENTIAL_ENCRYPTION_KEY?: string;
-}
 
 /**
  * Reads the configured credential encryption key, still redacted, or nothing when none is configured; a malformed

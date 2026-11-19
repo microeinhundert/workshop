@@ -1,8 +1,8 @@
 import { describe, it } from '@effect/vitest';
 import { expect } from 'vite-plus/test';
 
+import { errorResponse } from '@/app/http/error-responses';
 import { AuthenticationError } from '@/app/http/errors';
-import { errorResponse } from '@/app/http/responses';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 import { CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/errors';
 

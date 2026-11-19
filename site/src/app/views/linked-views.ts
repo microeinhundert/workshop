@@ -20,8 +20,10 @@ import {
   ComposeResultChunk,
   ComposeUpdate,
 } from '@/app/mcp/tool-definitions';
-import { CompositionService, type Studio, type UserPorts } from '@/app/studio-service';
-import { linkGallery, linkGroup, linkGroupDeletion, linkHistory, linkOverview, linkPoll, linkResultInfo, linkStoredResult, loadDraftImages } from '@/app/views/view-links';
+import { CompositionService, type Studio } from '@/app/studio-service';
+import type { UserPorts } from '@/app/user-data';
+import { loadDraftImages } from '@/app/views/draft-image-loading';
+import { linkGallery, linkGroup, linkGroupDeletion, linkHistory, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '@/app/views/view-links';
 import { Viewer } from '@/app/views/viewer';
 import { domain } from '@/shared/lib/domain-effect';
 import { ConnectionRequestSchema } from '@/shared/model/connection-request';

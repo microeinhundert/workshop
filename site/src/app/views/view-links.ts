@@ -1,12 +1,10 @@
-import { Array, Effect, Function, Option, Predicate, Record } from 'effect';
+import { Array, type Effect, Function, Option, Predicate } from 'effect';
 
 import type { Studio } from '@/app/studio-service';
 import type { GenerationGroup } from '@/features/generations/model/generation-group';
 import { isGenerationReady } from '@/features/generations/model/generation-status';
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, previewImageUrl } from '@/shared/lib/preview-images';
-import { presentText, textOr } from '@/shared/lib/text';
-import type { ImageReference } from '@/shared/model/images';
-import type { StoredAsset } from '@/shared/model/stored-asset';
+import { presentText } from '@/shared/lib/text';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 
 /**
@@ -234,21 +232,3 @@ export const linkResultInfo = (info: OperationResult<'resultInfo'>, origin: stri
 
   return { ...info, download_url: downloadUrl(origin, params), preview_url: previewImageUrl(imageUrl(origin, params), DETAIL_PREVIEW_WIDTH) };
 };
-
-/**
- * Reads a saved reference image and attaches its bytes under its slot.
- */
-const loadImage = Effect.fnUntraced(function* ([slot, { asset, ...reference }]: readonly [string, ImageReference & { readonly asset: StoredAsset }]) {
-  const bytes = yield* asset.readBytes;
-
-  return [slot, { ...reference, data: bytes, mime: textOr(reference.mime, asset.mime) }] as const;
-});
-
-/**
- * Attaches the bytes of every reference image of a read draft, one at a time to bound memory use.
- */
-export const loadDraftImages = Effect.fnUntraced(function* (draft: OperationResult<'read'>) {
-  const images = yield* Effect.forEach(Record.toEntries(draft.images), loadImage, { concurrency: 1 });
-
-  return { ...draft, images: Record.fromEntries(images) };
-});

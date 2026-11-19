@@ -1,7 +1,7 @@
 import { Cause, Effect, ErrorReporter, HashSet } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
-import { UNCACHED_RESPONSE_OPTIONS } from '@/app/http/responses';
+import { UNCACHED_RESPONSE_OPTIONS } from '@/app/http/error-responses';
 import { randomUuid } from '@/shared/lib/random-id';
 
 /**

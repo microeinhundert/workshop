@@ -3,7 +3,8 @@ import { Array, Context, Effect, Layer, Option, Predicate, Struct } from 'effect
 import { SecureRandom } from 'effect/crypto';
 
 import { studioLayer } from '@/app/studio-layer';
-import { CompositionService, type Studio, UserData, type UserPorts } from '@/app/studio-service';
+import { CompositionService, type Studio } from '@/app/studio-service';
+import { UserData, type UserPorts } from '@/app/user-data';
 import { Viewer } from '@/app/views/viewer';
 import { ConnectionEvents } from '@/features/connections/model/connection-events';
 import { KeyVerification } from '@/features/connections/model/key-verification';

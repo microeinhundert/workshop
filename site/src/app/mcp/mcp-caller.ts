@@ -2,10 +2,13 @@ import { Cause, Context, Effect, flow, Function, Option } from 'effect';
 import { McpSchema, McpServer } from 'effect/ai';
 import { HttpServerRequest } from 'effect/http';
 
+import { requireAuthenticatedUser } from '@/app/http/authenticated-user';
 import { reportDefect } from '@/app/http/defect-response';
 import type { AuthenticationError } from '@/app/http/errors';
-import { requireAuthenticatedUser, requireRequestUrl } from '@/app/http/request-guards';
-import { CompositionService, type StudioRequirements, UserData } from '@/app/studio-service';
+import { requireRequestUrl } from '@/app/http/request-url';
+import type { StudioRequirements } from '@/app/studio-requirements';
+import { CompositionService } from '@/app/studio-service';
+import { UserData } from '@/app/user-data';
 import { type LinkedView, view } from '@/app/views/linked-views';
 import { asViewer, Viewer } from '@/app/views/viewer';
 import { measureToolCall } from '@/shared/lib/observability';

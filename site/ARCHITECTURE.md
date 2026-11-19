@@ -19,15 +19,15 @@ recoverable per-item polling outcomes. No asynchronous legacy application is
 wrapped behind a Promise facade.
 
 The Worker composes the application layer once per isolate (`createApplication` in
-`app/worker.ts`): the use cases, the BFL and chat image adapters on `HttpClient`
+`app/worker.ts`, layers in `app/application-layer.ts` and `app/platform-layer.ts`): the use cases, the BFL and chat image adapters on `HttpClient`
 (`FetchHttpClient.layer`), preview rendering, `Aead`/`SecureRandom` on Web Crypto,
 Effect's `Clock` and a microtask `Scheduler`. Remix actions run their programs on a `ManagedRuntime`
-of that layer through the request's `EffectBoundary`; the MCP and RPC routes run on
+of that layer through the request's `EffectBoundary` (`app/request-boundary.ts`); the MCP and RPC routes run on
 `HttpRouter.toWebHandler` sharing its memo map. Nothing
 request-bound lives in that graph: each request provides only a `UserData` opener
 bound to its Worker bindings and a `ConfigProvider.fromUnknown` over those bindings,
 and inbound adapters open the signed-in user's R2 repositories and credential vault
-from it (`asUser`, which every adapter reaches through `asViewer`, see Linked views). Use cases resolve these request-scoped ports per call, either through
+from it (`asUser` in `app/user-data.ts`, which every adapter reaches through `asViewer`, see Linked views). Use cases resolve these request-scoped ports per call, either through
 `perCall` or by yielding the port inside each step, instead of capturing them when built. Time comes from `Clock`/`DateTime`, ids from
 `SecureRandom`.
 
@@ -157,7 +157,7 @@ without JavaScript and calling the RPCs with it. Deletions and group refreshes n
 
 **Effect boundary.** The Worker builds the router per request, because the request's bindings (storage and
 configuration) are only known then; the router itself is cheap. `EffectBoundary` (`app/http/effect-boundary.ts`)
-carries two runners that provide the request's services to programs on the shared runtime. `userAction` turns a
+carries two runners that provide the request's services to programs on the shared runtime. `userAction` (`app/http/user-action.ts`) turns a
 program builder into a controller action: it runs the program as the request's `Viewer` (the signed-in user and
 the request's origin, through `asViewer`) in a
 `Studio.request` span with the method and route pattern on its logs, maps typed failures to responses in one
@@ -221,8 +221,9 @@ the page programs:
   presentation on an origin. `view(linked, input)`
   runs one for the current viewer; `followGroup(address)` links each state of a group's progress stream.
 - `view-links.ts`: builds every absolute Studio link of every view (result pages, group pages, downloads, preview
-  images, and the result page's own `download_url` and detail-sized `preview_url`) and loads a read draft's reference image bytes. Readiness uses the domain predicate `isGenerationReady`;
+  images, and the result page's own `download_url` and detail-sized `preview_url`). Readiness uses the domain predicate `isGenerationReady`;
   gallery and history pages link their cards through one `linkCards`.
+- `draft-image-loading.ts`: loads a read draft's reference image bytes.
 - `page-seeds.ts`: `PAGE_HYDRATION`, the seed loader of each seeded page query (see Client data layer).
 
 ## Client data layer
@@ -347,7 +348,7 @@ Studio uses the official toolchain through Vite+ (`vite.config.ts`):
 - `sites()` is vendored verbatim from the official Sites plugin in `tooling/vite/sites/` (see its `UPSTREAM.md`). In `vp dev` it emulates ChatGPT sign-in on loopback: `/signin-with-chatgpt?return_to=/` signs in as `local_seedy` and the identity headers are injected on later requests. After `vp build` it copies the manifest to `dist/.openai/hosting.json`.
 - Vitest loads neither plugin: unit tests import the Worker from source in Node with `MemoryBucket` (`scripts/lib/memory-bucket.ts`) as the R2 stand-in.
 
-**Browser assets are embedded in the Worker.** `scripts/vite/studio-assets.ts` serves the virtual `studio:assets` module: an in-memory Vite build of the browser entries (`src/app/ui/entry.ts`, `src/app/ui/client-components.ts`, and `src/shared/ui/studio-document.tsx` so that server-only components' styles are included) with `cssCodeSplit: false` and `preserveEntrySignatures: 'exports-only'` (the boot script imports the hydrated components from the Studio entry's exports). It emits one content-hashed stylesheet (`studio-<hash>.css`) of every CSS module the entries import, and the Worker serves it and the shared chunks below `/assets/`. The deploy is therefore the single `dist/server/index.js` module. The Sites documentation states the server-backed contract only as that module and the manifest, and the official Worker ESM starter tells Sites to embed assets in the Worker rather than ship standalone files. The official Vinext starter additionally emits `dist/client` with a `wrangler.json` `assets` directory, but no Sites reference documents that this configuration is honored for custom Worker builds, so Studio does not rely on it.
+**Browser assets are embedded in the Worker.** `scripts/vite/studio-assets.ts` serves the virtual `studio:assets` module: an in-memory Vite build (`scripts/vite/browser-bundle.ts`, its output selected and hashed by `bundle-output.ts`) of the browser entries (`src/app/ui/entry.ts`, `src/app/ui/client-components.ts`, and `src/shared/ui/studio-document.tsx` so that server-only components' styles are included) with `cssCodeSplit: false` and `preserveEntrySignatures: 'exports-only'` (the boot script imports the hydrated components from the Studio entry's exports). It emits one content-hashed stylesheet (`studio-<hash>.css`) of every CSS module the entries import, and the Worker serves it and the shared chunks below `/assets/`. The deploy is therefore the single `dist/server/index.js` module. The Sites documentation states the server-backed contract only as that module and the manifest, and the official Worker ESM starter tells Sites to embed assets in the Worker rather than ship standalone files. The official Vinext starter additionally emits `dist/client` with a `wrangler.json` `assets` directory, but no Sites reference documents that this configuration is honored for custom Worker builds, so Studio does not rely on it.
 
 ## Dependency boundaries
 
@@ -363,20 +364,20 @@ Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.confi
 
 ## Source map
 
-| Area               | Source                                                                           | Responsibility                                                                    |
-| ------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Composition root   | `app/worker.ts`, `app/studio-layer.ts`                                           | Adapter selection, dependency layers and the Worker entry point                   |
-| Application facade | `app/studio-service.ts`                                                          | Stable entry point for the linked views and the HTTP actions                      |
-| HTTP               | `app/http/`                                                                      | Remix router and middleware, Effect boundary, pages, forms and files              |
-| RPC                | `app/rpc/`, `shared/rpc/`                                                        | The pages' RPC contract, its handlers and the browser client                      |
-| MCP                | `app/mcp/`                                                                       | `effect/ai` MCP server, tool definitions and content-tool results                 |
-| Linked views       | `app/views/`                                                                     | Viewer, each query and command's linked view, Studio links, page seeds            |
-| Connections        | `features/connections/`                                                          | Credential validation, verification, encrypted storage and the setup page         |
-| Drafts             | `features/drafts/`                                                               | Draft revisions, reference ordering, image invariants, layouts and uploads        |
-| Generations        | `features/generations/`                                                          | Submission, polling, generation groups, follow-up drafts, history and the gallery |
-| Results            | `features/results/`                                                              | Original downloads, chunk recovery, previews and the result page                  |
-| Shared             | `shared/`                                                                        | Identity, image schemas, storage ports, errors and platform helpers               |
-| Build              | `vite.config.ts`, `scripts/vite/studio-assets.ts`, `scripts/vite/css-modules.ts` | Worker build, embedded browser assets and the local workerd runtime               |
+| Area               | Source                                                                            | Responsibility                                                                    |
+| ------------------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Composition root   | `app/worker.ts`, `app/*-layer.ts`, `app/request-boundary.ts`, `app/r2-storage.ts` | Adapter selection, dependency layers and the Worker entry point                   |
+| Application facade | `app/studio-service.ts`, `app/user-data.ts`                                       | Stable entry point for the linked views and the HTTP actions                      |
+| HTTP               | `app/http/`                                                                       | Remix router and middleware, Effect boundary, pages, forms and files              |
+| RPC                | `app/rpc/`, `shared/rpc/`                                                         | The pages' RPC contract, its handlers and the browser client                      |
+| MCP                | `app/mcp/`                                                                        | `effect/ai` MCP server, tool definitions and content-tool results                 |
+| Linked views       | `app/views/`                                                                      | Viewer, each query and command's linked view, Studio links, page seeds            |
+| Connections        | `features/connections/`                                                           | Credential validation, verification, encrypted storage and the setup page         |
+| Drafts             | `features/drafts/`                                                                | Draft revisions, reference ordering, image invariants, layouts and uploads        |
+| Generations        | `features/generations/`                                                           | Submission, polling, generation groups, follow-up drafts, history and the gallery |
+| Results            | `features/results/`                                                               | Original downloads, chunk recovery, previews and the result page                  |
+| Shared             | `shared/`                                                                         | Identity, image schemas, storage ports, errors and platform helpers               |
+| Build              | `vite.config.ts`, `scripts/vite/`                                                 | Worker build, embedded browser assets and the local workerd runtime               |
 
 Source paths in the table are relative to `src/` unless they start with `scripts/`.
 
@@ -390,7 +391,7 @@ submissions, poll outcomes, stored results and deletions; `features/results/mode
 covers result chunks (bytes encode to base64 `data`) and the result page's `ResultInfoSchema`, whose details `PreviewService.resultInfo`
 returns for the result page and its RPC. `app/views/view-links.ts` adds the absolute
 Studio links (pages, downloads, preview images, the result page's `download_url` and `preview_url`) for every view
-and loads reference image bytes; it is the one place that builds them, so no component builds a Studio file URL
+(`draft-image-loading.ts` loads reference image bytes); it is the one place that builds them, so no component builds a Studio file URL
 (see Linked views). Each tool's `Tool.make` success schema
 (`app/mcp/tool-definitions.ts`) owns its MCP `structuredContent`, which drops private fields such as
 the BFL polling URL or a group's prompt. The RPCs answer with the complete view schemas; page programs
@@ -417,7 +418,8 @@ and (for `tools/call`) `Mcp-Name` headers and the client profile in `params._met
   `McpSchema.CallToolResult`: `compose_read` adds the reference images, `compose_result` and the
   group tools add resource links, `compose_result_chunk` keeps the base64 data out of its summary,
   and `compose_attach_image` reports failures with a machine-readable `structuredContent` error
-  (`attachment-diagnostics.ts`, whose log annotations are Schemas too).
+  (`attachment-diagnostics.ts`, whose log annotations are Schemas too). The registration machinery they share
+  lives in `content-tool.ts`, their image and resource-link content in `content-blocks.ts`.
 - **Callers:** the global MCP middleware `callerMiddleware` (`mcp-caller.ts`) builds an `McpCaller`
   from each call's `HttpServerRequest` and the request's `UserData`: a runner for Studio programs
   as the request's `Viewer` (the signed-in user and the public origin, through `asViewer`). It measures the call on the tool metrics,

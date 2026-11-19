@@ -7,16 +7,16 @@
 - Source code lives in `src/` and is partitioned into layers, ordered from lowest to highest: `shared`, `features/connections`, `features/drafts`, `features/generations`, `features/results`, `app`. A module may import only from its own layer and from lower layers.
 - Every source module has a hexagonal role, derived from its path by `tooling/architecture.ts`. The rule `studio/hexagonal-architecture` rejects imports that violate the role's allowed dependencies or the layer order:
 
-  | Role         | Location                                                          | May import                                                                      |
-  | ------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-  | domain       | `*/model/`                                                        | domain, kernel; package `effect`                                                |
-  | kernel       | `src/shared/lib/`                                                 | domain, kernel; package `effect`                                                |
-  | application  | `features/*/lib/`, `src/app/studio-service.ts`                    | application, domain, kernel; package `effect`                                   |
-  | outbound     | `*/api/`                                                          | domain, kernel, outbound; `effect`, `purejsimage`, Workers types                |
-  | contract     | `src/shared/rpc/`                                                 | contract, domain, kernel; package `effect`; may span layers                     |
-  | inbound      | `src/app/http/`, `src/app/mcp/`, `src/app/rpc/`, `src/app/views/` | application, contract, domain, inbound, kernel, presentation; `effect`, `remix` |
-  | presentation | `*/ui/`, `src/app/ui/`, `src/shared/routes/`                      | contract, domain, kernel, presentation; `effect`, `remix`                       |
-  | composition  | `src/app/worker.ts`, `studio-layer.ts`, `r2-storage.ts`           | any                                                                             |
+  | Role         | Location                                                                                 | May import                                                                      |
+  | ------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+  | domain       | `*/model/`                                                                               | domain, kernel; package `effect`                                                |
+  | kernel       | `src/shared/lib/`                                                                        | domain, kernel; package `effect`                                                |
+  | application  | `features/*/lib/`, `src/app/studio-service.ts`, `user-data.ts`, `studio-requirements.ts` | application, domain, kernel; package `effect`                                   |
+  | outbound     | `*/api/`                                                                                 | domain, kernel, outbound; `effect`, `purejsimage`, Workers types                |
+  | contract     | `src/shared/rpc/`                                                                        | contract, domain, kernel; package `effect`; may span layers                     |
+  | inbound      | `src/app/http/`, `src/app/mcp/`, `src/app/rpc/`, `src/app/views/`                        | application, contract, domain, inbound, kernel, presentation; `effect`, `remix` |
+  | presentation | `*/ui/`, `src/app/ui/`, `src/shared/routes/`                                             | contract, domain, kernel, presentation; `effect`, `remix`                       |
+  | composition  | the other modules directly in `src/app/` (`worker.ts`, layers, `r2-storage.ts`)          | any                                                                             |
 
 - Import source modules through the `@/` path alias without file extensions. Tests, scripts and tooling import each other through the package subpath imports `#tests/*`, `#scripts/*` and `#tooling/*`; parent-relative specifiers (`../`) are rejected by `eslint/no-restricted-imports`.
 - No re-export modules (barrels). Each file holds exactly one concern, and its kebab-case file name names it (_review_). A concern is one nameable responsibility: one domain concept with its schema and rules, one service or port, one adapter, one component family, one test suite for one module, one test helper. Grab-bag files (`utils`, `common`, `misc`, `types`, `constants`) and unrelated exports side by side are rejected; constants, types and private helpers live with the concern they serve, and shared ones become their own named file. A file is split when it gains a second concern, regardless of its size.

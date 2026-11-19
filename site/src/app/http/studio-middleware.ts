@@ -1,17 +1,19 @@
 import { Cause, Effect } from 'effect';
 import { auth } from 'remix/middleware/auth';
 import { cop } from 'remix/middleware/cop';
-import { csp, type CspPolicyContext } from 'remix/middleware/csp';
+import { csp } from 'remix/middleware/csp';
 import { render } from 'remix/middleware/render';
 import { createMiddleware, type MiddlewareContext } from 'remix/router';
 
-import { type FrontendAssets, studioScripts } from '@/app/http/browser-assets';
+import { studioScripts } from '@/app/http/asset-urls';
 import { chatGptUserScheme } from '@/app/http/chatgpt-identity';
 import { reportDefect } from '@/app/http/defect-response';
 import type { EffectBoundary } from '@/app/http/effect-boundary';
+import { failureResponse } from '@/app/http/error-responses';
 import { ForbiddenError } from '@/app/http/errors';
+import type { FrontendAssets } from '@/app/http/frontend-assets';
+import { pagePolicy } from '@/app/http/page-csp-policy';
 import { requestLog } from '@/app/http/request-log';
-import { failureResponse } from '@/app/http/responses';
 
 /**
  * What the router-wide middleware needs: the browser bundle and the request's Effect boundary.
@@ -20,23 +22,6 @@ interface StudioMiddlewareOptions {
   readonly assets: FrontendAssets;
   readonly boundary: EffectBoundary;
 }
-
-/**
- * The page policy: only same-origin resources plus this request's nonce-tagged scripts and styles.
- */
-const pagePolicy = ({ nonce }: CspPolicyContext) => {
-  return {
-    baseUri: ["'none'"],
-    connectSrc: ["'self'"],
-    defaultSrc: ["'none'"],
-    formAction: ["'self'"],
-    frameAncestors: ["'self'"],
-    imgSrc: ["'self'"],
-    scriptSrc: [`'nonce-${nonce}'`, "'self'"],
-    styleSrc: [`'nonce-${nonce}'`],
-    styleSrcAttr: ["'unsafe-inline'"],
-  };
-};
 
 /**
  * The middleware every request passes, in order: the request log, cross-origin protection for unsafe methods, the

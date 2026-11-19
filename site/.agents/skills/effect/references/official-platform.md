@@ -10,7 +10,7 @@ Source: `node_modules/effect/dist/http/HttpRouter.d.ts` (`toWebHandler` Gotchas)
 - Layer construction must not need request-time I/O; bindings come from `env` (or `cloudflare:workers` `env`).
 - No indefinite background work: prefer request-local effects and request-scoped transports. Shared fibers need a sync scheduler: `Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync'))` provided to the app layer (JSDoc example).
 - Bound waits on shared work with request-local timeouts (`Effect.timeout`).
-- Pass `request.signal` when running per request: `Effect.runPromise(effect, { signal: request.signal })` (Studio pattern in `src/app/http/page-runtime.ts`).
+- Pass `request.signal` when running per request: `Effect.runPromise(effect, { signal: request.signal })` (Studio pattern in `src/app/request-boundary.ts`).
 - Never import `@effect/platform-node` under `src/`; use `FetchHttpClient.layer`, `*.layerWebCrypto`.
 - `HttpServerRequest.schemaBodyForm` / `Multipart.toPersisted` need `FileSystem` + `Path`; on Workers decode `FormData` with `Schema.fromFormData` or stream parts with `Multipart.makeChannel` _(Workers suitability of `makeChannel` unverified)_.
 

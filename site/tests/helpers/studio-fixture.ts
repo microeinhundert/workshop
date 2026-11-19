@@ -2,8 +2,9 @@ import { Effect, type Metric, Option, String } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
-import type { Environment } from '@/app/r2-storage';
-import { createApplication, type Overrides } from '@/app/worker';
+import type { Overrides } from '@/app/layer-overrides';
+import { createApplication } from '@/app/worker';
+import type { Environment } from '@/app/worker-environment';
 import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
 
 import { type PollingClock, workerPollingClock } from './controlled-clock.ts';

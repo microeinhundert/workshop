@@ -103,7 +103,7 @@ The per-user part of Studio's graph is not a layer: `UserData.open(userId)` retu
 
 **Rationale.** In t3code, Barake and opencode, `Effect.run*` appears only in entry points: the Worker `fetch`, Remix glue, and the atom runtime. Never call it inside Effect code. Bridge callbacks with `Effect.callback`, `Queue`, `Deferred` or `FiberSet`.
 
-**Fit for Studio?** Yes. Allowed places are `worker.ts`, `page-runtime.ts`, and the browser atom runtime.
+**Fit for Studio?** Yes. Allowed places are `worker.ts`, `request-boundary.ts`, and the browser atom runtime.
 
 ### 1.5 Wrapping a Promise SDK
 

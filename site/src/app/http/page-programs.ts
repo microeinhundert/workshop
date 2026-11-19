@@ -2,9 +2,11 @@ import { Effect, Function, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { createController } from 'remix/router';
 
-import { nonEmptySearchParam } from '@/app/http/browser-assets';
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
-import { type FrontendOptions, type PageRequest, type RefParams, renderDocument, userAction } from '@/app/http/page-runtime';
+import type { RefParams } from '@/app/http/generation-route-params';
+import { type PageRequest, renderDocument } from '@/app/http/page-render';
+import { nonEmptySearchParam } from '@/app/http/search-params';
+import { type FrontendOptions, userAction } from '@/app/http/user-action';
 import { CompositionService } from '@/app/studio-service';
 import { PAGE_HYDRATION } from '@/app/views/page-seeds';
 import { connectionNotice } from '@/features/connections/model/connection-display';
