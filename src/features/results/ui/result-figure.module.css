@@ -10,7 +10,7 @@
 .preview {
   display: grid;
   place-items: center;
-  padding: var(--space-7-5);
+  padding: var(--space-8);
   min-height: var(--size-preview);
 }
 

@@ -228,7 +228,7 @@ reads `ResultInfo`; the connection page runs `Connect`/`Disconnect`. Display log
 each slice's `model/*-display.ts`. In-app links carry `data-rmx-prefetch="intent"`.
 
 **Styling.** Every component styles itself with a CSS module next to it (`<component>.module.css`, one component
-per `.tsx` file). The design tokens (color, typography, spacing on a 2px/4px grid, sizes, radius, elevation,
+per `.tsx` file). The design tokens (color, typography, spacing on a 4px grid, sizes, radius, elevation,
 motion, layering) are custom properties in `shared/ui/tokens.module.css`, and component modules use only those
 variables. Media queries name their viewport widths with CSS Modules `@value`s from
 `shared/ui/breakpoints.module.css` (`@value tablet from '#breakpoints';` then `@media tablet`), imported through the

@@ -116,22 +116,14 @@
     --tracking-caption: 0.035em;
     --tracking-label: 0.14em;
 
-    /* Spacing: a 2px grid up to 32px, a 4px grid above, named in quarters of 16px */
-    --space-0-5: 2px;
+    /* Spacing: a 4px grid, each step named by its multiple of 4px */
     --space-1: 4px;
-    --space-1-5: 6px;
     --space-2: 8px;
-    --space-2-5: 10px;
     --space-3: 12px;
-    --space-3-5: 14px;
     --space-4: 16px;
-    --space-4-5: 18px;
     --space-5: 20px;
-    --space-5-5: 22px;
     --space-6: 24px;
-    --space-6-5: 26px;
     --space-7: 28px;
-    --space-7-5: 30px;
     --space-8: 32px;
     --space-9: 36px;
     --space-10: 40px;
