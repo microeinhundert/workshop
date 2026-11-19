@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { Array, DateTime, Equal, Option, Order, Schema, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { deletionChoices, deletionDescription, deletionTitle } from '@/features/generations/model/deletion-target';
+import { deletionChoices, deletionDescription, deletionTitle, generationDeletion, groupDeletion } from '@/features/generations/model/deletion-target';
 import { cardState, cardTitle, collectionNotice, deleteLabel, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
 import type { BulkCardSchema, GenerationCardSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationStatusSchema } from '@/shared/model/schemas';
@@ -117,7 +117,7 @@ describe('Gallery notice', () => {
 
 describe('Deletion targets', () => {
   it('names the group size and explains what deleting a group leaves alone', () => {
-    const target = { count: 4, draft_id: 'draft', kind: 'bulk', request_id: 'group' } as const;
+    const target = groupDeletion({ count: 4, draft_id: 'draft', request_id: 'group' });
 
     expect([deletionTitle(target), deletionChoices(target), deletionDescription(target)]).toStrictEqual([
       'Delete this 4-image group?',
@@ -127,7 +127,7 @@ describe('Deletion targets', () => {
   });
 
   it('explains what deleting a single generation leaves alone', () => {
-    const target = { draft_id: 'draft', request_id: 'job' };
+    const target = generationDeletion({ draft_id: 'draft', request_id: 'job' });
 
     expect([deletionTitle(target), deletionChoices(target), deletionDescription(target)]).toStrictEqual([
       'Delete this generation?',

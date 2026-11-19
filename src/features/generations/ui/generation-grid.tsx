@@ -1,6 +1,7 @@
 import { Array } from 'effect';
 import type { Handle } from 'remix/component';
 
+import type { DeletionTarget } from '@/features/generations/model/deletion-target';
 import { newestFirst } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
 import { GenerationCard } from '@/features/generations/ui/generation-card';
@@ -13,7 +14,7 @@ import styles from '@/features/generations/ui/generation-grid.module.css';
  */
 interface GenerationGridProps {
   readonly cards: readonly (typeof GenerationCardSchema.Type)[];
-  readonly onDelete: (card: typeof GenerationCardSchema.Type) => ComponentProgram;
+  readonly onDelete: (target: DeletionTarget) => ComponentProgram;
 }
 
 /**
