@@ -6,7 +6,7 @@ import { Generation } from '@/features/generations/model/generation';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { IdentifierSchema } from '@/shared/model/identity';
 
-import { CAPTION, layout } from './helpers/images.ts';
+import { CAPTION, layout } from './helpers/draft-inputs.ts';
 
 /**
  * Metadata of a stored reference image.

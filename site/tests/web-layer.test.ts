@@ -4,8 +4,8 @@ import { expect } from 'vite-plus/test';
 
 import { generationPath } from './helpers/addresses.ts';
 import { loggedLines } from './helpers/logs.ts';
-import { studio } from './helpers/studio.ts';
-import { responseBytes, responseText } from './helpers/transport.ts';
+import { studio } from './helpers/studio-fixture.ts';
+import { responseBytes, responseText } from './helpers/worker-requests.ts';
 
 describe('Remix web layer', () => {
   it.effect('answers an unknown path with a plain-text 404', () => {

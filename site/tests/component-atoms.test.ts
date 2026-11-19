@@ -15,7 +15,7 @@ import { onEvent } from '@/shared/ui/component-programs';
 import { pageRegistry } from '@/shared/ui/page-registry';
 
 import { quiet, renderScoped, settled } from './helpers/component-views.ts';
-import { stubStudioWorker } from './helpers/studio-worker-stub.ts';
+import { stubStudioWorker } from './helpers/worker-rpc-stub.ts';
 
 import card from '@/features/generations/ui/generation-card.module.css';
 

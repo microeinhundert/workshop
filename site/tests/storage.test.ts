@@ -12,8 +12,8 @@ import { OperationError, StorageConflictError } from '@/shared/model/errors';
 
 import { generationRef, previewPrefix, resultKey } from './helpers/addresses.ts';
 import { storedKeys } from './helpers/bucket.ts';
-import { responseBytes } from './helpers/transport.ts';
 import { encodeJson } from './helpers/wire.ts';
+import { responseBytes } from './helpers/worker-requests.ts';
 
 /**
  * Generation whose storage the tests manage.

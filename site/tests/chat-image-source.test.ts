@@ -6,10 +6,10 @@ import { vi } from 'vite-plus/test';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '@/shared/model/errors';
 
+import { imageFile } from './helpers/draft-inputs.ts';
+import { firstRequest, respondWith } from './helpers/fetch-stub.ts';
 import { stubClient } from './helpers/http-client.ts';
-import { imageFile, png } from './helpers/images.ts';
-import { firstRequest } from './helpers/outbound-calls.ts';
-import { respondWith } from './helpers/provider.ts';
+import { png } from './helpers/images.ts';
 
 /**
  * Signed download URL on a regional Azure Blob file host.

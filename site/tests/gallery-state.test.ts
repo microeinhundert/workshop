@@ -6,9 +6,9 @@ import type { Generation } from '@/features/generations/model/generation';
 
 import { jobRecord, viewUrl } from './helpers/addresses.ts';
 import { storedJson, storeJson } from './helpers/bucket.ts';
-import { type Studio, studio } from './helpers/studio.ts';
-import { TEST_KEY } from './helpers/tool-calls.ts';
-import { responseText } from './helpers/transport.ts';
+import { type Studio, studio } from './helpers/studio-fixture.ts';
+import { TEST_KEY } from './helpers/studio-network.ts';
+import { responseText } from './helpers/worker-requests.ts';
 
 import actions from '@/features/generations/ui/generation-card-actions.module.css';
 

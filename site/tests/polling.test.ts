@@ -3,7 +3,7 @@ import { Effect, MutableRef, Predicate } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import type { WireRef } from './helpers/addresses.ts';
-import { type Studio, studio } from './helpers/studio.ts';
+import { type Studio, studio } from './helpers/studio-fixture.ts';
 import { readyOutcome } from './helpers/tool-results.ts';
 
 /**

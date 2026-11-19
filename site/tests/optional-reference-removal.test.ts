@@ -2,8 +2,8 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { completed, freshVersion, prepared, referenceKeys } from './helpers/additional-references.ts';
-import type { Studio } from './helpers/studio.ts';
+import { completed, freshVersion, prepared, referenceKeys } from './helpers/reference-scenarios.ts';
+import type { Studio } from './helpers/studio-fixture.ts';
 
 /**
  * Removes the outfit reference from a draft.

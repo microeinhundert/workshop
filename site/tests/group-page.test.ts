@@ -10,7 +10,7 @@ import { groupStatusQuery } from '@/shared/rpc/studio-client';
 
 import { quiet, renderScoped, settled } from './helpers/component-views.ts';
 import { finishedGroup } from './helpers/page-views.ts';
-import { stubStudioWorker } from './helpers/studio-worker-stub.ts';
+import { stubStudioWorker } from './helpers/worker-rpc-stub.ts';
 
 /**
  * The Worker behind the page's Studio RPCs.

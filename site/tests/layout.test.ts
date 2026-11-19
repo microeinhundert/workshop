@@ -5,8 +5,8 @@ import { expect } from 'vite-plus/test';
 import { type LayoutRow, LayoutRowSchema, requireLayoutRows, requireReplacementLayout } from '@/features/drafts/model/layout';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 
-import { CAPTION, layout } from './helpers/images.ts';
-import { studio } from './helpers/studio.ts';
+import { CAPTION, layout } from './helpers/draft-inputs.ts';
+import { studio } from './helpers/studio-fixture.ts';
 
 /**
  * First row of the valid default layout: the reference person placed in the scene.

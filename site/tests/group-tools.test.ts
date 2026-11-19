@@ -3,8 +3,8 @@ import { Array, Effect, Predicate } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { generationPath, ORIGIN } from './helpers/addresses.ts';
-import { readyGroup, setup, type WireGroupMember } from './helpers/group-tools.ts';
-import { responseBytes } from './helpers/transport.ts';
+import { readyGroup, setup, type WireGroupMember } from './helpers/group-scenarios.ts';
+import { responseBytes } from './helpers/worker-requests.ts';
 
 /**
  * The download path of a ready group member; a member without a download fails the test loudly.

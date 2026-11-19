@@ -6,7 +6,7 @@ import { CompositionService } from '@/app/studio-service';
 import type { GenerationRef } from '@/shared/model/identity';
 
 import { ApplicationFixture, applicationLayer, completed, detached, expectSubmissions, keepPending, statusChecks, submitted } from './helpers/application.ts';
-import { testClock } from './helpers/clock.ts';
+import { controlledClock } from './helpers/controlled-clock.ts';
 
 /**
  * Provider statuses after which another check cannot change the outcome.
@@ -17,7 +17,7 @@ const TerminalStatus = Schema.Literals(['Error', 'Failed', 'Request Moderated', 
  * Clock whose sleeps advance the elapsed time by their duration and record it.
  */
 const advancingClock = (elapsed: Ref.Ref<number>, sleeps: Ref.Ref<readonly number[]>) => {
-  return testClock({
+  return controlledClock({
     now: Ref.get(elapsed),
     nowUnsafe: () => {
       return Ref.getUnsafe(elapsed);
@@ -34,7 +34,7 @@ const advancingClock = (elapsed: Ref.Ref<number>, sleeps: Ref.Ref<readonly numbe
  * Clock whose every sleep wakes at the given elapsed millisecond.
  */
 const wakingAt = (elapsed: Ref.Ref<number>, wakeAt: number) => {
-  return testClock({
+  return controlledClock({
     now: Ref.get(elapsed),
     nowUnsafe: () => {
       return Ref.getUnsafe(elapsed);

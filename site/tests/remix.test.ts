@@ -2,9 +2,9 @@ import { describe, it } from '@effect/vitest';
 import { Effect, Option, Predicate, String } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
-import { studio } from './helpers/studio.ts';
-import { TEST_KEY } from './helpers/tool-calls.ts';
-import { responseText } from './helpers/transport.ts';
+import { studio } from './helpers/studio-fixture.ts';
+import { TEST_KEY } from './helpers/studio-network.ts';
+import { responseText } from './helpers/worker-requests.ts';
 
 /**
  * Origin of a site that must not be able to drive Studio forms.

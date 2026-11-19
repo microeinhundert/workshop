@@ -8,8 +8,9 @@ import { expect, vi } from 'vite-plus/test';
 
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 
+import { imageFile } from './helpers/draft-inputs.ts';
 import { stubClient } from './helpers/http-client.ts';
-import { imageFile, png } from './helpers/images.ts';
+import { png } from './helpers/images.ts';
 
 /**
  * Downloads a chat attachment whose file host serves a copy of the given bytes.

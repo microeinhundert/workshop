@@ -1,9 +1,5 @@
-import { Array, Effect, Option, Schema, String } from 'effect';
-import type { MockInstance } from 'vite-plus/test';
-
-import { BflSubmissionBodySchema } from '@/features/generations/api/bfl-requests';
-
-import { BFL_SUBMIT_URL, bodyText } from './provider.ts';
+import { Array, Effect, Option, Predicate, String } from 'effect';
+import { type MockInstance, vi } from 'vite-plus/test';
 
 /**
  * One outbound network call captured by the fetch stub.
@@ -16,12 +12,36 @@ interface CapturedRequest {
 /**
  * Outbound calls whose URL contains a fragment.
  */
-type RequestsMatching = (fragment: string) => readonly CapturedRequest[];
+export type RequestsMatching = (fragment: string) => readonly CapturedRequest[];
 
 /**
- * Decodes the JSON body of a paid BFL submission through the provider adapter's wire schema.
+ * Builds the response for one outbound request from its URL.
  */
-const decodeSubmission = Schema.decodeUnknownEffect(Schema.fromJsonString(BflSubmissionBodySchema));
+type Responder = (url: string) => Response;
+
+/**
+ * Fetch stub that answers every call with a fresh response built from the request URL.
+ */
+export const respondWith = (respond: Responder) => {
+  return vi.fn<typeof fetch>((input) => {
+    return Effect.runPromise(
+      Effect.sync(() => {
+        return respond(new Request(input).url);
+      }),
+    );
+  });
+};
+
+/**
+ * Text of a captured request body; the provider client sends JSON as UTF-8 bytes.
+ */
+export const bodyText = (body: BodyInit | null | undefined) => {
+  if (Predicate.isUint8Array(body)) {
+    return new TextDecoder().decode(body);
+  }
+
+  return body;
+};
 
 /**
  * Lists the outbound calls a fetch spy captured whose URL contains a fragment.
@@ -36,21 +56,6 @@ export const createRequests = (fetch: MockInstance<typeof globalThis.fetch>): Re
       return String.includes(fragment)(call.url);
     });
   };
-};
-
-/**
- * Decodes the bodies of every paid BFL submission so far, oldest first.
- */
-export const createSubmissions = (requests: RequestsMatching) => {
-  return Effect.suspend(() => {
-    return Effect.forEach(
-      requests(BFL_SUBMIT_URL),
-      (captured) => {
-        return decodeSubmission(bodyText(captured.init?.body));
-      },
-      { concurrency: 1 },
-    );
-  });
 };
 
 /**

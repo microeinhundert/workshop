@@ -3,10 +3,10 @@ import { Array, Effect, MutableRef } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { resultKey, type WireRef } from './helpers/addresses.ts';
+import { submission } from './helpers/bfl-api.ts';
 import { removeStored } from './helpers/bucket.ts';
-import { CAPTION, layout } from './helpers/images.ts';
-import { type Studio, studio } from './helpers/studio.ts';
-import { submission } from './helpers/submissions.ts';
+import { CAPTION, layout } from './helpers/draft-inputs.ts';
+import { type Studio, studio } from './helpers/studio-fixture.ts';
 import type { WireArguments } from './helpers/wire.ts';
 
 /**

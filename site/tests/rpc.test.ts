@@ -3,7 +3,7 @@ import { Array, Effect } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { viewUrl } from './helpers/addresses.ts';
-import { studio } from './helpers/studio.ts';
+import { studio } from './helpers/studio-fixture.ts';
 
 /**
  * Origin of a site that must not be able to call Studio RPCs.

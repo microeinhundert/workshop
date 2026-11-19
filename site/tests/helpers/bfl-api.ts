@@ -1,5 +1,8 @@
-import { Effect, Predicate } from 'effect';
-import { vi } from 'vite-plus/test';
+import { Array, Effect, Schema } from 'effect';
+
+import { BflSubmissionBodySchema } from '@/features/generations/api/bfl-requests';
+
+import { bodyText, type RequestsMatching } from './fetch-stub.ts';
 
 /**
  * BFL account endpoint that verifies a key.
@@ -20,35 +23,6 @@ export const BFL_RESULT_URL = 'https://delivery.bfl.ai/test.png';
  * BFL endpoint that accepts paid FLUX 3 Image submissions.
  */
 export const BFL_SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
-
-/**
- * Builds the response for one outbound request from its URL.
- */
-type Responder = (url: string) => Response;
-
-/**
- * Text of a captured request body; the provider client sends JSON as UTF-8 bytes.
- */
-export const bodyText = (body: BodyInit | null | undefined) => {
-  if (Predicate.isUint8Array(body)) {
-    return new TextDecoder().decode(body);
-  }
-
-  return body;
-};
-
-/**
- * Fetch stub that answers every call with a fresh response built from the request URL.
- */
-export const respondWith = (respond: Responder) => {
-  return vi.fn<typeof fetch>((input) => {
-    return Effect.runPromise(
-      Effect.sync(() => {
-        return respond(new Request(input).url);
-      }),
-    );
-  });
-};
 
 /**
  * Provider redirect that a paid or credential request must never follow.
@@ -84,3 +58,34 @@ export const readyStatus = (status = 'Ready') => {
 export const acceptedSubmission = () => {
   return Response.json({ id: 'bfl-test', polling_url: BFL_POLL_URL });
 };
+
+/**
+ * Decodes the JSON body of a paid BFL submission through the provider adapter's wire schema.
+ */
+const decodeSubmission = Schema.decodeUnknownEffect(Schema.fromJsonString(BflSubmissionBodySchema));
+
+/**
+ * Decodes the bodies of every paid BFL submission so far, oldest first.
+ */
+export const createSubmissions = (requests: RequestsMatching) => {
+  return Effect.suspend(() => {
+    return Effect.forEach(
+      requests(BFL_SUBMIT_URL),
+      (captured) => {
+        return decodeSubmission(bodyText(captured.init?.body));
+      },
+      { concurrency: 1 },
+    );
+  });
+};
+
+/**
+ * The parsed body of the first or the most recent paid BFL submission; the fixture dies loudly when nothing was
+ * submitted.
+ */
+export const submission = Effect.fn('submission')(function* (fixture: { readonly submissions: ReturnType<typeof createSubmissions> }, position: 'first' | 'last') {
+  const submissions = yield* fixture.submissions;
+  const selected = position === 'first' ? Array.head(submissions) : Array.last(submissions);
+
+  return yield* Effect.orDie(Effect.fromOption(selected));
+});

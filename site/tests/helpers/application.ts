@@ -16,7 +16,8 @@ import { IdentifierSchema } from '@/shared/model/identity';
 import { Attachments, Credentials, Images, Results } from '@/shared/model/ports';
 
 import { generationRef, ORIGIN } from './addresses.ts';
-import { CAPTION, layout, png } from './images.ts';
+import { CAPTION, layout } from './draft-inputs.ts';
+import { png } from './images.ts';
 import { createPorts, type Ports } from './in-memory-ports.ts';
 
 /**

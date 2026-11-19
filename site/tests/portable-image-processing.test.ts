@@ -7,8 +7,7 @@ import { ImagePreviewRenderer } from '@/features/results/api/image-preview-rende
 import type { PreviewSpec } from '@/features/results/model/preview-policy';
 import type { RangeImageSource } from '@/shared/model/ports';
 
-import { dimensionsOf, metadataOf, openImage } from './helpers/image-previews.ts';
-import { png } from './helpers/images.ts';
+import { dimensionsOf, metadataOf, openImage, png } from './helpers/images.ts';
 
 /**
  * EXIF APP1 segment that rotates a JPEG by 90 degrees (orientation 6).

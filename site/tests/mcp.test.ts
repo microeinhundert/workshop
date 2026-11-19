@@ -3,9 +3,9 @@ import { Array, Effect, Schema } from 'effect';
 import { McpSchema } from 'effect/ai';
 import { expect } from 'vite-plus/test';
 
-import { imageFile } from './helpers/images.ts';
+import { imageFile } from './helpers/draft-inputs.ts';
 import { everyLoggedLine, loggedLines } from './helpers/logs.ts';
-import { studio } from './helpers/studio.ts';
+import { studio } from './helpers/studio-fixture.ts';
 import { attachmentFailureOf, decodeReplyResult, summaryText } from './helpers/tool-results.ts';
 import { encodeJson, type WireArguments } from './helpers/wire.ts';
 

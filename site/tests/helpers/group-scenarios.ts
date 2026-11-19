@@ -1,6 +1,6 @@
 import { Effect, MutableRef } from 'effect';
 
-import { studio } from './studio.ts';
+import { studio } from './studio-fixture.ts';
 import type { ToolSuccess } from './tool-results.ts';
 
 /**

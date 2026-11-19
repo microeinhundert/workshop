@@ -9,9 +9,10 @@ import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { BflSubmissionBodySchema } from '@/features/generations/api/bfl-requests';
 
+import { acceptedSubmission, BFL_SUBMIT_URL, imageResponse, untrustedRedirect } from './helpers/bfl-api.ts';
+import { CAPTION, layout } from './helpers/draft-inputs.ts';
+import { bodyText, respondWith } from './helpers/fetch-stub.ts';
 import { type Fetcher, stubClient } from './helpers/http-client.ts';
-import { CAPTION, layout } from './helpers/images.ts';
-import { acceptedSubmission, BFL_SUBMIT_URL, bodyText, imageResponse, respondWith, untrustedRedirect } from './helpers/provider.ts';
 
 /**
  * Scene bytes of the submitted composition.

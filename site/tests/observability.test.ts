@@ -11,7 +11,7 @@ import { measureToolCall } from '@/shared/lib/observability';
 import { OperationError } from '@/shared/model/errors';
 
 import { everyLoggedLine, loggedLines } from './helpers/logs.ts';
-import { studio } from './helpers/studio.ts';
+import { studio } from './helpers/studio-fixture.ts';
 
 /**
  * A provider key check that fails.

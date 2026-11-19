@@ -10,7 +10,7 @@ import { resultInfoQuery } from '@/shared/rpc/studio-client';
 
 import { type ComponentView, quiet, renderScoped, settled } from './helpers/component-views.ts';
 import { finishedResult } from './helpers/page-views.ts';
-import { stubStudioWorker } from './helpers/studio-worker-stub.ts';
+import { stubStudioWorker } from './helpers/worker-rpc-stub.ts';
 
 /**
  * The Worker behind the page's Studio RPCs.

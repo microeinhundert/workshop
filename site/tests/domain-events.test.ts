@@ -9,7 +9,7 @@ import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
 import { GenerationRef, IdentifierSchema } from '@/shared/model/identity';
 
 import { applicationLayer, prepared } from './helpers/application.ts';
-import { studio } from './helpers/studio.ts';
+import { studio } from './helpers/studio-fixture.ts';
 import { encodeJson } from './helpers/wire.ts';
 
 /**

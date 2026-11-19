@@ -8,11 +8,12 @@ import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { BflError } from '@/shared/model/errors';
 
 import { jobRecord } from './helpers/addresses.ts';
+import { imageResponse } from './helpers/bfl-api.ts';
 import { storedJson } from './helpers/bucket.ts';
+import { CAPTION } from './helpers/draft-inputs.ts';
+import { respondWith } from './helpers/fetch-stub.ts';
 import { type Fetcher, stubClient } from './helpers/http-client.ts';
-import { CAPTION } from './helpers/images.ts';
-import { imageResponse, respondWith } from './helpers/provider.ts';
-import { studio } from './helpers/studio.ts';
+import { studio } from './helpers/studio-fixture.ts';
 
 /**
  * Whether a value is a resolution class the provider supports.

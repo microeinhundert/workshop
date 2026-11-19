@@ -7,7 +7,7 @@ import type { Composition } from '@/features/drafts/model/composition';
 
 import { draftKey, draftRecord } from './helpers/addresses.ts';
 import { beforeFirstPut, type PutCall, reviseJson } from './helpers/bucket.ts';
-import { studio } from './helpers/studio.ts';
+import { studio } from './helpers/studio-fixture.ts';
 
 /**
  * Provider submission that signals its start and answers only once the test releases it.

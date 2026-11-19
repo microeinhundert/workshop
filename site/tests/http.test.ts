@@ -7,11 +7,12 @@ import { AuthenticationError } from '@/app/http/errors';
 import { errorResponse } from '@/app/http/responses';
 import { BflError, BflRequestFailed, CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/errors';
 
+import { untrustedRedirect } from './helpers/bfl-api.ts';
 import { isStored, storedText } from './helpers/bucket.ts';
-import { respondWith, untrustedRedirect } from './helpers/provider.ts';
-import { studio } from './helpers/studio.ts';
-import { TEST_KEY } from './helpers/tool-calls.ts';
-import { responseText } from './helpers/transport.ts';
+import { respondWith } from './helpers/fetch-stub.ts';
+import { studio } from './helpers/studio-fixture.ts';
+import { TEST_KEY } from './helpers/studio-network.ts';
+import { responseText } from './helpers/worker-requests.ts';
 
 /**
  * Storage key of the signed-in user's encrypted BFL key.

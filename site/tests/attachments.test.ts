@@ -4,8 +4,9 @@ import { expect } from 'vite-plus/test';
 
 import { draftKey, imageKey } from './helpers/addresses.ts';
 import { storedBytes, storedText } from './helpers/bucket.ts';
-import { imageFile, png } from './helpers/images.ts';
-import { studio } from './helpers/studio.ts';
+import { imageFile } from './helpers/draft-inputs.ts';
+import { png } from './helpers/images.ts';
+import { studio } from './helpers/studio-fixture.ts';
 
 /**
  * Required reference slot of a draft.

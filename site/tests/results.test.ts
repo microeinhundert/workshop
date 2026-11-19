@@ -6,9 +6,9 @@ import { expect } from 'vite-plus/test';
 
 import { generationPath, ORIGIN, viewUrl, type WireRef } from './helpers/addresses.ts';
 import { png } from './helpers/images.ts';
-import { type Studio, studio } from './helpers/studio.ts';
+import { type Studio, studio } from './helpers/studio-fixture.ts';
 import { blocksOf, summaryText } from './helpers/tool-results.ts';
-import { responseBytes, responseText } from './helpers/transport.ts';
+import { responseBytes, responseText } from './helpers/worker-requests.ts';
 
 /**
  * Routes that expose a generation's image privately.

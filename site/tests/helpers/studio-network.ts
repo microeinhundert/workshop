@@ -1,9 +1,15 @@
 import { Array, Effect, MutableRef, Option, Record } from 'effect';
 import { vi } from 'vite-plus/test';
 
-import { imageFile, png } from './images.ts';
-import { createRequests, createSubmissions } from './outbound-calls.ts';
-import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from './provider.ts';
+import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, createSubmissions, imageResponse, pendingStatus, readyStatus } from './bfl-api.ts';
+import { imageFile } from './draft-inputs.ts';
+import { createRequests } from './fetch-stub.ts';
+import { png } from './images.ts';
+
+/**
+ * BFL key the fixture connects with; the stubbed provider accepts it.
+ */
+export const TEST_KEY = 'bfl-test-private-key';
 
 /**
  * Provider state a test steers: whether the job is ready, and the image it delivers.

@@ -6,10 +6,9 @@ import { ImagePreviewRenderer } from '@/features/results/api/image-preview-rende
 
 import { generationPath, jobRecord, ORIGIN, previewPrefix, type WireRef } from './helpers/addresses.ts';
 import { keysUnder, reviseJson } from './helpers/bucket.ts';
-import { dimensionsOf, metadataOf } from './helpers/image-previews.ts';
-import { png } from './helpers/images.ts';
-import { studio, type StudioOptions } from './helpers/studio.ts';
-import { responseBytes, responseText } from './helpers/transport.ts';
+import { dimensionsOf, metadataOf, png } from './helpers/images.ts';
+import { studio, type StudioOptions } from './helpers/studio-fixture.ts';
+import { responseBytes, responseText } from './helpers/worker-requests.ts';
 
 /**
  * Preview route of a generation with an optional query.

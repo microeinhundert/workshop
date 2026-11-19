@@ -8,8 +8,8 @@ import { callFailureMessage, queryNotice } from '@/shared/model/call-display';
 import { NotFoundError } from '@/shared/model/errors';
 
 import { rpcClients } from './helpers/rpc-client.ts';
-import { studio } from './helpers/studio.ts';
-import { responseText } from './helpers/transport.ts';
+import { studio } from './helpers/studio-fixture.ts';
+import { responseText } from './helpers/worker-requests.ts';
 
 /**
  * A Worker that answers every request with a private server diagnostic instead of an RPC response.

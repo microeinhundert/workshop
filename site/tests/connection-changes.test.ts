@@ -9,7 +9,7 @@ import { Connection } from '@/features/connections/ui/connection';
 import { OperationError } from '@/shared/model/errors';
 
 import { type ComponentView, interact, renderScoped } from './helpers/component-views.ts';
-import { stubStudioWorker } from './helpers/studio-worker-stub.ts';
+import { stubStudioWorker } from './helpers/worker-rpc-stub.ts';
 
 /**
  * The Worker behind the page's Studio RPCs.

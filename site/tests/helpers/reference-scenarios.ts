@@ -1,7 +1,7 @@
 import { Array, Effect, MutableRef } from 'effect';
 
-import { CAPTION, imageFile } from './images.ts';
-import { studio } from './studio.ts';
+import { CAPTION, imageFile } from './draft-inputs.ts';
+import { studio } from './studio-fixture.ts';
 import type { ToolSuccess } from './tool-results.ts';
 import type { WireArguments } from './wire.ts';
 

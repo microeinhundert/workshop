@@ -1,9 +1,9 @@
 import { Effect, MutableRef } from 'effect';
 
 import type { WireRef } from './addresses.ts';
-import { CAPTION, imageFile, layout } from './images.ts';
-import type { ProviderState } from './provider-stub.ts';
-import type { Tool, ToolCalls } from './tool-calls.ts';
+import { CAPTION, imageFile, layout } from './draft-inputs.ts';
+import type { ProviderState } from './studio-network.ts';
+import type { Tool } from './tool-calls.ts';
 
 /**
  * Named reference image to attach; each part defaults to the fixture's outfit.
@@ -17,8 +17,10 @@ interface ReferenceOptions {
 /**
  * What the scenario builders need from the fixture.
  */
-interface ScenarioContext extends Pick<ToolCalls, 'connect' | 'tool'> {
+interface ScenarioContext {
+  readonly connect: Effect.Effect<void>;
   readonly state: ProviderState;
+  readonly tool: Tool;
 }
 
 /**

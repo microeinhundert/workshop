@@ -2,13 +2,14 @@ import { describe, it } from '@effect/vitest';
 import { Array, Effect, Option, String } from 'effect';
 import { expect } from 'vite-plus/test';
 
-import { completed, freshVersion, prepared, upload } from './helpers/additional-references.ts';
 import { generationPath, imageKey, jobKey } from './helpers/addresses.ts';
 import { isStored, removeStored } from './helpers/bucket.ts';
-import { CAPTION, layout, png } from './helpers/images.ts';
-import { type Studio, studio } from './helpers/studio.ts';
-import { responseText } from './helpers/transport.ts';
+import { CAPTION, layout } from './helpers/draft-inputs.ts';
+import { png } from './helpers/images.ts';
+import { completed, freshVersion, prepared, upload } from './helpers/reference-scenarios.ts';
+import { type Studio, studio } from './helpers/studio-fixture.ts';
 import { decodeJson } from './helpers/wire.ts';
+import { responseText } from './helpers/worker-requests.ts';
 
 /**
  * Body of the most recent paid BFL submission, failing the test when nothing was submitted.

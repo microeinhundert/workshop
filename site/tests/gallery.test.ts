@@ -7,7 +7,7 @@ import { StorageConflictError } from '@/shared/model/errors';
 
 import { generationPath, jobKey, jobRecord, resultKey, viewUrl, type WireRef } from './helpers/addresses.ts';
 import { beforeFirstPut, isStored, storedEncoded, storedJson, storeJson, writtenJson } from './helpers/bucket.ts';
-import { type Studio, studio } from './helpers/studio.ts';
+import { type Studio, studio } from './helpers/studio-fixture.ts';
 import type { ToolSuccess } from './helpers/tool-results.ts';
 
 /**

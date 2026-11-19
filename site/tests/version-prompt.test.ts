@@ -3,10 +3,10 @@ import { Array, Effect, Option, Predicate, String, Struct } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { generationPath, jobRecord, type WireRef } from './helpers/addresses.ts';
+import { submission } from './helpers/bfl-api.ts';
 import { reviseJson, storedJson } from './helpers/bucket.ts';
-import { type Studio, studio } from './helpers/studio.ts';
-import { submission } from './helpers/submissions.ts';
-import { responseText } from './helpers/transport.ts';
+import { type Studio, studio } from './helpers/studio-fixture.ts';
+import { responseText } from './helpers/worker-requests.ts';
 
 import promptStyles from '@/features/results/ui/result-prompt.module.css';
 

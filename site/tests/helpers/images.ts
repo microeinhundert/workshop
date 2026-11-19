@@ -1,10 +1,12 @@
 import { crc32, deflateSync } from 'node:zlib';
 
-import { Array, Bytes } from 'effect';
+import { Array, Bytes, Effect, Result } from 'effect';
+import { createImageLibrary } from 'purejsimage/browser';
+import { jpegCodec } from 'purejsimage/codecs/jpeg';
+import { pngCodec } from 'purejsimage/codecs/png';
+import { webpCodec } from 'purejsimage/codecs/webp';
 
-import type { LayoutRow } from '@/features/drafts/model/layout';
-
-import type { WireArguments } from './wire.ts';
+import { imageDimensions } from '@/features/drafts/model/image-upload';
 
 /**
  * Pixel and encoding parameters of a generated PNG.
@@ -18,19 +20,14 @@ interface PngOptions {
 }
 
 /**
- * Layout row that is also a JSON object, so tests can send it as tool arguments as is.
- */
-interface LayoutWireRow extends LayoutRow, WireArguments {}
-
-/**
- * Caption that matches the default scene and person references.
- */
-export const CAPTION = 'Edit image 1 by replacing the person with the person from image 2.';
-
-/**
  * Bytes every PNG file starts with.
  */
 const PNG_SIGNATURE = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
+
+/**
+ * Image codecs that decode every format the renderer accepts.
+ */
+const CODECS = createImageLibrary({ codecs: [pngCodec, jpegCodec, webpCodec] });
 
 /**
  * Big-endian 32-bit unsigned integer, the PNG encoding of lengths, dimensions and checksums.
@@ -79,33 +76,28 @@ export const png = ({ alpha, color = 96, compression = 6, height = 384, width = 
 };
 
 /**
- * Native chat attachment pointing at the fixture image for one role.
+ * Width and height of an encoded JPEG or PNG.
  */
-export const imageFile = (role = 'scene') => {
-  return {
-    download_url: `https://files.oaiusercontent.com/${role}.png?signature=test-private`,
-    file_id: `file-${role}`,
-  };
+export const dimensionsOf = (bytes: Uint8Array) => {
+  return Result.getOrThrow(imageDimensions(bytes, 'image/jpeg'));
 };
 
 /**
- * Valid replacement layout for the default scene and person references: the person row, then a synthesized hair row.
+ * Decodes an encoded image for inspection or re-encoding.
  */
-export const layout = (): readonly [person: LayoutWireRow, hair: LayoutWireRow] => {
-  return [
-    {
-      desc: 'The reference person wearing a blue jacket',
-      from: 'ref_image_1',
-      id: 'person_1',
-      src_bbox: [50, 100, 950, 900],
-      tgt_bbox: [100, 300, 900, 700],
-    },
-    {
-      desc: 'Hair hanging to the knees behind the shoulders',
-      from: null,
-      id: 'hair_1',
-      src_bbox: null,
-      tgt_bbox: [150, 330, 850, 680],
-    },
-  ];
+export const openImage = (bytes: Uint8Array) => {
+  return Effect.promise(() => {
+    return CODECS.open(bytes);
+  });
 };
+
+/**
+ * Metadata of an encoded image, such as its dimensions and alpha channel.
+ */
+export const metadataOf = Effect.fn('metadataOf')(function* (bytes: Uint8Array) {
+  const image = yield* openImage(bytes);
+
+  return yield* Effect.promise(() => {
+    return image.metadata();
+  });
+});
