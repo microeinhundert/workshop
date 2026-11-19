@@ -310,7 +310,9 @@ and (for `tools/call`) `Mcp-Name` headers and the client profile in `params._met
   and a runner for Studio programs as the signed-in user. It measures the call on the tool metrics,
   annotates its logs with the tool name and logs its completion. `addTool` handlers cannot declare
   request-level requirements, so tools read the caller with `Effect.serviceOption`; a missing
-  caller is a wiring defect.
+  caller is a wiring defect. Defects never reach `effect/ai`, which would log the raw cause: `respond`
+  turns a tool program's defect into an `OperationError`, and the middleware a plumbing defect into an
+  `InternalError`, both after reporting it through `reportDefect` and naming only its request id.
 - **Operations** (`tool-operations.ts`) pair each tool's input schema with its use case and presentation;
   the MCP tools and the RPC handlers share them.
 - **Tests** reach the wire through HTTP (`tests/helpers/tool-calls.ts` speaks the stateless

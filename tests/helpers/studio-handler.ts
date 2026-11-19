@@ -23,6 +23,7 @@ export interface PollingClock {
 export interface HandlerOptions {
   readonly pollingClock?: PollingClock;
   readonly previewRenderer?: PreviewRenderer;
+  readonly random?: Overrides['random'];
 }
 
 /**
@@ -66,7 +67,7 @@ const pollingTime = (clock: PollingClock) => {
 const createOverrides = (fetch: typeof globalThis.fetch, options: HandlerOptions): Overrides => {
   const clock = Option.map(Option.fromUndefinedOr(options.pollingClock), pollingTime);
 
-  return { clock: Option.getOrUndefined(clock), fetch, previewRenderer: options.previewRenderer };
+  return { clock: Option.getOrUndefined(clock), fetch, previewRenderer: options.previewRenderer, random: options.random };
 };
 
 /**

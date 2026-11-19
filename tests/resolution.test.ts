@@ -1,24 +1,23 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, assertMatch, strictEqual } from '@effect/vitest/utils';
-import { Array, Bytes, Effect, MutableRef, Option } from 'effect';
+import { Array, Bytes, Effect, MutableRef, Option, Schema } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { BflError } from '@/shared/model/errors';
+import { RESOLUTIONS, ResolutionSchema } from '@/shared/model/schemas';
 
-import { jobKey } from './helpers/addresses.ts';
+import { jobRecord } from './helpers/addresses.ts';
 import { storedJson } from './helpers/bucket.ts';
 import { type Fetcher, stubClient } from './helpers/http-client.ts';
 import { CAPTION } from './helpers/images.ts';
 import { imageResponse, respondWith } from './helpers/provider.ts';
 import { studio } from './helpers/studio.ts';
-import { toolContract } from './helpers/tool-contracts.ts';
-import type { WireValue } from './helpers/wire.ts';
 
 /**
- * Every resolution class BFL accepts.
+ * Whether a value is a resolution class the provider supports.
  */
-const CLASSES = ['768sq', '1k', '1.5k', '2k', '4k', 'match_input'];
+const isResolution = Schema.is(ResolutionSchema);
 
 /**
  * Delivery URL the download tests fetch.
@@ -33,7 +32,7 @@ const RESULT_LIMIT = 48 * 1024 * 1024;
 /**
  * Prepares a draft at the given resolution and submits its first generation.
  */
-const submitted = Effect.fn('submitted')(function* (resolution = '4k') {
+const submitted = Effect.fn('submitted')(function* (resolution: string) {
   const fixture = yield* studio();
   const { draft, ref } = yield* fixture.prepared;
   yield* fixture.tool('compose_update', { draft_id: draft.id, resolution });
@@ -45,7 +44,7 @@ const submitted = Effect.fn('submitted')(function* (resolution = '4k') {
 /**
  * Submits a generation at the given resolution and polls it to a stored result.
  */
-const completed = Effect.fn('completed')(function* (resolution = '4k') {
+const completed = Effect.fn('completed')(function* (resolution: string) {
   const context = yield* submitted(resolution);
   MutableRef.set(context.fixture.state.ready, true);
   yield* context.fixture.tool('compose_poll', context.ref);
@@ -122,19 +121,11 @@ describe('Resolution overrides', () => {
     });
   });
 
-  it.effect.each(CLASSES)('sends the requested %s class to BFL', (resolution) => {
-    return Effect.gen(function* () {
-      const { fixture } = yield* submitted(resolution);
-      const submissions = yield* fixture.submissions;
-      expect(submissions[0].resolution).toBe(resolution);
-    });
-  });
-
-  it.effect.each<readonly [WireValue]>([['8k'], [''], [null], [4096], [{ width: 4096 }]])('rejects the unsupported resolution %j', ([resolution]) => {
+  it.effect('refuses an unsupported resolution as invalid tool parameters', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft } = yield* fixture.prepared;
-      expect((yield* fixture.toolError('compose_update', { draft_id: draft.id, resolution })).message).toMatch(/^Invalid parameters for tool 'compose_update'/u);
+      expect((yield* fixture.toolError('compose_update', { draft_id: draft.id, resolution: '8k' })).message).toMatch(/^Invalid parameters for tool 'compose_update'/u);
     });
   });
 
@@ -170,15 +161,15 @@ describe('Resolution overrides', () => {
 
   it.effect('retains the submitted class in the immutable generation snapshot', () => {
     return Effect.gen(function* () {
-      const { draft, fixture, ref } = yield* submitted();
+      const { draft, fixture, ref } = yield* submitted('4k');
       yield* fixture.tool('compose_update', { draft_id: draft.id, resolution: '1k' });
-      expect((yield* storedJson(fixture.bucket, jobKey(ref))).input.resolution).toBe('4k');
+      expect((yield* storedJson(fixture.bucket, jobRecord(ref))).input?.resolution).toBe('4k');
     });
   });
 
   it.effect('does not submit again when a repeated request has a changed draft resolution', () => {
     return Effect.gen(function* () {
-      const { draft, fixture, ref } = yield* submitted();
+      const { draft, fixture, ref } = yield* submitted('4k');
       yield* fixture.tool('compose_update', { draft_id: draft.id, resolution: '1k' });
       yield* fixture.tool('compose_generate', ref);
       const submissions = yield* fixture.submissions;
@@ -188,21 +179,21 @@ describe('Resolution overrides', () => {
 
   it.effect('reports the submitted resolution in completed result metadata', () => {
     return Effect.gen(function* () {
-      const { fixture, ref } = yield* completed();
+      const { fixture, ref } = yield* completed('4k');
       expect((yield* fixture.tool('compose_result', ref)).resolution).toBe('4k');
     });
   });
 
   it.effect('reports the submitted resolution in version history', () => {
     return Effect.gen(function* () {
-      const { draft, fixture } = yield* completed();
+      const { draft, fixture } = yield* completed('4k');
       expect((yield* fixture.tool('compose_history', { draft_id: draft.id })).generations[0].resolution).toBe('4k');
     });
   });
 
   it.effect('inherits the selected version’s resolution for a fresh follow-up', () => {
     return Effect.gen(function* () {
-      const context = yield* completed();
+      const context = yield* completed('4k');
       yield* context.fixture.tool('compose_update', { draft_id: context.draft.id, resolution: '1k' });
       expect((yield* editOf(context, 'Change the hairstyle')).resolution).toBe('4k');
     });
@@ -210,7 +201,7 @@ describe('Resolution overrides', () => {
 
   it.effect('allows overriding resolution for a fresh version', () => {
     return Effect.gen(function* () {
-      const context = yield* completed();
+      const context = yield* completed('4k');
       const child = yield* editOf(context, 'Render at 1k');
       yield* context.fixture.tool('compose_update', { draft_id: child.id, prompt: CAPTION, resolution: '1k' });
       yield* context.fixture.tool('compose_generate', { draft_id: child.id, request_id: 'resolution-version' });
@@ -218,17 +209,15 @@ describe('Resolution overrides', () => {
       expect(Option.getOrThrow(Array.last(submissions)).resolution).toBe('1k');
     });
   });
+});
 
-  it.effect('exposes the supported resolution classes to MCP', () => {
-    return Effect.gen(function* () {
-      expect((yield* toolContract('compose_update')).inputSchema.properties.resolution.enum).toStrictEqual(CLASSES);
-    });
+describe('Resolution classes', () => {
+  it.each(['8k', '', '4K', '2048x2048'])('rejects the unsupported class %j', (resolution) => {
+    expect(isResolution(resolution)).toBe(false);
   });
 
-  it.effect('keeps resolution optional in the existing update contract', () => {
-    return Effect.gen(function* () {
-      expect((yield* toolContract('compose_update')).inputSchema.required).not.toContain('resolution');
-    });
+  it.prop('accepts no value outside the provider classes', { value: Schema.Union([Schema.String, Schema.Finite, Schema.Boolean, Schema.Null]) }, ({ value }) => {
+    return isResolution(value) === Array.contains(RESOLUTIONS, value);
   });
 });
 

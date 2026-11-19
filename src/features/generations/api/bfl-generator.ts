@@ -45,7 +45,7 @@ const TRANSIENT_RETRY = { schedule: Schedule.exponential('100 millis'), times: 2
 /**
  * The JSON body of a submission; reference images travel as base64 in insertion order.
  */
-const BflSubmissionBodySchema = Schema.Struct({
+export const BflSubmissionBodySchema = Schema.Struct({
   aspect_ratio: Schema.Literal('auto'),
   grounding: Schema.Literal(false),
   images: Schema.Array(Schema.Uint8ArrayFromBase64),

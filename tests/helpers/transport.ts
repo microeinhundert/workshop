@@ -1,4 +1,4 @@
-import { Effect, Option, Record } from 'effect';
+import { Effect, Option, Record, Schema } from 'effect';
 
 import { ORIGIN, OWNER } from './addresses.ts';
 import { encodeJson, type WireValue } from './wire.ts';
@@ -144,10 +144,10 @@ export const responseBytes = (response: Response) => {
 };
 
 /**
- * Parsed JSON body of a Studio response, untyped so tests can probe it field by field.
+ * JSON body of a Studio response, decoded through the schema of its wire shape.
  */
-export const responseJson = (response: Response): Effect.Effect<any> => {
-  return Effect.promise(() => {
-    return response.json();
-  });
-};
+export const responseJson = Effect.fn('responseJson')(function* <Body, Encoded>(response: Response, schema: Schema.Codec<Body, Encoded>) {
+  const text = yield* responseText(response);
+
+  return yield* Schema.decodeEffect(Schema.fromJsonString(schema))(text);
+});

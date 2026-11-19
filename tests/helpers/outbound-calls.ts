@@ -1,8 +1,9 @@
-import { Array, Effect, type Schema, String } from 'effect';
+import { Array, Effect, Schema, String } from 'effect';
 import type { MockInstance } from 'vite-plus/test';
 
+import { BflSubmissionBodySchema } from '@/features/generations/api/bfl-generator';
+
 import { BFL_SUBMIT_URL, bodyText } from './provider.ts';
-import { decodeJson } from './wire.ts';
 
 /**
  * One outbound network call captured by the fetch stub.
@@ -16,6 +17,11 @@ export interface CapturedRequest {
  * Outbound calls whose URL contains a fragment.
  */
 type RequestsMatching = (fragment: string) => readonly CapturedRequest[];
+
+/**
+ * Decodes the JSON body of a paid BFL submission through the provider adapter's wire schema.
+ */
+const decodeSubmission = Schema.decodeUnknownEffect(Schema.fromJsonString(BflSubmissionBodySchema));
 
 /**
  * Lists the outbound calls a fetch spy captured whose URL contains a fragment.
@@ -33,14 +39,14 @@ export const createRequests = (fetch: MockInstance<typeof globalThis.fetch>): Re
 };
 
 /**
- * Parses the bodies of every paid BFL submission so far, oldest first.
+ * Decodes the bodies of every paid BFL submission so far, oldest first.
  */
-export const createSubmissions = (requests: RequestsMatching): Effect.Effect<readonly any[], Schema.SchemaError> => {
+export const createSubmissions = (requests: RequestsMatching) => {
   return Effect.suspend(() => {
     return Effect.forEach(
       requests(BFL_SUBMIT_URL),
       (captured) => {
-        return decodeJson(bodyText(captured.init?.body));
+        return decodeSubmission(bodyText(captured.init?.body));
       },
       { concurrency: 1 },
     );

@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 
 import { logAttachmentFailed, logAttachmentStarted } from '@/app/mcp/attachment-diagnostics';
-import { currentCaller } from '@/app/mcp/mcp-caller';
+import { currentCaller, reportingDefects } from '@/app/mcp/mcp-caller';
 import {
   AttachImageInputSchema,
   ComposeBulkStatus,
@@ -118,7 +118,7 @@ export const respond = Effect.fnUntraced(function* <Input, Value, Presented>(too
   const value = yield* caller.provide(tool.perform(input));
 
   return yield* tool.present(value, caller.origin);
-});
+}, reportingDefects);
 
 /**
  * Runs a use case on the generation that the input addresses by `draft_id` and `request_id`.

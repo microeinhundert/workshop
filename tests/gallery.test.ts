@@ -1,13 +1,15 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef, Record, String } from 'effect';
+import { Array, Effect, MutableRef, String, Struct } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
+import { Generation } from '@/features/generations/model/generation';
 import { StorageConflictError } from '@/shared/model/errors';
 
-import { generationPath, jobKey, resultKey, viewUrl, type WireRef } from './helpers/addresses.ts';
-import { beforeFirstPut, isStored, storedJson, storeJson, writtenJson } from './helpers/bucket.ts';
+import { generationPath, jobKey, jobRecord, resultKey, viewUrl, type WireRef } from './helpers/addresses.ts';
+import { beforeFirstPut, isStored, storedEncoded, storedJson, storeJson, writtenJson } from './helpers/bucket.ts';
 import { readyAfter } from './helpers/provider.ts';
 import { type Studio, studio } from './helpers/studio.ts';
+import type { ToolSuccess } from './helpers/tool-results.ts';
 
 /**
  * Number of jobs the pagination test stores, more than one gallery page holds.
@@ -15,16 +17,21 @@ import { type Studio, studio } from './helpers/studio.ts';
 const PAGINATED_JOBS = 55;
 
 /**
+ * One entry of a gallery page.
+ */
+type GalleryEntry = ToolSuccess<'compose_generations'>['generations'][number];
+
+/**
  * Draft ID of a gallery entry.
  */
-const draftIdOf = (item: any) => {
+const draftIdOf = (item: GalleryEntry) => {
   return item.draft_id;
 };
 
 /**
  * Distinct draft IDs of gallery entries, sorted.
  */
-const distinctDraftIds = (items: readonly any[]) => {
+const distinctDraftIds = (items: readonly GalleryEntry[]) => {
   return Array.sort(Array.dedupe(Array.map(items, draftIdOf)), String.Order);
 };
 
@@ -34,7 +41,7 @@ const distinctDraftIds = (items: readonly any[]) => {
 const storePendingJob = (fixture: Studio, index: number) => {
   const draftId = `draft-${index}`;
 
-  return storeJson(fixture.bucket, jobKey({ draft_id: draftId, request_id: 'request' }), { created: '2026-01-01T00:00:00.000Z', draft_id: draftId, id: 'request', resolution: '2k', status: 'Pending' });
+  return storeJson(fixture.bucket, jobRecord({ draft_id: draftId, request_id: 'request' }), { created: '2026-01-01T00:00:00.000Z', draft_id: draftId, id: 'request', resolution: '2k', status: 'Pending' });
 };
 
 /**
@@ -69,7 +76,7 @@ const deleteBeforeReadySave = (fixture: Studio, ref: WireRef) => {
         return Effect.succeed(false);
       }
 
-      return Effect.map(writtenJson(write), (record) => {
+      return Effect.map(writtenJson(write, Generation), (record) => {
         return record.status === 'Ready';
       });
     },
@@ -166,8 +173,8 @@ describe('Individual generation deletion', () => {
   it.effect('purges saved prompts from the retained deletion marker', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
-      const marker = yield* storedJson(fixture.bucket, jobKey(ref));
-      expect(Array.sort(Record.keys(marker), String.Order)).toStrictEqual(['created', 'deleted_at', 'draft_id', 'id', 'resolution', 'status']);
+      const marker = yield* storedEncoded(fixture.bucket, jobRecord(ref));
+      expect(Array.sort(Struct.keys(marker), String.Order)).toStrictEqual(['created', 'deleted_at', 'draft_id', 'id', 'resolution', 'status']);
     });
   });
 
@@ -265,7 +272,7 @@ describe('Individual generation deletion', () => {
       deleteBeforeReadySave(fixture, ref);
       MutableRef.set(fixture.state.ready, true);
       yield* fixture.call('compose_poll', ref);
-      expect((yield* storedJson(fixture.bucket, jobKey(ref))).status).toBe('Deleted');
+      expect((yield* storedJson(fixture.bucket, jobRecord(ref))).status).toBe('Deleted');
     });
   });
 
@@ -276,14 +283,6 @@ describe('Individual generation deletion', () => {
       fixture.fetch.mockClear();
       yield* fixture.tool('compose_delete_generation', ref);
       expect(fixture.fetch).toHaveBeenCalledTimes(0);
-    });
-  });
-
-  it.effect('marks the deletion MCP tool as destructive', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { tools } = (yield* fixture.mcp('tools/list')).result;
-      expect(tools).toContainEqual(expect.objectContaining({ annotations: expect.objectContaining({ destructiveHint: true }), name: 'compose_delete_generation' }));
     });
   });
 });

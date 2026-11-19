@@ -5,6 +5,7 @@ import { expect } from 'vite-plus/test';
 import { resultKey } from './helpers/addresses.ts';
 import { isStored, removeStored } from './helpers/bucket.ts';
 import { studio } from './helpers/studio.ts';
+import { readyOutcome } from './helpers/tool-results.ts';
 
 describe('Generation submission', () => {
   it.effect('claims concurrent requests with the same ID only once', () => {
@@ -49,8 +50,8 @@ describe('Generation submission', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      const first = yield* fixture.tool('compose_poll', ref);
-      const second = yield* fixture.tool('compose_poll', ref);
+      const first = yield* fixture.tool('compose_poll', ref).pipe(Effect.flatMap(readyOutcome));
+      const second = yield* fixture.tool('compose_poll', ref).pipe(Effect.flatMap(readyOutcome));
       expect(second.result).toStrictEqual(first.result);
     });
   });
