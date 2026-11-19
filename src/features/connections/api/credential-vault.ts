@@ -37,7 +37,7 @@ export interface VaultCrypto {
  * The key is read only when a credential is sealed or opened, so a missing or malformed key fails only the
  * operations that need it, and it stays redacted until it is imported for AES-GCM.
  */
-export interface VaultOptions {
+interface VaultOptions {
   readonly crypto: VaultCrypto;
   readonly encryptionKey: Effect.Effect<Option.Option<Redacted.Redacted>, CredentialConfigurationError>;
   readonly userId: string;

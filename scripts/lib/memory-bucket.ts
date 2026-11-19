@@ -17,7 +17,7 @@ import type {
 /**
  * One stored object: its bytes, the etag assigned on write and its HTTP metadata.
  */
-export interface StoredObject {
+interface StoredObject {
   readonly data: Uint8Array<ArrayBuffer>;
   readonly etag: string;
   readonly httpMetadata: ObjectHttpMetadata | undefined;

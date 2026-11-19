@@ -6,7 +6,7 @@ import { encodeJson, type WireValue } from './wire.ts';
 /**
  * Body of a fixture request: a native form, or any JSON value.
  */
-export type RequestBody = FormData | URLSearchParams | WireValue;
+type RequestBody = FormData | URLSearchParams | WireValue;
 
 /**
  * Whether a request body is a multipart form.
@@ -21,7 +21,7 @@ const isUrlEncodedForm = Schema.is(Schema.instanceOf(URLSearchParams));
 /**
  * How a fixture request is sent.
  */
-export interface RequestOptions {
+interface RequestOptions {
   readonly body?: RequestBody;
   readonly headers?: Record.ReadonlyRecord<string, string>;
   readonly method?: string;

@@ -55,7 +55,7 @@ export const storedKeys = (bucket: MemoryBucket) => {
 /**
  * A stored JSON record: its key and the schema it is persisted with.
  */
-export interface StoredRecord<Type, Encoded> {
+interface StoredRecord<Type, Encoded> {
   readonly key: string;
   readonly schema: Schema.Codec<Type, Encoded>;
 }

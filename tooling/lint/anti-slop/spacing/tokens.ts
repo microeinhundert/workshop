@@ -37,7 +37,7 @@ export const isNotSemicolon = (token: TokenOrComment): boolean => {
 /**
  * Whether the second location starts on the line where the first one ends.
  */
-export const isOnSameLine = (left: Located, right: Located): boolean => {
+const isOnSameLine = (left: Located, right: Located): boolean => {
   return left.loc.end.line === right.loc.start.line;
 };
 

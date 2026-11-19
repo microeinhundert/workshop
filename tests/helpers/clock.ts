@@ -8,7 +8,7 @@ const NANOS_PER_MILLI = 1_000_000;
 /**
  * A test-owned time source: the current millisecond, read effectfully and synchronously, and how sleeping advances it.
  */
-export interface TestTime {
+interface TestTime {
   readonly now: Effect.Effect<number>;
   readonly nowUnsafe: () => number;
   readonly sleep: (duration: Duration.Duration) => Effect.Effect<void>;

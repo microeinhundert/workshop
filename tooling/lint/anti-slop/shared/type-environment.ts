@@ -38,7 +38,7 @@ export interface TypeResolution {
 /**
  * An alias reference expanded one step: the alias and the resolution its body is read in.
  */
-export interface ExpandedAlias {
+interface ExpandedAlias {
   readonly alias: ESTree.TSTypeAliasDeclaration;
   readonly resolution: TypeResolution;
 }

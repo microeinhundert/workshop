@@ -25,7 +25,7 @@ export type StudioProgram = Effect.Effect<Response, InboundFailure | StudioFailu
 /**
  * The request a Studio program answers: the native request, the route pattern its logs name and the signed-in user.
  */
-export interface ProgramRequest {
+interface ProgramRequest {
   readonly request: Request;
   readonly route: string;
   readonly userId: Identifier;

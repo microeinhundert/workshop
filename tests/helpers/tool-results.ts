@@ -123,7 +123,7 @@ export const McpReplySchema = Schema.Struct({ error: Schema.optionalKey(McpError
 /**
  * A JSON-RPC reply of the MCP endpoint.
  */
-export type McpReply = typeof McpReplySchema.Type;
+type McpReply = typeof McpReplySchema.Type;
 
 /**
  * Decodes the result of a JSON-RPC reply through the schema of its method's result; a reply without a result fails

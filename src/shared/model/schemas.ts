@@ -173,7 +173,7 @@ export type Dimensions = typeof DimensionsSchema.Type;
 /**
  * Image bytes together with their MIME type.
  */
-export const ImageBytesSchema = Schema.Struct({
+const ImageBytesSchema = Schema.Struct({
   data: Schema.Uint8Array,
   mime: Schema.String,
 });
@@ -186,7 +186,7 @@ export type ImageBytes = typeof ImageBytesSchema.Type;
 /**
  * Statuses BFL reports for a submitted job.
  */
-export const ProviderStatusSchema = Schema.Literals(['Pending', 'Reasoning', 'Generating', 'Ready', 'Error', 'Failed', 'Content Moderated', 'Request Moderated', 'Task not found']);
+const ProviderStatusSchema = Schema.Literals(['Pending', 'Reasoning', 'Generating', 'Ready', 'Error', 'Failed', 'Content Moderated', 'Request Moderated', 'Task not found']);
 
 /**
  * Lifecycle of a generation: the provider statuses plus the states Studio itself assigns while submitting,
@@ -198,7 +198,7 @@ export const GenerationStatusSchema = Schema.Literals([...ProviderStatusSchema.l
  * The outcome of a submission: BFL accepted it and returned its polling URL, or rejected it before any paid
  * work started.
  */
-export const ProviderSubmissionSchema = Schema.Union([
+const ProviderSubmissionSchema = Schema.Union([
   Schema.Struct({ bfl_id: Schema.String, cost: Schema.Unknown, polling_url: Schema.String, status: Schema.Literal('Pending') }),
   Schema.Struct({ message: Schema.String, status: Schema.Literal('Rejected') }),
 ]);

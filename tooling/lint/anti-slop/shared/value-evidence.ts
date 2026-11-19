@@ -10,7 +10,7 @@ import { classifyUnsafeDictionaryValue } from './unsafe-dictionary.ts';
 /**
  * Source and type environment of the file whose call arguments are inspected.
  */
-export interface EvidenceContext {
+interface EvidenceContext {
   readonly environment: TypeEnvironment;
   readonly sourceCode: SourceCode;
 }

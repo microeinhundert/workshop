@@ -14,7 +14,7 @@ import { OperationError } from '@/shared/model/errors';
  * Who calls an MCP tool: the public origin the tool's links are built on, and a runner that executes Studio
  * programs as the signed-in user of the request, on that request's storage.
  */
-export class McpCaller extends Context.Service<
+class McpCaller extends Context.Service<
   McpCaller,
   {
     readonly origin: string;

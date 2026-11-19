@@ -7,7 +7,7 @@ import type { OptionalReference } from '@/shared/model/schemas';
 /**
  * Most optional references a draft may carry next to the scene and person.
  */
-export const MAX_ADDITIONAL_REFERENCES = 8;
+const MAX_ADDITIONAL_REFERENCES = 8;
 
 /**
  * Combined size limit of all reference images sent with one generation.

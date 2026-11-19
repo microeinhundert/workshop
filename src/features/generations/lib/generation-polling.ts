@@ -14,7 +14,7 @@ import type { GenerationRef } from '@/shared/model/identity';
  * The generation state a poll check returns: the stored generation while it is pending or failed, or the result
  * descriptor once it is ready.
  */
-export type PollState = Generation | ReturnType<typeof resultDescriptor>;
+type PollState = Generation | ReturnType<typeof resultDescriptor>;
 
 /**
  * Checks a generation once with the given provider timeout and returns its latest state.

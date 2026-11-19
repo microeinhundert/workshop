@@ -31,7 +31,7 @@ const NEWEST_FIRST = Order.flip(
 /**
  * Whether a card shows a group of generations.
  */
-export const isGroupCard = (card: GenerationCard) => {
+const isGroupCard = (card: GenerationCard) => {
   return card.kind === 'bulk';
 };
 

@@ -209,7 +209,7 @@ export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<vo
 /**
  * Options for creating a new generation group.
  */
-export interface BulkCreation {
+interface BulkCreation {
   readonly composition: Composition;
   readonly count: number;
   readonly memberIds: readonly string[];

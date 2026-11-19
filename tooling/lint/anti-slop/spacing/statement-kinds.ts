@@ -41,7 +41,7 @@ const multiline = (kind: StatementKind): StatementKind => {
 /**
  * Statements of any of the given kinds.
  */
-export const anyOf = (...kinds: readonly StatementKind[]): StatementKind => {
+const anyOf = (...kinds: readonly StatementKind[]): StatementKind => {
   return (statement, sourceCode) => {
     return Array.some(kinds, (kind) => {
       return kind(statement, sourceCode);

@@ -4,7 +4,7 @@ import type { ESTree, Visitor } from 'vite-plus/lint/plugins';
 /**
  * Two statements that follow each other in the same statement list.
  */
-export interface AdjacentStatements {
+interface AdjacentStatements {
   readonly next: ESTree.Node;
   readonly previous: ESTree.Node;
 }

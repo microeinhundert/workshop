@@ -6,7 +6,7 @@ import { childNodes, type VisitorKeys } from './child-nodes.ts';
 /**
  * A declaration that binds a name in the type namespace, with the alias it introduces when it is a type alias.
  */
-export interface TypeBinding {
+interface TypeBinding {
   readonly alias: Option.Option<ESTree.TSTypeAliasDeclaration>;
   readonly name: string;
   readonly scope: ESTree.Node;

@@ -12,7 +12,7 @@ import type { Handler } from './transport.ts';
 /**
  * Who a fixture RPC client calls as: the signed-in user, or nobody, and the origin a browser would report.
  */
-export interface RpcCallerOptions {
+interface RpcCallerOptions {
   readonly requestOrigin?: string;
   readonly user?: null | string;
 }

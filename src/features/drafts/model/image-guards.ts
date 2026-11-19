@@ -84,7 +84,7 @@ const readUint16 = (data: Uint8Array, offset: number) => {
 /**
  * Whether the bytes start with the PNG signature.
  */
-export const hasPngSignature = (data: Uint8Array) => {
+const hasPngSignature = (data: Uint8Array) => {
   return Array.every(PNG_SIGNATURE, (byte, index) => {
     return data[index] === byte;
   });
