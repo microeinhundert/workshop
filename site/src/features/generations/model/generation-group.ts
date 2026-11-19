@@ -11,7 +11,7 @@ import { presentText } from '@/shared/lib/text';
 import { ValidationError } from '@/shared/model/domain-errors';
 import { NotFoundError } from '@/shared/model/errors';
 import { GroupCountsSchema } from '@/shared/model/group-counts';
-import { GenerationRef, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
 
 /**
  * Loaded member generations in group order, absent for members not submitted yet.
@@ -98,7 +98,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
    */
   get memberRefs() {
     return Array.map(this.members, (requestId) => {
-      return GenerationRef.make({ draftId: this.draft_id, requestId });
+      return GenerationRefSchema.make({ draftId: this.draft_id, requestId });
     });
   }
 
@@ -106,7 +106,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
    * The draft and request identity of the group itself.
    */
   get ref() {
-    return GenerationRef.make({ draftId: this.draft_id, requestId: this.id });
+    return GenerationRefSchema.make({ draftId: this.draft_id, requestId: this.id });
   }
 
   /**

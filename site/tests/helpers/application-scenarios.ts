@@ -2,7 +2,7 @@ import { Array, Effect, Option, Predicate, Struct } from 'effect';
 
 import { CompositionService, type Studio } from '@/app/studio-service';
 
-import { generationRef } from './addresses.ts';
+import { decodeRef, generationRef } from './addresses.ts';
 import { CAPTION, layout } from './draft-inputs.ts';
 
 /**
@@ -15,7 +15,7 @@ export const prepared = Effect.gen(function* () {
   yield* Effect.forEach(
     ['scene', 'person'] as const,
     (role) => {
-      return app.attachImage(draft.id, { file: {}, role });
+      return app.attachImage({ draftId: draft.id, file: {}, purpose: '', referenceKey: '', role });
     },
     { concurrency: 1, discard: true },
   );
@@ -57,13 +57,13 @@ export const startedGroup = Effect.fn('startedGroup')(function* (count: number) 
 });
 
 /**
- * Prepares a draft and requests a group of the given size from it, returning the group's address.
+ * Prepares a draft and requests a group of the given size from it, returning the group's reference.
  */
 export const requestedGroup = Effect.fnUntraced(function* (count: number) {
   const { app, ref } = yield* prepared;
   yield* app.submitGroup(ref, count);
 
-  return { draft_id: ref.draftId, request_id: ref.requestId };
+  return ref;
 });
 
 /**
@@ -75,9 +75,7 @@ export type Group = Effect.Success<ReturnType<Studio['submitGroup']>>;
  * The reference of the group member at the given position, starting at zero; a missing member fails the test.
  */
 export const memberRef = (group: Group, index: number) => {
-  return Effect.map(Effect.fromOption(Array.get(group.items, index)), (item) => {
-    return generationRef(item.draft_id, item.request_id);
-  });
+  return Effect.flatMap(Effect.fromOption(Array.get(group.items, index)), decodeRef);
 };
 
 /**

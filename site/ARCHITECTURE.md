@@ -179,17 +179,19 @@ the Studio RPCs.
 `shared/rpc/studio-rpcs.ts` defines `StudioRpcs`, the `RpcGroup` Studio pages call. It is the `contract` role: it
 lives in `shared` so every slice's components can call it, yet describes its calls with the view schemas of every
 slice (the one role allowed to span layers). Successes are the same view schemas the MCP tools present, and every
-call fails with `StudioFailureSchema`. `GenerationAddressSchema` (`shared/model/identity.ts`) is also the MCP tools'
-address parameter; the Linked views module validates it for both with `requireGenerationAddress`:
+call fails with `StudioFailureSchema`. `GenerationRefWire` (`shared/model/identity.ts`) is also the MCP tools'
+address parameter: it decodes the snake_case `{draft_id, request_id}` wire form straight into a validated
+`GenerationRef`, so an id that is not an identifier fails decoding (invalid parameters), and tools that add fields
+take `addressedInput({ … })`, a `GenerationRef` carrying them:
 
 | RPC                | Payload                   | Success                                    |
 | ------------------ | ------------------------- | ------------------------------------------ |
 | `ListGenerations`  | optional `cursor`         | `GalleryPageSchema`                        |
-| `GroupStatus`      | `GenerationAddressSchema` | `GroupStateSchema` (saved state)           |
-| `GroupProgress`    | `GenerationAddressSchema` | stream of `GroupStateSchema` until settled |
-| `ResultInfo`       | `GenerationAddressSchema` | `ResultInfoSchema`                         |
-| `DeleteGeneration` | `GenerationAddressSchema` | `GenerationDeletionSchema`                 |
-| `DeleteGroup`      | `GenerationAddressSchema` | `GroupDeletionSchema`                      |
+| `GroupStatus`      | `GenerationRefWire`       | `GroupStateSchema` (saved state)           |
+| `GroupProgress`    | `GenerationRefWire`       | stream of `GroupStateSchema` until settled |
+| `ResultInfo`       | `GenerationRefWire`       | `ResultInfoSchema`                         |
+| `DeleteGeneration` | `GenerationRefWire`       | `GenerationDeletionSchema`                 |
+| `DeleteGroup`      | `GenerationRefWire`       | `GroupDeletionSchema`                      |
 | `Connect`          | `ConnectionRequestSchema` | `ConnectionStateSchema`                    |
 | `Disconnect`       | none                      | `ConnectionStateSchema`                    |
 
@@ -217,8 +219,9 @@ the page programs:
 - `linked-views.ts`: `LINKED_VIEWS` maps each facade operation an adapter answers to its `LinkedView`: the schema of
   its input, taken from the contract it is called through (a tool's `parametersSchema` or an RPC's `payloadSchema`,
   so the input type is inferred and never restated; a view shared by an RPC and a tool decodes one contract's input,
-  and the other contract's input must be assignable to it), the use case (validating addressed ids with `requireGenerationAddress`) and its
-  presentation on an origin. `view(linked, input)`
+  and the other contract's input must be assignable to it), the use case, which receives the decoded input as its
+  domain shape (a `GenerationRef`, an `AttachmentRequest`, `CompositionChanges`, defaulted poll window and cursor),
+  and its presentation on an origin. `view(linked, input)`
   runs one for the current viewer; `followGroup(address)` links each state of a group's progress stream.
 - `view-links.ts`: builds every absolute Studio link of every view (result pages, group pages, downloads, preview
   images, and the result page's own `download_url` and detail-sized `preview_url`). Readiness uses the domain predicate `isGenerationReady`;
@@ -443,7 +446,7 @@ records are immutable `Schema.Class` values whose schemas are also their persist
 codecs. Commands return a new record; all revision fields must validate before
 committing any change. Gallery summaries read only the required primitive fields
 instead of copying full input snapshots.
-`GenerationRef` groups validated draft/request IDs; `ReferenceImages` is an immutable collection that owns image
+`GenerationRef` (a `Schema.Struct`, so any value with validated draft/request IDs is one) groups validated draft/request IDs; `ReferenceImages` is an immutable collection that owns image
 numbering (scene, person, then optional references), the `ref_image_N` tags and their validity; `ImageUpload` owns upload bytes and dimensions. Replacement
 regions own the measured box instructions appended to a caption.
 

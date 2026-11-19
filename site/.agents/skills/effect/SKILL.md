@@ -149,6 +149,22 @@ Outbound wire shapes: return domain values from use cases and encode them at the
   tools go through `Toolkit` + `McpServer.toolkit`; a result with images or resource links needs
   `McpServer.addTool` (see `references/official-platform.md` for the 4.1.4 MCP wire details).
 
+Inbound wire shapes decode straight into the domain shape the use case takes; no mapping function sits between them.
+Verified in 4.1.4:
+
+- A snake_case input decodes into camelCase domain fields with `Schema.encodeKeys`: `GenerationRefWire =
+  GenerationRefSchema.pipe(Schema.encodeKeys({ draftId: 'draft_id', requestId: 'request_id' }))`. Tool parameters
+  and RPC payloads accept any `Schema.Constraint`, so they take the transformed schema directly, and the published
+  JSON schema is its encoded side (keys keep the field order).
+- A domain value that inputs extend is a `Schema.Struct`, not a `Schema.Class`: a `Struct` Type is structural, so
+  `Ref.mapFields(Struct.assign({ offset }))` decodes into a value that _is_ a `GenerationRef` carrying the extra field,
+  and JSON-hydrated page props are valid values. A `Class` would need an instance and fail on plain objects.
+- An optional input with a default decodes the default: `X.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0)))`;
+  the encoded (published) side stays optional, the use case takes a plain `number`.
+- A partial update is `Schema.Struct(Struct.pick(FIELDS, [...])).mapFields(Struct.map(Schema.optionalKey))`.
+- An absent optional echoed in an answer stays absent (`Schema.optionalKey` on both sides, spread the input), never
+  `null`.
+
 Other anti-patterns:
 
 - Wrapping a service method in another `Effect.gen` just to rename it; return the method directly.

@@ -6,6 +6,7 @@ import { ResolutionSchema } from '@/features/drafts/model/resolution';
 import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 import { GroupStatusSchema } from '@/features/generations/model/group-status';
 import { GroupCountsSchema } from '@/shared/model/group-counts';
+import { IdentifierSchema } from '@/shared/model/identity';
 
 /**
  * Fields every gallery and history card shows: when and how the generation was made, its status and prompt,
@@ -14,10 +15,10 @@ import { GroupCountsSchema } from '@/shared/model/group-counts';
  */
 const CARD_FIELDS = {
   created: Schema.DateTimeUtcFromString,
-  draft_id: Schema.String,
+  draft_id: IdentifierSchema,
   image_url: Schema.optionalKey(Schema.String),
   prompt: Schema.String,
-  request_id: Schema.String,
+  request_id: IdentifierSchema,
   resolution: ResolutionSchema,
   status: GenerationStatusSchema,
   view_url: Schema.optionalKey(Schema.String),

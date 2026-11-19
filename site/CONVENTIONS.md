@@ -49,6 +49,7 @@
 
 - TypeScript runs `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noUncheckedSideEffectImports`, `noUnusedLocals`, `noUnusedParameters`, `allowUnreachableCode: false` and `allowUnusedLabels: false` (`tsconfig.base.json`).
 - Indexed reads return `T | undefined`: read through `Array.head`, `Array.get`, `Record.get` (an `Option`) or destructure a tuple type; in effectful tests lift the `Option` with `Effect.fromOption`. An optional member that may receive an explicit `undefined` declares it (`readonly cursor?: string | undefined`).
+- Boundary schemas decode into and encode from domain shapes (_review_): a tool input, RPC payload, HTTP body or stored record is decoded by its `Schema` straight into the value the use case takes, and a domain value is encoded straight through its view or record schema. Renames (`Schema.encodeKeys`), defaults (`Schema.withDecodingDefaultKey`), subsets (`mapFields(Struct.pick/omit)`) and extensions (`mapFields(Struct.assign)`) live in the schema; no hand-written mapping functions and no interfaces or types that restate a schema.
 - `noPropertyAccessFromIndexSignature` stays off: it would force bracket access on index-signature types such as JSON Schema documents and Remix route params without adding safety.
 
 ## Immutability

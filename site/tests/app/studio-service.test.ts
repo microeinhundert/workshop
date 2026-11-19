@@ -17,6 +17,21 @@ layer(applicationLayer, { buildPerTest: true })('Composition application use cas
     });
   });
 
+  it.effect('reports the draft an overview is asked about', () => {
+    return Effect.gen(function* () {
+      const { app, draft } = yield* prepared;
+      strictEqual((yield* app.status({ draft_id: draft.id })).draft_id, draft.id);
+    });
+  });
+
+  it.effect('names no draft in an overview that is not asked about one', () => {
+    return Effect.gen(function* () {
+      const { app } = yield* prepared;
+      const overview = yield* app.status();
+      assertFalse(Predicate.hasProperty(overview, 'draft_id'));
+    });
+  });
+
   it.effect('makes a completed result available', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;

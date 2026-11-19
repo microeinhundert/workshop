@@ -111,8 +111,8 @@ can be retried with the same deletion arguments. Legacy request-only result file
 are removed unless another live generation still references the same legacy key.
 
 `compose_poll({draft_id,request_id,wait_seconds?})` supports automatic completion
-tracking. `wait_seconds` is an optional integer from 0 to 20; omitted/0 preserves
-the original single-check behavior. A waiting call checks the same saved BFL job
+tracking. `wait_seconds` is an optional integer from 0 to 20; omitted means 0, a
+single check. A waiting call checks the same saved BFL job
 at a two-second cadence until completion, a terminal state, or the wait window
 expires. Pending responses are compact and include
 `polling.continue_polling` / `polling.retry_after_seconds`; ChatGPT continues the

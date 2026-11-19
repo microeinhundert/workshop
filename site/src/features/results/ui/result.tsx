@@ -3,7 +3,7 @@ import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
 import { ResultContent } from '@/features/results/ui/result-content';
-import type { GenerationAddressSchema } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identity';
 import { resultInfoQuery } from '@/shared/rpc/studio-queries';
 import { studioClientEntry } from '@/shared/ui/client-entry';
 import { useQuery } from '@/shared/ui/component-atoms';
@@ -13,7 +13,7 @@ import { PAGE_TOPLINE, PageFrame } from '@/shared/ui/page-frame';
  * Props of {@link ResultPage}: the generation it shows and the query results the server loaded for it.
  */
 interface ResultProps {
-  readonly address: typeof GenerationAddressSchema.Type;
+  readonly address: GenerationRef;
   readonly hydration: readonly Hydration.DehydratedAtom[];
 }
 

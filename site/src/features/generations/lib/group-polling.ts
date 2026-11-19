@@ -65,9 +65,9 @@ const pollMember = Effect.fn('Generations.pollMember')(function* (observe: Obser
  * cursor for the following poll. Queued members are never submitted here.
  */
 export const pollGroupOperation = (services: RecordServices, observe: Observe) => {
-  return Effect.fn('Generations.pollGroup')(function* (ref: GenerationRef, requestedCursor?: number) {
+  return Effect.fn('Generations.pollGroup')(function* (ref: GenerationRef, requestedCursor: number) {
     const cursor = yield* domain(() => {
-      return requirePollCursor(requestedCursor ?? 0);
+      return requirePollCursor(requestedCursor);
     });
 
     const group = yield* loadGroup(services.draftAccess, ref);

@@ -3,15 +3,16 @@ import { Schema, Struct } from 'effect';
 import { GroupCardSchema } from '@/features/generations/model/gallery-views';
 import { PollingGuidanceSchema } from '@/features/generations/model/generation-views';
 import { MemberStatusSchema } from '@/features/generations/model/group-status';
+import { IdentifierSchema } from '@/shared/model/identity';
 import { PromptDetailsSchema } from '@/shared/model/prompt-details';
 
 /**
  * Fields identifying a group member and its preview; their order is the order of the hydrated page props.
  */
 const MEMBER_FIELDS = {
-  draft_id: Schema.String,
+  draft_id: IdentifierSchema,
   image_url: Schema.optionalKey(Schema.String),
-  request_id: Schema.String,
+  request_id: IdentifierSchema,
   status: MemberStatusSchema,
 };
 

@@ -8,9 +8,9 @@ import { saveDraft } from '@/features/drafts/lib/draft-save';
 import { draftView } from '@/features/drafts/lib/draft-view';
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
 import { Compositions } from '@/features/drafts/model/composition-repository';
+import type { StudioFocus } from '@/features/drafts/model/draft-views';
 import { domain } from '@/shared/lib/domain-effect';
 import { perCall } from '@/shared/lib/per-call';
-import { textOr } from '@/shared/lib/text';
 import { Attachments } from '@/shared/model/chat-images';
 import { Credentials } from '@/shared/model/credential-vault';
 import { newIdentifier } from '@/shared/model/identity';
@@ -44,18 +44,17 @@ const DRAFT_PORTS = Effect.gen(function* () {
 type DraftDependencies = Effect.Success<typeof DRAFT_PORTS> & Effect.Success<typeof DRAFT_SERVICES>;
 
 /**
- * Builds the operation that reports whether a BFL key is connected together with the
- * user's recent drafts and the draft the caller asked about; an empty or missing draft id
- * reports `null`, telling the client that no particular draft was requested.
+ * Builds the operation that reports whether a BFL key is connected together with the user's recent drafts and the
+ * draft the caller asked about, if any.
  */
 const draftStatus = (dependencies: DraftDependencies) => {
-  return Effect.fn('Drafts.status')(function* (draftId?: string) {
+  return Effect.fn('Drafts.status')(function* (focus: StudioFocus = {}) {
     const connected = yield* dependencies.credentials.configured;
     const drafts = yield* dependencies.compositions.list;
 
     return {
+      ...focus,
       connected,
-      draft_id: textOr(draftId, null),
       drafts: Array.map(drafts, (draft) => {
         return draft.summary();
       }),

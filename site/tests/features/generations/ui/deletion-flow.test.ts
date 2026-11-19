@@ -4,6 +4,7 @@ import { Array, DateTime, Effect, Exit, MutableRef, Option, Predicate } from 'ef
 import { createElement } from 'remix/component';
 import { expect, vi } from 'vite-plus/test';
 
+import { generationRef } from '#tests/helpers/addresses.ts';
 import { click, type ComponentView, renderScoped } from '#tests/helpers/component-views.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
@@ -12,6 +13,7 @@ import { Gallery } from '@/features/generations/ui/gallery';
 import { Group } from '@/features/generations/ui/group';
 import { GroupHeader } from '@/features/generations/ui/group-header';
 import { NotFoundError } from '@/shared/model/errors';
+import { IdentifierSchema } from '@/shared/model/identity';
 import { galleryQuery, groupStatusQuery } from '@/shared/rpc/studio-queries';
 
 /**
@@ -28,14 +30,14 @@ const GONE = NotFoundError.make({ message: 'This generation no longer exists.' }
  * The newest gallery page with one saved generation.
  */
 const GALLERY_PAGE: typeof GalleryPageSchema.Type = {
-  generations: [{ created: DateTime.makeUnsafe('2026-11-18'), draft_id: 'draft', prompt: 'A saved composition', request_id: 'job', resolution: '2k', status: 'Ready' }],
+  generations: [{ created: DateTime.makeUnsafe('2026-11-18'), draft_id: IdentifierSchema.make('draft'), prompt: 'A saved composition', request_id: IdentifierSchema.make('job'), resolution: '2k', status: 'Ready' }],
   next_cursor: null,
 };
 
 /**
  * The address of the group on the group page.
  */
-const GROUP_ADDRESS = { draft_id: 'draft', request_id: 'group' };
+const GROUP_ADDRESS = generationRef('draft', 'group');
 
 /**
  * The message the dialog shows when the deletion ended without a Studio failure.
@@ -82,7 +84,10 @@ describe('Deletion flow', () => {
 
   it.live('closes the dialog once the confirmed deletion succeeds', () => {
     return Effect.gen(function* () {
-      WORKER.serve({ DeleteGeneration: Exit.succeed({ deleted: true, draft_id: 'draft', request_id: 'job', status: 'Deleted' }), ListGenerations: Exit.succeed({ generations: [], next_cursor: null }) });
+      WORKER.serve({
+        DeleteGeneration: Exit.succeed({ deleted: true, draft_id: IdentifierSchema.make('draft'), request_id: IdentifierSchema.make('job'), status: 'Deleted' }),
+        ListGenerations: Exit.succeed({ generations: [], next_cursor: null }),
+      });
       const view = yield* renderGallery();
       yield* click(view, 'article button', dialogOpen);
       yield* click(view, '#confirm', dialogClosed);
@@ -126,7 +131,9 @@ describe('Deletion flow', () => {
 
   it.live('returns to the gallery once the group of the group page is deleted', () => {
     return Effect.gen(function* () {
-      WORKER.serve({ DeleteGroup: Exit.succeed({ count: 1, deleted: true, draft_id: 'draft', kind: 'bulk', request_id: 'group', status: 'Deleted', view_url: '/generations' }) });
+      WORKER.serve({
+        DeleteGroup: Exit.succeed({ count: 1, deleted: true, draft_id: IdentifierSchema.make('draft'), kind: 'bulk', request_id: IdentifierSchema.make('group'), status: 'Deleted', view_url: '/generations' }),
+      });
       const assign = vi.spyOn(globalThis.location, 'assign').mockReturnValue();
       const view = yield* renderScoped(createElement(Group, { address: GROUP_ADDRESS, hydration: groupStatusQuery.seed(GROUP_ADDRESS, finishedGroup(GROUP_ADDRESS)) }));
       yield* click(view, '#delete-group', dialogOpen);

@@ -99,7 +99,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* startedGroup(2);
-      yield* app.pollGroup(ref);
+      yield* app.pollGroup(ref, 0);
       yield* app.deleteGroup(ref);
       deepStrictEqual(keysUnder(fixture.ports.bucket, 'users/alice/results/'), []);
     });
@@ -111,7 +111,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
       const { app, group, ref } = yield* startedGroup(1);
       const member = yield* memberRef(group, 0);
       yield* deleteGroupDuringStatusCheck(ref);
-      const polled = yield* Effect.exit(app.pollGroup(ref));
+      const polled = yield* Effect.exit(app.pollGroup(ref, 0));
       assertTrue(Exit.isFailure(polled));
 
       const stored = yield* fixture.ports.generations.get(member);
@@ -145,7 +145,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
   it.effect('moves the listed group’s cover when its cover member is deleted', () => {
     return Effect.gen(function* () {
       const { app, group, ref } = yield* startedGroup(2);
-      yield* app.pollGroup(ref);
+      yield* app.pollGroup(ref, 0);
       const member = yield* memberRef(group, 0);
       yield* app.deleteGeneration(member);
       const remaining = yield* memberRef(group, 1);

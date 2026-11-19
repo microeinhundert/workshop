@@ -1,4 +1,4 @@
-import { Array, type DateTime, Predicate, Result, Schema, String } from 'effect';
+import { Array, type DateTime, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import { type Choices, ChoicesSchema, requireChoices } from '@/features/drafts/model/composition-choices';
 import { type Outfit, OutfitSchema, requireOutfits } from '@/features/drafts/model/composition-outfits';
@@ -45,9 +45,14 @@ const COMPOSITION_FIELDS = {
 type CompositionFields = Schema.Struct.Type<typeof COMPOSITION_FIELDS>;
 
 /**
+ * Prompt, layout and setting changes a user may request for a draft: any of its prompt, layout and setting fields.
+ */
+export const CompositionChangesSchema = Schema.Struct(Struct.pick(COMPOSITION_FIELDS, ['boxes', 'choices', 'outfits', 'prompt', 'resolution'])).mapFields(Struct.map(Schema.optionalKey));
+
+/**
  * Prompt, layout and setting changes a user may request for a draft.
  */
-export type CompositionChanges = Partial<Pick<CompositionFields, 'boxes' | 'choices' | 'outfits' | 'prompt' | 'resolution'>>;
+export type CompositionChanges = typeof CompositionChangesSchema.Type;
 
 /**
  * What a follow-up draft branches from: the completed generation, its saved input and the edit instruction.

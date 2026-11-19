@@ -11,6 +11,7 @@ import { quiet, renderScoped, settled } from '#tests/helpers/component-views.ts'
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { Gallery } from '@/features/generations/ui/gallery';
+import { IdentifierSchema } from '@/shared/model/identity';
 import { galleryQuery } from '@/shared/rpc/studio-queries';
 import { useAtom, useState } from '@/shared/ui/component-atoms';
 import { onEvent } from '@/shared/ui/component-programs';
@@ -132,7 +133,17 @@ const StateProbe = (handle: Handle) => {
  * A gallery page with one finished generation, as the server would load it.
  */
 const SEEDED_PAGE: typeof GalleryPageSchema.Type = {
-  generations: [{ created: DateTime.makeUnsafe('2026-11-01T10:00:00.000Z'), draft_id: 'draft', prompt: 'A seeded composition', request_id: 'job', resolution: '1k', status: 'Ready', view_url: '/results/draft/job' }],
+  generations: [
+    {
+      created: DateTime.makeUnsafe('2026-11-01T10:00:00.000Z'),
+      draft_id: IdentifierSchema.make('draft'),
+      prompt: 'A seeded composition',
+      request_id: IdentifierSchema.make('job'),
+      resolution: '1k',
+      status: 'Ready',
+      view_url: '/results/draft/job',
+    },
+  ],
   next_cursor: null,
 };
 

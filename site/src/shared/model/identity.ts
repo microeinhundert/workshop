@@ -1,4 +1,4 @@
-import { Effect, flow, Result, Schema } from 'effect';
+import { Effect, flow, Result, Schema, Struct } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import { ValidationError } from '@/shared/model/domain-errors';
@@ -42,17 +42,32 @@ const invalidIdentifier = () => {
 export const requireIdentifier: (value: string) => Result.Result<Identifier, ValidationError> = flow(Schema.decodeResult(IdentifierSchema), Result.mapError(invalidIdentifier));
 
 /**
- * Identifies one generation request within a draft; two references to the same request are equal.
+ * Identifies one generation request within a draft by the ids of both.
  */
-export class GenerationRef extends Schema.Class<GenerationRef, { readonly brand: unique symbol }>('GenerationRef')({
-  draftId: IdentifierSchema,
-  requestId: IdentifierSchema,
-}) {}
+export const GenerationRefSchema = Schema.Struct({ draftId: IdentifierSchema, requestId: IdentifierSchema });
 
 /**
- * A generation reference in the snake_case wire form of API responses and stored records.
+ * Identifies one generation request within a draft by the ids of both.
  */
-export const GenerationRefWire = GenerationRef.pipe(Schema.encodeKeys({ draftId: 'draft_id', requestId: 'request_id' }));
+export type GenerationRef = typeof GenerationRefSchema.Type;
+
+/**
+ * The snake_case wire names of a generation reference's ids.
+ */
+const WIRE_KEYS = { draftId: 'draft_id', requestId: 'request_id' } as const;
+
+/**
+ * A generation reference in the snake_case wire form of tool inputs, RPC payloads, API responses and stored records.
+ */
+export const GenerationRefWire = GenerationRefSchema.pipe(Schema.encodeKeys(WIRE_KEYS));
+
+/**
+ * The input of a call that addresses one generation or group and adds its own fields: it decodes straight into a
+ * generation reference carrying those fields, with the ids in their snake_case wire form.
+ */
+export const addressedInput = <const Fields extends Schema.Struct.Fields>(fields: Fields) => {
+  return GenerationRefSchema.mapFields(Struct.assign(fields)).pipe(Schema.encodeKeys(WIRE_KEYS));
+};
 
 /**
  * Encodes a generation reference into its wire form.
@@ -70,18 +85,6 @@ export const encodeGenerationRef = (ref: GenerationRef) => {
  */
 export const requireGenerationRef = (draftId: string, requestId: string) => {
   return Result.gen(function* () {
-    return GenerationRef.make({ draftId: yield* requireIdentifier(draftId), requestId: yield* requireIdentifier(requestId) });
+    return GenerationRefSchema.make({ draftId: yield* requireIdentifier(draftId), requestId: yield* requireIdentifier(requestId) });
   });
-};
-
-/**
- * The generation or group a call addresses, in the wire form of every Studio view; its ids are not yet validated.
- */
-export const GenerationAddressSchema = Schema.Struct({ draft_id: Schema.String, request_id: Schema.String });
-
-/**
- * Validates the ids of an untrusted generation address and creates the reference.
- */
-export const requireGenerationAddress = (address: typeof GenerationAddressSchema.Type) => {
-  return requireGenerationRef(address.draft_id, address.request_id);
 };

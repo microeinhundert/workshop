@@ -8,7 +8,7 @@ import type { ProviderObservation, ProviderSubmission } from '@/features/generat
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { textOr } from '@/shared/lib/text';
 import { GenerationNotReadyError } from '@/shared/model/domain-errors';
-import { GenerationRef, type Identifier, IdentifierSchema } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema, type Identifier, IdentifierSchema } from '@/shared/model/identity';
 import type { PromptDetails } from '@/shared/model/prompt-details';
 
 /**
@@ -112,7 +112,7 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * The draft and request identity of this generation.
    */
   get ref() {
-    return GenerationRef.make({ draftId: this.draft_id, requestId: this.id });
+    return GenerationRefSchema.make({ draftId: this.draft_id, requestId: this.id });
   }
 
   /**

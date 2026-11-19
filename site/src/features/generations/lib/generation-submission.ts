@@ -15,7 +15,7 @@ import { requireUnreservedRequestId } from '@/features/generations/model/group-r
 import type { GenerationImages, Generator } from '@/features/generations/model/image-generator';
 import { SaveOutcomeSchema } from '@/features/generations/model/save-outcome';
 import { domain } from '@/shared/lib/domain-effect';
-import { GenerationRef, type Identifier } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema, type Identifier } from '@/shared/model/identity';
 
 /**
  * The collaborators a submission uses: draft access and references for its input, the provider it pays, and domain
@@ -118,7 +118,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (ev
  */
 const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (ref: GenerationRef, member: MemberSubmission) {
   const generations = yield* Generations;
-  const parent = yield* generations.get(GenerationRef.make({ draftId: ref.draftId, requestId: member.id }));
+  const parent = yield* generations.get(GenerationRefSchema.make({ draftId: ref.draftId, requestId: member.id }));
   yield* domain(() => {
     return Result.flatMap(requireGeneration(parent), requireVisibleGeneration);
   });

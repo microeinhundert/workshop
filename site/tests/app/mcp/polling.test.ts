@@ -65,6 +65,14 @@ describe('Generation polling tool contract', () => {
     });
   });
 
+  it.effect('rejects a generation address whose draft id is not an identifier', () => {
+    return Effect.gen(function* () {
+      const { fixture } = yield* polling;
+      const { ref } = yield* fixture.submitted;
+      expect((yield* fixture.toolError('compose_poll', { ...ref, draft_id: '../other' })).message).toMatch(/^Invalid parameters for tool 'compose_poll'/u);
+    });
+  });
+
   it.effect('checks once without waiting when wait_seconds is omitted', () => {
     return Effect.gen(function* () {
       const { clock, fixture } = yield* polling;

@@ -1,14 +1,11 @@
 import { Effect } from 'effect';
 
-import { requireGenerationRef } from '@/shared/model/identity';
+import { type GenerationRefSchema, requireGenerationRef } from '@/shared/model/identity';
 
 /**
  * The draft and request ids of a generation route.
  */
-export interface RefParams {
-  readonly draftId: string;
-  readonly requestId: string;
-}
+export type RefParams = typeof GenerationRefSchema.Encoded;
 
 /**
  * Validates the draft and request ids of a page route.

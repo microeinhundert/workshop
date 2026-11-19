@@ -4,6 +4,7 @@ import { Array, Effect, Exit, Option, String } from 'effect';
 import { createElement } from 'remix/component';
 import { expect } from 'vite-plus/test';
 
+import { generationRef } from '#tests/helpers/addresses.ts';
 import { type ComponentView, quiet, renderScoped, settled } from '#tests/helpers/component-views.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
@@ -32,7 +33,7 @@ describe('Result page', () => {
   it.live('downloads the original from the URL the server presented', () => {
     return Effect.gen(function* () {
       WORKER.serve({});
-      const address = { draft_id: 'draft', request_id: 'saved-result' };
+      const address = generationRef('draft', 'saved-result');
       const info = finishedResult(address);
       const view = yield* renderScoped(createElement(Result, { address, hydration: resultInfoQuery.seed(address, info) }));
       yield* settled(() => {
@@ -53,7 +54,7 @@ describe('Result page', () => {
   it.live('reports why the generation could not be loaded inside the page', () => {
     return Effect.gen(function* () {
       WORKER.serve({ ResultInfo: Exit.fail(GONE) });
-      const address = { draft_id: 'draft', request_id: 'missing-result' };
+      const address = generationRef('draft', 'missing-result');
       const view = yield* renderScoped(createElement(Result, { address, hydration: [] }));
       yield* settled(() => {
         return view.$('#page-notice')?.textContent === GONE.message;

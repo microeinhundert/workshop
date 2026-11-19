@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { Generation } from '@/features/generations/model/generation';
-import { GenerationRef } from '@/shared/model/identity';
+import { GenerationRefSchema } from '@/shared/model/identity';
 import { DimensionsSchema, ImageBytesSchema } from '@/shared/model/images';
 
 /**
@@ -10,8 +10,8 @@ import { DimensionsSchema, ImageBytesSchema } from '@/shared/model/images';
  */
 export const DerivedFileSchema = Schema.TaggedUnion({
   Original: { generation: Generation, image: ImageBytesSchema },
-  Preview: { image: ImageBytesSchema, key: Schema.String, ref: GenerationRef },
-  PreviewInfo: { dimensions: DimensionsSchema, ref: GenerationRef, version: Schema.String },
+  Preview: { image: ImageBytesSchema, key: Schema.String, ref: GenerationRefSchema },
+  PreviewInfo: { dimensions: DimensionsSchema, ref: GenerationRefSchema, version: Schema.String },
 });
 
 /**

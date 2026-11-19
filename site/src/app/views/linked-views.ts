@@ -1,7 +1,6 @@
 import { Effect, flow, type Schema, Stream } from 'effect';
 
 import {
-  AttachImageInputSchema,
   ComposeBulkStatus,
   ComposeCreate,
   ComposeDeleteBulk,
@@ -25,16 +24,11 @@ import type { UserPorts } from '@/app/user-data';
 import { loadDraftImages } from '@/app/views/draft-image-loading';
 import { linkGallery, linkGroup, linkGroupDeletion, linkHistory, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '@/app/views/view-links';
 import { Viewer } from '@/app/views/viewer';
-import { domain } from '@/shared/lib/domain-effect';
+import { AttachmentRequestSchema } from '@/features/drafts/model/attachment-request';
 import { ConnectionRequestSchema } from '@/shared/model/connection-request';
 import type { StudioFailure } from '@/shared/model/errors';
-import { type GenerationAddressSchema, type GenerationRef, requireGenerationAddress, requireGenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identity';
 import { Disconnect, ResultInfo } from '@/shared/rpc/studio-rpcs';
-
-/**
- * The generation or group an input addresses by `draft_id` and `request_id`.
- */
-type GenerationAddress = typeof GenerationAddressSchema.Type;
 
 /**
  * A Studio query or command and the view it answers with: the schema of its input, as the contract it is called
@@ -74,46 +68,15 @@ const linkedView = <Input, Value, View>({ link, ...spec }: LinkSpec<Input, Value
 };
 
 /**
- * Validates the ids of the generation or group an input addresses.
- */
-const refOf = (address: GenerationAddress) => {
-  return domain(() => {
-    return requireGenerationAddress(address);
-  });
-};
-
-/**
- * Runs a use case on the generation that the input addresses by `draft_id` and `request_id`.
- */
-const forGeneration = <Input extends GenerationAddress, Value>(action: (studio: Studio, ref: GenerationRef, input: Input) => Effect.Effect<Value, StudioFailure, UserPorts>) => {
-  return Effect.fnUntraced(function* (studio: Studio, input: Input) {
-    const ref = yield* refOf(input);
-
-    return yield* action(studio, ref, input);
-  });
-};
-
-/**
- * Prepares a fresh-version draft from the completed version the input names as its source.
- */
-const edit = Effect.fnUntraced(function* (studio: Studio, input: typeof ComposeEdit.parametersSchema.Type) {
-  const ref = yield* domain(() => {
-    return requireGenerationRef(input.draft_id, input.source_request_id);
-  });
-
-  return yield* studio.edit(ref, input.instruction);
-});
-
-/**
  * Every Studio query and command an inbound adapter answers, by facade operation, with the view it answers with.
  * A view shared by an RPC and a tool decodes the input of one contract; the other contract's input must be assignable
  * to it.
  */
 export const LINKED_VIEWS = {
   attachImage: plainView({
-    input: AttachImageInputSchema,
-    run: (studio, input) => {
-      return studio.attachImage(input.draft_id, input);
+    input: AttachmentRequestSchema,
+    run: (studio, request) => {
+      return studio.attachImage(request);
     },
   }),
   connect: plainView({
@@ -130,16 +93,16 @@ export const LINKED_VIEWS = {
   }),
   deleteGeneration: plainView({
     input: ComposeDeleteGeneration.parametersSchema,
-    run: forGeneration((studio, ref) => {
+    run: (studio, ref) => {
       return studio.deleteGeneration(ref);
-    }),
+    },
   }),
   deleteGroup: linkedView({
     input: ComposeDeleteBulk.parametersSchema,
     link: linkGroupDeletion,
-    run: forGeneration((studio, ref) => {
+    run: (studio, ref) => {
       return studio.deleteGroup(ref);
-    }),
+    },
   }),
   disconnect: plainView({
     input: Disconnect.payloadSchema,
@@ -147,19 +110,24 @@ export const LINKED_VIEWS = {
       return studio.disconnect();
     },
   }),
-  edit: plainView({ input: ComposeEdit.parametersSchema, run: edit }),
+  edit: plainView({
+    input: ComposeEdit.parametersSchema,
+    run: (studio, source) => {
+      return studio.edit(source, source.instruction);
+    },
+  }),
   generate: plainView({
     input: ComposeGenerate.parametersSchema,
-    run: forGeneration((studio, ref) => {
+    run: (studio, ref) => {
       return studio.generate(ref);
-    }),
+    },
   }),
   groupStatus: linkedView({
     input: ComposeBulkStatus.parametersSchema,
     link: linkGroup,
-    run: forGeneration((studio, ref) => {
+    run: (studio, ref) => {
       return studio.groupStatus(ref);
-    }),
+    },
   }),
   history: linkedView({
     input: ComposeHistory.parametersSchema,
@@ -178,9 +146,9 @@ export const LINKED_VIEWS = {
   pollGroup: linkedView({
     input: ComposePollBulk.parametersSchema,
     link: linkGroup,
-    run: forGeneration((studio, ref, input) => {
-      return studio.pollGroup(ref, input.poll_cursor);
-    }),
+    run: (studio, input) => {
+      return studio.pollGroup(input, input.poll_cursor);
+    },
   }),
   read: {
     input: ComposeRead.parametersSchema,
@@ -198,36 +166,36 @@ export const LINKED_VIEWS = {
   result: linkedView({
     input: ComposeResult.parametersSchema,
     link: linkStoredResult,
-    run: forGeneration((studio, ref) => {
+    run: (studio, ref) => {
       return studio.result(ref);
-    }),
+    },
   }),
   resultChunk: plainView({
     input: ComposeResultChunk.parametersSchema,
-    run: forGeneration((studio, ref, input) => {
-      return studio.resultChunk(ref, input.offset);
-    }),
+    run: (studio, input) => {
+      return studio.resultChunk(input, input.offset);
+    },
   }),
   resultInfo: linkedView({
     input: ResultInfo.payloadSchema,
     link: linkResultInfo,
-    run: forGeneration((studio, ref) => {
+    run: (studio, ref) => {
       return studio.resultInfo(ref);
-    }),
+    },
   }),
   status: linkedView({
     input: ComposeOpen.parametersSchema,
     link: linkOverview,
-    run: (studio, input) => {
-      return studio.status(input.draft_id);
+    run: (studio, focus) => {
+      return studio.status(focus);
     },
   }),
   submitGroup: linkedView({
     input: ComposeGenerateBulk.parametersSchema,
     link: linkGroup,
-    run: forGeneration((studio, ref, input) => {
-      return studio.submitGroup(ref, input.count);
-    }),
+    run: (studio, input) => {
+      return studio.submitGroup(input, input.count);
+    },
   }),
   update: plainView({
     input: ComposeUpdate.parametersSchema,
@@ -238,9 +206,9 @@ export const LINKED_VIEWS = {
   waitForGeneration: linkedView({
     input: ComposePoll.parametersSchema,
     link: linkPoll,
-    run: forGeneration((studio, ref, input) => {
-      return studio.waitForGeneration(ref, input.wait_seconds);
-    }),
+    run: (studio, input) => {
+      return studio.waitForGeneration(input, input.wait_seconds);
+    },
   }),
 };
 
@@ -260,10 +228,9 @@ export const view = Effect.fnUntraced(function* <Input, Value, View>(linked: Lin
  * Follows a group's progress for the viewer while its members generate, as the generations module streams it,
  * each state linked on the viewer's origin.
  */
-export const followGroup = (address: GenerationAddress) => {
+export const followGroup = (ref: GenerationRef) => {
   return Stream.unwrap(
     Effect.gen(function* () {
-      const ref = yield* refOf(address);
       const studio = yield* CompositionService;
       const viewer = yield* Viewer;
 

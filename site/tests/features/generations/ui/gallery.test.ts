@@ -8,6 +8,7 @@ import { expect, onTestFinished } from 'vite-plus/test';
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 import { Gallery } from '@/features/generations/ui/gallery';
+import { IdentifierSchema } from '@/shared/model/identity';
 import { galleryQuery } from '@/shared/rpc/studio-queries';
 
 import card from '@/features/generations/ui/generation-card.module.css';
@@ -22,7 +23,7 @@ type GalleryPage = typeof GalleryPageSchema.Type;
  * A saved single generation created on the given day.
  */
 const entry = (requestId: string, created: string, status: typeof GenerationStatusSchema.Type = 'Ready') => {
-  return { created: DateTime.makeUnsafe(created), draft_id: 'draft', prompt: 'A saved composition', request_id: requestId, resolution: '2k', status } as const;
+  return { created: DateTime.makeUnsafe(created), draft_id: IdentifierSchema.make('draft'), prompt: 'A saved composition', request_id: IdentifierSchema.make(requestId), resolution: '2k', status } as const;
 };
 
 /**

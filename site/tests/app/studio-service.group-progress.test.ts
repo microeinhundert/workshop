@@ -80,7 +80,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
     it.effect('never submits queued members while polling', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(4);
-        yield* app.pollGroup(ref);
+        yield* app.pollGroup(ref, 0);
         yield* expectSubmissions(3);
       });
     });
@@ -88,14 +88,14 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
     it.effect('records each member’s result independently', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(3);
-        strictEqual((yield* app.pollGroup(ref)).counts.ready, 3);
+        strictEqual((yield* app.pollGroup(ref, 0)).counts.ready, 3);
       });
     });
 
     it.effect('resumes the next poll at the members after those already checked', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* pendingSixMembers;
-        const first = yield* app.pollGroup(ref);
+        const first = yield* app.pollGroup(ref, 0);
         yield* app.pollGroup(ref, first.next_poll_cursor);
         const checked = yield* checkedUrlsAfter(3);
         deepStrictEqual(checked, ['poll-3', 'poll-4', 'poll-5']);
@@ -107,7 +107,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const fixture = yield* ApplicationFixture;
         const { app, ref } = yield* startedGroup(3);
         fixture.generator.poll.mockReturnValueOnce(Effect.fail(BflError.make({ message: 'Rate limited', reason: BflRequestFailed.make() })));
-        const polled = yield* app.pollGroup(ref);
+        const polled = yield* app.pollGroup(ref, 0);
         deepStrictEqual([polled.counts.ready, polled.poll_errors.length], [2, 1]);
       });
     });
@@ -136,7 +136,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(2);
         yield* keepPending;
-        strictEqual((yield* app.pollGroup(ref)).polling.continue_polling, true);
+        strictEqual((yield* app.pollGroup(ref, 0)).polling.continue_polling, true);
       });
     });
   });

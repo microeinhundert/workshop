@@ -5,7 +5,7 @@ import { TestConsole } from 'effect/testing';
 
 import { GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
-import { GenerationRef, IdentifierSchema } from '@/shared/model/identity';
+import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
 
 /**
  * The logging subscriber on its bus, logging message and annotations to the test console.
@@ -27,7 +27,7 @@ layer(loggedBus)('Domain event log', (it) => {
   it.effect('logs each published event with its encoded fields', () => {
     return Effect.gen(function* () {
       const events = yield* GenerationEvents;
-      const ref = GenerationRef.make({ draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('request') });
+      const ref = GenerationRefSchema.make({ draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('request') });
       const event = GenerationEventSchema.cases.GenerationCompleted.make({ ref });
       yield* events.publish(event);
       yield* Effect.yieldNow;

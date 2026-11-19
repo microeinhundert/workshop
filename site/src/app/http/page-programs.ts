@@ -3,7 +3,7 @@ import { createElement } from 'remix/component';
 import { createController } from 'remix/router';
 
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
-import type { RefParams } from '@/app/http/generation-route-params';
+import { refFrom, type RefParams } from '@/app/http/generation-route-params';
 import { type PageRequest, renderDocument } from '@/app/http/page-render';
 import { nonEmptySearchParam } from '@/app/http/search-params';
 import { type FrontendOptions, userAction } from '@/app/http/user-action';
@@ -22,13 +22,6 @@ import { galleryPosition } from '@/shared/rpc/studio-queries';
  */
 const requestedNotice = (url: URL) => {
   return Option.flatMap(nonEmptySearchParam(url, 'notice'), connectionNotice);
-};
-
-/**
- * The generation or group a page route addresses, as the RPCs address it; its view validates the ids.
- */
-const addressOf = (params: RefParams) => {
-  return { draft_id: params.draftId, request_id: params.requestId };
 };
 
 /**
@@ -57,7 +50,7 @@ export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, me
  * The page of the group addressed by the route, seeded with its saved state.
  */
 const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  const address = addressOf(params);
+  const address = yield* refFrom(params);
   const hydration = yield* PAGE_HYDRATION.group(address);
   const node = createElement(Group, { address, hydration });
 
@@ -68,7 +61,7 @@ const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPar
  * The detail page of one finished generation, seeded with its details.
  */
 const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
-  const address = addressOf(params);
+  const address = yield* refFrom(params);
   const hydration = yield* PAGE_HYDRATION.result(address);
   const node = createElement(Result, { address, hydration });
 

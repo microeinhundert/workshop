@@ -8,7 +8,7 @@ import type { GenerationGroup } from '@/features/generations/model/generation-gr
 import { type GenerationRecord, isSingleGeneration, requireGenerationGroup, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/domain-effect';
-import { GenerationRef } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identity';
 
 /**
  * How many member records are read from storage at once.
@@ -103,7 +103,7 @@ export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* 
     return;
   }
 
-  const group = yield* loadGroup(services.draftAccess, GenerationRef.make({ draftId: ref.draftId, requestId: groupId.value }), true);
+  const group = yield* loadGroup(services.draftAccess, GenerationRefSchema.make({ draftId: ref.draftId, requestId: groupId.value }), true);
 
   if (group.isDeleted) {
     return;

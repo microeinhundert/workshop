@@ -6,6 +6,7 @@ import { expect } from 'vite-plus/test';
 import { groupProgressText, isDeletable, itemStatusNote, latestGroupResult, previewUrl } from '@/features/generations/model/group-display';
 import { MemberStatusSchema } from '@/features/generations/model/group-status';
 import type { GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
+import { IdentifierSchema } from '@/shared/model/identity';
 
 /**
  * A group member's state.
@@ -26,7 +27,7 @@ const Member = Schema.Struct({ error: Schema.NullOr(Schema.String), image_url: S
  * A group member with the given status, image and error.
  */
 const member = (fields: Partial<GroupItem> & Pick<GroupItem, 'error' | 'status'>): GroupItem => {
-  return { draft_id: 'draft', index: 0, request_id: 'job-1', ...fields };
+  return { draft_id: IdentifierSchema.make('draft'), index: 0, request_id: IdentifierSchema.make('job-1'), ...fields };
 };
 
 /**
@@ -36,15 +37,15 @@ const group = (changes: Partial<GroupState> = {}): GroupState => {
   return {
     count: 4,
     counts: { active: 0, deleted: 0, failed: 0, queued: 0, ready: 4, unknown: 0 },
-    cover_request_id: 'job-1',
+    cover_request_id: IdentifierSchema.make('job-1'),
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draft_id: 'draft',
+    draft_id: IdentifierSchema.make('draft'),
     items: [],
     kind: 'bulk',
     polling: { continue_polling: false, retry_after_seconds: null },
     prompt: 'A person in the scene',
     prompt_details: { source: 'submitted', text: 'A person in the scene' },
-    request_id: 'group',
+    request_id: IdentifierSchema.make('group'),
     resolution: '2k',
     status: 'Ready',
     submission_remaining: false,
