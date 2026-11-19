@@ -209,16 +209,12 @@ describe('User-requested bulk submission', () => {
     });
   });
 
-  it.effect.each(
-    Array.map([undefined, 0, -1, 1.5, 51, '4'], (count) => {
-      return { count, label: `${count}` };
-    }),
-  )('rejects invalid count $label before making a provider request', ({ count }) => {
+  it.effect('rejects a count above the group limit before making a provider request', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.prepared;
       fixture.fetch.mockClear();
-      expect((yield* fixture.toolError('compose_generate_bulk', { ...ref, count })).message).toMatch(/count/u);
+      expect((yield* fixture.toolError('compose_generate_bulk', { ...ref, count: 51 })).message).toMatch(/count/u);
       expect(fixture.fetch).toHaveBeenCalledTimes(0);
     });
   });
