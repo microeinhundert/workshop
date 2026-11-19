@@ -1,19 +1,9 @@
 import { Effect, Layer, Result, type Scope } from 'effect';
-import { HttpClient, HttpIncomingMessage } from 'effect/http';
+import { HttpClient } from 'effect/http';
 
-import {
-  AttachmentHeaders,
-  attachmentHttpFailure,
-  decodeFileBinding,
-  downloadFailed,
-  requireAttachmentBody,
-  requireAttachmentMime,
-  requireAttachmentSize,
-  requireAttachmentUrl,
-  requireDeclaredAttachmentSize,
-} from '@/features/drafts/api/attachment-guards';
+import { ATTACHMENT_LIMIT, attachmentHttpFailure, decodeFileBinding, downloadFailed, requireAttachmentMime, requireAttachmentUrl } from '@/features/drafts/api/attachment-guards';
 import { validateUpload } from '@/features/drafts/api/upload-validation';
-import { readBounded } from '@/shared/api/byte-stream';
+import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { isSuccessfulStatus, outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import type { AttachmentError } from '@/shared/model/errors';
@@ -46,9 +36,7 @@ export class ChatImageSource implements ChatImages {
    */
   static readonly layer = Layer.effect(
     Attachments,
-    Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-
+    HttpClient.HttpClient.useSync((client) => {
       return new ChatImageSource(client);
     }),
   );
@@ -78,13 +66,8 @@ export class ChatImageSource implements ChatImages {
       });
 
       const response = yield* this.client.get(url);
-      const headers = yield* HttpIncomingMessage.schemaHeaders(AttachmentHeaders)(response).pipe(Effect.mapError(downloadFailed));
-
-      yield* domain(() => {
-        return Result.andThen(requireDeclaredAttachmentSize(headers), requireAttachmentBody(response));
-      });
-
-      const data = yield* readBounded(response.stream, requireAttachmentSize, downloadFailed);
+      yield* checkDownload(response, ATTACHMENT_LIMIT);
+      const data = yield* readDownload(response, ATTACHMENT_LIMIT);
 
       const mime = yield* domain(() => {
         return requireAttachmentMime(data);

@@ -1,18 +1,8 @@
-import { Duration, Effect, Layer, Option, Predicate, Record, Redacted, Schedule, Schema, type Scope } from 'effect';
+import { Duration, Effect, Layer, Record, Redacted, Schedule, Schema, type Scope } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
-import {
-  downloadFailed,
-  requireDeclaredResultSize,
-  requirePollingUrl,
-  requireResultMime,
-  requireResultSize,
-  requireResultUrl,
-  ResultHeaders,
-  resultTooLarge,
-  unexpectedRedirect,
-} from '@/features/generations/api/bfl-guards';
-import { readBounded } from '@/shared/api/byte-stream';
+import { downloadFailed, requirePollingUrl, requireResultMime, requireResultUrl, RESULT_LIMIT, unexpectedRedirect } from '@/features/generations/api/bfl-guards';
+import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { isRedirectStatus, outboundClient } from '@/shared/api/http-client';
 import { domain } from '@/shared/lib/effects';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid, BflTimedOut } from '@/shared/model/errors';
@@ -53,10 +43,10 @@ export const BflSubmissionBodySchema = Schema.Struct({
 });
 
 /**
- * BFL's answer to an accepted submission.
+ * BFL's answer to an accepted submission; a response without a cost reports it as `null`.
  */
 const BflSubmissionResponseSchema = Schema.Struct({
-  cost: Schema.optional(Schema.Unknown),
+  cost: Schema.NullOr(Schema.Unknown).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   id: Schema.String,
   polling_url: Schema.String,
 });
@@ -134,15 +124,6 @@ const imageBytes = (image: GenerationImage) => {
 };
 
 /**
- * Whether the platform response carries no body at all, so there is nothing to download.
- */
-const hasNoBody = (response: HttpClientResponse.HttpClientResponse) => {
-  return Option.exists(HttpClientResponse.toWeb(response), (native) => {
-    return Predicate.isNull(native.body);
-  });
-};
-
-/**
  * Runs a scoped BFL call and fails with a `BflError` when it exceeds its deadline, so a hanging provider
  * cannot hold a request open. The deadline covers reading and decoding the body, which a client timeout would not.
  */
@@ -185,7 +166,7 @@ const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResp
     return requirePollingUrl(accepted.polling_url);
   });
 
-  return { bfl_id: accepted.id, cost: accepted.cost ?? null, polling_url: pollingUrl, status: 'Pending' as const };
+  return { bfl_id: accepted.id, cost: accepted.cost, polling_url: pollingUrl, status: 'Pending' as const };
 });
 
 /**
@@ -241,21 +222,13 @@ const refusedDownload = () => {
  * Reads a delivered result within the type and size limits: the declared headers first, then the bounded body.
  */
 const resultImage = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-  const headers = yield* HttpIncomingMessage.schemaHeaders(ResultHeaders)(response).pipe(Effect.mapError(resultTooLarge));
+  const contentType = yield* checkDownload(response, RESULT_LIMIT);
 
   const mime = yield* domain(() => {
-    return requireResultMime(headers['content-type']);
+    return requireResultMime(contentType);
   });
 
-  if (hasNoBody(response)) {
-    return yield* downloadFailed();
-  }
-
-  yield* domain(() => {
-    return requireDeclaredResultSize(headers['content-length']);
-  });
-
-  const data = yield* readBounded(response.stream, requireResultSize, downloadFailed);
+  const data = yield* readDownload(response, RESULT_LIMIT);
 
   return { data, mime };
 });
@@ -270,9 +243,7 @@ export class BflImageGenerator implements ImageGenerator {
    */
   static readonly layer = Layer.effect(
     Generator,
-    Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-
+    HttpClient.HttpClient.useSync((client) => {
       return new BflImageGenerator(client);
     }),
   );

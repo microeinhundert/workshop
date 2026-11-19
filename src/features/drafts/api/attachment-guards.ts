@@ -1,7 +1,8 @@
 import { Array, flow, HashSet, Option, Result, Schema } from 'effect';
-import { HttpClientResponse, HttpStatus, Url } from 'effect/http';
+import { type HttpClientResponse, HttpStatus, Url } from 'effect/http';
 
 import { detectImageMime } from '@/features/drafts/model/image-guards';
+import type { DownloadLimit } from '@/shared/api/bounded-download';
 import { hasCredentials, hasHostSuffix, isRedirectStatus } from '@/shared/api/http-client';
 import {
   AttachmentDownloadFailed,
@@ -214,13 +215,6 @@ export const requireAttachmentUrl = (binding: FileBinding): Result.Result<string
 };
 
 /**
- * The headers of an attachment download checked before its body is read: the declared length, when present.
- */
-export const AttachmentHeaders = Schema.Struct({
-  'content-length': Schema.optional(Schema.FiniteFromString),
-});
-
-/**
  * User-facing guidance for a failed download, tailored to redirects and rate limits.
  */
 const httpErrorMessage = (status: number) => {
@@ -244,43 +238,16 @@ export const attachmentHttpFailure = ({ status }: Pick<HttpClientResponse.HttpCl
 };
 
 /**
- * Fails when an attachment exceeds the upload limit.
+ * The failure for an attachment over the upload limit.
  */
-export const requireAttachmentSize = (size: number): Result.Result<void, AttachmentError> => {
-  if (size > MAX_ATTACHMENT_BYTES) {
-    return Result.fail(AttachmentError.make({ message: 'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.', reason: AttachmentTooLarge.make() }));
-  }
-
-  return Result.void;
+const attachmentTooLarge = () => {
+  return AttachmentError.make({ message: 'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.', reason: AttachmentTooLarge.make() });
 };
 
 /**
- * Fails when the declared length of an attachment exceeds the upload limit; an absent header defers the check
- * to the streamed size.
+ * How much an attachment download may hold and how it fails.
  */
-export const requireDeclaredAttachmentSize = ({ 'content-length': contentLength }: typeof AttachmentHeaders.Type): Result.Result<void, AttachmentError> => {
-  return Option.match(Option.fromUndefinedOr(contentLength), {
-    onNone: () => {
-      return Result.void;
-    },
-    onSome: requireAttachmentSize,
-  });
-};
-
-/**
- * Fails with a download failure when the underlying fetch response has no body.
- */
-export const requireAttachmentBody = (response: HttpClientResponse.HttpClientResponse): Result.Result<void, AttachmentError> => {
-  const hasNoBody = Option.exists(HttpClientResponse.toWeb(response), (nativeResponse) => {
-    return nativeResponse.body === null;
-  });
-
-  if (hasNoBody) {
-    return Result.fail(downloadFailed());
-  }
-
-  return Result.void;
-};
+export const ATTACHMENT_LIMIT: DownloadLimit<AttachmentError> = { failed: downloadFailed, maxBytes: MAX_ATTACHMENT_BYTES, tooLarge: attachmentTooLarge };
 
 /**
  * Fails unless the downloaded bytes are a PNG or JPEG and returns the detected type.
