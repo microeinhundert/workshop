@@ -1,4 +1,4 @@
-import { Context, Effect, Function, Layer, Record, Result, Schema } from 'effect';
+import { Context, Effect, Function, Layer, Record, Schema } from 'effect';
 import { McpSchema, McpServer, Tool } from 'effect/ai';
 
 import type { AuthenticationError } from '@/app/http/errors';
@@ -105,9 +105,7 @@ const handleWith = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Pre
       return McpSchema.InvalidParams.make({ message: error.message });
     });
 
-    const outcome = yield* Effect.result(completeResult(spec, input));
-
-    return Result.getOrElse(outcome, spec.failure);
+    return yield* Effect.match(completeResult(spec, input), { onFailure: spec.failure, onSuccess: Function.identity });
   });
 };
 
