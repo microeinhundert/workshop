@@ -94,7 +94,7 @@ export const PageFrameTopline = (handle: Handle<PageFrameToplineProps>) => {
     const { compact, topline } = handle.props;
 
     return (
-      <div class={classNames(styles.topline, compact ? styles.compact : undefined)}>
+      <div class={classNames(styles.topline, { [styles.compact]: compact })}>
         {Match.valueTags(topline, {
           Back: () => {
             return (
@@ -126,7 +126,7 @@ export const PageFrameNotice = (handle: Handle<{ readonly notice: Option.Option<
     const isFailure = Option.exists(notice, Struct.get('failed'));
 
     return (
-      <p class={classNames(styles.notice, isFailure ? styles.failed : undefined)} id="page-notice" role="status">
+      <p class={classNames(styles.notice, { [styles.failed]: isFailure })} id="page-notice" role="status">
         {Option.match(notice, { onNone: Function.constNull, onSome: Struct.get('message') })}
       </p>
     );

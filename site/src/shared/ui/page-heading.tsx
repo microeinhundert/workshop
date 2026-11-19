@@ -26,7 +26,7 @@ export const PageHeading = (handle: Handle<PageHeadingProps>) => {
     const { props } = handle;
 
     return (
-      <header class={classNames(styles.heading, props.compact === true ? styles.compact : undefined)}>
+      <header class={classNames(styles.heading, { [styles.compact]: props.compact })}>
         <div>
           <Eyebrow class={styles.eyebrow} text={props.eyebrow} />
           <h1>

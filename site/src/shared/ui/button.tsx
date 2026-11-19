@@ -40,7 +40,7 @@ const buttonClass = (look: ButtonLook) => {
     return classNames(styles.text, look.class);
   }
 
-  return classNames(styles.button, styles[look.variant], look.wide === true ? styles.wide : undefined, look.class);
+  return classNames(styles.button, styles[look.variant], { [styles.wide]: look.wide }, look.class);
 };
 
 /**
