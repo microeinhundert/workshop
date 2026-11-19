@@ -1,11 +1,17 @@
 import { describe, it } from '@effect/vitest';
-import { Array, Effect, Metric, Option, Record, Redacted, String } from 'effect';
-import { expect } from 'vite-plus/test';
+import { Array, Effect, Metric, Option, Record, Redacted, Schema, String } from 'effect';
+import { SecureRandom } from 'effect/crypto';
+import { expect, vi } from 'vite-plus/test';
 
+import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
+import { createApplication } from '@/app/worker';
 import { measuredKeyVerifier } from '@/features/connections/lib/measured-key-verifier';
 import type { KeyVerifier } from '@/features/connections/model/ports';
 import { measureToolCall } from '@/shared/lib/observability';
 import { OperationError } from '@/shared/model/errors';
+
+import { everyLoggedLine, loggedLines } from './helpers/logs.ts';
+import { studio } from './helpers/studio.ts';
 
 /**
  * A provider key check that fails.
@@ -36,6 +42,63 @@ const counted = Effect.fn('counted')(function* (name: string, attributes: Record
   });
 });
 
+/**
+ * Fields of the structured error log the diagnostics test inspects.
+ */
+const ErrorLog = Schema.Struct({
+  annotations: Schema.Struct({ error_type: Schema.String, method: Schema.String, request_id: Schema.String, route: Schema.String }),
+  message: Schema.Literal('studio_request_defect'),
+});
+
+/**
+ * The error lines of a crashed HTTP request: exactly one structured defect report.
+ */
+const decodeErrorLines = Schema.decodeUnknownEffect(Schema.Tuple([Schema.fromJsonString(ErrorLog)]));
+
+/**
+ * Fields of the structured error log a defective tool call writes: the only error line, with the tool's name.
+ */
+const ToolErrorLog = Schema.Struct({
+  annotations: Schema.Struct({ error_type: Schema.Literal('TypeError'), request_id: Schema.String, tool: Schema.Literal('compose_create') }),
+  message: Schema.Literal('studio_request_defect'),
+});
+
+/**
+ * The error lines of a defective tool call: exactly one structured defect report.
+ */
+const decodeToolErrorLines = Schema.decodeUnknownEffect(Schema.Tuple([Schema.fromJsonString(ToolErrorLog)]));
+
+/**
+ * Random source that crashes with a defect whose message carries private data.
+ */
+const failingRandomBytes = () => {
+  throw new TypeError('https://private.example/path?secret=key');
+};
+
+/**
+ * Answers every provider call as a verified key.
+ */
+const verifiedKey = () => {
+  return Promise.resolve(Response.json({ credits: 1 }));
+};
+
+/**
+ * Connection form submission that crashes on a credential vault defect whose message carries private data.
+ */
+const crashingConnectionRequest = Effect.gen(function* () {
+  const handler = createApplication({ fetch: verifiedKey, random: SecureRandom.make(failingRandomBytes) });
+
+  const request = new Request('https://studio.example/actions/connection', {
+    body: new URLSearchParams({ key: 'mock-valid-key' }),
+    headers: { 'oai-authenticated-user-id': 'alice', origin: 'https://studio.example' },
+    method: 'POST',
+  });
+
+  return yield* Effect.promise(() => {
+    return handler(request, { BUCKET: new MemoryBucket(), CREDENTIAL_ENCRYPTION_KEY: String.repeat(32)('ab') });
+  });
+});
+
 describe('Studio metrics', () => {
   it.effect('counts tool calls by tool and outcome', () => {
     return Effect.gen(function* () {
@@ -52,6 +115,33 @@ describe('Studio metrics', () => {
       yield* Effect.flip(measuredKeyVerifier(REJECTING_PROVIDER).verify(Redacted.make('key')));
       const failed = yield* counted('studio_provider_calls', { operation: 'verify', outcome: 'failure' });
       expect(failed).toStrictEqual(Option.some({ count: 1, incremental: true }));
+    });
+  });
+});
+
+describe('Defect diagnostics', () => {
+  it.effect('reports an MCP tool defect without its message or stack and correlates the error result', () => {
+    return Effect.gen(function* () {
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      const fixture = yield* studio({ random: SecureRandom.make(failingRandomBytes) });
+      const failure = yield* fixture.toolError('compose_create');
+      const [record] = yield* Effect.flatMap(loggedLines('error'), decodeToolErrorLines);
+      const lines = yield* everyLoggedLine;
+      expect(failure.message).toContain(record.annotations.request_id);
+      expect(Array.join(lines, '\n')).not.toMatch(/secret|private\.example|observability/u);
+    });
+  });
+
+  it.effect('logs a sanitized cause and correlates the safe 500 response', () => {
+    return Effect.gen(function* () {
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      const response = yield* crashingConnectionRequest;
+      const lines = yield* loggedLines('error');
+      const [record] = yield* decodeErrorLines(lines);
+      expect(record.annotations.request_id).toBe(response.headers.get('x-request-id'));
+      expect(record.annotations.error_type).toBe('TypeError');
+      expect(record.annotations.route).toBe('/actions/connection');
+      expect(Array.join(lines, '\n')).not.toMatch(/secret|private\.example|key/u);
     });
   });
 });

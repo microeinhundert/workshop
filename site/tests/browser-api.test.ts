@@ -19,6 +19,15 @@ const failingWorker = () => {
 };
 
 describe('Browser data calls', () => {
+  it.effect('keeps the upstream failure status on a server-rendered connection error', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      fixture.fetch.mockResolvedValue(new Response(null, { status: 503 }));
+      const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
+      expect(response.status).toBe(502);
+    });
+  });
+
   it.effect('preserves actionable connection errors in the server-rendered form', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();

@@ -1,0 +1,71 @@
+import { describe, it } from '@effect/vitest';
+import { DateTime, Deferred, Effect, Fiber } from 'effect';
+import { expect } from 'vite-plus/test';
+
+import { storageAdapters } from '@/app/r2-storage';
+import type { Composition } from '@/features/drafts/model/composition';
+
+import { draftKey, draftRecord } from './helpers/addresses.ts';
+import { beforeFirstPut, type PutCall, reviseJson } from './helpers/bucket.ts';
+import { studio } from './helpers/studio.ts';
+
+/**
+ * Provider submission that signals its start and answers only once the test releases it.
+ */
+const heldSubmission = (entered: Deferred.Deferred<void>, released: Deferred.Deferred<Response>) => {
+  return () => {
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        yield* Deferred.succeed(entered, undefined);
+
+        return yield* Deferred.await(released);
+      }),
+    );
+  };
+};
+
+/**
+ * Matches a conditional write to one storage key.
+ */
+const isConditionalWriteTo = (key: string) => {
+  return (write: PutCall) => {
+    return Effect.succeed(write.key === key && write.options?.onlyIf !== undefined);
+  };
+};
+
+describe('Draft revisions during submission', () => {
+  it.effect('preserves a draft revision made while submission is in flight', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { draft, ref } = yield* fixture.prepared;
+      const entered = yield* Deferred.make<void>();
+      const released = yield* Deferred.make<Response>();
+      fixture.fetch.mockImplementation(heldSubmission(entered, released));
+      const submission = yield* Effect.forkChild(fixture.tool('compose_generate', ref));
+      yield* Deferred.await(entered);
+      yield* fixture.tool('compose_update', { draft_id: draft.id, resolution: '4k' });
+      yield* Deferred.succeed(released, Response.json({ id: 'mock', polling_url: 'https://api.bfl.ai/result' }));
+      yield* Fiber.join(submission);
+      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
+    });
+  });
+
+  it.effect('retries submission metadata against a concurrently revised storage object', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const { draft } = yield* fixture.prepared;
+      const key = draftKey(draft.id);
+
+      beforeFirstPut(
+        fixture.bucket,
+        isConditionalWriteTo(key),
+        reviseJson(fixture.bucket, draftRecord(draft.id), (record): typeof Composition.Encoded => {
+          return { ...record, resolution: '4k' };
+        }),
+      );
+
+      yield* storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', DateTime.makeUnsafe('2026-11-18T00:00:00.000Z'));
+      expect((yield* fixture.tool('compose_read', { draft_id: draft.id })).resolution).toBe('4k');
+    });
+  });
+});
