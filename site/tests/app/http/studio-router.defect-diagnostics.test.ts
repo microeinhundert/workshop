@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Option, Schema, String } from 'effect';
+import { Array, Console, Effect, Layer, Option, Schema, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
+import { FetchHttpClient } from 'effect/http';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { recordedConsole } from '#tests/helpers/recorded-console.ts';
@@ -49,11 +50,16 @@ const verifiedKey = () => {
 };
 
 /**
+ * Randomness that crashes with a message carrying private data.
+ */
+const FAILING_RANDOM = Layer.succeed(SecureRandom.SecureRandom, SecureRandom.make(failingRandomBytes));
+
+/**
  * Connection form submission that crashes on a credential vault defect whose message carries private data.
  */
 const crashingConnectionRequest = Effect.gen(function* () {
   const recorded = yield* recordedConsole;
-  const handler = createApplication({ console: recorded.console, fetch: verifiedKey, random: SecureRandom.make(failingRandomBytes) });
+  const handler = createApplication(Layer.mergeAll(Layer.succeed(Console.Console, recorded.console), Layer.succeed(FetchHttpClient.Fetch, verifiedKey), FAILING_RANDOM));
 
   const request = new Request('https://studio.example/actions/connection', {
     body: new URLSearchParams({ key: 'mock-valid-key' }),
@@ -71,7 +77,7 @@ const crashingConnectionRequest = Effect.gen(function* () {
 describe('Defect diagnostics', () => {
   it.effect('reports an MCP tool defect without its message or stack and correlates the error result', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio({ random: SecureRandom.make(failingRandomBytes) });
+      const fixture = yield* studio({ replacements: FAILING_RANDOM });
 
       const failure = yield* fixture.toolError('compose_create');
 

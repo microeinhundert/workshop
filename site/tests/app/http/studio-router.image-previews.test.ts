@@ -8,7 +8,6 @@ import { png } from '#tests/helpers/png-images.ts';
 import { errorAnswer, responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 import { jobRecord, previewPrefix } from '#tests/helpers/storage-keys.ts';
 import { studio, type StudioOptions } from '#tests/helpers/studio-fixture.ts';
-import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 
 /**
  * Preview route of a generation with an optional query.
@@ -38,10 +37,10 @@ const LARGE_RESULT = png({ compression: 0, height: 1200, width: 1600 });
 const UNDECODABLE_RESULT = new Uint8Array([1, 2, 3]);
 
 /**
- * Completes a generation on the real preview renderer, by default with a small result.
+ * Completes a generation, by default with a small result.
  */
 const completed = Effect.fn('completed')(function* (options: StudioOptions = {}) {
-  const fixture = yield* studio({ previewRenderer: new ImagePreviewRenderer(), ...options });
+  const fixture = yield* studio(options);
   const { ref } = yield* fixture.completed;
 
   return { fixture, ref };

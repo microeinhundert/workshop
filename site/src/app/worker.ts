@@ -5,7 +5,6 @@ import { assetVersion, browserBoot, browserFiles, browserScript, stylesheet } fr
 
 import { applicationLayer } from '@/app/application-layer';
 import { serveStudio } from '@/app/http/studio-router';
-import type { Overrides } from '@/app/layer-overrides';
 import { UserData } from '@/app/lib/user-data';
 import { mcpRoutes } from '@/app/mcp/mcp-server';
 import { r2UserData } from '@/app/r2-user-data';
@@ -28,11 +27,11 @@ const VAULT_CRYPTO = Effect.gen(function* () {
  * Builds the application runtime once and returns the Worker's fetch handler. The Remix router serves every
  * request; its actions run Effect programs on the runtime and delegate the MCP endpoint and the pages' RPCs to Effect HTTP
  * handlers sharing its memo map. All receive the request's bindings as request context: its storage and the
- * configuration provider every `Config` of the request reads.
+ * configuration provider every `Config` of the request reads. Tests pass `replacements` for the services they control.
  */
-export const createApplication = (overrides: Overrides = {}) => {
+export const createApplication = (replacements?: Layer.Layer<never>) => {
   const memoMap = Layer.makeMemoMapUnsafe();
-  const live = applicationLayer(overrides);
+  const live = applicationLayer(replacements);
   const runtime = ManagedRuntime.make(live, { memoMap });
   // Builds the application synchronously before the MCP and RPC handlers share it through the memo map.
   const crypto = runtime.runSync(VAULT_CRYPTO);
