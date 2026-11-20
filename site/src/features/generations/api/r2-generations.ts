@@ -5,10 +5,16 @@ import type { GenerationRepository } from '@/features/generations/model/generati
 import { refusedSave, WRITTEN } from '@/features/generations/model/save-outcome';
 import type { ObjectBody, ObjectVersion, ObjectWriteCondition } from '@/shared/api/object-bucket';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
+import { storedRecord } from '@/shared/api/stored-record';
 import { domain } from '@/shared/lib/domain-effect';
 import { presentText } from '@/shared/lib/present-text';
 import { type GenerationRef, requireIdentifier } from '@/shared/model/identifiers';
 import { StorageConflictError } from '@/shared/model/studio-failures';
+
+/**
+ * A generation as its stored JSON record.
+ */
+const GENERATION_RECORD = storedRecord(GenerationRecordSchema);
 
 /**
  * Records listed per page, matching the gallery and history page size.
@@ -69,7 +75,7 @@ export class R2Generations implements GenerationRepository {
    * Writes a new record only when none exists yet, returning whether this caller won the claim.
    */
   readonly claim = Effect.fn('R2Generations.claim')({ self: this }, function* (generation: GenerationRecord) {
-    const written = yield* this.storage.write({ onlyIf: { etagDoesNotMatch: '*' }, path: this.path(generation.ref), schema: GenerationRecordSchema, value: generation });
+    const written = yield* this.storage.write({ onlyIf: { etagDoesNotMatch: '*' }, path: this.path(generation.ref), record: GENERATION_RECORD, value: generation });
 
     return Option.isSome(written);
   });
@@ -80,7 +86,7 @@ export class R2Generations implements GenerationRepository {
   readonly currentRecord = Effect.fnUntraced({ self: this }, function* (object: Option.Option<ObjectBody>) {
     return yield* Effect.transposeOption(
       Option.map(object, (found) => {
-        return this.storage.decode(found, GenerationRecordSchema);
+        return this.storage.decode(found, GENERATION_RECORD);
       }),
     );
   });
@@ -89,7 +95,7 @@ export class R2Generations implements GenerationRepository {
    * Reads one page of visible records under a storage prefix.
    */
   readonly page = Effect.fnUntraced({ self: this }, function* (prefix: string, cursor?: string) {
-    const page = yield* this.storage.list(prefix, GenerationRecordSchema, listOptions(cursor));
+    const page = yield* this.storage.list(prefix, GENERATION_RECORD, listOptions(cursor));
 
     return { items: Array.filter(page.items, isListedRecord), nextCursor: page.nextCursor };
   });
@@ -121,7 +127,7 @@ export class R2Generations implements GenerationRepository {
         return refusal.value;
       }
 
-      const written = yield* this.storage.write({ onlyIf: writeCondition(object), path, schema: GenerationRecordSchema, value: generation });
+      const written = yield* this.storage.write({ onlyIf: writeCondition(object), path, record: GENERATION_RECORD, value: generation });
 
       if (Option.isNone(written)) {
         return yield* StorageConflictError.make({ message: 'Generation changed concurrently; retry the same operation' });
@@ -143,7 +149,7 @@ export class R2Generations implements GenerationRepository {
    * Reads one record, or none when it does not exist.
    */
   get(ref: GenerationRef) {
-    return this.storage.read(this.path(ref), GenerationRecordSchema);
+    return this.storage.read(this.path(ref), GENERATION_RECORD);
   }
 
   /**

@@ -7,10 +7,10 @@ import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
 import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identifiers';
 
 /**
- * The logging subscriber on its bus, logging message and annotations to the test console.
+ * The logging bus, with message and annotations of every log line written to the test console.
  */
 const loggedBus = loggedDomainEvents(GenerationEvents, GenerationEventSchema).pipe(
-  Layer.provide(
+  Layer.provideMerge(
     Logger.layer([
       Logger.withConsoleLog(
         Logger.map(Logger.formatStructured, ({ annotations, message }) => {
@@ -19,7 +19,6 @@ const loggedBus = loggedDomainEvents(GenerationEvents, GenerationEventSchema).pi
       ),
     ]),
   ),
-  Layer.provideMerge(TestConsole.layer),
 );
 
 layer(loggedBus)('Domain event log', (it) => {
@@ -30,7 +29,6 @@ layer(loggedBus)('Domain event log', (it) => {
       const event = GenerationEventSchema.cases.GenerationCompleted.make({ ref });
 
       yield* events.publish(event);
-      yield* Effect.yieldNow;
 
       const lines = yield* TestConsole.logLines;
       const fields = yield* Schema.encodeEffect(GenerationEventSchema)(event);

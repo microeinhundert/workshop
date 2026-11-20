@@ -44,7 +44,7 @@ export const createStudioModuleLoader = (origin: string, importModule: ImportMod
   /**
    * Imports the Studio script and returns the requested component export, rejecting unknown or non-function exports.
    */
-  const loadComponent = Effect.fn('StudioModuleLoader.load')(function* (moduleUrl: string, exportName: string) {
+  const loadComponent = Effect.fn('StudioModuleLoader.loadComponent')(function* (moduleUrl: string, exportName: string) {
     const url = yield* parseModuleUrl(moduleUrl, origin);
 
     if (!isStudioComponent(url, origin, exportName)) {

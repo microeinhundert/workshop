@@ -1,4 +1,4 @@
-import { type Context, Effect, Layer, PubSub, Schema, Stream } from 'effect';
+import { type Context, Effect, Layer, PubSub, Schema } from 'effect';
 
 import type { DomainEvent, EventBus } from '@/shared/model/domain-events';
 
@@ -20,48 +20,49 @@ const domainEventLogger = <Event extends DomainEvent, Encoded extends Readonly<R
 };
 
 /**
- * The in-memory event bus of one application runtime: an unbounded `PubSub` that drops events nobody subscribed to,
- * shut down with the runtime.
+ * An in-memory event bus: an unbounded `PubSub` that drops events nobody subscribed to, shut down with the scope it
+ * is made in.
+ */
+const makeEventBus = Effect.fnUntraced(function* <Event extends DomainEvent>() {
+  const pubsub = yield* PubSub.unbounded<Event>();
+  yield* Effect.addFinalizer(() => {
+    return PubSub.shutdown(pubsub);
+  });
+
+  const bus: EventBus<Event> = {
+    publish: Effect.fn('DomainEvents.publish')(function* (event: Event) {
+      yield* PubSub.publish(pubsub, event);
+    }),
+    subscribe: PubSub.subscribe(pubsub),
+  };
+
+  return bus;
+});
+
+/**
+ * The in-memory event bus of one application runtime, shut down with the runtime.
  */
 export const domainEventBus = <Identifier, Event extends DomainEvent>(bus: Context.Key<Identifier, EventBus<Event>>) => {
+  return Layer.effect(bus, makeEventBus<Event>());
+};
+
+/**
+ * A slice's event bus that also logs every event it publishes. The log line is written by the request that
+ * publishes the event, before subscribers receive it, so it carries that request's log annotations and the runtime
+ * keeps no background fiber alive between requests.
+ */
+export const loggedDomainEvents = <Identifier, Event extends DomainEvent, Encoded extends Readonly<Record<string, unknown>>>(bus: Context.Key<Identifier, EventBus<Event>>, schema: Schema.Codec<Event, Encoded>) => {
+  const logDomainEvent = domainEventLogger(schema);
+
   return Layer.effect(
     bus,
-    Effect.gen(function* () {
-      const pubsub = yield* PubSub.unbounded<Event>();
-      yield* Effect.addFinalizer(() => {
-        return PubSub.shutdown(pubsub);
-      });
-
+    Effect.map(makeEventBus<Event>(), (events): EventBus<Event> => {
       return {
-        publish: Effect.fn('DomainEvents.publish')(function* (event: Event) {
-          yield* PubSub.publish(pubsub, event);
-        }),
-        subscribe: PubSub.subscribe(pubsub),
+        publish: (event) => {
+          return Effect.andThen(logDomainEvent(event), events.publish(event));
+        },
+        subscribe: events.subscribe,
       };
     }),
   );
-};
-
-/**
- * The logging subscriber of a bus, started with the application runtime. It subscribes while the runtime is built, so
- * no event published afterwards is missed, and consumes on a fiber scoped to the runtime. The fiber only waits on the
- * bus: it holds no timer or I/O object, and each event resumes it on a microtask of the publishing request.
- */
-const domainEventLog = <Identifier, Event extends DomainEvent, Encoded extends Readonly<Record<string, unknown>>>(bus: Context.Key<Identifier, EventBus<Event>>, schema: Schema.Codec<Event, Encoded>) => {
-  const logDomainEvent = domainEventLogger(schema);
-
-  return Layer.effectDiscard(
-    Effect.gen(function* () {
-      const events = yield* bus;
-      const subscription = yield* events.subscribe;
-      yield* Stream.fromSubscription(subscription).pipe(Stream.runForEach(logDomainEvent), Effect.forkScoped);
-    }),
-  );
-};
-
-/**
- * A slice's event bus together with its logging subscriber, as the application runtime starts them.
- */
-export const loggedDomainEvents = <Identifier, Event extends DomainEvent, Encoded extends Readonly<Record<string, unknown>>>(bus: Context.Key<Identifier, EventBus<Event>>, schema: Schema.Codec<Event, Encoded>) => {
-  return domainEventLog(bus, schema).pipe(Layer.provideMerge(domainEventBus(bus)));
 };

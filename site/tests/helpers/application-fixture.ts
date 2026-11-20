@@ -41,12 +41,15 @@ const userContext = (ports: Ports) => {
 const requestLayer = (ports: Ports) => {
   return Layer.mergeAll(
     Layer.succeedContext(userContext(ports)),
-    Layer.succeed(UserData, {
-      open: () => {
-        return Effect.succeed(userContext(ports));
-      },
-    }),
-    Layer.succeed(Viewer, { origin: ORIGIN, userId: IdentifierSchema.make('alice') }),
+    Layer.succeed(
+      UserData,
+      UserData.of({
+        open: () => {
+          return Effect.succeed(userContext(ports));
+        },
+      }),
+    ),
+    Layer.succeed(Viewer, Viewer.of({ origin: ORIGIN, userId: IdentifierSchema.make('alice') })),
   );
 };
 
@@ -86,7 +89,7 @@ export const applicationLayer = Layer.unwrap(
     const bytes = png();
     const ports = createPorts(bytes);
 
-    return Layer.mergeAll(fixtureLayer(ports), requestLayer(ports), Layer.succeed(ApplicationFixture, { bytes, generator: ports.generator, ports }));
+    return Layer.mergeAll(fixtureLayer(ports), requestLayer(ports), Layer.succeed(ApplicationFixture, ApplicationFixture.of({ bytes, generator: ports.generator, ports })));
   }),
 );
 

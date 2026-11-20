@@ -22,24 +22,29 @@ const MEASURED_PROVIDER = Layer.mergeAll(Layer.effect(Generator, Generator.useSy
 /**
  * The BFL provider adapters for generations and key checks, with every call measured on the provider metrics.
  */
-const MEASURED_BFL_PROVIDER = MEASURED_PROVIDER.pipe(Layer.provide(Layer.mergeAll(BflImageGenerator.layer, BflImageGenerator.keyVerificationLayer)));
+const MEASURED_BFL_PROVIDER = MEASURED_PROVIDER.pipe(Layer.provide(Layer.mergeAll(BflImageGenerator.layerNoDeps, BflImageGenerator.keyVerificationLayerNoDeps)));
 
 /**
- * The application-wide adapters: the BFL provider, chat image downloads, preview rendering and credential crypto.
+ * The application-wide adapters: the BFL provider, chat image downloads and preview rendering.
  */
-const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, ChatImageSource.layer, ImagePreviewRenderer.layer, Aead.layerWebCrypto);
+const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, ChatImageSource.layerNoDeps, ImagePreviewRenderer.layer);
 
 /**
- * The event buses of the slices that announce domain events, each with its logging subscriber.
+ * The event buses of the slices that announce domain events; each logs the events it publishes.
  */
 const DOMAIN_EVENTS = Layer.mergeAll(loggedDomainEvents(ConnectionEvents, ConnectionEventSchema), loggedDomainEvents(GenerationEvents, GenerationEventSchema));
 
 /**
- * Composes the whole application once: the Studio facade on its adapters, the domain event buses with their logging
- * subscribers, and the platform services. A test passes `replacements` to swap platform services or adapters for its
- * own (`Layer.succeed(Clock.Clock, clock)`); the deployed Worker passes none. Merged last at both levels, a
+ * Composes the whole application once. The Studio facade is built on its adapters and domain event buses, which
+ * stay private to it (`Layer.provide`); the credential crypto and the platform services are exposed to the programs
+ * of every request (`Layer.provideMerge`). A test passes `replacements` to swap platform services or adapters for
+ * its own (`Layer.succeed(Clock.Clock, clock)`); the deployed Worker passes none. Merged last at every level, a
  * replacement takes the place of the service of the same key, and the shared memo map builds it once.
  */
 export const applicationLayer = (replacements: Layer.Layer<never> = Layer.empty) => {
-  return studioLayer.pipe(Layer.provideMerge(Layer.mergeAll(ADAPTERS, DOMAIN_EVENTS, replacements)), Layer.provideMerge(Layer.merge(platformLayer, replacements)));
+  return studioLayer.pipe(
+    Layer.provide(Layer.mergeAll(ADAPTERS, DOMAIN_EVENTS, replacements)),
+    Layer.provideMerge(Layer.merge(Aead.layerWebCrypto, replacements)),
+    Layer.provideMerge(Layer.merge(platformLayer, replacements)),
+  );
 };

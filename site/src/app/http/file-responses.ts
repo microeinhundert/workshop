@@ -1,4 +1,4 @@
-import { Effect, Function, Option, Predicate, Stream } from 'effect';
+import { type Context, Effect, Function, Option, Predicate, Stream } from 'effect';
 import { HttpServerResponse, Mime } from 'effect/http';
 import { ContentDisposition } from 'remix/headers';
 import { createFileResponse, type FileResponseOptions } from 'remix/response/file';
@@ -25,36 +25,42 @@ const fileExtension = (mime: string) => {
 };
 
 /**
+ * The services of the fiber answering a request. Remix reads a file through Promise and stream callbacks, which run
+ * on these services (scheduler, loggers, error reporters) rather than outside the application runtime.
+ */
+type RequestFiberServices = Context.Context<never>;
+
+/**
  * The whole stored body as a stream: the open storage stream itself, or the in-memory bytes.
  */
-const bodyStream = (asset: StoredAsset) => {
+const bodyStream = (asset: StoredAsset, services: RequestFiberServices) => {
   if (Predicate.isUint8Array(asset.body)) {
-    return Stream.toReadableStream(Stream.succeed(asset.body));
+    return Stream.toReadableStreamWith(Stream.succeed(asset.body), services);
   }
 
   return asset.body;
 };
 
 /**
- * One byte range of the stored body, read from its buffered bytes.
+ * The buffered bytes of the stored body between two offsets, or all of them when neither is given.
  */
-const rangeStream = (asset: StoredAsset, start?: number, end?: number) => {
-  const bytes = Effect.map(asset.readBytes, (data) => {
+const storedBytes = (asset: StoredAsset, start?: number, end?: number) => {
+  return Effect.map(asset.readBytes, (data) => {
     return data.subarray(start, end);
   });
-
-  return Stream.toReadableStream(Stream.fromEffect(bytes));
 };
 
 /**
  * A stored image as the file Remix serves: its size and type from storage, its body streamed once, and byte ranges
  * read on demand. Storage keeps no modification time, so none is reported.
  */
-const storedFile = (asset: StoredAsset, name: string) => {
+const storedFile = (asset: StoredAsset, name: string, services: RequestFiberServices) => {
+  const runPromise = Effect.runPromiseWith(services);
+
   return {
     arrayBuffer: () => {
-      return Effect.runPromise(
-        Effect.map(asset.readBytes, (data) => {
+      return runPromise(
+        Effect.map(storedBytes(asset), (data) => {
           return new Uint8Array(data).buffer;
         }),
       );
@@ -65,12 +71,12 @@ const storedFile = (asset: StoredAsset, name: string) => {
     slice: (start?: number, end?: number) => {
       return {
         stream: () => {
-          return rangeStream(asset, start, end);
+          return Stream.toReadableStreamWith(Stream.fromEffect(storedBytes(asset, start, end)), services);
         },
       };
     },
     stream: () => {
-      return bodyStream(asset);
+      return bodyStream(asset, services);
     },
     type: asset.mime,
   };
@@ -116,14 +122,20 @@ const releaseUnsentBody = (asset: StoredAsset, response: Response) => {
 };
 
 /**
- * Serves a stored image with full HTTP file semantics from Remix: the stored ETag as a strong validator, `304` for a
+ * Serves a stored image with full HTTP file semantics from Remix, reading it on the calling fiber's services: the stored ETag as a strong validator, `304` for a
  * current copy, single byte ranges, `HEAD`, `nosniff` and the content disposition of its delivery.
  */
 export const storedFileResponse = Effect.fnUntraced(function* (asset: StoredAsset, request: Request, delivery: FileDelivery) {
-  const file = storedFile(asset, `${delivery.baseName}.${fileExtension(asset.mime)}`);
+  const services = yield* Effect.context();
+  const file = storedFile(asset, `${delivery.baseName}.${fileExtension(asset.mime)}`, services);
 
-  const response = yield* Effect.promise(() => {
-    return createFileResponse(file, request, { ...storedValidator(asset), cacheControl: delivery.cacheControl, lastModified: false });
+  const response = yield* Effect.tryPromise({
+    catch: (cause) => {
+      return OperationError.make({ cause, message: 'Studio could not serve a stored image' });
+    },
+    try: () => {
+      return createFileResponse(file, request, { ...storedValidator(asset), cacheControl: delivery.cacheControl, lastModified: false });
+    },
   });
 
   yield* releaseUnsentBody(asset, response);

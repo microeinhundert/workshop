@@ -1,10 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Layer, Option, Schema } from 'effect';
-import { SecureRandom } from 'effect/crypto';
 
+import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { errorAnswer } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
+import { KeyVerification } from '@/features/connections/model/key-verification';
+import { Attachments } from '@/features/drafts/model/chat-images';
 
 /**
  * Fields of the structured error log the diagnostics test inspects.
@@ -23,7 +25,7 @@ const decodeErrorLines = Schema.decodeUnknownEffect(Schema.Tuple([Schema.fromJso
  * Fields of the structured error log a defective tool call writes: the only error line, with the tool's name.
  */
 const ToolErrorLog = Schema.Struct({
-  annotations: Schema.Struct({ errorType: Schema.Literal('TypeError'), requestId: Schema.String, tool: Schema.Literal('compose_create') }),
+  annotations: Schema.Struct({ errorType: Schema.Literal('TypeError'), requestId: Schema.String, tool: Schema.Literal('compose_attach_image') }),
   message: Schema.Literal('studio_request_defect'),
 });
 
@@ -33,22 +35,27 @@ const ToolErrorLog = Schema.Struct({
 const decodeToolErrorLines = Schema.decodeUnknownEffect(Schema.Tuple([Schema.fromJsonString(ToolErrorLog)]));
 
 /**
- * Random source that crashes with a defect whose message carries private data.
+ * A provider call that crashes with a defect whose message carries private data.
  */
-const failingRandomBytes = () => {
-  throw new TypeError('https://private.example/path?secret=key');
+const crash = () => {
+  return Effect.die(new TypeError('https://private.example/path?secret=key'));
 };
 
 /**
- * Randomness that crashes with a message carrying private data.
+ * A key check that crashes instead of answering.
  */
-const FAILING_RANDOM = Layer.succeed(SecureRandom.SecureRandom, SecureRandom.make(failingRandomBytes));
+const CRASHING_KEY_CHECK = Layer.succeed(KeyVerification, KeyVerification.of({ verify: crash }));
 
 /**
- * Connection form submission that crashes on a credential vault defect whose message carries private data.
+ * Chat attachments whose download crashes instead of answering.
+ */
+const CRASHING_ATTACHMENTS = Layer.succeed(Attachments, Attachments.of({ download: crash }));
+
+/**
+ * Connection form submission that crashes on a key check defect whose message carries private data.
  */
 const crashingConnectionRequest = Effect.gen(function* () {
-  const fixture = yield* studio({ replacements: FAILING_RANDOM });
+  const fixture = yield* studio({ replacements: CRASHING_KEY_CHECK });
 
   const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: TEST_KEY }), method: 'POST' });
 
@@ -58,9 +65,10 @@ const crashingConnectionRequest = Effect.gen(function* () {
 describe('Defect diagnostics', () => {
   it.effect('reports an MCP tool defect without its message or stack and correlates the error result', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio({ replacements: FAILING_RANDOM });
+      const fixture = yield* studio({ replacements: CRASHING_ATTACHMENTS });
+      const draft = yield* fixture.tool('compose_create');
 
-      const failure = yield* fixture.toolError('compose_create');
+      const failure = yield* fixture.toolError('compose_attach_image', { draftId: draft.id, file: imageFile(), role: 'scene' });
 
       const [record] = yield* Effect.flatMap(fixture.loggedLines('error'), decodeToolErrorLines);
       const lines = yield* fixture.everyLoggedLine;

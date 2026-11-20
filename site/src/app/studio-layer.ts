@@ -15,13 +15,13 @@ import { ResultService } from '@/features/results/lib/result-service';
  * Stacks the draft, generation, stored result, result and preview services; each service sees the services wired below it.
  */
 const generationLayer = () => {
-  const generationAccess = GenerationAccess.layer.pipe(Layer.provideMerge(DraftAccess.layer));
-  const storedResult = StoredResult.layer.pipe(Layer.provideMerge(generationAccess));
-  const drafts = DraftService.layer.pipe(Layer.provideMerge(storedResult));
-  const followUps = FollowUpService.layer.pipe(Layer.provideMerge(drafts));
-  const generations = GenerationService.layer.pipe(Layer.provideMerge(followUps));
-  const results = ResultService.layer.pipe(Layer.provide(storedResult));
-  const previews = PreviewService.layer.pipe(Layer.provide(storedResult));
+  const generationAccess = GenerationAccess.layerNoDeps.pipe(Layer.provideMerge(DraftAccess.layer));
+  const storedResult = StoredResult.layerNoDeps.pipe(Layer.provideMerge(generationAccess));
+  const drafts = DraftService.layerNoDeps.pipe(Layer.provideMerge(storedResult));
+  const followUps = FollowUpService.layerNoDeps.pipe(Layer.provideMerge(drafts));
+  const generations = GenerationService.layerNoDeps.pipe(Layer.provideMerge(followUps));
+  const results = ResultService.layerNoDeps.pipe(Layer.provide(storedResult));
+  const previews = PreviewService.layerNoDeps.pipe(Layer.provide(storedResult));
 
   return Layer.mergeAll(generations, results, previews);
 };
@@ -31,4 +31,4 @@ const generationLayer = () => {
  * images, previews, randomness). The signed-in user's repositories are request-scoped, so the use cases resolve
  * them per call from the context each request provides.
  */
-export const studioLayer = StudioService.layer.pipe(Layer.provide(Layer.mergeAll(generationLayer(), ConnectionService.layer)));
+export const studioLayer = StudioService.layerNoDeps.pipe(Layer.provide(Layer.mergeAll(generationLayer(), ConnectionService.layerNoDeps)));

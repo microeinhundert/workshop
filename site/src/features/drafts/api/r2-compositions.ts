@@ -3,9 +3,15 @@ import { type DateTime, Effect, type Option, Predicate, Result, Struct } from 'e
 import { Composition } from '@/features/drafts/model/composition';
 import type { CompositionRepository } from '@/features/drafts/model/composition-repository';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
+import { storedRecord } from '@/shared/api/stored-record';
 import { domain } from '@/shared/lib/domain-effect';
 import { requireIdentifier } from '@/shared/model/identifiers';
 import { NotFoundError, StorageConflictError } from '@/shared/model/studio-failures';
+
+/**
+ * A draft as its stored JSON record.
+ */
+const COMPOSITION_RECORD = storedRecord(Composition);
 
 /**
  * Storage prefix under which every draft of a user is kept.
@@ -69,7 +75,7 @@ export class R2Compositions implements CompositionRepository {
   readonly get = Effect.fn('R2Compositions.get')({ self: this }, function* (id: string) {
     const path = yield* requireDraftPath(id);
 
-    return yield* this.storage.read(path, Composition);
+    return yield* this.storage.read(path, COMPOSITION_RECORD);
   });
 
   /**
@@ -82,8 +88,8 @@ export class R2Compositions implements CompositionRepository {
       const path = yield* requireDraftPath(id);
       const stored = yield* this.storage.blob(path);
       const object = yield* Effect.fromResult(requireStoredDraft(stored));
-      const current = yield* this.storage.decode(object, Composition);
-      const written = yield* this.storage.write({ onlyIf: { etagMatches: object.etag }, path, schema: Composition, value: current.markSubmitted(requestId, now) });
+      const current = yield* this.storage.decode(object, COMPOSITION_RECORD);
+      const written = yield* this.storage.write({ onlyIf: { etagMatches: object.etag }, path, record: COMPOSITION_RECORD, value: current.markSubmitted(requestId, now) });
       yield* Effect.fromResult(requireConditionalWrite(written));
     },
     Effect.retry({ times: CONFLICT_RETRIES, while: Predicate.isTagged('StorageConflictError') }),
@@ -93,7 +99,7 @@ export class R2Compositions implements CompositionRepository {
    * Lists the user's drafts up to the listing limit.
    */
   get list() {
-    return this.storage.list(DRAFTS_PREFIX, Composition, { limit: LISTED_DRAFTS_LIMIT }).pipe(Effect.map(Struct.get('items')));
+    return this.storage.list(DRAFTS_PREFIX, COMPOSITION_RECORD, { limit: LISTED_DRAFTS_LIMIT }).pipe(Effect.map(Struct.get('items')));
   }
 
   /**
@@ -107,6 +113,6 @@ export class R2Compositions implements CompositionRepository {
    * Writes the draft unconditionally.
    */
   save(composition: Composition) {
-    return this.storage.write({ path: draftPath(composition.id), schema: Composition, value: composition }).pipe(Effect.asVoid);
+    return this.storage.write({ path: draftPath(composition.id), record: COMPOSITION_RECORD, value: composition }).pipe(Effect.asVoid);
   }
 }

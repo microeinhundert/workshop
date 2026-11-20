@@ -1,4 +1,4 @@
-import { type Cause, Effect, Function } from 'effect';
+import { Cause, Effect, Function } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
 import { defectResponse } from '@/app/http/defect-reporting';
@@ -63,13 +63,16 @@ export const runStudioProgram = (boundary: EffectBoundary, target: ProgramReques
 };
 
 /**
- * Answers a request through the router; an error thrown by middleware or rendering setup becomes the reported,
- * opaque 500 instead of a rejected Worker response.
+ * Answers a request through the router; an error thrown by middleware or rendering setup is a defect of the request
+ * and becomes the reported, opaque 500 instead of a rejected Worker response.
  */
 export const answerSafely = (boundary: EffectBoundary, request: Request, answer: (request: Request) => Promise<Response>) => {
-  const response = Effect.promise(() => {
-    return answer(request);
-  }).pipe(Effect.catchCause(defectWebResponse), Effect.annotateLogs({ method: request.method, route: 'router' }));
+  const response = Effect.tryPromise({
+    catch: Cause.die,
+    try: () => {
+      return answer(request);
+    },
+  }).pipe(Effect.catch(defectWebResponse), Effect.annotateLogs({ method: request.method, route: 'router' }));
 
   return boundary.run(response, request.signal);
 };

@@ -1,6 +1,7 @@
-import { Array, Effect, Option, Schema, Stream } from 'effect';
+import { Array, Effect, Option, type Schema, Stream } from 'effect';
 
 import type { ObjectBody, ObjectBucket, ObjectListing, ObjectListOptions, ObjectReadOptions, ObjectVersion, ObjectWriteCondition } from '@/shared/api/object-bucket';
+import type { StoredRecord } from '@/shared/api/stored-record';
 import { io } from '@/shared/lib/studio-io';
 import type { ImageBytes } from '@/shared/model/images';
 import type { Page } from '@/shared/model/operation';
@@ -26,13 +27,13 @@ interface ListOptions {
 }
 
 /**
- * One JSON record to store: its user-relative path, the schema that encodes it, the value and an optional R2
+ * One JSON record to store: its user-relative path, the codec that encodes it, the value and an optional R2
  * precondition.
  */
 interface RecordWrite<Value> {
   readonly onlyIf?: ObjectWriteCondition;
   readonly path: string;
-  readonly schema: Schema.Codec<Value, unknown>;
+  readonly record: StoredRecord<Value>;
   readonly value: Value;
 }
 
@@ -75,16 +76,16 @@ const getObject = (bucket: ObjectBucket, key: string, options?: ObjectReadOption
 };
 
 /**
- * Parses an object's JSON body with a schema.
+ * Parses an object's JSON body with its record codec.
  * Unreadable or invalid data fails as an OperationError instead of leaking the parse error.
  */
-const decodeRecord = Effect.fn('UserStorage.decode')(
-  function* <Value>(object: ObjectBody, schema: Schema.Codec<Value, unknown>): Effect.fn.Return<Value, Schema.SchemaError | StudioFailure> {
+const decodeRecord = Effect.fn('UserStorage.decodeRecord')(
+  function* <Value>(object: ObjectBody, record: StoredRecord<Value>): Effect.fn.Return<Value, Schema.SchemaError | StudioFailure> {
     const json = yield* io(() => {
       return object.json();
     });
 
-    return yield* Schema.decodeEffect(schema)(json);
+    return yield* record.decode(json);
   },
   Effect.mapError((cause) => {
     return OperationError.make({ cause, message: 'Saved Studio data is invalid' });
@@ -94,12 +95,12 @@ const decodeRecord = Effect.fn('UserStorage.decode')(
 /**
  * Reads and decodes the JSON record at a full bucket key, or none when it does not exist.
  */
-const readRecord = Effect.fnUntraced(function* <Value>(bucket: ObjectBucket, key: string, schema: Schema.Codec<Value, unknown>): Effect.fn.Return<Option.Option<Value>, StudioFailure> {
+const readRecord = Effect.fnUntraced(function* <Value>(bucket: ObjectBucket, key: string, record: StoredRecord<Value>): Effect.fn.Return<Option.Option<Value>, StudioFailure> {
   const object = yield* getObject(bucket, key);
 
   return yield* Effect.transposeOption(
     Option.map(object, (found) => {
-      return decodeRecord(found, schema);
+      return decodeRecord(found, record);
     }),
   );
 });
@@ -117,13 +118,13 @@ const listPage = (bucket: ObjectBucket, options: ObjectListOptions) => {
  * Reads one page of JSON records listed with the given options, in key order.
  * Records deleted between listing and reading are skipped; the last page has no `cursor`.
  */
-const listRecords = Effect.fn('UserStorage.list')(function* <Value>(bucket: ObjectBucket, options: ObjectListOptions, schema: Schema.Codec<Value, unknown>): Effect.fn.Return<Page<Value>, StudioFailure> {
+const listRecords = Effect.fn('UserStorage.listRecords')(function* <Value>(bucket: ObjectBucket, options: ObjectListOptions, record: StoredRecord<Value>): Effect.fn.Return<Page<Value>, StudioFailure> {
   const page = yield* listPage(bucket, options);
 
   const items = yield* Effect.forEach(
     page.objects,
     (entry) => {
-      return readRecord(bucket, entry.key, schema);
+      return readRecord(bucket, entry.key, record);
     },
     { concurrency: STORAGE_CONCURRENCY },
   );
@@ -132,11 +133,15 @@ const listRecords = Effect.fn('UserStorage.list')(function* <Value>(bucket: Obje
 });
 
 /**
- * Encodes a value with its schema as a JSON record at a full bucket key and resolves the written object, or none
+ * Encodes a value with its record codec as a JSON record at a full bucket key and resolves the written object, or none
  * when the optional R2 precondition fails.
  */
-const writeRecord = Effect.fn('UserStorage.write')(function* <Value>(bucket: ObjectBucket, key: string, { onlyIf, schema, value }: RecordWrite<Value>): Effect.fn.Return<Option.Option<ObjectVersion>, StudioFailure> {
-  const text = yield* Schema.encodeEffect(Schema.fromJsonString(schema))(value).pipe(
+const writeRecord = Effect.fn('UserStorage.writeRecord')(function* <Value>(
+  bucket: ObjectBucket,
+  key: string,
+  { onlyIf, record, value }: RecordWrite<Value>,
+): Effect.fn.Return<Option.Option<ObjectVersion>, StudioFailure> {
+  const text = yield* record.encode(value).pipe(
     Effect.mapError((cause) => {
       return OperationError.make({ cause, message: 'Studio data could not be saved' });
     }),
@@ -203,10 +208,10 @@ export class UserStorage {
   }
 
   /**
-   * Parses an object's JSON body with a schema, failing as an OperationError when it is unreadable or invalid.
+   * Parses an object's JSON body with its record codec, failing as an OperationError when it is unreadable or invalid.
    */
-  decode<Value>(object: ObjectBody, schema: Schema.Codec<Value, unknown>) {
-    return decodeRecord(object, schema);
+  decode<Value>(object: ObjectBody, record: StoredRecord<Value>) {
+    return decodeRecord(object, record);
   }
 
   /**
@@ -219,8 +224,8 @@ export class UserStorage {
   /**
    * Reads one page of JSON records under a path, in key order; `cursor` is null on the last page.
    */
-  list<Value>(path: string, schema: Schema.Codec<Value, unknown>, options: ListOptions = {}) {
-    return listRecords(this.#bucket, { ...options, prefix: this.key(path) }, schema);
+  list<Value>(path: string, record: StoredRecord<Value>, options: ListOptions = {}) {
+    return listRecords(this.#bucket, { ...options, prefix: this.key(path) }, record);
   }
 
   /**
@@ -244,8 +249,8 @@ export class UserStorage {
   /**
    * Reads and decodes one JSON record, or none when it does not exist.
    */
-  read<Value>(path: string, schema: Schema.Codec<Value, unknown>) {
-    return readRecord(this.#bucket, this.key(path), schema);
+  read<Value>(path: string, record: StoredRecord<Value>) {
+    return readRecord(this.#bucket, this.key(path), record);
   }
 
   /**
@@ -270,7 +275,7 @@ export class UserStorage {
   /**
    * Stores a value as a JSON record under its path, or resolves none when the optional R2 precondition fails.
    */
-  write<Value>(record: RecordWrite<Value>) {
-    return writeRecord(this.#bucket, this.key(record.path), record);
+  write<Value>(write: RecordWrite<Value>) {
+    return writeRecord(this.#bucket, this.key(write.path), write);
   }
 }

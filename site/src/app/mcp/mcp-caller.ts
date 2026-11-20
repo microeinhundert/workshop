@@ -1,5 +1,6 @@
 import { Cause, Context, Effect, flow, Function, Option, Result } from 'effect';
 import { McpSchema, McpServer } from 'effect/ai';
+import { SecureRandom } from 'effect/crypto';
 import { HttpServerRequest, Url } from 'effect/http';
 
 import { requireAuthenticatedUser } from '@/app/http/authenticated-user';
@@ -21,45 +22,6 @@ const requireRequestUrl = (href: string) => {
     return ValidationError.make({ message: 'Invalid request URL' });
   });
 };
-
-/**
- * Who calls an MCP tool: a runner that executes Studio programs for the signed-in user of the request as the
- * viewer, on that request's storage and with links on its public origin.
- */
-class McpCaller extends Context.Service<
-  McpCaller,
-  {
-    readonly provide: <Value, Failure>(effect: Effect.Effect<Value, Failure, StudioRequirements | Viewer>) => Effect.Effect<Value, AuthenticationError | Failure | ValidationError>;
-  }
->()('flux-person-compose-studio/app/mcp/mcp-caller/McpCaller') {}
-
-/**
- * The failure of an MCP request whose URL cannot be parsed; the Workers runtime only hands over absolute URLs.
- */
-const INVALID_REQUEST_URL = McpSchema.InvalidRequest.make({ message: 'Invalid request URL' });
-
-/**
- * The caller of one HTTP request: its user's programs run as the viewer of the request's origin, on the request's
- * repositories and the application's Studio facade.
- */
-const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
-  const url = yield* Effect.mapError(Effect.fromResult(requireRequestUrl(request.originalUrl)), Function.constant(INVALID_REQUEST_URL));
-
-  const userData = yield* UserData;
-  const studio = yield* StudioService;
-  const services = Context.make(UserData, userData).pipe(Context.add(StudioService, studio));
-  const identity = requireAuthenticatedUser(request.headers);
-
-  return McpCaller.of({
-    provide: (effect) => {
-      const program = Effect.flatMap(Effect.fromResult(identity), (userId) => {
-        return Effect.provideService(asViewer(effect), Viewer, { origin: url.origin, userId });
-      });
-
-      return Effect.provideContext(program, services);
-    },
-  });
-});
 
 /**
  * Reports a defect through the application's error reporters, which log only its error type, and succeeds with
@@ -84,7 +46,7 @@ const failingDefectsWith = <Reported>(failure: (message: string) => Reported) =>
 };
 
 /**
- * Fails a tool's program that hit a defect with an opaque operation failure, reported like the HTTP routes report
+ * Fails a caller's program that hit a defect with an opaque operation failure, reported like the HTTP routes report
  * theirs; the toolkit would otherwise log the raw cause before any middleware sees it.
  */
 const reportingDefects = failingDefectsWith((message) => {
@@ -97,6 +59,47 @@ const reportingDefects = failingDefectsWith((message) => {
  */
 const rejectingDefects = failingDefectsWith((message) => {
   return McpSchema.InternalError.make({ message });
+});
+
+/**
+ * Who calls an MCP tool: a runner that executes Studio programs for the signed-in user of the request as the
+ * viewer, on that request's storage and with links on its public origin. A program that hits a defect fails with an
+ * opaque, reported operation failure.
+ */
+class McpCaller extends Context.Service<
+  McpCaller,
+  {
+    readonly provide: <Value, Failure>(effect: Effect.Effect<Value, Failure, StudioRequirements | Viewer>) => Effect.Effect<Value, AuthenticationError | Failure | OperationError | ValidationError>;
+  }
+>()('flux-person-compose-studio/app/mcp/mcp-caller/McpCaller') {}
+
+/**
+ * The failure of an MCP request whose URL cannot be parsed; the Workers runtime only hands over absolute URLs.
+ */
+const INVALID_REQUEST_URL = McpSchema.InvalidRequest.make({ message: 'Invalid request URL' });
+
+/**
+ * The caller of one HTTP request: its user's programs run as the viewer of the request's origin, on the request's
+ * repositories and the application's Studio facade.
+ */
+const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
+  const url = yield* Effect.mapError(Effect.fromResult(requireRequestUrl(request.originalUrl)), Function.constant(INVALID_REQUEST_URL));
+
+  const userData = yield* UserData;
+  const studio = yield* StudioService;
+  const random = yield* SecureRandom.SecureRandom;
+  const services = Context.make(UserData, userData).pipe(Context.add(StudioService, studio), Context.add(SecureRandom.SecureRandom, random));
+  const identity = requireAuthenticatedUser(request.headers);
+
+  return McpCaller.of({
+    provide: (effect) => {
+      const program = Effect.flatMap(Effect.fromResult(identity), (userId) => {
+        return Effect.provideService(asViewer(effect), Viewer, Viewer.of({ origin: url.origin, userId }));
+      });
+
+      return Effect.provideContext(reportingDefects(program), services);
+    },
+  });
 });
 
 /**
@@ -121,7 +124,7 @@ export const respond = Effect.fnUntraced(function* <Input, Value, View>(linked: 
   const caller = yield* currentCaller;
 
   return yield* caller.provide(view(linked, input));
-}, reportingDefects);
+});
 
 /**
  * Runs one tool call as the caller of its HTTP request, with a completion entry once it produced a result; a defect

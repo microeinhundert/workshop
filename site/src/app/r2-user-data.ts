@@ -1,6 +1,6 @@
 import { ConfigProvider, Context, Effect } from 'effect';
 
-import type { UserData } from '@/app/lib/user-data';
+import { UserData } from '@/app/lib/user-data';
 import type { Environment } from '@/app/worker-environment';
 import { EncryptedCredentialVault, type VaultCrypto } from '@/features/connections/api/encrypted-credential-vault';
 import { Credentials } from '@/features/connections/model/credential-vault';
@@ -46,8 +46,8 @@ const CREDENTIAL_KEY = credentialEncryptionKey.pipe(
  * Opens the R2 repositories and encrypted credential vault of the request's users on the request's bucket. The vault
  * reads the credential key from the request's configuration only when it seals or opens a credential.
  */
-export const r2UserData = (crypto: VaultCrypto, environment: Environment): UserData['Service'] => {
-  return {
+export const r2UserData = (crypto: VaultCrypto, environment: Environment) => {
+  return UserData.of({
     open: Effect.fn('UserData.open')(function* (userId: string) {
       const configuration = yield* ConfigProvider.ConfigProvider;
       const encryptionKey = CREDENTIAL_KEY.pipe(Effect.provideService(ConfigProvider.ConfigProvider, configuration));
@@ -61,5 +61,5 @@ export const r2UserData = (crypto: VaultCrypto, environment: Environment): UserD
         Context.add(Credentials, credentials),
       );
     }),
-  };
+  });
 };

@@ -173,5 +173,5 @@ const make = Effect.gen(function* () {
  * exists.
  */
 export class StoredResult extends Context.Service<StoredResult, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/stored-result/StoredResult') {
-  static readonly layer = Layer.effect(StoredResult, make);
+  static readonly layerNoDeps = Layer.effect(StoredResult, make);
 }

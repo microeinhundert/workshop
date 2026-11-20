@@ -1,4 +1,4 @@
-import { ConfigProvider, Context, Effect, Layer, ManagedRuntime } from 'effect';
+import { Cause, ConfigProvider, Context, Effect, Layer, ManagedRuntime } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
 import { assetVersion, browserBoot, browserFiles, browserScript, stylesheet } from 'studio:assets';
@@ -22,6 +22,13 @@ const VAULT_CRYPTO = Effect.gen(function* () {
 
   return { aead, random };
 });
+
+/**
+ * Closes a web handler; a disposal that rejects is a defect of the application.
+ */
+const disposing = (dispose: () => Promise<void>) => {
+  return Effect.tryPromise({ catch: Cause.die, try: dispose }).pipe(Effect.catch(Effect.failCause));
+};
 
 /**
  * Builds the application runtime once and returns the Worker's fetch handler. The Remix router serves every
@@ -61,7 +68,7 @@ export const createApplication = (replacements?: Layer.Layer<never>) => {
     );
   };
 
-  const dispose = Effect.all([Effect.promise(mcp.dispose), Effect.promise(rpc.dispose)], { concurrency: 'unbounded', discard: true }).pipe(Effect.andThen(runtime.disposeEffect));
+  const dispose = Effect.all([disposing(mcp.dispose), disposing(rpc.dispose)], { concurrency: 'unbounded', discard: true }).pipe(Effect.andThen(runtime.disposeEffect));
 
   return { dispose, fetch };
 };

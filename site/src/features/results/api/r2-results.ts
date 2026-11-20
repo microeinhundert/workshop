@@ -2,10 +2,16 @@ import { Effect, Option } from 'effect';
 
 import { asset, assetMetadata } from '@/shared/api/r2-asset';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
+import { storedRecord } from '@/shared/api/stored-record';
 import type { GenerationRef } from '@/shared/model/identifiers';
 import { type Dimensions, DimensionsSchema, type ImageBytes } from '@/shared/model/images';
 import type { ResultStore } from '@/shared/model/result-store';
 import type { ByteRange } from '@/shared/model/stored-asset';
+
+/**
+ * The stored dimensions of a preview, as a JSON record.
+ */
+const DIMENSIONS_RECORD = storedRecord(DimensionsSchema);
 
 /**
  * Read options for an optional byte range; a full read passes none.
@@ -75,7 +81,7 @@ export class R2Results implements ResultStore {
    * Reads the cached dimensions of an original for one preview version.
    */
   previewInfo(ref: GenerationRef, version: string) {
-    return this.storage.read(`${this.previewPrefix(ref)}${version}/info`, DimensionsSchema);
+    return this.storage.read(`${this.previewPrefix(ref)}${version}/info`, DIMENSIONS_RECORD);
   }
 
   /**
@@ -110,6 +116,6 @@ export class R2Results implements ResultStore {
    * Caches the dimensions of an original for one preview version.
    */
   savePreviewInfo(ref: GenerationRef, version: string, value: Dimensions) {
-    return this.storage.write({ path: `${this.previewPrefix(ref)}${version}/info`, schema: DimensionsSchema, value }).pipe(Effect.asVoid);
+    return this.storage.write({ path: `${this.previewPrefix(ref)}${version}/info`, record: DIMENSIONS_RECORD, value }).pipe(Effect.asVoid);
   }
 }

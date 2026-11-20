@@ -96,5 +96,5 @@ const make = Effect.gen(function* () {
  * members changes, so callers never maintain group projections themselves. The signed-in user's repositories come from each call's context.
  */
 export class GenerationService extends Context.Service<GenerationService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/generation-service/GenerationService') {
-  static readonly layer = Layer.effect(GenerationService, make);
+  static readonly layerNoDeps = Layer.effect(GenerationService, make);
 }

@@ -20,13 +20,9 @@ const reject = Atom.fn((reason: string) => {
 });
 
 /**
- * Runs a program with a fresh atom registry.
+ * Runs a program with a fresh atom registry, disposed when the program ends.
  */
-const withRegistry = <Success, Failure>(program: Effect.Effect<Success, Failure, AtomRegistry.AtomRegistry>) => {
-  return Effect.suspend(() => {
-    return program.pipe(Effect.provideService(AtomRegistry.AtomRegistry, AtomRegistry.make()));
-  });
-};
+const withRegistry = Effect.provide(AtomRegistry.layer);
 
 describe('Atom mutation', () => {
   it.effect('succeeds with the result of the mutation', () => {

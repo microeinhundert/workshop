@@ -4,6 +4,7 @@ import { type Handle, navigate, type RemixNode } from 'remix/component';
 
 import { type DeletionPage, deletionRef, type DeletionTarget, DeletionTargetSchema, leavesPage } from '@/features/generations/model/deletion-target';
 import { DeleteDialog } from '@/features/generations/ui/delete-dialog';
+import { OperationError } from '@/shared/model/studio-failures';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 import { GENERATION_KEYS, StudioClient } from '@/shared/rpc/studio-client';
 import { useState } from '@/shared/ui/component-atoms';
@@ -11,12 +12,18 @@ import { type ComponentProgram, onEvent } from '@/shared/ui/component-programs';
 import { type TrackedMutation, useTrackedMutation } from '@/shared/ui/tracked-mutation';
 
 /**
- * Navigates the page to another Studio location through the Remix runtime.
+ * Navigates the page to another Studio location through the Remix runtime. A navigation the browser aborts, for
+ * example because a later one replaced it, rejects; nothing is left to do for it, so the rejection is discarded.
  */
 const navigateTo = (href: string) => {
-  return Effect.promise(() => {
-    return navigate(href);
-  });
+  return Effect.tryPromise({
+    catch: (cause) => {
+      return OperationError.make({ cause, message: 'Studio could not open the page' });
+    },
+    try: () => {
+      return navigate(href);
+    },
+  }).pipe(Effect.ignore);
 };
 
 /**

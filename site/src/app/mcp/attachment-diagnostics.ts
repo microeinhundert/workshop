@@ -19,6 +19,7 @@ const ATTACHMENT_DIAGNOSTICS: Record.ReadonlyRecord<AttachmentReason['_tag'], { 
   AttachmentTooLarge: { code: 'ATTACHMENT_TOO_LARGE', stage: 'download' },
   AttachmentUrlInvalid: { code: 'ATTACHMENT_URL_INVALID', stage: 'file_binding' },
   AttachmentUrlRejected: { code: 'ATTACHMENT_URL_UNSUPPORTED', stage: 'file_binding' },
+  AttachmentValidationBusy: { code: 'ATTACHMENT_VALIDATION_BUSY', stage: 'image_validation' },
 };
 
 /**
