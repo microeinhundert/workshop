@@ -103,6 +103,19 @@ Specs are Playwright tests, one test per file: the hand-written one in `src/spec
 - **The cap** (`--max-cases`, 5 by default) is applied in code (`selectCases` in `src/plan/case-selection.ts`): the test plan's cases always run, Claude's own cases fill what the cap leaves in the order it ranked them, and the rest is listed under `notTested`.
 - A pull request without a user-visible change yields `{"kind":"nothing-to-test","reason":"…"}`.
 
+## In pull requests
+
+`.github/workflows/browser-tests.yml` ties the CLI to pull requests. It runs when the `browser-test` label is added to a pull request that changes `site/`, on every push while the label is set (a new push cancels the run in progress), and manually for a chosen pull request, with the case cap, the time limit and the model as inputs. Pull requests that change only other paths, and Dependabot's, do not run.
+
+| Job      | Checks out         | Access                                     | Does                                                                               |
+| -------- | ------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `test`   | the pull request   | read-only token, `ANTHROPIC_API_KEY`       | `run --pr`, then uploads the results folder as the artifact `browser-test-results` |
+| `report` | the default branch | token that may write pull request comments | downloads the artifact and runs `report --pr` with the artifact's URL              |
+
+The `report` job runs no code of the pull request: its CLI comes from the default branch and reads the results as data, through the manifest's schema. The result is advisory: a failed or inconclusive case shows in the comment and both jobs succeed; a job fails only when the run could not be carried out.
+
+The comment is posted with the workflow's own token. Recordings are linked to the artifact; they become inline players once the upload of issue #10 exists, whose token then belongs to the `report` job only.
+
 ## How the Worker is kept off the internet
 
 `src/site/site-overlay.config.ts` is the Vite configuration the dev server runs with: the Site's own `vite.config.ts` plus one plugin (`src/site/outbound-redirect-plugin.ts`). In the Worker's Vite environment the plugin prepends an import to `src/app/worker.ts`; the imported module replaces the Worker's global `fetch` with `redirectedFetch` (`src/site/outbound-redirects.ts`) before the application loads:
