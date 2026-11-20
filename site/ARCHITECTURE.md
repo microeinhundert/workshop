@@ -62,54 +62,17 @@ Domain events are a `Schema.TaggedUnion` per slice, carrying ids, statuses and c
 and `GenerationEvents` (`features/generations/model/generation-events.ts`: `GenerationSubmitted`,
 `GenerationCompleted`, `GenerationDeleted`, `GroupProgressed`). Use cases publish them on their
 slice's bus, an `EventBus` (`shared/model/domain-events.ts`) backed by an unbounded `PubSub` per
-application runtime (`domainEventBus` in `shared/lib/domain-event-bus.ts`). The runtime starts one
-logging subscriber per bus (`loggedDomainEvents`): it
-subscribes while the layer is built and consumes on a fiber scoped to the runtime. That
-fiber holds no timer or I/O object; a publish resumes it on a microtask of the
-publishing request (the runtime's `MixedScheduler('sync')` dispatches per fiber on
-microtasks), so its log line belongs to that request, as verified in workerd.
-
-Outbound adapters compose their clients from `effect/http` combinators on the shared
-`outboundClient` (manual redirects, no trace propagation, redacted credential headers):
-`HttpClient.transformResponse` maps transport failures to the adapter's error,
-`HttpClient.filterOrFail` refuses redirects (BFL) or non-2xx statuses (attachments) before a
-body is read, `HttpClientResponse.matchStatus` branches on the status and
-`HttpIncomingMessage.schemaHeaders`/`schemaBodyJson` decode headers and bodies. Idempotent BFL
-reads (key verification, result downloads) retry transient failures with
-`HttpClient.retryTransient` on an exponential `Schedule`; paid submissions and status polls are
-sent once. Deadlines stay `Effect.timeoutOrElse` around the scoped call because they must also
-bound body reads, which `HttpClient.timeout` does not cover. Untrusted provider and attachment
-URLs are parsed with `Url.fromString`. The BFL submission body is encoded through its schema
-(`HttpClientRequest.schemaBodyJson`, reference bytes as `Schema.Uint8ArrayFromBase64`), whose fixed
-`aspect_ratio: 'auto'` and `grounding: false` are constructor defaults filled by `make`. BFL's answers decode
-straight into the domain values of `model/provider-outcome.ts` through the adapter's response codecs in
-`bfl-responses.ts`, which derive from the domain schemas: `BflAcceptedSubmissionSchema` decodes an accepted
-submission (`id` decoded as `bflId` and `polling_url` as `pollingUrl`, the `Pending` status BFL does not send filled in) and `BflObservationSchema`
-a `get_result` answer. The domain holds every value BFL may not report (`cost`, `progress`, `details`, `result`)
-as an `Option`; the codecs decode a key BFL leaves out or reports as `null` (a running job answers `result`,
-`progress`, `details` and `preview` as `null`) to `Option.none()`, so BFL's `null` stops at the adapter and the
-domain knows no BFL key names. These codecs and `FluxPromptLayoutSchema` (`features/drafts/model/flux-prompt-layout.ts`, the FLUX bounding-box line of a prompt, which names a layout row's `srcBbox`/`tgtBbox` as `src_bbox`/`tgt_bbox`) hold the only `Schema.encodeKeys` in Studio, since every shape Studio owns uses the domain's camelCase field names. The generation record stores cost and progress as `Option` and omits the key when
-none.
-The BFL adapter `BflImageGenerator` (`features/generations/api/bfl-generator.ts`) composes
-helpers: `bfl-client.ts` (the redirect-refusing, retrying clients), `bfl-deadline.ts` (call
-deadlines), `bfl-requests.ts` (the submission body schema and request encoding), `bfl-key-header.ts`
-(the key header),
-`bfl-responses.ts` (the response codecs and decoding each operation's response by status), `bfl-url-guard.ts` (polling and
-result URL policy) and `bfl-result-download-limit.ts` (result type and size policy). They are private to the
-adapter, with two exceptions: the preview renderer reads the result size limit `MAX_RESULT_BYTES`
-from `bfl-result-download-limit.ts`, and tests decode the
-submission body schema `BflSubmissionBodySchema` from `bfl-requests.ts`.
-
-BFL keys are `Redacted` from validation (`requireBflKey`) and the credential vault through
-the provider ports (`KeyVerification` in `features/connections/model/key-verification.ts`, `Generator` in
-`features/generations/model/image-generator.ts`, both served by `BflImageGenerator`); the adapter unwraps a key only to set the `x-key` header, which the
-outbound client adds to `Headers.CurrentRedactedNames` so traces never record it.
-
+application runtime (`domainEventBus` in `shared/lib/domain-event-bus.ts`). The application's
+buses also log every event (`loggedDomainEvents`): the bus writes the log line when the event is
+published, in the publishing request and with that request's log annotations, so the runtime
+keeps no subscriber fiber alive between requests.
 Effects run only at the native Worker/DOM entry points. The foreign image codec
 requires Promise callbacks, so that adapter bridges its reads with
 `Effect.runPromiseWith` on the calling fiber's services (no separate runtime) and
-buffers range reads in a per-source LRU `Cache` of storage blocks. Its
-per-isolate `Semaphore` owns codec concurrency until work finishes. A request's
+buffers range reads in a per-source LRU `Cache` of storage blocks. Stored files are served
+the same way: Remix reads them through Promise and stream callbacks that run on the
+answering fiber's services. A per-isolate codec permit owns codec concurrency until work
+finishes; a request waits a bounded time for it and then fails with its own typed failure. A request's
 claim and finalization are masked against interruption. The provider operation
 is interruptible and bounded to 30 seconds, including response decoding. Timeout
 or interruption persists `Unknown` before cancellation is honored; paid requests
@@ -160,7 +123,7 @@ Router middleware, in order (`app/http/studio-middleware.ts`):
 
 `formData({ suppressErrors: true })` runs only on the `forms` controller. Form bodies are decoded with
 `Schema.fromFormData`: `ConnectionFormSchema` in `features/connections/model/connection-request.ts` wraps the `ConnectionRequestSchema` of the
-`Connect` RPC, and both the `forms` controller (through `decodeForm` in `app/http/form-bodies.ts`) and the connection
+`Connect` RPC, and both the `forms` controller (through a `formDecoder` from `app/http/form-bodies.ts`) and the connection
 component decode it. The connection forms are the only native forms: they are progressive enhancement, posting to the server
 without JavaScript and calling the RPCs with it. Deletions and group refreshes need JavaScript and have no form.
 

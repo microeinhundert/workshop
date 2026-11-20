@@ -1,9 +1,16 @@
 import { definePlugin } from 'vite-plus/lint/plugins';
 
+import { effectFnSpanName } from './rules/effect-fn-span-name.ts';
 import { hexagonalArchitecture } from './rules/hexagonal-architecture.ts';
 import { noArrayFilterMap } from './rules/no-array-filter-map.ts';
+import { noCatchCause } from './rules/no-catch-cause.ts';
 import { noChainedTypeAssertions } from './rules/no-chained-type-assertions.ts';
 import { noConditionalEmptyObjectSpread } from './rules/no-conditional-empty-object-spread.ts';
+import { noDetachedEffectRun } from './rules/no-detached-effect-run.ts';
+import { noEffectPromise } from './rules/no-effect-promise.ts';
+import { noEncodedFailureCause } from './rules/no-encoded-failure-cause.ts';
+import { noForkInLayer } from './rules/no-fork-in-layer.ts';
+import { noInlineCodec } from './rules/no-inline-codec.ts';
 import { noInstanceof } from './rules/no-instanceof.ts';
 import { noKnownValueWidening } from './rules/no-known-value-widening.ts';
 import { noManualEffectErrorTag } from './rules/no-manual-effect-error-tag.ts';
@@ -13,6 +20,7 @@ import { noModuleMocking } from './rules/no-module-mocking.ts';
 import { noMutation } from './rules/no-mutation.ts';
 import { noObjectParameters } from './rules/no-object-parameters.ts';
 import { noReduceAccumulatorCopy } from './rules/no-reduce-accumulator-copy.ts';
+import { noRedundantTestServices } from './rules/no-redundant-test-services.ts';
 import { noReflectApply } from './rules/no-reflect-apply.ts';
 import { noReflectGet } from './rules/no-reflect-get.ts';
 import { noReturnTernary } from './rules/no-return-ternary.ts';
@@ -23,12 +31,15 @@ import { noUnknownParameters } from './rules/no-unknown-parameters.ts';
 import { noUnknownReturns } from './rules/no-unknown-returns.ts';
 import { noUnknownTypeAliases } from './rules/no-unknown-type-aliases.ts';
 import { noUnsafeDictionaryType } from './rules/no-unsafe-dictionary-type.ts';
+import { noUnsafeEffectApis } from './rules/no-unsafe-effect-apis.ts';
+import { noUnscopedAtomRegistry } from './rules/no-unscoped-atom-registry.ts';
 import { noWidenThenAssert } from './rules/no-widen-then-assert.ts';
 import { preferEffectMatch } from './rules/prefer-effect-match.ts';
 import { readonlyTypes } from './rules/readonly-types.ts';
 import { requireBlockComments } from './rules/require-block-comments.ts';
 import { requireReadableSpacing } from './rules/require-readable-spacing.ts';
 import { requireSafetyCommentForTypeAssertion } from './rules/require-safety-comment-for-type-assertion.ts';
+import { requireServiceOf } from './rules/require-service-of.ts';
 
 /**
  * The Studio's house rules: project conventions, type-evidence and readability rules, and Effect idioms that no
@@ -37,10 +48,17 @@ import { requireSafetyCommentForTypeAssertion } from './rules/require-safety-com
 export default definePlugin({
   meta: { name: 'studio' },
   rules: {
+    'effect-fn-span-name': effectFnSpanName,
     'hexagonal-architecture': hexagonalArchitecture,
     'no-array-filter-map': noArrayFilterMap,
+    'no-catch-cause': noCatchCause,
     'no-chained-type-assertions': noChainedTypeAssertions,
     'no-conditional-empty-object-spread': noConditionalEmptyObjectSpread,
+    'no-detached-effect-run': noDetachedEffectRun,
+    'no-effect-promise': noEffectPromise,
+    'no-encoded-failure-cause': noEncodedFailureCause,
+    'no-fork-in-layer': noForkInLayer,
+    'no-inline-codec': noInlineCodec,
     'no-instanceof': noInstanceof,
     'no-known-value-widening': noKnownValueWidening,
     'no-manual-effect-error-tag': noManualEffectErrorTag,
@@ -50,6 +68,7 @@ export default definePlugin({
     'no-mutation': noMutation,
     'no-object-parameters': noObjectParameters,
     'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
+    'no-redundant-test-services': noRedundantTestServices,
     'no-reflect-apply': noReflectApply,
     'no-reflect-get': noReflectGet,
     'no-return-ternary': noReturnTernary,
@@ -60,11 +79,14 @@ export default definePlugin({
     'no-unknown-returns': noUnknownReturns,
     'no-unknown-type-aliases': noUnknownTypeAliases,
     'no-unsafe-dictionary-type': noUnsafeDictionaryType,
+    'no-unsafe-effect-apis': noUnsafeEffectApis,
+    'no-unscoped-atom-registry': noUnscopedAtomRegistry,
     'no-widen-then-assert': noWidenThenAssert,
     'prefer-effect-match': preferEffectMatch,
     'readonly-types': readonlyTypes,
     'require-block-comments': requireBlockComments,
     'require-readable-spacing': requireReadableSpacing,
     'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,
+    'require-service-of': requireServiceOf,
   },
 });

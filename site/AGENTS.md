@@ -51,12 +51,14 @@ Standing requirements from the repository owner. They apply to every change. [CO
 
 - Research before adopting a library feature or pattern. Use the documentation of the installed versions (`node_modules/effect/AGENTS.md`, `node_modules/effect/ai-docs/`, `node_modules/remix/INDEX.md`, `node_modules/remix/guides/`), then run a second, independent research pass that looks for further native replacements the first pass missed.
 - After implementing, audit the result for remaining hand-written code that a dependency covers.
+- Catch antipatterns mechanically. For every antipattern that is easily detectable in the syntax tree (a banned call, a naming mismatch, a missing wrapper), implement a house rule in the `studio` Oxlint plugin (`tooling/lint/rules/`, one file per rule, with a `RuleTester` suite), enable it as an error and fix what it reports in the same change; a convention that a rule can check is not left to review. Where a rule legitimately does not apply, exempt the files in `scripts/vite/house-rules.ts` with the reason. An antipattern that needs type information or judgment (which services a layer should expose, whether a wait is shared) stays a written convention and a check of the `effect-auditor` agent.
+- Fix a pattern everywhere. When a defect, an audit finding or a review comment names one place, search the whole codebase (`src/`, `tests/`, `scripts/`, `tooling/`) for the same pattern and fix every occurrence in the same change, including the related spots it touches (callers, tests, documentation); never correct a single instance and leave its siblings. Record the rule that prevents it from returning in [CONVENTIONS.md](CONVENTIONS.md), and in the Effect playbook when it is about Effect.
 - Learn from the official documentation, community guides and real open-source codebases of the libraries in use, and record the learnings as reusable playbooks under `.agents/skills/` (for Effect: [`.agents/skills/effect/`](.agents/skills/effect/SKILL.md)). Consult these playbooks before changing code that uses the library, and update them when new knowledge is gained.
 - A change is complete only when `npm run check` passes: format check, lint, type check, build and the full test suite.
 
 ## Agent resources
 
-The repository follows the open Agents conventions read by ChatGPT and Codex; Claude Code reads the same files through symlinks (`CLAUDE.md` → `AGENTS.md`, `.claude/skills` → `.agents/skills`). Edit only the canonical files.
+The repository follows the open Agents conventions read by ChatGPT and Codex; Claude Code reads the same files through symlinks (`CLAUDE.md` → `AGENTS.md`, `.claude/skills` → `.agents/skills`, `.claude/agents` → `.agents/agents`). Edit only the canonical files.
 
 - **Rules shipped with the installed packages** (read before using the library; they match the installed versions): `node_modules/effect/AGENTS.md` and `node_modules/effect/ai-docs/`, `node_modules/@effect/vitest/AGENTS.md`, `node_modules/@effect/platform-node/AGENTS.md`, `node_modules/remix/INDEX.md` and `node_modules/remix/guides/`, `node_modules/vite-plus/docs/` (summarized in the Vite+ section below, maintained by `vp config --agent`), and the vendored Cloudflare Workers rule [`.agents/rules/cloudflare-workers.md`](.agents/rules/cloudflare-workers.md).
 - **Skills** in `.agents/skills/`:
@@ -77,6 +79,8 @@ The repository follows the open Agents conventions read by ChatGPT and Codex; Cl
   | [`codebase-design`](.agents/skills/codebase-design/SKILL.md)               | Deep-module vocabulary: modules, interfaces, seams (used by `tdd`)       |
 
   Third-party skills are installed from skills.sh with the skills CLI (`npx skills add`), never copied in by hand; `skills-lock.json` pins them and [`.agents/VENDORED.md`](.agents/VENDORED.md) lists their sources, licenses and the install, pin and update commands. Do not edit them; reinstall or update them through the CLI. The ChatGPT Sites skill comes with the Sites plugin in ChatGPT and Codex and is not installed here.
+
+- **Agents** in `.agents/agents/`, one Markdown file each (name, description and tools in its front matter, its instructions below): [`effect-auditor`](.agents/agents/effect-auditor.md) audits Effect usage, read-only, against the documentation and source of the installed Effect version and reports what does not hold, what holds partially and where the Effect playbook has drifted. Run it after larger Effect changes and before relying on the playbook for a new pattern.
 
 - **MCP servers** for current documentation, configured in [`.codex/config.toml`](.codex/config.toml) (Codex and ChatGPT agents) and [`.mcp.json`](.mcp.json) (Claude Code); keep both in sync, since the formats differ and cannot be symlinked: `openai-docs` (ChatGPT Sites, plugins, Codex), `cloudflare-docs` (Workers, R2, Wrangler) and `effect-docs` (Effect).
 
