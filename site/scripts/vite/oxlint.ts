@@ -54,7 +54,17 @@ export const STUDIO_LINT: OxlintConfig = {
     {
       files: ['tests/**'],
       rules: {
-        'eslint/no-restricted-imports': ['error', { patterns: [{ group: ['../**'], message: 'Import source through @/ and tests, scripts or tooling through #tests/, #scripts/ or #tooling/.' }] }],
+        'eslint/no-restricted-imports': [
+          'error',
+          {
+            paths: [
+              { importNames: ['expect'], message: "Assert with @effect/vitest's assert and the @effect/vitest/utils helpers.", name: '@effect/vitest' },
+              { message: 'Import test APIs from @effect/vitest, which re-exports Vitest.', name: 'vite-plus/test' },
+              { message: 'Import test APIs from @effect/vitest, which re-exports Vitest.', name: 'vitest' },
+            ],
+            patterns: [{ group: ['./*', '../**'], message: 'Import source through @/ and tests, scripts or tooling through #tests/, #scripts/ or #tooling/.' }],
+          },
+        ],
       },
     },
     {
@@ -206,6 +216,8 @@ export const STUDIO_LINT: OxlintConfig = {
     'unicorn/number-literal-case': 'off',
     // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
     'unicorn/throw-new-error': 'off',
+    // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions.
+    'vitest/expect-expect': ['error', { assertFunctionNames: ['assert', 'assert.*', 'assert*', 'expect*'] }],
     'vitest/no-importing-vitest-globals': 'off',
     'vitest/no-standalone-expect': ['error', { additionalTestBlockFunctions: ['it.effect', 'it.live', 'it.scoped', 'it.effect.each'] }],
     'vitest/prefer-called-once': 'off',

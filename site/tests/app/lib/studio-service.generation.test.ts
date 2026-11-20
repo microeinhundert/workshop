@@ -1,11 +1,10 @@
-import { layer } from '@effect/vitest';
-import { assertTrue, strictEqual } from '@effect/vitest/utils';
+import { assert, layer } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { isStored, removeStored } from '#tests/helpers/bucket.ts';
-import { keepPending } from '#tests/helpers/provider-probes.ts';
+import { expectSubmissions, keepPending } from '#tests/helpers/provider-probes.ts';
 import { resultKey } from '#tests/helpers/storage-keys.ts';
 import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identifiers';
 
@@ -23,10 +22,11 @@ const loseStoredResult = Effect.fn('loseStoredResult')(function* (ref: Generatio
 layer(applicationLayer, { buildPerTest: true })('Generation submission and polling', (it) => {
   it.effect('claims concurrent requests with the same ID only once', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* prepared;
+
       yield* Effect.all([app.generate(ref), app.generate(ref)], { concurrency: 'unbounded' });
-      strictEqual(fixture.generator.submit.mock.calls.length, 1);
+
+      yield* expectSubmissions(1);
     });
   });
 
@@ -35,15 +35,18 @@ layer(applicationLayer, { buildPerTest: true })('Generation submission and polli
       const { app, ref } = yield* prepared;
       yield* app.generate(ref);
       yield* keepPending;
-      strictEqual((yield* app.poll(ref)).status, 'Pending');
+
+      const polled = yield* app.poll(ref);
+
+      assert.strictEqual(polled.status, 'Pending');
     });
   });
 
   it.effect('does not submit a new job while polling', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
       yield* completed;
-      strictEqual(fixture.generator.submit.mock.calls.length, 1);
+
+      yield* expectSubmissions(1);
     });
   });
 
@@ -51,8 +54,10 @@ layer(applicationLayer, { buildPerTest: true })('Generation submission and polli
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
+
       yield* app.poll(ref);
-      strictEqual(fixture.generator.download.mock.calls.length, 1);
+
+      assert.strictEqual(fixture.generator.download.mock.calls.length, 1);
     });
   });
 
@@ -61,18 +66,21 @@ layer(applicationLayer, { buildPerTest: true })('Generation submission and polli
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
       const key = yield* loseStoredResult(ref);
+
       yield* app.poll(ref);
-      assertTrue(isStored(fixture.ports.bucket, key));
+
+      assert.isTrue(isStored(fixture.ports.bucket, key));
     });
   });
 
   it.effect('does not resubmit while repairing a missing result', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
       yield* loseStoredResult(ref);
+
       yield* app.poll(ref);
-      strictEqual(fixture.generator.submit.mock.calls.length, 1);
+
+      yield* expectSubmissions(1);
     });
   });
 });

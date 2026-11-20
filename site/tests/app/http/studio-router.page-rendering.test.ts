@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it, vi } from '@effect/vitest';
 import { Effect, Predicate } from 'effect';
-import { expect, vi } from 'vite-plus/test';
 
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -20,33 +19,56 @@ const rejectForeignSignals = () => {
   });
 };
 
+/**
+ * Requests a Studio page while foreign abort signals are rejected, restoring the native listener afterwards.
+ */
+const getAsOnWorkerd = (path: string) => {
+  return Effect.acquireUseRelease(
+    Effect.sync(rejectForeignSignals),
+    () => {
+      return Effect.flatMap(studio(), (fixture) => {
+        return fixture.get(path);
+      });
+    },
+    (listeners) => {
+      return Effect.sync(() => {
+        listeners.mockRestore();
+      });
+    },
+  );
+};
+
 describe('Server rendering on the Workers runtime', () => {
   it.effect('renders the connection page where foreign abort signals are rejected, as on workerd', () => {
     return Effect.gen(function* () {
-      const listeners = rejectForeignSignals();
-      const fixture = yield* studio();
-      const response = yield* fixture.get('/connect');
-      listeners.mockRestore();
+      const response = yield* getAsOnWorkerd('/connect');
+
       const text = yield* responseText(response);
-      expect([response.status, text]).toStrictEqual([200, expect.stringContaining('A direct connection')]);
+      assert.strictEqual(response.status, 200);
+      assert.include(text, 'A direct connection');
     });
   });
+
   it.effect('server-renders saved generations before browser hydration', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* fixture.completed;
+
       const page = yield* fixture.get('/generations');
+
       const text = yield* responseText(page);
-      expect(text).toMatch(/Person composition/u);
+      assert.match(text, /Person composition/u);
     });
   });
 
   it.effect('serves a standards-mode HTML document', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
+
       const page = yield* fixture.get('/generations');
+
       const text = yield* responseText(page);
-      expect(text).toMatch(/^<!doctype html>/iu);
+      assert.match(text, /^<!doctype html>/iu);
     });
   });
 });

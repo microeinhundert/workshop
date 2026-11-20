@@ -1,9 +1,8 @@
 import { strictEqual } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 
+import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
 import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
-
-import { ApplicationFixture } from './application-fixture.ts';
 
 /**
  * Asserts how many paid submissions the provider received.

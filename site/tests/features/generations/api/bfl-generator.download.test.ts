@@ -1,7 +1,5 @@
-import { describe, it } from '@effect/vitest';
-import { assertInstanceOf, assertMatch, strictEqual } from '@effect/vitest/utils';
-import { Bytes, Cause, Effect } from 'effect';
-import { vi } from 'vite-plus/test';
+import { assert, describe, it, vi } from '@effect/vitest';
+import { Bytes, Cause, Effect, MutableRef } from 'effect';
 
 import { imageResponse } from '#tests/helpers/bfl-api.ts';
 import { respondWith } from '#tests/helpers/fetch-stub.ts';
@@ -20,21 +18,37 @@ const RESULT_URL = 'https://delivery.bfl.ai/result.png';
 const RESULT_LIMIT = 48 * 1024 * 1024;
 
 /**
- * Downloads a result through a stub provider and returns the typed failure.
+ * Fetch stub for downloads that fail before any request is sent.
  */
-const failedDownload = (fetch: Fetcher) => {
-  return Effect.flip(new BflImageGenerator(stubClient(fetch)).download(RESULT_URL));
+const UNUSED_FETCH = respondWith(() => {
+  return imageResponse(new Uint8Array([1]));
+});
+
+/**
+ * Downloads a result through a stub provider.
+ */
+const download = (fetch: Fetcher, url = RESULT_URL) => {
+  return new BflImageGenerator(stubClient(fetch)).download(url);
 };
 
 /**
- * Result stream that reports cancellation and outgrows its false one-byte length header.
+ * Downloads a result through a stub provider and returns the typed failure.
  */
-const oversizedStream = (cancel: () => void) => {
+const failedDownload = (fetch: Fetcher, url = RESULT_URL) => {
+  return Effect.flip(download(fetch, url));
+};
+
+/**
+ * Result stream that counts its cancellations and outgrows its false one-byte length header.
+ */
+const oversizedStream = (cancels: MutableRef.MutableRef<number>) => {
   return () => {
     const chunk = new Uint8Array(16 * 1024 * 1024);
 
     const body = new ReadableStream({
-      cancel,
+      cancel: () => {
+        MutableRef.increment(cancels);
+      },
       start: (controller) => {
         for (const part of [chunk, chunk, chunk, new Uint8Array([1])]) {
           controller.enqueue(part);
@@ -64,51 +78,64 @@ const oversizedDeclaration = () => {
   return response;
 };
 
-describe('Bounded high-resolution result downloads', () => {
+describe('BFL result downloads', () => {
   it.effect('reports a missing result body through the provider error class', () => {
+    const fetch = respondWith(() => {
+      return new Response(null, { headers: { 'content-type': 'image/png' } });
+    });
+
     return Effect.gen(function* () {
-      const failure = yield* failedDownload(vi.fn<Fetcher>().mockResolvedValue(new Response(null, { headers: { 'content-type': 'image/png' } })));
-      assertInstanceOf(failure, BflError);
+      const failure = yield* failedDownload(fetch);
+
+      assert.instanceOf(failure, BflError);
     });
   });
 
   it.effect('rejects an oversized declared result before reading its body', () => {
     return Effect.gen(function* () {
-      assertMatch((yield* failedDownload(respondWith(oversizedDeclaration))).message, /Result too large/u);
+      const failure = yield* failedDownload(respondWith(oversizedDeclaration));
+
+      assert.match(failure.message, /Result too large/u);
     });
   });
 
   it.effect('cancels an oversized streamed result even with a false content length', () => {
-    const cancel = vi.fn<() => void>();
+    const cancels = MutableRef.make(0);
+    const fetch = respondWith(oversizedStream(cancels));
 
     return Effect.gen(function* () {
-      yield* failedDownload(respondWith(oversizedStream(cancel)));
-      strictEqual(cancel.mock.calls.length, 1);
+      yield* failedDownload(fetch);
+
+      assert.strictEqual(MutableRef.get(cancels), 1);
     });
   });
 
   it.effect('retains all bytes of a larger valid result', () => {
     const chunk = Bytes.concat([new Uint8Array(25 * 1024 * 1024 - 1), Uint8Array.of(99)]);
+    const fetch = respondWith(() => {
+      return imageResponse(chunk);
+    });
 
     return Effect.gen(function* () {
-      const image = yield* new BflImageGenerator(stubClient(vi.fn<Fetcher>().mockResolvedValue(imageResponse(chunk)))).download(RESULT_URL);
-      strictEqual(image.data.at(-1), 99);
+      const image = yield* download(fetch);
+
+      assert.strictEqual(image.data.at(-1), 99);
     });
   });
-});
 
-describe('Result download failures', () => {
   it.effect('identifies a malformed BFL result URL as a provider failure', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<Fetcher>())).download('invalid'));
-      assertInstanceOf(failure, BflError);
+      const failure = yield* failedDownload(UNUSED_FETCH, 'invalid');
+
+      assert.instanceOf(failure, BflError);
     });
   });
 
   it.effect('retains a provider URL parsing cause for server-side diagnosis', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<Fetcher>())).download('invalid'));
-      assertInstanceOf(failure.cause, Cause.IllegalArgumentError);
+      const failure = yield* failedDownload(UNUSED_FETCH, 'invalid');
+
+      assert.instanceOf(failure.cause, Cause.IllegalArgumentError);
     });
   });
 });

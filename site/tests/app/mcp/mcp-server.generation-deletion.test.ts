@@ -1,9 +1,9 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it, vi } from '@effect/vitest';
 import { Array, Effect, MutableRef, Record, String, Struct } from 'effect';
-import { expect, vi } from 'vite-plus/test';
 
 import { generationPath, type WireRef } from '#tests/helpers/addresses.ts';
 import { isStored, storedEncoded, storedJson } from '#tests/helpers/bucket.ts';
+import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { beforeFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
 import { jobKey, jobRecord, resultKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
@@ -14,8 +14,7 @@ import { StorageConflictError } from '@/shared/model/studio-failures';
  * Completes a generation and deletes it.
  */
 const deletedCompletion = Effect.gen(function* () {
-  const fixture = yield* studio();
-  const { ref } = yield* fixture.completed;
+  const { fixture, ref } = yield* completedGeneration;
   yield* fixture.tool('compose_delete_generation', ref);
 
   return { fixture, ref };
@@ -54,29 +53,38 @@ describe('Individual generation deletion', () => {
   it.effect('removes stored image bytes', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
-      expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
+
+      assert.isFalse(isStored(fixture.bucket, resultKey(ref)));
     });
   });
 
   it.effect('purges saved prompts from the retained deletion marker', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
+
       const marker = yield* storedEncoded(fixture.bucket, jobRecord(ref));
-      expect(Array.sort(Struct.keys(marker), String.Order)).toStrictEqual(['created', 'deletedAt', 'draftId', 'requestId', 'resolution', 'status']);
+
+      assert.deepStrictEqual(Array.sort(Struct.keys(marker), String.Order), ['created', 'deletedAt', 'draftId', 'requestId', 'resolution', 'status']);
     });
   });
 
   it.effect('removes the generation from gallery listings', () => {
     return Effect.gen(function* () {
       const { fixture } = yield* deletedCompletion;
-      expect((yield* fixture.tool('compose_generations')).generations).toStrictEqual([]);
+
+      const page = yield* fixture.tool('compose_generations');
+
+      assert.deepStrictEqual(page.generations, []);
     });
   });
 
   it.effect('removes the generation from draft history', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
-      expect((yield* fixture.tool('compose_history', { draftId: ref.draftId })).generations).toStrictEqual([]);
+
+      const history = yield* fixture.tool('compose_history', { draftId: ref.draftId });
+
+      assert.deepStrictEqual(history.generations, []);
     });
   });
 
@@ -84,63 +92,77 @@ describe('Individual generation deletion', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
       fixture.fetch.mockClear();
+
       yield* fixture.tool('compose_generate', ref);
-      expect(fixture.fetch).toHaveBeenCalledTimes(0);
+
+      assert.lengthOf(fixture.requests(''), 0);
     });
   });
 
   it.effect('preserves draft reference images', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
+      const { fixture, ref } = yield* completedGeneration;
       const before = yield* fixture.tool('compose_read', { draftId: ref.draftId });
+
       yield* fixture.tool('compose_delete_generation', ref);
-      expect((yield* fixture.tool('compose_read', { draftId: ref.draftId })).images).toStrictEqual(before.images);
+
+      const after = yield* fixture.tool('compose_read', { draftId: ref.draftId });
+      assert.deepStrictEqual(after.images, before.images);
     });
   });
 
   it.effect('preserves an existing follow-up draft', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
+      const { fixture, ref } = yield* completedGeneration;
       const child = yield* fixture.tool('compose_edit', { ...ref, instruction: 'Extend the hair' });
+
       yield* fixture.tool('compose_delete_generation', ref);
-      const scene = yield* Effect.fromOption(Record.get((yield* fixture.tool('compose_read', { draftId: child.id })).images, 'scene'));
-      expect(scene.id).toMatch(/./u);
+
+      const read = yield* fixture.tool('compose_read', { draftId: child.id });
+      const scene = yield* Effect.fromOption(Record.get(read.images, 'scene'));
+      assert.match(scene.id, /./u);
     });
   });
 
   it.effect('does not delete another user’s generation', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
+      const { fixture, ref } = yield* completedGeneration;
+
       yield* fixture.call('compose_delete_generation', ref, 'bob');
-      expect(isStored(fixture.bucket, resultKey(ref))).toBe(true);
+
+      assert.isTrue(isStored(fixture.bucket, resultKey(ref)));
     });
   });
 
   it.effect('is safe to retry the same deletion', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
-      expect((yield* fixture.tool('compose_delete_generation', ref)).deleted).toBe(true);
+
+      const retried = yield* fixture.tool('compose_delete_generation', ref);
+
+      assert.isTrue(retried.deleted);
     });
   });
 
   it.effect('can resume a deletion after a failed image purge', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
+      const { fixture, ref } = yield* completedGeneration;
       failFirstDeletion(fixture);
       yield* fixture.call('compose_delete_generation', ref);
+
       yield* fixture.tool('compose_delete_generation', ref);
-      expect(isStored(fixture.bucket, resultKey(ref))).toBe(false);
+
+      assert.isFalse(isStored(fixture.bucket, resultKey(ref)));
     });
   });
 
-  it.effect.each(['results', 'image', 'download'])('blocks the deleted generation’s /%s URL', (route) => {
+  it.effect.each([{ route: 'results' }, { route: 'image' }, { route: 'download' }])('blocks the deleted generation’s /$route URL', ({ route }) => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
-      expect((yield* fixture.get(generationPath(route, ref))).status).toBe(404);
+
+      const response = yield* fixture.get(generationPath(route, ref));
+
+      assert.strictEqual(response.status, 404);
     });
   });
 
@@ -150,18 +172,22 @@ describe('Individual generation deletion', () => {
       const { ref } = yield* fixture.submitted;
       deleteBeforeReadySave(fixture, ref);
       MutableRef.set(fixture.state.ready, true);
+
       yield* fixture.call('compose_poll', ref);
-      expect((yield* storedJson(fixture.bucket, jobRecord(ref))).status).toBe('Deleted');
+
+      const record = yield* storedJson(fixture.bucket, jobRecord(ref));
+      assert.strictEqual(record.status, 'Deleted');
     });
   });
 
   it.effect('does not contact BFL during deletion', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
+      const { fixture, ref } = yield* completedGeneration;
       fixture.fetch.mockClear();
+
       yield* fixture.tool('compose_delete_generation', ref);
-      expect(fixture.fetch).toHaveBeenCalledTimes(0);
+
+      assert.lengthOf(fixture.requests(''), 0);
     });
   });
 });

@@ -1,7 +1,5 @@
-import { describe, it } from '@effect/vitest';
-import { deepStrictEqual } from '@effect/vitest/utils';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Result, Schema, String } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 
@@ -76,9 +74,11 @@ const collectionWith = (optionalCount: number) => {
   return referenceImagesOf({ person: image('person'), references, scene: image('scene') });
 };
 
-describe('Reference image numbering', () => {
+describe('Reference images', () => {
   it.prop('numbers the scene, the person and every optional reference consecutively', { optionalCount: OptionalCount }, ({ optionalCount }) => {
-    const numbering = Array.map(collectionWith(optionalCount).mapping(), ({ imageNumber, role, tag }) => {
+    const collection = collectionWith(optionalCount);
+
+    const numbering = Array.map(collection.mapping(), ({ imageNumber, role, tag }) => {
       return [role, tag, imageNumber];
     });
 
@@ -86,13 +86,16 @@ describe('Reference image numbering', () => {
       return [`ref_image_${position + 2}`, `ref_image_${position + 2}`, position + 3];
     });
 
-    deepStrictEqual(numbering, [['scene', 'ref_image_0', 1], ['person', 'ref_image_1', 2], ...optional]);
+    assert.deepStrictEqual(numbering, [['scene', 'ref_image_0', 1], ['person', 'ref_image_1', 2], ...optional]);
   });
 
   it('keeps the person as image 2 before a scene is attached', () => {
-    const [person] = referenceImagesOf({ person: image('person'), references: [] }).mapping();
+    const collection = referenceImagesOf({ person: image('person'), references: [] });
 
-    expect([person?.tag, person?.imageNumber]).toStrictEqual(['ref_image_1', 2]);
+    const [person] = collection.mapping();
+
+    assert.strictEqual(person?.tag, 'ref_image_1');
+    assert.strictEqual(person?.imageNumber, 2);
   });
 
   it.prop('gives each optional reference the tag and number its reference map entry shows', { optionalCount: OptionalCount }, ({ optionalCount }) => {
@@ -106,11 +109,9 @@ describe('Reference image numbering', () => {
       return { imageNumber, key, tag };
     });
 
-    deepStrictEqual(slots, mapped);
+    assert.deepStrictEqual(slots, mapped);
   });
-});
 
-describe('Reference tag validity', () => {
   it.prop('accepts exactly the tags of the numbered images', { optionalCount: OptionalCount, position: CitedPosition }, ({ optionalCount, position }) => {
     return collectionWith(optionalCount).isImageTag(`ref_image_${position}`) === position < optionalCount + 2;
   });
@@ -119,35 +120,36 @@ describe('Reference tag validity', () => {
     return Result.isSuccess(collectionWith(optionalCount).requireCitations(`Use <ref_image_${position}>.`)) === position < optionalCount + 2;
   });
 
-  it.each(['ref_image_02', 'ref_image_007', 'ref_image_00', 'ref_image_', 'image_1', 'ref_image_1 '])('rejects the non-canonical tag %j as an image tag', (tag) => {
-    expect(collectionWith(8).isImageTag(tag)).toBe(false);
-  });
+  it.each([{ tag: 'ref_image_02' }, { tag: 'ref_image_007' }, { tag: 'ref_image_00' }, { tag: 'ref_image_' }, { tag: 'image_1' }, { tag: 'ref_image_1 ' }])(
+    'rejects the non-canonical tag $tag as an image tag',
+    ({ tag }) => {
+      assert.isFalse(collectionWith(8).isImageTag(tag));
+    },
+  );
 
-  it.each(['ref_image_02', 'ref_image_007', 'ref_image_00'])('rejects text citing the non-canonical tag %j', (tag) => {
-    expect(Result.isFailure(collectionWith(8).requireCitations(`Use <${tag}>.`))).toBe(true);
+  it.each([{ tag: 'ref_image_02' }, { tag: 'ref_image_007' }, { tag: 'ref_image_00' }])('rejects text citing the non-canonical tag $tag', ({ tag }) => {
+    const citations = collectionWith(8).requireCitations(`Use <${tag}>.`);
+
+    assert.isTrue(Result.isFailure(citations));
   });
 
   it.prop('treats only the first tag as the scene', { position: CitedPosition }, ({ position }) => {
     return collectionWith(0).isSceneTag(`ref_image_${position}`) === (position === 0);
   });
-});
 
-describe('Optional reference keys', () => {
-  it.each(['scene', 'person', 'ref_image_2', '../outfit', 'Outfit', '', String.repeat(41)('x')])('rejects the key %j', (key) => {
-    expect(Result.isFailure(newReferenceKey(key))).toBe(true);
+  it.each([{ key: 'scene' }, { key: 'person' }, { key: 'ref_image_2' }, { key: '../outfit' }, { key: 'Outfit' }, { key: '' }, { key: String.repeat(41)('x') }])('rejects the optional reference key $key', ({ key }) => {
+    assert.isTrue(Result.isFailure(newReferenceKey(key)));
   });
 
-  it.prop('accepts every short lowercase key that names no reserved slot', { key: ReferenceKeyCandidate }, ({ key }) => {
+  it.prop('accepts every short lowercase optional reference key that names no reserved slot', { key: ReferenceKeyCandidate }, ({ key }) => {
     return Result.isSuccess(newReferenceKey(key)) === !isReservedKey(key);
   });
-});
 
-describe('Optional reference purposes', () => {
-  it.each([' ', '', String.repeat(501)('x')])('rejects the purpose %j', (purpose) => {
-    expect(Result.isFailure(newReferencePurpose(purpose))).toBe(true);
+  it.each([{ purpose: ' ' }, { purpose: '' }, { purpose: String.repeat(501)('x') }])('rejects the optional reference purpose $purpose', ({ purpose }) => {
+    assert.isTrue(Result.isFailure(newReferencePurpose(purpose)));
   });
 
-  it.prop('accepts exactly the purposes with visible text', { purpose: BoundedPurpose }, ({ purpose }) => {
+  it.prop('accepts exactly the optional reference purposes with visible text', { purpose: BoundedPurpose }, ({ purpose }) => {
     return Result.isSuccess(newReferencePurpose(purpose)) === String.isNonEmpty(String.trim(purpose));
   });
 });

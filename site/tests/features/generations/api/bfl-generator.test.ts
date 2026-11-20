@@ -1,11 +1,9 @@
-import { describe, it } from '@effect/vitest';
-import { assertMatch, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
+import { assert, describe, it, vi } from '@effect/vitest';
 import { Array, Effect, Option, Record, Redacted, Result, Schema } from 'effect';
-import { vi } from 'vite-plus/test';
 
 import { acceptedSubmission, BFL_POLL_URL, BFL_SUBMIT_URL, imageResponse, untrustedRedirect } from '#tests/helpers/bfl-api.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
-import { bodyText, respondWith } from '#tests/helpers/fetch-stub.ts';
+import { bodyText, firstRequest, respondWith } from '#tests/helpers/fetch-stub.ts';
 import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
@@ -75,11 +73,18 @@ const tinyImage = () => {
 };
 
 /**
+ * The adapter under test, sending every request through the given fetch stub.
+ */
+const generatorWith = (fetch: Fetcher) => {
+  return new BflImageGenerator(stubClient(fetch));
+};
+
+/**
  * Submits the default composition at a resolution class and captures the request the provider sent.
  */
 const submissionAt = Effect.fn('submissionAt')(function* (resolution: Resolution) {
   const fetch = respondWith(acceptedSubmission);
-  yield* new BflImageGenerator(stubClient(fetch)).submit(
+  yield* generatorWith(fetch).submit(
     {
       // The provider encodes images in insertion order, so the scene must be inserted first.
       images: Record.fromEntries([
@@ -91,10 +96,10 @@ const submissionAt = Effect.fn('submissionAt')(function* (resolution: Resolution
     },
     TEST_KEY,
   );
-  const [url, options] = Option.getOrThrow(Array.head(fetch.mock.calls));
-  const payload = yield* decodeSubmission(bodyText(options?.body));
+  const { init, url } = firstRequest(fetch);
+  const payload = yield* decodeSubmission(bodyText(init?.body));
 
-  return { options, payload, url: new Request(url).url };
+  return { init, payload, url };
 });
 
 /**
@@ -107,88 +112,108 @@ const submission = submissionAt('2k');
  */
 const downloadOptions = Effect.gen(function* () {
   const fetch = respondWith(tinyImage);
-  yield* new BflImageGenerator(stubClient(fetch)).download(RESULT_URL);
+  yield* generatorWith(fetch).download(RESULT_URL);
 
-  const [, options] = Option.getOrThrow(Array.head(fetch.mock.calls));
-
-  return options ?? {};
+  return firstRequest(fetch).init ?? {};
 });
 
-describe('BFL request contract', () => {
+/**
+ * Submits a bare prompt through the given fetch stub and returns the provider outcome.
+ */
+const submitPrompt = (fetch: Fetcher) => {
+  return generatorWith(fetch).submit({ images: {}, prompt: CAPTION, resolution: '2k' }, TEST_KEY);
+};
+
+describe('BFL image generator', () => {
   it.effect('submits images to the FLUX 3 Image endpoint', () => {
     return Effect.gen(function* () {
-      strictEqual((yield* submission).url, BFL_SUBMIT_URL);
+      const { url } = yield* submission;
+
+      assert.strictEqual(url, BFL_SUBMIT_URL);
     });
   });
 
-  it.effect.each(RESOLUTIONS)('requests the %s resolution class unchanged', (resolution) => {
+  it.effect.each(
+    Array.map(RESOLUTIONS, (resolution) => {
+      return { resolution };
+    }),
+  )('requests the $resolution resolution class unchanged', ({ resolution }) => {
     return Effect.gen(function* () {
-      strictEqual((yield* submissionAt(resolution)).payload.resolution, resolution);
+      const { payload } = yield* submissionAt(resolution);
+
+      assert.strictEqual(payload.resolution, resolution);
     });
   });
 
   it.effect('requests automatic aspect ratio', () => {
     return Effect.gen(function* () {
-      strictEqual((yield* submission).payload.aspect_ratio, 'auto');
+      const { payload } = yield* submission;
+
+      assert.strictEqual(payload.aspect_ratio, 'auto');
     });
   });
 
   it.effect('orders the scene before the identity reference', () => {
     return Effect.gen(function* () {
-      deepStrictEqual((yield* submission).payload.images, [SCENE, PERSON]);
+      const { payload } = yield* submission;
+
+      assert.deepStrictEqual(payload.images, [SCENE, PERSON]);
     });
   });
 
   it.effect('sends the redacted key value in the x-key header', () => {
     return Effect.gen(function* () {
-      strictEqual(new Headers((yield* submission).options?.headers).get('x-key'), 'test-key');
+      const { init } = yield* submission;
+
+      assert.strictEqual(new Headers(init?.headers).get('x-key'), 'test-key');
     });
   });
 
   it.effect('uses manual redirects for paid submissions', () => {
     return Effect.gen(function* () {
-      strictEqual((yield* submission).options?.redirect, 'manual');
+      const { init } = yield* submission;
+
+      assert.strictEqual(init?.redirect, 'manual');
     });
   });
-});
 
-describe('BFL response contract', () => {
   it.effect.each([
-    ['without a cost', {}, Option.none()],
-    ['with a null cost', { cost: null }, Option.none()],
-    ['with a cost', { cost: 0.04 }, Option.some(0.04)],
-  ] as const)('reads an accepted submission %s as a pending job under its BFL id', ([, cost, expected]) => {
+    { case: 'without a cost', cost: {}, expected: Option.none() },
+    { case: 'with a null cost', cost: { cost: null }, expected: Option.none() },
+    { case: 'with a cost', cost: { cost: 0.04 }, expected: Option.some(0.04) },
+  ])('reads an accepted submission $case as a pending job under its BFL id', ({ cost, expected }) => {
     const fetch = respondWith(() => {
       return Response.json({ id: 'bfl-test', polling_url: BFL_POLL_URL, ...cost });
     });
 
     return Effect.gen(function* () {
-      const outcome = yield* new BflImageGenerator(stubClient(fetch)).submit({ images: {}, prompt: CAPTION, resolution: '2k' }, TEST_KEY);
-      deepStrictEqual(outcome, { bflId: 'bfl-test', cost: expected, pollingUrl: BFL_POLL_URL, status: 'Pending' });
+      const outcome = yield* submitPrompt(fetch);
+
+      assert.deepStrictEqual(outcome, { bflId: 'bfl-test', cost: expected, pollingUrl: BFL_POLL_URL, status: 'Pending' });
     });
   });
 
   it.effect.each([
-    ['without progress', {}, Option.none()],
-    ['with a null progress', { progress: null }, Option.none()],
-    ['with a progress', { progress: 0.4 }, Option.some(0.4)],
-  ] as const)('reads a status answer %s', ([, progress, expected]) => {
+    { case: 'without progress', expected: Option.none(), progress: {} },
+    { case: 'with a null progress', expected: Option.none(), progress: { progress: null } },
+    { case: 'with a progress', expected: Option.some(0.4), progress: { progress: 0.4 } },
+  ])('reads a status answer $case', ({ expected, progress }) => {
     const fetch = respondWith(() => {
       return Response.json({ status: 'Pending', ...progress });
     });
 
     return Effect.gen(function* () {
-      const observation = yield* new BflImageGenerator(stubClient(fetch)).poll(BFL_POLL_URL, TEST_KEY);
-      deepStrictEqual(observation.progress, expected);
+      const observation = yield* generatorWith(fetch).poll(BFL_POLL_URL, TEST_KEY);
+
+      assert.deepStrictEqual(observation.progress, expected);
     });
   });
-});
 
-describe('BFL download security', () => {
   it.effect('rejects a credential-verification redirect', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(respondWith(untrustedRedirect))).verify(TEST_KEY));
-      assertMatch(failure.message, /unexpected redirect/u);
+      const failure = yield* Effect.flip(generatorWith(respondWith(untrustedRedirect)).verify(TEST_KEY));
+
+      assert.match(failure.message, /unexpected redirect/u);
     });
   });
 
@@ -196,31 +221,35 @@ describe('BFL download security', () => {
     const fetch = respondWith(untrustedRedirect);
 
     return Effect.gen(function* () {
-      yield* Effect.flip(new BflImageGenerator(stubClient(fetch)).verify(TEST_KEY));
-      strictEqual(fetch.mock.calls.length, 1);
+      yield* Effect.flip(generatorWith(fetch).verify(TEST_KEY));
+
+      assert.lengthOf(fetch.mock.calls, 1);
     });
   });
 
   it.effect('does not send the BFL key to the image download host', () => {
     return Effect.gen(function* () {
-      deepStrictEqual(Array.fromIterable(new Headers((yield* downloadOptions).headers).keys()), []);
+      const { headers } = yield* downloadOptions;
+
+      assert.deepStrictEqual(Array.fromIterable(new Headers(headers).keys()), []);
     });
   });
 
   it.effect('uses manual redirects for image downloads', () => {
     return Effect.gen(function* () {
-      strictEqual((yield* downloadOptions).redirect, 'manual');
+      const { redirect } = yield* downloadOptions;
+
+      assert.strictEqual(redirect, 'manual');
     });
   });
-});
 
-describe('BFL transient failures', () => {
   it.live('retries an unavailable key verification', () => {
     const fetch = unavailableOnce(Response.json({ credits: 1 }));
 
     return Effect.gen(function* () {
-      yield* new BflImageGenerator(stubClient(fetch)).verify(TEST_KEY);
-      strictEqual(fetch.mock.calls.length, 2);
+      yield* generatorWith(fetch).verify(TEST_KEY);
+
+      assert.lengthOf(fetch.mock.calls, 2);
     });
   });
 
@@ -228,8 +257,9 @@ describe('BFL transient failures', () => {
     const fetch = unavailableOnce(tinyImage());
 
     return Effect.gen(function* () {
-      yield* new BflImageGenerator(stubClient(fetch)).download(RESULT_URL);
-      strictEqual(fetch.mock.calls.length, 2);
+      yield* generatorWith(fetch).download(RESULT_URL);
+
+      assert.lengthOf(fetch.mock.calls, 2);
     });
   });
 
@@ -237,9 +267,10 @@ describe('BFL transient failures', () => {
     const fetch = unavailableOnce(acceptedSubmission());
 
     return Effect.gen(function* () {
-      const outcome = yield* new BflImageGenerator(stubClient(fetch)).submit({ images: {}, prompt: CAPTION, resolution: '2k' }, TEST_KEY);
-      strictEqual(outcome.status, 'Rejected');
-      strictEqual(fetch.mock.calls.length, 1);
+      const outcome = yield* submitPrompt(fetch);
+
+      assert.strictEqual(outcome.status, 'Rejected');
+      assert.lengthOf(fetch.mock.calls, 1);
     });
   });
 });

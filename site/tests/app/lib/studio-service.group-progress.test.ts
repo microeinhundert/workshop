@@ -1,6 +1,6 @@
-import { describe, layer } from '@effect/vitest';
-import { deepStrictEqual, strictEqual } from '@effect/vitest/utils';
-import { Array, Effect, Fiber, MutableRef, Option, Stream } from 'effect';
+import { assert, describe, layer } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
+import { Array, Effect, Fiber, MutableRef, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
@@ -46,42 +46,49 @@ const pendingSixMembers = Effect.gen(function* () {
   return started;
 });
 
-// Every case runs on its own application fixture.
-layer(applicationLayer, { buildPerTest: true })((it) => {
+layer(applicationLayer, { buildPerTest: true })('Generation group progress', (it) => {
   describe('Group polls', () => {
     it.effect('lists one group instead of its individual members', () => {
       return Effect.gen(function* () {
         const { app } = yield* startedGroup(3);
+
         const { generations } = yield* app.listGenerations();
-        deepStrictEqual(
-          Array.map(generations, (card) => {
-            return card.requestId;
-          }),
-          ['group-request'],
-        );
+
+        const listed = Array.map(generations, (card) => {
+          return card.requestId;
+        });
+
+        assert.deepStrictEqual(listed, ['group-request']);
       });
     });
 
     it.effect('groups draft history as well as the library', () => {
       return Effect.gen(function* () {
         const { app, draft } = yield* startedGroup(3);
-        strictEqual((yield* app.history(draft.id)).generations.length, 1);
+
+        const { generations } = yield* app.history(draft.id);
+
+        assert.lengthOf(generations, 1);
       });
     });
 
     it.effect('reads a group’s status without contacting BFL', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(4);
+
         yield* app.groupStatus(ref);
+
         const checks = yield* statusChecks;
-        strictEqual(checks, 0);
+        assert.strictEqual(checks, 0);
       });
     });
 
     it.effect('never submits queued members while polling', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(4);
+
         yield* app.pollGroup(ref, 0);
+
         yield* expectSubmissions(3);
       });
     });
@@ -89,7 +96,10 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
     it.effect('records each member’s result independently', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(3);
-        strictEqual((yield* app.pollGroup(ref, 0)).counts.ready, 3);
+
+        const polled = yield* app.pollGroup(ref, 0);
+
+        assert.strictEqual(polled.counts.ready, 3);
       });
     });
 
@@ -97,9 +107,11 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { app, ref } = yield* pendingSixMembers;
         const first = yield* app.pollGroup(ref, 0);
+
         yield* app.pollGroup(ref, first.nextPollCursor);
+
         const checked = yield* checkedUrlsAfter(3);
-        deepStrictEqual(checked, ['poll-3', 'poll-4', 'poll-5']);
+        assert.deepStrictEqual(checked, ['poll-3', 'poll-4', 'poll-5']);
       });
     });
 
@@ -108,8 +120,11 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const fixture = yield* ApplicationFixture;
         const { app, ref } = yield* startedGroup(3);
         fixture.generator.poll.mockReturnValueOnce(Effect.fail(BflError.make({ message: 'Rate limited', reason: BflRequestFailed.make() })));
+
         const polled = yield* app.pollGroup(ref, 0);
-        deepStrictEqual([polled.counts.ready, polled.pollErrors.length], [2, 1]);
+
+        assert.strictEqual(polled.counts.ready, 2);
+        assert.lengthOf(polled.pollErrors, 1);
       });
     });
 
@@ -117,9 +132,11 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { app, group } = yield* startedGroup(2);
         const member = yield* memberRef(group, 0);
+
         yield* app.poll(member);
+
         const cover = yield* listedCover(app);
-        deepStrictEqual(cover, Option.some(member.requestId));
+        assertSome(cover, member.requestId);
       });
     });
 
@@ -127,9 +144,11 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { app, group } = yield* startedGroup(2);
         const member = yield* memberRef(group, 0);
+
         yield* app.waitForGeneration(member, 0);
+
         const cover = yield* listedCover(app);
-        deepStrictEqual(cover, Option.some(member.requestId));
+        assertSome(cover, member.requestId);
       });
     });
 
@@ -137,7 +156,10 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(2);
         yield* keepPending;
-        strictEqual((yield* app.pollGroup(ref, 0)).polling.continuePolling, true);
+
+        const polled = yield* app.pollGroup(ref, 0);
+
+        assert.isTrue(polled.polling.continuePolling);
       });
     });
   });
@@ -147,22 +169,26 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(2);
         yield* keepPending;
+
         yield* Effect.forkScoped(Stream.runDrain(app.groupProgress(ref)));
         yield* TestClock.adjust('1 second');
         const first = yield* statusChecks;
         yield* TestClock.adjust('1 second');
         const second = yield* statusChecks;
-        deepStrictEqual([first, second], [2, 4]);
+
+        assert.deepStrictEqual([first, second], [2, 4]);
       });
     });
 
     it.effect('resumes each poll at the members after those already checked', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* pendingSixMembers;
+
         yield* Effect.forkScoped(Stream.runDrain(app.groupProgress(ref)));
         yield* TestClock.adjust('2 seconds');
+
         const checked = yield* checkedUrlsAfter(3);
-        deepStrictEqual(checked, ['poll-3', 'poll-4', 'poll-5']);
+        assert.deepStrictEqual(checked, ['poll-3', 'poll-4', 'poll-5']);
       });
     });
 
@@ -170,6 +196,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(6);
         yield* app.submitGroup(ref, 6);
+
         const following = yield* Effect.forkScoped(Stream.runCollect(app.groupProgress(ref)));
         yield* TestClock.adjust('2 seconds');
         const states = yield* Fiber.join(following);
@@ -178,7 +205,7 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
           return [state.counts.ready, state.polling.continuePolling];
         });
 
-        deepStrictEqual(progress, [
+        assert.deepStrictEqual(progress, [
           [3, true],
           [6, false],
         ]);
@@ -188,7 +215,9 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
     it.effect('never submits queued members while following progress', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(4);
+
         yield* Stream.runHead(app.groupProgress(ref));
+
         yield* expectSubmissions(3);
       });
     });
@@ -197,12 +226,14 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(2);
         yield* keepPending;
+
         const following = yield* Effect.forkScoped(Stream.runDrain(app.groupProgress(ref)));
         yield* TestClock.adjust('1 second');
         yield* Fiber.interrupt(following);
         yield* TestClock.adjust('30 seconds');
+
         const checks = yield* statusChecks;
-        strictEqual(checks, 2);
+        assert.strictEqual(checks, 2);
       });
     });
   });

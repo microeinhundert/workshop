@@ -1,5 +1,5 @@
+import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Option, Result } from 'effect';
-import { describe, expect, it } from 'vite-plus/test';
 
 import { draft } from '#tests/helpers/complete-draft.ts';
 import { Generation } from '@/features/generations/model/generation';
@@ -22,10 +22,13 @@ const generation = () => {
   });
 };
 
-describe('Immutable domain state', () => {
+describe('Generation observations', () => {
   it('leaves the original generation unchanged when the provider answers', () => {
     const original = generation();
+
     const observed = original.observe(ProviderObservationSchema.make({ progress: Option.some(0.5), status: 'Ready' }));
-    expect([original.status, observed.status]).toStrictEqual(['Pending', 'Ready']);
+
+    assert.strictEqual(original.status, 'Pending');
+    assert.strictEqual(observed.status, 'Ready');
   });
 });

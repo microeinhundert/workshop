@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, String } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { generationPath } from '#tests/helpers/addresses.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -10,12 +9,13 @@ describe('Request logging', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
+
       yield* fixture.get(`${generationPath('results', ref)}?secret=query`);
 
       const infoLines = yield* fixture.loggedLines('info');
       const lines = Array.filter(infoLines, String.includes('studio_request'));
-      expect(lines).not.toHaveLength(0);
-      expect(Array.join(lines, '\n')).not.toMatch(new RegExp(`${ref.draftId}|${ref.requestId}|secret|/results`, 'u'));
+      assert.isNotEmpty(lines);
+      assert.notMatch(Array.join(lines, '\n'), new RegExp(`${ref.draftId}|${ref.requestId}|secret|/results`, 'u'));
     });
   });
 });

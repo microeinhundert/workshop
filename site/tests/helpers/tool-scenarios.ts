@@ -1,9 +1,9 @@
 import { Effect, MutableRef } from 'effect';
 
-import type { WireRef } from './addresses.ts';
-import { CAPTION, imageFile, layout } from './draft-inputs.ts';
-import type { ProviderState } from './studio-network.ts';
-import type { Tool } from './tool-calls.ts';
+import type { WireRef } from '#tests/helpers/addresses.ts';
+import { CAPTION, imageFile, layout } from '#tests/helpers/draft-inputs.ts';
+import type { ProviderState } from '#tests/helpers/studio-network.ts';
+import type { Tool } from '#tests/helpers/tool-calls.ts';
 
 /**
  * Named reference image to attach; each part defaults to the fixture's outfit.

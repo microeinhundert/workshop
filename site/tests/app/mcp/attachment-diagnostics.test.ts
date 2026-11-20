@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Schema } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
@@ -11,6 +10,11 @@ import { encodeJson, type WireArguments } from '#tests/helpers/wire.ts';
  * Parses JSON log lines into their messages and annotations.
  */
 const decodeLogs = Schema.decodeUnknownEffect(Schema.Array(Schema.fromJsonString(Schema.Struct({ annotations: Schema.Record(Schema.String, Schema.Json), message: Schema.String }))));
+
+/**
+ * Decodes the host a rejected-URL log annotation names.
+ */
+const decodeRejectedHost = Schema.decodeUnknownEffect(Schema.Struct({ host: Schema.String }));
 
 /**
  * First structured warning the Worker logged.
@@ -56,77 +60,93 @@ const rejectedUrl = Effect.fn('rejectedUrl')(function* (downloadUrl: string) {
   return { ...attempt, log: warning.annotations };
 });
 
-describe('Attachment failure diagnostics', () => {
-  it.effect('reports a missing native file input with an actionable code', () => {
-    return Effect.gen(function* () {
-      const { failure } = yield* attachThroughMcp();
-      expect(failure.code).toBe('ATTACHMENT_FILE_INPUT_REQUIRED');
+describe('Attachment diagnostics', () => {
+  describe('upload failures', () => {
+    it.effect('reports a missing native file input with an actionable code', () => {
+      return Effect.gen(function* () {
+        const { failure } = yield* attachThroughMcp();
+
+        assert.strictEqual(failure.code, 'ATTACHMENT_FILE_INPUT_REQUIRED');
+      });
+    });
+
+    it.effect('does not recommend retrying a missing file binding', () => {
+      return Effect.gen(function* () {
+        const { failure } = yield* attachThroughMcp();
+
+        assert.isFalse(failure.retryable);
+      });
+    });
+
+    it.effect('records the upstream HTTP status in upload failure logs', () => {
+      return Effect.gen(function* () {
+        const fixture = yield* forbiddenAttachment;
+
+        const warning = yield* firstWarning(fixture);
+
+        assert.strictEqual(warning.message, 'compose_attachment_failed');
+        assert.deepInclude(warning.annotations, { code: 'ATTACHMENT_HTTP_ERROR', httpStatus: 403, stage: 'download', tool: 'compose_attach_image' });
+      });
+    });
+
+    it.effect('keeps file URLs and IDs out of upload diagnostics', () => {
+      return Effect.gen(function* () {
+        const fixture = yield* forbiddenAttachment;
+
+        const lines = yield* fixture.everyLoggedLine;
+
+        assert.notMatch(Array.join(lines, '\n'), /test-private|file-scene|oaiusercontent/u);
+      });
     });
   });
 
-  it.effect('does not recommend retrying a missing file binding', () => {
-    return Effect.gen(function* () {
-      const { failure } = yield* attachThroughMcp();
-      expect(failure.retryable).toBe(false);
-    });
-  });
+  describe('URL rejections', () => {
+    it.effect('records only the rejected HTTP hostname', () => {
+      return Effect.gen(function* () {
+        const { log } = yield* rejectedUrl('https://unknown.example/private-photo?signature=secret');
 
-  it.effect('records the upstream HTTP status in upload failure logs', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* forbiddenAttachment;
-      const warning = yield* firstWarning(fixture);
-      expect(warning.message).toBe('compose_attachment_failed');
-      expect(warning.annotations).toMatchObject({ code: 'ATTACHMENT_HTTP_ERROR', httpStatus: 403, stage: 'download', tool: 'compose_attach_image' });
-    });
-  });
+        const rejected = yield* decodeRejectedHost(log.rejectedUrl);
 
-  it.effect('keeps file URLs and IDs out of upload diagnostics', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* forbiddenAttachment;
-      const lines = yield* fixture.everyLoggedLine;
-      expect(Array.join(lines, '\n')).not.toMatch(/test-private|file-scene|oaiusercontent/u);
+        assert.strictEqual(rejected.host, 'unknown.example');
+      });
     });
-  });
-});
 
-describe('Attachment URL rejection diagnostics', () => {
-  it.effect('records only the rejected HTTP hostname', () => {
-    return Effect.gen(function* () {
-      const { log } = yield* rejectedUrl('https://unknown.example/private-photo?signature=secret');
-      expect(log.rejectedUrl).toMatchObject({ host: 'unknown.example' });
+    it.effect('logs a rejected non-HTTP file pointer with its rejection, no host and no download status', () => {
+      return Effect.gen(function* () {
+        const { failure, log } = yield* rejectedUrl('sediment://file-secret');
+
+        assert.deepStrictEqual(
+          [log, failure.rejectedUrl],
+          [{ code: 'ATTACHMENT_URL_UNSUPPORTED', rejectedUrl: { rejection: failure.rejectedUrl?.rejection }, stage: 'file_binding', tool: 'compose_attach_image' }, { rejection: failure.rejectedUrl?.rejection }],
+        );
+      });
     });
-  });
 
-  it.effect('logs a rejected non-HTTP file pointer with its rejection, no host and no download status', () => {
-    return Effect.gen(function* () {
-      const { failure, log } = yield* rejectedUrl('sediment://file-secret');
-      expect([log, failure.rejectedUrl]).toStrictEqual([
-        { code: 'ATTACHMENT_URL_UNSUPPORTED', rejectedUrl: { rejection: failure.rejectedUrl?.rejection }, stage: 'file_binding', tool: 'compose_attach_image' },
-        { rejection: failure.rejectedUrl?.rejection },
-      ]);
+    it.effect('reports why the URL was rejected in the structured failure', () => {
+      return Effect.gen(function* () {
+        const { failure } = yield* rejectedUrl('https://unknown.example/photo?signature=secret');
+
+        assert.strictEqual(failure.rejectedUrl?.rejection, 'untrusted_host');
+      });
     });
-  });
 
-  it.effect('reports why the URL was rejected in the structured failure', () => {
-    return Effect.gen(function* () {
-      const { failure } = yield* rejectedUrl('https://unknown.example/photo?signature=secret');
-      expect(failure.rejectedUrl?.rejection).toBe('untrusted_host');
+    it.effect('keeps signed URL secrets out of the failure response and logs', () => {
+      return Effect.gen(function* () {
+        const { log, response } = yield* rejectedUrl('https://private:password@unknown.example/private-photo?signature=secret#fragment');
+
+        const summary = yield* summaryText(response);
+        const captured = yield* encodeJson({ log, structured: response.structuredContent, summary });
+
+        assert.notMatch(captured, /password|private-photo|signature|secret|fragment/u);
+      });
     });
-  });
 
-  it.effect('keeps signed URL secrets out of the failure response and logs', () => {
-    return Effect.gen(function* () {
-      const { log, response } = yield* rejectedUrl('https://private:password@unknown.example/private-photo?signature=secret#fragment');
-      const summary = yield* summaryText(response);
-      const captured = yield* encodeJson({ log, structured: response.structuredContent, summary });
-      expect(captured).not.toMatch(/password|private-photo|signature|secret|fragment/u);
-    });
-  });
+    it.effect('rejects an unsupported host before fetching it', () => {
+      return Effect.gen(function* () {
+        const { fixture } = yield* rejectedUrl('https://unknown.example/photo');
 
-  it.effect('rejects an unsupported host before fetching it', () => {
-    return Effect.gen(function* () {
-      const { fixture } = yield* rejectedUrl('https://unknown.example/photo');
-      expect(fixture.fetch).not.toHaveBeenCalled();
+        assert.lengthOf(fixture.requests(''), 0);
+      });
     });
   });
 });

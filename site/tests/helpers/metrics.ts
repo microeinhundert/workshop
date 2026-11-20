@@ -6,6 +6,11 @@ import { Array, Effect, Function, Metric, Option, Record, Schema, String } from 
 const isSameAttributes = Record.makeEquivalence(String.Equivalence);
 
 /**
+ * A metric state that counts: a counter's state with its running count.
+ */
+const isCountedState = Schema.is(Schema.Struct({ count: Schema.Finite }));
+
+/**
  * The state of the counter with the given name and attributes, read from the current metric registry.
  */
 export const counted = Effect.fn('counted')(function* (name: string, attributes: Record.ReadonlyRecord<string, string>) {
@@ -19,11 +24,6 @@ export const counted = Effect.fn('counted')(function* (name: string, attributes:
     return snapshot.state;
   });
 });
-
-/**
- * A metric state that counts: a counter's state with its running count.
- */
-const isCountedState = Schema.is(Schema.Struct({ count: Schema.Finite }));
 
 /**
  * The running count of the counter with the given name and attributes, zero before its first increment.

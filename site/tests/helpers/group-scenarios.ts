@@ -1,7 +1,17 @@
 import { Effect, MutableRef, Struct } from 'effect';
 
-import { studio } from './studio-fixture.ts';
-import type { ToolSuccess } from './tool-success.ts';
+import { studio } from '#tests/helpers/studio-fixture.ts';
+import type { ToolSuccess } from '#tests/helpers/tool-success.ts';
+
+/**
+ * A generation group as the bulk tools answer it.
+ */
+export type WireGroup = ToolSuccess<'compose_generate_bulk'>;
+
+/**
+ * One member of a generation group.
+ */
+export type WireGroupMember = WireGroup['items'][number];
 
 /**
  * Prepares a draft and starts a generation group of the given size through the bulk tools.
@@ -14,16 +24,6 @@ export const setup = Effect.fn('setup')(function* (count: number) {
 
   return { args, fixture, group, ref: Struct.pick(args, ['draftId', 'requestId']) };
 });
-
-/**
- * A generation group as the bulk tools answer it.
- */
-export type WireGroup = ToolSuccess<'compose_generate_bulk'>;
-
-/**
- * One member of a generation group.
- */
-export type WireGroupMember = WireGroup['items'][number];
 
 /**
  * Generation group whose members are polled to ready.

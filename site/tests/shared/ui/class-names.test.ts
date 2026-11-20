@@ -1,5 +1,4 @@
-import { describe, it } from '@effect/vitest';
-import { expect } from 'vite-plus/test';
+import { assert, describe, it } from '@effect/vitest';
 
 import { type ClassName, classNames } from '@/shared/ui/class-names';
 
@@ -11,6 +10,6 @@ describe('Class names', () => {
     { expected: 'heading', names: ['heading', { compact: undefined }] },
     { expected: '', names: [undefined, {}] },
   ])('joins $names into "$expected"', ({ expected, names }) => {
-    expect(classNames(...names)).toBe(expected);
+    assert.strictEqual(classNames(...names), expected);
   });
 });

@@ -1,5 +1,4 @@
-import { layer } from '@effect/vitest';
-import { assertInstanceOf, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
+import { assert, layer } from '@effect/vitest';
 import { Array, Effect, HashSet } from 'effect';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -7,7 +6,11 @@ import { ApplicationFixture, applicationLayer } from '#tests/helpers/application
 import { type Group, memberRef, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
-import { ValidationError } from '@/shared/model/studio-failures';
+
+/**
+ * Request ID of the group a draft starts.
+ */
+const GROUP_REQUEST = 'group-request';
 
 /**
  * Request IDs of every member of a group, in group order.
@@ -18,17 +21,30 @@ const memberIds = (group: Group) => {
   });
 };
 
+/**
+ * Resolutions of every submission the provider received, in submission order.
+ */
+const submittedResolutions = ApplicationFixture.useSync((fixture) => {
+  return Array.map(fixture.generator.submit.mock.calls, ([submission]) => {
+    return submission.resolution;
+  });
+});
+
 layer(applicationLayer, { buildPerTest: true })('Generation group submission', (it) => {
   it.effect('creates exactly the requested number of distinct members', () => {
     return Effect.gen(function* () {
       const { group } = yield* startedGroup(7);
-      strictEqual(HashSet.size(HashSet.fromIterable(memberIds(group))), 7);
+
+      const distinct = HashSet.fromIterable(memberIds(group));
+
+      assert.strictEqual(HashSet.size(distinct), 7);
     });
   });
 
   it.effect('bounds paid submission work per call', () => {
     return Effect.gen(function* () {
       yield* startedGroup(7);
+
       yield* expectSubmissions(3);
     });
   });
@@ -36,7 +52,9 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('submits only the remaining members when the same group is requested again', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(4);
+
       yield* app.submitGroup(ref, 4);
+
       yield* expectSubmissions(4);
     });
   });
@@ -44,7 +62,9 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('does not submit again once every member exists', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(2);
+
       yield* app.submitGroup(ref, 2);
+
       yield* expectSubmissions(2);
     });
   });
@@ -52,8 +72,10 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('keeps member IDs stable when a submission is repeated', () => {
     return Effect.gen(function* () {
       const { app, group, ref } = yield* startedGroup(4);
+
       const repeated = yield* app.submitGroup(ref, 4);
-      deepStrictEqual(memberIds(repeated), memberIds(group));
+
+      assert.deepStrictEqual(memberIds(repeated), memberIds(group));
     });
   });
 
@@ -61,8 +83,10 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
     return Effect.gen(function* () {
       const { app, group } = yield* startedGroup(4);
       const member = yield* memberRef(group, 3);
+
       const failure = yield* Effect.flip(app.generate(member));
-      assertInstanceOf(failure, ValidationError);
+
+      assert.strictEqual(failure._tag, 'ValidationError');
       yield* expectSubmissions(3);
     });
   });
@@ -70,8 +94,10 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('rejects treating a group ID as an individual generation', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(4);
+
       const failure = yield* Effect.flip(app.generate(ref));
-      assertInstanceOf(failure, ValidationError);
+
+      assert.strictEqual(failure._tag, 'ValidationError');
       yield* expectSubmissions(3);
     });
   });
@@ -79,8 +105,10 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('rejects changing the count of an existing group', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(2);
+
       const failure = yield* Effect.flip(app.submitGroup(ref, 3));
-      assertInstanceOf(failure, ValidationError);
+
+      assert.strictEqual(failure._tag, 'ValidationError');
       yield* expectSubmissions(2);
     });
   });
@@ -88,24 +116,23 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('rejects a count above the group limit before submitting', () => {
     return Effect.gen(function* () {
       const { app, draft } = yield* prepared;
-      const failure = yield* Effect.flip(app.submitGroup(generationRef(draft.id, 'group-request'), 51));
-      assertInstanceOf(failure, ValidationError);
+
+      const failure = yield* Effect.flip(app.submitGroup(generationRef(draft.id, GROUP_REQUEST), 51));
+
+      assert.strictEqual(failure._tag, 'ValidationError');
       yield* expectSubmissions(0);
     });
   });
 
   it.effect('submits later members with the resolution the group started with', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
       const { app, draft, ref } = yield* startedGroup(4);
       yield* app.update(draft.id, { resolution: '4k' });
+
       yield* app.submitGroup(ref, 4);
 
-      const resolutions = Array.map(fixture.generator.submit.mock.calls, ([submission]) => {
-        return submission.resolution;
-      });
-
-      deepStrictEqual(resolutions, ['2k', '2k', '2k', '2k']);
+      const resolutions = yield* submittedResolutions;
+      assert.deepStrictEqual(resolutions, ['2k', '2k', '2k', '2k']);
     });
   });
 
@@ -113,16 +140,21 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* startedGroup(4);
       yield* app.update(draft.id, { resolution: '4k' });
+
       yield* app.submitGroup(ref, 4);
-      strictEqual((yield* app.read(draft.id)).resolution, '4k');
+
+      const stored = yield* app.read(draft.id);
+      assert.strictEqual(stored.resolution, '4k');
     });
   });
 
   it.effect('submits each member once when the same group is requested concurrently', () => {
     return Effect.gen(function* () {
       const { app, draft } = yield* prepared;
-      const submit = app.submitGroup(generationRef(draft.id, 'group-request'), 3);
+      const submit = app.submitGroup(generationRef(draft.id, GROUP_REQUEST), 3);
+
       yield* Effect.all([submit, submit], { concurrency: 'unbounded' });
+
       yield* expectSubmissions(3);
     });
   });
@@ -134,7 +166,9 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
       fixture.generator.submit.mockReturnValue(Effect.fail(BflError.make({ message: 'Lost submission response', reason: BflRequestFailed.make() })));
       yield* app.submitGroup(ref, 4);
       fixture.generator.submit.mockClear();
+
       yield* app.submitGroup(ref, 4);
+
       yield* expectSubmissions(0);
     });
   });

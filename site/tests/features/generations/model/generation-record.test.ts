@@ -1,5 +1,4 @@
-import { describe, it } from '@effect/vitest';
-import { expect } from 'vite-plus/test';
+import { assert, describe, it } from '@effect/vitest';
 
 import { CREATED, generation } from '#tests/helpers/generation-records.ts';
 import { Generation } from '@/features/generations/model/generation';
@@ -31,14 +30,16 @@ describe('Record listings', () => {
       status: 'Ready',
     });
 
-    expect(isListedRecord(member)).toBe(false);
+    assert.isFalse(isListedRecord(member));
   });
 
   it('lists a live group', () => {
-    expect(isListedRecord(group())).toBe(true);
+    assert.isTrue(isListedRecord(group()));
   });
 
   it('hides a deleted group', () => {
-    expect(isListedRecord(group().delete(CREATED))).toBe(false);
+    const deleted = group().delete(CREATED);
+
+    assert.isFalse(isListedRecord(deleted));
   });
 });

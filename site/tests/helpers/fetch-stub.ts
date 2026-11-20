@@ -1,7 +1,7 @@
+import { type MockInstance, vi } from '@effect/vitest';
 import { Array, Effect, Option, Predicate, String } from 'effect';
-import { type MockInstance, vi } from 'vite-plus/test';
 
-import type { Fetcher } from './http-client-stub.ts';
+import type { Fetcher } from '#tests/helpers/http-client-stub.ts';
 
 /**
  * One outbound network call captured by the fetch stub.
@@ -22,6 +22,17 @@ export type RequestsMatching = (fragment: string) => readonly CapturedRequest[];
 type Responder = (url: string) => Response;
 
 /**
+ * Text of a captured request body; the provider client sends JSON as UTF-8 bytes.
+ */
+export const bodyText = (body: BodyInit | null | undefined) => {
+  if (Predicate.isUint8Array(body)) {
+    return new TextDecoder().decode(body);
+  }
+
+  return body;
+};
+
+/**
  * Fetch stub that answers every call with a fresh response built from the request URL.
  */
 export const respondWith = (respond: Responder) => {
@@ -32,17 +43,6 @@ export const respondWith = (respond: Responder) => {
       }),
     );
   });
-};
-
-/**
- * Text of a captured request body; the provider client sends JSON as UTF-8 bytes.
- */
-export const bodyText = (body: BodyInit | null | undefined) => {
-  if (Predicate.isUint8Array(body)) {
-    return new TextDecoder().decode(body);
-  }
-
-  return body;
 };
 
 /**

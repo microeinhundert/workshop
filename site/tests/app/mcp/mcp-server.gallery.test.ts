@@ -1,9 +1,10 @@
-import { describe, it } from '@effect/vitest';
-import { Array, Effect, Predicate, String } from 'effect';
-import { expect } from 'vite-plus/test';
+import { assert, describe, it } from '@effect/vitest';
+import { assertNone, assertUndefined } from '@effect/vitest/utils';
+import { Array, Effect, String, Struct } from 'effect';
 
-import { viewUrl } from '#tests/helpers/addresses.ts';
+import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
 import { storeJson } from '#tests/helpers/bucket.ts';
+import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
@@ -48,24 +49,26 @@ describe('Generation gallery', () => {
       const fixture = yield* studio();
       const first = yield* fixture.completed;
       const second = yield* fixture.completed;
+
       const page = yield* fixture.tool('compose_generations');
-      expect(distinctDraftIds(page.generations)).toStrictEqual(Array.sort([first.ref.draftId, second.ref.draftId], String.Order));
+
+      assert.deepStrictEqual<readonly string[]>(distinctDraftIds(page.generations), Array.sort([first.ref.draftId, second.ref.draftId], String.Order));
     });
   });
 
   it.effect('answers the last page without a next cursor', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      yield* fixture.completed;
-      const { structuredContent } = yield* fixture.call('compose_generations');
-      expect(Predicate.hasProperty(structuredContent, 'nextCursor')).toBe(false);
+      const { fixture } = yield* completedGeneration;
+
+      const page = yield* fixture.tool('compose_generations');
+
+      assertNone(page.nextCursor);
     });
   });
 
   it.effect('paginates beyond the draft-list limit', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-
       yield* Effect.forEach(
         Array.range(0, PAGINATED_JOBS - 1),
         (index) => {
@@ -77,34 +80,40 @@ describe('Generation gallery', () => {
       const first = yield* fixture.tool('compose_generations');
       const cursor = yield* Effect.fromOption(first.nextCursor);
       const second = yield* fixture.tool('compose_generations', { cursor });
-      expect(distinctDraftIds(Array.appendAll(first.generations, second.generations))).toHaveLength(PAGINATED_JOBS);
+
+      assert.lengthOf(distinctDraftIds(Array.appendAll(first.generations, second.generations)), PAGINATED_JOBS);
     });
   });
 
   it.effect('isolates gallery entries by signed-in owner', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      yield* fixture.completed;
-      expect((yield* fixture.tool('compose_generations', {}, 'bob')).generations).toStrictEqual([]);
+      const { fixture } = yield* completedGeneration;
+
+      const page = yield* fixture.tool('compose_generations', {}, 'bob');
+
+      assert.deepStrictEqual(page.generations, []);
     });
   });
 
   it.effect('links ready generations to their detail pages', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
-      const { generations } = yield* fixture.tool('compose_generations');
-      const card = yield* Effect.fromOption(Array.head(generations));
-      expect(card.viewUrl).toBe(viewUrl(ref));
+      const { fixture, ref } = yield* completedGeneration;
+
+      const page = yield* fixture.tool('compose_generations');
+
+      const card = yield* Effect.fromOption(Array.head(page.generations));
+      assert.strictEqual(card.viewUrl, viewUrl(ref));
     });
   });
 
   it.effect('shows each card’s prompt under the input its generation was made from', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
-      const { structuredContent } = yield* fixture.call('compose_generations');
-      expect(structuredContent).toMatchObject({ generations: [{ ...ref, input: { prompt: CAPTION } }] });
+      const { fixture, ref } = yield* completedGeneration;
+      const source = yield* decodeRef(ref);
+
+      const page = yield* fixture.tool('compose_generations');
+
+      assert.deepStrictEqual(Array.map(page.generations, Struct.pick(['draftId', 'input', 'requestId'])), [{ ...source, input: { prompt: CAPTION } }]);
     });
   });
 
@@ -112,19 +121,22 @@ describe('Generation gallery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* fixture.submitted;
-      const { generations } = yield* fixture.tool('compose_generations');
-      const card = yield* Effect.fromOption(Array.head(generations));
-      expect(card.imageUrl).toBeUndefined();
+
+      const page = yield* fixture.tool('compose_generations');
+
+      const card = yield* Effect.fromOption(Array.head(page.generations));
+      assertUndefined(card.imageUrl);
     });
   });
 
   it.effect('does not contact BFL while listing saved generations', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      yield* fixture.completed;
+      const { fixture } = yield* completedGeneration;
       fixture.fetch.mockClear();
+
       yield* fixture.tool('compose_generations');
-      expect(fixture.fetch).toHaveBeenCalledTimes(0);
+
+      assert.lengthOf(fixture.requests(''), 0);
     });
   });
 });

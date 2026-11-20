@@ -1,6 +1,6 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
+import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, DateTime, Equal, Option, Order, Schema, String } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema, GroupCardSchema } from '@/features/generations/model/gallery-views';
@@ -66,7 +66,7 @@ const createdMillis = (card: typeof GenerationCardSchema.Type) => {
   return DateTime.toEpochMillis(card.created);
 };
 
-describe('Gallery order', () => {
+describe('Gallery display', () => {
   it.prop('orders any cards newest first without dropping or adding one', { times: Schema.Array(CreatedMillis) }, ({ times }) => {
     const cards = Array.map(times, (time) => {
       return singleCard({ created: DateTime.makeUnsafe(time) });
@@ -74,10 +74,8 @@ describe('Gallery order', () => {
 
     return Equal.equals(Array.map(newestFirst(cards), createdMillis), Array.sort(times, Order.flip(Order.Number)));
   });
-});
 
-describe('Card prompt previews', () => {
-  it.prop('shows the start of any saved prompt, cut at the preview length', { prompt: Prompt }, ({ prompt }) => {
+  it.prop('previews the start of any saved prompt, cut at the preview length', { prompt: Prompt }, ({ prompt }) => {
     const preview = promptPreview(singleCard({ prompt }));
 
     if (String.isEmpty(prompt)) {
@@ -86,54 +84,56 @@ describe('Card prompt previews', () => {
 
     return String.startsWith(preview)(prompt) && preview.length === Math.min(prompt.length, PROMPT_PREVIEW_LENGTH);
   });
-});
 
-describe('Card labels', () => {
   it.each([
-    ['ready', 'Ready'],
-    ['pending', 'Pending'],
-    ['pending', 'Reasoning'],
-    ['pending', 'Generating'],
-    ['pending', 'Submitting'],
-    ['error', 'Failed'],
-    ['error', 'Content Moderated'],
-    ['error', 'Unknown'],
-  ] as const)('shows a %s pill for a %s generation', (state, status) => {
-    expect(cardState(singleCard({ status }))).toBe(state);
+    { state: 'ready', status: 'Ready' },
+    { state: 'pending', status: 'Pending' },
+    { state: 'pending', status: 'Reasoning' },
+    { state: 'pending', status: 'Generating' },
+    { state: 'pending', status: 'Submitting' },
+    { state: 'error', status: 'Failed' },
+    { state: 'error', status: 'Content Moderated' },
+    { state: 'error', status: 'Unknown' },
+  ] as const)('shows a $state pill for a $status generation', ({ state, status }) => {
+    assert.strictEqual(cardState(singleCard({ status })), state);
   });
 
   it('names a single generation as a composition', () => {
     const card = singleCard();
 
-    expect([cardTitle(card), viewLabel(card), deleteLabel(card)]).toStrictEqual(['Person composition', 'View composition', 'Delete generation from 4 Mar 2026']);
+    assert.strictEqual(cardTitle(card), 'Person composition');
+    assert.strictEqual(viewLabel(card), 'View composition');
+    assert.strictEqual(deleteLabel(card), 'Delete generation from 4 Mar 2026');
   });
 
   it('shows no image count or progress on a single generation', () => {
     const card = singleCard();
 
-    expect([groupImageCount(card), groupProgress(card)]).toStrictEqual([Option.none(), Option.none()]);
+    assertNone(groupImageCount(card));
+    assertNone(groupProgress(card));
   });
 
   it('counts the images of a group card and how many are ready', () => {
     const card = { ...groupCard(), counts: { active: 1, deleted: 0, failed: 0, queued: 0, ready: 3, unknown: 0 } };
 
-    expect([groupImageCount(card), groupProgress(card)]).toStrictEqual([Option.some('4 images'), Option.some('3 of 4 ready')]);
+    assertSome(groupImageCount(card), '4 images');
+    assertSome(groupProgress(card), '3 of 4 ready');
   });
 
   it('names a group card as a group', () => {
     const card = groupCard();
 
-    expect([cardTitle(card), viewLabel(card), deleteLabel(card)]).toStrictEqual(['Generation group', 'View group', 'Delete group from 4 Mar 2026']);
+    assert.strictEqual(cardTitle(card), 'Generation group');
+    assert.strictEqual(viewLabel(card), 'View group');
+    assert.strictEqual(deleteLabel(card), 'Delete group from 4 Mar 2026');
   });
-});
 
-describe('Gallery notice', () => {
   it.each([
-    [1, Option.none(), '1 generation shown'],
-    [1, Option.some('next'), '1 generation shown · more available'],
-    [0, Option.none(), '0 generations shown'],
-    [3, Option.some('next'), '3 generations shown · more available'],
-  ])('summarises %d shown generations', (count, nextCursor, notice) => {
-    expect(collectionNotice(count, nextCursor)).toBe(notice);
+    { count: 1, nextCursor: Option.none(), notice: '1 generation shown' },
+    { count: 1, nextCursor: Option.some('next'), notice: '1 generation shown · more available' },
+    { count: 0, nextCursor: Option.none(), notice: '0 generations shown' },
+    { count: 3, nextCursor: Option.some('next'), notice: '3 generations shown · more available' },
+  ])('summarises $count shown generations as "$notice"', ({ count, nextCursor, notice }) => {
+    assert.strictEqual(collectionNotice(count, nextCursor), notice);
   });
 });

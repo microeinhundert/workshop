@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
-import { Array, Effect } from 'effect';
-import { expect } from 'vite-plus/test';
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Effect, Struct } from 'effect';
 
 import { completed, freshVersion, prepared, referenceKeys } from '#tests/helpers/reference-scenarios.ts';
 import type { Studio } from '#tests/helpers/studio-fixture.ts';
@@ -12,21 +11,34 @@ const removeOutfit = (fixture: Studio, draftId: string) => {
   return fixture.tool('compose_remove_reference', { draftId, referenceKey: 'outfit' });
 };
 
+/**
+ * Prepared outfit draft with shoes attached as a second optional reference.
+ */
+const withShoes = Effect.gen(function* () {
+  const context = yield* prepared;
+  yield* context.fixture.attachReference(context.draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use the shoes' });
+
+  return context;
+});
+
 describe('Removing an optional reference', () => {
   it.effect('detaches only the named optional reference', () => {
     return Effect.gen(function* () {
-      const { draft, fixture } = yield* prepared;
-      yield* fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use the shoes' });
+      const { draft, fixture } = yield* withShoes;
+
       const remaining = yield* removeOutfit(fixture, draft.id);
-      expect(referenceKeys(remaining)).toStrictEqual(['shoes']);
+
+      assert.deepStrictEqual(referenceKeys(remaining), ['shoes']);
     });
   });
 
   it.effect('returns the updated reference map after removal', () => {
     return Effect.gen(function* () {
-      const { draft, fixture } = yield* prepared;
-      yield* fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use the shoes' });
-      expect((yield* removeOutfit(fixture, draft.id)).referenceMap).toContainEqual(expect.objectContaining({ key: 'shoes', tag: 'ref_image_2' }));
+      const { draft, fixture } = yield* withShoes;
+
+      const remaining = yield* removeOutfit(fixture, draft.id);
+
+      assert.deepInclude(Array.map(remaining.referenceMap, Struct.pick(['key', 'tag'])), { key: 'shoes', tag: 'ref_image_2' });
     });
   });
 
@@ -34,7 +46,10 @@ describe('Removing an optional reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture, ref } = yield* prepared;
       yield* removeOutfit(fixture, draft.id);
-      expect((yield* fixture.toolError('compose_generate', ref)).message).toBe('Save the complete revised composition prompt before generating this fresh version');
+
+      const failure = yield* fixture.toolError('compose_generate', ref);
+
+      assert.strictEqual(failure.message, 'Save the complete revised composition prompt before generating this fresh version');
     });
   });
 
@@ -42,23 +57,31 @@ describe('Removing an optional reference', () => {
     return Effect.gen(function* () {
       const context = yield* completed;
       yield* removeOutfit(context.fixture, context.draft.id);
+
       const version = yield* freshVersion(context);
+
       const reference = yield* Effect.fromOption(Array.head(version.references));
-      expect(reference.key).toBe('outfit');
+      assert.strictEqual(reference.key, 'outfit');
     });
   });
 
   it.effect('does not allow another user to remove a reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      expect((yield* fixture.toolError('compose_remove_reference', { draftId: draft.id, referenceKey: 'outfit' }, 'bob')).message).toBe('Composition not found');
+
+      const failure = yield* fixture.toolError('compose_remove_reference', { draftId: draft.id, referenceKey: 'outfit' }, 'bob');
+
+      assert.strictEqual(failure.message, 'Composition not found');
     });
   });
 
   it.effect('rejects removing a scene as an optional reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      expect((yield* fixture.toolError('compose_remove_reference', { draftId: draft.id, referenceKey: 'scene' })).message).toBe('Use a short lowercase reference key, such as outfit or shoes');
+
+      const failure = yield* fixture.toolError('compose_remove_reference', { draftId: draft.id, referenceKey: 'scene' });
+
+      assert.strictEqual(failure.message, 'Use a short lowercase reference key, such as outfit or shoes');
     });
   });
 });

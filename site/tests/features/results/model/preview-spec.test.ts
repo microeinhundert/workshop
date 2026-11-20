@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, Result, Schema, Struct } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { offeredWidths } from '#tests/helpers/preview-views.ts';
 import { type PreviewRequest, PreviewRequestSchema, previewSpec, PreviewViewSchema } from '@/features/results/model/preview-spec';
@@ -23,7 +22,7 @@ const servedWidth = (request: PreviewRequest) => {
   return Option.map(Result.getSuccess(previewSpec(request)), Struct.get('width'));
 };
 
-describe('Preview requests', () => {
+describe('Preview spec', () => {
   it.prop('serves exactly the widths offered for a view', { view: PreviewViewSchema, width: RequestedWidth }, ({ view, width }) => {
     return Option.isSome(servedWidth({ view, width })) === Array.contains(offeredWidths(view), width);
   });
@@ -35,7 +34,9 @@ describe('Preview requests', () => {
   });
 
   it('reads a query without a view as the detail view at its default width', () => {
-    expect(Result.getSuccess(decodeQuery(new URLSearchParams()))).toStrictEqual(Option.some({ view: 'detail' }));
+    const request = decodeQuery(new URLSearchParams());
+
+    assert.deepStrictEqual(Result.getSuccess(request), Option.some({ view: 'detail' }));
   });
 
   it('gives each view and width its own cache key', () => {
@@ -47,17 +48,31 @@ describe('Preview requests', () => {
       );
     });
 
-    expect(Array.dedupe(keys)).toHaveLength(PREVIEW_WIDTHS.length + GALLERY_PREVIEW_WIDTHS.length);
+    assert.lengthOf(Array.dedupe(keys), PREVIEW_WIDTHS.length + GALLERY_PREVIEW_WIDTHS.length);
   });
 
   it.each([
-    ['detail', 960],
-    ['gallery', 480],
-  ] as const)('serves the %s view at %d pixels when no width is given', (view, width) => {
-    expect(servedWidth({ view })).toStrictEqual(Option.some(width));
+    { view: 'detail', width: 960 },
+    { view: 'gallery', width: 480 },
+  ] as const)('serves the $view view at $width pixels when no width is given', ({ view, width }) => {
+    assert.deepStrictEqual(servedWidth({ view }), Option.some(width));
   });
 
-  it.each(['width=', 'width=%20', 'width=%20320', 'width=0x1E0', 'width=1e3', 'width=-480', 'width=480.0', 'width=NaN', 'width=320px', 'width=320&width=480', 'view=untrusted'])('rejects the query %j', (query) => {
-    expect(Result.isFailure(decodeQuery(new URLSearchParams(query)))).toBe(true);
+  it.each([
+    { query: 'width=' },
+    { query: 'width=%20' },
+    { query: 'width=%20320' },
+    { query: 'width=0x1E0' },
+    { query: 'width=1e3' },
+    { query: 'width=-480' },
+    { query: 'width=480.0' },
+    { query: 'width=NaN' },
+    { query: 'width=320px' },
+    { query: 'width=320&width=480' },
+    { query: 'view=untrusted' },
+  ])('rejects the query $query', ({ query }) => {
+    const request = decodeQuery(new URLSearchParams(query));
+
+    assert.isTrue(Result.isFailure(request));
   });
 });

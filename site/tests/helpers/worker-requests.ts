@@ -1,12 +1,7 @@
 import { Effect, Option, Record, Schema } from 'effect';
 
-import { ORIGIN, OWNER } from './addresses.ts';
-import { encodeJson, type WireValue } from './wire.ts';
-
-/**
- * Body of a fixture request: a native form, or any JSON value.
- */
-type RequestBody = FormData | URLSearchParams | WireValue;
+import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
+import { encodeJson, type WireValue } from '#tests/helpers/wire.ts';
 
 /**
  * Whether a request body is a multipart form.
@@ -17,6 +12,11 @@ const isFormData = Schema.is(Schema.instanceOf(FormData));
  * Whether a request body is a URL-encoded form.
  */
 const isUrlEncodedForm = Schema.is(Schema.instanceOf(URLSearchParams));
+
+/**
+ * Body of a fixture request: a native form, or any JSON value.
+ */
+type RequestBody = FormData | URLSearchParams | WireValue;
 
 /**
  * How a fixture request is sent.
@@ -61,27 +61,31 @@ const encodeBody = (body: RequestBody) => {
 };
 
 /**
+ * A header entry for a value that may be absent.
+ */
+const headerEntry = (name: string, value: Option.Option<string>) => {
+  return Option.toArray(
+    Option.map(value, (present) => {
+      return [name, present] as const;
+    }),
+  );
+};
+
+/**
  * Headers of a fixture request: content type, origin, extra headers and the signed-in user, later entries winning.
  */
 const requestHeaders = ({ body, headers: extraHeaders = {}, requestOrigin = ORIGIN, user = OWNER }: RequestOptions) => {
   const headers = new Headers();
 
-  if (body !== undefined) {
-    Option.map(contentType(body), (type) => {
-      headers.set('content-type', type);
-    });
-  }
+  const entries = [
+    ...headerEntry('content-type', Option.flatMap(Option.fromUndefinedOr(body), contentType)),
+    ...headerEntry('origin', Option.fromNullOr(requestOrigin)),
+    ...Record.toEntries(extraHeaders),
+    ...headerEntry('oai-authenticated-user-id', Option.fromNullOr(user)),
+  ];
 
-  if (requestOrigin !== null) {
-    headers.set('origin', requestOrigin);
-  }
-
-  for (const [name, value] of Record.toEntries(extraHeaders)) {
+  for (const [name, value] of entries) {
     headers.set(name, value);
-  }
-
-  if (user !== null) {
-    headers.set('oai-authenticated-user-id', user);
   }
 
   return headers;

@@ -1,9 +1,8 @@
 import { Array, Effect, Schema } from 'effect';
 
+import { BFL_SUBMIT_URL } from '#tests/helpers/bfl-api.ts';
+import { bodyText, type RequestsMatching } from '#tests/helpers/fetch-stub.ts';
 import { BflSubmissionBodySchema } from '@/features/generations/api/bfl-requests';
-
-import { BFL_SUBMIT_URL } from './bfl-api.ts';
-import { bodyText, type RequestsMatching } from './fetch-stub.ts';
 
 /**
  * Decodes the JSON body of a paid BFL submission through the provider adapter's wire schema.

@@ -1,5 +1,4 @@
-import { layer } from '@effect/vitest';
-import { deepStrictEqual } from '@effect/vitest/utils';
+import { assert, layer } from '@effect/vitest';
 import { Effect, Layer, Logger, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -29,11 +28,13 @@ layer(loggedBus)('Domain event log', (it) => {
       const events = yield* GenerationEvents;
       const ref = GenerationRefSchema.make({ draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('request') });
       const event = GenerationEventSchema.cases.GenerationCompleted.make({ ref });
+
       yield* events.publish(event);
       yield* Effect.yieldNow;
+
       const lines = yield* TestConsole.logLines;
       const fields = yield* Schema.encodeEffect(GenerationEventSchema)(event);
-      deepStrictEqual(lines, [{ annotations: fields, message: 'GenerationCompleted' }]);
+      assert.deepStrictEqual(lines, [{ annotations: fields, message: 'GenerationCompleted' }]);
     });
   });
 });

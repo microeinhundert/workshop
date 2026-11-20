@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Equal, Option, Predicate, Result, Schema } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { requireAttachmentUrl } from '@/features/drafts/api/attachment-url-guard';
 import { AttachmentUrlRejected } from '@/shared/model/attachment-errors';
@@ -41,39 +40,43 @@ const NonstandardPort = Schema.Int.check(Schema.isBetween({ maximum: 65_535, min
 
 describe('Attachment download URLs', () => {
   it.each([
-    ['untrusted_host', 'https://unknown.example/photo?signature=secret'],
-    ['untrusted_host', 'https://127.0.0.1/image'],
-    ['untrusted_host', 'https://files.oaiusercontent.com.evil.test/image'],
-    ['untrusted_host', 'https://blob.core.windows.net/photo'],
-    ['untrusted_host', 'https://evilblob.core.windows.net/photo'],
-    ['untrusted_host', 'https://oaisdmntprdenmarkeast.blob.core.windows.net.evil.test/photo'],
-    ['non_https_url', 'http://files.oaiusercontent.com/photo?signature=secret'],
-    ['non_https_url', 'http://oaisdmntprdenmarkeast.blob.core.windows.net/photo'],
-    ['non_https_url', 'file:///tmp/photo.png'],
-    ['embedded_credentials', 'https://private:secret@files.oaiusercontent.com/photo'],
-    ['embedded_credentials', 'https://user:pass@oaisdmntprdenmarkeast.blob.core.windows.net/photo'],
-    ['nonstandard_port', 'https://files.oaiusercontent.com:444/photo'],
-    ['nonstandard_port', 'https://oaisdmntprdenmarkeast.blob.core.windows.net:444/photo'],
-    ['url_fragment', 'https://files.oaiusercontent.com/photo#secret'],
-  ])('rejects a URL for the %s reason: %s', (reason, url) => {
-    expect(rejectionReasonOf(url)).toStrictEqual(Option.some(reason));
+    { reason: 'untrusted_host', url: 'https://unknown.example/photo?signature=secret' },
+    { reason: 'untrusted_host', url: 'https://127.0.0.1/image' },
+    { reason: 'untrusted_host', url: 'https://files.oaiusercontent.com.evil.test/image' },
+    { reason: 'untrusted_host', url: 'https://blob.core.windows.net/photo' },
+    { reason: 'untrusted_host', url: 'https://evilblob.core.windows.net/photo' },
+    { reason: 'untrusted_host', url: 'https://oaisdmntprdenmarkeast.blob.core.windows.net.evil.test/photo' },
+    { reason: 'non_https_url', url: 'http://files.oaiusercontent.com/photo?signature=secret' },
+    { reason: 'non_https_url', url: 'http://oaisdmntprdenmarkeast.blob.core.windows.net/photo' },
+    { reason: 'non_https_url', url: 'file:///tmp/photo.png' },
+    { reason: 'embedded_credentials', url: 'https://private:secret@files.oaiusercontent.com/photo' },
+    { reason: 'embedded_credentials', url: 'https://user:pass@oaisdmntprdenmarkeast.blob.core.windows.net/photo' },
+    { reason: 'nonstandard_port', url: 'https://files.oaiusercontent.com:444/photo' },
+    { reason: 'nonstandard_port', url: 'https://oaisdmntprdenmarkeast.blob.core.windows.net:444/photo' },
+    { reason: 'url_fragment', url: 'https://files.oaiusercontent.com/photo#secret' },
+  ])('rejects a URL for the $reason reason: $url', ({ reason, url }) => {
+    assert.deepStrictEqual(rejectionReasonOf(url), Option.some(reason));
   });
 
   it.each([
-    'https://files.oaiusercontent.com/photo?sig=test',
-    'https://oaisdmntprcentralus.blob.core.windows.net/photo?sig=test',
-    'https://another-account.blob.core.windows.net/photo?sig=test',
-    'https://nested.account.blob.core.windows.net/photo?sig=test',
-  ])('accepts the attachment host URL %s unchanged', (url) => {
-    expect(requireAttachmentUrl({ download_url: url, file_id: 'file-scene' })).toStrictEqual(Result.succeed(url));
+    { url: 'https://files.oaiusercontent.com/photo?sig=test' },
+    { url: 'https://oaisdmntprcentralus.blob.core.windows.net/photo?sig=test' },
+    { url: 'https://another-account.blob.core.windows.net/photo?sig=test' },
+    { url: 'https://nested.account.blob.core.windows.net/photo?sig=test' },
+  ])('accepts the attachment host URL $url unchanged', ({ url }) => {
+    const accepted = requireAttachmentUrl({ download_url: url, file_id: 'file-scene' });
+
+    assert.deepStrictEqual(accepted, Result.succeed(url));
   });
 
   it('names only the hostname of a rejected HTTP URL', () => {
-    expect(rejectedHostOf('https://unknown.example/private-photo?signature=secret')).toStrictEqual(Option.some('unknown.example'));
+    assert.deepStrictEqual(rejectedHostOf('https://unknown.example/private-photo?signature=secret'), Option.some('unknown.example'));
   });
 
   it('reports a rejected non-HTTP file pointer without a host', () => {
-    expect(Option.map(rejectionOf('sediment://file-secret'), Predicate.hasProperty('host'))).toStrictEqual(Option.some(false));
+    const rejection = rejectionOf('sediment://file-secret');
+
+    assert.deepStrictEqual(Option.map(rejection, Predicate.hasProperty('host')), Option.some(false));
   });
 
   it.prop('rejects every port other than the HTTPS default', { port: NonstandardPort }, ({ port }) => {

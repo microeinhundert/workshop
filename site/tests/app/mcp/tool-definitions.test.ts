@@ -1,14 +1,9 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Schema, String } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { publishedTools, toolContract } from '#tests/helpers/tool-contracts.ts';
+import type { ToolName } from '#tests/helpers/tool-success.ts';
 import { RESOLUTIONS } from '@/features/drafts/model/resolution';
-
-/**
- * Published contract of the native file attachment tool.
- */
-const attachment = Effect.flatMap(toolContract('compose_attach_image'), Effect.fromOption);
 
 /**
  * Decodes the published JSON schema of a property that only accepts listed strings.
@@ -40,22 +35,35 @@ const STUDIO_TOOLS = [
   'compose_update',
 ];
 
+/**
+ * Published contract of the named tool; a tool the Studio does not publish fails the test.
+ */
+const contractOf = (name: ToolName) => {
+  return Effect.flatMap(toolContract(name), Effect.fromOption);
+};
+
 describe('Public tool contracts', () => {
   it.effect('declares the attachment parameter as a native ChatGPT file', () => {
     return Effect.gen(function* () {
-      expect((yield* attachment)._meta?.['openai/fileParams']).toStrictEqual(['file']);
+      const attachment = yield* contractOf('compose_attach_image');
+
+      assert.deepStrictEqual(attachment._meta?.['openai/fileParams'], ['file']);
     });
   });
 
   it.effect('requires a draft, role and file for attachment', () => {
     return Effect.gen(function* () {
-      expect((yield* attachment).inputSchema.required).toStrictEqual(['draftId', 'role', 'file']);
+      const attachment = yield* contractOf('compose_attach_image');
+
+      assert.deepStrictEqual(attachment.inputSchema.required, ['draftId', 'role', 'file']);
     });
   });
 
   it.effect('declares the complete host file schema with optional name and MIME', () => {
     return Effect.gen(function* () {
-      expect((yield* attachment).inputSchema.properties?.file).toStrictEqual({
+      const attachment = yield* contractOf('compose_attach_image');
+
+      assert.deepStrictEqual(attachment.inputSchema.properties?.file, {
         additionalProperties: false,
         properties: {
           download_url: { type: 'string' },
@@ -71,36 +79,43 @@ describe('Public tool contracts', () => {
 
   it.effect('marks attachment as a write operation', () => {
     return Effect.gen(function* () {
-      expect((yield* attachment).annotations?.readOnlyHint).toBe(false);
+      const attachment = yield* contractOf('compose_attach_image');
+
+      assert.isFalse(attachment.annotations?.readOnlyHint);
     });
   });
 
   it.effect('marks generation deletion as destructive', () => {
     return Effect.gen(function* () {
-      const deletion = yield* Effect.flatMap(toolContract('compose_delete_generation'), Effect.fromOption);
-      expect(deletion.annotations?.destructiveHint).toBe(true);
+      const deletion = yield* contractOf('compose_delete_generation');
+
+      assert.isTrue(deletion.annotations?.destructiveHint);
     });
   });
 
   it.effect('exposes the supported resolution classes on the update tool', () => {
     return Effect.gen(function* () {
-      const update = yield* Effect.flatMap(toolContract('compose_update'), Effect.fromOption);
+      const update = yield* contractOf('compose_update');
+
       const resolution = yield* decodeEnumProperty(update.inputSchema.properties?.resolution);
-      expect(resolution.enum).toStrictEqual(RESOLUTIONS);
+
+      assert.deepStrictEqual(resolution.enum, RESOLUTIONS);
     });
   });
 
   it.effect('keeps resolution optional on the update tool', () => {
     return Effect.gen(function* () {
-      const update = yield* Effect.flatMap(toolContract('compose_update'), Effect.fromOption);
-      expect(update.inputSchema.required).not.toContain('resolution');
+      const update = yield* contractOf('compose_update');
+
+      assert.notInclude(update.inputSchema.required ?? [], 'resolution');
     });
   });
 
   it.effect('requires a draft and key to remove an optional reference', () => {
     return Effect.gen(function* () {
-      const removal = yield* Effect.flatMap(toolContract('compose_remove_reference'), Effect.fromOption);
-      expect(removal.inputSchema.required).toStrictEqual(['draftId', 'referenceKey']);
+      const removal = yield* contractOf('compose_remove_reference');
+
+      assert.deepStrictEqual(removal.inputSchema.required, ['draftId', 'referenceKey']);
     });
   });
 
@@ -112,7 +127,7 @@ describe('Public tool contracts', () => {
         return tool.name;
       });
 
-      expect(Array.sort(names, String.Order)).toStrictEqual(STUDIO_TOOLS);
+      assert.deepStrictEqual(Array.sort(names, String.Order), STUDIO_TOOLS);
     });
   });
 
@@ -120,11 +135,12 @@ describe('Public tool contracts', () => {
     return Effect.gen(function* () {
       const tools = yield* publishedTools;
 
-      expect(
-        Array.map(tools, (tool) => {
-          return [tool.inputSchema.type, tool.inputSchema.additionalProperties];
-        }),
-      ).toStrictEqual(
+      const shapes = Array.map(tools, (tool) => {
+        return [tool.inputSchema.type, tool.inputSchema.additionalProperties];
+      });
+
+      assert.deepStrictEqual(
+        shapes,
         Array.map(tools, () => {
           return ['object', false];
         }),
@@ -136,11 +152,11 @@ describe('Public tool contracts', () => {
     return Effect.gen(function* () {
       const tools = yield* publishedTools;
 
-      expect(
-        Array.filter(tools, (tool) => {
-          return tool.outputSchema === undefined;
-        }),
-      ).toStrictEqual([]);
+      const withoutOutput = Array.filter(tools, (tool) => {
+        return tool.outputSchema === undefined;
+      });
+
+      assert.deepStrictEqual(withoutOutput, []);
     });
   });
 });

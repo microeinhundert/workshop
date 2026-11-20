@@ -1,7 +1,7 @@
-import { layer } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
 import { Array, Effect, Option, Stream, String } from 'effect';
 import { RpcTest } from 'effect/rpc';
-import { expect } from 'vite-plus/test';
 
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
@@ -13,8 +13,10 @@ layer(handlersLayer, { buildPerTest: true })('Studio RPC handlers', (it) => {
     return Effect.gen(function* () {
       const address = yield* requestedGroup(2);
       const client = yield* RpcTest.makeClient(StudioRpcs);
+
       const group = yield* client.GroupStatus(address);
-      expect([group.count, group.items.length, group.promptDetails.source]).toStrictEqual([2, 2, 'submitted']);
+
+      assert.deepStrictEqual([group.count, group.items.length, group.promptDetails.source], [2, 2, 'submitted']);
     });
   });
 
@@ -22,21 +24,24 @@ layer(handlersLayer, { buildPerTest: true })('Studio RPC handlers', (it) => {
     return Effect.gen(function* () {
       const address = yield* requestedGroup(1);
       const client = yield* RpcTest.makeClient(StudioRpcs);
+
       const states = yield* Stream.runCollect(client.GroupProgress(address));
 
       const settled = Option.map(Array.last(states), (state) => {
         return [state.counts.ready, state.polling.continuePolling, String.startsWith(ORIGIN)(state.viewUrl)];
       });
 
-      expect(settled).toStrictEqual(Option.some([1, false, true]));
+      assertSome(settled, [1, false, true]);
     });
   });
 
   it.effect('reports a rejected key as a typed failure', () => {
     return Effect.gen(function* () {
       const client = yield* RpcTest.makeClient(StudioRpcs);
+
       const failure = yield* Effect.flip(client.Connect({ key: 'short' }));
-      expect(failure._tag).toBe('ValidationError');
+
+      assert.strictEqual(failure._tag, 'ValidationError');
     });
   });
 });

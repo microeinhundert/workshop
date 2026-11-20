@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
-import { Effect, Option, Redacted } from 'effect';
-import { expect } from 'vite-plus/test';
+import { assertSome } from '@effect/vitest/utils';
+import { Effect, Redacted } from 'effect';
 
 import { counted } from '#tests/helpers/metrics.ts';
 import { measuredKeyVerifier } from '@/features/connections/lib/measured-key-verifier';
@@ -20,8 +20,10 @@ describe('Measured key verifier', () => {
   it.effect('counts provider calls by operation and outcome', () => {
     return Effect.gen(function* () {
       yield* Effect.flip(measuredKeyVerifier(REJECTING_PROVIDER).verify(Redacted.make('key')));
+
       const failed = yield* counted('studio_provider_calls', { operation: 'verify', outcome: 'failure' });
-      expect(failed).toStrictEqual(Option.some({ count: 1, incremental: true }));
+
+      assertSome(failed, { count: 1, incremental: true });
     });
   });
 });

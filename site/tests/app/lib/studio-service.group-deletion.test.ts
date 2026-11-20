@@ -1,5 +1,5 @@
-import { layer } from '@effect/vitest';
-import { assertTrue, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
+import { assert, layer } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
 import { Effect, Exit, Option, String } from 'effect';
 
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
@@ -10,6 +10,11 @@ import { afterFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
 import { GenerationRecordSchema } from '@/features/generations/model/generation-record';
 import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import type { GenerationRef } from '@/shared/model/identifiers';
+
+/**
+ * Storage prefix of the fixture user's result images.
+ */
+const RESULTS_PREFIX = 'users/alice/results/';
 
 /**
  * Deletes the group right after the given queued member is claimed for submission, before it is paid for.
@@ -50,20 +55,44 @@ const deleteGroupDuringStatusCheck = Effect.fn('deleteGroupDuringStatusCheck')(f
   fixture.generator.poll.mockReturnValue(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'late-result' }), status: 'Ready' }))));
 });
 
+/**
+ * Whether the stored record of a generation is a deletion tombstone.
+ */
+const isTombstone = Effect.fn('isTombstone')(function* (ref: GenerationRef) {
+  const fixture = yield* ApplicationFixture;
+  const stored = yield* fixture.ports.generations.get(ref);
+
+  return Option.exists(stored, (record) => {
+    return record.isDeleted;
+  });
+});
+
+/**
+ * Storage keys of the fixture user's result images.
+ */
+const storedResultKeys = ApplicationFixture.useSync((fixture) => {
+  return keysUnder(fixture.ports.bucket, RESULTS_PREFIX);
+});
+
 layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it) => {
   it.effect('removes a whole group from the library', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(4);
+
       yield* app.deleteGroup(ref);
-      deepStrictEqual((yield* app.listGenerations()).generations, []);
+
+      const { generations } = yield* app.listGenerations();
+      assert.deepStrictEqual(generations, []);
     });
   });
 
   it.effect('does not submit queued members after the group is deleted', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(4);
+
       yield* app.deleteGroup(ref);
       yield* Effect.exit(app.submitGroup(ref, 4));
+
       yield* expectSubmissions(3);
     });
   });
@@ -73,7 +102,9 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
       const { app, group, ref } = yield* startedGroup(4);
       const member = yield* memberRef(group, 3);
       yield* deleteGroupAfterClaim(ref, member);
+
       yield* Effect.exit(app.submitGroup(ref, 4));
+
       yield* expectSubmissions(3);
     });
   });
@@ -83,7 +114,9 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
       const { app, group, ref } = yield* startedGroup(4);
       yield* app.deleteGroup(ref);
       const member = yield* memberRef(group, 3);
+
       yield* Effect.exit(app.generate(member));
+
       yield* expectSubmissions(3);
     });
   });
@@ -92,36 +125,38 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(4);
       yield* app.deleteGroup(ref);
-      assertTrue((yield* app.deleteGroup(ref)).deleted);
+
+      const retried = yield* app.deleteGroup(ref);
+
+      assert.isTrue(retried.deleted);
     });
   });
 
   it.effect('removes every saved member image', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* startedGroup(2);
       yield* app.pollGroup(ref, 0);
+
       yield* app.deleteGroup(ref);
-      deepStrictEqual(keysUnder(fixture.ports.bucket, 'users/alice/results/'), []);
+
+      const resultKeys = yield* storedResultKeys;
+      assert.deepStrictEqual(resultKeys, []);
     });
   });
 
   it.effect('does not let a late poll restore a deleted group member', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
       const { app, group, ref } = yield* startedGroup(1);
       const member = yield* memberRef(group, 0);
       yield* deleteGroupDuringStatusCheck(ref);
+
       const polled = yield* Effect.exit(app.pollGroup(ref, 0));
-      assertTrue(Exit.isFailure(polled));
 
-      const stored = yield* fixture.ports.generations.get(member);
-
-      const isTombstone = Option.exists(stored, (record) => {
-        return record.isDeleted;
-      });
-
-      deepStrictEqual([isTombstone, keysUnder(fixture.ports.bucket, 'users/alice/results/')], [true, []]);
+      assert.isTrue(Exit.isFailure(polled));
+      const tombstoned = yield* isTombstone(member);
+      const resultKeys = yield* storedResultKeys;
+      assert.isTrue(tombstoned);
+      assert.deepStrictEqual(resultKeys, []);
     });
   });
 
@@ -129,8 +164,11 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
     return Effect.gen(function* () {
       const { app, group } = yield* startedGroup(2);
       const member = yield* memberRef(group, 0);
+
       yield* app.deleteGeneration(member);
-      strictEqual((yield* app.listGenerations()).generations.length, 1);
+
+      const { generations } = yield* app.listGenerations();
+      assert.lengthOf(generations, 1);
     });
   });
 
@@ -138,8 +176,11 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
     return Effect.gen(function* () {
       const { app, group, ref } = yield* startedGroup(2);
       const member = yield* memberRef(group, 0);
+
       yield* app.deleteGeneration(member);
-      strictEqual((yield* app.groupStatus(ref)).counts.deleted, 1);
+
+      const status = yield* app.groupStatus(ref);
+      assert.strictEqual(status.counts.deleted, 1);
     });
   });
 
@@ -148,10 +189,12 @@ layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it
       const { app, group, ref } = yield* startedGroup(2);
       yield* app.pollGroup(ref, 0);
       const member = yield* memberRef(group, 0);
-      yield* app.deleteGeneration(member);
       const remaining = yield* memberRef(group, 1);
+
+      yield* app.deleteGeneration(member);
+
       const cover = yield* listedCover(app);
-      deepStrictEqual(cover, Option.some(remaining.requestId));
+      assertSome(cover, remaining.requestId);
     });
   });
 });

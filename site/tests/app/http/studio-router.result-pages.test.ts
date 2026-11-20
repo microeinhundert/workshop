@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
 import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
@@ -9,7 +8,7 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
 /**
  * Routes that expose a generation's image privately.
  */
-const PRIVATE_ROUTES = ['results', 'image', 'download'];
+const PRIVATE_ROUTES = [{ route: 'results' }, { route: 'image' }, { route: 'download' }];
 
 /**
  * Completes a generation and opens one of its pages as the given user.
@@ -21,78 +20,99 @@ const completedPage = Effect.fn('completedPage')(function* (route: string, user?
   return yield* fixture.get(generationPath(route, ref), { user });
 });
 
+/**
+ * HTML of the result page of a freshly completed generation, with the generation's address.
+ */
+const completedResultPage = Effect.gen(function* () {
+  const fixture = yield* studio();
+  const { ref } = yield* fixture.completed;
+  const response = yield* fixture.get(generationPath('results', ref));
+
+  return { html: yield* responseText(response), ref };
+});
+
 describe('Result pages and files', () => {
   it.effect('streams the stored bytes to the signed-in owner', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
+
       const response = yield* fixture.get(generationPath('download', ref));
+
       const bytes = yield* responseBytes(response);
-      expect(bytes).toStrictEqual(fixture.state.result);
+      assert.deepStrictEqual(bytes, fixture.state.result);
     });
   });
 
   it.effect('serves the result page as HTML', () => {
     return Effect.gen(function* () {
-      expect((yield* completedPage('results')).headers.get('content-type')).toBe('text/html; charset=UTF-8');
+      const response = yield* completedPage('results');
+
+      assert.strictEqual(response.headers.get('content-type'), 'text/html; charset=UTF-8');
     });
   });
 
   it.effect('shows an inline preview for the selected generation', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
-      const response = yield* fixture.get(generationPath('results', ref));
-      const html = yield* responseText(response);
-      expect(html).toContain(`src="${ORIGIN}${generationPath('image', ref)}?view=detail&amp;width=960"`);
+      const { html, ref } = yield* completedResultPage;
+
+      assert.include(html, `src="${ORIGIN}${generationPath('image', ref)}?view=detail&amp;width=960"`);
     });
   });
 
   it.effect('offers a separate file download on the detail page', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
-      const response = yield* fixture.get(generationPath('results', ref));
-      const html = yield* responseText(response);
-      expect(html).toContain(`href="${ORIGIN}${generationPath('download', ref)}"`);
+      const { html, ref } = yield* completedResultPage;
+
+      assert.include(html, `href="${ORIGIN}${generationPath('download', ref)}"`);
     });
   });
 
   it.effect("keeps the provider's signed source URL and its resultSourceUrl field out of the HTML", () => {
     return Effect.gen(function* () {
-      const response = yield* completedPage('results');
-      const html = yield* responseText(response);
-      expect(html).not.toMatch(/delivery\.bfl|signature=|resultSourceUrl/u);
+      const { html } = yield* completedResultPage;
+
+      assert.notMatch(html, /delivery\.bfl|signature=|resultSourceUrl/u);
     });
   });
 
   it.effect('prevents caching private detail pages', () => {
     return Effect.gen(function* () {
-      expect((yield* completedPage('results')).headers.get('cache-control')).toBe('private, no-store');
+      const response = yield* completedPage('results');
+
+      assert.strictEqual(response.headers.get('cache-control'), 'private, no-store');
     });
   });
 
   it.effect('streams preview images inline', () => {
     return Effect.gen(function* () {
-      expect((yield* completedPage('image')).headers.get('content-disposition')).toMatch(/^inline;/u);
+      const response = yield* completedPage('image');
+
+      assert.match(response.headers.get('content-disposition') ?? '', /^inline;/u);
     });
   });
 
   it.effect('keeps explicit file downloads as attachments', () => {
     return Effect.gen(function* () {
-      expect((yield* completedPage('download')).headers.get('content-disposition')).toMatch(/^attachment;/u);
+      const response = yield* completedPage('download');
+
+      assert.match(response.headers.get('content-disposition') ?? '', /^attachment;/u);
     });
   });
 
-  it.effect.each(PRIVATE_ROUTES)('denies another user access to /%s', (route) => {
+  it.effect.each(PRIVATE_ROUTES)('denies another user access to /$route', ({ route }) => {
     return Effect.gen(function* () {
-      expect((yield* completedPage(route, 'bob')).status).toBe(404);
+      const response = yield* completedPage(route, 'bob');
+
+      assert.strictEqual(response.status, 404);
     });
   });
 
-  it.effect.each(PRIVATE_ROUTES)('requires sign-in for /%s', (route) => {
+  it.effect.each(PRIVATE_ROUTES)('requires sign-in for /$route', ({ route }) => {
     return Effect.gen(function* () {
-      expect((yield* completedPage(route, null)).status).toBe(401);
+      const response = yield* completedPage(route, null);
+
+      assert.strictEqual(response.status, 401);
     });
   });
 
@@ -100,7 +120,10 @@ describe('Result pages and files', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.submitted;
-      expect((yield* fixture.get(generationPath('results', ref))).status).toBe(409);
+
+      const response = yield* fixture.get(generationPath('results', ref));
+
+      assert.strictEqual(response.status, 409);
     });
   });
 
@@ -109,8 +132,10 @@ describe('Result pages and files', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
       fixture.fetch.mockClear();
+
       yield* fixture.get(generationPath('results', ref));
-      expect(fixture.fetch).not.toHaveBeenCalled();
+
+      assert.lengthOf(fixture.fetch.mock.calls, 0);
     });
   });
 
@@ -118,9 +143,12 @@ describe('Result pages and files', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
+
       const response = yield* fixture.get(generationPath('download', ref), { headers: { range: 'bytes=0-9' } });
+
       const bytes = yield* responseBytes(response);
-      expect([response.status, bytes.byteLength, response.headers.get('content-range')]).toStrictEqual([206, 10, expect.stringMatching(/^bytes 0-9\//u)]);
+      assert.deepStrictEqual([response.status, bytes.byteLength], [206, 10]);
+      assert.match(response.headers.get('content-range') ?? '', /^bytes 0-9\//u);
     });
   });
 });

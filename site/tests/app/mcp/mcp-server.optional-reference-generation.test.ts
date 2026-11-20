@@ -1,25 +1,22 @@
-import { describe, it } from '@effect/vitest';
-import { Array, Effect, Option, Schema, String } from 'effect';
-import { expect } from 'vite-plus/test';
+import { assert, describe, it } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
+import { Array, Effect, Schema, String } from 'effect';
 
 import { generationPath } from '#tests/helpers/addresses.ts';
+import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { isStored, removeStored } from '#tests/helpers/bucket.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { png } from '#tests/helpers/png-images.ts';
 import { completed, freshVersion, prepared, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { imageKey, jobKey } from '#tests/helpers/storage-keys.ts';
-import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
+import { studio } from '#tests/helpers/studio-fixture.ts';
 import { FluxPromptLayoutSchema } from '@/features/drafts/model/flux-prompt-layout';
 
 /**
- * Body of the most recent paid BFL submission, failing the test when nothing was submitted.
+ * Decodes the layout rows sent as the last line of a BFL prompt.
  */
-const latestSubmission = Effect.fn('latestSubmission')(function* (fixture: Studio) {
-  const submissions = yield* fixture.submissions;
-
-  return Option.getOrThrow(Array.last(submissions));
-});
+const decodeSentLayout = Schema.decodeEffect(FluxPromptLayoutSchema);
 
 describe('Optional references in generation and versioning', () => {
   it.effect('sends scene, identity, then optional references in saved order', () => {
@@ -27,16 +24,22 @@ describe('Optional references in generation and versioning', () => {
       const { draft, fixture, ref } = yield* prepared;
       yield* fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use these shoes' });
       yield* fixture.tool('compose_update', { draftId: draft.id, prompt: `${CAPTION} Outfit from <ref_image_2>; shoes from <ref_image_3>.` });
+
       yield* fixture.tool('compose_generate', ref);
-      expect((yield* latestSubmission(fixture)).images).toStrictEqual([fixture.images.scene, fixture.images.person, fixture.images.outfit, fixture.images.accessory]);
+
+      const sent = yield* submission(fixture, 'last');
+      assert.deepStrictEqual(sent.images, [fixture.images.scene, fixture.images.person, fixture.images.outfit, fixture.images.accessory]);
     });
   });
 
   it.effect('explains the named optional reference in the assembled prompt', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* prepared;
+
       yield* fixture.tool('compose_generate', ref);
-      expect((yield* latestSubmission(fixture)).prompt).toMatch(/Use <ref_image_2> \(image 3\) for outfit: Use the clothing cut and fabric/u);
+
+      const sent = yield* submission(fixture, 'last');
+      assert.match(sent.prompt, /Use <ref_image_2> \(image 3\) for outfit: Use the clothing cut and fabric/u);
     });
   });
 
@@ -45,26 +48,33 @@ describe('Optional references in generation and versioning', () => {
       const { draft, fixture, ref } = yield* prepared;
       const rows = [{ ...layout()[0], from: 'ref_image_2' }];
       yield* fixture.tool('compose_update', { boxes: rows, draftId: draft.id });
+
       yield* fixture.tool('compose_generate', ref);
-      const { prompt } = yield* latestSubmission(fixture);
-      const sentLayout = yield* Schema.decodeEffect(FluxPromptLayoutSchema)(Array.lastNonEmpty(String.split(prompt, '\n')));
-      expect(sentLayout).toStrictEqual(rows);
+
+      const sent = yield* submission(fixture, 'last');
+      const sentLayout = yield* decodeSentLayout(Array.lastNonEmpty(String.split(sent.prompt, '\n')));
+      assert.deepStrictEqual(sentLayout, rows);
     });
   });
 
   it.effect('rejects a box that names an unattached reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      expect((yield* fixture.toolError('compose_update', { boxes: [{ ...layout()[0], from: 'ref_image_3' }], draftId: draft.id })).message).toBe('Box references must match an attached image in the draft referenceMap');
+
+      const failure = yield* fixture.toolError('compose_update', { boxes: [{ ...layout()[0], from: 'ref_image_3' }], draftId: draft.id });
+
+      assert.strictEqual(failure.message, 'Box references must match an attached image in the draft referenceMap');
     });
   });
 
   it.effect('shows optional-reference contributions in the version detail prompt', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completed;
+
       const response = yield* fixture.get(generationPath('results', ref));
+
       const page = yield* responseText(response);
-      expect(page).toMatch(/for outfit: Use the clothing cut and fabric/u);
+      assert.match(page, /for outfit: Use the clothing cut and fabric/u);
     });
   });
 
@@ -73,7 +83,10 @@ describe('Optional references in generation and versioning', () => {
       const fixture = yield* studio();
       const draft = yield* fixture.draftWithImages;
       fixture.replaceImage('outfit', png({ width: 128 }));
-      expect((yield* fixture.toolError('compose_attach_image', upload(draft.id))).message).toBe('Images must be at least 256×256 and at most 16 megapixels');
+
+      const failure = yield* fixture.toolError('compose_attach_image', upload(draft.id));
+
+      assert.strictEqual(failure.message, 'Images must be at least 256×256 and at most 16 megapixels');
     });
   });
 
@@ -81,8 +94,10 @@ describe('Optional references in generation and versioning', () => {
     return Effect.gen(function* () {
       const context = yield* completed;
       yield* context.fixture.attachReference(context.draft.id, { fileRole: 'accessory', key: 'outfit', purpose: 'A replacement outfit' });
+
       const child = yield* freshVersion(context);
-      expect(referencePurposes(child)).toStrictEqual([['outfit', 'Use the clothing cut and fabric']]);
+
+      assert.deepStrictEqual(referencePurposes(child), [['outfit', 'Use the clothing cut and fabric']]);
     });
   });
 
@@ -91,9 +106,11 @@ describe('Optional references in generation and versioning', () => {
       const context = yield* completed;
       const child = yield* freshVersion(context);
       yield* context.fixture.tool('compose_update', { draftId: child.id, prompt: `${CAPTION} Use the outfit in <ref_image_2> with a new pose.` });
+
       yield* context.fixture.tool('compose_generate', { draftId: child.id, requestId: 'fresh-outfit' });
-      const submission = yield* latestSubmission(context.fixture);
-      expect(Array.get(submission.images, 2)).toStrictEqual(Option.some(context.fixture.images.outfit));
+
+      const sent = yield* submission(context.fixture, 'last');
+      assertSome(Array.get(sent.images, 2), context.fixture.images.outfit);
     });
   });
 
@@ -103,16 +120,21 @@ describe('Optional references in generation and versioning', () => {
       const read = yield* fixture.tool('compose_read', { draftId: draft.id });
       const outfit = yield* Effect.fromOption(Array.head(read.references));
       yield* removeStored(fixture.bucket, imageKey(outfit.id));
+
       yield* fixture.call('compose_generate', ref);
-      expect(isStored(fixture.bucket, jobKey(ref))).toBe(false);
+
+      assert.isFalse(isStored(fixture.bucket, jobKey(ref)));
     });
   });
 
   it.effect('sends only the scene and person for a draft without optional references', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
+
       yield* fixture.submitted;
-      expect((yield* latestSubmission(fixture)).images).toHaveLength(2);
+
+      const sent = yield* submission(fixture, 'last');
+      assert.lengthOf(sent.images, 2);
     });
   });
 });

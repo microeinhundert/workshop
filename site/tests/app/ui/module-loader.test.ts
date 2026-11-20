@@ -1,13 +1,14 @@
-import { describe, it } from '@effect/vitest';
-import { Effect, Option, Predicate, Record } from 'effect';
-import { expect, vi } from 'vite-plus/test';
+import { assert, describe, it } from '@effect/vitest';
+import { assertExitFailure } from '@effect/vitest/utils';
+import { Array, Cause, Effect, MutableRef, Option, Predicate, Record } from 'effect';
 
 import { createStudioModuleLoader } from '@/app/ui/module-loader';
+import { StudioModuleError } from '@/app/ui/studio-module-error';
 
 /**
- * Importer the Studio module loader calls with a module URL.
+ * Origin the Studio module loader serves.
  */
-type ImportModule = Parameters<typeof createStudioModuleLoader>[1];
+const STUDIO_ORIGIN = 'https://studio.example';
 
 /**
  * The Gallery export of the first build of the Studio script.
@@ -38,11 +39,30 @@ const importGalleryBuild = (url: string) => {
     return Record.get(GALLERY_BUILDS, name);
   });
 
-  return Effect.runPromise(Effect.succeed({ Gallery: Option.getOrUndefined(gallery) }));
+  return Promise.resolve({ Gallery: Option.getOrUndefined(gallery) });
 };
 
 /**
- * Loads the Gallery export of a module URL through a Studio module loader, which may answer synchronously or with a Promise.
+ * Module importer that serves Gallery builds and records every URL it is asked to import.
+ */
+const recordingImporter = () => {
+  const imported = MutableRef.make<readonly string[]>([]);
+
+  /**
+   * Records the module URL, then serves its Gallery build.
+   */
+  const importModule = (url: string) => {
+    MutableRef.update(imported, Array.append(url));
+
+    return importGalleryBuild(url);
+  };
+
+  return { imported, importModule };
+};
+
+/**
+ * Loads the Gallery export of a module URL through a Studio module loader, which may answer synchronously or with a
+ * Promise; a rejected load is a defect.
  */
 const loadGallery = (loader: ReturnType<typeof createStudioModuleLoader>, moduleUrl: string) => {
   return Effect.suspend(() => {
@@ -61,26 +81,24 @@ const loadGallery = (loader: ReturnType<typeof createStudioModuleLoader>, module
 describe('Version-aware client module loading', () => {
   it.effect('loads the component export of each requested script version', () => {
     return Effect.gen(function* () {
-      const loader = createStudioModuleLoader('https://studio.example', importGalleryBuild);
+      const loader = createStudioModuleLoader(STUDIO_ORIGIN, importGalleryBuild);
+
       const first = yield* loadGallery(loader, '/assets/studio.js?v=build-1');
       const second = yield* loadGallery(loader, '/assets/studio.js?v=build-2');
-      expect([first, second]).toStrictEqual([FIRST_BUILD_GALLERY, SECOND_BUILD_GALLERY]);
+
+      assert.deepStrictEqual([first, second], [FIRST_BUILD_GALLERY, SECOND_BUILD_GALLERY]);
     });
   });
 
   it.effect('rejects another origin before importing a module', () => {
     return Effect.gen(function* () {
-      const importing = vi.fn<ImportModule>();
-      const loader = createStudioModuleLoader('https://studio.example', importing);
+      const { imported, importModule } = recordingImporter();
+      const loader = createStudioModuleLoader(STUDIO_ORIGIN, importModule);
 
-      const rejection = yield* loadGallery(loader, 'https://evil.example/assets/studio.js?v=build-1').pipe(
-        Effect.catchDefect((defect) => {
-          return Effect.succeed(defect);
-        }),
-      );
+      const exit = yield* Effect.exit(loadGallery(loader, 'https://evil.example/assets/studio.js?v=build-1'));
 
-      expect(rejection).toBeInstanceOf(Error);
-      expect(importing).not.toHaveBeenCalled();
+      assertExitFailure(exit, Cause.die(StudioModuleError.make({ message: 'Unknown Studio component' })));
+      assert.lengthOf(MutableRef.get(imported), 0);
     });
   });
 });

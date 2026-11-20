@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, String } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
 import { storedEncoded, storeJson } from '#tests/helpers/bucket.ts';
@@ -62,9 +61,11 @@ describe('Server-owned Remix library state', () => {
       const fixture = yield* studio();
       const generation = { created: '2026-11-15', id: 'job-1' };
       yield* save(fixture, generation);
+
       yield* html(fixture);
+
       const stored = yield* storedEncoded(fixture.bucket, jobRecord({ draftId: 'draft', requestId: 'job-1' }));
-      expect(stored).toStrictEqual(recordOf(generation));
+      assert.deepStrictEqual(stored, recordOf(generation));
     });
   });
 
@@ -74,19 +75,24 @@ describe('Server-owned Remix library state', () => {
       yield* saveMany(fixture, 55);
       const { nextCursor: cursor } = yield* fixture.tool('compose_generations');
       const nextCursor = yield* Effect.fromOption(cursor);
+
       const page = yield* html(fixture, `/generations?cursor=${encodeURIComponent(nextCursor)}`);
-      expect(page).toMatch(/5 generations shown/u);
+
+      assert.match(page, /5 generations shown/u);
     });
   });
 
   it.effect.each([
-    ['an empty', ''],
-    ['an oversized', String.repeat(4097)('x')],
-  ] as const)('answers %s cursor with a 400 and its JSON error body', ([, cursor]) => {
+    { cursor: '', label: 'an empty' },
+    { cursor: String.repeat(4097)('x'), label: 'an oversized' },
+  ])('answers $label cursor with a 400 and its JSON error body', ({ cursor }) => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      const answer = yield* Effect.flatMap(fixture.get(`/generations?cursor=${cursor}`), errorAnswer);
-      expect(answer).toStrictEqual({ body: { error: 'Invalid generations cursor' }, status: 400 });
+
+      const response = yield* fixture.get(`/generations?cursor=${cursor}`);
+
+      const answer = yield* errorAnswer(response);
+      assert.deepStrictEqual(answer, { body: { error: 'Invalid generations cursor' }, status: 400 });
     });
   });
 
@@ -97,9 +103,11 @@ describe('Server-owned Remix library state', () => {
       const second = yield* fixture.completed;
       const address = yield* decodeRef(first.ref);
       const client = yield* fixture.rpc();
+
       yield* client.DeleteGeneration(address);
+
       const page = yield* html(fixture);
-      expect(capturesOf(page, new RegExp(`<a\\b(?=[^>]*\\bclass="${actions.view}")(?=[^>]*\\bhref="([^"]+)")[^>]*>`, 'gu'))).toStrictEqual([viewUrl(second.ref)]);
+      assert.deepStrictEqual(capturesOf(page, new RegExp(`<a\\b(?=[^>]*\\bclass="${actions.view}")(?=[^>]*\\bhref="([^"]+)")[^>]*>`, 'gu')), [viewUrl(second.ref)]);
     });
   });
 });

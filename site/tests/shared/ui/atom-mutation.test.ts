@@ -1,9 +1,23 @@
-import { describe, it } from '@effect/vitest';
-import { Effect, Exit } from 'effect';
+import { assert, describe, it } from '@effect/vitest';
+import { assertExitFailure } from '@effect/vitest/utils';
+import { Cause, Effect } from 'effect';
 import { Atom, AtomRegistry } from 'effect/reactivity';
-import { expect } from 'vite-plus/test';
 
 import { mutate } from '@/shared/ui/atom-mutation';
+
+/**
+ * A mutation that doubles its input.
+ */
+const double = Atom.fn((value: number) => {
+  return Effect.succeed(value * 2);
+});
+
+/**
+ * A mutation that fails with its input.
+ */
+const reject = Atom.fn((reason: string) => {
+  return Effect.fail(reason);
+});
 
 /**
  * Runs a program with a fresh atom registry.
@@ -14,26 +28,20 @@ const withRegistry = <Success, Failure>(program: Effect.Effect<Success, Failure,
   });
 };
 
-describe('Mutation programs', () => {
+describe('Atom mutation', () => {
   it.effect('succeeds with the result of the mutation', () => {
     return Effect.gen(function* () {
-      const double = Atom.fn((value: number) => {
-        return Effect.succeed(value * 2);
-      });
-
       const result = yield* withRegistry(mutate(double, 21));
-      expect(result).toBe(42);
+
+      assert.strictEqual(result, 42);
     });
   });
 
   it.effect('fails with the failure of the mutation', () => {
     return Effect.gen(function* () {
-      const reject = Atom.fn((reason: string) => {
-        return Effect.fail(reason);
-      });
-
       const exit = yield* Effect.exit(withRegistry(mutate(reject, 'refused')));
-      expect(exit).toStrictEqual(Exit.fail('refused'));
+
+      assertExitFailure(exit, Cause.fail('refused'));
     });
   });
 });

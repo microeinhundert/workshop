@@ -1,5 +1,4 @@
-import { layer } from '@effect/vitest';
-import { deepStrictEqual } from '@effect/vitest/utils';
+import { assert, layer } from '@effect/vitest';
 import { Array, Effect, PubSub } from 'effect';
 
 import { applicationLayer } from '#tests/helpers/application-fixture.ts';
@@ -23,11 +22,13 @@ layer(applicationLayer, { buildPerTest: true })('Domain events of the use cases'
       const events = yield* GenerationEvents;
       const subscription = yield* events.subscribe;
       const { app, ref } = yield* prepared;
+
       yield* app.generate(ref);
       yield* app.poll(ref);
       yield* app.deleteGeneration(ref);
+
       const tags = yield* publishedTags(subscription);
-      deepStrictEqual(tags, ['GenerationSubmitted', 'GenerationCompleted', 'GenerationDeleted']);
+      assert.deepStrictEqual(tags, ['GenerationSubmitted', 'GenerationCompleted', 'GenerationDeleted']);
     });
   });
 });

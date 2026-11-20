@@ -1,5 +1,5 @@
+import { vi } from '@effect/vitest';
 import { Effect, MutableRef, Predicate, Schema } from 'effect';
-import { vi } from 'vite-plus/test';
 
 import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type { ObjectValue } from '@/shared/api/object-bucket';
@@ -19,6 +19,11 @@ export interface PutCall {
 type PutMatcher = (call: PutCall) => Effect.Effect<boolean, Schema.SchemaError>;
 
 /**
+ * What a `MemoryBucket.put` call resolves to.
+ */
+type Written = Awaited<ReturnType<MemoryBucket['put']>>;
+
+/**
  * Text of a written value; bytes are decoded as UTF-8.
  */
 const writtenText = (value: ObjectValue) => {
@@ -27,13 +32,6 @@ const writtenText = (value: ObjectValue) => {
   }
 
   return new TextDecoder().decode(value);
-};
-
-/**
- * Decodes the JSON body of an intercepted write through the schema of the record it writes.
- */
-export const writtenJson = <Type, Encoded>(call: PutCall, schema: Schema.Codec<Type, Encoded>) => {
-  return Schema.decodeEffect(Schema.fromJsonString(schema))(writtenText(call.value));
 };
 
 /**
@@ -56,47 +54,62 @@ const firstMatch = (matches: PutMatcher) => {
 };
 
 /**
+ * Replaces the bucket's writes with an interception that receives each write's arguments and the write itself.
+ * `MemoryBucket.put` is the Promise API of R2, so the intercepting Effect is handed back to it as a Promise.
+ */
+const interceptPuts = <Failure>(bucket: MemoryBucket, intercept: (call: PutCall, write: Effect.Effect<Written>) => Effect.Effect<Written, Failure>) => {
+  const put = bucket.put.bind(bucket);
+
+  return vi.spyOn(bucket, 'put').mockImplementation((key, value, options) => {
+    const write = Effect.promise(() => {
+      return put(key, value, options);
+    });
+
+    return Effect.runPromise(intercept({ key, options, value }, write));
+  });
+};
+
+/**
+ * Decodes the JSON body of an intercepted write through the schema of the record it writes.
+ */
+export const writtenJson = <Type, Encoded>(call: PutCall, schema: Schema.Codec<Type, Encoded>) => {
+  return Schema.decodeEffect(Schema.fromJsonString(schema))(writtenText(call.value));
+};
+
+/**
  * Runs an action just before the first matching write lands; later writes, including the action's own, pass through.
  */
 export const beforeFirstPut = <Result, Failure>(bucket: MemoryBucket, matches: PutMatcher, action: Effect.Effect<Result, Failure>) => {
-  const put = bucket.put.bind(bucket);
   const isFirst = firstMatch(matches);
 
-  return vi.spyOn(bucket, 'put').mockImplementation((key, value, options) => {
-    return Effect.runPromise(
-      Effect.gen(function* () {
-        if (yield* isFirst({ key, options, value })) {
-          yield* action;
-        }
+  return interceptPuts(
+    bucket,
+    Effect.fnUntraced(function* (call: PutCall, write: Effect.Effect<Written>) {
+      if (yield* isFirst(call)) {
+        yield* action;
+      }
 
-        return yield* Effect.promise(() => {
-          return put(key, value, options);
-        });
-      }),
-    );
-  });
+      return yield* write;
+    }),
+  );
 };
 
 /**
  * Runs an action right after the first matching write lands; later writes, including the action's own, pass through.
  */
 export const afterFirstPut = <Result, Failure>(bucket: MemoryBucket, matches: PutMatcher, action: Effect.Effect<Result, Failure>) => {
-  const put = bucket.put.bind(bucket);
   const isFirst = firstMatch(matches);
 
-  return vi.spyOn(bucket, 'put').mockImplementation((key, value, options) => {
-    return Effect.runPromise(
-      Effect.gen(function* () {
-        const written = yield* Effect.promise(() => {
-          return put(key, value, options);
-        });
+  return interceptPuts(
+    bucket,
+    Effect.fnUntraced(function* (call: PutCall, write: Effect.Effect<Written>) {
+      const written = yield* write;
 
-        if (yield* isFirst({ key, options, value })) {
-          yield* action;
-        }
+      if (yield* isFirst(call)) {
+        yield* action;
+      }
 
-        return written;
-      }),
-    );
-  });
+      return written;
+    }),
+  );
 };

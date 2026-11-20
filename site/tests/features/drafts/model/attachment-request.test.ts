@@ -1,5 +1,4 @@
-import { describe, it } from '@effect/vitest';
-import { deepStrictEqual } from '@effect/vitest/utils';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
 import { AttachmentRequestSchema } from '@/features/drafts/model/attachment-request';
@@ -13,14 +12,16 @@ describe('Attach requests', () => {
   it.effect('decodes a primary image without reference fields as an empty key and purpose', () => {
     return Effect.gen(function* () {
       const request = yield* decodeRequest({ draftId: 'draft', file: {}, role: 'scene' });
-      deepStrictEqual(request, { draftId: 'draft', file: {}, purpose: '', referenceKey: '', role: 'scene' });
+
+      assert.deepStrictEqual(request, { draftId: 'draft', file: {}, purpose: '', referenceKey: '', role: 'scene' });
     });
   });
 
   it.effect('decodes the key and purpose of a named reference', () => {
     return Effect.gen(function* () {
       const request = yield* decodeRequest({ draftId: 'draft', purpose: 'Wardrobe', referenceKey: 'jacket', role: 'reference' });
-      deepStrictEqual(request, { draftId: 'draft', purpose: 'Wardrobe', referenceKey: 'jacket', role: 'reference' });
+
+      assert.deepStrictEqual(request, { draftId: 'draft', purpose: 'Wardrobe', referenceKey: 'jacket', role: 'reference' });
     });
   });
 });

@@ -1,14 +1,24 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { assert, describe, it } from '@effect/vitest';
 
 import { generationDeletion, groupDeletion, leavesPage } from '@/features/generations/model/deletion-target';
 import { IdentifierSchema } from '@/shared/model/identifiers';
 
+/**
+ * Deleting a two-image group.
+ */
+const GROUP = groupDeletion({ count: 2, draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('group') });
+
+/**
+ * Deleting a single generation.
+ */
+const GENERATION = generationDeletion({ draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('job') });
+
 describe('Deletion targets', () => {
   it.each([
-    { leaves: false, page: 'gallery', target: groupDeletion({ count: 2, draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('group') }) },
-    { leaves: true, page: 'group', target: groupDeletion({ count: 2, draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('group') }) },
-    { leaves: false, page: 'group', target: generationDeletion({ draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('job') }) },
+    { leaves: false, page: 'gallery', target: GROUP },
+    { leaves: true, page: 'group', target: GROUP },
+    { leaves: false, page: 'group', target: GENERATION },
   ] as const)('leaves the $page page after deleting a $target._tag: $leaves', ({ leaves, page, target }) => {
-    expect(leavesPage(target, page)).toBe(leaves);
+    assert.strictEqual(leavesPage(target, page), leaves);
   });
 });

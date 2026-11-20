@@ -1,13 +1,10 @@
-import { describe, it } from '@effect/vitest';
-import { assertTrue, deepStrictEqual } from '@effect/vitest/utils';
-import { Bytes, Effect, Match } from 'effect';
-import { expect, vi } from 'vite-plus/test';
+import { assert, describe, it } from '@effect/vitest';
+import { Bytes, Effect, Match, Ref } from 'effect';
 
 import { dimensionsOf, metadataOf, openImage } from '#tests/helpers/image-inspection.ts';
 import { png } from '#tests/helpers/png-images.ts';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import type { PreviewSpec } from '@/features/results/model/preview-spec';
-import type { RangeImageSource } from '@/shared/model/stored-asset';
 
 /**
  * EXIF APP1 segment that rotates a JPEG by 90 degrees (orientation 6).
@@ -23,6 +20,26 @@ const source = (data: Uint8Array) => {
       return Effect.succeed(data.subarray(offset, offset + length));
     },
     size: data.length,
+  };
+};
+
+/**
+ * Random-access preview source over in-memory bytes that counts its reads.
+ */
+const countingSource = (data: Uint8Array, reads: Ref.Ref<number>) => {
+  const { read, size } = source(data);
+
+  return {
+    read: (offset: number, length: number) => {
+      return Ref.update(reads, (count) => {
+        return count + 1;
+      }).pipe(
+        Effect.andThen(() => {
+          return read(offset, length);
+        }),
+      );
+    },
+    size,
   };
 };
 
@@ -87,43 +104,57 @@ const rotatedJpeg = Effect.gen(function* () {
   return Bytes.concat([jpeg.subarray(0, 2), ROTATING_EXIF, jpeg.subarray(2)]);
 });
 
-describe('Portable hosted image processing', () => {
-  it.effect.each<SourceFormat>(['jpeg', 'png', 'webp'])('resizes %s sources into a smaller JPEG preview', (format) => {
+describe('Image preview renderer', () => {
+  it.effect.each<{ readonly format: SourceFormat }>([{ format: 'jpeg' }, { format: 'png' }, { format: 'webp' }])('resizes $format sources into a smaller JPEG preview', ({ format }) => {
     return Effect.gen(function* () {
       const image = yield* openImage(png({ height: 600, width: 800 }));
       const bytes = yield* encode(format, image);
-      deepStrictEqual(dimensionsOf((yield* renderDetail(bytes, 320)).data), [320, 240]);
+
+      const preview = yield* renderDetail(bytes, 320);
+
+      assert.deepStrictEqual(dimensionsOf(preview.data), [320, 240]);
     });
   });
 
   it.effect('preserves transparent pixels using an alpha-capable preview format', () => {
     return Effect.gen(function* () {
-      const result = yield* renderDetail(png({ alpha: 96, height: 600, width: 800 }), 320);
-      const metadata = yield* metadataOf(result.data);
-      assertTrue(metadata.hasAlpha);
+      const bytes = png({ alpha: 96, height: 600, width: 800 });
+
+      const preview = yield* renderDetail(bytes, 320);
+
+      const metadata = yield* metadataOf(preview.data);
+      assert.isTrue(metadata.hasAlpha);
     });
   });
 
   it.effect('applies JPEG orientation before sizing a preview', () => {
     return Effect.gen(function* () {
       const bytes = yield* rotatedJpeg;
-      deepStrictEqual(dimensionsOf((yield* renderDetail(bytes, 320)).data), [320, 640]);
+
+      const preview = yield* renderDetail(bytes, 320);
+
+      assert.deepStrictEqual(dimensionsOf(preview.data), [320, 640]);
     });
   });
 
   it.effect('handles a 4K source without sending its full pixel dimensions', () => {
     return Effect.gen(function* () {
-      deepStrictEqual(dimensionsOf((yield* renderDetail(png({ height: 4096, width: 4096 }), 640)).data), [640, 640]);
+      const bytes = png({ height: 4096, width: 4096 });
+
+      const preview = yield* renderDetail(bytes, 640);
+
+      assert.deepStrictEqual(dimensionsOf(preview.data), [640, 640]);
     });
   });
 
   it.effect('reads a source within one storage block only once', () => {
-    const bytes = png();
-    const read = vi.fn<RangeImageSource['read']>(source(bytes).read);
-
     return Effect.gen(function* () {
-      yield* new ImagePreviewRenderer().inspect({ read, size: bytes.length });
-      expect(read).toHaveBeenCalledTimes(1);
+      const reads = yield* Ref.make(0);
+
+      yield* new ImagePreviewRenderer().inspect(countingSource(png(), reads));
+
+      const count = yield* Ref.get(reads);
+      assert.strictEqual(count, 1);
     });
   });
 });

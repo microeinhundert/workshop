@@ -1,7 +1,6 @@
+import { OWNER, type WireRef } from '#tests/helpers/addresses.ts';
 import { Composition } from '@/features/drafts/model/composition';
 import { Generation } from '@/features/generations/model/generation';
-
-import { OWNER, type WireRef } from './addresses.ts';
 
 /**
  * Storage key of a saved draft.

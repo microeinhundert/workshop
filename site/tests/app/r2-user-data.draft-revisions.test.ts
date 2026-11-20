@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Deferred, Effect, Fiber } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { reviseJson } from '#tests/helpers/bucket.ts';
 import { beforeFirstPut, type PutCall } from '#tests/helpers/put-hooks.ts';
@@ -10,7 +9,8 @@ import { storageAdapters } from '@/app/r2-user-data';
 import type { Composition } from '@/features/drafts/model/composition';
 
 /**
- * Provider submission that signals its start and answers only once the test releases it.
+ * Provider submission that signals its start and answers only once the test releases it. `fetch` is a Promise API, so
+ * the waiting Effect is handed back to it as a Promise.
  */
 const heldSubmission = (entered: Deferred.Deferred<void>, released: Deferred.Deferred<Response>) => {
   return () => {
@@ -43,10 +43,13 @@ describe('Draft revisions during submission', () => {
       fixture.fetch.mockImplementation(heldSubmission(entered, released));
       const submission = yield* Effect.forkChild(fixture.tool('compose_generate', ref));
       yield* Deferred.await(entered);
+
       yield* fixture.tool('compose_update', { draftId: draft.id, resolution: '4k' });
       yield* Deferred.succeed(released, Response.json({ id: 'mock', polling_url: 'https://api.bfl.ai/result' }));
       yield* Fiber.join(submission);
-      expect((yield* fixture.tool('compose_read', { draftId: draft.id })).resolution).toBe('4k');
+
+      const saved = yield* fixture.tool('compose_read', { draftId: draft.id });
+      assert.strictEqual(saved.resolution, '4k');
     });
   });
 
@@ -65,7 +68,9 @@ describe('Draft revisions during submission', () => {
       );
 
       yield* storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', DateTime.makeUnsafe('2026-11-18T00:00:00.000Z'));
-      expect((yield* fixture.tool('compose_read', { draftId: draft.id })).resolution).toBe('4k');
+
+      const saved = yield* fixture.tool('compose_read', { draftId: draft.id });
+      assert.strictEqual(saved.resolution, '4k');
     });
   });
 });

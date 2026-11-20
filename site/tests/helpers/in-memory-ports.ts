@@ -1,6 +1,6 @@
+import { vi } from '@effect/vitest';
 import { Array, Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
 import { SecureRandom } from 'effect/crypto';
-import { vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type { Composition } from '@/features/drafts/model/composition';
@@ -21,16 +21,16 @@ import type { StoredAsset } from '@/shared/model/stored-asset';
 const PNG_MIME = 'image/png';
 
 /**
+ * Number of original bytes the fixture renderer copies into a preview.
+ */
+const PREVIEW_BYTES = 16;
+
+/**
  * Port operation a use case must not reach in these tests.
  */
 const unexpected = () => {
   return Effect.die('Unexpected test port operation');
 };
-
-/**
- * Number of original bytes the fixture renderer copies into a preview.
- */
-const PREVIEW_BYTES = 16;
 
 /**
  * Stored asset view of in-memory image bytes.

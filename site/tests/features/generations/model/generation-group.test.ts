@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, DateTime, Equal, Option, Schema } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { Generation } from '@/features/generations/model/generation';
@@ -75,13 +74,15 @@ describe('Group summaries', () => {
   });
 
   it.each([
-    ['Queued', [null, 'Unknown', 'Ready']],
-    ['Needs attention', ['Submitting', 'Failed', 'Ready']],
-    ['Partial', ['Failed', 'Ready', 'Deleted']],
-    ['Failed', ['Content Moderated', 'Deleted']],
-    ['Ready', ['Ready', 'Deleted']],
-    ['Empty', ['Deleted']],
-  ] as const)('reports a group as %s', (status, statuses) => {
-    expect(summaryOf(statuses).status).toBe(status);
+    { status: 'Queued', statuses: [null, 'Unknown', 'Ready'] },
+    { status: 'Needs attention', statuses: ['Submitting', 'Failed', 'Ready'] },
+    { status: 'Partial', statuses: ['Failed', 'Ready', 'Deleted'] },
+    { status: 'Failed', statuses: ['Content Moderated', 'Deleted'] },
+    { status: 'Ready', statuses: ['Ready', 'Deleted'] },
+    { status: 'Empty', statuses: ['Deleted'] },
+  ] as const)('reports a group as $status', ({ status, statuses }) => {
+    const summary = summaryOf(statuses);
+
+    assert.strictEqual(summary.status, status);
   });
 });
