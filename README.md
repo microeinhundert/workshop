@@ -42,3 +42,15 @@ To install the plugin for a separate copy of the Site, publish that Site first, 
 | Pages, tools, storage, BFL flow | `site/`                                     | Publish the Site; Sites refreshes the plugin's tool list.     |
 | Conversational workflow         | `plugin/skills/flux-person-compose-studio/` | Update the plugin through Plugin Creator; bump its version.   |
 | Plugin name, icon, description  | Owned by the Site's app                     | Not editable in the app-backed plugin; change the Site's app. |
+
+## CI/CD
+
+GitHub Actions workflows live in [`.github/workflows/`](.github/workflows/):
+
+| Workflow                                    | Trigger                                  | What it does                                                                                                                                                                              |
+| ------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`ci.yml`](.github/workflows/ci.yml)        | Pull requests, pushes to `main`, merge queue | Site: `npm ci`, formatting, `npm run check` (typecheck, house lint rules, build and every test suite). Plugin: manifests, versions, app binding and skills. Workflows: `actionlint`. The `CI` job aggregates them; make it the required status check. |
+| [`release.yml`](.github/workflows/release.yml) | Tags like `v1.2.0`                       | Runs CI, requires the tag to be on `main`, then publishes a GitHub release with the built Site Worker, the plugin zip and `SHA256SUMS`.                                                   |
+| [`audit.yml`](.github/workflows/audit.yml)  | Mondays, manually                        | `npm audit` of the Site's production dependencies, failing on high severity.                                                                                                              |
+
+Dependabot ([`dependabot.yml`](.github/dependabot.yml)) proposes weekly grouped updates for the Site's npm dependencies and the workflows' actions, which are pinned by commit SHA. Publishing to ChatGPT Sites and updating the plugin through Plugin Creator remain manual (see [Installing into ChatGPT](#installing-into-chatgpt)); a release only produces the verified artifacts to publish from.
