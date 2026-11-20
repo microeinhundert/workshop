@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component';
 
-import { type ConnectionView, submitLabel } from '@/features/connections/model/connection-display';
+import { type ConnectionView, submitLabel } from '@/features/connections/model/connection-view';
 import { ConnectionKeyField } from '@/features/connections/ui/connection-key-field';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 import { Button } from '@/shared/ui/button';

@@ -182,7 +182,7 @@ const hideUnexpected = Effect.fn('Http.hideUnexpected')(function* (cause: Cause.
 
 `HttpServerResponse.json` returns an `Effect` that can fail with `HttpBodyError` ✅.
 
-**Fit for Studio?** Yes. Studio has `http/defect-response.ts`, and `effect/ai` maps MCP failures (`mcp/attachment-diagnostics.ts` adds the attachment codes); follow this rule there. Each RPC should declare one client-safe error union (beep pattern).
+**Fit for Studio?** Yes. Studio has `http/defect-reporting.ts`, and `effect/ai` maps MCP failures (`mcp/attachment-diagnostics.ts` adds the attachment codes); follow this rule there. Each RPC should declare one client-safe error union (beep pattern).
 
 ### 2.4 Defects are bugs, not control flow
 

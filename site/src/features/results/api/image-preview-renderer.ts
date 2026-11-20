@@ -4,14 +4,14 @@ import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
 import { webpCodec } from 'purejsimage/codecs/webp';
 
-import { MAX_RESULT_BYTES } from '@/features/generations/api/bfl-result-limit';
+import { MAX_RESULT_BYTES } from '@/features/generations/api/bfl-result-download-limit';
 import { bufferedSource } from '@/features/results/api/buffered-range-source';
-import type { PreviewSpec } from '@/features/results/model/preview-policy';
 import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
-import { codecPermit } from '@/shared/api/image-codec-runtime';
-import { PreviewUnavailableError } from '@/shared/model/errors';
+import type { PreviewSpec } from '@/features/results/model/preview-spec';
+import { codecPermit } from '@/shared/api/image-codec-permit';
 import type { Dimensions } from '@/shared/model/images';
 import type { RangeImageSource } from '@/shared/model/stored-asset';
+import { PreviewUnavailableError } from '@/shared/model/studio-failures';
 
 /**
  * The codec library, limited to the formats the generator and uploads produce.

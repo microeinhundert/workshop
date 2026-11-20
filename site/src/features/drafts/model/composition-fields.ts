@@ -5,7 +5,7 @@ import { OutfitSchema } from '@/features/drafts/model/composition-outfits';
 import { LayoutRowSchema } from '@/features/drafts/model/layout-rows';
 import { ReferenceSetSchema } from '@/features/drafts/model/reference-images';
 import { ResolutionSchema } from '@/features/drafts/model/resolution';
-import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
+import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identifiers';
 
 /**
  * The fields of a draft, as stored: its attached images, its prompt, layout and settings, the generation it was

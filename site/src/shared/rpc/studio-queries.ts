@@ -2,7 +2,7 @@ import { Stream } from 'effect';
 import { Atom } from 'effect/reactivity';
 
 import type { GalleryPositionSchema } from '@/features/generations/model/gallery-views';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 import { pageQuery } from '@/shared/rpc/page-query';
 import { GENERATION_KEYS, StudioClient } from '@/shared/rpc/studio-client';
 import { GroupStatus, ListGenerations, ResultInfo } from '@/shared/rpc/studio-rpcs';

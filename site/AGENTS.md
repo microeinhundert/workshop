@@ -61,19 +61,23 @@ The repository follows the open Agents conventions read by ChatGPT and Codex; Cl
 - **Rules shipped with the installed packages** (read before using the library; they match the installed versions): `node_modules/effect/AGENTS.md` and `node_modules/effect/ai-docs/`, `node_modules/@effect/vitest/AGENTS.md`, `node_modules/@effect/platform-node/AGENTS.md`, `node_modules/remix/INDEX.md` and `node_modules/remix/guides/`, `node_modules/vite-plus/docs/` (summarized in the Vite+ section below, maintained by `vp config --agent`), and the vendored Cloudflare Workers rule [`.agents/rules/cloudflare-workers.md`](.agents/rules/cloudflare-workers.md).
 - **Skills** in `.agents/skills/`:
 
-  | Skill                                                                      | Use for                                                    |
-  | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
-  | [`effect`](.agents/skills/effect/SKILL.md)                                 | Studio's Effect playbook (official docs and community)     |
-  | [`effect-ts`](.agents/skills/effect-ts/SKILL.md)                           | Official Effect setup guidance                             |
-  | [`remix`](.agents/skills/remix/SKILL.md)                                   | Official Remix 3 app development                           |
-  | [`remix-playbook`](.agents/skills/remix-playbook/SKILL.md)                 | Studio's Remix web layer playbook (router, middleware)     |
-  | [`cloudflare`](.agents/skills/cloudflare/SKILL.md)                         | Official Cloudflare platform reference (R2, bindings, ...) |
-  | [`workers-best-practices`](.agents/skills/workers-best-practices/SKILL.md) | Official Workers code review and production patterns       |
-  | [`workers-development`](.agents/skills/workers-development/SKILL.md)       | Official Workers development workflow                      |
-  | [`wrangler`](.agents/skills/wrangler/SKILL.md)                             | Official Wrangler and local Workers runtime configuration  |
-  | [`install-anti-slop`](.agents/skills/install-anti-slop/SKILL.md)           | Merging upstream anti-slop updates into the owned rules    |
+  | Skill                                                                      | Use for                                                                  |
+  | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+  | [`effect`](.agents/skills/effect/SKILL.md)                                 | Studio's Effect playbook (official docs and community)                   |
+  | [`effect-ts`](.agents/skills/effect-ts/SKILL.md)                           | Official Effect setup guidance                                           |
+  | [`remix`](.agents/skills/remix/SKILL.md)                                   | Official Remix 3 app development                                         |
+  | [`remix-playbook`](.agents/skills/remix-playbook/SKILL.md)                 | Studio's Remix web layer playbook (router, middleware)                   |
+  | [`cloudflare`](.agents/skills/cloudflare/SKILL.md)                         | Official Cloudflare platform reference (R2, bindings, ...)               |
+  | [`workers-best-practices`](.agents/skills/workers-best-practices/SKILL.md) | Official Workers code review and production patterns                     |
+  | [`workers-development`](.agents/skills/workers-development/SKILL.md)       | Official Workers development workflow                                    |
+  | [`wrangler`](.agents/skills/wrangler/SKILL.md)                             | Official Wrangler and local Workers runtime configuration                |
+  | [`install-anti-slop`](.agents/skills/install-anti-slop/SKILL.md)           | Merging upstream anti-slop updates into the owned rules                  |
+  | [`grilling`](.agents/skills/grilling/SKILL.md)                             | Stress-testing a plan or design through a relentless interview           |
+  | [`implement`](.agents/skills/implement/SKILL.md)                           | Implementing a spec or tickets test-first, then reviewing and committing |
+  | [`tdd`](.agents/skills/tdd/SKILL.md)                                       | Red-green-refactor at agreed seams (used by `implement`)                 |
+  | [`codebase-design`](.agents/skills/codebase-design/SKILL.md)               | Deep-module vocabulary: modules, interfaces, seams (used by `tdd`)       |
 
-  Official skills are vendored verbatim with their licenses; [`.agents/VENDORED.md`](.agents/VENDORED.md) records their sources and pinned revisions. Refresh them from upstream instead of editing them. The ChatGPT Sites skill comes with the Sites plugin in ChatGPT and Codex and is not vendored.
+  Third-party skills are installed from skills.sh with the skills CLI (`npx skills add`), never copied in by hand; `skills-lock.json` pins them and [`.agents/VENDORED.md`](.agents/VENDORED.md) lists their sources, licenses and the install, pin and update commands. Do not edit them; reinstall or update them through the CLI. The ChatGPT Sites skill comes with the Sites plugin in ChatGPT and Codex and is not installed here.
 
 - **MCP servers** for current documentation, configured in [`.codex/config.toml`](.codex/config.toml) (Codex and ChatGPT agents) and [`.mcp.json`](.mcp.json) (Claude Code); keep both in sync, since the formats differ and cannot be symlinked: `openai-docs` (ChatGPT Sites, plugins, Codex), `cloudflare-docs` (Workers, R2, Wrangler) and `effect-docs` (Effect).
 

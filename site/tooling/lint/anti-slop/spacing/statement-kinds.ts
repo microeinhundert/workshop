@@ -1,7 +1,7 @@
 import { Array, Function, HashSet, Option } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { isClosingBrace, isNotSemicolon, isSingleLine } from './tokens.ts';
+import { isClosingBrace, isNotSemicolon, isSingleLine } from './blank-lines.ts';
 
 /**
  * Test whether a statement, unwrapped from its labels, belongs to a kind the spacing policy distinguishes.

@@ -5,7 +5,7 @@ import { requireGeneration, requireVisibleGeneration } from '@/features/generati
 import { type GenerationRecord, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/domain-effect';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 
 /**
  * Fails unless the record exists, is not deleted and is an individual generation rather than a group.

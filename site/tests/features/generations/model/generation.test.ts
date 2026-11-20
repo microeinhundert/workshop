@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { draft } from '#tests/helpers/complete-draft.ts';
 import { Generation } from '@/features/generations/model/generation';
 import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
-import { IdentifierSchema } from '@/shared/model/identity';
+import { IdentifierSchema } from '@/shared/model/identifiers';
 
 /**
  * Generation submitted from the complete draft.

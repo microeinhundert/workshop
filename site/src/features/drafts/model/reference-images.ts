@@ -1,9 +1,9 @@
 import { Array, Iterable, Option, pipe, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import type { ImageRole } from '@/features/drafts/model/image-role';
-import { textOr } from '@/shared/lib/text';
-import { MissingReferenceError, ValidationError } from '@/shared/model/errors';
+import { textOr } from '@/shared/lib/present-text';
 import { type ImageReference, ImageReferenceSchema } from '@/shared/model/images';
+import { MissingReferenceError, ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * The roles of the primary images in generation order: the scene is image 1, the person image 2. Optional references

@@ -3,12 +3,12 @@ import { strictEqual } from '@effect/vitest/utils';
 import { Deferred, Effect, Fiber, Option, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
-import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
 import { keepPending } from '#tests/helpers/provider-probes.ts';
 import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 
 /**
  * Submission that fails with a typed provider error after the request may have been paid for.

@@ -1,7 +1,7 @@
 import { Option, Result, Schema } from 'effect';
 
 import { type GenerationRecord, GenerationRecordSchema } from '@/features/generations/model/generation-record';
-import { NotFoundError } from '@/shared/model/errors';
+import { NotFoundError } from '@/shared/model/studio-failures';
 
 /**
  * What saving a generation record did: it was written, or it was refused because the stored record is a deletion

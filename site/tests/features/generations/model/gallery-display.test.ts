@@ -5,7 +5,7 @@ import { expect } from 'vite-plus/test';
 import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '@/features/generations/model/gallery-display';
 import type { GenerationCardSchema, GroupCardSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationStatusSchema } from '@/features/generations/model/generation-status';
-import { IdentifierSchema } from '@/shared/model/identity';
+import { IdentifierSchema } from '@/shared/model/identifiers';
 
 /**
  * Longest prompt excerpt a card shows.

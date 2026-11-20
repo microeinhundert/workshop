@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 
-import { ValidationError } from '@/shared/model/errors';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Decodes a submitted form through its schema, reporting any mismatch as one validation error.

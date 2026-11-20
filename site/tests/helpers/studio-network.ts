@@ -5,7 +5,7 @@ import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_
 import { createSubmissions } from './bfl-submissions.ts';
 import { imageFile } from './draft-inputs.ts';
 import { createRequests } from './fetch-stub.ts';
-import { png } from './images.ts';
+import { png } from './png-images.ts';
 
 /**
  * BFL key the fixture connects with; the stubbed provider accepts it.

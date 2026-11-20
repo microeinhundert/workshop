@@ -1,6 +1,6 @@
 import { Effect, flow } from 'effect';
 
-import { type GenerationRefSchema, requireGenerationRef } from '@/shared/model/identity';
+import { type GenerationRefSchema, requireGenerationRef } from '@/shared/model/identifiers';
 
 /**
  * The draft and request ids of a generation route, as the route names them.

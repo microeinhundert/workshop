@@ -32,7 +32,7 @@ from it (`asUser` in `app/lib/user-data.ts`, which every adapter reaches through
 `SecureRandom`.
 
 Configuration is read through `Config` against the request's provider
-(`shared/lib/worker-config.ts`): `CREDENTIAL_ENCRYPTION_KEY` is a `Schema.Redacted`
+(`shared/lib/credential-encryption-key.ts`): `CREDENTIAL_ENCRYPTION_KEY` is a `Schema.Redacted`
 hex key of 32 or 64 digits. The credential vault receives the key read as an effect
 bound to the request's provider and evaluates it only when it seals or opens a
 credential, so the key stays `Redacted` until it is imported for AES-GCM and requests
@@ -50,7 +50,7 @@ request as `studio_request` with method, status and duration only. Remix actions
 annotate their logs with method and route pattern (`Effect.annotateLogs`, `Effect.withLogSpan`);
 actions run in a `Studio.request` span and API routes in the `HttpRouter` server span. Defects go to
 `ErrorReporter`; its reporter logs `studio_request_defect` with the request id and the
-allowlisted error type. `Metric` counters and timers (`shared/lib/observability.ts`)
+allowlisted error type. `Metric` counters and timers (`shared/lib/call-metrics.ts`)
 measure tool calls by tool and outcome, and BFL provider calls by operation and outcome,
 the latter by wrapping the provider ports at the composition root (`measuredGenerator` in
 `features/generations/lib/measured-generator.ts` for the `Generator` port, `measuredKeyVerifier` in
@@ -95,9 +95,9 @@ helpers: `bfl-client.ts` (the redirect-refusing, retrying clients), `bfl-deadlin
 deadlines), `bfl-requests.ts` (the submission body schema and request encoding), `bfl-key-header.ts`
 (the key header),
 `bfl-responses.ts` (the response codecs and decoding each operation's response by status), `bfl-url-guard.ts` (polling and
-result URL policy) and `bfl-result-limit.ts` (result type and size policy). They are private to the
+result URL policy) and `bfl-result-download-limit.ts` (result type and size policy). They are private to the
 adapter, with two exceptions: the preview renderer reads the result size limit `MAX_RESULT_BYTES`
-from `bfl-result-limit.ts`, and tests decode the
+from `bfl-result-download-limit.ts`, and tests decode the
 submission body schema `BflSubmissionBodySchema` from `bfl-requests.ts`.
 
 BFL keys are `Redacted` from validation (`requireBflKey`) and the credential vault through
@@ -238,7 +238,7 @@ the page programs:
   images, and the result page's own `downloadUrl` and detail-sized `previewUrl`). Readiness uses the domain predicate `isGenerationReady`;
   gallery and history pages link their cards through one `linkCards`.
 - `draft-image-loading.ts`: loads a read draft's reference image bytes.
-- `page-seeds.ts`: `PAGE_HYDRATION`, the seed loader of each seeded page query (see Client data layer).
+- `page-hydration.ts`: `PAGE_HYDRATION`, the seed loader of each seeded page query (see Client data layer).
 
 ## Client data layer
 
@@ -257,11 +257,11 @@ stream atom `groupProgressQuery(address)` is not seeded. Queries carry the react
 mutations invalidate it, so the gallery and group refetch after a deletion and the progress stream restarts.
 
 **Server seeding.** Seeded queries are `Atom.serializable` with `skipInitialRun`. The contract cannot import `app/`,
-so the seed loader is supplied there: `PAGE_HYDRATION` (`app/views/page-seeds.ts`) pairs each page query with the
+so the seed loader is supplied there: `PAGE_HYDRATION` (`app/views/page-hydration.ts`) pairs each page query with the
 linked view its RPC handler answers with, runs that view for the payload and dehydrates it with the query's `seed`
 (`Hydration.dehydrate` of a value atom with the query's key and codec). Page programs only ask
 `PAGE_HYDRATION.gallery(position)`, `.group(address)` or `.result(address)` for their `hydration` prop and never name
-a key or a presenter; `tests/app/views/page-seeds.test.ts` checks that a seed equals the RPC's answer. In the browser the
+a key or a presenter; `tests/app/views/page-hydration.test.ts` checks that a seed equals the RPC's answer. In the browser the
 dehydrated atoms are hydrated into the page registry before the component subscribes, so the query starts from the
 server's result and the page makes no request on load.
 
@@ -311,7 +311,7 @@ server's result and the page makes no request on load.
   column width, an optional `heading` for pages whose heading does not depend on the value (the gallery and
   connection headings stay visible while loading or after a failure) and an optional empty placeholder
   (`{ placeholder, when }`, shown after the content). It owns the main
-  landmark, the column, the top line, the footer and the page notice: `queryNotice` (`shared/model/call-display.ts`,
+  landmark, the column, the top line, the footer and the page notice: `queryNotice` (`shared/model/call-failure.ts`,
   beside `callFailureMessage` and the `CallFailure`/`StreamFailure` types; a `PageNotice` of `shared/model/page-notice.ts`,
   which the connection notice extends)
   says the page is loading while nothing is known and reports a failed query in one place on every page, above
@@ -372,30 +372,30 @@ Studio uses the official toolchain through Vite+ (`vite.config.ts`):
 
 Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Within a slice:
 
-- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect and lower models only. Pure functions (guards, `Result` validations, projections) are domain code and live here even when only `lib/` calls them. A port belongs to the lowest slice that uses it (`Credentials` to connections, `Images` and `Attachments` to drafts), since higher slices may import it. `shared/model/` keeps only what no single slice owns: identity, the failure catalog (`errors.ts` with `failure-fields.ts`, `attachment-errors.ts` and `bfl-errors.ts`, which the `StudioFailure` union needs), the domain event bus contract, the result store port shared by generations and results and the image and asset schemas the ports speak (`images.ts`, `stored-asset.ts`). Provider statuses and responses belong to generations (`features/generations/model/provider-outcome.ts`), output resolutions to drafts (`features/drafts/model/resolution.ts`).
+- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect and lower models only. Pure functions (guards, `Result` validations, projections) are domain code and live here even when only `lib/` calls them. A port belongs to the lowest slice that uses it (`Credentials` to connections, `Images` and `Attachments` to drafts), since higher slices may import it. `shared/model/` keeps only what no single slice owns: identity, the failure catalog (`studio-failures.ts` with `failure-fields.ts`, `attachment-errors.ts` and `bfl-errors.ts`, which the `StudioFailure` union needs), the domain event bus contract, the result store port shared by generations and results and the image and asset schemas the ports speak (`images.ts`, `stored-asset.ts`). Provider statuses and responses belong to generations (`features/generations/model/provider-outcome.ts`), output resolutions to drafts (`features/drafts/model/resolution.ts`).
 - `lib/` holds Effect services and use cases; it depends on ports, never on adapters. `src/app/lib/` holds the application facade (`StudioService`) and the per-user port opener (`UserData`, `asUser`).
 - `api/` holds outbound adapters and owns R2 paths, encryption, external requests and provider limits.
 - `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.
 - `src/app/http`, `src/app/mcp` and `src/app/rpc` own inbound parsing, authorization, cross-origin protection and serialization; `src/app/worker.ts` is the composition root.
 
-Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.config.ts`). `tests/codebase/architecture.test.ts` checks the bundled dependency graph, including the browser entry points, and rejects circular production imports.
+Lint enforces the layer order and the `@/` alias (`SOURCE_LAYERS` in `vite.config.ts`). `tests/tooling/architecture.test.ts` checks the bundled dependency graph, including the browser entry points, and rejects circular production imports.
 
 ## Source map
 
-| Area               | Source                                                                            | Responsibility                                                                    |
-| ------------------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Composition root   | `app/worker.ts`, `app/*-layer.ts`, `app/request-boundary.ts`, `app/r2-storage.ts` | Adapter selection, dependency layers and the Worker entry point                   |
-| Application facade | `app/lib/`                                                                        | Stable entry point for the linked views and the HTTP actions                      |
-| HTTP               | `app/http/`                                                                       | Remix router and middleware, Effect boundary, pages, forms and files              |
-| RPC                | `app/rpc/`, `shared/rpc/`                                                         | The pages' RPC contract, its handlers and the browser client                      |
-| MCP                | `app/mcp/`                                                                        | `effect/ai` MCP server, tool definitions and content-tool results                 |
-| Linked views       | `app/views/`                                                                      | Viewer, each query and command's linked view, Studio links, page seeds            |
-| Connections        | `features/connections/`                                                           | Credential validation, verification, encrypted storage and the setup page         |
-| Drafts             | `features/drafts/`                                                                | Draft revisions, reference ordering, image invariants, layouts and uploads        |
-| Generations        | `features/generations/`                                                           | Submission, polling, generation groups, follow-up drafts, history and the gallery |
-| Results            | `features/results/`                                                               | Original downloads, chunk recovery, previews and the result page                  |
-| Shared             | `shared/`                                                                         | Identity, image schemas, storage ports, errors and platform helpers               |
-| Build              | `vite.config.ts`, `scripts/vite/`                                                 | Worker build, embedded browser assets and the local workerd runtime               |
+| Area               | Source                                                                              | Responsibility                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Composition root   | `app/worker.ts`, `app/*-layer.ts`, `app/request-boundary.ts`, `app/r2-user-data.ts` | Adapter selection, dependency layers and the Worker entry point                   |
+| Application facade | `app/lib/`                                                                          | Stable entry point for the linked views and the HTTP actions                      |
+| HTTP               | `app/http/`                                                                         | Remix router and middleware, Effect boundary, pages, forms and files              |
+| RPC                | `app/rpc/`, `shared/rpc/`                                                           | The pages' RPC contract, its handlers and the browser client                      |
+| MCP                | `app/mcp/`                                                                          | `effect/ai` MCP server, tool definitions and content-tool results                 |
+| Linked views       | `app/views/`                                                                        | Viewer, each query and command's linked view, Studio links, page seeds            |
+| Connections        | `features/connections/`                                                             | Credential validation, verification, encrypted storage and the setup page         |
+| Drafts             | `features/drafts/`                                                                  | Draft revisions, reference ordering, image invariants, layouts and uploads        |
+| Generations        | `features/generations/`                                                             | Submission, polling, generation groups, follow-up drafts, history and the gallery |
+| Results            | `features/results/`                                                                 | Original downloads, chunk recovery, previews and the result page                  |
+| Shared             | `shared/`                                                                           | Identity, image schemas, storage ports, errors and platform helpers               |
+| Build              | `vite.config.ts`, `scripts/vite/`                                                   | Worker build, embedded browser assets and the local workerd runtime               |
 
 Source paths in the table are relative to `src/` unless they start with `scripts/`.
 
@@ -541,7 +541,7 @@ Observation, result descriptors, MCP chunks, downloads and previews all reach st
 through it, so readiness, ranged reads and the delete race have one implementation. It lives in
 the generations slice because the stored result is part of the generation lifecycle and the
 layer order puts generations below results; the result slice keeps only its own chunk policy
-(`features/results/model/result-chunks.ts`).
+(`features/results/model/result-chunk-offset.ts`).
 
 Result access checks ownership before returning private streamed bytes or viewer
 HTML. Existing R2 paths and encrypted keys remain supported.
@@ -619,7 +619,7 @@ bounded range-readable source to the pure-JavaScript codec library through a blo
 orientation-aware dimensions, crops/resizes without enlargement and emits small
 JPEG or alpha-preserving PNG variants. Policy/URL helpers are shared by HTTP
 views and the browser gallery so the same allowlisted widths drive srcset. The preview route decodes its query
-straight into a `PreviewRequest` (`PreviewRequestSchema` in `results/model/preview-policy.ts`: `view` defaults to
+straight into a `PreviewRequest` (`PreviewRequestSchema` in `results/model/preview-spec.ts`: `view` defaults to
 `detail`, `width` is decimal digits only, decoded to an integer by `SchemaTransformation.numberFromString`); a query that does not decode is a 400, and `previewSpec` applies
 the view's default and supported widths. Page and file routes decode their `draftId`/`requestId` params through
 `GenerationRefSchema` (`refFrom`).
@@ -632,7 +632,7 @@ R2 adapters each own one repository/store concern. `UserStorage` alone accesses 
 
 ## Generation groups
 
-`GenerationGroup` (`features/generations/model/generation-group.ts`) owns immutable group membership, its resolution and a complete frozen draft (its `input`), and `model/group-request.ts` the group size and member ID rules; how member statuses tally into group counts and an overall group status lives in `model/group-status.ts`. Groups are part of the one generations module, `GenerationService` (`features/generations/lib/generation-service.ts`): its interface submits, polls, waits for, lists and deletes generations by reference (`submit`, `poll`, `wait`, `delete`, `list`, `history`) and groups (`submitGroup`, `pollGroup`, `groupStatus`, `deleteGroup`, `groupProgress`), and the facade exposes each of these operations one to one, keeping the group operations' names (only the MCP tools keep the `compose_*_bulk` wire names, and group records the persisted `kind: bulk`). `groupProgress` is the group counterpart of `wait`: a `Stream.paginate` of group polls that polls once right away, then once per check interval (the same interval a group view advises as `retryAfterSeconds`), each poll resuming at the member cursor the previous one returned, and ends once the group no longer reports `continuePolling`; it never submits queued work and lives only as long as its reader. The module keeps the group projection itself: polling, waiting for or deleting a member re-projects its group, so no caller has to. Its private implementation is `generation-submission.ts`, `generation-polling.ts`, `generation-observation.ts`, `generation-deletion.ts`, `group-polling.ts`, `group-records.ts`, `group-submission.ts`, `generation-history.ts`, `generation-listing.ts` and `submission-preparation.ts`; nothing outside the module imports them. The pure rules they apply live in `model/`: `group-members.ts` (member slices and the poll cursor), `poll-wait.ts` (the polling wait) and `generation-guards.ts` (record guards). The saved BFL key is read through `requireSavedBflKey` of the connections slice (`features/connections/lib/saved-bfl-key.ts`). The same folder also holds three sibling services the composition root wires separately: `GenerationAccess` (`generation-access.ts`, single-generation access checks), `StoredResult` (`stored-result.ts`, also used by the results feature) and `FollowUpService` (`follow-up-service.ts`); and one helper shared by the module and those siblings: `live-records.ts` (`saveLiveRecord`). Each step takes only the collaborators it uses and yields the request's repositories itself. A group call submits or checks at most three members. Each member uses the same conditional claim, provider adapter, result storage and deletion protection as a single generation, and single and group submissions share one pre-claim check (`prepareSubmission`: complete input, stored references, BFL connection) before anything is claimed. A group request requires a user-supplied count from 1 to 50. Repeating its ID resumes only unclaimed slots; changing its count is rejected. Uncertain/failed children are never resubmitted automatically.
+`GenerationGroup` (`features/generations/model/generation-group.ts`) owns immutable group membership, its resolution and a complete frozen draft (its `input`), and `model/group-request.ts` the group size and member ID rules; how member statuses tally into group counts and an overall group status lives in `model/group-status.ts`. Groups are part of the one generations module, `GenerationService` (`features/generations/lib/generation-service.ts`): its interface submits, polls, waits for, lists and deletes generations by reference (`submit`, `poll`, `wait`, `delete`, `list`, `history`) and groups (`submitGroup`, `pollGroup`, `groupStatus`, `deleteGroup`, `groupProgress`), and the facade exposes each of these operations one to one, keeping the group operations' names (only the MCP tools keep the `compose_*_bulk` wire names, and group records the persisted `kind: bulk`). `groupProgress` is the group counterpart of `wait`: a `Stream.paginate` of group polls that polls once right away, then once per check interval (the same interval a group view advises as `retryAfterSeconds`), each poll resuming at the member cursor the previous one returned, and ends once the group no longer reports `continuePolling`; it never submits queued work and lives only as long as its reader. The module keeps the group projection itself: polling, waiting for or deleting a member re-projects its group, so no caller has to. Its private implementation is `generation-submission.ts`, `generation-wait.ts`, `generation-observation.ts`, `generation-deletion.ts`, `group-polling.ts`, `group-records.ts`, `group-submission.ts`, `generation-history.ts`, `generation-listing.ts` and `submission-preparation.ts`; nothing outside the module imports them. The pure rules they apply live in `model/`: `group-members.ts` (member slices and the poll cursor), `poll-wait.ts` (the polling wait) and `generation-guards.ts` (record guards). The saved BFL key is read through `requireSavedBflKey` of the connections slice (`features/connections/lib/saved-bfl-key.ts`). The same folder also holds three sibling services the composition root wires separately: `GenerationAccess` (`generation-access.ts`, single-generation access checks), `StoredResult` (`stored-result.ts`, also used by the results feature) and `FollowUpService` (`follow-up-service.ts`); and one helper shared by the module and those siblings: `live-records.ts` (`saveLiveRecord`). Each step takes only the collaborators it uses and yields the request's repositories itself. A group call submits or checks at most three members. Each member uses the same conditional claim, provider adapter, result storage and deletion protection as a single generation, and single and group submissions share one pre-claim check (`prepareSubmission`: complete input, stored references, BFL connection) before anything is claimed. A group request requires a user-supplied count from 1 to 50. Repeating its ID resumes only unclaimed slots; changing its count is rejected. Uncertain/failed children are never resubmitted automatically.
 
 Group records use the existing user/draft `jobs/` namespace with `kind: bulk`. Members retain `batchId` and `batchIndex`; repository pages filter members and project the group as one library/history entry. The group caches only its latest progress projection for listings, avoiding a fan-out over every member of every group. Detail/status reads compute current member state. Sparse pages preserve cursors. Existing single records and result paths stay compatible.
 

@@ -1,7 +1,7 @@
 import { Effect, Predicate } from 'effect';
 import { Atom } from 'effect/reactivity';
 
-import { causeFailureMessage, type StreamFailure } from '@/shared/model/call-display';
+import { causeFailureMessage, type StreamFailure } from '@/shared/model/call-failure';
 import { BUSY, failedFor, IDLE, isBusy, withoutFailure } from '@/shared/model/mutation-progress';
 import { mutate } from '@/shared/ui/atom-mutation';
 import { type ComponentHandle, useState } from '@/shared/ui/component-atoms';

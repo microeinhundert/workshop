@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { generationDeletion, groupDeletion, leavesPage } from '@/features/generations/model/deletion-target';
-import { IdentifierSchema } from '@/shared/model/identity';
+import { IdentifierSchema } from '@/shared/model/identifiers';
 
 describe('Deletion targets', () => {
   it.each([

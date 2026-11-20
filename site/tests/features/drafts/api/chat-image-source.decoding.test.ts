@@ -7,15 +7,15 @@ import { pngCodec } from 'purejsimage/codecs/png';
 import { expect, vi } from 'vite-plus/test';
 
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
-import { stubClient } from '#tests/helpers/http-client.ts';
-import { png } from '#tests/helpers/images.ts';
+import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
+import { png } from '#tests/helpers/png-images.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 
 /**
  * Downloads a chat attachment whose file host serves a copy of the given bytes.
  */
 const downloadServing = (bytes: Uint8Array) => {
-  return new ChatImageSource(stubClient(vi.fn<typeof fetch>().mockResolvedValue(new Response(new Uint8Array(bytes))))).download(imageFile());
+  return new ChatImageSource(stubClient(vi.fn<Fetcher>().mockResolvedValue(new Response(new Uint8Array(bytes))))).download(imageFile());
 };
 
 /**

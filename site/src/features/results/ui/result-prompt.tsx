@@ -1,8 +1,8 @@
 import type { Handle } from 'remix/component';
 
 import type { PromptDetails } from '@/features/generations/model/prompt-details';
-import { PROMPT_NOTES } from '@/features/results/model/result-display';
-import { textOr } from '@/shared/lib/text';
+import { PROMPT_NOTES } from '@/features/results/model/prompt-notes';
+import { textOr } from '@/shared/lib/present-text';
 
 import styles from '@/features/results/ui/result-prompt.module.css';
 

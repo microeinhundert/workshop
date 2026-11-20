@@ -1,6 +1,6 @@
 import { Context, type Option } from 'effect';
 
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 import type { Dimensions, ImageBytes } from '@/shared/model/images';
 import type { Operation } from '@/shared/model/operation';
 import type { AssetMetadata, ByteRange, StoredAsset } from '@/shared/model/stored-asset';

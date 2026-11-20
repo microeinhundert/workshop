@@ -9,8 +9,8 @@ import { type GenerationEvents, GenerationEventSchema } from '@/features/generat
 import type { Generator } from '@/features/generations/model/image-generator';
 import { POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
 import { deliveredSample } from '@/features/generations/model/provider-outcome';
-import { isPresentText } from '@/shared/lib/text';
-import type { GenerationRef } from '@/shared/model/identity';
+import { isPresentText } from '@/shared/lib/present-text';
+import type { GenerationRef } from '@/shared/model/identifiers';
 
 /**
  * Shown when polling a submitted job finds the BFL key missing, which blocks resuming it.

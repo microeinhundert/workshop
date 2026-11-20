@@ -8,7 +8,7 @@ import { requireGeneration, requireVisibleGeneration } from '@/features/generati
 import { type GenerationRecord, isSingleGeneration, requireGenerationGroup, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/domain-effect';
-import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identifiers';
 
 /**
  * How many member records are read from storage at once.

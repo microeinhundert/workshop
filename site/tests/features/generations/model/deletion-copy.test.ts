@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { deletionChoices, deletionDescription, deletionTitle } from '@/features/generations/model/deletion-copy';
 import { generationDeletion, groupDeletion } from '@/features/generations/model/deletion-target';
-import { IdentifierSchema } from '@/shared/model/identity';
+import { IdentifierSchema } from '@/shared/model/identifiers';
 
 describe('Deletion copy', () => {
   it('names the group size and explains what deleting a group leaves alone', () => {

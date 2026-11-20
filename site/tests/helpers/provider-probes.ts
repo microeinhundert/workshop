@@ -3,7 +3,7 @@ import { Effect } from 'effect';
 
 import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 
-import { ApplicationFixture } from './application.ts';
+import { ApplicationFixture } from './application-fixture.ts';
 
 /**
  * Asserts how many paid submissions the provider received.

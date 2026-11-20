@@ -136,7 +136,7 @@ Sources: `dist/ai/McpServer.d.ts`, `McpTest.d.ts`, `Tool.d.ts`, `Toolkit.d.ts`, 
 
 ## effect/crypto
 
-Sources: `dist/crypto/*.d.ts`; Studio usage `src/features/connections/api/credential-vault.ts`
+Sources: `dist/crypto/*.d.ts`; Studio usage `src/features/connections/api/encrypted-credential-vault.ts`
 
 - Layers: `Aead.layerWebCrypto` (requires `SecureRandom`), `SecureRandom.layerWebCrypto`, `Digest.layerWebCrypto`, `Mac.layerWebCrypto`, `Kdf.layerWebCrypto`, `Signature.layerWebCrypto`, `WebCrypto.layer`.
 - AEAD: `Aead.key(Aead.aes256Gcm, bytes)` (also `aes128Gcm`, `chacha20Poly1305`, `xchacha20Poly1305`); service `Aead.Aead` with `generateKey`, `encrypt(key, plaintext, options)`, `decrypt(key, ciphertext, options)`; `Aead.fromCryptoKey`, `Aead.toBytes`.

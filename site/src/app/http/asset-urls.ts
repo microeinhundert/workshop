@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 
 import type { FrontendAssets } from '@/app/http/frontend-assets';
-import { OperationError } from '@/shared/model/errors';
+import { OperationError } from '@/shared/model/studio-failures';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 import { STUDIO_CLIENT_SOURCE } from '@/shared/ui/client-entry';
 

@@ -5,7 +5,7 @@ import { TestConsole } from 'effect/testing';
 
 import { GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
-import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
+import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identifiers';
 
 /**
  * The logging subscriber on its bus, logging message and annotations to the test console.

@@ -1,7 +1,7 @@
 import { Effect, MutableRef, Struct } from 'effect';
 
 import { studio } from './studio-fixture.ts';
-import type { ToolSuccess } from './tool-results.ts';
+import type { ToolSuccess } from './tool-success.ts';
 
 /**
  * Prepares a draft and starts a generation group of the given size through the bulk tools.

@@ -1,7 +1,7 @@
 import { Schema, Struct } from 'effect';
 
 import { Generation } from '@/features/generations/model/generation';
-import { GenerationRefSchema } from '@/shared/model/identity';
+import { GenerationRefSchema } from '@/shared/model/identifiers';
 import { ASSET_TYPE_AND_SIZE_FIELDS } from '@/shared/model/stored-asset';
 
 /**

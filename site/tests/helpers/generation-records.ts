@@ -2,7 +2,7 @@ import { DateTime } from 'effect';
 
 import { Generation } from '@/features/generations/model/generation';
 import type { GenerationStatusSchema } from '@/features/generations/model/generation-status';
-import { IdentifierSchema } from '@/shared/model/identity';
+import { IdentifierSchema } from '@/shared/model/identifiers';
 
 /**
  * When every record under test was created.

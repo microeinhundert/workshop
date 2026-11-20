@@ -9,7 +9,7 @@ import { type ComponentView, quiet, renderScoped, settled } from '#tests/helpers
 import { finishedResult } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 import { Result } from '@/features/results/ui/result';
-import { NotFoundError } from '@/shared/model/errors';
+import { NotFoundError } from '@/shared/model/studio-failures';
 import { resultInfoQuery } from '@/shared/rpc/studio-queries';
 
 /**

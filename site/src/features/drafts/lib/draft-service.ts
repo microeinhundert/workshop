@@ -9,11 +9,12 @@ import { saveDraft } from '@/features/drafts/lib/draft-save';
 import { Attachments } from '@/features/drafts/model/chat-images';
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
 import { Compositions } from '@/features/drafts/model/composition-repository';
-import { draftView, type StudioFocus } from '@/features/drafts/model/draft-views';
+import { draftView } from '@/features/drafts/model/draft-views';
 import { Images } from '@/features/drafts/model/image-store';
+import type { StudioFocus } from '@/features/drafts/model/studio-overview';
 import { domain } from '@/shared/lib/domain-effect';
 import { perCall } from '@/shared/lib/per-call';
-import { newIdentifier } from '@/shared/model/identity';
+import { newIdentifier } from '@/shared/model/identifiers';
 
 /**
  * Resolves the services the draft use cases share once, when the service layer is built.

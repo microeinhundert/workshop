@@ -1,6 +1,6 @@
 import { Array, Bytes, Data, Function, HashSet, Iterable, Option, Result } from 'effect';
 
-import { ValidationError } from '@/shared/model/errors';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * The eight magic bytes every PNG file starts with.

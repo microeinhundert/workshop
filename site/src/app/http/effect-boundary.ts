@@ -1,12 +1,12 @@
 import { type Cause, Effect, Function } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
-import { defectResponse } from '@/app/http/defect-response';
+import { defectResponse } from '@/app/http/defect-reporting';
 import { failureResponse } from '@/app/http/error-responses';
-import type { InboundFailure } from '@/app/http/errors';
+import type { InboundFailure } from '@/app/http/inbound-failures';
 import type { RequestServices, StudioRequirements } from '@/app/lib/studio-requirements';
 import { asViewer, Viewer } from '@/app/views/viewer';
-import type { StudioFailure } from '@/shared/model/errors';
+import type { StudioFailure } from '@/shared/model/studio-failures';
 
 /**
  * How Remix handlers reach the application runtime: both runners provide the services of the current request

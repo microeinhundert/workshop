@@ -1,7 +1,7 @@
 import { Result } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { png } from '#tests/helpers/images.ts';
+import { png } from '#tests/helpers/png-images.ts';
 import { requireAttachmentMime } from '@/features/drafts/api/attachment-mime-guard';
 
 describe('Attachment content', () => {

@@ -1,10 +1,10 @@
 import { Context, Effect, Function, Layer, Schema } from 'effect';
 import { McpSchema, McpServer, Tool } from 'effect/ai';
 
-import type { AuthenticationError } from '@/app/http/errors';
+import type { AuthenticationError } from '@/app/http/inbound-failures';
 import { respond } from '@/app/mcp/mcp-caller';
 import type { LinkedView } from '@/app/views/linked-views';
-import { OperationError, type StudioFailure } from '@/shared/model/errors';
+import { OperationError, type StudioFailure } from '@/shared/model/studio-failures';
 
 /**
  * Publishes every input schema closed and decodes inputs the same way, so hosts and Studio agree that a tool

@@ -1,10 +1,10 @@
 import { Option, Result } from 'effect';
 import { Headers } from 'effect/http';
 
-import { AuthenticationError } from '@/app/http/errors';
-import { presentText } from '@/shared/lib/text';
-import type { ValidationError } from '@/shared/model/errors';
-import { type Identifier, requireIdentifier } from '@/shared/model/identity';
+import { AuthenticationError } from '@/app/http/inbound-failures';
+import { presentText } from '@/shared/lib/present-text';
+import { type Identifier, requireIdentifier } from '@/shared/model/identifiers';
+import type { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Header in which the ChatGPT host forwards the id of the signed-in user.

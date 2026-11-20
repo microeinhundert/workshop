@@ -3,15 +3,15 @@ import { McpSchema, McpServer } from 'effect/ai';
 import { HttpServerRequest, Url } from 'effect/http';
 
 import { requireAuthenticatedUser } from '@/app/http/authenticated-user';
-import { reportDefect } from '@/app/http/defect-response';
-import type { AuthenticationError } from '@/app/http/errors';
+import { reportDefect } from '@/app/http/defect-reporting';
+import type { AuthenticationError } from '@/app/http/inbound-failures';
 import type { StudioRequirements } from '@/app/lib/studio-requirements';
 import { StudioService } from '@/app/lib/studio-service';
 import { UserData } from '@/app/lib/user-data';
 import { type LinkedView, view } from '@/app/views/linked-views';
 import { asViewer, Viewer } from '@/app/views/viewer';
-import { measureToolCall } from '@/shared/lib/observability';
-import { OperationError, ValidationError } from '@/shared/model/errors';
+import { measureToolCall } from '@/shared/lib/call-metrics';
+import { OperationError, ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Parses the absolute URL of an incoming request; the runtime only hands over valid URLs.

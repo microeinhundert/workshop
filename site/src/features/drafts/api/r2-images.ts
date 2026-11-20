@@ -4,7 +4,7 @@ import type { ImageStore } from '@/features/drafts/model/image-store';
 import { asset } from '@/shared/api/r2-asset';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/domain-effect';
-import { requireIdentifier } from '@/shared/model/identity';
+import { requireIdentifier } from '@/shared/model/identifiers';
 import type { ImageBytes } from '@/shared/model/images';
 
 /**

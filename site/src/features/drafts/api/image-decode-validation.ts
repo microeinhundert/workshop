@@ -5,7 +5,7 @@ import { pngCodec } from 'purejsimage/codecs/png';
 
 import { ATTACHMENT_LIMIT } from '@/features/drafts/api/attachment-download-limit';
 import { MAX_IMAGE_PIXELS, requireImageSize } from '@/features/drafts/model/image-size-limits';
-import { codecPermit } from '@/shared/api/image-codec-runtime';
+import { codecPermit } from '@/shared/api/image-codec-permit';
 import { AttachmentError, AttachmentImageInvalid } from '@/shared/model/attachment-errors';
 
 /**

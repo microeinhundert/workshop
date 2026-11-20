@@ -11,7 +11,7 @@ import { quiet, renderScoped, settled } from '#tests/helpers/component-views.ts'
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { Gallery } from '@/features/generations/ui/gallery';
-import { IdentifierSchema } from '@/shared/model/identity';
+import { IdentifierSchema } from '@/shared/model/identifiers';
 import { galleryQuery } from '@/shared/rpc/studio-queries';
 import { useAtom, useState } from '@/shared/ui/component-atoms';
 import { onEvent } from '@/shared/ui/component-programs';

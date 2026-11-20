@@ -1,11 +1,11 @@
 import { Effect, Function, Option, Predicate, type Record, Schema, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 
-import type { AuthenticationError } from '@/app/http/errors';
-import { isPresentText } from '@/shared/lib/text';
+import type { AuthenticationError } from '@/app/http/inbound-failures';
+import { isPresentText } from '@/shared/lib/present-text';
 import { type AttachmentReason, AttachmentReasonSchema, AttachmentUrlRejected } from '@/shared/model/attachment-errors';
-import type { StudioFailure } from '@/shared/model/errors';
 import type { AttachmentFileInput } from '@/shared/model/images';
+import type { StudioFailure } from '@/shared/model/studio-failures';
 
 /**
  * Machine-readable code and failure stage the attachment tool reports for each attachment failure reason.

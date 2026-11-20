@@ -7,11 +7,11 @@ import { createMiddleware, type MiddlewareContext } from 'remix/router';
 
 import { studioScripts } from '@/app/http/asset-urls';
 import { chatGptUserScheme } from '@/app/http/chatgpt-identity';
-import { reportDefect } from '@/app/http/defect-response';
+import { reportDefect } from '@/app/http/defect-reporting';
 import type { EffectBoundary } from '@/app/http/effect-boundary';
 import { failureResponse } from '@/app/http/error-responses';
-import { ForbiddenError } from '@/app/http/errors';
 import type { FrontendAssets } from '@/app/http/frontend-assets';
+import { ForbiddenError } from '@/app/http/inbound-failures';
 import { pagePolicy } from '@/app/http/page-csp-policy';
 import { requestLog } from '@/app/http/request-log';
 

@@ -2,8 +2,8 @@ import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, PubSub } from 'effect';
 
+import { applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared } from '#tests/helpers/application-scenarios.ts';
-import { applicationLayer } from '#tests/helpers/application.ts';
 import { GenerationEvents, type GenerationEventSchema } from '@/features/generations/model/generation-events';
 
 /**

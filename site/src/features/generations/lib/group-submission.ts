@@ -12,7 +12,7 @@ import { Generations } from '@/features/generations/model/generation-repository'
 import { unsubmittedSlice } from '@/features/generations/model/group-members';
 import { requireGroupCount, requireUnreservedRequestId } from '@/features/generations/model/group-request';
 import { domain } from '@/shared/lib/domain-effect';
-import { type GenerationRef, newIdentifier } from '@/shared/model/identity';
+import { type GenerationRef, newIdentifier } from '@/shared/model/identifiers';
 
 /**
  * The collaborators a group submission uses: the record steps, draft references for the pre-claim checks, secure

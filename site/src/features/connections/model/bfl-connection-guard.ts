@@ -1,7 +1,7 @@
 import { Option, Redacted, Result } from 'effect';
 
-import { isPresentText } from '@/shared/lib/text';
-import { ConnectionRequiredError } from '@/shared/model/errors';
+import { isPresentText } from '@/shared/lib/present-text';
+import { ConnectionRequiredError } from '@/shared/model/studio-failures';
 
 /**
  * Fails with ConnectionRequiredError when no BFL key is saved, using the caller's message

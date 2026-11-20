@@ -1,8 +1,8 @@
 import { Cache, Effect, Number } from 'effect';
 import type { ImageSource } from 'purejsimage/browser';
 
-import type { StudioFailure } from '@/shared/model/errors';
 import type { RangeImageSource } from '@/shared/model/stored-asset';
+import type { StudioFailure } from '@/shared/model/studio-failures';
 
 /**
  * Read blocks cached per source; codecs mostly read forward, so two blocks absorb small look-backs.

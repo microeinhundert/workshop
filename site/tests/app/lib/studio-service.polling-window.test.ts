@@ -2,13 +2,13 @@ import { describe, layer } from '@effect/vitest';
 import { deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Array, Clock, Duration, Effect, Number, Option, Ref, Schema } from 'effect';
 
+import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, submitted } from '#tests/helpers/application-scenarios.ts';
-import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application.ts';
 import { controlledClock } from '#tests/helpers/controlled-clock.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
 import { StudioService } from '@/app/lib/studio-service';
 import { AcceptedSubmissionSchema, ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 
 /**
  * Provider statuses after which another check cannot change the outcome.

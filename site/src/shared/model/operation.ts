@@ -1,6 +1,6 @@
 import type { Effect, Option } from 'effect';
 
-import type { StudioFailure } from '@/shared/model/errors';
+import type { StudioFailure } from '@/shared/model/studio-failures';
 
 /**
  * An effect of the Studio that fails only with a typed Studio failure.

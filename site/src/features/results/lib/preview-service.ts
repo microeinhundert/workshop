@@ -3,12 +3,12 @@ import { Context, Effect, Layer, Option, Struct } from 'effect';
 import { type ReadyResult, StoredResult } from '@/features/generations/lib/stored-result';
 import { DerivedFileSchema } from '@/features/generations/model/derived-file';
 import { requireStoredResult } from '@/features/generations/model/stored-result-guard';
-import { type PreviewRequest, type PreviewSpec, previewSpec } from '@/features/results/model/preview-policy';
 import { PreviewImages, type PreviewRenderer } from '@/features/results/model/preview-renderer';
+import { type PreviewRequest, type PreviewSpec, previewSpec } from '@/features/results/model/preview-spec';
 import { domain } from '@/shared/lib/domain-effect';
 import { perCall } from '@/shared/lib/per-call';
 import { PREVIEW_VERSION } from '@/shared/lib/preview-images';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 import { Results, type ResultStore } from '@/shared/model/result-store';
 import { ASSET_TYPE_AND_SIZE_KEYS } from '@/shared/model/stored-asset';
 

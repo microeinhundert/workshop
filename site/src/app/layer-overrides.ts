@@ -1,4 +1,4 @@
-import { type Clock, type Context, Function, Layer, type Metric, Option } from 'effect';
+import { type Clock, type Console, type Context, Function, Layer, type Metric, Option } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import type { ChatImages } from '@/features/drafts/model/chat-images';
@@ -10,6 +10,7 @@ import type { PreviewRenderer } from '@/features/results/model/preview-renderer'
 export interface Overrides {
   readonly chatImages?: ChatImages | undefined;
   readonly clock?: Clock.Clock | undefined;
+  readonly console?: Console.Console | undefined;
   readonly fetch?: typeof globalThis.fetch | undefined;
   readonly metricRegistry?: Metric.MetricRegistry | undefined;
   readonly previewRenderer?: PreviewRenderer | undefined;

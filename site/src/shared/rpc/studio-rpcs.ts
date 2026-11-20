@@ -6,8 +6,8 @@ import { GalleryPageSchema, GalleryPositionSchema } from '@/features/generations
 import { GenerationDeletionSchema } from '@/features/generations/model/generation-views';
 import { GroupDeletionSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 import { ResultInfoSchema } from '@/features/results/model/result-views';
-import { StudioFailureSchema } from '@/shared/model/errors';
-import { GenerationRefSchema } from '@/shared/model/identity';
+import { GenerationRefSchema } from '@/shared/model/identifiers';
+import { StudioFailureSchema } from '@/shared/model/studio-failures';
 
 /**
  * Path of the Worker endpoint that answers the calls; the browser client posts to it with a trailing slash.

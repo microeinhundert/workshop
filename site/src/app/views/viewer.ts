@@ -2,7 +2,7 @@ import { Context, type Effect, Stream } from 'effect';
 
 import type { StudioRequirements } from '@/app/lib/studio-requirements';
 import { asUser, streamAsUser } from '@/app/lib/user-data';
-import type { Identifier } from '@/shared/model/identity';
+import type { Identifier } from '@/shared/model/identifiers';
 
 /**
  * Who asks for a Studio view: the signed-in user it runs as, and the public origin of their request that its links

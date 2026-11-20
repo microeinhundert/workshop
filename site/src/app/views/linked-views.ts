@@ -26,8 +26,8 @@ import { linkGallery, linkGroup, linkGroupDeletion, linkHistory, linkOverview, l
 import { Viewer } from '@/app/views/viewer';
 import { ConnectionRequestSchema } from '@/features/connections/model/connection-request';
 import { AttachmentRequestSchema } from '@/features/drafts/model/attachment-request';
-import type { StudioFailure } from '@/shared/model/errors';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
+import type { StudioFailure } from '@/shared/model/studio-failures';
 import { Disconnect, ResultInfo } from '@/shared/rpc/studio-rpcs';
 
 /**

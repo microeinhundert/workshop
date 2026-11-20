@@ -6,7 +6,7 @@ import { vi } from 'vite-plus/test';
 import { acceptedSubmission, BFL_POLL_URL, BFL_SUBMIT_URL, imageResponse, untrustedRedirect } from '#tests/helpers/bfl-api.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { bodyText, respondWith } from '#tests/helpers/fetch-stub.ts';
-import { type Fetcher, stubClient } from '#tests/helpers/http-client.ts';
+import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
 import { type Resolution, RESOLUTIONS } from '@/features/drafts/model/resolution';

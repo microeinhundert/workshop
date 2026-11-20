@@ -6,9 +6,9 @@ import { refusedSave, WRITTEN } from '@/features/generations/model/save-outcome'
 import type { ObjectBody, ObjectVersion, ObjectWriteCondition } from '@/shared/api/object-bucket';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/domain-effect';
-import { presentText } from '@/shared/lib/text';
-import { StorageConflictError } from '@/shared/model/errors';
-import { type GenerationRef, requireIdentifier } from '@/shared/model/identity';
+import { presentText } from '@/shared/lib/present-text';
+import { type GenerationRef, requireIdentifier } from '@/shared/model/identifiers';
+import { StorageConflictError } from '@/shared/model/studio-failures';
 
 /**
  * Records listed per page, matching the gallery and history page size.

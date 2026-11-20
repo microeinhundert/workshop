@@ -4,9 +4,9 @@ import { Bytes, Effect, Match } from 'effect';
 import { expect, vi } from 'vite-plus/test';
 
 import { dimensionsOf, metadataOf, openImage } from '#tests/helpers/image-inspection.ts';
-import { png } from '#tests/helpers/images.ts';
+import { png } from '#tests/helpers/png-images.ts';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
-import type { PreviewSpec } from '@/features/results/model/preview-policy';
+import type { PreviewSpec } from '@/features/results/model/preview-spec';
 import type { RangeImageSource } from '@/shared/model/stored-asset';
 
 /**

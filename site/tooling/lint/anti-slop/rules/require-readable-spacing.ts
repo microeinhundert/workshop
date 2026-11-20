@@ -1,8 +1,8 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 
+import { firstLineLocation, hasBlankLineBetween, insertBlankLine } from '../spacing/blank-lines.ts';
 import { requiresBlankLine } from '../spacing/spacing-policy.ts';
 import { collectAdjacentStatements } from '../spacing/statement-lists.ts';
-import { firstLineLocation, hasBlankLineBetween, insertBlankLine } from '../spacing/tokens.ts';
 
 /**
  * Requires blank lines between declarations and logical statement groups with whitespace-only fixes,

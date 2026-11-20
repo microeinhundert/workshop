@@ -1,7 +1,7 @@
 import { Result, Schema, String } from 'effect';
 
-import { ValidationError } from '@/shared/model/errors';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Largest group a single request may ask for, bounding paid BFL submissions per request ID.

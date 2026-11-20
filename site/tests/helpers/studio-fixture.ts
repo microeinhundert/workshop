@@ -1,5 +1,4 @@
-import { Effect, type Metric, Option, String } from 'effect';
-import { vi } from 'vite-plus/test';
+import { type Console, Effect, type Metric, Option, String } from 'effect';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type { Overrides } from '@/app/layer-overrides';
@@ -8,11 +7,14 @@ import type { Environment } from '@/app/worker-environment';
 import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
 
 import { type PollingClock, workerPollingClock } from './controlled-clock.ts';
-import { png } from './images.ts';
+import type { Fetcher } from './http-client-stub.ts';
+import { freshMetricRegistry } from './metric-registry.ts';
+import { png } from './png-images.ts';
+import { recordedConsole } from './recorded-console.ts';
 import { rpcClients } from './rpc-client.ts';
-import { scenarios } from './scenarios.ts';
 import { stubProvider, TEST_KEY } from './studio-network.ts';
 import { toolCalls } from './tool-calls.ts';
+import { scenarios } from './tool-scenarios.ts';
 import { createGet, createSend, type Handler } from './worker-requests.ts';
 
 /**
@@ -31,19 +33,11 @@ export interface StudioOptions {
 const ENCRYPTION_KEY = String.repeat(32)('ab');
 
 /**
- * Silences the Worker's structured logs while keeping them inspectable through `vi.spyOn(console, level)`.
- */
-const silenceConsole = Effect.sync(() => {
-  for (const level of ['info', 'warn'] as const) {
-    vi.spyOn(console, level).mockReturnValue(undefined);
-  }
-});
-
-/**
- * The platform services every test application owns: its outbound HTTP stub and its metric registry.
+ * The platform services every test application owns: its console, outbound HTTP stub and metric registry.
  */
 interface TestPlatform {
-  readonly fetch: typeof globalThis.fetch;
+  readonly console: Console.Console;
+  readonly fetch: Fetcher;
   readonly metrics: Metric.MetricRegistry;
 }
 
@@ -53,7 +47,7 @@ interface TestPlatform {
 const createOverrides = (platform: TestPlatform, options: StudioOptions): Overrides => {
   const clock = Option.map(Option.fromUndefinedOr(options.pollingClock), workerPollingClock);
 
-  return { clock: Option.getOrUndefined(clock), fetch: platform.fetch, metricRegistry: platform.metrics, previewRenderer: options.previewRenderer, random: options.random };
+  return { clock: Option.getOrUndefined(clock), console: platform.console, fetch: platform.fetch, metricRegistry: platform.metrics, previewRenderer: options.previewRenderer, random: options.random };
 };
 
 /**
@@ -85,17 +79,29 @@ const createConnect = (rpc: ReturnType<typeof rpcClients>) => {
  * Each test owns its storage, provider state, metric registry and automatically restored mocks.
  */
 export const studio = Effect.fn('studio')(function* (options: StudioOptions = {}) {
-  yield* silenceConsole;
+  const recorded = yield* recordedConsole;
   const provider = stubProvider(options.result ?? png({ color: 32, width: 640 }));
   const bucket = new MemoryBucket();
-  const metrics: Metric.MetricRegistry = new Map();
-  const handler = createHandler(bucket, { fetch: provider.fetch, metrics }, options);
+  const metrics = freshMetricRegistry();
+  const handler = createHandler(bucket, { console: recorded.console, fetch: provider.fetch, metrics }, options);
   const request = createSend(handler);
   const rpc = rpcClients(handler);
   const connect = createConnect(rpc);
   const tools = toolCalls(request);
 
-  return { ...provider, ...tools, ...scenarios({ connect, state: provider.state, tool: tools.tool }), bucket, connect, get: createGet(request), metrics, request, rpc };
+  return {
+    ...provider,
+    ...tools,
+    ...scenarios({ connect, state: provider.state, tool: tools.tool }),
+    bucket,
+    connect,
+    everyLoggedLine: recorded.everyLoggedLine,
+    get: createGet(request),
+    loggedLines: recorded.loggedLines,
+    metrics,
+    request,
+    rpc,
+  };
 });
 
 /**

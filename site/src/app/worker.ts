@@ -8,7 +8,7 @@ import { serveStudio } from '@/app/http/studio-router';
 import type { Overrides } from '@/app/layer-overrides';
 import { UserData } from '@/app/lib/user-data';
 import { mcpRoutes } from '@/app/mcp/mcp-server';
-import { r2UserData } from '@/app/r2-storage';
+import { r2UserData } from '@/app/r2-user-data';
 import { requestBoundary } from '@/app/request-boundary';
 import { rpcRoutes } from '@/app/rpc/rpc-server';
 import { Viewer } from '@/app/views/viewer';

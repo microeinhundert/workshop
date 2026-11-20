@@ -1,16 +1,16 @@
 import { Array, type Effect, Function, Option, Predicate } from 'effect';
 
 import type { Studio } from '@/app/lib/studio-service';
-import type { StudioOverviewSchema } from '@/features/drafts/model/draft-views';
+import type { StudioOverviewSchema } from '@/features/drafts/model/studio-overview';
 import type { GroupCardSchema, SingleCardSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationGroup } from '@/features/generations/model/generation-group';
 import { isGenerationReady } from '@/features/generations/model/generation-status';
 import type { StoredResultSchema } from '@/features/generations/model/generation-views';
 import type { GroupDeletionSchema, GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
-import type { PreviewViewSchema } from '@/features/results/model/preview-policy';
+import type { PreviewViewSchema } from '@/features/results/model/preview-spec';
 import type { ResultInfoSchema } from '@/features/results/model/result-views';
+import { presentText } from '@/shared/lib/present-text';
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, previewImageUrl } from '@/shared/lib/preview-images';
-import { presentText } from '@/shared/lib/text';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 
 /**

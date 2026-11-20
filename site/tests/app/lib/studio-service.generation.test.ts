@@ -2,12 +2,12 @@ import { layer } from '@effect/vitest';
 import { assertTrue, strictEqual } from '@effect/vitest/utils';
 import { Effect, Schema } from 'effect';
 
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
-import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
 import { isStored, removeStored } from '#tests/helpers/bucket.ts';
 import { keepPending } from '#tests/helpers/provider-probes.ts';
 import { resultKey } from '#tests/helpers/storage-keys.ts';
-import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identifiers';
 
 /**
  * Removes a finished generation's stored original, as a lost or purged write would.

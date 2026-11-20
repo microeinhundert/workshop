@@ -4,7 +4,7 @@ import { Deferred, Effect, Fiber, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 import { vi } from 'vite-plus/test';
 
-import { stubClient } from '#tests/helpers/http-client.ts';
+import { stubClient } from '#tests/helpers/http-client-stub.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 
 /**

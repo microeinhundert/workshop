@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component';
 
-import { connectionLabel, connectionTone, type ConnectionView, noticeTone } from '@/features/connections/model/connection-display';
+import { connectionLabel, connectionTone, type ConnectionView, noticeTone } from '@/features/connections/model/connection-view';
 import { ConnectionKeyForm } from '@/features/connections/ui/connection-key-form';
 import { DisconnectRow } from '@/features/connections/ui/disconnect-row';
 import type { ComponentProgram } from '@/shared/ui/component-programs';

@@ -2,7 +2,7 @@ import { DateTime, Option } from 'effect';
 
 import type { GroupStateSchema } from '@/features/generations/model/group-views';
 import type { ResultInfoSchema } from '@/features/results/model/result-views';
-import { type GenerationRef, IdentifierSchema } from '@/shared/model/identity';
+import { type GenerationRef, IdentifierSchema } from '@/shared/model/identifiers';
 
 /**
  * A finished group of one ready image at the address, as the server saved it.

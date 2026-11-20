@@ -3,7 +3,7 @@ import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
 import { ResultContent } from '@/features/results/ui/result-content';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 import { resultInfoQuery } from '@/shared/rpc/studio-queries';
 import { studioClientEntry } from '@/shared/ui/client-entry';
 import { useQuery } from '@/shared/ui/component-atoms';

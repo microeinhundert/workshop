@@ -6,8 +6,8 @@ import { type GroupMember, nextPollCursor, pendingSlice } from '@/features/gener
 import { MAX_GROUP_COUNT } from '@/features/generations/model/group-request';
 import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import { domain } from '@/shared/lib/domain-effect';
-import { ValidationError } from '@/shared/model/errors';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Provider timeout for one member check, short enough that a slice of members fits in one call.

@@ -5,7 +5,7 @@ import { expect } from 'vite-plus/test';
 import { counted } from '#tests/helpers/metrics.ts';
 import { measuredKeyVerifier } from '@/features/connections/lib/measured-key-verifier';
 import type { KeyVerifier } from '@/features/connections/model/key-verification';
-import { OperationError } from '@/shared/model/errors';
+import { OperationError } from '@/shared/model/studio-failures';
 
 /**
  * A provider key check that fails.

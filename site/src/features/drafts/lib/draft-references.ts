@@ -3,8 +3,8 @@ import { Effect, Number, type Option, Record, Ref, Result, Struct } from 'effect
 import type { Images } from '@/features/drafts/model/image-store';
 import { requireReferenceBudget } from '@/features/drafts/model/reference-budget';
 import type { ReferenceImages } from '@/features/drafts/model/reference-images';
-import { MissingReferenceError } from '@/shared/model/errors';
 import type { ImageReference } from '@/shared/model/images';
+import { MissingReferenceError } from '@/shared/model/studio-failures';
 
 /**
  * The signed-in user's image store, which holds the bytes and sizes of every reference.

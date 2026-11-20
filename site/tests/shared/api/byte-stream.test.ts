@@ -3,7 +3,7 @@ import { deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Result, Stream } from 'effect';
 
 import { readBounded } from '@/shared/api/byte-stream';
-import { OperationError } from '@/shared/model/errors';
+import { OperationError } from '@/shared/model/studio-failures';
 
 /**
  * Maps a stream failure to the transport error the reader reports.

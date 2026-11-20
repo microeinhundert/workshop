@@ -6,8 +6,8 @@ import { createElement } from 'remix/component';
 import { render } from 'remix/component/test';
 import { expect, onTestFinished } from 'vite-plus/test';
 
-import type { StreamFailure } from '@/shared/model/call-display';
-import { NotFoundError } from '@/shared/model/errors';
+import type { StreamFailure } from '@/shared/model/call-failure';
+import { NotFoundError } from '@/shared/model/studio-failures';
 import { PAGE_TOPLINE, PageFrame, type PageTopline } from '@/shared/ui/page-frame';
 
 /**

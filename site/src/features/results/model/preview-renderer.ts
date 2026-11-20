@@ -1,6 +1,6 @@
 import { Context } from 'effect';
 
-import type { PreviewSpec } from '@/features/results/model/preview-policy';
+import type { PreviewSpec } from '@/features/results/model/preview-spec';
 import type { Dimensions, ImageBytes } from '@/shared/model/images';
 import type { Operation } from '@/shared/model/operation';
 import type { RangeImageSource } from '@/shared/model/stored-asset';

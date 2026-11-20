@@ -1,6 +1,6 @@
 import { Redacted, Result, String } from 'effect';
 
-import { ValidationError } from '@/shared/model/errors';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Shortest trimmed BFL key the form accepts; anything shorter cannot be a real key.

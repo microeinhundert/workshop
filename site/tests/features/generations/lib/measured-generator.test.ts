@@ -6,7 +6,7 @@ import { counted } from '#tests/helpers/metrics.ts';
 import { DEFAULT_RESOLUTION } from '@/features/drafts/model/resolution';
 import { measuredGenerator } from '@/features/generations/lib/measured-generator';
 import type { ImageGenerator } from '@/features/generations/model/image-generator';
-import { OperationError } from '@/shared/model/errors';
+import { OperationError } from '@/shared/model/studio-failures';
 
 /**
  * A provider call that fails.

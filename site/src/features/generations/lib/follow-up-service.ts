@@ -6,7 +6,7 @@ import { DraftService } from '@/features/drafts/lib/draft-service';
 import { Composition } from '@/features/drafts/model/composition';
 import { GenerationAccess } from '@/features/generations/lib/generation-access';
 import { domain } from '@/shared/lib/domain-effect';
-import { type GenerationRef, newIdentifier } from '@/shared/model/identity';
+import { type GenerationRef, newIdentifier } from '@/shared/model/identifiers';
 
 /**
  * Shown when a follow-up edit targets a generation that is missing or not finished.

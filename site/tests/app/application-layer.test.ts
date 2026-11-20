@@ -1,6 +1,6 @@
 import { layer } from '@effect/vitest';
 import { Effect, Layer, Metric } from 'effect';
-import { expect, vi } from 'vite-plus/test';
+import { expect } from 'vite-plus/test';
 
 import { countOf } from '#tests/helpers/metrics.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -16,7 +16,8 @@ layer(Layer.empty)('Domain event log of the Worker', (it) => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
-      const logged = yield* encodeJson(vi.spyOn(console, 'info').mock.calls);
+      const lines = yield* fixture.loggedLines('info');
+      const logged = yield* encodeJson(lines);
       expect(logged).toContain('ConnectionChanged');
     });
   });
@@ -25,7 +26,8 @@ layer(Layer.empty)('Domain event log of the Worker', (it) => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* fixture.submitted;
-      const logged = yield* encodeJson(vi.spyOn(console, 'info').mock.calls);
+      const lines = yield* fixture.loggedLines('info');
+      const logged = yield* encodeJson(lines);
       expect(logged).toContain('GenerationSubmitted');
     });
   });

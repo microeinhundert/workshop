@@ -1,18 +1,19 @@
 import { Context, Effect, Schema, Struct } from 'effect';
 import { Tool } from 'effect/ai';
 
-import { AuthenticationError } from '@/app/http/errors';
+import { AuthenticationError } from '@/app/http/inbound-failures';
 import { attachmentRequest } from '@/features/drafts/model/attachment-request';
 import { CompositionChangesSchema } from '@/features/drafts/model/composition';
-import { DraftReadSummarySchema, DraftViewSchema, StudioFocusSchema, StudioOverviewSchema } from '@/features/drafts/model/draft-views';
+import { DraftReadSummarySchema, DraftViewSchema } from '@/features/drafts/model/draft-views';
+import { StudioFocusSchema, StudioOverviewSchema } from '@/features/drafts/model/studio-overview';
 import { GalleryPageSchema, GalleryPositionSchema, HistoryPageSchema } from '@/features/generations/model/gallery-views';
 import { GenerationDeletionSchema, PollOutcomeSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '@/features/generations/model/generation-views';
 import { MAX_GROUP_COUNT } from '@/features/generations/model/group-request';
 import { GroupDeletionSchema, GroupProgressSchema } from '@/features/generations/model/group-views';
 import { MAX_POLL_WAIT_SECONDS } from '@/features/generations/model/polling-policy';
 import { ResultChunkSchema } from '@/features/results/model/result-views';
-import { StudioFailureSchema } from '@/shared/model/errors';
-import { addressedInput, GenerationRefSchema } from '@/shared/model/identity';
+import { addressedInput, GenerationRefSchema } from '@/shared/model/identifiers';
+import { StudioFailureSchema } from '@/shared/model/studio-failures';
 
 /**
  * Shorthand for an optional struct key, which keeps the parameter schemas below readable.

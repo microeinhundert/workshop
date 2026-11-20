@@ -5,8 +5,8 @@ import { vi } from 'vite-plus/test';
 
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { firstRequest, respondWith } from '#tests/helpers/fetch-stub.ts';
-import { stubClient } from '#tests/helpers/http-client.ts';
-import { png } from '#tests/helpers/images.ts';
+import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
+import { png } from '#tests/helpers/png-images.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '@/shared/model/attachment-errors';
 
@@ -74,7 +74,7 @@ describe('Chat image downloads', () => {
     const file = Record.remove(imageFile(), missing);
 
     return Effect.gen(function* () {
-      assertMatch((yield* Effect.flip(new ChatImageSource(stubClient(vi.fn<typeof fetch>())).download(file))).message, /file input/u);
+      assertMatch((yield* Effect.flip(new ChatImageSource(stubClient(vi.fn<Fetcher>())).download(file))).message, /file input/u);
     });
   });
 
@@ -188,7 +188,7 @@ describe('Azure Blob attachment hosts', () => {
 describe('Native file bindings', () => {
   it.effect('identifies an invalid native file binding as an attachment failure', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new ChatImageSource(stubClient(vi.fn<typeof fetch>())).download({}));
+      const failure = yield* Effect.flip(new ChatImageSource(stubClient(vi.fn<Fetcher>())).download({}));
       assertInstanceOf(failure, AttachmentError);
     });
   });
