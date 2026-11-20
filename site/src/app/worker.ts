@@ -6,11 +6,11 @@ import { assetVersion, browserBoot, browserFiles, browserScript, stylesheet } fr
 import { applicationLayer } from '@/app/application-layer';
 import { serveStudio } from '@/app/http/studio-router';
 import type { Overrides } from '@/app/layer-overrides';
+import { UserData } from '@/app/lib/user-data';
 import { mcpRoutes } from '@/app/mcp/mcp-server';
 import { r2UserData } from '@/app/r2-storage';
 import { requestBoundary } from '@/app/request-boundary';
 import { rpcRoutes } from '@/app/rpc/rpc-server';
-import { UserData } from '@/app/user-data';
 import { Viewer } from '@/app/views/viewer';
 import type { Environment } from '@/app/worker-environment';
 

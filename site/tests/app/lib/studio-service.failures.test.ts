@@ -6,15 +6,14 @@ import { vi } from 'vite-plus/test';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
-import { CompositionService } from '@/app/studio-service';
-import type { CredentialVault } from '@/shared/model/credential-vault';
-import { GenerationNotReadyError, MissingReferenceError } from '@/shared/model/domain-errors';
-import { ConnectionRequiredError, NotFoundError, ResultUnavailableError } from '@/shared/model/errors';
+import { StudioService } from '@/app/lib/studio-service';
+import type { CredentialVault } from '@/features/connections/model/credential-vault';
+import { ConnectionRequiredError, GenerationNotReadyError, MissingReferenceError, NotFoundError, ResultUnavailableError } from '@/shared/model/errors';
 
 layer(applicationLayer, { buildPerTest: true })('Typed use case failures', (it) => {
   it.effect('identifies a missing draft as a resource lookup failure', () => {
     return Effect.gen(function* () {
-      const app = yield* CompositionService;
+      const app = yield* StudioService;
       const failure = yield* Effect.flip(app.read('missing'));
       assertInstanceOf(failure, NotFoundError);
     });
@@ -22,7 +21,7 @@ layer(applicationLayer, { buildPerTest: true })('Typed use case failures', (it) 
 
   it.effect('identifies missing composition images as a reference failure', () => {
     return Effect.gen(function* () {
-      const app = yield* CompositionService;
+      const app = yield* StudioService;
       const draft = yield* app.create();
       const failure = yield* Effect.flip(app.generate(generationRef(draft.id, 'request')));
       assertInstanceOf(failure, MissingReferenceError);

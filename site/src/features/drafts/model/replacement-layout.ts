@@ -4,7 +4,7 @@ import { requirePrompt } from '@/features/drafts/model/composition-prompt';
 import { encodeFluxPromptLayout } from '@/features/drafts/model/flux-prompt-layout';
 import { type LayoutRow, LayoutRowSchema, requireLayoutRows } from '@/features/drafts/model/layout-rows';
 import { type ImageSlot, ReferenceImages } from '@/features/drafts/model/reference-images';
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 
 /**
  * How the prompt cites a numbered image, by tag and by number.

@@ -1,7 +1,7 @@
 import { Array, Effect, type Record, Result, Schema, SchemaTransformation } from 'effect';
 
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '@/shared/lib/preview-images';
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 
 /**
  * The views a preview is rendered for.

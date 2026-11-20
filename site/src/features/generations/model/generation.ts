@@ -4,11 +4,11 @@ import { type GenerationInput, GenerationInputSchema } from '@/features/drafts/m
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { ResolutionSchema } from '@/features/drafts/model/resolution';
 import { GenerationStatusSchema, isGenerationReady } from '@/features/generations/model/generation-status';
+import type { PromptDetails } from '@/features/generations/model/prompt-details';
 import { type ProviderObservation, type ProviderSubmission, reportedError } from '@/features/generations/model/provider-outcome';
 import { replaceFields } from '@/shared/lib/schema-fields';
-import { GenerationNotReadyError } from '@/shared/model/domain-errors';
+import { GenerationNotReadyError } from '@/shared/model/errors';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
-import type { PromptDetails } from '@/shared/model/prompt-details';
 
 /**
  * Longest provider error message kept on a record, so a verbose BFL failure cannot bloat stored jobs.

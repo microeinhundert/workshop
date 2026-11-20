@@ -1,8 +1,8 @@
 import { type Clock, type Context, Function, Layer, type Metric, Option } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
+import type { ChatImages } from '@/features/drafts/model/chat-images';
 import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
-import type { ChatImages } from '@/shared/model/chat-images';
 
 /**
  * Platform services and adapters a test may replace instead of the deployed defaults.

@@ -8,8 +8,7 @@ import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
 import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 import type { PreviewRequest } from '@/features/results/model/preview-policy';
-import { ValidationError } from '@/shared/model/domain-errors';
-import { NotFoundError } from '@/shared/model/errors';
+import { NotFoundError, ValidationError } from '@/shared/model/errors';
 import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identity';
 
 /**

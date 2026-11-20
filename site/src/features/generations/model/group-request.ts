@@ -1,6 +1,6 @@
 import { Result, Schema, String } from 'effect';
 
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
 
 /**

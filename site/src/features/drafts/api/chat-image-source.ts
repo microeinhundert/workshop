@@ -7,12 +7,12 @@ import { attachmentHttpFailure } from '@/features/drafts/api/attachment-http-fai
 import { requireAttachmentMime } from '@/features/drafts/api/attachment-mime-guard';
 import { requireAttachmentUrl } from '@/features/drafts/api/attachment-url-guard';
 import { validateUpload } from '@/features/drafts/api/image-decode-validation';
+import { Attachments, type ChatImages } from '@/features/drafts/model/chat-images';
 import { checkDownload, readDownload } from '@/shared/api/bounded-download';
 import { outboundClient } from '@/shared/api/http-client';
 import { isSuccessfulStatus } from '@/shared/api/http-status';
 import { domain } from '@/shared/lib/domain-effect';
 import type { AttachmentError } from '@/shared/model/attachment-errors';
-import { Attachments, type ChatImages } from '@/shared/model/chat-images';
 import type { AttachmentFileInput } from '@/shared/model/images';
 
 /**

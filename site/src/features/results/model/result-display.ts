@@ -1,6 +1,6 @@
 import { Function, Number, Option, Record } from 'effect';
 
-import type { PromptDetails } from '@/shared/model/prompt-details';
+import type { PromptDetails } from '@/features/generations/model/prompt-details';
 
 /**
  * Bytes in a kilobyte, used to label small downloads.

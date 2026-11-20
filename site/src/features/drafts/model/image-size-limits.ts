@@ -1,7 +1,7 @@
 import { Result } from 'effect';
 
 import { imageDimensions, type ImageSize } from '@/features/drafts/model/image-header';
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 
 /**
  * Smallest width or height, in pixels, that still gives the model usable detail.

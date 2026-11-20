@@ -8,6 +8,7 @@ import { measuredKeyVerifier } from '@/features/connections/lib/measured-key-ver
 import { ConnectionEvents, ConnectionEventSchema } from '@/features/connections/model/connection-events';
 import { KeyVerification } from '@/features/connections/model/key-verification';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
+import { Attachments } from '@/features/drafts/model/chat-images';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { measuredGenerator } from '@/features/generations/lib/measured-generator';
 import { GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
@@ -15,7 +16,6 @@ import { Generator } from '@/features/generations/model/image-generator';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 import { PreviewImages } from '@/features/results/model/preview-renderer';
 import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
-import { Attachments } from '@/shared/model/chat-images';
 
 /**
  * The provider adapters below, wrapped so every call is measured on the provider metrics.

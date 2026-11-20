@@ -18,4 +18,4 @@ export interface ImageStore {
  *
  * @effect-leakable-service
  */
-export class Images extends Context.Service<Images, ImageStore>()('flux-person-compose-studio/shared/model/image-store/Images') {}
+export class Images extends Context.Service<Images, ImageStore>()('flux-person-compose-studio/features/drafts/model/image-store/Images') {}

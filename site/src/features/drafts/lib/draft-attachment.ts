@@ -5,14 +5,14 @@ import type { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { storedSize } from '@/features/drafts/lib/draft-references';
 import { saveDraft } from '@/features/drafts/lib/draft-save';
 import type { AttachmentRequest } from '@/features/drafts/model/attachment-request';
+import type { Attachments } from '@/features/drafts/model/chat-images';
 import type { Composition } from '@/features/drafts/model/composition';
 import type { Compositions } from '@/features/drafts/model/composition-repository';
+import type { Images } from '@/features/drafts/model/image-store';
 import { ImageUpload } from '@/features/drafts/model/image-upload';
 import { requireReferenceBudget } from '@/features/drafts/model/reference-budget';
 import { domain } from '@/shared/lib/domain-effect';
-import type { Attachments } from '@/shared/model/chat-images';
 import { newIdentifier } from '@/shared/model/identity';
-import type { Images } from '@/shared/model/image-store';
 import type { ImageReference } from '@/shared/model/images';
 
 /**

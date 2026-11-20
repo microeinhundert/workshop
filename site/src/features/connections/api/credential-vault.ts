@@ -3,10 +3,10 @@ import { Aead, type SecureRandom } from 'effect/crypto';
 import { Hex } from 'effect/encoding';
 
 import { requireEncryptionKey } from '@/features/connections/api/credential-guards';
+import type { CredentialVault } from '@/features/connections/model/credential-vault';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/domain-effect';
 import { failure } from '@/shared/lib/studio-failure';
-import type { CredentialVault } from '@/shared/model/credential-vault';
 import type { CredentialConfigurationError } from '@/shared/model/errors';
 
 /**

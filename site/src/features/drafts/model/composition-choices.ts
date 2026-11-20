@@ -1,6 +1,6 @@
 import { Result, Schema, String } from 'effect';
 
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 
 /**
  * Largest serialized size of the styling choices object.

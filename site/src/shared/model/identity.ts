@@ -1,7 +1,7 @@
 import { Effect, flow, Result, Schema, Struct } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 
 /**
  * Short URL-safe identifier: 1 to 80 letters, digits, underscores or hyphens.

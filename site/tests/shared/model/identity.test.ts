@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { assertInstanceOf, deepStrictEqual } from '@effect/vitest/utils';
 import { Effect, Schema } from 'effect';
 
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 import { addressedInput, GenerationRefSchema, requireGenerationRef } from '@/shared/model/identity';
 
 /**

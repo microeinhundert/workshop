@@ -2,7 +2,7 @@ import { type Context, Effect, type Layer, type ManagedRuntime } from 'effect';
 
 import type { applicationLayer } from '@/app/application-layer';
 import type { EffectBoundary } from '@/app/http/effect-boundary';
-import type { UserData } from '@/app/user-data';
+import type { UserData } from '@/app/lib/user-data';
 
 /**
  * The application runtime one isolate builds once.

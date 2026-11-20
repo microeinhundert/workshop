@@ -10,9 +10,9 @@ import { decodeForm } from '@/app/http/form-bodies';
 import { connectionPage } from '@/app/http/page-programs';
 import type { PageRequest } from '@/app/http/page-render';
 import { type FrontendOptions, userAction } from '@/app/http/user-action';
-import { CompositionService } from '@/app/studio-service';
+import { StudioService } from '@/app/lib/studio-service';
 import { INVALID_KEY_NOTICE } from '@/features/connections/model/connection-display';
-import { ConnectionFormSchema } from '@/shared/model/connection-request';
+import { ConnectionFormSchema } from '@/features/connections/model/connection-request';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 
 /**
@@ -32,7 +32,7 @@ const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
     return yield* connectionPage(page, INVALID_KEY_NOTICE, 400);
   }
 
-  const studio = yield* CompositionService;
+  const studio = yield* StudioService;
   const outcome = yield* Effect.result(studio.connect(form.success.key));
 
   if (Result.isFailure(outcome)) {
@@ -46,7 +46,7 @@ const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
  * Removes the saved BFL API key and confirms it on the connection page.
  */
 const disconnectKey = Effect.fnUntraced(function* () {
-  const studio = yield* CompositionService;
+  const studio = yield* StudioService;
   yield* studio.disconnect();
 
   return redirect(studioRoutes.pages.connection.href(null, { searchParams: { notice: 'removed' } }));

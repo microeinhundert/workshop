@@ -2,7 +2,7 @@ import { Array, Iterable, Option, pipe, Predicate, Result, Schema, String, Struc
 
 import type { ImageRole } from '@/features/drafts/model/image-role';
 import { textOr } from '@/shared/lib/text';
-import { MissingReferenceError, ValidationError } from '@/shared/model/domain-errors';
+import { MissingReferenceError, ValidationError } from '@/shared/model/errors';
 import { type ImageReference, ImageReferenceSchema } from '@/shared/model/images';
 
 /**

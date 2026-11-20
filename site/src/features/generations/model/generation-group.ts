@@ -3,14 +3,13 @@ import { Array, type DateTime, Duration, Option, Result, Schema, Struct } from '
 import { Composition } from '@/features/drafts/model/composition';
 import { ResolutionSchema } from '@/features/drafts/model/resolution';
 import type { Generation } from '@/features/generations/model/generation';
+import { GroupCountsSchema } from '@/features/generations/model/group-counts';
 import { GROUP_MEMBER_PREFIX, requireGroupCount } from '@/features/generations/model/group-request';
 import { countStatuses, groupStatus, GroupStatusSchema, type MemberStatus, memberStatus } from '@/features/generations/model/group-status';
 import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
 import { replaceFields } from '@/shared/lib/schema-fields';
 import { isPresentText, presentText } from '@/shared/lib/text';
-import { ValidationError } from '@/shared/model/domain-errors';
-import { NotFoundError } from '@/shared/model/errors';
-import { GroupCountsSchema } from '@/shared/model/group-counts';
+import { NotFoundError, ValidationError } from '@/shared/model/errors';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
 
 /**

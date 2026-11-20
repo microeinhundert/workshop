@@ -11,7 +11,7 @@ import { type OptionalReference, type ReferenceImages, referenceImagesOf } from 
 import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
 import { DEFAULT_RESOLUTION, type Resolution } from '@/features/drafts/model/resolution';
 import { replaceFields } from '@/shared/lib/schema-fields';
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 import type { GenerationRef, Identifier } from '@/shared/model/identity';
 import type { ImageReference } from '@/shared/model/images';
 

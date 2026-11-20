@@ -1,22 +1,22 @@
 import { Context, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
+import { type Studio, StudioService } from '@/app/lib/studio-service';
+import { UserData, type UserPorts } from '@/app/lib/user-data';
 import { studioLayer } from '@/app/studio-layer';
-import { CompositionService, type Studio } from '@/app/studio-service';
-import { UserData, type UserPorts } from '@/app/user-data';
 import { Viewer } from '@/app/views/viewer';
 import { ConnectionEvents } from '@/features/connections/model/connection-events';
+import { Credentials } from '@/features/connections/model/credential-vault';
 import { KeyVerification } from '@/features/connections/model/key-verification';
+import { Attachments } from '@/features/drafts/model/chat-images';
 import { Compositions } from '@/features/drafts/model/composition-repository';
+import { Images } from '@/features/drafts/model/image-store';
 import { GenerationEvents } from '@/features/generations/model/generation-events';
 import { Generations } from '@/features/generations/model/generation-repository';
 import { Generator } from '@/features/generations/model/image-generator';
 import { PreviewImages } from '@/features/results/model/preview-renderer';
 import { domainEventBus } from '@/shared/lib/domain-event-bus';
-import { Attachments } from '@/shared/model/chat-images';
-import { Credentials } from '@/shared/model/credential-vault';
 import { IdentifierSchema } from '@/shared/model/identity';
-import { Images } from '@/shared/model/image-store';
 import { Results } from '@/shared/model/result-store';
 
 import { ORIGIN } from './addresses.ts';
@@ -96,7 +96,7 @@ export const applicationLayer = Layer.unwrap(
  * outside the test's context.
  */
 export const detached = <Value, Failure>(run: (app: Studio) => Effect.Effect<Value, Failure, UserPorts>) => {
-  return CompositionService.use((app) => {
+  return StudioService.use((app) => {
     return Effect.map(Effect.context<UserPorts>(), (context) => {
       return run(app).pipe(Effect.provideContext(context));
     });

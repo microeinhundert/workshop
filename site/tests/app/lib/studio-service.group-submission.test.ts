@@ -7,7 +7,7 @@ import { type Group, memberRef, prepared, startedGroup } from '#tests/helpers/ap
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 
 /**
  * Request IDs of every member of a group, in group order.

@@ -1,20 +1,20 @@
 import { ConfigProvider, Context, Effect } from 'effect';
 
-import type { UserData } from '@/app/user-data';
+import type { UserData } from '@/app/lib/user-data';
 import type { Environment } from '@/app/worker-environment';
 import { EncryptedCredentialVault, type VaultCrypto } from '@/features/connections/api/credential-vault';
+import { Credentials } from '@/features/connections/model/credential-vault';
 import { R2Compositions } from '@/features/drafts/api/r2-compositions';
 import { R2Images } from '@/features/drafts/api/r2-images';
 import { Compositions } from '@/features/drafts/model/composition-repository';
+import { Images } from '@/features/drafts/model/image-store';
 import { R2Generations } from '@/features/generations/api/r2-generations';
 import { Generations } from '@/features/generations/model/generation-repository';
 import { R2Results } from '@/features/results/api/r2-results';
 import type { ObjectBucket } from '@/shared/api/object-bucket';
 import { UserStorage } from '@/shared/api/r2-user-storage';
 import { credentialEncryptionKey } from '@/shared/lib/worker-config';
-import { Credentials } from '@/shared/model/credential-vault';
 import { CredentialConfigurationError } from '@/shared/model/errors';
-import { Images } from '@/shared/model/image-store';
 import { Results } from '@/shared/model/result-store';
 
 /**

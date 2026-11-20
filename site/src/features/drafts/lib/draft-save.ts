@@ -1,8 +1,8 @@
 import { DateTime, Effect } from 'effect';
 
-import { draftView } from '@/features/drafts/lib/draft-view';
 import type { Composition } from '@/features/drafts/model/composition';
 import type { Compositions } from '@/features/drafts/model/composition-repository';
+import { draftView } from '@/features/drafts/model/draft-views';
 
 /**
  * The collaborators saving a draft needs: the signed-in user's composition repository.

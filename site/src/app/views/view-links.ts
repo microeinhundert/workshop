@@ -1,6 +1,6 @@
 import { Array, type Effect, Function, Option, Predicate } from 'effect';
 
-import type { Studio } from '@/app/studio-service';
+import type { Studio } from '@/app/lib/studio-service';
 import type { StudioOverviewSchema } from '@/features/drafts/model/draft-views';
 import type { GroupCardSchema, SingleCardSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationGroup } from '@/features/generations/model/generation-group';

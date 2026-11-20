@@ -3,7 +3,7 @@ import { Headers } from 'effect/http';
 
 import { AuthenticationError } from '@/app/http/errors';
 import { presentText } from '@/shared/lib/text';
-import type { ValidationError } from '@/shared/model/domain-errors';
+import type { ValidationError } from '@/shared/model/errors';
 import { type Identifier, requireIdentifier } from '@/shared/model/identity';
 
 /**

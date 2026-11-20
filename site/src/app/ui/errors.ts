@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { FAILURE_FIELDS } from '@/shared/model/domain-errors';
+import { FAILURE_FIELDS } from '@/shared/model/failure-fields';
 
 /**
  * A Studio browser component could not be resolved or loaded.

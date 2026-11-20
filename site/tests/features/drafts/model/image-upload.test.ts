@@ -4,7 +4,7 @@ import { Effect } from 'effect';
 
 import { png } from '#tests/helpers/images.ts';
 import { ImageUpload } from '@/features/drafts/model/image-upload';
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 
 describe('Image uploads', () => {
   it.effect('identifies an undersized image as validation failure', () => {

@@ -2,8 +2,8 @@ import { type Record, Schema } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
 import type { InboundFailure } from '@/app/http/errors';
-import { FAILURE_FIELDS } from '@/shared/model/domain-errors';
 import type { StudioFailure } from '@/shared/model/errors';
+import { FAILURE_FIELDS } from '@/shared/model/failure-fields';
 
 /**
  * Options of every API, error and not-found response: intermediaries must not cache it.
