@@ -1,13 +1,12 @@
 // @vitest-environment happy-dom
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, DateTime, Effect, MutableRef, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
 import { renderToString } from 'remix/component/server';
 import { render } from 'remix/component/test';
-import { expect } from 'vite-plus/test';
 
-import { quiet, renderScoped, settled } from '#tests/helpers/component-views.ts';
+import { type ComponentView, quiet, renderScoped, settled } from '#tests/helpers/component-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { Gallery } from '@/features/generations/ui/gallery';
@@ -147,16 +146,25 @@ const SEEDED_PAGE: typeof GalleryPageSchema.Type = {
   nextCursor: Option.none(),
 };
 
-describe('Component atom binding', () => {
+/**
+ * Applies a change to the page inside `act`, so the component has re-rendered when it completes.
+ */
+const act = (view: ComponentView, change: () => void) => {
+  return Effect.promise(() => {
+    return view.act(change);
+  });
+};
+
+describe('Component atoms', () => {
   it.effect('re-renders a component when its atom changes', () => {
     return Effect.gen(function* () {
       const view = yield* renderScoped(createElement(CounterProbe, {}));
-      yield* Effect.promise(() => {
-        return view.act(() => {
-          pageRegistry.set(COUNTER, 2);
-        });
+
+      yield* act(view, () => {
+        pageRegistry.set(COUNTER, 2);
       });
-      expect(view.$('output')?.textContent).toBe('2');
+
+      assert.strictEqual(view.$('output')?.textContent, '2');
     });
   });
 
@@ -166,7 +174,7 @@ describe('Component atom binding', () => {
         return renderToString(createElement(SelectingProbe, { name: 'first' }));
       });
 
-      expect(html).toBe('<output>initial</output>');
+      assert.strictEqual(html, '<output>initial</output>');
     });
   });
 
@@ -174,13 +182,11 @@ describe('Component atom binding', () => {
     return Effect.gen(function* () {
       const view = yield* renderScoped(createElement(SelectingProbe, { name: 'first' }));
 
-      yield* Effect.promise(() => {
-        return view.act(() => {
-          view.root.render(createElement(SelectingProbe, { name: 'second' }));
-        });
+      yield* act(view, () => {
+        view.root.render(createElement(SelectingProbe, { name: 'second' }));
       });
 
-      expect(view.$('output')?.textContent).toBe('second');
+      assert.strictEqual(view.$('output')?.textContent, 'second');
     });
   });
 
@@ -188,11 +194,14 @@ describe('Component atom binding', () => {
     return Effect.gen(function* () {
       const view = render(createElement(TrackingProbe, {}));
       const mounted = MutableRef.get(MOUNTED);
+
       view.cleanup();
       yield* settled(() => {
         return !MutableRef.get(MOUNTED);
       });
-      expect([mounted, MutableRef.get(MOUNTED)]).toStrictEqual([true, false]);
+
+      assert.isTrue(mounted);
+      assert.isFalse(MutableRef.get(MOUNTED));
     });
   });
 
@@ -200,13 +209,11 @@ describe('Component atom binding', () => {
     return Effect.gen(function* () {
       const view = yield* renderScoped(createElement(StateProbe, {}));
 
-      yield* Effect.promise(() => {
-        return view.act(() => {
-          view.$('button')?.click();
-        });
+      yield* act(view, () => {
+        view.$('button')?.click();
       });
 
-      expect(view.$('button')?.textContent).toBe('1');
+      assert.strictEqual(view.$('button')?.textContent, '1');
     });
   });
 
@@ -214,13 +221,16 @@ describe('Component atom binding', () => {
     return Effect.gen(function* () {
       WORKER.serve({});
       const view = yield* renderScoped(createElement(Gallery, { hydration: galleryQuery.seed({}, SEEDED_PAGE), position: {} }));
+
       yield* settled(() => {
         return view.$(`.${card.prompt}`) !== null;
       });
       yield* quiet(() => {
         return Array.isReadonlyArrayNonEmpty(WORKER.called());
       });
-      expect([view.$(`.${card.prompt}`)?.textContent, WORKER.called()]).toStrictEqual(['A seeded composition', []]);
+
+      assert.strictEqual(view.$(`.${card.prompt}`)?.textContent, 'A seeded composition');
+      assert.deepStrictEqual(WORKER.called(), []);
     });
   });
 });

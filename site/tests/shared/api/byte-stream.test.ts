@@ -1,5 +1,4 @@
-import { describe, it } from '@effect/vitest';
-import { deepStrictEqual, strictEqual } from '@effect/vitest/utils';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Result, Stream } from 'effect';
 
 import { readBounded } from '@/shared/api/byte-stream';
@@ -32,8 +31,10 @@ describe('Bounded byte streams', () => {
   it.effect('preserves byte order across a highly fragmented download', () => {
     return Effect.gen(function* () {
       const parts = fragments(10_000);
+
       const bytes = yield* readBounded(Stream.fromIterable(parts), acceptAnySize, transportFailure);
-      deepStrictEqual(
+
+      assert.deepStrictEqual(
         Array.fromIterable(bytes),
         Array.flatMap(parts, (part) => {
           return Array.fromIterable(part);
@@ -56,7 +57,7 @@ describe('Bounded byte streams', () => {
         ),
       );
 
-      strictEqual(failure, tooLarge);
+      assert.strictEqual(failure, tooLarge);
     });
   });
 });

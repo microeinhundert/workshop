@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
-import { describe, layer } from '@effect/vitest';
-import { Array, Effect, Exit, FileSystem, HashMap, Option, Path, Schema, String } from 'effect';
+import { assert, describe, layer } from '@effect/vitest';
+import { assertTrue } from '@effect/vitest/utils';
+import { Array, Effect, FileSystem, HashMap, Option, Path, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
-import { expect } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
+import { responseText } from '#tests/helpers/response-bodies.ts';
 import type worker from '@/app/worker';
 
 /**
@@ -80,12 +81,10 @@ const fetchBuilt = Effect.fn('fetchBuilt')(function* (request: Request) {
 });
 
 /**
- * Reads a response body as text.
+ * Fetches a Studio page from the built Worker as its signed-in owner.
  */
-const responseText = (response: Response) => {
-  return Effect.promise(() => {
-    return response.text();
-  });
+const fetchPage = (path: string) => {
+  return fetchBuilt(new Request(ORIGIN + path, { headers: { 'oai-authenticated-user-id': OWNER } }));
 };
 
 /**
@@ -145,13 +144,15 @@ const isUnavailable = (module: BrowserModule) => {
   return module.status !== 200 || !isJavaScript;
 };
 
-layer(NodeServices.layer)((it) => {
+layer(NodeServices.layer)('Worker deployment artifact', (it) => {
   describe('Deployment artifact', () => {
     it.effect('contains a valid hosting manifest', () => {
       return Effect.gen(function* () {
         const manifest = yield* readProjectFile('dist/.openai/hosting.json');
-        const decoded = yield* Effect.exit(decodeManifest(manifest));
-        expect(Exit.isSuccess(decoded)).toBe(true);
+
+        const decoded = yield* Effect.result(decodeManifest(manifest));
+
+        assertTrue(Result.isSuccess(decoded));
       });
     });
 
@@ -164,23 +165,22 @@ layer(NodeServices.layer)((it) => {
         });
 
         const deployed = yield* Schema.decodeUnknownEffect(DeployedModule)(namespace);
-        expect(deployed.default?.fetch).toBeTypeOf('function');
+        assert.isFunction(deployed.default?.fetch);
       });
     });
   });
 
   describe('Compiled Studio pages', () => {
-    it.effect.each(['/connect', '/generations'])('renders the Remix page and compiled asset link for %s', (path) => {
+    it.effect.each([{ path: '/connect' }, { path: '/generations' }])('renders the Remix page and compiled asset link for $path', ({ path }) => {
       return Effect.gen(function* () {
-        const response = yield* fetchBuilt(new Request(ORIGIN + path, { headers: { 'oai-authenticated-user-id': OWNER } }));
-        expect(response.status).toBe(200);
+        const response = yield* fetchPage(path);
 
         const html = yield* responseText(response);
-
-        expect(html).toMatch(/^<!DOCTYPE html>/iu);
-        expect(html).toMatch(STYLESHEET_LINK);
-        expect(html).toMatch(/src="\/assets\/boot\.js\?v=/u);
-        expect(html).not.toMatch(/__PAGE_(?:SCRIPT|STYLES)__/u);
+        assert.strictEqual(response.status, 200);
+        assert.match(html, /^<!DOCTYPE html>/iu);
+        assert.match(html, STYLESHEET_LINK);
+        assert.match(html, /src="\/assets\/boot\.js\?v=/u);
+        assert.notMatch(html, /__PAGE_(?:SCRIPT|STYLES)__/u);
       });
     });
   });
@@ -188,7 +188,7 @@ layer(NodeServices.layer)((it) => {
   describe('Compiled stylesheet', () => {
     it.effect('serves the stylesheet a page links as cacheable CSS with the design tokens', () => {
       return Effect.gen(function* () {
-        const page = yield* fetchBuilt(new Request(`${ORIGIN}/connect`, { headers: { 'oai-authenticated-user-id': OWNER } }));
+        const page = yield* fetchPage('/connect');
         const html = yield* responseText(page);
 
         const href = yield* Effect.fromOption(
@@ -198,33 +198,36 @@ layer(NodeServices.layer)((it) => {
         );
 
         const response = yield* fetchBuilt(new Request(ORIGIN + href));
+
         const stylesheet = yield* responseText(response);
-        expect(response.status).toBe(200);
-        expect(response.headers.get('content-type')).toMatch(/^text\/css/u);
-        expect(response.headers.get('cache-control')).toContain('immutable');
-        expect(stylesheet).toContain('@layer tokens');
+        assert.strictEqual(response.status, 200);
+        assert.match(response.headers.get('content-type') ?? '', /^text\/css/u);
+        assert.include(response.headers.get('cache-control') ?? '', 'immutable');
+        assert.include(stylesheet, '@layer tokens');
       });
     });
   });
 
   describe('Compiled browser modules', () => {
-    it.effect.each(['Connection', 'Gallery', 'Group', 'Result'])('exports the hydrated %s component from the Studio script', (name) => {
+    it.effect.each([{ name: 'Connection' }, { name: 'Gallery' }, { name: 'Group' }, { name: 'Result' }])('exports the hydrated $name component from the Studio script', ({ name }) => {
       return Effect.gen(function* () {
         const response = yield* fetchBuilt(new Request(`${ORIGIN}/assets/studio.js`));
+
         const source = yield* responseText(response);
-        expect(source).toMatch(new RegExp(`export\\{[^}]*\\b${name}\\b[^}]*\\}`, 'u'));
+        assert.match(source, new RegExp(`export\\{[^}]*\\b${name}\\b[^}]*\\}`, 'u'));
       });
     });
 
     it.effect('serves every compiled browser module dependency', () => {
       return Effect.gen(function* () {
         const modules = yield* crawlBrowserModules;
-        expect(
-          Array.map(modules, (module) => {
-            return module.url;
-          }),
-        ).toStrictEqual(expect.arrayContaining(ENTRY_MODULES));
-        expect(Array.filter(modules, isUnavailable)).toStrictEqual([]);
+
+        const urls = Array.map(modules, (module) => {
+          return module.url;
+        });
+
+        assert.includeMembers(urls, ENTRY_MODULES);
+        assert.deepStrictEqual(Array.filter(modules, isUnavailable), []);
       });
     });
   });

@@ -1,7 +1,6 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it, vi } from '@effect/vitest';
 import { assertInstanceOf } from '@effect/vitest/utils';
 import { Array, ConfigProvider, Context, DateTime, Effect, Redacted } from 'effect';
-import { expect, vi } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -40,27 +39,25 @@ const adapters = (bucket: MemoryBucket) => {
 };
 
 /**
- * Makes every write lose to a concurrent deletion: it stores a tombstone and reports a conditional conflict.
+ * The stored form of the managed generation after a concurrent deletion.
  */
-const losingToDeletion = (bucket: MemoryBucket) => {
+const TOMBSTONE = encodeJson({ created: '2026-01-01T00:00:00.000Z', draftId: 'draft', requestId: 'request', resolution: '2k', status: 'Deleted' });
+
+/**
+ * Makes every write lose to a concurrent deletion: it stores the tombstone and reports a conditional conflict.
+ */
+const losingToDeletion = (bucket: MemoryBucket, tombstone: string) => {
   const write = bucket.put.bind(bucket);
 
   return vi.spyOn(bucket, 'put').mockImplementation((key) => {
-    return Effect.runPromise(
-      Effect.gen(function* () {
-        const tombstone = yield* encodeJson({ created: '2026-01-01T00:00:00.000Z', draftId: 'draft', requestId: 'request', resolution: '2k', status: 'Deleted' });
-        yield* Effect.promise(() => {
-          return write(key, tombstone);
-        });
-
-        return null;
-      }),
-    );
+    return write(key, tombstone).then(() => {
+      return null;
+    });
   });
 };
 
 /**
- * Stores preview variants spanning three storage listing pages.
+ * Stores preview variants spanning three storage listing pages. spanning three storage listing pages.
  */
 const storeThreePagesOfPreviews = (bucket: MemoryBucket) => {
   return Effect.forEach(
@@ -87,90 +84,99 @@ const vaultWithKey = Effect.fn('vaultWithKey')(function* (key: string) {
 
 describe('Scoped preview storage cleanup', () => {
   it.effect('removes variants beyond the first storage page', () => {
-    const bucket = new MemoryBucket();
-
     return Effect.gen(function* () {
+      const bucket = new MemoryBucket();
       yield* storeThreePagesOfPreviews(bucket);
+
       yield* adapters(bucket).results.removePreviews(REF);
-      expect(storedKeys(bucket)).toStrictEqual([]);
+
+      assert.deepStrictEqual(storedKeys(bucket), []);
     });
   });
 
   it.effect('deletes each listed page in one batched call', () => {
-    const bucket = new MemoryBucket();
-    const deletion = vi.spyOn(bucket, 'delete');
-
     return Effect.gen(function* () {
+      const bucket = new MemoryBucket();
+      const deletion = vi.spyOn(bucket, 'delete');
       yield* storeThreePagesOfPreviews(bucket);
+
       yield* adapters(bucket).results.removePreviews(REF);
-      expect(deletion).toHaveBeenCalledTimes(3);
+
+      assert.lengthOf(deletion.mock.calls, 3);
     });
   });
 
   it.effect('preserves another owner’s variants', () => {
-    const bucket = new MemoryBucket();
-    const other = `${previewPrefix(WIRE_REF, 'bob')}v1/gallery-480`;
-
     return Effect.gen(function* () {
+      const bucket = new MemoryBucket();
+      const other = `${previewPrefix(WIRE_REF, 'bob')}v1/gallery-480`;
       yield* storeObject(bucket, other, 'preview');
+
       yield* adapters(bucket).results.removePreviews(REF);
-      expect(storedKeys(bucket)).toContain(other);
+
+      assert.include(storedKeys(bucket), other);
     });
   });
 
   it.effect('preserves the original result during preview-only cleanup', () => {
-    const bucket = new MemoryBucket();
-
     return Effect.gen(function* () {
+      const bucket = new MemoryBucket();
       yield* storeObject(bucket, resultKey(WIRE_REF), 'original');
       yield* storeObject(bucket, `${previewPrefix(WIRE_REF)}v1/gallery-480`, 'preview');
+
       yield* adapters(bucket).results.removePreviews(REF);
-      expect(storedKeys(bucket)).toContain(resultKey(WIRE_REF));
+
+      assert.include(storedKeys(bucket), resultKey(WIRE_REF));
     });
   });
 });
 
 describe('Conditional generation writes', () => {
   it.effect('bounds conditional conflicts to four attempts', () => {
-    const bucket = new MemoryBucket();
-    const put = vi.spyOn(bucket, 'put').mockResolvedValue(null);
-
     return Effect.gen(function* () {
+      const bucket = new MemoryBucket();
+      const put = vi.spyOn(bucket, 'put').mockResolvedValue(null);
+
       const failure = yield* Effect.flip(adapters(bucket).generations.save(job()));
+
       assertInstanceOf(failure, StorageConflictError);
-      expect(put).toHaveBeenCalledTimes(4);
+      assert.lengthOf(put.mock.calls, 4);
     });
   });
 
   it.effect('can save after a transient conditional conflict', () => {
-    const bucket = new MemoryBucket();
-    vi.spyOn(bucket, 'put').mockResolvedValueOnce(null);
-
     return Effect.gen(function* () {
+      const bucket = new MemoryBucket();
+      vi.spyOn(bucket, 'put').mockResolvedValueOnce(null);
+
       const outcome = yield* adapters(bucket).generations.save(job());
-      expect(outcome).toStrictEqual(WRITTEN);
+
+      assert.deepStrictEqual(outcome, WRITTEN);
     });
   });
 
   it.effect('does not retry ordinary storage failures', () => {
-    const bucket = new MemoryBucket();
-    const put = vi.spyOn(bucket, 'put').mockRejectedValue(new Error('Storage unavailable'));
-
     return Effect.gen(function* () {
+      const bucket = new MemoryBucket();
+      const put = vi.spyOn(bucket, 'put').mockRejectedValue(new Error('Storage unavailable'));
+
       const failure = yield* Effect.flip(adapters(bucket).generations.save(job()));
+
       assertInstanceOf(failure, OperationError);
-      expect(put).toHaveBeenCalledTimes(1);
+      assert.lengthOf(put.mock.calls, 1);
     });
   });
 
   it.effect('does not replace a tombstone when retrying a conditional conflict', () => {
-    const bucket = new MemoryBucket();
-    const put = losingToDeletion(bucket);
-
     return Effect.gen(function* () {
+      const bucket = new MemoryBucket();
+      const tombstone = yield* TOMBSTONE;
+      const put = losingToDeletion(bucket, tombstone);
+
       const outcome = yield* adapters(bucket).generations.save(job());
-      expect(SaveOutcomeSchema.guards.Deleted(outcome)).toBe(true);
-      expect(put).toHaveBeenCalledTimes(1);
+
+      assert.isTrue(SaveOutcomeSchema.guards.Deleted(outcome));
+      assert.lengthOf(put.mock.calls, 1);
     });
   });
 });
@@ -179,7 +185,9 @@ describe('User data credential configuration', () => {
   it.effect('fails saving a credential on a malformed key with a configuration failure', () => {
     return Effect.gen(function* () {
       const vault = yield* vaultWithKey('abc');
+
       const failure = yield* Effect.flip(vault.save(Redacted.make('bfl-key')));
+
       assertInstanceOf(failure, CredentialConfigurationError);
     });
   });

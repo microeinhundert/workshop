@@ -1,9 +1,8 @@
 import { DateTime } from 'effect';
 
+import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { Composition } from '@/features/drafts/model/composition';
 import { IdentifierSchema } from '@/shared/model/identifiers';
-
-import { CAPTION, layout } from './draft-inputs.ts';
 
 /**
  * Metadata of a stored reference image.

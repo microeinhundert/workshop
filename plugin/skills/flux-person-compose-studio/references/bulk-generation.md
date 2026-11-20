@@ -33,4 +33,3 @@ At the terminal state, report ready/failed/uncertain counts and deliver one **Vi
 Library/history entries have `kind:"bulk"`, count, progress and one group link. Use `compose_bulk_status` to identify a member for a requested edit; pass that member request ID to `compose_edit`. If ambiguous, ask one selectable image-number question. Additional requested sets receive new group IDs while earlier groups remain saved.
 
 For explicit deletions, `compose_delete_generation` removes one member and retains the group; `compose_delete_bulk` removes the group and all members, including queued slots. Both preserve drafts/references. Deletion does not cancel or refund running BFL jobs. Never automatically fill deleted slots. Deleted IDs cannot submit new work on retry.
-

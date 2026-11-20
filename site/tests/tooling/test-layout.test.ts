@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
-import { expect, layer } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
+import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
 import { mirroredSources } from '#tooling/test-layout.ts';
@@ -65,31 +66,30 @@ const testLayout = Effect.gen(function* () {
 });
 
 layer(NodeServices.layer)('Test layout', (it) => {
-  it.effect.each([
+  it.each([
     { sources: ['src/shared/model/identifiers.ts', 'src/shared/model/identifiers.tsx'], testFile: 'tests/shared/model/identifiers.test.ts' },
     { sources: ['src/app/http/studio-router.ts', 'src/app/http/studio-router.tsx'], testFile: 'tests/app/http/studio-router.routing.test.ts' },
     { sources: ['src/features/results/ui/result.ts', 'src/features/results/ui/result.tsx'], testFile: 'tests/features/results/ui/result.test.tsx' },
     { sources: ['tooling/lint/rules/no-mutation.ts'], testFile: 'tests/tooling/lint/rules/no-mutation.test.ts' },
     { sources: ['tooling/architecture.ts'], testFile: 'tests/tooling/architecture.test.ts' },
   ])('maps $testFile to the module it tests', ({ sources, testFile }) => {
-    return Effect.sync(() => {
-      expect(mirroredSources(testFile)).toStrictEqual(Option.some(sources));
-    });
+    const mirrored = mirroredSources(testFile);
+
+    assertSome(mirrored, sources);
   });
 
-  it.effect.each(['tests/helpers/studio-fixture.ts', 'tests/app/http/routing.spec.ts', 'src/app/worker.test.ts'])('ignores %s, which is not a test file', (file) => {
-    return Effect.sync(() => {
-      expect(mirroredSources(file)).toStrictEqual(Option.none());
-    });
+  it.each([{ file: 'tests/helpers/studio-fixture.ts' }, { file: 'tests/app/http/routing.spec.ts' }, { file: 'src/app/worker.test.ts' }])('ignores $file, which is not a test file', ({ file }) => {
+    const mirrored = mirroredSources(file);
+
+    assertNone(mirrored);
   });
 
   it.effect('places every test file at the mirrored path of the module it tests', () => {
     return Effect.gen(function* () {
       const { files, unmirrored } = yield* testLayout;
 
-      expect(files).not.toHaveLength(0);
-
-      expect(unmirrored).toStrictEqual([]);
+      assert.isNotEmpty(files);
+      assert.deepStrictEqual(unmirrored, []);
     });
   });
 });

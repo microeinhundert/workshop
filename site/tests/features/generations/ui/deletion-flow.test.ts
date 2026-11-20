@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it, vi } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
 import { Array, DateTime, Effect, Exit, MutableRef, Option, Predicate } from 'effect';
 import { createElement } from 'remix/component';
-import { expect, vi } from 'vite-plus/test';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { click, type ComponentView, renderScoped } from '#tests/helpers/component-views.ts';
@@ -68,10 +68,24 @@ const dialogClosed = (view: ComponentView) => {
 };
 
 /**
+ * The reason the dialog gives for a failed deletion, empty while it reports none.
+ */
+const failureText = (view: ComponentView) => {
+  return view.$('#delete-error')?.textContent ?? '';
+};
+
+/**
  * Whether the dialog reports why the deletion failed.
  */
 const showsFailure = (view: ComponentView) => {
-  return (view.$('#delete-error')?.textContent ?? '') !== '';
+  return failureText(view) !== '';
+};
+
+/**
+ * Presses the delete button of the gallery card and waits for the deletion dialog.
+ */
+const openDialog = (view: ComponentView) => {
+  return click(view, 'article button', dialogOpen);
 };
 
 describe('Deletion flow', () => {
@@ -79,8 +93,11 @@ describe('Deletion flow', () => {
     return Effect.gen(function* () {
       WORKER.serve({});
       const view = yield* renderGallery();
-      yield* click(view, 'article button', dialogOpen);
-      expect([dialogOpen(view), view.$('#delete-title')?.textContent]).toStrictEqual([true, 'Delete this generation?']);
+
+      yield* openDialog(view);
+
+      assert.isTrue(dialogOpen(view));
+      assert.strictEqual(view.$('#delete-title')?.textContent, 'Delete this generation?');
     });
   });
 
@@ -91,9 +108,12 @@ describe('Deletion flow', () => {
         ListGenerations: Exit.succeed({ generations: [], nextCursor: Option.none() }),
       });
       const view = yield* renderGallery();
-      yield* click(view, 'article button', dialogOpen);
+
+      yield* openDialog(view);
       yield* click(view, '#confirm', dialogClosed);
-      expect([dialogOpen(view), Array.head(WORKER.called())]).toStrictEqual([false, Option.some('DeleteGeneration')]);
+
+      assert.isFalse(dialogOpen(view));
+      assertSome(Array.head(WORKER.called()), 'DeleteGeneration');
     });
   });
 
@@ -101,9 +121,12 @@ describe('Deletion flow', () => {
     return Effect.gen(function* () {
       WORKER.serve({ DeleteGeneration: Exit.fail(GONE) });
       const view = yield* renderGallery();
-      yield* click(view, 'article button', dialogOpen);
+
+      yield* openDialog(view);
       yield* click(view, '#confirm', showsFailure);
-      expect([dialogOpen(view), view.$('#delete-error')?.textContent]).toStrictEqual([true, GONE.message]);
+
+      assert.isTrue(dialogOpen(view));
+      assert.strictEqual(failureText(view), GONE.message);
     });
   });
 
@@ -111,11 +134,14 @@ describe('Deletion flow', () => {
     return Effect.gen(function* () {
       WORKER.serve({ DeleteGeneration: Exit.die('The Worker broke.') });
       const view = yield* renderGallery();
-      yield* click(view, 'article button', dialogOpen);
+
+      yield* openDialog(view);
       yield* click(view, '#confirm', showsFailure);
-      const failure = view.$('#delete-error')?.textContent;
+      const failure = failureText(view);
       yield* click(view, '#cancel', dialogClosed);
-      expect([failure, dialogOpen(view)]).toStrictEqual([UNEXPECTED, false]);
+
+      assert.strictEqual(failure, UNEXPECTED);
+      assert.isFalse(dialogOpen(view));
     });
   });
 
@@ -123,11 +149,14 @@ describe('Deletion flow', () => {
     return Effect.gen(function* () {
       WORKER.serve({ DeleteGeneration: Exit.fail(GONE) });
       const view = yield* renderGallery();
-      yield* click(view, 'article button', dialogOpen);
+
+      yield* openDialog(view);
       yield* click(view, '#confirm', showsFailure);
       yield* click(view, '#cancel', dialogClosed);
-      yield* click(view, 'article button', dialogOpen);
-      expect([dialogOpen(view), view.$('#delete-error')?.textContent]).toStrictEqual([true, '']);
+      yield* openDialog(view);
+
+      assert.isTrue(dialogOpen(view));
+      assert.strictEqual(failureText(view), '');
     });
   });
 
@@ -138,11 +167,13 @@ describe('Deletion flow', () => {
       });
       const assign = vi.spyOn(globalThis.location, 'assign').mockReturnValue();
       const view = yield* renderScoped(createElement(Group, { address: GROUP_ADDRESS, hydration: groupStatusQuery.seed(GROUP_ADDRESS, finishedGroup(GROUP_ADDRESS)) }));
+
       yield* click(view, '#delete-group', dialogOpen);
       yield* click(view, '#confirm', () => {
         return assign.mock.calls.length > 0;
       });
-      expect(assign.mock.calls).toStrictEqual([['/generations']]);
+
+      assert.deepStrictEqual(assign.mock.calls, [['/generations']]);
     });
   });
 
@@ -153,9 +184,11 @@ describe('Deletion flow', () => {
       view.root.addEventListener('error', (event) => {
         MutableRef.update(failures, Array.append(Predicate.isError(event.error) ? event.error.message : 'not an error'));
       });
+
       view.root.render(createElement(GroupHeader, { group: finishedGroup(GROUP_ADDRESS) }));
       view.root.flush();
-      expect(MutableRef.get(failures)).toStrictEqual(['A deletion request must render inside a DeletionFlow']);
+
+      assert.deepStrictEqual(MutableRef.get(failures), ['A deletion request must render inside a DeletionFlow']);
     });
   });
 });

@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 import { createElement, type Handle } from 'remix/component';
-import { expect } from 'vite-plus/test';
 
 import { renderScoped } from '#tests/helpers/component-views.ts';
 import { modal } from '@/shared/ui/modal';
@@ -23,7 +22,7 @@ const DialogProbe = (handle: Handle<DialogProbeProps>) => {
   };
 };
 
-describe('Modal dialogs', () => {
+describe('Modal', () => {
   it.effect('shows the dialog as a modal while open and closes it otherwise', () => {
     return Effect.gen(function* () {
       const view = yield* renderScoped(createElement(DialogProbe, { open: true }));
@@ -35,7 +34,8 @@ describe('Modal dialogs', () => {
         });
       });
 
-      expect([opened, view.$('dialog')?.hasAttribute('open')]).toStrictEqual([true, false]);
+      assert.isTrue(opened);
+      assert.isFalse(view.$('dialog')?.hasAttribute('open'));
     });
   });
 });

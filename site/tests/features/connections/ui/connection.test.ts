@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect, Exit } from 'effect';
 import { createElement } from 'remix/component';
-import { expect } from 'vite-plus/test';
 
 import { type ComponentView, interact, renderScoped } from '#tests/helpers/component-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
@@ -49,14 +48,17 @@ const submitKeyForm = (view: ComponentView) => {
   );
 };
 
-describe('Connecting a key', () => {
+describe('Connection page', () => {
   it.live('rejects a form without a key on the page without calling the Worker', () => {
     return Effect.gen(function* () {
       WORKER.serve({});
       const view = yield* renderConnection();
       view.$('#key')?.remove();
+
       yield* submitKeyForm(view);
-      expect([noticeOf(view), WORKER.called()]).toStrictEqual([[INVALID_KEY_NOTICE, 'error'], []]);
+
+      assert.deepStrictEqual(noticeOf(view), [INVALID_KEY_NOTICE, 'error']);
+      assert.deepStrictEqual(WORKER.called(), []);
     });
   });
 
@@ -64,8 +66,11 @@ describe('Connecting a key', () => {
     return Effect.gen(function* () {
       WORKER.serve({ Connect: Exit.fail(UNVERIFIED) });
       const view = yield* renderConnection();
+
       yield* submitKeyForm(view);
-      expect([noticeOf(view), view.$('#connect')?.hasAttribute('disabled')]).toStrictEqual([[UNVERIFIED.message, 'error'], false]);
+
+      assert.deepStrictEqual(noticeOf(view), [UNVERIFIED.message, 'error']);
+      assert.isFalse(view.$('#connect')?.hasAttribute('disabled'));
     });
   });
 });

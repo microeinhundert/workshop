@@ -1,33 +1,49 @@
-import { describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef, Predicate } from 'effect';
-import { expect, vi } from 'vite-plus/test';
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Effect, MutableRef, Predicate, Struct } from 'effect';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { readyOutcome } from '#tests/helpers/tool-content.ts';
+import { decodeToolSuccess } from '#tests/helpers/tool-success.ts';
 
 /**
- * Studio fixture on a test-owned clock whose sleeps advance time instantly.
+ * Message prefix of a poll whose arguments the tool's input schema refused.
  */
-const polling = Effect.gen(function* () {
+const INVALID_POLL = /^Invalid parameters for tool 'compose_poll'/u;
+
+/**
+ * A test-owned polling clock whose sleeps advance its time instantly and are recorded, in milliseconds, in order.
+ */
+const recordingClock = () => {
   const elapsed = MutableRef.make(0);
+  const sleeps = MutableRef.make<readonly number[]>([]);
 
   const clock = {
     now: () => {
       return MutableRef.get(elapsed);
     },
-    sleep: vi.fn<(ms: number) => Effect.Effect<void>>((ms) => {
+    sleep: (ms: number) => {
       return Effect.sync(() => {
+        MutableRef.update(sleeps, Array.append(ms));
         MutableRef.update(elapsed, (time) => {
           return time + ms;
         });
       });
-    }),
+    },
   };
 
-  const fixture = yield* studio({ pollingClock: clock });
+  return { clock, sleeps };
+};
 
-  return { clock, fixture };
+/**
+ * A submitted generation on a Studio fixture driven by a recording polling clock.
+ */
+const submittedOnClock = Effect.gen(function* () {
+  const { clock, sleeps } = recordingClock();
+  const fixture = yield* studio({ pollingClock: clock });
+  const { ref } = yield* fixture.submitted;
+
+  return { fixture, ref, sleeps };
 });
 
 /**
@@ -40,70 +56,80 @@ const waitFor = (fixture: Studio, ref: WireRef, seconds: number) => {
 describe('Generation polling tool contract', () => {
   it.effect('returns the detail-page URL once finished', () => {
     return Effect.gen(function* () {
-      const { fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
+      const { fixture, ref } = yield* submittedOnClock;
       MutableRef.set(fixture.state.ready, true);
+
       const outcome = yield* Effect.flatMap(waitFor(fixture, ref, 20), readyOutcome);
-      expect(outcome.result.viewUrl).toMatch(new RegExp(`/${ref.draftId}/${ref.requestId}$`, 'u'));
+
+      assert.match(outcome.result.viewUrl, new RegExp(`/${ref.draftId}/${ref.requestId}$`, 'u'));
     });
   });
 
   it.effect('does not return prompt/input data on pending checks', () => {
     return Effect.gen(function* () {
-      const { fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
+      const { fixture, ref } = yield* submittedOnClock;
+
       const result = yield* fixture.call('compose_poll', ref);
-      expect(Predicate.hasProperty(result.structuredContent, 'input')).toBe(false);
+
+      assert.isFalse(Predicate.hasProperty(result.structuredContent, 'input'));
     });
   });
 
   it.effect('answers a pending check with the generation’s ids and no absent error, message or progress', () => {
     return Effect.gen(function* () {
-      const { fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
-      const { structuredContent } = yield* fixture.call('compose_poll', ref);
-      expect(structuredContent).toMatchObject({ ...ref, status: 'Pending' });
-      expect(
+      const { fixture, ref } = yield* submittedOnClock;
+
+      const result = yield* fixture.call('compose_poll', ref);
+
+      const outcome = yield* decodeToolSuccess('compose_poll', result);
+      assert.deepStrictEqual(Struct.pick(outcome, ['draftId', 'requestId', 'status']), { ...ref, status: 'Pending' });
+      assert.deepStrictEqual(
         Array.map(['error', 'message', 'progress'], (key) => {
-          return Predicate.hasProperty(structuredContent, key);
+          return Predicate.hasProperty(result.structuredContent, key);
         }),
-      ).toStrictEqual([false, false, false]);
+        [false, false, false],
+      );
     });
   });
 
   it.effect('tells a client to stop polling a finished generation without a retry delay', () => {
     return Effect.gen(function* () {
-      const { fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
+      const { fixture, ref } = yield* submittedOnClock;
       MutableRef.set(fixture.state.ready, true);
-      const { structuredContent } = yield* fixture.call('compose_poll', { ...ref, waitSeconds: 20 });
-      expect(structuredContent).toMatchObject({ polling: { continuePolling: false } });
-      expect(Predicate.hasProperty(structuredContent, 'polling') && Predicate.hasProperty(structuredContent.polling, 'retryAfterSeconds')).toBe(false);
+
+      const outcome = yield* waitFor(fixture, ref, 20);
+
+      assert.deepStrictEqual(outcome.polling, { continuePolling: false });
     });
   });
 
-  it.effect.each([-1, 21, 0.5, '20'])('rejects invalid waitSeconds %j', (seconds) => {
+  it.effect.each([{ seconds: -1 }, { seconds: 21 }, { seconds: 0.5 }, { seconds: '20' }])('rejects invalid waitSeconds $seconds', ({ seconds }) => {
     return Effect.gen(function* () {
-      const { fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
-      expect((yield* fixture.toolError('compose_poll', { ...ref, waitSeconds: seconds })).message).toMatch(/^Invalid parameters for tool 'compose_poll'/u);
+      const { fixture, ref } = yield* submittedOnClock;
+
+      const failure = yield* fixture.toolError('compose_poll', { ...ref, waitSeconds: seconds });
+
+      assert.match(failure.message, INVALID_POLL);
     });
   });
 
   it.effect('rejects a generation address whose draft id is not an identifier', () => {
     return Effect.gen(function* () {
-      const { fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
-      expect((yield* fixture.toolError('compose_poll', { ...ref, draftId: '../other' })).message).toMatch(/^Invalid parameters for tool 'compose_poll'/u);
+      const { fixture, ref } = yield* submittedOnClock;
+
+      const failure = yield* fixture.toolError('compose_poll', { ...ref, draftId: '../other' });
+
+      assert.match(failure.message, INVALID_POLL);
     });
   });
 
   it.effect('checks once without waiting when waitSeconds is omitted', () => {
     return Effect.gen(function* () {
-      const { clock, fixture } = yield* polling;
-      const { ref } = yield* fixture.submitted;
+      const { fixture, ref, sleeps } = yield* submittedOnClock;
+
       yield* fixture.tool('compose_poll', ref);
-      expect(clock.sleep).not.toHaveBeenCalled();
+
+      assert.deepStrictEqual(MutableRef.get(sleeps), []);
     });
   });
 });

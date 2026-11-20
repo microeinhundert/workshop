@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it, onTestFinished } from '@effect/vitest';
 import { Option, String } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { createElement } from 'remix/component';
 import { render } from 'remix/component/test';
-import { expect, onTestFinished } from 'vite-plus/test';
 
 import type { StreamFailure } from '@/shared/model/call-failure';
 import { NotFoundError } from '@/shared/model/studio-failures';
@@ -60,36 +59,44 @@ const shown = (view: ReturnType<typeof render>) => {
 describe('Page frame', () => {
   it('shows the content of a loaded query without a notice', () => {
     const view = renderFrame(AsyncResult.success('A saved group'));
-    expect(shown(view)).toStrictEqual({ content: Option.some('A saved group'), footer: true, notice: '', placeholder: false });
+
+    assert.deepStrictEqual(shown(view), { content: Option.some('A saved group'), footer: true, notice: '', placeholder: false });
   });
 
   it('says that the page is loading until its query has a value', () => {
     const view = renderFrame(AsyncResult.initial(true));
-    expect(shown(view)).toStrictEqual({ content: Option.none(), footer: true, notice: 'Loading…', placeholder: false });
+
+    assert.deepStrictEqual(shown(view), { content: Option.none(), footer: true, notice: 'Loading…', placeholder: false });
   });
 
   it('reports why the query failed inside the page chrome', () => {
     const view = renderFrame(AsyncResult.fail(MISSING));
-    expect([shown(view), view.$('main span')?.textContent]).toStrictEqual([{ content: Option.none(), footer: true, notice: MISSING.message, placeholder: false }, 'Studio / Library']);
+
+    assert.deepStrictEqual(shown(view), { content: Option.none(), footer: true, notice: MISSING.message, placeholder: false });
+    assert.strictEqual(view.$('main span')?.textContent, 'Studio / Library');
   });
 
   it('keeps the fixed heading while the query has failed', () => {
     const view = renderFrame(AsyncResult.fail(MISSING));
-    expect(view.$('h1')?.textContent).toBe('Your generations');
+
+    assert.strictEqual(view.$('h1')?.textContent, 'Your generations');
   });
 
   it('reports a failed refresh above the content it last loaded', () => {
     const view = renderFrame(AsyncResult.fail(MISSING, { previousSuccess: Option.some(AsyncResult.success('A saved group')) }));
-    expect(shown(view)).toStrictEqual({ content: Option.some('A saved group'), footer: true, notice: MISSING.message, placeholder: false });
+
+    assert.deepStrictEqual(shown(view), { content: Option.some('A saved group'), footer: true, notice: MISSING.message, placeholder: false });
   });
 
   it('shows the placeholder after the content of an empty value', () => {
     const view = renderFrame(AsyncResult.success(''));
-    expect(shown(view)).toStrictEqual({ content: Option.some(''), footer: true, notice: '', placeholder: true });
+
+    assert.deepStrictEqual(shown(view), { content: Option.some(''), footer: true, notice: '', placeholder: true });
   });
 
   it('links back to the generations from a detail page', () => {
     const view = renderFrame(AsyncResult.success('A saved group'), PAGE_TOPLINE.Back({ privacy: 'Private composition' }));
-    expect(Option.fromNullishOr(view.$('main a')?.getAttribute('href'))).toStrictEqual(Option.some('/generations'));
+
+    assert.strictEqual(view.$('main a')?.getAttribute('href'), '/generations');
   });
 });

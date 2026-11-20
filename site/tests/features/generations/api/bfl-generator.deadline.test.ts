@@ -1,8 +1,7 @@
-import { layer } from '@effect/vitest';
-import { assertTrue, strictEqual } from '@effect/vitest/utils';
+import { assert, layer } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
 import { Deferred, Effect, Fiber, Option, Redacted, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
-import { vi } from 'vite-plus/test';
 
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared } from '#tests/helpers/application-scenarios.ts';
@@ -10,12 +9,14 @@ import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 
 /**
- * Provider request whose headers never arrive; it signals the call and rejects only when aborted.
+ * Provider request whose headers never arrive; it counts the call, signals it and rejects only when aborted.
  * Aborting the request signal interrupts the waiting Effect, which rejects the returned Promise.
  */
-const awaitingHeaders = (started: Deferred.Deferred<void>): Fetcher => {
+const awaitingHeaders = (started: Deferred.Deferred<void>, calls: Ref.Ref<number>): Fetcher => {
   return (_url, init) => {
-    const neverResponds = Deferred.succeed(started, undefined).pipe(Effect.andThen(Effect.never));
+    const neverResponds = Ref.update(calls, (count) => {
+      return count + 1;
+    }).pipe(Effect.andThen(Deferred.succeed(started, undefined)), Effect.andThen(Effect.never));
 
     return Effect.runPromise(neverResponds, { signal: init?.signal ?? undefined });
   };
@@ -53,19 +54,22 @@ layer(applicationLayer, { buildPerTest: true })('Paid submission deadlines', (it
   it.effect('bounds the response-header wait and records an uncertain paid outcome', () => {
     return Effect.gen(function* () {
       const started = yield* Deferred.make<void>();
-      const fetch = vi.fn<Fetcher>(awaitingHeaders(started));
-      const provider = new BflImageGenerator(stubClient(fetch));
+      const calls = yield* Ref.make(0);
+      const provider = new BflImageGenerator(stubClient(awaitingHeaders(started, calls)));
       const fixture = yield* ApplicationFixture;
       fixture.generator.submit.mockImplementation(provider.submit.bind(provider));
       const { app, ref } = yield* prepared;
+
       const fiber = yield* Effect.forkScoped(app.generate(ref));
       yield* Deferred.await(started);
       yield* TestClock.adjust('30 seconds');
       yield* Fiber.join(fiber);
       yield* app.generate(ref);
-      strictEqual(fetch.mock.calls.length, 1);
+      const fetched = yield* Ref.get(calls);
       const stored = yield* fixture.ports.generations.get(ref);
-      strictEqual(Option.getOrUndefined(Option.map(stored, Struct.get('status'))), 'Unknown');
+
+      assert.strictEqual(fetched, 1);
+      assertSome(Option.map(stored, Struct.get('status')), 'Unknown');
     });
   });
 
@@ -74,12 +78,14 @@ layer(applicationLayer, { buildPerTest: true })('Paid submission deadlines', (it
       const reading = yield* Deferred.make<void>();
       const aborted = yield* Ref.make(false);
       const provider = new BflImageGenerator(stubClient(stallingBody(reading, aborted)));
+
       const fiber = yield* Effect.forkScoped(Effect.result(provider.submit({ images: {}, prompt: 'mock', resolution: '2k' }, Redacted.make('mock'))));
       yield* Deferred.await(reading);
       yield* TestClock.adjust('30 seconds');
       yield* Fiber.join(fiber);
       const isAborted = yield* Ref.get(aborted);
-      assertTrue(isAborted);
+
+      assert.isTrue(isAborted);
     });
   });
 });

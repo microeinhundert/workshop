@@ -1,11 +1,11 @@
-import { describe, layer } from '@effect/vitest';
-import { strictEqual } from '@effect/vitest/utils';
+import { assert, describe, layer } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
 import { Deferred, Effect, Fiber, Option, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
-import { keepPending } from '#tests/helpers/provider-probes.ts';
+import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
 import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 import type { GenerationRef } from '@/shared/model/identifiers';
@@ -40,44 +40,51 @@ const storedStatus = Effect.fn('storedStatus')(function* (ref: GenerationRef) {
   const fixture = yield* ApplicationFixture;
   const stored = yield* fixture.ports.generations.get(ref);
 
-  return Option.getOrUndefined(Option.map(stored, Struct.get('status')));
+  return Option.map(stored, Struct.get('status'));
 });
 
-layer(applicationLayer, { buildPerTest: true })((it) => {
+layer(applicationLayer, { buildPerTest: true })('Generation lifecycle', (it) => {
   describe('Generation polling lifecycle', () => {
     it.effect('polls until ready using the Effect clock', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
         const { app, ref } = yield* submitted;
         fixture.generator.poll.mockReturnValueOnce(Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' })));
+
         const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 20));
         yield* TestClock.adjust('2500 millis');
-        strictEqual((yield* Fiber.join(fiber)).status, 'Ready');
+        const response = yield* Fiber.join(fiber);
+
+        assert.strictEqual(response.status, 'Ready');
       });
     });
 
     it.effect('stops polling when the page or request scope is interrupted', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
         const { app, ref } = yield* submitted;
         yield* keepPending;
+
         const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 20));
         yield* TestClock.adjust('1 second');
         yield* Fiber.interrupt(fiber);
         yield* TestClock.adjust('30 seconds');
-        strictEqual(fixture.generator.poll.mock.calls.length, 1);
+
+        const checks = yield* statusChecks;
+        assert.strictEqual(checks, 1);
       });
     });
 
     it.effect('does not perform another status check after the deadline', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
         const { app, ref } = yield* submitted;
         yield* keepPending;
+
         const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 1));
         yield* TestClock.adjust('1 second');
         yield* Fiber.join(fiber);
-        strictEqual(fixture.generator.poll.mock.calls.length, 1);
+
+        const checks = yield* statusChecks;
+        assert.strictEqual(checks, 1);
       });
     });
   });
@@ -88,9 +95,11 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const fixture = yield* ApplicationFixture;
         fixture.generator.submit.mockImplementation(unavailableProvider);
         const { app, ref } = yield* prepared;
+
         yield* app.generate(ref);
         yield* app.generate(ref);
-        strictEqual(fixture.generator.submit.mock.calls.length, 1);
+
+        yield* expectSubmissions(1);
       });
     });
 
@@ -99,9 +108,11 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const fixture = yield* ApplicationFixture;
         fixture.generator.submit.mockImplementation(defectiveProvider);
         const { app, ref } = yield* prepared;
+
         yield* app.generate(ref);
+
         const status = yield* storedStatus(ref);
-        strictEqual(status, 'Unknown');
+        assertSome(status, 'Unknown');
       });
     });
 
@@ -112,13 +123,15 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const fixture = yield* ApplicationFixture;
         fixture.generator.submit.mockImplementation(hangingProvider(entered, cancelled));
         const { app, ref } = yield* prepared;
+
         const submitting = yield* Effect.forkScoped(app.generate(ref));
         yield* Deferred.await(entered);
         const interrupting = yield* Effect.forkScoped(Fiber.interrupt(submitting));
         yield* Deferred.await(cancelled);
         yield* Fiber.join(interrupting);
+
         const status = yield* storedStatus(ref);
-        strictEqual(status, 'Unknown');
+        assertSome(status, 'Unknown');
       });
     });
   });

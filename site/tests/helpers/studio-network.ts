@@ -1,16 +1,21 @@
+import { vi } from '@effect/vitest';
 import { Array, Effect, MutableRef, Option, Record } from 'effect';
-import { vi } from 'vite-plus/test';
 
-import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from './bfl-api.ts';
-import { createSubmissions } from './bfl-submissions.ts';
-import { imageFile } from './draft-inputs.ts';
-import { createRequests } from './fetch-stub.ts';
-import { png } from './png-images.ts';
+import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from '#tests/helpers/bfl-api.ts';
+import { createSubmissions } from '#tests/helpers/bfl-submissions.ts';
+import { imageFile } from '#tests/helpers/draft-inputs.ts';
+import { createRequests } from '#tests/helpers/fetch-stub.ts';
+import { png } from '#tests/helpers/png-images.ts';
 
 /**
  * BFL key the fixture connects with; the stubbed provider accepts it.
  */
 export const TEST_KEY = 'bfl-test-private-key';
+
+/**
+ * File roles the fixture serves chat attachments for.
+ */
+const ATTACHMENT_ROLES = ['accessory', 'outfit', 'person', 'scene'] as const;
 
 /**
  * Provider state a test steers: whether the job is ready, and the image it delivers.
@@ -20,11 +25,6 @@ export interface ProviderState {
   readonly ready: MutableRef.MutableRef<boolean>;
   readonly result: Uint8Array<ArrayBuffer>;
 }
-
-/**
- * File roles the fixture serves chat attachments for.
- */
-const ATTACHMENT_ROLES = ['accessory', 'outfit', 'person', 'scene'] as const;
 
 /**
  * Chat attachment bytes served for each fixture file role.

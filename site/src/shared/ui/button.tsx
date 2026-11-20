@@ -59,8 +59,12 @@ export const Button = (handle: Handle<ButtonLook & Omit<Props<'button'>, 'class'
  */
 export const ButtonLink = (handle: Handle<ButtonLinkProps>) => {
   return () => {
-    const { class: placement, variant, wide, ...attributes } = handle.props;
+    const { children, class: placement, variant, wide, ...attributes } = handle.props;
 
-    return <a {...attributes} class={buttonClass({ class: placement, variant, wide })} />;
+    return (
+      <a {...attributes} class={buttonClass({ class: placement, variant, wide })}>
+        {children}
+      </a>
+    );
   };
 };

@@ -1,5 +1,5 @@
-import { describe, layer } from '@effect/vitest';
-import { deepStrictEqual, strictEqual } from '@effect/vitest/utils';
+import { assert, describe, layer } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
 import { Array, Clock, Duration, Effect, Number, Option, Ref, Schema } from 'effect';
 
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
@@ -93,38 +93,45 @@ const deleteDuringStatusCheck = Effect.fn('deleteDuringStatusCheck')(function* (
   fixture.generator.poll.mockReturnValueOnce(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' }))));
 });
 
-// Every case runs on its own application fixture.
-layer(applicationLayer, { buildPerTest: true })((it) => {
+layer(applicationLayer, { buildPerTest: true })('Generation polling window', (it) => {
   describe('Bounded polling waits', () => {
     it.effect('spaces status checks by two seconds', () => {
       return Effect.gen(function* () {
         yield* keepPending;
+
         const { sleeps } = yield* waitForSubmitted(5);
-        deepStrictEqual(sleeps, [2000, 2000]);
+
+        assert.deepStrictEqual(sleeps, [2000, 2000]);
       });
     });
 
     it.effect('returns once no further check fits in the wait window', () => {
       return Effect.gen(function* () {
         yield* keepPending;
+
         const { elapsed } = yield* waitForSubmitted(5);
-        strictEqual(elapsed, 4000);
+
+        assert.strictEqual(elapsed, 4000);
       });
     });
 
     it.effect('tells the client to continue when the wait window closes before completion', () => {
       return Effect.gen(function* () {
         yield* keepPending;
+
         const { response } = yield* waitForSubmitted(5);
-        strictEqual(response.polling.continuePolling, true);
+
+        assert.isTrue(response.polling.continuePolling);
       });
     });
 
     it.effect('continues through reasoning and generating states to the stored result', () => {
       return Effect.gen(function* () {
         yield* reportStatuses(['Reasoning', 'Generating']);
+
         const { response } = yield* waitForSubmitted(20);
-        strictEqual(response.status, 'Ready');
+
+        assert.strictEqual(response.status, 'Ready');
       });
     });
 
@@ -132,9 +139,12 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const { ref } = yield* submitted;
         yield* reportStatuses(['Pending', 'Pending']);
+
         yield* waitOnAdvancingClock(ref, 2);
         const { response } = yield* waitOnAdvancingClock(ref, 20);
-        deepStrictEqual([response.requestId, response.status], [ref.requestId, 'Ready']);
+
+        assert.strictEqual(response.requestId, ref.requestId);
+        assert.strictEqual(response.status, 'Ready');
       });
     });
 
@@ -142,8 +152,11 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
         fixture.generator.submit.mockReturnValue(Effect.succeed(AcceptedSubmissionSchema.make({ bflId: 'test-job', pollingUrl: '' })));
+
         const { response, sleeps } = yield* waitForSubmitted(20);
-        deepStrictEqual([response.polling.continuePolling, sleeps], [false, []]);
+
+        assert.isFalse(response.polling.continuePolling);
+        assert.deepStrictEqual(sleeps, []);
       });
     });
 
@@ -151,9 +164,11 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
         fixture.generator.poll.mockClear().mockReturnValue(Effect.succeed(ProviderObservationSchema.make({ status })));
+
         yield* waitForSubmitted(20);
+
         const checks = yield* statusChecks;
-        strictEqual(checks, 1);
+        assert.strictEqual(checks, 1);
       });
     });
 
@@ -161,15 +176,19 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
         fixture.generator.poll.mockReturnValue(Effect.succeed(ProviderObservationSchema.make({ details: Option.some({ error: 'Provider task failed' }), status: 'Error' })));
+
         const { response } = yield* waitForSubmitted(20);
-        deepStrictEqual(response, { ...response, error: Option.some('Provider task failed') });
+
+        assert.deepInclude(response, { error: Option.some('Provider task failed') });
       });
     });
 
     it.effect('does not repeat paid generation while waiting', () => {
       return Effect.gen(function* () {
         yield* keepPending;
+
         yield* waitForSubmitted(5);
+
         yield* expectSubmissions(1);
       });
     });
@@ -179,9 +198,12 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const fixture = yield* ApplicationFixture;
         const { ref } = yield* completed;
         fixture.generator.poll.mockClear();
+
         const { sleeps } = yield* waitOnAdvancingClock(ref, 20);
+
         const checks = yield* statusChecks;
-        deepStrictEqual([sleeps, checks], [[], 0]);
+        assert.deepStrictEqual(sleeps, []);
+        assert.strictEqual(checks, 0);
       });
     });
 
@@ -190,8 +212,10 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const { ref } = yield* submitted;
         yield* reportStatuses(['Pending']);
         yield* deleteDuringStatusCheck(ref);
+
         const failure = yield* Effect.flip(waitOnAdvancingClock(ref, 20));
-        strictEqual(failure._tag, 'NotFoundError');
+
+        assert.strictEqual(failure._tag, 'NotFoundError');
       });
     });
   });
@@ -203,9 +227,11 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const fixture = yield* ApplicationFixture;
         yield* reportStatuses(['Pending']);
         const elapsed = yield* Ref.make(0);
+
         yield* app.waitForGeneration(ref, 20).pipe(Effect.provideService(Clock.Clock, wakingAt(elapsed, 19_999.9)));
+
         const secondCheck = yield* Effect.fromOption(Array.get(fixture.generator.poll.mock.calls, 1));
-        deepStrictEqual(Option.map(Option.fromUndefinedOr(secondCheck[2]), Duration.toMillis), Option.some(1));
+        assertSome(Option.map(Option.fromUndefinedOr(secondCheck[2]), Duration.toMillis), 1);
       });
     });
 
@@ -214,9 +240,11 @@ layer(applicationLayer, { buildPerTest: true })((it) => {
         const { app, ref } = yield* submitted;
         yield* keepPending;
         const elapsed = yield* Ref.make(0);
+
         yield* app.waitForGeneration(ref, 20).pipe(Effect.provideService(Clock.Clock, wakingAt(elapsed, 20_001)));
+
         const checks = yield* statusChecks;
-        strictEqual(checks, 1);
+        assert.strictEqual(checks, 1);
       });
     });
   });

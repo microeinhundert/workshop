@@ -1,8 +1,17 @@
 import { Schema } from 'effect';
 
+import type { WireArguments } from '#tests/helpers/wire.ts';
 import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identifiers';
 
-import type { WireArguments } from './wire.ts';
+/**
+ * Signed-in user every fixture request acts as unless a test names another.
+ */
+export const OWNER = 'alice';
+
+/**
+ * Origin the Studio fixture serves requests from.
+ */
+export const ORIGIN = 'https://test.example';
 
 /**
  * Wire-format reference to one generation, as tools, routes and stored records name it.
@@ -14,16 +23,6 @@ export type WireRef = typeof GenerationRefSchema.Encoded & WireArguments;
  * Decodes a wire-format reference into the generation reference that RPCs and use cases take.
  */
 export const decodeRef = Schema.decodeEffect(GenerationRefSchema);
-
-/**
- * Signed-in user every fixture request acts as unless a test names another.
- */
-export const OWNER = 'alice';
-
-/**
- * Origin the Studio fixture serves requests from.
- */
-export const ORIGIN = 'https://test.example';
 
 /**
  * Studio path of a generation under one route, such as `results`, `image` or `download`.

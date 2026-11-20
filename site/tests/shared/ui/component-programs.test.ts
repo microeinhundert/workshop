@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it, onTestFinished } from '@effect/vitest';
 import { Effect } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
 import { render } from 'remix/component/test';
-import { expect, onTestFinished } from 'vite-plus/test';
 
 import { type ComponentProgram, onEvent, onSubmit, preventDefault } from '@/shared/ui/component-programs';
 import { pageRegistry } from '@/shared/ui/page-registry';
@@ -86,17 +85,19 @@ const increment = (count: number) => {
   return count + 1;
 };
 
-describe('Event programs', () => {
+describe('Component programs', () => {
   it('runs the program on the page registry for every event', () => {
     const clicks = Atom.make(0).pipe(Atom.keepAlive);
     const view = render(createElement(ButtonProbe, { program: Atom.update(clicks, increment) }));
     onTestFinished(view.cleanup);
+
     view.$('button')?.click();
     view.$('button')?.click();
-    expect(pageRegistry.get(clicks)).toBe(2);
+
+    assert.strictEqual(pageRegistry.get(clicks), 2);
   });
 
-  it.live('interrupts a running program when its component is removed', () => {
+  it.effect('interrupts a running program when its component is removed', () => {
     return Effect.gen(function* () {
       const interrupted = Atom.make(false).pipe(Atom.keepAlive);
 
@@ -105,27 +106,34 @@ describe('Event programs', () => {
       });
 
       const view = render(createElement(ButtonProbe, { program }));
+
       view.$('button')?.click();
       view.cleanup();
       yield* Effect.yieldNow;
-      expect(pageRegistry.get(interrupted)).toBe(true);
+
+      assert.isTrue(pageRegistry.get(interrupted));
     });
   });
 
   it('cancels the browser handling of an event before the browser acts', () => {
     const view = render(createElement(KeyProbe, {}));
     onTestFinished(view.cleanup);
-    expect(cancelled(view.$('input'), new KeyboardEvent('keydown', { cancelable: true, key: 'Escape' }))).toBe(true);
-  });
-});
 
-describe('Form programs', () => {
-  it('hands the entered data to the program instead of navigating, and clears the form', () => {
+    const keyCancelled = cancelled(view.$('input'), new KeyboardEvent('keydown', { cancelable: true, key: 'Escape' }));
+
+    assert.isTrue(keyCancelled);
+  });
+
+  it('hands the entered data of a form to the program instead of navigating, and clears the form', () => {
     const view = render(createElement(FormProbe, { onData: recordKey }));
     onTestFinished(view.cleanup);
     const field = view.container.querySelector<HTMLInputElement>('input');
     field?.setRangeText('secret-key');
+
     const navigationCancelled = cancelled(view.$('form'), new Event('submit', { cancelable: true }));
-    expect([navigationCancelled, pageRegistry.get(SUBMITTED_KEY), field?.value]).toStrictEqual([true, 'secret-key', '']);
+
+    assert.isTrue(navigationCancelled);
+    assert.strictEqual(pageRegistry.get(SUBMITTED_KEY), 'secret-key');
+    assert.strictEqual(field?.value, '');
   });
 });

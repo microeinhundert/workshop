@@ -1,10 +1,19 @@
 import { Array, Effect, Schema } from 'effect';
 import { McpSchema } from 'effect/ai';
 
+import type { ToolSuccess } from '#tests/helpers/tool-success.ts';
 import { AttachmentFailureContentSchema } from '@/app/mcp/attachment-diagnostics';
 import { StoredResultSchema } from '@/features/generations/model/generation-views';
 
-import type { ToolSuccess } from './tool-success.ts';
+/**
+ * Whether a poll outcome carries the stored result of a ready generation.
+ */
+const isStoredResult = Schema.is(StoredResultSchema);
+
+/**
+ * Decodes the machine-readable error of a failed attachment.
+ */
+const decodeAttachmentFailure = Schema.decodeUnknownEffect(AttachmentFailureContentSchema);
 
 /**
  * The text of a result's first content block, which is the summary of a successful call and the message of a failed
@@ -28,11 +37,6 @@ export const blocksOf = <Block extends McpSchema.ContentBlock>(result: McpSchema
 };
 
 /**
- * Whether a poll outcome carries the stored result of a ready generation.
- */
-const isStoredResult = Schema.is(StoredResultSchema);
-
-/**
  * The ready outcome of a poll; a generation that is not ready yet fails the test loudly.
  */
 export const readyOutcome = (outcome: ToolSuccess<'compose_poll'>) => {
@@ -42,11 +46,6 @@ export const readyOutcome = (outcome: ToolSuccess<'compose_poll'>) => {
 
   return Effect.succeed(outcome);
 };
-
-/**
- * Decodes the machine-readable error of a failed attachment.
- */
-const decodeAttachmentFailure = Schema.decodeUnknownEffect(AttachmentFailureContentSchema);
 
 /**
  * The machine-readable error a failed attachment reports in its structured content.

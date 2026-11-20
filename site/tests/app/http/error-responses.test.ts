@@ -1,5 +1,4 @@
-import { describe, it } from '@effect/vitest';
-import { expect } from 'vite-plus/test';
+import { assert, describe, it } from '@effect/vitest';
 
 import { errorResponse } from '@/app/http/error-responses';
 import { AuthenticationError } from '@/app/http/inbound-failures';
@@ -15,6 +14,8 @@ describe('HTTP failure classification', () => {
     { failure: OperationError.make({ message: 'Storage unavailable' }), status: 503 },
     { failure: CredentialConfigurationError.make({ message: 'Configuration unavailable' }), status: 500 },
   ])('classifies $failure._tag as HTTP $status', ({ failure, status }) => {
-    expect(errorResponse(failure).status).toBe(status);
+    const response = errorResponse(failure);
+
+    assert.strictEqual(response.status, status);
   });
 });

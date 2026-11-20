@@ -1,10 +1,11 @@
 import { describe, it } from '@effect/vitest';
-import { Option, Result, Schema } from 'effect';
-import { expect } from 'vite-plus/test';
+import { assertFailure, assertSome, assertSuccess } from '@effect/vitest/utils';
+import { Option, Schema } from 'effect';
 
 import { generation } from '#tests/helpers/generation-records.ts';
 import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 import { refusedSave, requireWritten, SaveOutcomeSchema, WRITTEN } from '@/features/generations/model/save-outcome';
+import { NotFoundError } from '@/shared/model/studio-failures';
 
 /**
  * The stored status of a record, or `null` when nothing is stored yet.
@@ -27,18 +28,23 @@ describe('Record replacement', () => {
 
   it('carries the tombstone that refused the save', () => {
     const tombstone = generation('Deleted');
+
     const refusal = refusedSave(Option.some(tombstone), generation('Ready'));
 
-    expect(refusal).toStrictEqual(Option.some(SaveOutcomeSchema.cases.Deleted.make({ tombstone })));
+    assertSome(refusal, SaveOutcomeSchema.cases.Deleted.make({ tombstone }));
   });
 
   it('fails a refused save as not found', () => {
     const outcome = SaveOutcomeSchema.cases.Deleted.make({ tombstone: generation('Deleted') });
 
-    expect(Result.isFailure(requireWritten(outcome))).toBe(true);
+    const written = requireWritten(outcome);
+
+    assertFailure(written, NotFoundError.make({ message: 'Generation deleted' }));
   });
 
   it('accepts a written save', () => {
-    expect(Result.isSuccess(requireWritten(WRITTEN))).toBe(true);
+    const written = requireWritten(WRITTEN);
+
+    assertSuccess(written, undefined);
   });
 });

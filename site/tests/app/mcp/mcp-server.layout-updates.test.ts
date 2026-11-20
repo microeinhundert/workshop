@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -10,9 +9,11 @@ describe('Draft layout updates', () => {
       const fixture = yield* studio();
       const { draft } = yield* fixture.prepared;
       fixture.fetch.mockClear();
+
       const failure = yield* fixture.toolError('compose_update', { boxes: [], draftId: draft.id });
-      expect(failure.message).toBe('Save 1–64 measured bounding-box rows before generating');
-      expect(fixture.requests('bfl.ai')).toHaveLength(0);
+
+      assert.strictEqual(failure.message, 'Save 1–64 measured bounding-box rows before generating');
+      assert.lengthOf(fixture.requests('bfl.ai'), 0);
     });
   });
 });

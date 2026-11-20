@@ -1,8 +1,7 @@
 import { Effect, Schema } from 'effect';
 
+import type { Studio } from '#tests/helpers/studio-fixture.ts';
 import { ErrorBodySchema } from '@/app/http/error-responses';
-
-import type { Studio } from './studio-fixture.ts';
 
 /**
  * Text of a Studio response body.

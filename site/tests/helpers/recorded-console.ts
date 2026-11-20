@@ -2,6 +2,11 @@ import { Array, type Console, Effect, MutableRef } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 /**
+ * Every console level the Worker logs at, in the order a test reads them.
+ */
+const LOG_LEVELS: readonly LogLevel[] = ['error', 'info', 'warn'];
+
+/**
  * A console level the Worker's JSON logger writes to.
  */
 export type LogLevel = 'error' | 'info' | 'warn';
@@ -13,11 +18,6 @@ interface ConsoleCall {
   readonly level: LogLevel;
   readonly line: string;
 }
-
-/**
- * Every console level the Worker logs at, in the order a test reads them.
- */
-const LOG_LEVELS: readonly LogLevel[] = ['error', 'info', 'warn'];
 
 /**
  * A console for the Worker that records the lines of its JSON logger by level instead of printing them; the other

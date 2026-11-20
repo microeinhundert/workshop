@@ -1,5 +1,9 @@
 @value tablet from '#breakpoints';
 
+.field {
+  display: block;
+}
+
 .label {
   display: block;
   font-weight: var(--font-weight-medium);

@@ -1,7 +1,6 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
 import { Effect, Option, String } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { html, responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -37,42 +36,56 @@ describe('Private page response security', () => {
   it.effect('requires authentication at the Studio root', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      expect((yield* fixture.get('/', { user: null })).status).toBe(401);
+
+      const response = yield* fixture.get('/', { user: null });
+
+      assert.strictEqual(response.status, 401);
     });
   });
 
   it.effect('authorizes exactly the script nonce rendered into the gallery', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
+
       const response = yield* fixture.get('/generations');
+
       const page = yield* responseText(response);
       const nonce = scriptNonce(page);
       assertTrue(Option.isSome(nonce));
-      expect(response.headers.get('content-security-policy')).toContain(`script-src 'nonce-${nonce.value}'`);
+      assert.include(response.headers.get('content-security-policy'), `script-src 'nonce-${nonce.value}'`);
     });
   });
 
   it.effect('serves the gallery as a private HTML page', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      expect((yield* fixture.get('/generations')).headers.get('cache-control')).toBe('private, no-store');
+
+      const response = yield* fixture.get('/generations');
+
+      assert.strictEqual(response.headers.get('cache-control'), 'private, no-store');
     });
   });
 
   it.effect('requires sign-in for the gallery page', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      expect((yield* fixture.get('/generations', { user: null })).status).toBe(401);
+
+      const response = yield* fixture.get('/generations', { user: null });
+
+      assert.strictEqual(response.status, 401);
     });
   });
 
   it.effect('shares its CSP nonce between scripts and styles for frame navigation', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      const policy = (yield* fixture.get('/generations')).headers.get('content-security-policy');
+
+      const response = yield* fixture.get('/generations');
+
+      const policy = response.headers.get('content-security-policy');
       const script = nonceOf(policy, 'script-src');
-      expect(Option.isSome(script)).toBe(true);
-      expect(nonceOf(policy, 'style-src')).toStrictEqual(script);
+      assertTrue(Option.isSome(script));
+      assert.deepStrictEqual(nonceOf(policy, 'style-src'), script);
     });
   });
 
@@ -80,8 +93,10 @@ describe('Private page response security', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* fixture.connect;
+
       const page = yield* html(fixture, '/connect');
-      expect(page).not.toContain(TEST_KEY);
+
+      assert.notInclude(page, TEST_KEY);
     });
   });
 });

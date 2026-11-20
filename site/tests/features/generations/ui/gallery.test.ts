@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it, onTestFinished } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
 import { Array, DateTime, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render } from 'remix/component/test';
-import { expect, onTestFinished } from 'vite-plus/test';
 
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationStatusSchema } from '@/features/generations/model/generation-status';
@@ -48,22 +48,35 @@ const textsOf = (view: ReturnType<typeof render>, selector: string) => {
 
 describe('Gallery page', () => {
   it('shows one card per saved generation, newest first', () => {
-    const view = renderGallery({ generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')], nextCursor: Option.none() });
-    expect(textsOf(view, `.${card.date}`)).toStrictEqual(['18 Nov 2026', '15 Nov 2026']);
+    const page = { generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')], nextCursor: Option.none() };
+
+    const view = renderGallery(page);
+
+    assert.deepStrictEqual(textsOf(view, `.${card.date}`), ['18 Nov 2026', '15 Nov 2026']);
   });
 
   it('shows the saved status of each generation', () => {
-    const view = renderGallery({ generations: [entry('job', '2026-11-18', 'Failed')], nextCursor: Option.none() });
-    expect(textsOf(view, `.${pill.pill}`)).toStrictEqual(['Failed']);
+    const page = { generations: [entry('job', '2026-11-18', 'Failed')], nextCursor: Option.none() };
+
+    const view = renderGallery(page);
+
+    assert.deepStrictEqual(textsOf(view, `.${pill.pill}`), ['Failed']);
   });
 
   it('links to the next page through its cursor when more generations exist', () => {
-    const view = renderGallery({ generations: [entry('job', '2026-11-18')], nextCursor: Option.some('next') });
-    expect(Option.fromNullOr(view.$('#more')?.getAttribute('href'))).toStrictEqual(Option.some('/generations?cursor=next'));
+    const page = { generations: [entry('job', '2026-11-18')], nextCursor: Option.some('next') };
+
+    const view = renderGallery(page);
+
+    assertSome(Option.fromNullOr(view.$('#more')?.getAttribute('href')), '/generations?cursor=next');
   });
 
   it('invites a first composition when nothing is saved', () => {
-    const view = renderGallery({ generations: [], nextCursor: Option.none() });
-    expect([view.$('#empty-state') !== null, view.$$('article').length]).toStrictEqual([true, 0]);
+    const page = { generations: [], nextCursor: Option.none() };
+
+    const view = renderGallery(page);
+
+    assert.isNotNull(view.$('#empty-state'));
+    assert.lengthOf(view.$$('article'), 0);
   });
 });

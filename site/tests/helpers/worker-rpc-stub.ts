@@ -1,5 +1,5 @@
+import { vi } from '@effect/vitest';
 import { Array, Effect, Exit, MutableRef, Option, Record, Schema, String } from 'effect';
-import { vi } from 'vite-plus/test';
 
 import { OperationError, type StudioFailure, StudioFailureSchema } from '@/shared/model/studio-failures';
 

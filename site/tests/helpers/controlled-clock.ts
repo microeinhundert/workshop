@@ -8,6 +8,14 @@ import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy
 const NANOS_PER_MILLI = 1_000_000;
 
 /**
+ * Waits until the Worker's pending work has settled: a timer callback runs only after every promise continuation
+ * that is already queued, such as the provider's answer to a call whose deadline is about to start ticking. The
+ * Worker runs on its own runtime, so no Effect primitive can observe that it went idle; the event loop's ordering of
+ * timers after microtasks is the only signal, and the one millisecond of real time is its cost.
+ */
+const SETTLED = Clock.Clock.defaultValue().sleep(Duration.millis(1));
+
+/**
  * A test-owned time source: the current millisecond, read effectfully and synchronously, and how sleeping advances it.
  */
 interface ControlledTime {
@@ -59,14 +67,6 @@ export const controlledClock = (time: ControlledTime): Clock.Clock => {
     sleep: time.sleep,
   };
 };
-
-/**
- * Waits until the Worker's pending work has settled: a timer callback runs only after every promise continuation
- * that is already queued, such as the provider's answer to a call whose deadline is about to start ticking. The
- * Worker runs on its own runtime, so no Effect primitive can observe that it went idle; the event loop's ordering of
- * timers after microtasks is the only signal, and the one millisecond of real time is its cost.
- */
-const SETTLED = Clock.Clock.defaultValue().sleep(Duration.millis(1));
 
 /**
  * Sleeps on the test-owned polling clock once the pending work has settled, like a virtual clock that advances

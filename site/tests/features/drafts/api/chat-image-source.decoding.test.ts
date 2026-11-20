@@ -1,13 +1,12 @@
-import { describe, it } from '@effect/vitest';
-import { assertInstanceOf, deepStrictEqual } from '@effect/vitest/utils';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option, String } from 'effect';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
-import { expect, vi } from 'vite-plus/test';
 
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
-import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
+import { respondWith } from '#tests/helpers/fetch-stub.ts';
+import { stubClient } from '#tests/helpers/http-client-stub.ts';
 import { png } from '#tests/helpers/png-images.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 
@@ -15,7 +14,11 @@ import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
  * Downloads a chat attachment whose file host serves a copy of the given bytes.
  */
 const downloadServing = (bytes: Uint8Array) => {
-  return new ChatImageSource(stubClient(vi.fn<Fetcher>().mockResolvedValue(new Response(new Uint8Array(bytes))))).download(imageFile());
+  const fetch = respondWith(() => {
+    return new Response(new Uint8Array(bytes));
+  });
+
+  return new ChatImageSource(stubClient(fetch)).download(imageFile());
 };
 
 /**
@@ -44,48 +47,66 @@ const corruptPixelData = () => {
   return bytes.with(lengthOffset, new DataView(bytes.buffer).getUint8(lengthOffset) ^ 255);
 };
 
-describe('Chat image decoding', () => {
+/**
+ * JPEG header with no decodable image payload.
+ */
+const headerOnlyJpeg = () => {
+  const bytes = new Uint8Array(25);
+  bytes.set([255, 216, 255, 192, 0, 17, 8, 1, 0, 1, 0]);
+
+  return bytes;
+};
+
+/**
+ * The bundled PNG re-encoded as a decodable JPEG.
+ */
+const decodableJpeg = Effect.gen(function* () {
+  const image = yield* Effect.promise(() => {
+    return createImageLibrary({ codecs: [pngCodec, jpegCodec] }).open(png());
+  });
+
+  return yield* Effect.promise(() => {
+    return image.jpeg().toBuffer();
+  });
+});
+
+describe('Chat image source decoding', () => {
   it.effect.each([
-    ['truncated PNG', truncatedPng],
-    ['corrupt pixel data', corruptPixelData],
-  ] as const)('rejects a download with %s as an invalid image', ([, data]) => {
+    { data: truncatedPng, name: 'truncated PNG' },
+    { data: corruptPixelData, name: 'corrupt pixel data' },
+  ])('rejects a download with $name as an invalid image', ({ data }) => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(downloadServing(data()));
-      expect(failure.message).toMatch(/valid JPEG or PNG/u);
+
+      assert.match(failure.message, /valid JPEG or PNG/u);
     });
   });
 
   it.effect('returns a decodable PNG as its uploaded bytes', () => {
-    const bytes = png();
-
     return Effect.gen(function* () {
-      deepStrictEqual((yield* downloadServing(bytes)).data, bytes);
+      const bytes = png();
+
+      const download = yield* downloadServing(bytes);
+
+      assert.deepStrictEqual(download.data, bytes);
     });
   });
-});
 
-describe('Uploaded JPEG decoding', () => {
   it.effect('returns a decodable JPEG as its uploaded bytes', () => {
     return Effect.gen(function* () {
-      const image = yield* Effect.promise(() => {
-        return createImageLibrary({ codecs: [pngCodec, jpegCodec] }).open(png());
-      });
+      const bytes = yield* decodableJpeg;
 
-      const bytes = yield* Effect.promise(() => {
-        return image.jpeg().toBuffer();
-      });
+      const download = yield* downloadServing(bytes);
 
-      deepStrictEqual((yield* downloadServing(bytes)).data, bytes);
+      assert.deepStrictEqual(download.data, bytes);
     });
   });
 
   it.effect('rejects a JPEG header with no decodable image payload', () => {
-    const bytes = new Uint8Array(25);
-    bytes.set([255, 216, 255, 192, 0, 17, 8, 1, 0, 1, 0]);
-
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(downloadServing(bytes));
-      assertInstanceOf(failure, Error);
+      const failure = yield* Effect.flip(downloadServing(headerOnlyJpeg()));
+
+      assert.instanceOf(failure, Error);
     });
   });
 });

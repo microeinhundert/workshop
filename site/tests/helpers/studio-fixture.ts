@@ -1,21 +1,25 @@
 import { type Console, Effect, type Metric, Option, String } from 'effect';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
+import { type PollingClock, workerPollingClock } from '#tests/helpers/controlled-clock.ts';
+import type { Fetcher } from '#tests/helpers/http-client-stub.ts';
+import { freshMetricRegistry } from '#tests/helpers/metric-registry.ts';
+import { png } from '#tests/helpers/png-images.ts';
+import { recordedConsole } from '#tests/helpers/recorded-console.ts';
+import { rpcClients } from '#tests/helpers/rpc-client.ts';
+import { stubProvider, TEST_KEY } from '#tests/helpers/studio-network.ts';
+import { toolCalls } from '#tests/helpers/tool-calls.ts';
+import { scenarios } from '#tests/helpers/tool-scenarios.ts';
+import { createGet, createSend, type Handler } from '#tests/helpers/worker-requests.ts';
 import type { Overrides } from '@/app/layer-overrides';
 import { createApplication } from '@/app/worker';
 import type { Environment } from '@/app/worker-environment';
 import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
 
-import { type PollingClock, workerPollingClock } from './controlled-clock.ts';
-import type { Fetcher } from './http-client-stub.ts';
-import { freshMetricRegistry } from './metric-registry.ts';
-import { png } from './png-images.ts';
-import { recordedConsole } from './recorded-console.ts';
-import { rpcClients } from './rpc-client.ts';
-import { stubProvider, TEST_KEY } from './studio-network.ts';
-import { toolCalls } from './tool-calls.ts';
-import { scenarios } from './tool-scenarios.ts';
-import { createGet, createSend, type Handler } from './worker-requests.ts';
+/**
+ * Credential encryption key of the fixture environment.
+ */
+const ENCRYPTION_KEY = String.repeat(32)('ab');
 
 /**
  * Per-test replacements for the fixture's defaults: the provider's result image and the Worker's ports.
@@ -26,11 +30,6 @@ export interface StudioOptions {
   readonly random?: Overrides['random'];
   readonly result?: Uint8Array<ArrayBuffer>;
 }
-
-/**
- * Credential encryption key of the fixture environment.
- */
-const ENCRYPTION_KEY = String.repeat(32)('ab');
 
 /**
  * The platform services every test application owns: its console, outbound HTTP stub and metric registry.

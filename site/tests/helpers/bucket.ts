@@ -3,6 +3,14 @@ import { Array, Effect, Function, MutableHashMap, Option, Schema, String } from 
 import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 
 /**
+ * A stored JSON record: its key and the schema it is persisted with.
+ */
+interface StoredRecord<Type, Encoded> {
+  readonly key: string;
+  readonly schema: Schema.Codec<Type, Encoded>;
+}
+
+/**
  * Stored bytes of a key, or none when nothing is stored there.
  */
 export const storedBytes = (bucket: MemoryBucket, key: string): Option.Option<Uint8Array> => {
@@ -24,14 +32,6 @@ export const isStored = (bucket: MemoryBucket, key: string) => {
 export const storedKeys = (bucket: MemoryBucket) => {
   return Array.fromIterable(MutableHashMap.keys(bucket.objects));
 };
-
-/**
- * A stored JSON record: its key and the schema it is persisted with.
- */
-interface StoredRecord<Type, Encoded> {
-  readonly key: string;
-  readonly schema: Schema.Codec<Type, Encoded>;
-}
 
 /**
  * Reads the JSON text of a stored object, failing the test when it is missing.

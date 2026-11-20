@@ -1,18 +1,18 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { viewUrl } from '#tests/helpers/addresses.ts';
-import { studio } from '#tests/helpers/studio-fixture.ts';
+import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 
 describe('Generation history preview links', () => {
   it.effect('uses the owning draft in history image links', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
+      const { fixture, ref } = yield* completedGeneration;
+
       const history = yield* fixture.tool('compose_history', { draftId: ref.draftId });
+
       const entry = yield* Effect.fromOption(Array.head(history.generations));
-      expect(entry.viewUrl).toBe(viewUrl(ref));
+      assert.strictEqual(entry.viewUrl, viewUrl(ref));
     });
   });
 });

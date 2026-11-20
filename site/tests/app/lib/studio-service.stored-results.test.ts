@@ -1,5 +1,4 @@
-import { layer } from '@effect/vitest';
-import { assertFalse, assertInstanceOf, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
+import { assert, layer } from '@effect/vitest';
 import { Effect, Schema, String } from 'effect';
 
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
@@ -9,7 +8,6 @@ import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 import type { PreviewRequest } from '@/features/results/model/preview-spec';
 import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identifiers';
-import { NotFoundError, ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * A request for the 320-pixel gallery preview.
@@ -35,22 +33,40 @@ const deleteBeforeWrite = Effect.fn('deleteBeforeWrite')(function* (ref: Generat
   );
 });
 
+/**
+ * The wire form of a generation reference, as storage keys spell it.
+ */
+const wireRef = Schema.encodeEffect(GenerationRefSchema);
+
+/**
+ * How many previews the renderer rendered.
+ */
+const renders = ApplicationFixture.useSync((fixture) => {
+  return fixture.ports.previewRenderer.render.mock.calls.length;
+});
+
 layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
   it.effect('reassembles the original from successive chunks', () => {
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
+
       const first = yield* app.resultChunk(ref, 0);
       const last = yield* app.resultChunk(ref, first.nextOffset);
-      deepStrictEqual([first.data, last.data.length, last.eof], [fixture.bytes, 0, true]);
+
+      assert.deepStrictEqual(first.data, fixture.bytes);
+      assert.lengthOf(last.data, 0);
+      assert.isTrue(last.eof);
     });
   });
 
   it.effect('rejects a negative chunk offset', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
+
       const failure = yield* Effect.flip(app.resultChunk(ref, -1));
-      assertInstanceOf(failure, ValidationError);
+
+      assert.strictEqual(failure._tag, 'ValidationError');
     });
   });
 
@@ -58,9 +74,11 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
+
       const original = yield* app.download(ref);
+
       const bytes = yield* original.readBytes;
-      deepStrictEqual(bytes, fixture.bytes);
+      assert.deepStrictEqual(bytes, fixture.bytes);
     });
   });
 
@@ -68,19 +86,23 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
+
       const preview = yield* app.image(ref, GALLERY_320);
+
       const bytes = yield* preview.readBytes;
-      deepStrictEqual(bytes, fixture.bytes.slice(0, 16));
+      assert.deepStrictEqual(bytes, fixture.bytes.slice(0, 16));
     });
   });
 
   it.effect('renders each preview variant once', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
+
       yield* app.image(ref, GALLERY_320);
       yield* app.image(ref, GALLERY_320);
-      strictEqual(fixture.ports.previewRenderer.render.mock.calls.length, 1);
+
+      const rendered = yield* renders;
+      assert.strictEqual(rendered, 1);
     });
   });
 
@@ -88,19 +110,23 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
+
       yield* app.resultInfo(ref);
       yield* app.resultInfo(ref);
-      strictEqual(fixture.ports.previewRenderer.inspect.mock.calls.length, 1);
+
+      assert.strictEqual(fixture.ports.previewRenderer.inspect.mock.calls.length, 1);
     });
   });
 
   it.effect('rejects an unsupported preview width before rendering', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
+
       const failure = yield* Effect.flip(app.image(ref, { view: 'detail', width: 999_999 }));
-      assertInstanceOf(failure, ValidationError);
-      strictEqual(fixture.ports.previewRenderer.render.mock.calls.length, 0);
+
+      assert.strictEqual(failure._tag, 'ValidationError');
+      const rendered = yield* renders;
+      assert.strictEqual(rendered, 0);
     });
   });
 
@@ -108,9 +134,11 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
       yield* app.image(ref, GALLERY_320);
+
       yield* app.deleteGeneration(ref);
+
       const failure = yield* Effect.flip(app.image(ref, GALLERY_320));
-      assertInstanceOf(failure, NotFoundError);
+      assert.strictEqual(failure._tag, 'NotFoundError');
     });
   });
 
@@ -118,11 +146,13 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      const wire = yield* Schema.encodeEffect(GenerationRefSchema)(ref);
+      const wire = yield* wireRef(ref);
       yield* deleteBeforeWrite(ref, previewPrefix(wire));
+
       const failure = yield* Effect.flip(app.image(ref, GALLERY_320));
-      assertInstanceOf(failure, NotFoundError);
-      deepStrictEqual(keysUnder(fixture.ports.bucket, previewPrefix(wire)), []);
+
+      assert.strictEqual(failure._tag, 'NotFoundError');
+      assert.deepStrictEqual(keysUnder(fixture.ports.bucket, previewPrefix(wire)), []);
     });
   });
 
@@ -131,11 +161,13 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* prepared;
       yield* app.generate(ref);
-      const wire = yield* Schema.encodeEffect(GenerationRefSchema)(ref);
+      const wire = yield* wireRef(ref);
       yield* deleteBeforeWrite(ref, resultKey(wire));
+
       const failure = yield* Effect.flip(app.poll(ref));
-      assertInstanceOf(failure, NotFoundError);
-      assertFalse(isStored(fixture.ports.bucket, resultKey(wire)));
+
+      assert.strictEqual(failure._tag, 'NotFoundError');
+      assert.isFalse(isStored(fixture.ports.bucket, resultKey(wire)));
     });
   });
 });

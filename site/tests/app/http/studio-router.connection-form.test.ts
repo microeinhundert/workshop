@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -10,17 +9,21 @@ describe('Server-rendered connection form', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       fixture.fetch.mockResolvedValue(new Response(null, { status: 503 }));
+
       const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
-      expect(response.status).toBe(502);
+
+      assert.strictEqual(response.status, 502);
     });
   });
 
   it.effect('shows why a key was rejected in the server-rendered form status', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
+
       const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'short' }) });
+
       const page = yield* responseText(response);
-      expect(page).toMatch(/id="status"[^>]*[\s\S]*API key/u);
+      assert.match(page, /id="status"[^>]*[\s\S]*API key/u);
     });
   });
 });

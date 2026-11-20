@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { untrustedRedirect } from '#tests/helpers/bfl-api.ts';
 import { isStored, storedText } from '#tests/helpers/bucket.ts';
@@ -17,8 +16,10 @@ describe('BFL credentials', () => {
   it.effect('stores the key encrypted', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
+
       yield* fixture.connect;
-      expect(storedText(fixture.bucket, CREDENTIAL_KEY)).not.toContain(TEST_KEY);
+
+      assert.notInclude(storedText(fixture.bucket, CREDENTIAL_KEY), TEST_KEY);
     });
   });
 
@@ -26,7 +27,10 @@ describe('BFL credentials', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* fixture.connect;
-      expect((yield* fixture.tool('compose_status')).connected).toBe(true);
+
+      const status = yield* fixture.tool('compose_status');
+
+      assert.isTrue(status.connected);
     });
   });
 
@@ -34,7 +38,10 @@ describe('BFL credentials', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       yield* fixture.connect;
-      expect((yield* fixture.tool('compose_status', {}, 'bob')).connected).toBe(false);
+
+      const status = yield* fixture.tool('compose_status', {}, 'bob');
+
+      assert.isFalse(status.connected);
     });
   });
 
@@ -43,8 +50,10 @@ describe('BFL credentials', () => {
       const fixture = yield* studio();
       fixture.fetch.mockImplementation(respondWith(untrustedRedirect));
       const client = yield* fixture.rpc();
+
       yield* Effect.exit(client.Connect({ key: TEST_KEY }));
-      expect(isStored(fixture.bucket, CREDENTIAL_KEY)).toBe(false);
+
+      assert.isFalse(isStored(fixture.bucket, CREDENTIAL_KEY));
     });
   });
 });

@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Record, Schema, String } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { type PreviewLayout, previewSizes } from '@/shared/ui/preview-sizes';
 
@@ -24,12 +23,14 @@ describe('Preview sizes', () => {
   it.each<PreviewLayout>([{ variant: 'gallery' }, { variant: 'detail' }, { height: 1024, variant: 'result', width: 768 }])('switches the $variant layout only at named breakpoints', (layout) => {
     const conditions = mediaConditions(previewSizes(layout));
 
-    expect([Array.isReadonlyArrayNonEmpty(conditions), Array.difference(conditions, Record.values(breakpoints))]).toStrictEqual([true, []]);
+    assert.isNotEmpty(conditions);
+    assert.deepStrictEqual(Array.difference(conditions, Record.values(breakpoints)), []);
   });
 
   it.prop('caps a result preview at every breakpoint by the image native width', { height: Edge, width: Edge }, ({ height, width }) => {
     const candidates = String.split(previewSizes({ height, variant: 'result', width }), /, (?=\(max-width|min\()/u);
 
-    return candidates.length === 3 && Array.every(candidates, String.endsWith(`, ${width}px)`));
+    assert.lengthOf(candidates, 3);
+    assert.isTrue(Array.every(candidates, String.endsWith(`, ${width}px)`)));
   });
 });

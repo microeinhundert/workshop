@@ -1,7 +1,6 @@
-import { describe, it } from '@effect/vitest';
-import { Array, Effect, Schema, String } from 'effect';
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Effect, Option, Schema, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
-import { expect } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { recordedConsole } from '#tests/helpers/recorded-console.ts';
@@ -73,30 +72,35 @@ describe('Defect diagnostics', () => {
   it.effect('reports an MCP tool defect without its message or stack and correlates the error result', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio({ random: SecureRandom.make(failingRandomBytes) });
+
       const failure = yield* fixture.toolError('compose_create');
+
       const [record] = yield* Effect.flatMap(fixture.loggedLines('error'), decodeToolErrorLines);
       const lines = yield* fixture.everyLoggedLine;
-      expect(failure.message).toContain(record.annotations.requestId);
-      expect(Array.join(lines, '\n')).not.toMatch(/secret|private\.example|defect-response/u);
+      assert.include(failure.message, record.annotations.requestId);
+      assert.notMatch(Array.join(lines, '\n'), /secret|private\.example|defect-response/u);
     });
   });
 
   it.effect('logs a sanitized cause and correlates the safe 500 response', () => {
     return Effect.gen(function* () {
       const { errorLines: lines, response } = yield* crashingConnectionRequest;
+
       const [record] = yield* decodeErrorLines(lines);
-      expect(record.annotations.requestId).toBe(response.headers.get('x-request-id'));
-      expect(record.annotations.errorType).toBe('TypeError');
-      expect(record.annotations.route).toBe('/actions/connection');
-      expect(Array.join(lines, '\n')).not.toMatch(/secret|private\.example|key/u);
+      assert.strictEqual(record.annotations.requestId, response.headers.get('x-request-id'));
+      assert.strictEqual(record.annotations.errorType, 'TypeError');
+      assert.strictEqual(record.annotations.route, '/actions/connection');
+      assert.notMatch(Array.join(lines, '\n'), /secret|private\.example|key/u);
     });
   });
 
   it.effect('answers a defect with an opaque JSON error body carrying only its request id', () => {
     return Effect.gen(function* () {
       const { response } = yield* crashingConnectionRequest;
+
       const answer = yield* errorAnswer(response);
-      expect(answer).toStrictEqual({ body: { error: 'Studio request failed', requestId: response.headers.get('x-request-id') }, status: 500 });
+      const requestId = yield* Effect.fromOption(Option.fromNullishOr(response.headers.get('x-request-id')));
+      assert.deepStrictEqual(answer, { body: { error: 'Studio request failed', requestId }, status: 500 });
     });
   });
 });

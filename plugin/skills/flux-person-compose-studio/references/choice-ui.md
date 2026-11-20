@@ -7,7 +7,7 @@ Use this exact structure for **every creative decision** (operation, target, pla
 - One short question heading plus, if valuable, one sentence of scene-specific context.
 - One `radio-group direction="col"` containing 2–7 mutually exclusive descriptive `radio` options (the pose stage may use up to 8 for four recommendations plus source-pose/helper choices; hair_drape may use up to 9 for six recommendations plus a reference fall, Choose for me and optional Custom). Each radio has a stable **lowercase snake_case option ID**. First option is the recommended, preselected default unless an explicit prior user answer indicates otherwise. For each label, use **Title** — short description. Include **Choose for me** at any choice that is not self-evident.
 - One primary button, visually and textually **Continue**; use `onClick={() => GenUI.issueNewTurn(...)}` to submit a stable, unambiguous selection string including stage and option ID. Never use a decorative/inert button or a button that merely repeats a question. Never make the user type "continue", "yes", option labels or any other answer.
-- A conditional *optional* `textarea` only for an `other_optional` choice, with `value`/`onChange` and explicit "Optional details" placeholder. Never make it required or disable Continue when empty; if blank, resolve to "choose for me" or the closest named preset. Do not use unsupported upload controls. Prefer multiple concrete presets so people do not need to type.
+- A conditional _optional_ `textarea` only for an `other_optional` choice, with `value`/`onChange` and explicit "Optional details" placeholder. Never make it required or disable Continue when empty; if blank, resolve to "choose for me" or the closest named preset. Do not use unsupported upload controls. Prefer multiple concrete presets so people do not need to type.
 - At most one selectable question per turn, no giant form and no multi-step questionnaire all at once. Don't use badges, colorful boxes, or unrelated decorative widgets.
 
 Reusable pattern (adapt stage names and descriptions; do not reuse the sample subject text regardless of scene):
@@ -49,16 +49,10 @@ Grounding remains backend-managed `grounding:false` and requires no extra verifi
 
 The scene, person and any optional reference images requested by the user require native chat attachment rather than radio selection; DIL cannot open the upload file picker. Ask for those actual files in one request at a time, and offer no fake upload button. Every other interaction is fully selectable. Keyboard navigation remains supported by the underlying radio-group and button UI.
 
-
-
 ## Hair-fall choices
 
 At hair_drape, read references/hair-fall-recommendations.md and generate a shortlist from the selected pose, hairstyle, length, outfit and visible scene. Aim for six genuinely different feasible drapes; use fewer only when the scene, hairstyle or length genuinely prevents six distinct options, and briefly explain the constraint. Renamed or mirrored one-shoulder options are not a varied shortlist. Keep the normal one-question radio-group + Continue pattern and nine-option maximum: six recommendations, an optional distinct source/reference fall, Choose for me and optional Custom. Do not change hairstyle, length, pose or clothing through a hair-fall option. Keep sides unambiguous using frame-left/frame-right and persist the chosen route and endpoints, not only its label.
 
-
-
-
 ## Bulk count
 
 Use `bulk_count` only if the user requested bulk without a number. Offer numeric choices such as 2, 4, 6, 8 and 10, plus optional Custom. Continue selects the visible count; do not include Choose for me for a billable quantity. A blank Custom uses the numeric fallback stated in its label. Validate whole-number counts from 1 to 50 and never clamp. Preserve an already explicit count. This resolves quantity and does not add a final confirmation. See `bulk-generation.md`.
-

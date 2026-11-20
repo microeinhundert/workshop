@@ -2,12 +2,11 @@ import { Effect, flow, Function, Option } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 
+import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
+import { stubClient } from '#tests/helpers/http-client-stub.ts';
+import type { Handler } from '#tests/helpers/worker-requests.ts';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 import { StudioRpcs } from '@/shared/rpc/studio-rpcs';
-
-import { ORIGIN, OWNER } from './addresses.ts';
-import { stubClient } from './http-client-stub.ts';
-import type { Handler } from './worker-requests.ts';
 
 /**
  * Who a fixture RPC client calls as: the signed-in user, or nobody, and the origin a browser would report.

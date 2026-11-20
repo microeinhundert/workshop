@@ -3,11 +3,6 @@ import type { RemixNode } from 'remix/component';
 import { render } from 'remix/component/test';
 
 /**
- * A component rendered into the test document.
- */
-export type ComponentView = ReturnType<typeof render>;
-
-/**
  * How often a test looks at the page again while it waits for the outcome of an interaction.
  */
 const SETTLE_SCHEDULE = Schedule.spaced('5 millis');
@@ -24,6 +19,18 @@ const SETTLE_ATTEMPTS = 200;
 const QUIET_ATTEMPTS = 20;
 
 /**
+ * A component rendered into the test document.
+ */
+export type ComponentView = ReturnType<typeof render>;
+
+/**
+ * Looks at the page until the condition holds, at most the given number of times.
+ */
+const pollUntil = (holds: () => boolean, attempts: number) => {
+  return Effect.repeat(Effect.sync(holds), { schedule: SETTLE_SCHEDULE, times: attempts, until: Function.identity<boolean> }).pipe(Effect.asVoid);
+};
+
+/**
  * Renders a component for the rest of the test: the component is removed when the test's scope closes, also when an
  * assertion failed, so no subscription outlives its test.
  */
@@ -38,13 +45,6 @@ export const renderScoped = (node: RemixNode) => {
       });
     },
   );
-};
-
-/**
- * Looks at the page until the condition holds, at most the given number of times.
- */
-const pollUntil = (holds: () => boolean, attempts: number) => {
-  return Effect.repeat(Effect.sync(holds), { schedule: SETTLE_SCHEDULE, times: attempts, until: Function.identity<boolean> }).pipe(Effect.asVoid);
 };
 
 /**

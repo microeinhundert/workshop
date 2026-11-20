@@ -1,9 +1,13 @@
 import { Array, Effect, Option, Struct } from 'effect';
 
+import { generationRef } from '#tests/helpers/addresses.ts';
+import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { type Studio, StudioService } from '@/app/lib/studio-service';
 
-import { generationRef } from './addresses.ts';
-import { CAPTION, layout } from './draft-inputs.ts';
+/**
+ * A generation group as the group submission answers it.
+ */
+export type Group = Effect.Success<ReturnType<Studio['submitGroup']>>;
 
 /**
  * Creates a draft with both references and a layout, ready to generate.
@@ -65,11 +69,6 @@ export const requestedGroup = Effect.fnUntraced(function* (count: number) {
 
   return ref;
 });
-
-/**
- * A generation group as the group submission answers it.
- */
-export type Group = Effect.Success<ReturnType<Studio['submitGroup']>>;
 
 /**
  * The reference of the group member at the given position, starting at zero; a missing member fails the test.

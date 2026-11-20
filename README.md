@@ -2,10 +2,10 @@
 
 FLUX Person Compose Studio composes a person into a scene with BFL's FLUX 3 Image model, driven conversationally from ChatGPT. It consists of two deliverables that are released separately:
 
-| Directory            | Deliverable           | What it is                                                                                                                                                                   |
-| -------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Directory            | Deliverable           | What it is                                                                                                                                                                     |
+| -------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`site/`](site/)     | ChatGPT Site (Studio) | A Cloudflare Worker hosted by ChatGPT Sites: the private web pages (connection, gallery, groups, results), the BFL integration, R2 storage, and the MCP server at `POST /mcp`. |
-| [`plugin/`](plugin/) | ChatGPT plugin        | The app-backed plugin that ChatGPT uses in conversation: a manifest, the reference to the Site's app, and the `flux-person-compose-studio` skill that guides the workflow.   |
+| [`plugin/`](plugin/) | ChatGPT plugin        | The app-backed plugin that ChatGPT uses in conversation: a manifest, the reference to the Site's app, and the `flux-person-compose-studio` skill that guides the workflow.     |
 
 ## How the two parts fit together
 
@@ -21,7 +21,7 @@ Requirements: a ChatGPT plan with Sites enabled (on Enterprise, an admin must en
 
 ### 1. Publish the Site
 
-1. Open this repository in Codex or ChatGPT and ask: *"Publish the Site in `site/` with Sites."* The Sites workflow builds `site/` with its `build` script, packages `dist/`, saves a version and deploys it.
+1. Open this repository in Codex or ChatGPT and ask: _"Publish the Site in `site/` with Sites."_ The Sites workflow builds `site/` with its `build` script, packages `dist/`, saves a version and deploys it.
    - `site/.openai/hosting.json` links the existing Site through `project_id`. To install a separate copy, remove `project_id` first; Sites then registers a new private Site and writes its new ID.
    - Sites keeps its own source repository for each Site. When publishing manually, give the Sites workflow the `site/` subtree as the project root, for example via `git subtree split --prefix=site -b site-release` and a checkout of that branch.
 2. In the Site's **Settings**, add the hosted secret `CREDENTIAL_ENCRYPTION_KEY`: 32 hexadecimal characters (AES-128) or 64 hexadecimal characters (AES-256), for example generated with `openssl rand -hex 32`. Never commit it or put it into `hosting.json`.
@@ -30,8 +30,8 @@ Requirements: a ChatGPT plan with Sites enabled (on Enterprise, an admin must en
 ### 2. Install the plugin
 
 1. Publishing the Site with the `mcp` capability creates the plugin automatically. In ChatGPT open **Plugins → Personal → Created by you**, select **FLUX Person Compose Studio** and choose **Install** or **Connect**. The tools may already be connected; start a new chat if they do not appear yet.
-2. Add the skill from `plugin/`: ask Plugin Creator, *"Update my FLUX Person Compose Studio plugin with the skills in `plugin/`."* Plugin Creator updates the existing app-backed plugin in place: it keeps the plugin and app IDs, the connection and the presentation, replaces the skill files, and bumps the version in `plugin/plugin.json` and `plugin/.codex-plugin/plugin.json`. Do not create a second plugin for the Site.
-3. Verify in a new chat, for example: *"Start a new person composition with FLUX Person Compose Studio."* ChatGPT should call `compose_status` and guide you through uploading a scene and a person photo.
+2. Add the skill from `plugin/`: ask Plugin Creator, _"Update my FLUX Person Compose Studio plugin with the skills in `plugin/`."_ Plugin Creator updates the existing app-backed plugin in place: it keeps the plugin and app IDs, the connection and the presentation, replaces the skill files, and bumps the version in `plugin/plugin.json` and `plugin/.codex-plugin/plugin.json`. Do not create a second plugin for the Site.
+3. Verify in a new chat, for example: _"Start a new person composition with FLUX Person Compose Studio."_ ChatGPT should call `compose_status` and guide you through uploading a scene and a person photo.
 
 To install the plugin for a separate copy of the Site, publish that Site first, then update the plugin Sites created for it in the same way; replace the app ID in `plugin/.app.json` and the plugin `name` with the values Plugin Creator reports for the new plugin.
 

@@ -1,7 +1,5 @@
-import { describe, it } from '@effect/vitest';
-import { assertInstanceOf } from '@effect/vitest/utils';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { storeObject } from '#tests/helpers/bucket.ts';
@@ -10,48 +8,51 @@ import { asset } from '@/shared/api/r2-asset';
 import { OperationError } from '@/shared/model/studio-failures';
 
 /**
- * Stored object as the platform R2 binding returns it; a missing object fails the test.
+ * Stores the bytes as an image in a fresh bucket and reads the object back as the platform R2 binding returns it; a
+ * missing object fails the test.
  */
-const r2Object = (bucket: MemoryBucket, key: string) => {
-  const stored = Effect.promise(() => {
-    return bucket.get(key);
+const storedImage = Effect.fnUntraced(function* (bytes: Uint8Array) {
+  const bucket = new MemoryBucket();
+  yield* storeObject(bucket, 'image', bytes);
+
+  const stored = yield* Effect.promise(() => {
+    return bucket.get('image');
   });
 
-  return Effect.flatMap(stored, Effect.fromNullishOr);
-};
+  return yield* Effect.fromNullishOr(stored);
+});
 
 describe('Native R2 image streams', () => {
   it.effect('passes through the original stream without wrapping it', () => {
     return Effect.gen(function* () {
-      const bucket = new MemoryBucket();
-      yield* storeObject(bucket, 'image', Uint8Array.of(1, 2, 3));
-      const object = yield* r2Object(bucket, 'image');
+      const object = yield* storedImage(Uint8Array.of(1, 2, 3));
+
       const stored = yield* Effect.flatMap(asset(Option.some(object)), Effect.fromOption);
-      expect(stored.body).toBe(object.body);
+
+      assert.strictEqual(stored.body, object.body);
     });
   });
 
   it.effect('leaves the original bytes available for HTTP delivery', () => {
     return Effect.gen(function* () {
-      const bucket = new MemoryBucket();
       const bytes = Uint8Array.of(1, 2, 3);
-      yield* storeObject(bucket, 'image', bytes);
-      const object = yield* r2Object(bucket, 'image');
-      const stored = yield* Effect.flatMap(asset(Option.some(object)), Effect.fromOption);
-      const { body } = stored;
-      assertInstanceOf(body, ReadableStream);
+      const object = yield* storedImage(bytes);
+
+      const { body } = yield* Effect.flatMap(asset(Option.some(object)), Effect.fromOption);
+
+      assert.instanceOf(body, ReadableStream);
       const delivered = yield* responseBytes(new Response(body));
-      expect(delivered).toStrictEqual(bytes);
+      assert.deepStrictEqual(delivered, bytes);
     });
   });
 
   it.effect('rejects an invalid platform body through the typed error channel', () => {
     return Effect.gen(function* () {
-      const bucket = new MemoryBucket();
-      yield* storeObject(bucket, 'image', Uint8Array.of(1));
-      const object = yield* r2Object(bucket, 'image');
+      const object = yield* storedImage(Uint8Array.of(1));
+
       const failure = yield* Effect.flip(asset(Option.some({ ...object, body: null })));
-      expect(failure).toBeInstanceOf(OperationError);
+
+      assert.instanceOf(failure, OperationError);
     });
   });
 });

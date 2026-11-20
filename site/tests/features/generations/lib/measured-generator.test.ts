@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
-import { Effect, Option, Redacted } from 'effect';
-import { expect } from 'vite-plus/test';
+import { assertSome } from '@effect/vitest/utils';
+import { Effect, Redacted } from 'effect';
 
 import { counted } from '#tests/helpers/metrics.ts';
 import { DEFAULT_RESOLUTION } from '@/features/drafts/model/resolution';
@@ -30,11 +30,13 @@ const CALLS = {
 };
 
 describe('Measured image provider', () => {
-  it.effect.each(['download', 'poll', 'submit'] as const)('counts a failed %s call under its operation', (operation) => {
+  it.effect.each([{ operation: 'download' }, { operation: 'poll' }, { operation: 'submit' }] as const)('counts a failed $operation call under its operation', ({ operation }) => {
     return Effect.gen(function* () {
       yield* Effect.flip(CALLS[operation]);
+
       const failed = yield* counted('studio_provider_calls', { operation, outcome: 'failure' });
-      expect(failed).toStrictEqual(Option.some({ count: 1, incremental: true }));
+
+      assertSome(failed, { count: 1, incremental: true });
     });
   });
 });

@@ -3,6 +3,11 @@ import { crc32, deflateSync } from 'node:zlib';
 import { Array, Bytes } from 'effect';
 
 /**
+ * Bytes every PNG file starts with.
+ */
+const PNG_SIGNATURE = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
+
+/**
  * Pixel and encoding parameters of a generated PNG.
  */
 interface PngOptions {
@@ -12,11 +17,6 @@ interface PngOptions {
   readonly height?: number;
   readonly width?: number;
 }
-
-/**
- * Bytes every PNG file starts with.
- */
-const PNG_SIGNATURE = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
 
 /**
  * Big-endian 32-bit unsigned integer, the PNG encoding of lengths, dimensions and checksums.

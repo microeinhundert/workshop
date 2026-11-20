@@ -1,21 +1,32 @@
-import { layer } from '@effect/vitest';
-import { assertInstanceOf } from '@effect/vitest/utils';
-import { Effect } from 'effect';
-import { vi } from 'vite-plus/test';
+import { assert, layer } from '@effect/vitest';
+import { Effect, Schema } from 'effect';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
+import { removeStored } from '#tests/helpers/bucket.ts';
+import { resultKey } from '#tests/helpers/storage-keys.ts';
 import { StudioService } from '@/app/lib/studio-service';
-import type { CredentialVault } from '@/features/connections/model/credential-vault';
-import { ConnectionRequiredError, GenerationNotReadyError, MissingReferenceError, NotFoundError, ResultUnavailableError } from '@/shared/model/studio-failures';
+import { Credentials } from '@/features/connections/model/credential-vault';
+import { GenerationRefSchema } from '@/shared/model/identifiers';
+
+/**
+ * Runs a use case for a user who has not connected a BFL key.
+ */
+const withoutBflConnection = Effect.fn('withoutBflConnection')(function* <Value, Failure, Requirements>(useCase: Effect.Effect<Value, Failure, Requirements>) {
+  const fixture = yield* ApplicationFixture;
+
+  return yield* useCase.pipe(Effect.provideService(Credentials, { ...fixture.ports.credentials, get: Effect.succeedNone }));
+});
 
 layer(applicationLayer, { buildPerTest: true })('Typed use case failures', (it) => {
   it.effect('identifies a missing draft as a resource lookup failure', () => {
     return Effect.gen(function* () {
       const app = yield* StudioService;
+
       const failure = yield* Effect.flip(app.read('missing'));
-      assertInstanceOf(failure, NotFoundError);
+
+      assert.strictEqual(failure._tag, 'NotFoundError');
     });
   });
 
@@ -23,8 +34,10 @@ layer(applicationLayer, { buildPerTest: true })('Typed use case failures', (it) 
     return Effect.gen(function* () {
       const app = yield* StudioService;
       const draft = yield* app.create();
+
       const failure = yield* Effect.flip(app.generate(generationRef(draft.id, 'request')));
-      assertInstanceOf(failure, MissingReferenceError);
+
+      assert.strictEqual(failure._tag, 'MissingReferenceError');
     });
   });
 
@@ -32,19 +45,20 @@ layer(applicationLayer, { buildPerTest: true })('Typed use case failures', (it) 
     return Effect.gen(function* () {
       const { app, ref } = yield* prepared;
       yield* app.generate(ref);
+
       const failure = yield* Effect.flip(app.result(ref));
-      assertInstanceOf(failure, GenerationNotReadyError);
+
+      assert.strictEqual(failure._tag, 'GenerationNotReadyError');
     });
   });
 
   it.effect('identifies a missing BFL connection before submission', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
-      const credentials: CredentialVault = fixture.ports.credentials;
-      vi.spyOn(credentials, 'get', 'get').mockReturnValue(Effect.succeedNone);
       const { app, ref } = yield* prepared;
-      const failure = yield* Effect.flip(app.generate(ref));
-      assertInstanceOf(failure, ConnectionRequiredError);
+
+      const failure = yield* Effect.flip(withoutBflConnection(app.generate(ref)));
+
+      assert.strictEqual(failure._tag, 'ConnectionRequiredError');
     });
   });
 
@@ -52,9 +66,12 @@ layer(applicationLayer, { buildPerTest: true })('Typed use case failures', (it) 
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      vi.spyOn(fixture.ports.results, 'head').mockReturnValue(Effect.succeedNone);
+      const wire = yield* Schema.encodeEffect(GenerationRefSchema)(ref);
+      yield* removeStored(fixture.ports.bucket, resultKey(wire));
+
       const failure = yield* Effect.flip(app.result(ref));
-      assertInstanceOf(failure, ResultUnavailableError);
+
+      assert.strictEqual(failure._tag, 'ResultUnavailableError');
     });
   });
 });

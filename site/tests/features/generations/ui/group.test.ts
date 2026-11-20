@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
 import { Array, Effect, Exit, Option } from 'effect';
 import { createElement } from 'remix/component';
-import { expect } from 'vite-plus/test';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { quiet, renderScoped, settled } from '#tests/helpers/component-views.ts';
@@ -27,6 +27,7 @@ describe('Group page', () => {
     return Effect.gen(function* () {
       WORKER.serve({});
       const address = generationRef('draft', 'saved-group');
+
       const view = yield* renderScoped(createElement(Group, { address, hydration: groupStatusQuery.seed(address, finishedGroup(address)) }));
       yield* settled(() => {
         return view.$('#group-summary') !== null;
@@ -34,12 +35,11 @@ describe('Group page', () => {
       yield* quiet(() => {
         return Array.isReadonlyArrayNonEmpty(WORKER.called());
       });
-      expect([view.$('#group-summary')?.textContent, view.$('#notice')?.textContent, Option.fromNullishOr(view.$('main a')?.getAttribute('href')), WORKER.called()]).toStrictEqual([
-        '1 images · 1 ready · 2k resolution',
-        'Your group is ready.',
-        Option.some('/generations'),
-        [],
-      ]);
+
+      assert.strictEqual(view.$('#group-summary')?.textContent, '1 images · 1 ready · 2k resolution');
+      assert.strictEqual(view.$('#notice')?.textContent, 'Your group is ready.');
+      assertSome(Option.fromNullishOr(view.$('main a')?.getAttribute('href')), '/generations');
+      assert.deepStrictEqual(WORKER.called(), []);
     });
   });
 
@@ -47,11 +47,15 @@ describe('Group page', () => {
     return Effect.gen(function* () {
       WORKER.serve({ GroupStatus: Exit.fail(GONE) });
       const address = generationRef('draft', 'missing-group');
+
       const view = yield* renderScoped(createElement(Group, { address, hydration: [] }));
       yield* settled(() => {
         return view.$('#page-notice')?.textContent === GONE.message;
       });
-      expect([view.$('#page-notice')?.textContent, view.$('#group-summary'), view.$('footer') !== null]).toStrictEqual([GONE.message, null, true]);
+
+      assert.strictEqual(view.$('#page-notice')?.textContent, GONE.message);
+      assert.isNull(view.$('#group-summary'));
+      assert.isNotNull(view.$('footer'));
     });
   });
 });

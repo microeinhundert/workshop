@@ -1,5 +1,4 @@
-import { describe, it } from '@effect/vitest';
-import { deepStrictEqual } from '@effect/vitest/utils';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
@@ -24,7 +23,8 @@ describe('Worker credential configuration', () => {
   it.effect('serves requests that need no credential on a malformed key', () => {
     return Effect.gen(function* () {
       const page = yield* listWithKey('abc');
-      deepStrictEqual(page.generations, []);
+
+      assert.deepStrictEqual(page.generations, []);
     });
   });
 });

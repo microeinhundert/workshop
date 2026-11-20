@@ -1,6 +1,5 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Predicate, String, Struct } from 'effect';
-import { expect } from 'vite-plus/test';
 
 import { generationPath, type WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
@@ -49,9 +48,7 @@ const displayedPrompt = Effect.fn('displayedPrompt')(function* (fixture: Studio,
 
   const match = Option.fromNullishOr(new RegExp(`<pre class="${promptStyles.text}">([\\s\\S]*?)</pre>`, 'u').exec(html));
 
-  const content = Option.getOrThrowWith(Option.flatMap(match, Array.get(1)), () => {
-    return new Error('The page does not display a prompt');
-  });
+  const content = yield* Effect.fromOption(Option.flatMap(match, Array.get(1)));
 
   return unescapeHtml(content);
 });
@@ -79,8 +76,10 @@ describe('Version generation prompts', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.submitted;
-      const sent = (yield* submission(fixture, 'first')).prompt;
-      expect((yield* storedJson(fixture.bucket, jobRecord(ref))).submittedPrompt).toBe(sent);
+
+      const sent = yield* submission(fixture, 'first');
+      const stored = yield* storedJson(fixture.bucket, jobRecord(ref));
+      assert.strictEqual(stored.submittedPrompt, sent.prompt);
     });
   });
 
@@ -88,9 +87,11 @@ describe('Version generation prompts', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
+
       const displayed = yield* displayedPrompt(fixture, ref);
-      const sent = (yield* submission(fixture, 'first')).prompt;
-      expect(displayed).toBe(sent);
+
+      const sent = yield* submission(fixture, 'first');
+      assert.strictEqual(displayed, sent.prompt);
     });
   });
 
@@ -98,8 +99,10 @@ describe('Version generation prompts', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
+
       const html = yield* page(fixture, ref);
-      expect(html).toMatch(/The exact prompt submitted for this version/u);
+
+      assert.match(html, /The exact prompt submitted for this version/u);
     });
   });
 
@@ -108,24 +111,28 @@ describe('Version generation prompts', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
       yield* fixture.tool('compose_update', { draftId: ref.draftId, prompt: 'An entirely different caption for a future generation in this same draft.' });
+
       const displayed = yield* displayedPrompt(fixture, ref);
-      const sent = (yield* submission(fixture, 'first')).prompt;
-      expect(displayed).toBe(sent);
+
+      const sent = yield* submission(fixture, 'first');
+      assert.strictEqual(displayed, sent.prompt);
     });
   });
 
-  it.effect.each<readonly [string, string]>([
-    ['renders prompt markup as literal text', '<script>window.injected = true</script><img src=x onerror=alert(1)>'],
-    ['preserves prompt strings that resemble template placeholders', 'Literal __SIZE__ and $& and __PROMPT_TEXT__ should remain readable.'],
-  ])('%s', ([, prompt]) => {
+  it.effect.each([
+    { behavior: 'renders prompt markup as literal text', prompt: '<script>window.injected = true</script><img src=x onerror=alert(1)>' },
+    { behavior: 'preserves prompt strings that resemble template placeholders', prompt: 'Literal __SIZE__ and $& and __PROMPT_TEXT__ should remain readable.' },
+  ])('$behavior', ({ prompt }) => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
       const before = yield* displayedPrompt(fixture, ref);
-      expect(before).not.toBe(prompt);
+      assert.notStrictEqual(before, prompt);
       yield* storePrompt(fixture, ref, prompt);
+
       const after = yield* displayedPrompt(fixture, ref);
-      expect(after).toBe(prompt);
+
+      assert.strictEqual(after, prompt);
     });
   });
 
@@ -134,8 +141,10 @@ describe('Version generation prompts', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
       yield* withoutSavedPrompt(fixture, ref);
+
       const html = yield* page(fixture, ref);
-      expect(html).toMatch(/does not include a saved generation prompt/u);
+
+      assert.match(html, /does not include a saved generation prompt/u);
     });
   });
 
@@ -143,8 +152,10 @@ describe('Version generation prompts', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.prepared;
+
       const result = yield* fixture.call('compose_generate', ref);
-      expect(Predicate.hasProperty(result.structuredContent, 'submittedPrompt')).toBe(false);
+
+      assert.isFalse(Predicate.hasProperty(result.structuredContent, 'submittedPrompt'));
     });
   });
 
@@ -153,8 +164,10 @@ describe('Version generation prompts', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
       fixture.fetch.mockClear();
+
       yield* page(fixture, ref);
-      expect(fixture.fetch).not.toHaveBeenCalled();
+
+      assert.lengthOf(fixture.fetch.mock.calls, 0);
     });
   });
 });

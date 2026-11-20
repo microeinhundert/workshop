@@ -1,4 +1,4 @@
-import { describe } from 'vite-plus/test';
+import { describe } from '@effect/vitest';
 
 import { ruleTester } from '#tests/helpers/rule-tester.ts';
 import { requireBlockComments } from '#tooling/lint/rules/require-block-comments.ts';

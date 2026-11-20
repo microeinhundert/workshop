@@ -1,6 +1,9 @@
 import { Context, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
+import { ORIGIN } from '#tests/helpers/addresses.ts';
+import { createPorts, type Ports } from '#tests/helpers/in-memory-ports.ts';
+import { png } from '#tests/helpers/png-images.ts';
 import { type Studio, StudioService } from '@/app/lib/studio-service';
 import { UserData, type UserPorts } from '@/app/lib/user-data';
 import { studioLayer } from '@/app/studio-layer';
@@ -18,10 +21,6 @@ import { PreviewImages } from '@/features/results/model/preview-renderer';
 import { domainEventBus } from '@/shared/lib/domain-event-bus';
 import { IdentifierSchema } from '@/shared/model/identifiers';
 import { Results } from '@/shared/model/result-store';
-
-import { ORIGIN } from './addresses.ts';
-import { createPorts, type Ports } from './in-memory-ports.ts';
-import { png } from './png-images.ts';
 
 /**
  * The fixture user's repositories, as the request context of the Worker would provide them.

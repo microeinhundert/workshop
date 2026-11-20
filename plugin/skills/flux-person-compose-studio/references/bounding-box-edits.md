@@ -16,14 +16,11 @@ Illustrative shape **only**, not coordinates to copy:
 
 ```json
 [
-  {"id":"person_1","from":null,"srcBbox":null,"tgtBbox":[70,550,970,900],"desc":"The person from <ref_image_1>, standing at the selected right-hand position in the chosen pose and outfit."},
-  {"id":"hair_1","from":null,"srcBbox":null,"tgtBbox":[120,610,850,830],"desc":"The person’s reference-colored hair falls behind the shoulders to the knees, with visible natural ends between the legs."}
+  { "id": "person_1", "from": null, "srcBbox": null, "tgtBbox": [70, 550, 970, 900], "desc": "The person from <ref_image_1>, standing at the selected right-hand position in the chosen pose and outfit." },
+  { "id": "hair_1", "from": null, "srcBbox": null, "tgtBbox": [120, 610, 850, 830], "desc": "The person’s reference-colored hair falls behind the shoulders to the knees, with visible natural ends between the legs." }
 ]
 ```
 
 Before submitting, verify specific target identity, normalized source-image dimensions, ordering of references, measured output region, correct hair endpoint landmarks, uniqueness of IDs, and complete agreement between caption and boxes. Region targets guide synthesis; they do not guarantee a hard mask or exact contour.
 
-
-
 For a hair-fall change, use the actual selected root-to-tip route from references/hair-fall-recommendations.md: front/back distribution, frame-relative side, visible endpoint and supported contact must agree between the caption and any hair row. Fit target bounds to the projected silhouette on the original scene canvas. A box does not encode which strands pass in front of a shoulder or behind an arm, so describe those relationships in prose; do not add a box per strand. Preserve the full person-composition layout for a fresh version and keep confirmed hairstyle, length and pose intact.
-

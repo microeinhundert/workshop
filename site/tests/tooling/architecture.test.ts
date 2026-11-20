@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
-import { Array, Effect, FileSystem, HashMap, HashSet, MutableHashSet, Option, Path, Record, String } from 'effect';
+import { assert, layer } from '@effect/vitest';
+import { Array, Context, Effect, FileSystem, HashMap, HashSet, Layer, MutableHashSet, Option, Path, Record, String } from 'effect';
 import type { Metafile } from 'esbuild';
 import { parseSync } from 'oxc-parser';
-import { describe, expect, it } from 'vite-plus/test';
 
 import { esbuild } from '#scripts/lib/esbuild.ts';
 import { classifySource, dependencyViolation, type SourceRole } from '#tooling/architecture.ts';
@@ -122,20 +122,25 @@ const loadProject = Effect.gen(function* () {
 });
 
 /**
- * The analyzed project; `it.each` needs the module list while the suite is collected.
+ * The analyzed production code.
  */
-const PROJECT = await Effect.runPromise(loadProject.pipe(Effect.provide(NodeServices.layer)));
+type AnalyzedProject = Effect.Success<typeof loadProject>;
 
 /**
- * Every production module.
+ * The analyzed production code, loaded once for every check of the suite.
  */
-const MODULES = PROJECT.modules;
+class Project extends Context.Service<Project, AnalyzedProject>()('flux-person-compose-studio/tests/tooling/architecture.test/Project') {}
+
+/**
+ * Loads the project from disk with Node's file system.
+ */
+const projectLayer = Layer.effect(Project, loadProject).pipe(Layer.provide(NodeServices.layer));
 
 /**
  * Production modules in one of the given roles.
  */
-const modulesIn = (roles: readonly SourceRole[]) => {
-  return Array.filter(MODULES, (file) => {
+const modulesIn = (project: AnalyzedProject, roles: readonly SourceRole[]) => {
+  return Array.filter(project.modules, (file) => {
     return Option.exists(classifySource(file), (source) => {
       return Array.contains(roles, source.role);
     });
@@ -168,8 +173,8 @@ const specifierOf = (path: string) => {
 /**
  * Resolved paths a module imports directly.
  */
-const dependenciesOf = (file: string) => {
-  return Option.match(Record.get(PROJECT.graph, file), {
+const dependenciesOf = (project: AnalyzedProject, file: string) => {
+  return Option.match(Record.get(project.graph, file), {
     onNone: () => {
       return [];
     },
@@ -184,27 +189,36 @@ const dependenciesOf = (file: string) => {
 /**
  * Production modules a module imports directly.
  */
-const sourceDependenciesOf = (file: string) => {
-  return Array.filter(dependenciesOf(file), String.startsWith('src/'));
+const sourceDependenciesOf = (project: AnalyzedProject) => {
+  return (file: string) => {
+    return Array.filter(dependenciesOf(project, file), String.startsWith('src/'));
+  };
 };
 
 /**
- * Layer and role violations of a module's direct imports, as `tooling/architecture.ts` explains them.
+ * Layer and role violations of a module's direct imports, as `tooling/architecture.ts` explains them, each
+ * prefixed with the importing module.
  */
-const violationsOf = (file: string) => {
-  return Array.getSomes(
-    Array.map(dependenciesOf(file), (path) => {
-      return dependencyViolation(file, specifierOf(path));
-    }),
-  );
+const violationsOf = (project: AnalyzedProject) => {
+  return (file: string) => {
+    const violations = Array.getSomes(
+      Array.map(dependenciesOf(project, file), (path) => {
+        return dependencyViolation(file, specifierOf(path));
+      }),
+    );
+
+    return Array.map(violations, (violation) => {
+      return `${file}: ${violation}`;
+    });
+  };
 };
 
 /**
  * Breadth-first walk from the pending modules that collects every module not reached before.
  */
-const reachFrom = (pending: readonly string[], reached: HashSet.HashSet<string>): HashSet.HashSet<string> => {
+const reachFrom = (project: AnalyzedProject, pending: readonly string[], reached: HashSet.HashSet<string>): HashSet.HashSet<string> => {
   const discovered = Array.dedupe(
-    Array.filter(Array.flatMap(pending, sourceDependenciesOf), (dependency) => {
+    Array.filter(Array.flatMap(pending, sourceDependenciesOf(project)), (dependency) => {
       return !HashSet.has(reached, dependency);
     }),
   );
@@ -213,31 +227,30 @@ const reachFrom = (pending: readonly string[], reached: HashSet.HashSet<string>)
     return reached;
   }
 
-  return reachFrom(discovered, HashSet.union(reached, HashSet.fromIterable(discovered)));
+  return reachFrom(project, discovered, HashSet.union(reached, HashSet.fromIterable(discovered)));
 };
 
 /**
- * Every production module a module reaches transitively.
+ * Server-only modules a module reaches transitively, each as an import path from the module.
  */
-const reachableModules = (file: string) => {
-  return reachFrom([file], HashSet.empty());
-};
+const reachedServerModules = (project: AnalyzedProject) => {
+  return (file: string) => {
+    const reached = reachFrom(project, [file], HashSet.empty());
 
-/**
- * Server-only modules a module reaches transitively.
- */
-const reachableServerModules = (file: string) => {
-  const reached = reachableModules(file);
+    const servers = Array.filter(modulesIn(project, SERVER_ONLY_ROLES), (module) => {
+      return HashSet.has(reached, module);
+    });
 
-  return Array.filter(modulesIn(SERVER_ONLY_ROLES), (module) => {
-    return HashSet.has(reached, module);
-  });
+    return Array.map(servers, (server) => {
+      return `${file} -> ${server}`;
+    });
+  };
 };
 
 /**
  * Import chains that lead from a module back to one of its ancestors.
  */
-const dependencyCycles = () => {
+const dependencyCycles = (project: AnalyzedProject) => {
   const finished = MutableHashSet.empty<string>();
 
   /**
@@ -252,7 +265,7 @@ const dependencyCycles = () => {
       return [];
     }
 
-    const cycles = Array.flatMap(sourceDependenciesOf(file), (dependency) => {
+    const cycles = Array.flatMap(sourceDependenciesOf(project)(file), (dependency) => {
       return visit(dependency, Array.append(ancestors, file));
     });
 
@@ -261,7 +274,7 @@ const dependencyCycles = () => {
     return cycles;
   };
 
-  return Array.flatMap(MODULES, (file) => {
+  return Array.flatMap(project.modules, (file) => {
     return visit(file, []);
   });
 };
@@ -269,8 +282,8 @@ const dependencyCycles = () => {
 /**
  * A module's source with every comment blanked out, plus the comments themselves, so prose never counts as code.
  */
-const parsedSource = (file: string) => {
-  const source = Option.getOrThrow(HashMap.get(PROJECT.sources, file));
+const parsedSource = (project: AnalyzedProject, file: string) => {
+  const source = Option.getOrThrow(HashMap.get(project.sources, file));
   const { comments } = parseSync(file, source);
 
   const code = Array.reduce(comments, source, (text, comment) => {
@@ -283,81 +296,109 @@ const parsedSource = (file: string) => {
 /**
  * Modules whose code, outside comments, matches a pattern.
  */
-const modulesWithCode = (files: readonly string[], pattern: RegExp) => {
+const modulesWithCode = (project: AnalyzedProject, files: readonly string[], pattern: RegExp) => {
   return Array.filter(files, (file) => {
-    return pattern.test(parsedSource(file).code);
+    return pattern.test(parsedSource(project, file).code);
   });
 };
 
 /**
  * Modules that silence the type checker with a directive comment.
  */
-const modulesWithCheckerDirectives = () => {
-  return Array.filter(MODULES, (file) => {
-    return Array.some(parsedSource(file).comments, (comment) => {
+const modulesWithCheckerDirectives = (project: AnalyzedProject) => {
+  return Array.filter(project.modules, (file) => {
+    return Array.some(parsedSource(project, file).comments, (comment) => {
       return CHECKER_DIRECTIVE.test(comment.value);
     });
   });
 };
 
-describe('Architectural boundaries', () => {
-  it.each(MODULES)('%s has a layer and hexagonal role', (file) => {
-    expect(Option.isSome(Record.get(PROJECT.graph, file)), 'The module must be included in the application graph').toBe(true);
-    expect(Option.isSome(classifySource(file))).toBe(true);
+layer(projectLayer)('Architectural boundaries', (it) => {
+  it.effect('gives every production module a place in the application graph and a hexagonal role', () => {
+    return Effect.gen(function* () {
+      const project = yield* Project;
+
+      const ungraphed = Array.filter(project.modules, (file) => {
+        return !Record.has(project.graph, file);
+      });
+
+      const unclassified = Array.filter(project.modules, (file) => {
+        return Option.isNone(classifySource(file));
+      });
+
+      assert.isNotEmpty(project.modules);
+      assert.deepStrictEqual(ungraphed, []);
+      assert.deepStrictEqual(unclassified, []);
+    });
   });
 
-  it.each(MODULES)('%s imports only the layers, roles and packages its role allows', (file) => {
-    expect(violationsOf(file)).toStrictEqual([]);
+  it.effect('lets each module import only the layers, roles and packages its role allows', () => {
+    return Effect.gen(function* () {
+      const project = yield* Project;
+
+      const violations = Array.flatMap(project.modules, violationsOf(project));
+
+      assert.deepStrictEqual(violations, []);
+    });
   });
 
-  it.each(modulesIn(INNER_ROLES))('%s avoids direct infrastructure access', (file) => {
-    expect(parsedSource(file).code).not.toMatch(INFRASTRUCTURE_ACCESS);
+  it.effect('keeps the inner roles free of direct infrastructure access', () => {
+    return Effect.gen(function* () {
+      const project = yield* Project;
+
+      const offenders = modulesWithCode(project, modulesIn(project, INNER_ROLES), INFRASTRUCTURE_ACCESS);
+
+      assert.deepStrictEqual(offenders, []);
+    });
   });
 
-  it.each(modulesIn(['presentation']))('%s never reaches server-only modules', (file) => {
-    expect(reachableServerModules(file)).toStrictEqual([]);
+  it.effect('keeps presentation modules from reaching server-only modules', () => {
+    return Effect.gen(function* () {
+      const project = yield* Project;
+
+      const reached = Array.flatMap(modulesIn(project, ['presentation']), reachedServerModules(project));
+
+      assert.deepStrictEqual(reached, []);
+    });
   });
 
-  it('keeps inner application programs native to Effect and Result', () => {
-    expect(modulesWithCode(modulesIn(INNER_ROLES), NON_EFFECT_CONTROL_FLOW)).toStrictEqual([]);
+  it.effect('keeps inner application programs native to Effect and Result', () => {
+    return Effect.gen(function* () {
+      const project = yield* Project;
+
+      const offenders = modulesWithCode(project, modulesIn(project, INNER_ROLES), NON_EFFECT_CONTROL_FLOW);
+
+      assert.deepStrictEqual(offenders, []);
+    });
   });
 
-  it('does not bypass production TypeScript contracts with casts', () => {
-    expect(modulesWithCode(MODULES, CONTRACT_BYPASS)).toStrictEqual([]);
+  it.effect('does not bypass production TypeScript contracts with casts', () => {
+    return Effect.gen(function* () {
+      const project = yield* Project;
+
+      const offenders = modulesWithCode(project, project.modules, CONTRACT_BYPASS);
+
+      assert.deepStrictEqual(offenders, []);
+    });
   });
 
-  it('does not silence the production type checker', () => {
-    expect(modulesWithCheckerDirectives()).toStrictEqual([]);
+  it.effect('does not silence the production type checker', () => {
+    return Effect.gen(function* () {
+      const project = yield* Project;
+
+      const offenders = modulesWithCheckerDirectives(project);
+
+      assert.deepStrictEqual(offenders, []);
+    });
   });
 
-  it('has no circular dependencies between production modules', () => {
-    expect(dependencyCycles()).toStrictEqual([]);
-  });
-});
+  it.effect('has no circular dependencies between production modules', () => {
+    return Effect.gen(function* () {
+      const project = yield* Project;
 
-describe('Architecture rules', () => {
-  it.each([
-    ['src/shared/rpc/studio-rpcs.ts', '@/features/generations/model/gallery-views'],
-    ['src/shared/rpc/studio-rpcs.ts', '@/shared/model/studio-failures'],
-    ['src/features/connections/ui/connection.tsx', '@/shared/rpc/studio-rpcs'],
-    ['src/app/rpc/rpc-handlers.ts', '@/shared/rpc/studio-rpcs'],
-    ['src/app/views/page-hydration.ts', '@/shared/rpc/studio-queries'],
-    ['src/app/views/view-links.ts', '@/shared/routes/studio-routes'],
-  ])('lets %s import %s', (source, specifier) => {
-    expect(dependencyViolation(source, specifier)).toStrictEqual(Option.none());
-  });
+      const cycles = dependencyCycles(project);
 
-  it.each([
-    ['src/shared/rpc/studio-rpcs.ts', '@/features/generations/lib/generation-service'],
-    ['src/shared/rpc/studio-rpcs.ts', '@/shared/routes/studio-routes'],
-    ['src/shared/rpc/studio-rpcs.ts', 'remix/component'],
-    ['src/shared/routes/studio-routes.ts', '@/features/generations/model/gallery-views'],
-    ['src/features/generations/model/gallery-views.ts', '@/shared/rpc/studio-rpcs'],
-  ])('keeps %s from importing %s', (source, specifier) => {
-    expect(Option.isSome(dependencyViolation(source, specifier))).toBe(true);
-  });
-
-  it('classifies the RPC contract as a contract and the RPC server as inbound', () => {
-    expect([classifySource('src/shared/rpc/studio-rpcs.ts'), classifySource('src/app/rpc/rpc-server.ts')]).toStrictEqual([Option.some({ layer: 0, role: 'contract' }), Option.some({ layer: 5, role: 'inbound' })]);
+      assert.deepStrictEqual(cycles, []);
+    });
   });
 });

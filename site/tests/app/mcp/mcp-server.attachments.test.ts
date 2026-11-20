@@ -1,6 +1,6 @@
-import { describe, it } from '@effect/vitest';
-import { Effect, Option } from 'effect';
-import { expect } from 'vite-plus/test';
+import { assert, describe, it } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
+import { Effect } from 'effect';
 
 import { storedBytes, storedText } from '#tests/helpers/bucket.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
@@ -14,9 +14,9 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
 type Role = 'person' | 'scene';
 
 /**
- * Both required reference slots.
+ * Both required reference slots, as table rows.
  */
-const ROLES: readonly Role[] = ['scene', 'person'];
+const ROLES: readonly { readonly role: Role }[] = [{ role: 'scene' }, { role: 'person' }];
 
 /**
  * Creates an empty draft and attaches the fixture image of one role, returning the saved image.
@@ -31,9 +31,9 @@ const attachedTo = Effect.fn('attachedTo')(function* (role: Role) {
 });
 
 /**
- * Creates an empty draft and attempts an attachment to it as the given user.
+ * Creates an empty draft and attempts a scene attachment to it as the given user, or signed out.
  */
-const attachmentAttempt = Effect.fn('attachmentAttempt')(function* (user: string, role: string) {
+const attachmentAttempt = Effect.fn('attachmentAttempt')(function* (user: null | string, role: string) {
   const fixture = yield* studio();
   const draft = yield* fixture.tool('compose_create');
   const failure = yield* fixture.toolError('compose_attach_image', { draftId: draft.id, file: imageFile(), role }, user);
@@ -41,116 +41,133 @@ const attachmentAttempt = Effect.fn('attachmentAttempt')(function* (user: string
   return { failure, fixture };
 });
 
+/**
+ * Draft with both required images attached.
+ */
+const draftWithImages = Effect.gen(function* () {
+  const fixture = yield* studio();
+  const draft = yield* fixture.draftWithImages;
+
+  return { draft, fixture };
+});
+
 describe('Draft image attachments', () => {
-  it.effect.each(ROLES)('saves a %s attachment on the intended draft', (role) => {
+  it.effect.each(ROLES)('saves a $role attachment on the intended draft', ({ role }) => {
     return Effect.gen(function* () {
       const { draft, fixture, image } = yield* attachedTo(role);
-      expect((yield* fixture.tool('compose_read', { draftId: draft.id })).images[role]?.id).toBe(image.id);
+
+      const read = yield* fixture.tool('compose_read', { draftId: draft.id });
+
+      assert.strictEqual(read.images[role]?.id, image.id);
     });
   });
 
-  it.effect.each(ROLES)('stores the downloaded %s bytes', (role) => {
+  it.effect.each(ROLES)('stores the downloaded $role bytes', ({ role }) => {
     return Effect.gen(function* () {
       const { fixture, image } = yield* attachedTo(role);
-      expect(storedBytes(fixture.bucket, imageKey(image.id))).toStrictEqual(Option.some(fixture.images[role]));
+
+      assertSome(storedBytes(fixture.bucket, imageKey(image.id)), fixture.images[role]);
     });
   });
 
-  it.effect.each<readonly [Role, number]>([
-    ['scene', 384],
-    ['person', 512],
-  ])('returns the saved %s image dimensions and format', ([role, height]) => {
+  it.effect.each<{ readonly height: number; readonly role: Role }>([
+    { height: 384, role: 'scene' },
+    { height: 512, role: 'person' },
+  ])('returns the saved $role image dimensions and format', ({ height, role }) => {
     return Effect.gen(function* () {
       const { image } = yield* attachedTo(role);
-      expect([image.height, image.mime, image.width]).toStrictEqual([height, 'image/png', 512]);
+
+      assert.deepStrictEqual([image.height, image.mime, image.width], [height, 'image/png', 512]);
     });
   });
 
   it.effect('assigns different asset IDs to the two reference slots', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const draft = yield* fixture.draftWithImages;
-      expect(draft.scene?.id).not.toBe(draft.person?.id);
+      const { draft } = yield* draftWithImages;
+
+      assert.notStrictEqual(draft.scene?.id, draft.person?.id);
     });
   });
 
   it.effect('does not persist a temporary signed download URL', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const draft = yield* fixture.draftWithImages;
-      expect(storedText(fixture.bucket, draftKey(draft.id))).not.toContain('test-private');
+      const { draft, fixture } = yield* draftWithImages;
+
+      assert.notInclude(storedText(fixture.bucket, draftKey(draft.id)), 'test-private');
     });
   });
 
   it.effect('does not persist the host’s conversation file ID', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const draft = yield* fixture.draftWithImages;
-      expect(storedText(fixture.bucket, draftKey(draft.id))).not.toContain(imageFile().file_id);
+      const { draft, fixture } = yield* draftWithImages;
+
+      assert.notInclude(storedText(fixture.bucket, draftKey(draft.id)), imageFile().file_id);
     });
   });
 
   it.effect('authorizes draft ownership before downloading an attachment', () => {
     return Effect.gen(function* () {
       const { failure, fixture } = yield* attachmentAttempt('bob', 'scene');
-      expect(failure.message).toBe('Composition not found');
-      expect(fixture.fetch).not.toHaveBeenCalled();
+
+      assert.strictEqual(failure.message, 'Composition not found');
+      assert.lengthOf(fixture.requests(''), 0);
     });
   });
 
   it.effect('requires authentication before downloading an attachment', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const draft = yield* fixture.tool('compose_create');
-      const failure = yield* fixture.toolError('compose_attach_image', { draftId: draft.id, file: imageFile(), role: 'scene' }, null);
-      expect(failure.message).toMatch(/Sign in/u);
-      expect(fixture.fetch).not.toHaveBeenCalled();
+      const { failure, fixture } = yield* attachmentAttempt(null, 'scene');
+
+      assert.match(failure.message, /Sign in/u);
+      assert.lengthOf(fixture.requests(''), 0);
     });
   });
 
   it.effect('rejects an invalid role before downloading', () => {
     return Effect.gen(function* () {
       const { failure, fixture } = yield* attachmentAttempt('alice', 'invalid');
-      expect(failure.message).toMatch(/role/u);
-      expect(fixture.fetch).not.toHaveBeenCalled();
+
+      assert.match(failure.message, /role/u);
+      assert.lengthOf(fixture.requests(''), 0);
     });
   });
 
-  it.effect.each<readonly [string, () => Response]>([
-    [
-      'an inaccessible file',
-      () => {
+  it.effect.each<{ readonly label: string; readonly respond: () => Response }>([
+    {
+      label: 'an inaccessible file',
+      respond: () => {
         return new Response(null, { status: 403 });
       },
-    ],
-    [
-      'invalid dimensions',
-      () => {
+    },
+    {
+      label: 'invalid dimensions',
+      respond: () => {
         return new Response(png({ width: 100 }));
       },
-    ],
-    [
-      'invalid image content',
-      () => {
+    },
+    {
+      label: 'invalid image content',
+      respond: () => {
         return new Response('<html>Not an image</html>');
       },
-    ],
-  ])('preserves existing references after %s', ([, respond]) => {
+    },
+  ])('preserves existing references after $label', ({ respond }) => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const draft = yield* fixture.draftWithImages;
+      const { draft, fixture } = yield* draftWithImages;
       fixture.fetch.mockResolvedValue(respond());
+
       yield* fixture.call('compose_attach_image', { draftId: draft.id, file: imageFile(), role: 'scene' });
+
       const read = yield* fixture.tool('compose_read', { draftId: draft.id });
-      expect({ person: read.person, scene: read.scene }).toStrictEqual({ person: draft.person, scene: draft.scene });
+      assert.deepStrictEqual({ person: read.person, scene: read.scene }, { person: draft.person, scene: draft.scene });
     });
   });
 
   it.effect('does not call BFL while attaching references', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      yield* fixture.draftWithImages;
-      expect(fixture.requests('bfl.ai')).toHaveLength(0);
+      const { fixture } = yield* draftWithImages;
+
+      assert.lengthOf(fixture.requests('bfl.ai'), 0);
     });
   });
 });

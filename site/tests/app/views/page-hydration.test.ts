@@ -1,8 +1,7 @@
-import { layer } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Schema } from 'effect';
 import { Hydration } from 'effect/reactivity';
 import { RpcTest } from 'effect/rpc';
-import { expect } from 'vite-plus/test';
 
 import { completed, requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
@@ -31,8 +30,10 @@ layer(handlersLayer, { buildPerTest: true })('Page seeds', (it) => {
       yield* completed;
       const client = yield* RpcTest.makeClient(StudioRpcs);
       const answered = yield* client.ListGenerations({});
+
       const seeded = yield* asViewer(PAGE_HYDRATION.gallery({}));
-      expect(seededValues(seeded)).toStrictEqual(seededValues(galleryQuery.seed({}, answered)));
+
+      assert.deepStrictEqual(seededValues(seeded), seededValues(galleryQuery.seed({}, answered)));
     });
   });
 
@@ -41,8 +42,10 @@ layer(handlersLayer, { buildPerTest: true })('Page seeds', (it) => {
       const address = yield* requestedGroup(2);
       const client = yield* RpcTest.makeClient(StudioRpcs);
       const answered = yield* client.GroupStatus(address);
+
       const seeded = yield* asViewer(PAGE_HYDRATION.group(address));
-      expect(seededValues(seeded)).toStrictEqual(seededValues(groupStatusQuery.seed(address, answered)));
+
+      assert.deepStrictEqual(seededValues(seeded), seededValues(groupStatusQuery.seed(address, answered)));
     });
   });
 
@@ -51,8 +54,10 @@ layer(handlersLayer, { buildPerTest: true })('Page seeds', (it) => {
       const { ref: address } = yield* completed;
       const client = yield* RpcTest.makeClient(StudioRpcs);
       const answered = yield* client.ResultInfo(address);
+
       const seeded = yield* asViewer(PAGE_HYDRATION.result(address));
-      expect(seededValues(seeded)).toStrictEqual(seededValues(resultInfoQuery.seed(address, answered)));
+
+      assert.deepStrictEqual(seededValues(seeded), seededValues(resultInfoQuery.seed(address, answered)));
     });
   });
 });
