@@ -2,7 +2,7 @@ import { Array, Function, Option, type Record, Schema, Struct } from 'effect';
 
 import type { Generation } from '@/features/generations/model/generation';
 import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
-import type { GroupCounts } from '@/shared/model/group-counts';
+import type { GroupCounts } from '@/features/generations/model/group-counts';
 
 /**
  * Overall statuses of a generation group.

@@ -1,6 +1,6 @@
 import { Result, Schema } from 'effect';
 
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 
 /**
  * Size of one `compose_result_chunk` slice; its base64 form stays well below tool response limits.

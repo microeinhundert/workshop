@@ -5,7 +5,7 @@ import { type AuthScheme, type AuthSchemeFailure, type BadAuth, requireAuth } fr
 import { requireAuthenticatedUser } from '@/app/http/authenticated-user';
 import { failureResponse } from '@/app/http/error-responses';
 import { AuthenticationError } from '@/app/http/errors';
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 import type { Identifier } from '@/shared/model/identity';
 
 /**

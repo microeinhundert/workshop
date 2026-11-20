@@ -6,7 +6,7 @@ import { completed, submitted } from '#tests/helpers/application-scenarios.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application.ts';
 import { controlledClock } from '#tests/helpers/controlled-clock.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
-import { CompositionService } from '@/app/studio-service';
+import { StudioService } from '@/app/lib/studio-service';
 import { AcceptedSubmissionSchema, ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import type { GenerationRef } from '@/shared/model/identity';
 
@@ -52,7 +52,7 @@ const wakingAt = (elapsed: Ref.Ref<number>, wakeAt: number) => {
  * clock's elapsed time and sleeps.
  */
 const waitOnAdvancingClock = Effect.fn('waitOnAdvancingClock')(function* (ref: GenerationRef, seconds: number) {
-  const app = yield* CompositionService;
+  const app = yield* StudioService;
   const elapsed = yield* Ref.make(0);
   const sleeps = yield* Ref.make<readonly number[]>([]);
   const response = yield* app.waitForGeneration(ref, seconds).pipe(Effect.provideService(Clock.Clock, advancingClock(elapsed, sleeps)));

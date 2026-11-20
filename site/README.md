@@ -126,7 +126,7 @@ on failures or a deleted job. No proactive completion message is promised after
 the host stops the assistant turn or the user closes the conversation.
 
 Application services are split by workflow under each slice's `lib/`, with
-`CompositionService` keeping the existing API entry point. Browser components and styles
+`StudioService` (`src/app/lib/studio-service.ts`) keeping the existing API entry point. Browser components and styles
 live in each slice's `ui/` and in `src/shared/ui/`. `scripts/vite/studio-assets.ts` compiles separate
 minified boot and component entries with shared runtime chunks through Vite and embeds them and the shared/page CSS in the Worker;
 `npm run dev` recompiles them after every source edit. `/assets/boot.js?v=<hash>` boots Remix and `/assets/studio.js?v=<hash>` serves

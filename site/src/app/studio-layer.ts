@@ -1,6 +1,6 @@
 import { Layer } from 'effect';
 
-import { CompositionService } from '@/app/studio-service';
+import { StudioService } from '@/app/lib/studio-service';
 import { ConnectionService } from '@/features/connections/lib/connection-service';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { DraftService } from '@/features/drafts/lib/draft-service';
@@ -31,4 +31,4 @@ const generationLayer = () => {
  * images, previews, randomness). The signed-in user's repositories are request-scoped, so the use cases resolve
  * them per call from the context each request provides.
  */
-export const studioLayer = CompositionService.layer.pipe(Layer.provide(Layer.mergeAll(generationLayer(), ConnectionService.layer)));
+export const studioLayer = StudioService.layer.pipe(Layer.provide(Layer.mergeAll(generationLayer(), ConnectionService.layer)));

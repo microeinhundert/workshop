@@ -1,9 +1,9 @@
 import { Effect, Number, type Option, Record, Ref, Result, Struct } from 'effect';
 
+import type { Images } from '@/features/drafts/model/image-store';
 import { requireReferenceBudget } from '@/features/drafts/model/reference-budget';
 import type { ReferenceImages } from '@/features/drafts/model/reference-images';
-import { MissingReferenceError } from '@/shared/model/domain-errors';
-import type { Images } from '@/shared/model/image-store';
+import { MissingReferenceError } from '@/shared/model/errors';
 import type { ImageReference } from '@/shared/model/images';
 
 /**

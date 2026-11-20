@@ -3,8 +3,8 @@ import { Schema, Struct } from 'effect';
 import { COMPOSITION_FIELDS } from '@/features/drafts/model/composition-fields';
 import { GenerationInputSchema } from '@/features/drafts/model/generation-input';
 import { Generation } from '@/features/generations/model/generation';
+import { GroupCountsSchema } from '@/features/generations/model/group-counts';
 import { GroupStatusSchema } from '@/features/generations/model/group-status';
-import { GroupCountsSchema } from '@/shared/model/group-counts';
 
 /**
  * The input a card shows of what its generation was made from, narrowed to the given input fields.

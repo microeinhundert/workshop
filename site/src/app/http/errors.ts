@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 
-import { FAILURE_FIELDS } from '@/shared/model/domain-errors';
+import { FAILURE_FIELDS } from '@/shared/model/failure-fields';
 
 /**
  * Failure fields whose message defaults to a fixed text, for errors raised without a specific message.

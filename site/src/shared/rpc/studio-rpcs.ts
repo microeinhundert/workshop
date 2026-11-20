@@ -1,11 +1,11 @@
 import { Rpc, RpcGroup } from 'effect/rpc';
 
+import { ConnectionRequestSchema } from '@/features/connections/model/connection-request';
+import { ConnectionStateSchema } from '@/features/connections/model/connection-state';
 import { GalleryPageSchema, GalleryPositionSchema } from '@/features/generations/model/gallery-views';
 import { GenerationDeletionSchema } from '@/features/generations/model/generation-views';
 import { GroupDeletionSchema, GroupStateSchema } from '@/features/generations/model/group-views';
 import { ResultInfoSchema } from '@/features/results/model/result-views';
-import { ConnectionRequestSchema } from '@/shared/model/connection-request';
-import { ConnectionStateSchema } from '@/shared/model/connection-state';
 import { StudioFailureSchema } from '@/shared/model/errors';
 import { GenerationRefSchema } from '@/shared/model/identity';
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { draft, image } from '#tests/helpers/complete-draft.ts';
 import type { CompositionChanges } from '@/features/drafts/model/composition';
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 
 describe('Immutable domain state', () => {
   it('leaves the original draft unchanged when a revision succeeds', () => {

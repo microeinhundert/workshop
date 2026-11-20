@@ -3,8 +3,8 @@ import { Schema, Struct } from 'effect';
 import { GroupCardSchema } from '@/features/generations/model/gallery-views';
 import { PollingGuidanceSchema } from '@/features/generations/model/generation-views';
 import { MemberStatusSchema } from '@/features/generations/model/group-status';
+import { PromptDetailsSchema } from '@/features/generations/model/prompt-details';
 import { GenerationRefSchema } from '@/shared/model/identity';
-import { PromptDetailsSchema } from '@/shared/model/prompt-details';
 
 /**
  * One member of a generation group as shown on its group page, with its preview and download once ready; its order is

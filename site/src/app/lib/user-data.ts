@@ -1,9 +1,9 @@
 import { Context, Effect, Stream } from 'effect';
 
+import type { Credentials } from '@/features/connections/model/credential-vault';
 import type { Compositions } from '@/features/drafts/model/composition-repository';
+import type { Images } from '@/features/drafts/model/image-store';
 import type { Generations } from '@/features/generations/model/generation-repository';
-import type { Credentials } from '@/shared/model/credential-vault';
-import type { Images } from '@/shared/model/image-store';
 import type { Results } from '@/shared/model/result-store';
 
 /**
@@ -16,7 +16,7 @@ export type UserPorts = Compositions | Credentials | Generations | Images | Resu
  * per request, bound to that request's Worker bindings; a missing or malformed credential key fails only the
  * credential operations that need it.
  */
-export class UserData extends Context.Service<UserData, { readonly open: (userId: string) => Effect.Effect<Context.Context<UserPorts>> }>()('flux-person-compose-studio/app/user-data/UserData') {}
+export class UserData extends Context.Service<UserData, { readonly open: (userId: string) => Effect.Effect<Context.Context<UserPorts>> }>()('flux-person-compose-studio/app/lib/user-data/UserData') {}
 
 /**
  * Runs a Studio program as the given signed-in user, on that user's repositories in the current request's storage.

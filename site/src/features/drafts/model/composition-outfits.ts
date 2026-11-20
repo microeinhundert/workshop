@@ -1,6 +1,6 @@
 import { Array, Result, Schema, String } from 'effect';
 
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 
 /**
  * Most outfits a draft may describe.

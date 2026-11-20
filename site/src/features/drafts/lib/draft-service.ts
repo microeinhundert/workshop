@@ -1,20 +1,19 @@
 import { Array, Context, DateTime, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
+import { Credentials } from '@/features/connections/model/credential-vault';
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
 import { attachDraftImage } from '@/features/drafts/lib/draft-attachment';
 import { loadDraftReferences } from '@/features/drafts/lib/draft-references';
 import { saveDraft } from '@/features/drafts/lib/draft-save';
-import { draftView } from '@/features/drafts/lib/draft-view';
+import { Attachments } from '@/features/drafts/model/chat-images';
 import { Composition, type CompositionChanges } from '@/features/drafts/model/composition';
 import { Compositions } from '@/features/drafts/model/composition-repository';
-import type { StudioFocus } from '@/features/drafts/model/draft-views';
+import { draftView, type StudioFocus } from '@/features/drafts/model/draft-views';
+import { Images } from '@/features/drafts/model/image-store';
 import { domain } from '@/shared/lib/domain-effect';
 import { perCall } from '@/shared/lib/per-call';
-import { Attachments } from '@/shared/model/chat-images';
-import { Credentials } from '@/shared/model/credential-vault';
 import { newIdentifier } from '@/shared/model/identity';
-import { Images } from '@/shared/model/image-store';
 
 /**
  * Resolves the services the draft use cases share once, when the service layer is built.

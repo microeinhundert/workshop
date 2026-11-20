@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { FAILURE_FIELDS } from '@/shared/model/domain-errors';
+import { FAILURE_FIELDS } from '@/shared/model/failure-fields';
 
 /**
  * The attachment download could not complete; retrying the same file access may succeed.

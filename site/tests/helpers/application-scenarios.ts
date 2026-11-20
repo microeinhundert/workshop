@@ -1,6 +1,6 @@
 import { Array, Effect, Option, Struct } from 'effect';
 
-import { CompositionService, type Studio } from '@/app/studio-service';
+import { type Studio, StudioService } from '@/app/lib/studio-service';
 
 import { generationRef } from './addresses.ts';
 import { CAPTION, layout } from './draft-inputs.ts';
@@ -9,7 +9,7 @@ import { CAPTION, layout } from './draft-inputs.ts';
  * Creates a draft with both references and a layout, ready to generate.
  */
 export const prepared = Effect.gen(function* () {
-  const app = yield* CompositionService;
+  const app = yield* StudioService;
   const draft = yield* app.create();
 
   yield* Effect.forEach(

@@ -18,4 +18,4 @@ export interface CredentialVault {
  *
  * @effect-leakable-service
  */
-export class Credentials extends Context.Service<Credentials, CredentialVault>()('flux-person-compose-studio/shared/model/credential-vault/Credentials') {}
+export class Credentials extends Context.Service<Credentials, CredentialVault>()('flux-person-compose-studio/features/connections/model/credential-vault/Credentials') {}

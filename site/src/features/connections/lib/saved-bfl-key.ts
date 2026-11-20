@@ -1,13 +1,13 @@
 import { Effect } from 'effect';
 
-import { requireBflConnection } from '@/features/connections/lib/bfl-connection-guard';
+import { requireBflConnection } from '@/features/connections/model/bfl-connection-guard';
+import { Credentials } from '@/features/connections/model/credential-vault';
 import { domain } from '@/shared/lib/domain-effect';
-import { Credentials } from '@/shared/model/credential-vault';
 
 /**
  * Reads the saved BFL key, failing with the given message when none is connected.
  */
-export const requireBflKey = Effect.fn('Generations.requireBflKey')(function* (message: string) {
+export const requireSavedBflKey = Effect.fn('Connections.requireSavedBflKey')(function* (message: string) {
   const credentials = yield* Credentials;
   const storedKey = yield* credentials.get;
 

@@ -10,9 +10,9 @@ import { UNUSED_CRYPTO } from '#tests/helpers/crypto.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 import { encodeJson } from '#tests/helpers/wire.ts';
 import { r2UserData, storageAdapters } from '@/app/r2-storage';
+import { Credentials } from '@/features/connections/model/credential-vault';
 import { Generation } from '@/features/generations/model/generation';
 import { SaveOutcomeSchema, WRITTEN } from '@/features/generations/model/save-outcome';
-import { Credentials } from '@/shared/model/credential-vault';
 import { CredentialConfigurationError, OperationError, StorageConflictError } from '@/shared/model/errors';
 
 /**

@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, type Option, Result } from 'effect';
 
 import { DraftAccess } from '@/features/drafts/lib/draft-access';
-import { requireGeneration, requireVisibleGeneration } from '@/features/generations/lib/generation-guards';
+import { requireGeneration, requireVisibleGeneration } from '@/features/generations/model/generation-guards';
 import { type GenerationRecord, requireSingleGeneration } from '@/features/generations/model/generation-record';
 import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/domain-effect';

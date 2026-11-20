@@ -1,10 +1,10 @@
 import { DateTime, Effect, Option } from 'effect';
 
 import type { Resolution } from '@/features/drafts/model/resolution';
-import { requireStoredGeneration } from '@/features/generations/lib/generation-guards';
 import { loadGroup, type RecordServices, refreshGroupOf } from '@/features/generations/lib/group-records';
 import { Generation } from '@/features/generations/model/generation';
 import { GenerationEventSchema } from '@/features/generations/model/generation-events';
+import { requireStoredGeneration } from '@/features/generations/model/generation-guards';
 import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/domain-effect';
 import type { GenerationRef } from '@/shared/model/identity';

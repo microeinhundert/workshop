@@ -1,10 +1,10 @@
 import { Effect, Layer } from 'effect';
 
+import type { Studio } from '@/app/lib/studio-service';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '@/app/mcp/attachment-diagnostics';
 import { groupLink, referenceImages, resultLink } from '@/app/mcp/content-blocks';
 import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, withoutBlocks } from '@/app/mcp/content-tool';
 import { ComposeAttachImage, ComposeBulkStatus, ComposeGenerateBulk, ComposePollBulk, ComposeRead, ComposeResult, ComposeResultChunk } from '@/app/mcp/tool-definitions';
-import type { Studio } from '@/app/studio-service';
 import { LINKED_VIEWS } from '@/app/views/linked-views';
 import type { AttachmentRequest } from '@/features/drafts/model/attachment-request';
 import { ResultChunkPositionSchema } from '@/features/results/model/result-views';

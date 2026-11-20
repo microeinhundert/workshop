@@ -5,14 +5,13 @@ import { HttpServerRequest, Url } from 'effect/http';
 import { requireAuthenticatedUser } from '@/app/http/authenticated-user';
 import { reportDefect } from '@/app/http/defect-response';
 import type { AuthenticationError } from '@/app/http/errors';
-import type { StudioRequirements } from '@/app/studio-requirements';
-import { CompositionService } from '@/app/studio-service';
-import { UserData } from '@/app/user-data';
+import type { StudioRequirements } from '@/app/lib/studio-requirements';
+import { StudioService } from '@/app/lib/studio-service';
+import { UserData } from '@/app/lib/user-data';
 import { type LinkedView, view } from '@/app/views/linked-views';
 import { asViewer, Viewer } from '@/app/views/viewer';
 import { measureToolCall } from '@/shared/lib/observability';
-import { ValidationError } from '@/shared/model/domain-errors';
-import { OperationError } from '@/shared/model/errors';
+import { OperationError, ValidationError } from '@/shared/model/errors';
 
 /**
  * Parses the absolute URL of an incoming request; the runtime only hands over valid URLs.
@@ -47,8 +46,8 @@ const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpSer
   const url = yield* Effect.mapError(Effect.fromResult(requireRequestUrl(request.originalUrl)), Function.constant(INVALID_REQUEST_URL));
 
   const userData = yield* UserData;
-  const studio = yield* CompositionService;
-  const services = Context.make(UserData, userData).pipe(Context.add(CompositionService, studio));
+  const studio = yield* StudioService;
+  const services = Context.make(UserData, userData).pipe(Context.add(StudioService, studio));
   const identity = requireAuthenticatedUser(request.headers);
 
   return McpCaller.of({

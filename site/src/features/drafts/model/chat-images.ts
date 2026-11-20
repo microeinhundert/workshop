@@ -13,4 +13,4 @@ export interface ChatImages {
 /**
  * The chat attachment service the draft use cases depend on.
  */
-export class Attachments extends Context.Service<Attachments, ChatImages>()('flux-person-compose-studio/shared/model/chat-images/Attachments') {}
+export class Attachments extends Context.Service<Attachments, ChatImages>()('flux-person-compose-studio/features/drafts/model/chat-images/Attachments') {}

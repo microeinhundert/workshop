@@ -1,5 +1,7 @@
 import { Effect, flow, type Schema, Stream } from 'effect';
 
+import { type Studio, StudioService } from '@/app/lib/studio-service';
+import type { UserPorts } from '@/app/lib/user-data';
 import {
   ComposeBulkStatus,
   ComposeCreate,
@@ -19,13 +21,11 @@ import {
   ComposeResultChunk,
   ComposeUpdate,
 } from '@/app/mcp/tool-definitions';
-import { CompositionService, type Studio } from '@/app/studio-service';
-import type { UserPorts } from '@/app/user-data';
 import { loadDraftImages } from '@/app/views/draft-image-loading';
 import { linkGallery, linkGroup, linkGroupDeletion, linkHistory, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '@/app/views/view-links';
 import { Viewer } from '@/app/views/viewer';
+import { ConnectionRequestSchema } from '@/features/connections/model/connection-request';
 import { AttachmentRequestSchema } from '@/features/drafts/model/attachment-request';
-import { ConnectionRequestSchema } from '@/shared/model/connection-request';
 import type { StudioFailure } from '@/shared/model/errors';
 import type { GenerationRef } from '@/shared/model/identity';
 import { Disconnect, ResultInfo } from '@/shared/rpc/studio-rpcs';
@@ -218,7 +218,7 @@ export const LINKED_VIEWS = {
  */
 export const view = Effect.fnUntraced(function* <Input, Value, View>(linked: LinkedView<Input, Value, View>, input: Input) {
   const viewer = yield* Viewer;
-  const studio = yield* CompositionService;
+  const studio = yield* StudioService;
   const value = yield* linked.run(studio, input);
 
   return yield* linked.present(value, viewer.origin);
@@ -231,7 +231,7 @@ export const view = Effect.fnUntraced(function* <Input, Value, View>(linked: Lin
 export const followGroup = (ref: GenerationRef) => {
   return Stream.unwrap(
     Effect.gen(function* () {
-      const studio = yield* CompositionService;
+      const studio = yield* StudioService;
       const viewer = yield* Viewer;
 
       return Stream.map(studio.groupProgress(ref), (group) => {

@@ -1,6 +1,6 @@
 import { type Duration, Effect, Option } from 'effect';
 
-import { requireBflKey } from '@/features/generations/lib/bfl-key-lookup';
+import { requireSavedBflKey } from '@/features/connections/lib/saved-bfl-key';
 import { saveLiveRecord } from '@/features/generations/lib/live-records';
 import { resultDescriptor, type StoredResult } from '@/features/generations/lib/stored-result';
 import { DerivedFileSchema } from '@/features/generations/model/derived-file';
@@ -51,7 +51,7 @@ const storeResult = Effect.fn('Generations.storeResult')(function* (services: Ob
  * Asks BFL for the generation's progress and saves it, storing the image as soon as it is ready.
  */
 const observeProvider = Effect.fn('Generations.observeProvider')(function* (services: ObservationServices, generation: Generation, { pollingUrl, timeout }: ProviderCheck) {
-  const key = yield* requireBflKey(RECONNECT_BFL);
+  const key = yield* requireSavedBflKey(RECONNECT_BFL);
   const observation = yield* services.generator.poll(pollingUrl, key, timeout);
   const observed = generation.observe(observation);
 

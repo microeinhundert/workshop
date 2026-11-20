@@ -50,3 +50,11 @@ export type StudioFocus = typeof StudioFocusSchema.Type;
  * pages for the gallery and the connection.
  */
 export const StudioOverviewSchema = StudioFocusSchema.mapFields(Struct.assign({ connected: Schema.Boolean, drafts: Schema.Array(DraftSummarySchema), galleryUrl: Schema.String, setupUrl: Schema.String }));
+
+/**
+ * The stored fields of a draft as plain data together with its reference map, the view every draft operation
+ * returns.
+ */
+export const draftView = (composition: Composition) => {
+  return { ...Struct.pick(composition, Struct.keys(Composition.fields)), referenceMap: composition.referenceImages.mapping() };
+};

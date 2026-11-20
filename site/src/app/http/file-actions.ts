@@ -7,7 +7,7 @@ import { refFrom, type RefParams } from '@/app/http/generation-route-params';
 import type { PageRequest } from '@/app/http/page-render';
 import { decodeQuery } from '@/app/http/search-params';
 import { type FrontendOptions, userAction } from '@/app/http/user-action';
-import { CompositionService } from '@/app/studio-service';
+import { StudioService } from '@/app/lib/studio-service';
 import { PreviewRequestSchema } from '@/features/results/model/preview-policy';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 
@@ -32,7 +32,7 @@ const previewRequest = decodeQuery(PreviewRequestSchema, 'Use gallery or detail 
 const previewImage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
   const ref = yield* refFrom(params);
   const request = yield* previewRequest(page.url);
-  const studio = yield* CompositionService;
+  const studio = yield* StudioService;
   const asset = yield* studio.image(ref, request);
 
   return yield* storedFileResponse(asset, page.request, PREVIEW_DELIVERY);
@@ -43,7 +43,7 @@ const previewImage = Effect.fnUntraced(function* (page: PageRequest, params: Ref
  */
 const originalDownload = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
   const ref = yield* refFrom(params);
-  const studio = yield* CompositionService;
+  const studio = yield* StudioService;
   const asset = yield* studio.download(ref);
 
   return yield* storedFileResponse(asset, page.request, DOWNLOAD_DELIVERY);

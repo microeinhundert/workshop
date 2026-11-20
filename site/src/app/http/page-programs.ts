@@ -7,7 +7,7 @@ import { refFrom, type RefParams } from '@/app/http/generation-route-params';
 import { type PageRequest, renderDocument } from '@/app/http/page-render';
 import { decodeQuery, nonEmptySearchParam } from '@/app/http/search-params';
 import { type FrontendOptions, userAction } from '@/app/http/user-action';
-import { CompositionService } from '@/app/studio-service';
+import { StudioService } from '@/app/lib/studio-service';
 import { PAGE_HYDRATION } from '@/app/views/page-seeds';
 import { connectionNotice } from '@/features/connections/model/connection-display';
 import { Connection } from '@/features/connections/ui/connection';
@@ -44,7 +44,7 @@ const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
  * The connection page with a notice; a failure status marks the notice as an error.
  */
 export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, message: string, failureStatus?: number) {
-  const studio = yield* CompositionService;
+  const studio = yield* StudioService;
   const state = yield* studio.status();
   const node = createElement(Connection, { notice: { connected: state.connected, failed: failureStatus !== undefined, message } });
 

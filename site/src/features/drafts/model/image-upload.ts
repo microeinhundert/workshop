@@ -2,7 +2,7 @@ import { HashSet, Result } from 'effect';
 
 import { requireImageRole } from '@/features/drafts/model/image-role';
 import { requireImageSize } from '@/features/drafts/model/image-size-limits';
-import { ValidationError } from '@/shared/model/domain-errors';
+import { ValidationError } from '@/shared/model/errors';
 
 /**
  * Image formats Studio accepts for uploads.
