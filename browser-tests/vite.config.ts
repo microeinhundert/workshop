@@ -1,6 +1,8 @@
+import { Array } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
+import { RESTRICTED_GLOBALS } from '../site/scripts/vite/effect-replacements.ts';
 import { STUDIO_LINT } from '../site/scripts/vite/oxlint.ts';
 
 /**
@@ -22,11 +24,47 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // Vite and the Site's `vp dev` load these files before any subpath import resolves, and Vite takes a default export.
-    files: ['vite.config.ts', 'src/site/site-overlay.config.ts'],
+    // Vite, Vitest and Playwright take their configuration as a default export; the configurations that extend the
+    // Site's reach it by its path, and Node loads the overlay before any subpath import resolves.
+    files: ['vite.config.ts', 'src/site/site-overlay.config.ts', 'src/seeding/seed.vitest.config.ts', 'src/browser/playwright.config.ts'],
     rules: {
       'eslint/no-restricted-imports': 'off',
       'import/no-default-export': 'off',
+    },
+  },
+  {
+    // The seeding reuses the Site's test helpers, which belong to another package and are reached by their path.
+    files: ['src/seeding/seeded-studio.ts', 'src/seeding/site-handler.ts'],
+    rules: { 'eslint/no-restricted-imports': 'off' },
+  },
+  {
+    // The Site's test helpers call the application through a Promise-returning request handler; this one forwards
+    // each request to the running dev server with the platform's `fetch`.
+    files: ['src/seeding/site-handler.ts'],
+    rules: {
+      'effecttsgo/global-fetch': 'off',
+      'eslint/no-restricted-globals': [
+        'error',
+        ...Array.filter(RESTRICTED_GLOBALS, ({ name }) => {
+          return name !== 'fetch';
+        }),
+      ],
+    },
+  },
+  {
+    // Playwright colors its failure messages for a terminal; Node's own function removes the control characters.
+    files: ['src/browser/spec-outcome.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': ['error', { allow: ['node:util'] }],
+    },
+  },
+  {
+    // Specs are Playwright tests: its API is Promise-based and its files are named `*.spec.ts`, not Vitest suites.
+    files: ['src/specs/**'],
+    rules: {
+      'effecttsgo/async-function': 'off',
+      'vitest/consistent-test-filename': 'off',
     },
   },
   {

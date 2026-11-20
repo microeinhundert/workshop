@@ -1,19 +1,20 @@
-import { Array, Duration, Effect, Path, Ref, Schedule, Stream } from 'effect';
+import { Array, Duration, Effect, Ref, Schedule, Stream } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { packagePath, sitePath } from '#src/package-paths.ts';
 import { siteEnvironment } from '#src/site/site-environment.ts';
-import { SiteStartFailed } from '#src/site/site-start-failed.ts';
+import { ToolFailed } from '#src/tools/tool-failed.ts';
 
 /**
- * The Site package, relative to this module's directory.
+ * The Vite configuration the dev server runs with, in this package.
  */
-const SITE_DIRECTORY = '../../../site';
+const OVERLAY_CONFIG = 'src/site/site-overlay.config.ts';
 
 /**
- * The Vite configuration the dev server runs with, next to this module.
+ * The Site's Vite+ executable, in the Site package.
  */
-const OVERLAY_CONFIG = 'site-overlay.config.ts';
+const SITE_VP = 'node_modules/.bin/vp';
 
 /**
  * How long the dev server may take to answer its first request.
@@ -48,13 +49,13 @@ export interface SiteDevServerOptions {
  * The spawner runs it as a process group, so stopping it also stops its workerd.
  */
 const devCommand = Effect.fnUntraced(function* ({ port, standInOrigin }: SiteDevServerOptions) {
-  const path = yield* Path.Path;
-  const here = yield* path.fromFileUrl(new URL('.', import.meta.url));
-  const site = path.resolve(here, SITE_DIRECTORY);
-  const overlay = path.join(here, OVERLAY_CONFIG);
+  const overlay = yield* packagePath(OVERLAY_CONFIG);
 
-  return ChildProcess.make(path.join(site, 'node_modules', '.bin', 'vp'), ['dev', '--config', overlay, '--configLoader', 'native', '--port', `${port}`, '--strictPort'], {
-    cwd: site,
+  const vp = yield* sitePath(SITE_VP);
+  const cwd = yield* sitePath('.');
+
+  return ChildProcess.make(vp, ['dev', '--config', overlay, '--configLoader', 'native', '--port', `${port}`, '--strictPort'], {
+    cwd,
     env: siteEnvironment(standInOrigin),
     extendEnv: true,
     forceKillAfter: SHUTDOWN_GRACE,
@@ -78,20 +79,35 @@ const recordOutput = (handle: ChildProcessSpawner.ChildProcessHandle, output: Re
 };
 
 /**
- * Completes once the dev server answers a request, whatever the answer.
- */
-const answering = (origin: string) => {
-  return HttpClient.get(origin).pipe(Effect.retry(Schedule.spaced(PROBE_INTERVAL)), Effect.asVoid);
-};
-
-/**
  * Fails with the dev server's last output, for the given reason.
  */
 const startFailed = Effect.fnUntraced(function* (output: Ref.Ref<readonly string[]>, reason: string) {
   const lines = yield* Ref.get(output);
 
-  return yield* SiteStartFailed.make({ message: `The Site's dev server did not start: ${reason}.`, output: Array.join(lines, '\n') });
+  return yield* ToolFailed.make({ message: `The Site's dev server did not start: ${reason}.`, output: Array.join(lines, '\n') });
 });
+
+/**
+ * Fails when something already answers at the origin: the dev server could not take its port, and the readiness
+ * probe would mistake the other server for the Site.
+ */
+const requireFreePort = (origin: string, output: Ref.Ref<readonly string[]>) => {
+  return Effect.matchEffect(HttpClient.get(origin), {
+    onFailure: () => {
+      return Effect.void;
+    },
+    onSuccess: () => {
+      return startFailed(output, `${origin} is already in use`);
+    },
+  });
+};
+
+/**
+ * Completes once the dev server answers a request, whatever the answer.
+ */
+const answering = (origin: string) => {
+  return HttpClient.get(origin).pipe(Effect.retry(Schedule.spaced(PROBE_INTERVAL)), Effect.asVoid);
+};
 
 /**
  * Waits until the dev server answers, failing when it exits first or stays silent past the startup limit.
@@ -118,6 +134,8 @@ export const siteDevServer = Effect.fn('siteDevServer')(function* (options: Site
   const command = yield* devCommand(options);
   const output = yield* Ref.make<readonly string[]>([]);
   const origin = `http://localhost:${options.port}`;
+
+  yield* requireFreePort(origin, output);
 
   const handle = yield* Effect.catch(spawner.spawn(command), (cause) => {
     return startFailed(output, cause.message);

@@ -1,0 +1,58 @@
+import { Schema } from 'effect';
+
+/**
+ * How a case ended: its spec passed, or it failed.
+ */
+export const VerdictSchema = Schema.Literals(['passed', 'failed']);
+
+/**
+ * One step of a case: what the user does and what the app is expected to show.
+ */
+export const StepSchema = Schema.Struct({ action: Schema.NonEmptyString, expected: Schema.NonEmptyString });
+
+/**
+ * A file of the results folder, by its name inside the folder.
+ */
+const ResultFileSchema = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9.-]*$/u, { message: 'Expected a file name inside the results folder' }));
+
+/**
+ * The outcome of one case: the user story it covers, the state it was seeded with, its steps and its verdict, with
+ * the recording of the browser session when one was kept, and for a failed case the reason and a screenshot of the
+ * failure. In the file, an absent value is an absent key.
+ */
+export const CaseResultSchema = Schema.Struct({
+  explanation: Schema.OptionFromOptionalKey(Schema.String),
+  id: ResultFileSchema,
+  screenshot: Schema.OptionFromOptionalKey(ResultFileSchema),
+  seededState: Schema.NonEmptyString,
+  steps: Schema.NonEmptyArray(StepSchema),
+  userStory: Schema.NonEmptyString,
+  verdict: VerdictSchema,
+  video: Schema.OptionFromOptionalKey(ResultFileSchema),
+});
+
+/**
+ * The outcome of one case.
+ */
+export type CaseResult = typeof CaseResultSchema.Type;
+
+/**
+ * The manifest of a results folder: every case of the run, in the order they ran. It is the only contract between
+ * the `run` command, which writes it, and the `report` command, which reads it.
+ */
+export const ManifestSchema = Schema.Struct({ cases: Schema.Array(CaseResultSchema) });
+
+/**
+ * The manifest of a results folder.
+ */
+export type Manifest = typeof ManifestSchema.Type;
+
+/**
+ * The manifest as the JSON text of its file.
+ */
+export const ManifestFileSchema = Schema.fromJsonString(ManifestSchema);
+
+/**
+ * Name of the manifest inside a results folder.
+ */
+export const MANIFEST_FILE = 'manifest.json';

@@ -1,6 +1,6 @@
 # Browser tests
 
-A CLI that runs the Studio Site locally for browser testing: the Site's dev server with the mock sign-in, and a stand-in that answers every outbound request of the Worker, so no call reaches BFL and no credits are spent. It is development tooling: nothing here is a dependency of `site/` or part of what the Site publishes.
+A CLI that tests the Studio Site in a browser: it runs the Site's dev server with the mock sign-in and a stand-in that answers every outbound request of the Worker, so no call reaches BFL and no credits are spent, seeds the state a test case needs, runs the case in a recorded browser and writes the results. It is development tooling: nothing here is a dependency of `site/` or part of what the Site publishes.
 
 ## Usage
 
@@ -9,16 +9,51 @@ The CLI runs TypeScript directly on Node.js 26 (see `site/.node-version`) and ne
 ```sh
 npm ci --prefix ../site
 npm ci
-npm run browser-tests -- serve            # the Site on http://localhost:5173
+npx playwright install --only-shell chromium   # once, for `run`
+npm run browser-tests -- serve                 # the Site on http://localhost:5173
 npm run browser-tests -- serve --port 5199
-npm run check                             # format check, house lint rules, type check, tests
+npm run browser-tests -- run                   # the test cases, into ./results
+npm run browser-tests -- run --results out --port 5199
+npm run check                                  # format check, house lint rules, type check, tests
 ```
 
-| Command | What it does                                                                                                                                                                                                     |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `serve` | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects; every generation succeeds at once with the canned image. `Ctrl+C` stops both, with workerd. |
+| Command | What it does                                                                                                                                                                                                                                  |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `serve` | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects; every generation succeeds at once with the canned image. `Ctrl+C` stops both, with workerd.                              |
+| `run`   | Runs every test case and writes the results folder. A failed case is a result and the command still succeeds; it fails, with the tool's output, only when a case could not be run (the Site did not start, the seeding or the browser broke). |
 
-The dev server keeps its R2 state in `site/.wrangler/state`, the same directory `npm run dev` of the Site uses.
+The dev server keeps its R2 state in `site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every case.
+
+## How a case runs
+
+A case (`src/cases/test-case.ts`) names a user story, a scenario, its steps and a spec. The cases of a run are `CASES` in `src/commands/run-command.ts`: the hand-written `FIXED_CASE` (`src/cases/fixed-case.ts`). For each case, `runCase` (`src/run/case-run.ts`):
+
+1. empties the Site's local storage (`src/site/site-state.ts`) and starts the dev server against the stand-in;
+2. seeds the case's scenario (`src/seeding/seed-site.ts`);
+3. runs the case's spec from `src/specs/` with Playwright (`src/browser/spec-run.ts`): one signed-in Chromium at 1280×720, recorded from its first frame;
+4. encodes the recording as H.264 MP4 into the results folder (`src/video/mp4-encoding.ts`), stepping the quality down until the file is within 10 MB, and copies the screenshot of a failure.
+
+The dev server stops when the case ends, so every case starts from empty storage.
+
+### Seeding
+
+Scenarios (`src/scenarios/`, by name in `scenario-catalogue.ts`) are built with the Site's own test helpers: `seededStudio` (`src/seeding/seeded-studio.ts`) gives the Site's `scenarios` and `toolCalls` a request handler that forwards every fixture request to the running dev server, signed in as the local user (`src/seeding/site-handler.ts`). The state is therefore written by the app itself, through its MCP tools and RPCs.
+
+The Site's helpers import the Site's aliases, components and assets, which only the Site's toolchain resolves. So the seeding is a Vitest run inside the Site: `seedSite` starts the Site's `vp test` with `src/seeding/seed.vitest.config.ts`, the Site's configuration with `src/seeding/seed-runner.ts` as its only test file, and passes the origin and the scenario in the environment.
+
+### Results folder
+
+| File            | Content                                                                                                                                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest.json` | `ManifestSchema` (`src/results/manifest.ts`): per case its `id`, `userStory`, `seededState`, `steps`, `verdict` (`passed` or `failed`) and, when present, `explanation`, `video` and `screenshot` (file names in the folder). |
+| `<id>.mp4`      | The recording of the case, 1280×720, at most 10 MB.                                                                                                                                                                           |
+| `<id>.png`      | The screenshot of a failed case.                                                                                                                                                                                              |
+
+The folder is the only contract between `run` and the `report` command.
+
+### Specs
+
+Specs are Playwright tests in `src/specs/`, one test per file. They import `test` from `src/specs/recorded-test.ts`, whose `rest()` holds a state on screen so the recording is readable; the final state rests before the recording ends.
 
 ## How the Worker is kept off the internet
 
@@ -43,7 +78,8 @@ The canned image is `assets/canned-result.png` (1024×768).
 
 The package follows `site/CONVENTIONS.md` and lints with the Site's configuration and house rules, loaded from `../site` by `vite.config.ts`. The differences:
 
-- Modules import each other through the package's subpath imports `#src/*` and `#tests/*` with the `.ts` extension, which Node resolves without a build step; there is no `@/` alias.
+- Modules import each other through the package's subpath imports `#src/*` and `#tests/*` with the `.ts` extension, which Node resolves without a build step; there is no `@/` alias. The seeding modules reach the Site's test helpers by their path.
+- Specs (`src/specs/`) use Playwright's Promise-based API with `async` functions.
 - `src/` is local tooling like the Site's `scripts/`: the CLI entry runs its own effects, and failures cross no wire.
 - `tests/` mirrors `src/`: `tests/<path>/<module>.test.ts` tests `src/<path>/<module>.ts`.
 - The exemptions, each with its reason, are `PACKAGE_EXEMPTIONS` in `vite.config.ts`.

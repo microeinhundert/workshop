@@ -1,8 +1,10 @@
 import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Effect, Layer } from 'effect';
+import { Console, Effect, Layer } from 'effect';
 import { Command } from 'effect/cli';
 
+import { runCommand } from '#src/commands/run-command.ts';
 import { serveCommand } from '#src/commands/serve-command.ts';
+import { toolFailureText } from '#src/tools/tool-failed.ts';
 
 /**
  * Version the CLI reports; the package is private and unversioned.
@@ -12,11 +14,23 @@ const VERSION = '0.0.0';
 /**
  * The browser-testing CLI and its commands.
  */
-const browserTests = Command.make('browser-tests').pipe(Command.withDescription('Browser tests of the Studio Site against a fake BFL'), Command.withSubcommands([serveCommand]));
+const browserTests = Command.make('browser-tests').pipe(Command.withDescription('Browser tests of the Studio Site against a fake BFL'), Command.withSubcommands([serveCommand, runCommand]));
 
 /**
  * The platform the commands run on: Node's file system, processes, terminal and HTTP client.
  */
 const platformLayer = Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici);
 
-NodeRuntime.runMain(browserTests.pipe(Command.run({ version: VERSION }), Effect.provide(platformLayer)));
+/**
+ * The CLI on its command-line arguments.
+ */
+const commandLine = Command.run(browserTests, { version: VERSION });
+
+/**
+ * The CLI, printing a tool failure to the error stream before the command fails with it.
+ */
+const main = Effect.tapErrorTag(commandLine, 'ToolFailed', (failure) => {
+  return Console.error(toolFailureText(failure));
+});
+
+NodeRuntime.runMain(Effect.provide(main, platformLayer));
