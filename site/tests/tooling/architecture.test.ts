@@ -137,6 +137,12 @@ class Project extends Context.Service<Project, AnalyzedProject>()('flux-person-c
 const projectLayer = Layer.effect(Project, loadProject).pipe(Layer.provide(NodeServices.layer));
 
 /**
+ * How long the suite waits for the project to load. Bundling every production module takes a couple of seconds
+ * alone, but well past Vitest's 10-second hook default on a two-core CI runner that is importing other suites.
+ */
+const PROJECT_LOAD_TIMEOUT = '2 minutes';
+
+/**
  * Production modules in one of the given roles.
  */
 const modulesIn = (project: AnalyzedProject, roles: readonly SourceRole[]) => {
@@ -313,7 +319,7 @@ const modulesWithCheckerDirectives = (project: AnalyzedProject) => {
   });
 };
 
-layer(projectLayer)('Architectural boundaries', (it) => {
+layer(projectLayer, { timeout: PROJECT_LOAD_TIMEOUT })('Architectural boundaries', (it) => {
   it.effect('gives every production module a place in the application graph and a hexagonal role', () => {
     return Effect.gen(function* () {
       const project = yield* Project;

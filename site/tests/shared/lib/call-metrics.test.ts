@@ -3,6 +3,7 @@ import { assertSome } from '@effect/vitest/utils';
 import { Array, Effect, Fiber } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
+import { withFreshMetrics } from '#tests/helpers/metric-registry.ts';
 import { counted } from '#tests/helpers/metrics.ts';
 import { structuredLogs } from '#tests/helpers/structured-logs.ts';
 import { measureProviderCall, measureToolCall } from '@/shared/lib/call-metrics';
@@ -24,7 +25,7 @@ layer(structuredLogs)('Call metrics', (it) => {
 
       assertSome(succeeded, COUNTED_ONCE);
       assertSome(failed, COUNTED_ONCE);
-    });
+    }).pipe(withFreshMetrics);
   });
 
   it.effect('logs a finished tool call with its tool, outcome and duration', () => {

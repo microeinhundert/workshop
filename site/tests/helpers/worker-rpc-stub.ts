@@ -70,32 +70,45 @@ const answerRequest = Effect.fnUntraced(function* (answers: RpcAnswers, called: 
 });
 
 /**
- * Stands in for the Worker behind the Studio RPCs of a component test file. It provides its `fetch` to the page's atom
- * runtimes as a global layer, so the page's RPC client sends through it instead of the network; call it once at the
- * top of the file, before any component renders. Every test starts with `serve(answers)`, which forgets the previous
- * test's calls and answers each RPC from the given answers by tag, unknown tags with a Studio failure; `called()`
- * lists the tags of the RPCs the page sent since.
+ * The answers the stubbed Worker gives the running test, by RPC tag.
+ */
+const ANSWERS = MutableRef.make<RpcAnswers>({});
+
+/**
+ * The tags of the RPCs the page sent since the running test began serving.
+ */
+const CALLED = MutableRef.make<readonly string[]>([]);
+
+/**
+ * The Worker as the page's RPC client reaches it.
+ */
+const worker: typeof globalThis.fetch = (input, init) => {
+  return Effect.runPromise(answerRequest(MutableRef.get(ANSWERS), CALLED, new Request(input, init)));
+};
+
+/*
+ * The atom runtime keeps every global layer for the life of its module, so the stub registers its `fetch` once here
+ * and not once per test file: test files that share a module graph (`isolate: false`) would otherwise stack one
+ * `fetch` per file and answer a page from another file's answers.
+ */
+Atom.runtime.addGlobalLayer(Layer.succeed(FetchHttpClient.Fetch, worker));
+
+/**
+ * Stands in for the Worker behind the Studio RPCs of a component test file. Its `fetch` reaches the page's atom
+ * runtimes as a global layer, so the page's RPC client sends through it instead of the network; call it at the top
+ * of the file, before any component renders. Every file gets the same stub, because the files of a Vitest worker run
+ * one after another. Every test starts with `serve(answers)`, which forgets the previous test's calls and answers
+ * each RPC from the given answers by tag, unknown tags with a Studio failure; `called()` lists the tags of the RPCs
+ * the page sent since.
  */
 export const stubStudioWorker = () => {
-  const answers = MutableRef.make<RpcAnswers>({});
-  const called = MutableRef.make<readonly string[]>([]);
-
-  /**
-   * The Worker as the page's RPC client reaches it.
-   */
-  const worker: typeof globalThis.fetch = (input, init) => {
-    return Effect.runPromise(answerRequest(MutableRef.get(answers), called, new Request(input, init)));
-  };
-
-  Atom.runtime.addGlobalLayer(Layer.succeed(FetchHttpClient.Fetch, worker));
-
   return {
     called: () => {
-      return MutableRef.get(called);
+      return MutableRef.get(CALLED);
     },
     serve: (next: RpcAnswers) => {
-      MutableRef.set(answers, next);
-      MutableRef.set(called, []);
+      MutableRef.set(ANSWERS, next);
+      MutableRef.set(CALLED, []);
     },
   };
 };
