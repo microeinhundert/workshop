@@ -2,6 +2,9 @@ import { Context, type Option, type Redacted } from 'effect';
 
 import type { Operation } from '@/shared/model/operation';
 
+/**
+ * Port that keeps the signed-in user's encrypted BFL API key: reports whether one is saved, reads, saves and removes it.
+ */
 export interface CredentialVault {
   readonly configured: Operation<boolean>;
   readonly get: Operation<Option.Option<Redacted.Redacted>>;

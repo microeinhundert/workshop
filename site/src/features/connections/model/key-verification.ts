@@ -2,6 +2,9 @@ import { Context, type Redacted } from 'effect';
 
 import type { Operation } from '@/shared/model/operation';
 
+/**
+ * Port that checks a BFL API key with the provider before it is saved.
+ */
 export interface KeyVerifier {
   readonly verify: (key: Redacted.Redacted) => Operation<void>;
 }

@@ -9,6 +9,9 @@ import { ValidationError } from '@/shared/model/domain-errors';
  */
 const IMAGE_MIME_TYPES = HashSet.make('image/jpeg', 'image/png');
 
+/**
+ * An uploaded image to validate: its bytes, its declared MIME type and the role it fills on the draft.
+ */
 interface ImageUploadInput {
   readonly data: Uint8Array;
   readonly mime: string;

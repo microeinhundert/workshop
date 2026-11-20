@@ -8,8 +8,14 @@ import { MAX_IMAGE_PIXELS, requireImageSize } from '@/features/drafts/model/imag
 import { codecPermit } from '@/shared/api/image-codec-runtime';
 import { AttachmentError, AttachmentImageInvalid } from '@/shared/model/attachment-errors';
 
+/**
+ * The image codec interface shared by the PNG and JPEG decoders.
+ */
 type ImageCodec = typeof pngCodec;
 
+/**
+ * Creates a streaming decoder of one image codec.
+ */
 type DecoderFactory = NonNullable<ImageCodec['createDecoder']>;
 
 /**

@@ -4,6 +4,9 @@ import type { ImageBytes } from '@/shared/model/images';
 import type { Operation } from '@/shared/model/operation';
 import type { StoredAsset } from '@/shared/model/stored-asset';
 
+/**
+ * Port that stores the signed-in user's uploaded reference images by id.
+ */
 export interface ImageStore {
   readonly get: (id: string) => Operation<Option.Option<StoredAsset>>;
   readonly put: (id: string, value: ImageBytes) => Operation<void>;

@@ -49,6 +49,9 @@ const JPEG_SCAN_END_MARKERS = HashSet.make(217, 218);
  */
 const JPEG_STANDALONE_MARKERS = HashSet.make(216, 0);
 
+/**
+ * Pixel width and height of an image, read from its header.
+ */
 export type ImageSize = readonly [width: number, height: number];
 
 /**
