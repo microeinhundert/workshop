@@ -32,7 +32,8 @@ const PLAYWRIGHT_CONFIG = defineConfig({
   outputDir: `${OUTPUT}/artifacts`,
   reporter: [['json', { outputFile: `${OUTPUT}/${REPORT_FILE}` }]],
   retries: 0,
-  testDir: '../specs',
+  testDir: '../..',
+  testMatch: '**/*.spec.ts',
   use: {
     baseURL: SITE_ORIGIN,
     screenshot: 'only-on-failure',

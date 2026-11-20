@@ -35,12 +35,30 @@ const encodeFile = Schema.encodeEffect(ManifestFileSchema);
 describe('Manifest', () => {
   it.effect('reads a manifest file back as it was written', () => {
     return Effect.gen(function* () {
-      const cases = [yield* decodeCase(PASSED_CASE)];
+      const passed = yield* decodeCase(PASSED_CASE);
+      const written = { cases: [passed], kind: 'cases' as const, notTested: [{ reason: 'Over the limit of cases for one run.', userStory: 'As a user, I delete a generation.' }] };
 
-      const text = yield* encodeFile({ cases });
+      const text = yield* encodeFile(written);
       const manifest = yield* decodeFile(text);
 
-      assert.deepStrictEqual(manifest, { cases });
+      assert.deepStrictEqual(manifest, written);
+    });
+  });
+
+  it.effect('reads a manifest with nothing to test', () => {
+    return Effect.gen(function* () {
+      const manifest = yield* decodeFile('{"kind":"nothing-to-test","reason":"A pure refactor."}');
+
+      assert.deepStrictEqual(manifest, { kind: 'nothing-to-test', reason: 'A pure refactor.' });
+    });
+  });
+
+  it.effect('reads an inconclusive case with its explanation', () => {
+    return Effect.gen(function* () {
+      const inconclusive = yield* decodeCase({ ...PASSED_CASE, explanation: 'The spec still failed after 2 repairs.', verdict: 'inconclusive' });
+
+      assert.strictEqual(inconclusive.verdict, 'inconclusive');
+      assertSome(inconclusive.explanation, 'The spec still failed after 2 repairs.');
     });
   });
 

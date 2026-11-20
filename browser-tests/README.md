@@ -13,31 +13,42 @@ npx playwright install --only-shell chromium   # once, for `run`
 npm run browser-tests -- serve                 # the Site on http://localhost:5173
 npm run browser-tests -- serve --port 5199 --bfl-behaviour failed
 npm run browser-tests -- serve --scenario '[{"builder":"completed-generations","count":2}]'
-npm run browser-tests -- run                   # the test cases, into ./results
+npm run browser-tests -- run                   # the hand-written fixed case, into ./results
 npm run browser-tests -- run --results out --port 5199
+npm run browser-tests -- run --pr 42           # Claude's cases for a pull request; needs ANTHROPIC_API_KEY and gh
+npm run browser-tests -- run --pr 42 --max-cases 3 --time-limit 15 --model claude-opus-5-5
 npm run browser-tests -- plan --pr 42            # needs ANTHROPIC_API_KEY and a gh login or GH_TOKEN
 npm run browser-tests -- plan --pr 42 --max-cases 3 --model claude-opus-5-5
 npm run check                                  # format check, house lint rules, type check, tests
 ```
 
-| Command | What it does                                                                                                                                                                                                                                                                                                                                                     |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `serve` | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects, except the designated invalid one; generations go as `--bfl-behaviour` says (`success` by default). `--scenario` seeds the app with builders of the catalogue (below), after emptying the local storage. `Ctrl+C` stops both, with workerd. |
-| `run`   | Runs every test case and writes the results folder. A failed case is a result and the command still succeeds; it fails, with the tool's output, only when a case could not be run (the Site did not start, the seeding or the browser broke).                                                                                                                    |
-| `plan`  | Prints the test cases Claude would run for a pull request, as JSON validated by `PlanSchema`, and runs nothing.                                                                                                                                                                                                                                                  |
+| Command | What it does                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `serve` | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects, except the designated invalid one; generations go as `--bfl-behaviour` says (`success` by default). `--scenario` seeds the app with builders of the catalogue (below), after emptying the local storage. `Ctrl+C` stops both, with workerd.                                                                           |
+| `run`   | Runs test cases and writes the results folder: with `--pr`, the cases Claude plans for that pull request, each with a spec Claude writes; without, the hand-written fixed case. A case that fails or stays inconclusive is a result and the command still succeeds; it fails, with the tool's output, only when the run could not be carried out (the Site did not start, the seeding or the browser broke, Claude gave no usable answer). |
+| `plan`  | Prints the test cases Claude would run for a pull request, as JSON validated by `PlanSchema`, and runs nothing.                                                                                                                                                                                                                                                                                                                            |
 
 The dev server keeps its R2 state in `site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every case.
 
 ## How a case runs
 
-A case (`src/cases/test-case.ts`) names a user story, a scenario, its steps and a spec. The cases of a run are `CASES` in `src/commands/run-command.ts`: the hand-written `FIXED_CASE` (`src/cases/fixed-case.ts`). For each case, `runCase` (`src/run/case-run.ts`):
+A case is a `PlannedCase` (`src/plan/plan.ts`): a user story, the scenario that seeds its state, the fake BFL's behaviour and the steps with their expected outcomes. Without `--pr`, the plan is the hand-written `FIXED_CASE` with its spec `FIXED_SPEC` (`src/cases/fixed-case.ts`); with `--pr`, it is Claude's plan (below) and Claude authors every spec.
 
-1. empties the Site's local storage (`src/site/site-state.ts`) and starts the dev server against the stand-in;
-2. seeds the case's scenario (`src/seeding/seed-site.ts`);
-3. runs the case's spec from `src/specs/` with Playwright (`src/browser/spec-run.ts`): one signed-in Chromium at 1280×720, recorded from its first frame;
-4. encodes the recording as H.264 MP4 into the results folder (`src/video/mp4-encoding.ts`), stepping the quality down until the file is within 10 MB, and copies the screenshot of a failure.
+`runCases` (`src/run/plan-run.ts`) runs the cases one after another until they are done or `--time-limit` (20 minutes by default) is reached; a case the limit interrupts or keeps from starting is listed as not tested. A "nothing to test" plan starts no Site and no browser.
 
-The dev server stops when the case ends, so every case starts from empty storage.
+Each case is settled by `settleCase` (`src/run/case-settlement.ts`) between its author (`CaseAuthor`, `src/authoring/case-author.ts`) and the browser:
+
+1. The author provides the first spec.
+2. The spec runs on a Site of its own (`runOnFreshSite` in `src/run/case-run.ts`): the Site's local storage is emptied (`src/site/site-state.ts`), the dev server starts against the stand-in, the scenario is seeded (`src/seeding/seed-site.ts`), the case's BFL behaviour is selected, and Playwright runs the spec (`src/browser/spec-run.ts`) in one signed-in Chromium at 1280×720, recorded from its first frame. The dev server stops when the spec ends.
+3. A passing run settles the case as `passed`. A failed run goes to the author, who judges whether the app or the spec is at fault. The app's fault settles the case as `failed`, with the author's explanation. A faulty spec is repaired and step 2 repeats, at most `MAX_REPAIRS` (2) times; a spec that still fails then settles the case as `inconclusive`.
+4. The recording of the last run is encoded as H.264 MP4 into the results folder (`src/video/mp4-encoding.ts`), stepping the quality down until the file is within 10 MB, and the screenshot of a failure is copied.
+
+| Author                                            | First spec                             | Judging a failure                                                                                                             |
+| ------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `fixedAuthor` (`src/authoring/fixed-author.ts`)   | the hand-written spec                  | always the app's fault, in Playwright's words                                                                                 |
+| `claudeAuthor` (`src/authoring/claude-author.ts`) | Claude writes it from the planned case | Claude reads the spec, Playwright's failure and the screenshot, checks the app's code, and blames the app or repairs the spec |
+
+Claude writes specs under `AUTHORING_INSTRUCTIONS` (`src/authoring/authoring-instructions.ts`) and returns their source as structured output; the CLI saves each attempt as `generated-specs/<case>.<attempt>.spec.ts`. That folder (`src/authoring/spec-workspace.ts`) is also Claude's scratch folder and holds Playwright's output; Git ignores it and the run removes it when it ends, whatever the outcome, so no generated spec stays in the working tree.
 
 ### Seeding
 
@@ -55,25 +66,25 @@ Builders (`src/scenarios/`, dispatched by `scenario-builders.ts`) use the Site's
 
 The Site's helpers import the Site's aliases, components and assets, which only the Site's toolchain resolves. So the seeding is a Vitest run inside the Site: `seedSite` starts the Site's `vp test` with `src/seeding/seed.vitest.config.ts`, the Site's configuration with `src/seeding/seed-runner.ts` as its only test file, and passes the origins and the scenario in the environment. `tests/seeding/seed-site.test.ts` builds every builder on a real dev server and loads its state through the app's pages.
 
-A case whose state no builder covers seeds the rest inside its spec, through the app's own tools, and sets `usesOneOffBuilder`; the manifest records it.
+A case whose state no builder covers seeds the rest inside its spec, through the app's own tools (`callTool` of `src/specs/recorded-test.ts`), and sets `usesOneOffBuilder`; the manifest records it.
 
 ### Results folder
 
-| File            | Content                                                                                                                                                                                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `manifest.json` | `ManifestSchema` (`src/results/manifest.ts`): per case its `id`, `userStory`, `seededState`, `steps`, `usesOneOffBuilder`, `verdict` (`passed` or `failed`) and, when present, `explanation`, `video` and `screenshot` (file names in the folder). |
-| `<id>.mp4`      | The recording of the case, 1280×720, at most 10 MB.                                                                                                                                                                                                |
-| `<id>.png`      | The screenshot of a failed case.                                                                                                                                                                                                                   |
+| File            | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest.json` | `ManifestSchema` (`src/results/manifest.ts`). Either `{"kind":"nothing-to-test","reason"}`, or `{"kind":"cases","cases","notTested"}`: per case its `id`, `userStory`, `seededState`, `steps`, `usesOneOffBuilder`, `verdict` (`passed`, `failed` or `inconclusive`) and, when present, `explanation`, `video` and `screenshot` (file names in the folder); per planned case that did not run its `userStory` and the `reason` (over the cap, or out of time). |
+| `<id>.mp4`      | The recording of the case's last spec run, 1280×720, at most 10 MB.                                                                                                                                                                                                                                                                                                                                                                                            |
+| `<id>.png`      | The screenshot of a failed or inconclusive case.                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 The folder is the only contract between `run` and the `report` command.
 
 ### Specs
 
-Specs are Playwright tests in `src/specs/`, one test per file. They import `test` from `src/specs/recorded-test.ts`, whose `rest()` holds a state on screen so the recording is readable; the final state rests before the recording ends.
+Specs are Playwright tests, one test per file: the hand-written one in `src/specs/`, Claude's in `generated-specs/` during a run. They import `test` from `src/specs/recorded-test.ts`, whose `rest()` holds a state on screen so the recording is readable (the final state rests before the recording ends) and whose `callTool(name, argumentsJson)` calls one MCP tool of the Site as the signed-in user.
 
 ## How a pull request is planned
 
-`plan --pr <number>` reads the pull request's title, body and diff with GitHub's CLI (`src/pull-request/pull-requests.ts`) and has Claude propose test cases (`src/plan/planner.ts`).
+`plan --pr <number>`, and `run --pr <number>` before it runs anything, reads the pull request's title, body and diff with GitHub's CLI (`src/pull-request/pull-requests.ts`) and has Claude propose test cases (`src/plan/planner.ts`).
 
 - **Claude** runs through the Agent SDK (`src/claude/claude.ts`), authenticated with `ANTHROPIC_API_KEY`; the default model is `claude-sonnet-5-5` (`--model`). It gets only the file tools, no settings or memory of the machine, and every tool call is decided by `decideToolCall` (`src/claude/file-access.ts`): reading inside the checkout and a scratch folder, writing inside the scratch folder only, nothing else. The pull request is written into the scratch folder for it to read.
 - **The answer** is structured output forced into the JSON Schema of `CandidatePlanSchema` (`src/plan/plan.ts`) and decoded through it: per case an id, a user story, the scenario to seed (catalogue builders with parameters), the seeded state in words, the fake BFL's behaviour, the steps with their expected outcomes, and whether the spec seeds state of its own. The schema's descriptions are how Claude learns the catalogue and the behaviours; the rules it plans under are `PLANNING_INSTRUCTIONS` (`src/plan/planning-instructions.ts`). An answer that does not decode, or a session that ends without one, fails the command; no partial plan is printed.

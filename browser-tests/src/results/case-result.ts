@@ -1,24 +1,22 @@
-import { Option } from 'effect';
-
-import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
-import type { TestCase } from '#src/cases/test-case.ts';
+import type { PlannedCase } from '#src/plan/plan.ts';
 import type { CaseResult } from '#src/results/manifest.ts';
 import type { CaseFiles } from '#src/run/case-files.ts';
+import type { Settlement } from '#src/run/case-settlement.ts';
 
 /**
- * The manifest entry of a case: what was tested, as the case states it, with the verdict of its spec, the reason of
- * a failure and the files saved for it.
+ * The manifest entry of a case: what was tested, as the plan states it, with the verdict the case settled on, its
+ * explanation and the files saved for it.
  */
-export const caseResult = (testCase: TestCase, outcome: SpecOutcome, files: CaseFiles): CaseResult => {
+export const caseResult = (planned: PlannedCase, settlement: Settlement, files: CaseFiles): CaseResult => {
   return {
-    explanation: outcome.failure,
-    id: testCase.id,
+    explanation: settlement.explanation,
+    id: planned.id,
     screenshot: files.screenshot,
-    seededState: testCase.seededState,
-    steps: testCase.steps,
-    userStory: testCase.userStory,
-    usesOneOffBuilder: testCase.usesOneOffBuilder,
-    verdict: Option.isNone(outcome.failure) ? 'passed' : 'failed',
+    seededState: planned.seededState,
+    steps: planned.steps,
+    userStory: planned.userStory,
+    usesOneOffBuilder: planned.usesOneOffBuilder,
+    verdict: settlement.verdict,
     video: files.video,
   };
 };

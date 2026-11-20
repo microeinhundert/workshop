@@ -1,0 +1,77 @@
+import { Effect, Option } from 'effect';
+
+import type { CaseAuthor } from '#src/authoring/case-author.ts';
+import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
+import type { Verdict } from '#src/results/manifest.ts';
+import type { ToolFailed } from '#src/tools/tool-failed.ts';
+
+/**
+ * How often a spec that was at fault is repaired before its case counts as inconclusive.
+ */
+export const MAX_REPAIRS = 2;
+
+/**
+ * How a case ended: its verdict, the explanation of a verdict other than `passed`, and what the last run of its spec
+ * produced.
+ */
+export interface Settlement {
+  readonly explanation: Option.Option<string>;
+  readonly outcome: SpecOutcome;
+  readonly verdict: Verdict;
+}
+
+/**
+ * Runs a spec in the browser and returns its outcome; a failing spec is an outcome.
+ */
+type RunSpec<Failure, Requirements> = (spec: string) => Effect.Effect<SpecOutcome, Failure, Requirements>;
+
+/**
+ * Who settles a case: the author of its spec and the browser that runs it.
+ */
+interface Parties<Failure, Requirements> {
+  readonly author: CaseAuthor;
+  readonly run: RunSpec<Failure, Requirements>;
+}
+
+/**
+ * What the explanation of an inconclusive case says before the author's last finding.
+ */
+const STILL_BROKEN = `The spec still failed after ${MAX_REPAIRS} repairs, so the case says nothing about the app.`;
+
+/**
+ * Runs one spec and settles the case when it can be settled: a passing run is `passed`; a failure the author blames
+ * on the app is `failed`; a failure of the spec is `inconclusive` once no repair is left. Otherwise the repaired spec
+ * runs with one repair less.
+ */
+const attempt = <Failure, Requirements>(parties: Parties<Failure, Requirements>, spec: string, repairsLeft: number): Effect.Effect<Settlement, Failure | ToolFailed, Requirements> => {
+  return Effect.gen(function* () {
+    const outcome = yield* parties.run(spec);
+
+    if (Option.isNone(outcome.failure)) {
+      return { explanation: Option.none(), outcome, verdict: 'passed' };
+    }
+
+    const judgement = yield* parties.author.judge(spec, outcome, outcome.failure.value);
+
+    if (judgement.fault === 'app') {
+      return { explanation: Option.some(judgement.explanation), outcome, verdict: 'failed' };
+    }
+
+    if (repairsLeft === 0) {
+      return { explanation: Option.some(`${STILL_BROKEN} ${judgement.explanation}`), outcome, verdict: 'inconclusive' };
+    }
+
+    return yield* attempt(parties, judgement.repairedSpec, repairsLeft - 1);
+  });
+};
+
+/**
+ * Settles one case: its author's first spec runs, and every failure is judged by the author. The app's fault ends
+ * the case as `failed` with the author's explanation; a faulty spec is repaired and run again, at most
+ * `MAX_REPAIRS` times, after which the case is `inconclusive`.
+ */
+export const settleCase = <Failure, Requirements>(author: CaseAuthor, run: RunSpec<Failure, Requirements>) => {
+  return Effect.flatMap(author.firstSpec, (spec) => {
+    return attempt({ author, run }, spec, MAX_REPAIRS);
+  });
+};

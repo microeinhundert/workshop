@@ -1,11 +1,18 @@
-import { Array, Console, Effect, Path } from 'effect';
+import { Array, Console, Duration, Effect, Option, Path, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
-import { FIXED_CASE } from '#src/cases/fixed-case.ts';
+import { claudeAuthor } from '#src/authoring/claude-author.ts';
+import { fixedAuthor } from '#src/authoring/fixed-author.ts';
+import { type SpecWorkspace, specWorkspace } from '#src/authoring/spec-workspace.ts';
+import { FIXED_CASE, FIXED_SPEC } from '#src/cases/fixed-case.ts';
+import { maxCasesFlag, modelFlag, pullRequestFlag } from '#src/commands/planning-flags.ts';
 import { portFlag } from '#src/commands/port-flag.ts';
-import type { CaseResult } from '#src/results/manifest.ts';
+import type { Plan, PlannedCase } from '#src/plan/plan.ts';
+import { planPullRequest } from '#src/plan/planner.ts';
+import { PullRequests } from '#src/pull-request/pull-requests.ts';
+import type { Manifest } from '#src/results/manifest.ts';
 import { prepareResultsFolder, writeManifest } from '#src/results/results-folder.ts';
-import { runCase, type RunOptions } from '#src/run/case-run.ts';
+import { runCases } from '#src/run/plan-run.ts';
 import { standInServerLayer } from '#src/site/stand-in-server.ts';
 
 /**
@@ -14,48 +21,127 @@ import { standInServerLayer } from '#src/site/stand-in-server.ts';
 const DEFAULT_RESULTS = 'results';
 
 /**
- * The cases a run executes.
+ * Minutes a run may take unless the caller picks another limit.
  */
-const CASES = [FIXED_CASE];
+const DEFAULT_TIME_LIMIT_MINUTES = 20;
 
 /**
- * One line of the run's summary: the verdict of a case.
+ * The plan of a run without a pull request: the hand-written fixed case.
  */
-const summaryLine = (result: CaseResult) => {
-  return `${result.verdict}: ${result.id}`;
+const FIXED_PLAN: Plan = { cases: [FIXED_CASE], kind: 'cases', notTested: [] };
+
+/**
+ * What `run` is started with.
+ */
+interface RunCommandOptions {
+  readonly maxCases: number;
+  readonly model: string;
+  readonly port: number;
+  readonly pr: Option.Option<number>;
+  readonly results: string;
+  readonly timeLimitMinutes: number;
+}
+
+/**
+ * The plan of the run: Claude's plan for the pull request, or the fixed case when no pull request is given.
+ */
+const planOf = ({ maxCases, model, pr }: RunCommandOptions) => {
+  return Option.match(pr, {
+    onNone: () => {
+      return Effect.succeed(FIXED_PLAN);
+    },
+    onSome: Effect.fnUntraced(function* (number) {
+      const pullRequests = yield* PullRequests;
+      const pullRequest = yield* pullRequests.read(number);
+
+      return yield* planPullRequest(pullRequest, { maxCases, model });
+    }),
+  });
 };
 
 /**
- * Runs every case and writes the results folder: the manifest and one recording per case. A failed case is a result,
- * not an error; the command fails only when a case could not be run at all.
+ * Who authors the spec of a case: Claude for a pull request's plan, the hand-written spec for the fixed case.
  */
-const run = Effect.fn('run')(function* ({ port, results }: RunOptions) {
-  const path = yield* Path.Path;
-  const folder = path.resolve(results);
+const authorOf = ({ model, pr }: RunCommandOptions, workspace: SpecWorkspace) => {
+  return (planned: PlannedCase) => {
+    if (Option.isNone(pr)) {
+      return Effect.succeed(fixedAuthor(FIXED_SPEC));
+    }
 
-  yield* prepareResultsFolder(folder);
+    return claudeAuthor({ model, planned, workspace });
+  };
+};
 
-  const cases = yield* Effect.forEach(
-    CASES,
-    (testCase) => {
-      return runCase(testCase, { port, results: folder });
-    },
-    { concurrency: 1 },
-  );
+/**
+ * What the run prints about its manifest: one line per case, or the reason nothing was tested.
+ */
+const summary = (manifest: Manifest) => {
+  if (manifest.kind === 'nothing-to-test') {
+    return `Nothing to test: ${manifest.reason}`;
+  }
 
-  yield* writeManifest(folder, { cases });
-  yield* Console.log(Array.join([...Array.map(cases, summaryLine), `Results written to ${folder}`], '\n'));
+  const ran = Array.map(manifest.cases, (result) => {
+    return `${result.verdict}: ${result.id}`;
+  });
+
+  const left = Array.map(manifest.notTested, (planned) => {
+    return `not tested: ${planned.userStory}`;
+  });
+
+  return Array.join([...ran, ...left], '\n');
+};
+
+/**
+ * Executes a plan into its manifest. A plan with nothing to test starts no Site and no browser.
+ */
+const executePlan = Effect.fnUntraced(function* (plan: Plan, options: RunCommandOptions, results: string) {
+  if (plan.kind === 'nothing-to-test') {
+    const nothing: Manifest = plan;
+
+    return nothing;
+  }
+
+  const workspace = yield* specWorkspace;
+  const ran = yield* runCases(plan.cases, { authorFor: authorOf(options, workspace), port: options.port, results, timeLimit: Duration.minutes(options.timeLimitMinutes), workspace });
+  const manifest: Manifest = { cases: ran.cases, kind: 'cases', notTested: [...plan.notTested, ...ran.notTested] };
+
+  return manifest;
 });
 
 /**
+ * Plans, runs and writes the results folder: the manifest and one recording per case. A case that fails or stays
+ * inconclusive is a result, not an error; the command fails only when the run could not be carried out.
+ */
+const run = Effect.fn('run')(function* (options: RunCommandOptions) {
+  const path = yield* Path.Path;
+  const folder = path.resolve(options.results);
+
+  yield* prepareResultsFolder(folder);
+  const plan = yield* planOf(options);
+  const manifest = yield* executePlan(plan, options, folder);
+  yield* writeManifest(folder, manifest);
+
+  yield* Console.log(`${summary(manifest)}\nResults written to ${folder}`);
+}, Effect.scoped);
+
+/**
  * `run`: executes the test cases against the Site with a fake BFL, each seeded and recorded, and writes the results
- * folder the `report` command reads.
+ * folder the `report` command reads. With `--pr`, Claude plans the cases and writes their specs; without, the
+ * hand-written fixed case runs.
  */
 export const runCommand = Command.make(
   'run',
   {
+    maxCases: maxCasesFlag,
+    model: modelFlag,
     port: portFlag,
+    pr: Flag.optional(pullRequestFlag),
     results: Flag.String('results').pipe(Flag.withDescription('Folder the manifest and the recordings are written to'), Flag.withDefault(DEFAULT_RESULTS)),
+    timeLimitMinutes: Flag.Int('time-limit').pipe(
+      Flag.withDescription('Minutes the whole run may take; cases that do not finish in time are listed as not tested'),
+      Flag.withSchema(Schema.Int.check(Schema.isGreaterThan(0))),
+      Flag.withDefault(DEFAULT_TIME_LIMIT_MINUTES),
+    ),
   },
   run,
 ).pipe(Command.withDescription('Run the test cases in a recorded browser and write the results folder'), Command.provide(standInServerLayer));

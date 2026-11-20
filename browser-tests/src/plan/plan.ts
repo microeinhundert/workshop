@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { BflBehaviourSchema } from '#src/bfl/bfl-behaviour.ts';
-import { StepsSchema } from '#src/results/manifest.ts';
+import { NotTestedSchema, StepsSchema } from '#src/results/manifest.ts';
 import { ScenarioSchema } from '#src/scenarios/scenario.ts';
 
 /**
@@ -57,11 +57,6 @@ export const CandidatePlanSchema = Schema.Union([
  * What the planner proposes for a pull request.
  */
 export type CandidatePlan = typeof CandidatePlanSchema.Type;
-
-/**
- * A case that was planned and is not run, with the reason.
- */
-const NotTestedSchema = Schema.Struct({ reason: Schema.NonEmptyString, userStory: Schema.NonEmptyString });
 
 /**
  * The plan of a run: the cases it executes and the planned cases it leaves out, or the finding that nothing is to

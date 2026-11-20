@@ -19,8 +19,8 @@ const PLAYWRIGHT_CONFIG = 'src/browser/playwright.config.ts';
 const PLAYWRIGHT = 'node_modules/.bin/playwright';
 
 /**
- * What one spec run needs: the dev server it opens, the spec file below `src/specs/` and the folder for its report
- * and artifacts.
+ * What one spec run needs: the dev server it opens, the spec file by its path inside this package, and the folder
+ * for its report and artifacts.
  */
 export interface SpecRunOptions {
   readonly output: string;

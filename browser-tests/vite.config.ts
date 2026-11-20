@@ -92,7 +92,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...STUDIO_LINT,
-  ignorePatterns: [],
+  // The throwaway specs of a run, removed when it ends.
+  ignorePatterns: ['generated-specs/**'],
   jsPlugins: ['eslint-plugin-perfectionist', '../site/tooling/lint/studio-plugin.ts'],
   overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
   rules: {
@@ -103,7 +104,7 @@ const PACKAGE_LINT: OxlintConfig = {
 
 export default defineConfig({
   fmt: {
-    ignorePatterns: ['package-lock.json'],
+    ignorePatterns: ['package-lock.json', 'generated-specs/**'],
     printWidth: 220,
     singleQuote: true,
     sortImports: true,

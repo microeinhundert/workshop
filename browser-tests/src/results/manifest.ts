@@ -1,9 +1,15 @@
 import { Schema } from 'effect';
 
 /**
- * How a case ended: its spec passed, or it failed.
+ * How a case ended: its spec passed; it failed because the app is at fault; or it is inconclusive because its spec
+ * could not be made to work.
  */
-export const VerdictSchema = Schema.Literals(['passed', 'failed']);
+export const VerdictSchema = Schema.Literals(['passed', 'failed', 'inconclusive']);
+
+/**
+ * How a case ended.
+ */
+export type Verdict = typeof VerdictSchema.Type;
 
 /**
  * One step of a case: what the user does and what the app is expected to show.
@@ -22,9 +28,9 @@ const ResultFileSchema = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9.
 
 /**
  * The outcome of one case: the user story it covers, the state it was seeded with, its steps and its verdict, with
- * the recording of the browser session when one was kept, and for a failed case the reason and a screenshot of the
- * failure. `usesOneOffBuilder` marks a case whose spec seeded state of its own, beyond the catalogue's builders. In the
- * file, an absent value is an absent key.
+ * the recording of the browser session when one was kept, the explanation of a verdict other than `passed`, and for
+ * a failure a screenshot. `usesOneOffBuilder` marks a case whose spec seeded state of its own, beyond the
+ * catalogue's builders. In the file, an absent value is an absent key.
  */
 export const CaseResultSchema = Schema.Struct({
   explanation: Schema.OptionFromOptionalKey(Schema.String),
@@ -44,10 +50,24 @@ export const CaseResultSchema = Schema.Struct({
 export type CaseResult = typeof CaseResultSchema.Type;
 
 /**
- * The manifest of a results folder: every case of the run, in the order they ran. It is the only contract between
- * the `run` command, which writes it, and the `report` command, which reads it.
+ * A case that was planned and did not run, with the reason.
  */
-export const ManifestSchema = Schema.Struct({ cases: Schema.Array(CaseResultSchema) });
+export const NotTestedSchema = Schema.Struct({ reason: Schema.NonEmptyString, userStory: Schema.NonEmptyString });
+
+/**
+ * A case that was planned and did not run.
+ */
+export type NotTested = typeof NotTestedSchema.Type;
+
+/**
+ * The manifest of a results folder: every case of the run in the order they ran, with the planned cases that did not
+ * run, or the finding that the pull request has nothing to test. It is the only contract between the `run` command,
+ * which writes it, and the `report` command, which reads it.
+ */
+export const ManifestSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal('nothing-to-test'), reason: Schema.NonEmptyString }),
+  Schema.Struct({ cases: Schema.Array(CaseResultSchema), kind: Schema.Literal('cases'), notTested: Schema.Array(NotTestedSchema) }),
+]);
 
 /**
  * The manifest of a results folder.
