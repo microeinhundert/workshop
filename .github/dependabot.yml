@@ -10,6 +10,15 @@ updates:
         patterns: ['*']
     open-pull-requests-limit: 5
 
+  - package-ecosystem: npm
+    directory: /browser-tests
+    schedule:
+      interval: weekly
+    groups:
+      browser-tests-dependencies:
+        patterns: ['*']
+    open-pull-requests-limit: 5
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

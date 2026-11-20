@@ -1,6 +1,6 @@
 # Agent instructions
 
-This repository holds the Studio Site (`site/`) and its ChatGPT plugin (`plugin/`). Work inside `site/` follows `site/AGENTS.md`.
+This repository holds the Studio Site (`site/`), its ChatGPT plugin (`plugin/`) and the browser-testing CLI (`browser-tests/`). Work inside `site/` follows `site/AGENTS.md`; `browser-tests/` follows the same code rules (`site/CONVENTIONS.md`), with the differences its `README.md` lists.
 
 ## Agent skills
 

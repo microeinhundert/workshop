@@ -7,6 +7,8 @@ FLUX Person Compose Studio composes a person into a scene with BFL's FLUX 3 Imag
 | [`site/`](site/)     | ChatGPT Site (Studio) | A Cloudflare Worker hosted by ChatGPT Sites: the private web pages (connection, gallery, groups, results), the BFL integration, R2 storage, and the MCP server at `POST /mcp`. |
 | [`plugin/`](plugin/) | ChatGPT plugin        | The app-backed plugin that ChatGPT uses in conversation: a manifest, the reference to the Site's app, and the `flux-person-compose-studio` skill that guides the workflow.     |
 
+A third directory holds development tooling that is never published: [`browser-tests/`](browser-tests/), a CLI that runs the Site locally against a fake BFL (see its [README](browser-tests/README.md)).
+
 ## How the two parts fit together
 
 - The Site declares the `mcp` capability in [`site/.openai/hosting.json`](site/.openai/hosting.json). When the Site is published, ChatGPT Sites creates a private **app** for its MCP server (`asdk_app_sites_b692168177b881918f6176d47a06e9e5`) and a canonical private **plugin** for its owner, and refreshes the plugin's tools from `/mcp` on every publish.
@@ -49,8 +51,8 @@ GitHub Actions workflows live in [`.github/workflows/`](.github/workflows/):
 
 | Workflow                                    | Trigger                                  | What it does                                                                                                                                                                              |
 | ------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`ci.yml`](.github/workflows/ci.yml)        | Pull requests, pushes to `main`, merge queue | Site: `npm ci`, formatting, `npm run check` (typecheck, house lint rules, build and every test suite). Plugin: manifests, versions, app binding and skills. Workflows: `actionlint`. The `CI` job aggregates them; make it the required status check. |
+| [`ci.yml`](.github/workflows/ci.yml)        | Pull requests, pushes to `main`, merge queue | Site: `npm ci`, formatting, `npm run check` (typecheck, house lint rules, build and every test suite). Browser tests package: `npm ci`, formatting, `npm run check` (house lint rules, typecheck and its tests). Plugin: manifests, versions, app binding and skills. Workflows: `actionlint`. The `CI` job aggregates them; make it the required status check. |
 | [`release.yml`](.github/workflows/release.yml) | Tags like `v1.2.0`                       | Runs CI, requires the tag to be on `main`, then publishes a GitHub release with the built Site Worker, the plugin zip and `SHA256SUMS`.                                                   |
 | [`audit.yml`](.github/workflows/audit.yml)  | Mondays, manually                        | `npm audit` of the Site's production dependencies, failing on high severity.                                                                                                              |
 
-Dependabot ([`dependabot.yml`](.github/dependabot.yml)) proposes weekly grouped updates for the Site's npm dependencies and the workflows' actions, which are pinned by commit SHA. Publishing to ChatGPT Sites and updating the plugin through Plugin Creator remain manual (see [Installing into ChatGPT](#installing-into-chatgpt)); a release only produces the verified artifacts to publish from.
+Dependabot ([`dependabot.yml`](.github/dependabot.yml)) proposes weekly grouped updates for the npm dependencies of the Site and of the browser tests package, and for the workflows' actions, which are pinned by commit SHA. Publishing to ChatGPT Sites and updating the plugin through Plugin Creator remain manual (see [Installing into ChatGPT](#installing-into-chatgpt)); a release only produces the verified artifacts to publish from.

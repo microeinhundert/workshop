@@ -48,6 +48,37 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  browser-tests:
+    name: Browser tests package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: browser-tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: site/.node-version
+          cache: npm
+          cache-dependency-path: |
+            browser-tests/package-lock.json
+            site/package-lock.json
+      # The package lints with the Site's house rules, which load from the Site's installed toolchain.
+      - name: Install the Site's dependencies
+        run: npm ci
+        working-directory: site
+      - name: Install dependencies
+        run: npm ci
+      - name: Check formatting
+        run: npm run fmt:check
+      - name: Lint, type-check and test
+        run: npm run check
+
   plugin:
     name: Plugin
     runs-on: ubuntu-latest
@@ -80,7 +111,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [site, plugin, workflows]
+    needs: [site, browser-tests, plugin, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
