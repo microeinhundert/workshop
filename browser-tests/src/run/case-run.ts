@@ -20,16 +20,16 @@ export interface RunOptions {
 
 /**
  * Starts the Site for one case from nothing: empties its local storage, starts it against the stand-in, seeds the
- * case's scenario under a fake BFL that succeeds, then selects the BFL behaviour the case's spec runs under.
+ * case's scenario, whose builders script the fake BFL as they need, then selects the BFL behaviour the case's spec
+ * runs under.
  */
 const seededSite = Effect.fnUntraced(function* (testCase: TestCase, port: number) {
   const script = yield* BflScript;
   const standIn = yield* standInOrigin;
 
   yield* emptySiteState;
-  yield* script.select('success');
   const site = yield* siteDevServer({ port, standInOrigin: standIn });
-  yield* seedSite(site.origin, testCase.scenario);
+  yield* seedSite({ siteOrigin: site.origin, standInOrigin: standIn }, testCase.scenario);
   yield* script.select(testCase.bflBehaviour);
 
   return site;

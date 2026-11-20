@@ -1,5 +1,7 @@
 import { Effect, MutableRef } from 'effect';
 
+import { selectBflBehaviour } from '#src/seeding/bfl-behaviour-selection.ts';
+import type { SeedTarget } from '#src/seeding/seed-environment.ts';
 import { siteHandler } from '#src/seeding/site-handler.ts';
 
 import { rpcClients } from '../../../site/tests/helpers/rpc-client.ts';
@@ -23,16 +25,16 @@ const createConnect = (rpc: ReturnType<typeof rpcClients>) => {
 
 /**
  * The Site's own scenario builders and tool calls, pointed at the running dev server: every state they build is
- * written by the app itself, as the local user. The stand-in decides how BFL answers, so the fixture's provider
- * switch is always "ready".
+ * written by the app itself, as the local user. How BFL answers is the stand-in's to decide, through
+ * `selectBflBehaviour`, so the fixture's own provider switch is always "ready".
  */
-export const seededStudio = (siteOrigin: string) => {
+export const seededStudio = ({ siteOrigin, standInOrigin }: SeedTarget) => {
   const handler = siteHandler(siteOrigin);
   const tools = toolCalls(createSend(handler));
   const connect = createConnect(rpcClients(handler));
   const state = { ready: MutableRef.make(true), result: new Uint8Array() };
 
-  return { ...tools, ...scenarios({ connect, state, tool: tools.tool }), connect };
+  return { ...tools, ...scenarios({ connect, state, tool: tools.tool }), connect, selectBflBehaviour: selectBflBehaviour(standInOrigin) };
 };
 
 /**

@@ -11,12 +11,15 @@ const TEST_ENCRYPTION_KEY = '00112233445566778899aabbccddeeff';
 
 /**
  * The environment the Site's dev server runs with under browser testing, on top of the caller's: the stand-in's
- * origin for the overlay, the test encryption key, and the switch that hands process variables to the Worker.
+ * origin for the overlay, the test encryption key, and the switch that hands process variables to the Worker. It
+ * never carries `VITEST`: the Site's configuration leaves the Worker out when Vitest loads it, and a suite of this
+ * package that starts the dev server would otherwise pass its own on.
  */
 export const siteEnvironment = (standInOrigin: string) => {
   return {
     CLOUDFLARE_INCLUDE_PROCESS_ENV: 'true',
     CREDENTIAL_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
     [STAND_IN_ORIGIN_VARIABLE]: standInOrigin,
+    VITEST: undefined,
   };
 };

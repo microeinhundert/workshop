@@ -12,15 +12,16 @@ npm ci
 npx playwright install --only-shell chromium   # once, for `run`
 npm run browser-tests -- serve                 # the Site on http://localhost:5173
 npm run browser-tests -- serve --port 5199 --bfl-behaviour failed
+npm run browser-tests -- serve --scenario '[{"builder":"completed-generations","count":2}]'
 npm run browser-tests -- run                   # the test cases, into ./results
 npm run browser-tests -- run --results out --port 5199
 npm run check                                  # format check, house lint rules, type check, tests
 ```
 
-| Command | What it does                                                                                                                                                                                                                                                |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `serve` | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects, except the designated invalid one; generations go as `--bfl-behaviour` says (`success` by default). `Ctrl+C` stops both, with workerd. |
-| `run`   | Runs every test case and writes the results folder. A failed case is a result and the command still succeeds; it fails, with the tool's output, only when a case could not be run (the Site did not start, the seeding or the browser broke).               |
+| Command | What it does                                                                                                                                                                                                                                                                                                                                                     |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `serve` | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects, except the designated invalid one; generations go as `--bfl-behaviour` says (`success` by default). `--scenario` seeds the app with builders of the catalogue (below), after emptying the local storage. `Ctrl+C` stops both, with workerd. |
+| `run`   | Runs every test case and writes the results folder. A failed case is a result and the command still succeeds; it fails, with the tool's output, only when a case could not be run (the Site did not start, the seeding or the browser broke).                                                                                                                    |
 
 The dev server keeps its R2 state in `site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every case.
 
@@ -37,17 +38,29 @@ The dev server stops when the case ends, so every case starts from empty storage
 
 ### Seeding
 
-Scenarios (`src/scenarios/`, by name in `scenario-catalogue.ts`) are built with the Site's own test helpers: `seededStudio` (`src/seeding/seeded-studio.ts`) gives the Site's `scenarios` and `toolCalls` a request handler that forwards every fixture request to the running dev server, signed in as the local user (`src/seeding/site-handler.ts`). The state is therefore written by the app itself, through its MCP tools and RPCs.
+A scenario (`ScenarioSchema` in `src/scenarios/scenario.ts`) is a list of catalogue builders with their parameters, run in order on an empty Site, so a case can combine several. An unknown builder or an invalid parameter fails the schema before anything starts.
 
-The Site's helpers import the Site's aliases, components and assets, which only the Site's toolchain resolves. So the seeding is a Vitest run inside the Site: `seedSite` starts the Site's `vp test` with `src/seeding/seed.vitest.config.ts`, the Site's configuration with `src/seeding/seed-runner.ts` as its only test file, and passes the origin and the scenario in the environment.
+| Builder                 | Parameters      | State                                                                                    |
+| ----------------------- | --------------- | ---------------------------------------------------------------------------------------- |
+| `connected-key`         | none            | a connected BFL key and nothing else                                                     |
+| `empty-gallery`         | none            | no generations; seeds nothing and names the state                                        |
+| `completed-generations` | `count`, 1 to 6 | a connected key and `count` completed generations, each a draft of its own               |
+| `batch-in-progress`     | `size`, 2 to 6  | a connected key and one generation group whose members BFL accepted and has not finished |
+| `failed-generation`     | none            | a connected key and one generation BFL accepted and then failed                          |
+
+Builders (`src/scenarios/`, dispatched by `scenario-builders.ts`) use the Site's own test helpers: `seededStudio` (`src/seeding/seeded-studio.ts`) gives the Site's `scenarios` and `toolCalls` a request handler that forwards every fixture request to the running dev server, signed in as the local user (`src/seeding/site-handler.ts`). The state is therefore written by the app itself, through its MCP tools and RPCs. A builder that needs BFL to behave a certain way selects the behaviour first (`selectBflBehaviour`, over the stand-in's control route `PUT /control/bfl-behaviour`); its jobs keep that behaviour.
+
+The Site's helpers import the Site's aliases, components and assets, which only the Site's toolchain resolves. So the seeding is a Vitest run inside the Site: `seedSite` starts the Site's `vp test` with `src/seeding/seed.vitest.config.ts`, the Site's configuration with `src/seeding/seed-runner.ts` as its only test file, and passes the origins and the scenario in the environment. `tests/seeding/seed-site.test.ts` builds every builder on a real dev server and loads its state through the app's pages.
+
+A case whose state no builder covers seeds the rest inside its spec, through the app's own tools, and sets `usesOneOffBuilder`; the manifest records it.
 
 ### Results folder
 
-| File            | Content                                                                                                                                                                                                                       |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `manifest.json` | `ManifestSchema` (`src/results/manifest.ts`): per case its `id`, `userStory`, `seededState`, `steps`, `verdict` (`passed` or `failed`) and, when present, `explanation`, `video` and `screenshot` (file names in the folder). |
-| `<id>.mp4`      | The recording of the case, 1280×720, at most 10 MB.                                                                                                                                                                           |
-| `<id>.png`      | The screenshot of a failed case.                                                                                                                                                                                              |
+| File            | Content                                                                                                                                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest.json` | `ManifestSchema` (`src/results/manifest.ts`): per case its `id`, `userStory`, `seededState`, `steps`, `usesOneOffBuilder`, `verdict` (`passed` or `failed`) and, when present, `explanation`, `video` and `screenshot` (file names in the folder). |
+| `<id>.mp4`      | The recording of the case, 1280×720, at most 10 MB.                                                                                                                                                                                                |
+| `<id>.png`      | The screenshot of a failed case.                                                                                                                                                                                                                   |
 
 The folder is the only contract between `run` and the `report` command.
 
@@ -67,16 +80,17 @@ The Site's source and its `dev` and `build` scripts are untouched, so the BFL cl
 
 The stand-in (`src/site/stand-in-server.ts`) listens on a free loopback port and serves:
 
-| Routes                                                                | Module                               | Answers                                                                     |
-| --------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------- |
-| `/v1/credits`, `/v1/flux-3-image`, `/v1/get_result`, `/results/:file` | `src/bfl/fake-bfl-routes.ts`         | The fake BFL, as its script says (below). Every result is the canned image. |
-| `/chat-files/*`                                                       | `src/chat/fake-chat-files-routes.ts` | The canned image for every attachment.                                      |
+| Routes                                                                | Module                               | Answers                                                                            |
+| --------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
+| `/v1/credits`, `/v1/flux-3-image`, `/v1/get_result`, `/results/:file` | `src/bfl/fake-bfl-routes.ts`         | The fake BFL, as its script says (below). Every result is the canned image.        |
+| `/chat-files/*`                                                       | `src/chat/fake-chat-files-routes.ts` | The canned image for every attachment.                                             |
+| `PUT /control/bfl-behaviour`                                          | `src/bfl/bfl-script-routes.ts`       | Selects the fake BFL's behaviour; used by the seeding, unreachable for the Worker. |
 
 The canned image is `assets/canned-result.png` (1024×768), so the same case shows the same picture on every run.
 
 ### Fake BFL behaviours
 
-The fake BFL accepts every key except `invalid-bfl-test-key` (`INVALID_BFL_KEY`), which it refuses with HTTP 403 under every behaviour. `BflScript` (`src/bfl/bfl-script.ts`) holds the behaviour new generations get; a job keeps the behaviour it was submitted under, so a state seeded under one behaviour stays as it is when another is selected. A case names its behaviour (`bflBehaviour` in `src/cases/test-case.ts`); `run` seeds under `success` and selects the case's behaviour before the spec starts.
+The fake BFL accepts every key except `invalid-bfl-test-key` (`INVALID_BFL_KEY`), which it refuses with HTTP 403 under every behaviour. `BflScript` (`src/bfl/bfl-script.ts`) holds the behaviour new generations get; a job keeps the behaviour it was submitted under, so a state seeded under one behaviour stays as it is when another is selected. A case names its behaviour (`bflBehaviour` in `src/cases/test-case.ts`); `run` seeds the case's scenario, whose builders select what they need, and then selects the case's behaviour before the spec starts.
 
 | Behaviour (`src/bfl/bfl-behaviour.ts`) | The fake BFL                                                  | The app shows                                                   |
 | -------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------- |

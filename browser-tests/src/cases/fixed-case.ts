@@ -6,7 +6,7 @@ import type { TestCase } from '#src/cases/test-case.ts';
 export const FIXED_CASE: TestCase = {
   bflBehaviour: 'success',
   id: 'completed-generation-in-gallery',
-  scenario: 'completed-generation',
+  scenario: [{ builder: 'completed-generations', count: 1 }],
   seededState: 'A signed-in user with a connected BFL key and one completed generation.',
   spec: 'completed-generation-in-gallery.spec.ts',
   steps: [
@@ -14,4 +14,5 @@ export const FIXED_CASE: TestCase = {
     { action: 'Open the generation.', expected: 'The result page shows the full image.' },
   ],
   userStory: 'As a user with a finished generation, I find it in my gallery and open it to see the full image.',
+  usesOneOffBuilder: false,
 };

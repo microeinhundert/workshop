@@ -12,6 +12,7 @@ const PASSED_CASE = {
   seededState: 'One completed generation.',
   steps: [{ action: 'Open the gallery.', expected: 'It shows one generation.' }],
   userStory: 'As a user, I find my generation.',
+  usesOneOffBuilder: false,
   verdict: 'passed',
   video: 'completed-generation-in-gallery.mp4',
 };

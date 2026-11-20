@@ -4,6 +4,7 @@ import { NodeHttpServer } from '@effect/platform-node';
 import { Effect, Layer } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 
+import { bflScriptRoutes } from '#src/bfl/bfl-script-routes.ts';
 import { BflScript } from '#src/bfl/bfl-script.ts';
 import { fakeBflRoutes } from '#src/bfl/fake-bfl-routes.ts';
 import { fakeChatFilesRoutes } from '#src/chat/fake-chat-files-routes.ts';
@@ -14,9 +15,10 @@ import { fakeChatFilesRoutes } from '#src/chat/fake-chat-files-routes.ts';
 const LOOPBACK = { host: '127.0.0.1', port: 0 };
 
 /**
- * Everything the Worker reaches instead of the internet: the fake BFL and the fake chat attachments.
+ * Everything the Worker reaches instead of the internet, the fake BFL and the fake chat attachments, and the control
+ * route the seeding scripts the fake BFL through.
  */
-const standInRoutes = Layer.mergeAll(fakeBflRoutes, fakeChatFilesRoutes);
+const standInRoutes = Layer.mergeAll(fakeBflRoutes, fakeChatFilesRoutes, bflScriptRoutes);
 
 /**
  * The stand-in served on a free loopback port for as long as the layer lives; `standInOrigin` reads where, and

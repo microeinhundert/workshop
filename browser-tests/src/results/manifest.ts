@@ -18,7 +18,8 @@ const ResultFileSchema = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9.
 /**
  * The outcome of one case: the user story it covers, the state it was seeded with, its steps and its verdict, with
  * the recording of the browser session when one was kept, and for a failed case the reason and a screenshot of the
- * failure. In the file, an absent value is an absent key.
+ * failure. `usesOneOffBuilder` marks a case whose spec seeded state of its own, beyond the catalogue's builders. In the
+ * file, an absent value is an absent key.
  */
 export const CaseResultSchema = Schema.Struct({
   explanation: Schema.OptionFromOptionalKey(Schema.String),
@@ -27,6 +28,7 @@ export const CaseResultSchema = Schema.Struct({
   seededState: Schema.NonEmptyString,
   steps: Schema.NonEmptyArray(StepSchema),
   userStory: Schema.NonEmptyString,
+  usesOneOffBuilder: Schema.Boolean,
   verdict: VerdictSchema,
   video: Schema.OptionFromOptionalKey(ResultFileSchema),
 });

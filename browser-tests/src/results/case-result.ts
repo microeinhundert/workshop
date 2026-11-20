@@ -17,6 +17,7 @@ export const caseResult = (testCase: TestCase, outcome: SpecOutcome, files: Case
     seededState: testCase.seededState,
     steps: testCase.steps,
     userStory: testCase.userStory,
+    usesOneOffBuilder: testCase.usesOneOffBuilder,
     verdict: Option.isNone(outcome.failure) ? 'passed' : 'failed',
     video: files.video,
   };
