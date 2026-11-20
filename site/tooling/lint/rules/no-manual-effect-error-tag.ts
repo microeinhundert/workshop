@@ -1,7 +1,7 @@
 import { Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isInsideBroadEffectHandler, isReasonTagMember, isTagMember, tagMemberFromComparison } from '../shared/tagged-values.ts';
+import { isInsideBroadEffectHandler, isReasonTagMember, tagMemberFromComparison, tagMemberOf } from '../shared/tagged-values.ts';
 
 /**
  * Diagnostic for a `_tag` read: tagged reasons have their own catch helpers.
@@ -30,11 +30,13 @@ export const noManualEffectErrorTag = defineRule({
         context.report({ messageId: messageIdFor(tagMember.value), node });
       },
       SwitchStatement: (node) => {
-        if (!isTagMember(node.discriminant) || !isInsideBroadEffectHandler(node)) {
+        const tagMember = tagMemberOf(node.discriminant);
+
+        if (Option.isNone(tagMember) || !isInsideBroadEffectHandler(node)) {
           return;
         }
 
-        context.report({ messageId: messageIdFor(node.discriminant), node });
+        context.report({ messageId: messageIdFor(tagMember.value), node });
       },
     };
   },

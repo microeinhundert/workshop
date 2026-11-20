@@ -8,7 +8,15 @@ scriptRuleTester.run('no-manual-effect-error-tag', noManualEffectErrorTag, {
       errors: [{ messageId: 'tag' }],
     },
     {
-      code: 'Effect.catchAll(function (error) { return error.reason._tag === "Timeout" ? retry : fail; });',
+      code: 'Effect.catchEager(function (error) { return error.reason._tag === "Timeout" ? retry : fail; });',
+      errors: [{ messageId: 'reason' }],
+    },
+    {
+      code: 'Effect.catchFilter(filter, (error) => error?._tag === "NotFound" ? recover : fail);',
+      errors: [{ messageId: 'tag' }],
+    },
+    {
+      code: 'Effect.catch((error) => { switch (error.reason?._tag) { case "Timeout": return retry; } });',
       errors: [{ messageId: 'reason' }],
     },
     {
