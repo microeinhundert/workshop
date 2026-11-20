@@ -3,6 +3,9 @@ import { Context, type DateTime, type Option } from 'effect';
 import type { Composition } from '@/features/drafts/model/composition';
 import type { Operation } from '@/shared/model/operation';
 
+/**
+ * Port that stores the signed-in user's drafts: reads, lists, saves and marks them as submitted.
+ */
 export interface CompositionRepository {
   readonly get: (id: string) => Operation<Option.Option<Composition>>;
   readonly list: Operation<readonly Composition[]>;

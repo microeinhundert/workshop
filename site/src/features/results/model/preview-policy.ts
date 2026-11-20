@@ -33,6 +33,9 @@ export const PreviewRequestSchema = Schema.Struct({
  */
 export type PreviewRequest = typeof PreviewRequestSchema.Type;
 
+/**
+ * A resolved preview to render or serve: its view, width, JPEG quality and the storage key it is cached under.
+ */
 export interface PreviewSpec {
   readonly key: string;
   readonly quality: number;
@@ -40,6 +43,9 @@ export interface PreviewSpec {
   readonly width: number;
 }
 
+/**
+ * The supported widths, default width and JPEG quality of one preview view.
+ */
 interface ViewPolicy {
   readonly defaultWidth: number;
   readonly quality: number;

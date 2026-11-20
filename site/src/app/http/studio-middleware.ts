@@ -53,6 +53,9 @@ export const studioMiddleware = (options: StudioMiddlewareOptions) => {
 type StudioContext = MiddlewareContext<ReturnType<typeof studioMiddleware>>;
 
 declare module 'remix' {
+  /**
+   * Registers the Studio request context as the context type of every Remix route handler.
+   */
   interface RouterTypes {
     context: StudioContext;
   }

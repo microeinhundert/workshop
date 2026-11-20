@@ -5,6 +5,9 @@ import type { SaveOutcome } from '@/features/generations/model/save-outcome';
 import type { GenerationRef } from '@/shared/model/identity';
 import type { Operation, Page } from '@/shared/model/operation';
 
+/**
+ * Port that stores the signed-in user's generation and group records: claims, reads, saves and lists them page by page.
+ */
 export interface GenerationRepository {
   readonly claim: (value: GenerationRecord) => Operation<boolean>;
   readonly get: (ref: GenerationRef) => Operation<Option.Option<GenerationRecord>>;

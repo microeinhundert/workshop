@@ -116,7 +116,8 @@ const isMultilineBlockComment = (comment: ESTree.Comment): boolean => {
 };
 
 /**
- * Requires a multiline `/** ... *\/` block comment on every function and module-level constant.
+ * Requires a multiline `/** ... *\/` block comment on every function, class, method, interface, type alias, enum and
+ * module-level constant.
  */
 export const requireBlockComments = defineRule({
   create: (context) => {
@@ -134,6 +135,7 @@ export const requireBlockComments = defineRule({
     };
 
     return {
+      ClassDeclaration: requireComment,
       FunctionDeclaration: requireComment,
       MethodDefinition: requireComment,
       PropertyDefinition: (property) => {
@@ -141,6 +143,9 @@ export const requireBlockComments = defineRule({
           requireComment(property);
         }
       },
+      TSEnumDeclaration: requireComment,
+      TSInterfaceDeclaration: requireComment,
+      TSTypeAliasDeclaration: requireComment,
       VariableDeclaration: (declaration) => {
         const definesFunction = Array.some(declaration.declarations, (declarator) => {
           return isFunctionValue(declarator.init);
@@ -154,7 +159,7 @@ export const requireBlockComments = defineRule({
   },
   meta: {
     messages: {
-      missing: 'Document every function and module-level constant with a multiline /** ... */ block comment.',
+      missing: 'Document every function, class, method, interface, type alias, enum and module-level constant with a multiline /** ... */ block comment.',
     },
   },
 });

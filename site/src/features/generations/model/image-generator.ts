@@ -6,6 +6,9 @@ import type { ImageBytes, ImageReference } from '@/shared/model/images';
 import type { Operation } from '@/shared/model/operation';
 import type { StoredAsset } from '@/shared/model/stored-asset';
 
+/**
+ * The reference images of a submission by role, each with its stored asset handle to upload.
+ */
 export type GenerationImages = Record<string, ImageReference & { readonly asset: StoredAsset }>;
 
 /**
@@ -18,10 +21,16 @@ export interface SubmissionInput {
   readonly resolution: Resolution;
 }
 
+/**
+ * Port to the image provider: submits a generation, polls its status and downloads the finished image.
+ */
 export interface ImageGenerator {
   readonly download: (url: string | undefined) => Operation<ImageBytes>;
   readonly poll: (url: string, key: Redacted.Redacted, timeout?: Duration.Duration) => Operation<ProviderObservation>;
   readonly submit: (input: SubmissionInput, key: Redacted.Redacted) => Operation<ProviderSubmission>;
 }
 
+/**
+ * The image provider service the generation use cases depend on.
+ */
 export class Generator extends Context.Service<Generator, ImageGenerator>()('flux-person-compose-studio/features/generations/model/image-generator/Generator') {}

@@ -5,6 +5,9 @@ import type { Dimensions, ImageBytes } from '@/shared/model/images';
 import type { Operation } from '@/shared/model/operation';
 import type { AssetMetadata, ByteRange, StoredAsset } from '@/shared/model/stored-asset';
 
+/**
+ * Port that stores generated images and their cached previews: full and ranged reads, metadata, writes and removal.
+ */
 export interface ResultStore {
   readonly get: (ref: GenerationRef, range?: ByteRange) => Operation<Option.Option<StoredAsset>>;
   readonly getPreview: (ref: GenerationRef, key: string) => Operation<Option.Option<StoredAsset>>;
