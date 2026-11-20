@@ -5,7 +5,7 @@ BFL and Cloudflare. The composition root wires adapters into explicit ports.
 
 ## Effect runtime
 
-The runtime uses Effect 4.1.4 and strict TypeScript 7. Application services are
+The runtime uses Effect 4.1.5 and strict TypeScript 7. Application services are
 `Context.Service` values constructed with `Layer.effect`; `studioLayer` checks the
 use-case graph at compile time. Ports return typed Effects,
 and use cases use `Effect.fn` and `Effect.gen`. Pure fallible domain operations
