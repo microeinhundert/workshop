@@ -210,7 +210,7 @@ export const PromptText = Schema.NonEmptyString.check(Schema.isTrimmed(), Schema
 
 - opencode attaches `statics(schema => ({ create: () => schema.make('ses_' + ...) }))` for id creation ⚠️. `statics` is a house helper, not Effect.
 
-**Fit for Studio?** Yes, for ids, prompt text and storage keys in `shared/model/identity.ts` and the owning slice's `model/`.
+**Fit for Studio?** Yes, for ids, prompt text and storage keys in `shared/model/identifiers.ts` and the owning slice's `model/`.
 
 ### 3.2 Records, variants and tagged unions
 
@@ -416,7 +416,7 @@ const fetchJob = Effect.fn('Generator.fetchJob')(function* (jobId: JobId) {
 - **huly-mcp** (the largest v4 MCP server) uses `McpServer.addTool` imperatively with a Schema-derived `inputSchema`. Tool descriptions are written for LLM readers, and errors are mapped to MCP codes centrally. It patches `effect` to add unknown-tool handling, which is a sign of the limits of the imperative API.
 - **The official declarative path** is `Tool.make` + `Toolkit.make` + `McpServer.toolkit` / `registerToolkit` ✅, plus `McpServer.layerHttp` ✅. It derives JSON Schema and decoding from the same Schema.
 
-**Fit for Studio?** Evaluate `McpServer.layerHttp` + `Toolkit` against the hand-rolled `app/mcp/*`. That is the "do not reimplement a dependency" rule. ChatGPT Sites need specific `_meta` and widget fields; check whether `Tool` annotations can carry them before switching.
+**Fit for Studio?** Adopted: `app/mcp/mcp-server.ts` registers a `Toolkit` with `McpServer.toolkit` on `McpServer.layerHttpRequestScoped`, and `Tool.Meta` carries the `openai/*` fields ChatGPT Sites needs. Tools whose results hold more than JSON use the server's `addTool` (`app/mcp/content-tool.ts`).
 
 ---
 
@@ -455,7 +455,7 @@ export const saveDraftAtom = StudioClient.mutation('SaveDraft');
 - Render `AsyncResult` exhaustively with `AsyncResult.match(result, { onInitial, onFailure, onSuccess })` ✅ (beep `App.tsx`). Use `AsyncResult.builder` ✅ for richer cases (waiting, interrupted).
 - Use a single `Atom.runtime(layer)` per app, so all atoms share one MemoMap (Barake).
 
-**Fit for Studio?** Yes. One registry per page boot in `app/ui/entry.ts`.
+**Fit for Studio?** Yes. One registry per page, `pageRegistry` in `shared/ui/page-registry.ts`, disposed on pagehide by `app/ui/entry.ts`.
 
 ### 6.3 Streaming RPC into atoms
 

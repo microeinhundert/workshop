@@ -32,47 +32,47 @@ Project rules that shape every snippet below: arrow functions with block bodies 
 - **Errors**: tagged error classes in `errors` modules (`src/shared/model/studio-failures.ts`, `bfl-errors.ts`, `attachment-errors.ts`; their shared `FAILURE_FIELDS` in `failure-fields.ts`). They are `Schema.TaggedError` classes (schema-backed, serialisable over RPC), unions of them are `Schema.Union`s such as `StudioFailureSchema`. `FAILURE_FIELDS.cause` is server-only: it never encodes, because `Schema.Defect()` would send the name and message of a wrapped foreign error to the client (`excludeCause` only drops the nested `Error.cause`). Wrapper errors carry a typed `reason` union; reasons are read for diagnostics (`attachment-diagnostics.ts`), and `Effect.catchReason(s)` is the handler to use when one needs recovery.
 - **Pure domain logic**: `require*` functions return `Result`, combined with `Result.gen`, lifted with `domain(() => …)` from `src/shared/lib/domain-effect.ts`.
 - **Foreign promises**: `io(() => …)` wraps `Effect.tryPromise` and classifies rejections as Studio failures; an operation that can observe cancellation takes the `AbortSignal` `tryPromise` passes it (`image-decode-validation.ts`). `Effect.promise` is only for a Promise that cannot reject.
-- **HTTP**: `effect/http` (`HttpServerRequest.schemaBodyJson`, `HttpServerResponse.*`, `HttpServerResponse.toWeb`). Remix actions run their programs on the isolate's `ManagedRuntime` through the request's `EffectBoundary` (`runtime.runPromise(program.pipe(Effect.provideContext(requestContext)), { signal })` in `src/app/request-boundary.ts`); MCP and RPC run on `HttpRouter.toWebHandler` sharing its memo map. A foreign Promise or stream callback inside a request runs on the calling fiber's services (`Effect.runPromiseWith(services)`, `Stream.toReadableStreamWith(stream, services)`), never through a bare `Effect.runPromise`.
-- **Crypto/encoding**: `Aead`, `SecureRandom` (`effect/crypto`), `Base64`, `Hex` (`effect/encoding`).
+- **HTTP**: `effect/http` (`HttpClientRequest.schemaBodyJson` and `HttpIncomingMessage.schemaBodyJson` in the BFL adapter, `HttpServerResponse.*`, `HttpServerResponse.toWeb`). Remix actions run their programs on the isolate's `ManagedRuntime` through the request's `EffectBoundary` (`runtime.runPromise(program.pipe(Effect.provideContext(requestContext)), { signal })` in `src/app/request-boundary.ts`); MCP and RPC run on `HttpRouter.toWebHandler` sharing its memo map. A foreign Promise or stream callback inside a request runs on the calling fiber's services (`Effect.runPromiseWith(services)`, `Stream.toReadableStreamWith(stream, services)`), never through a bare `Effect.runPromise`.
+- **Crypto/encoding**: `Aead`, `SecureRandom` (`effect/crypto`), `Hex` (`effect/encoding`), `Schema.Uint8ArrayFromBase64` for base64 bytes.
 - **Configuration**: `Config` against a per-request `ConfigProvider.fromUnknown(env)` in the request context (`src/shared/lib/credential-encryption-key.ts`, `src/app/worker.ts`); secrets as `Schema.Redacted`.
 - **Observability**: JSON `Logger` layer, `Effect.annotateLogs` on routes and pages, `ErrorReporter` for defects (`src/app/http/defect-reporting.ts`), `Metric` counters/timers for tools and provider calls, each finished call also logged as `studio_tool_call` / `studio_provider_call` with outcome and `durationMs` (`src/shared/lib/call-metrics.ts`; the provider ports are wrapped by `measuredGenerator` and `measuredKeyVerifier` in their slices' `lib/`).
-- **Domain events**: one `EventBus` port per slice (`ConnectionEvents`, `GenerationEvents`, each with its own `Schema.TaggedUnion` in the slice's `model/`; the contract is `src/shared/model/domain-events.ts`) on an unbounded `PubSub`; subscribers take a scoped `PubSub.subscribe` and read it with `Stream.fromSubscription`. The application's buses log each event when it is published, in the publishing request (`loggedDomainEvents` in `src/shared/lib/domain-event-bus.ts`); no subscriber fiber runs with the runtime.
+- **Domain events**: one `EventBus` port per slice (`ConnectionEvents`, `GenerationEvents`, each with its own `Schema.TaggedUnion` in the slice's `model/`; the contract is `src/shared/model/domain-events.ts`) on an unbounded `PubSub`; subscribers take a scoped `PubSub.subscribe` (the application has none; the domain event test reads its subscription with `PubSub.takeAll`, and a streaming subscriber would use `Stream.fromSubscription`). The application's buses log each event when it is published, in the publishing request (`loggedDomainEvents` in `src/shared/lib/domain-event-bus.ts`); no subscriber fiber runs with the runtime.
 - **Tests**: `@effect/vitest` (`it.effect`, `layer`), `@effect/vitest/utils` assertions, `TestClock` from `effect/testing`.
 - **Browser components**: `src/shared/ui/component-programs.ts` runs a component's `ComponentProgram` (`Effect<void, never, AtomRegistry>`) with `Effect.runFork(program.pipe(Effect.provideService(AtomRegistry.AtomRegistry, pageRegistry)), { signal: handle.signal })`. `runFork` evaluates synchronously until the first async boundary, so `Effect.sync(() => event.preventDefault())` at the start of a program still cancels the browser default. Pass programs as values (`Effect.suspend(() => …)` when they read props at run time) and let children run them through `onEvent`; `mutate` (`atom-mutation.ts`) = `Effect.scoped` + `Atom.mount` + `Atom.set` + `Atom.getResult(…, { suspendOnWaiting: true })`.
 - **Strict indexing**: `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` are on. Read indexes with `Array.head`/`Array.get`/`Record.get` and lift them with `Effect.fromOption` in generators; `Option.all([a, b])` turns two optional reads into one optional tuple.
-- **Unsafe APIs**: `Semaphore.makeUnsafe` (the isolate-wide codec permit, taken only through `withCodecPermit`, which bounds the wait) and `Layer.makeMemoMapUnsafe` (the memo map shared by the runtime and the Effect HTTP handlers) are the remaining module-scope constructors; each allocates state that must exist before any runtime does. Randomness always comes from the `SecureRandom` service, including the id of a reported defect (`src/app/http/defect-reporting.ts`), so `RequestServices` and the MCP caller's context carry it.
+- **Unsafe APIs**: `Semaphore.makeUnsafe` (the isolate-wide codec permit, taken only through `withCodecPermit`, which bounds the wait) and `Layer.makeMemoMapUnsafe` (the memo map shared by the runtime and the Effect HTTP handlers) are the remaining `*Unsafe` constructors, the permit at module scope and the memo map once per application in `createApplication`; each allocates state that must exist before any runtime does. Randomness always comes from the `SecureRandom` service, including the id of a reported defect (`src/app/http/defect-reporting.ts`), so `RequestServices` and the MCP caller's context carry it.
 - **Option in generators**: `yield* option` does not type-check inside `Effect.gen` here; lift it with `yield* Effect.fromOption(option)` (fails with `NoSuchElementError`).
 
 ## Decision rules
 
-| Need                               | Use                                                                                                       | Not                                                                                   |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Reusable effectful function        | `Effect.fn('Service.op')(function* …)`, or `Effect.fnUntraced` in hot paths                               | `(x) => Effect.gen(…)` wrappers                                                       |
-| Inline effect                      | `Effect.gen(function* …)`                                                                                 | `pipe(Effect.flatMap…)` chains                                                        |
-| Service definition                 | `Context.Service<Self, Shape>()(id)` + `static layer`                                                     | `Context.Tag`, `Effect.Tag`, `Effect.Service`                                         |
-| Service with default value         | `Context.Reference<T>(id, { defaultValue })`                                                              | `FiberRef`                                                                            |
-| Typed error                        | `Schema.TaggedError<Self>()('Tag', fields)`                                                               | `new Error`, `throw`, string failures                                                 |
-| Error that wraps sub-causes        | `reason: Schema.Union([...])` + `Effect.catchReason(s)`                                                   | a new error class per call site                                                       |
-| Catch all typed errors             | `Effect.catch`                                                                                            | `Effect.catchAll` (v3)                                                                |
-| Catch by tag                       | `Effect.catchTag('A', f)` / `catchTag(['A','B'], f)` / `catchTags({…})`                                   | `if (e._tag === …)` in `Effect.catch`                                                 |
-| Error to value                     | `Effect.result` (gives `Result`), `Effect.exit`                                                           | `Effect.either` (v3)                                                                  |
-| Pure fallible logic                | `Result.gen`, `Result.succeed`/`fail`                                                                     | `Either`, exceptions                                                                  |
-| Untrusted input                    | `Schema.decodeUnknownEffect(S)` (or `…Result` in pure code)                                               | `JSON.parse`, `typeof`, casts                                                         |
-| JSON text                          | `Schema.fromJsonString(S)`                                                                                | `JSON.parse` / `JSON.stringify`                                                       |
-| Absence                            | `Option`, `Effect.fromNullishOr`, `Result.fromNullishOr`                                                  | `null` checks                                                                         |
-| Tagged-union branching             | `Match.value(x).pipe(Match.tag(…), Match.exhaustive)` or `Union.match`                                    | non-exhaustive `if` chains                                                            |
-| Time                               | `DateTime.now`, `Clock`, `Duration`, `Effect.sleep`                                                       | `Date.now()`, `setTimeout`                                                            |
-| Retry/repeat/poll                  | `Effect.retry(Schedule…)`, `Effect.repeat`, `Stream.fromEffectSchedule`                                   | loops with sleeps                                                                     |
-| Batching lookups                   | `Request.Class` + `RequestResolver.make` + `Effect.request`                                               | hand-rolled DataLoader                                                                |
-| Per-key resources (user, tenant)   | `LayerMap.Service`                                                                                        | `Map<string, Runtime>`                                                                |
-| Calling Effect from foreign code   | `ManagedRuntime.make(layer)` or `HttpRouter.toWebHandler` at module scope                                 | `Effect.runPromise(effect.pipe(Effect.provide(...)))` per call when a layer is reused |
-| Follow state across polls          | `Stream.paginate(first, poll)` returning `[[value], Option<next>]`; `Effect.sleep` inside `poll` paces it | `Stream.repeat` with mutable cursors                                                  |
-| Request-scoped context on a stream | `Stream.unwrap(Effect.map(open, (ctx) => Stream.provideContext(stream, ctx)))`                            | providing context per element                                                         |
-| Fan-out events                     | `PubSub` + `Stream.fromSubscription`                                                                      | ad-hoc listener arrays                                                                |
-| Secrets                            | `Config.Redacted` / `Redacted.make`, read with `Redacted.value` at the edge                               | plain strings in logs                                                                 |
-| Random/crypto                      | `SecureRandom`, `Aead`, `Digest`, `Mac` (`effect/crypto`)                                                 | `crypto.randomUUID`, `crypto.subtle`                                                  |
-| Browser↔server data                | `effect/rpc` (`RpcGroup`, `RpcClient`) + `AtomRpc`/`Reactivity`                                           | `fetch` + hand-built JSON                                                             |
-| Type guards                        | `Predicate.*`, `Schema.is(S)`                                                                             | hand-written `isRecord`                                                               |
+| Need                               | Use                                                                                                       | Not                                                                                                    |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Reusable effectful function        | `Effect.fn('Service.op')(function* …)`, or `Effect.fnUntraced` in hot paths                               | `(x) => Effect.gen(…)` wrappers                                                                        |
+| Inline effect                      | `Effect.gen(function* …)`                                                                                 | `pipe(Effect.flatMap…)` chains                                                                         |
+| Service definition                 | `Context.Service<Self, Shape>()(id)` + `static layer`                                                     | `Context.Tag`, `Effect.Tag`, `Effect.Service`                                                          |
+| Service with default value         | `Context.Reference<T>(id, { defaultValue })`                                                              | `FiberRef`                                                                                             |
+| Typed error                        | `Schema.TaggedError<Self>()('Tag', fields)`                                                               | `new Error`, `throw`, string failures                                                                  |
+| Error that wraps sub-causes        | `reason: Schema.Union([...])` + `Effect.catchReason(s)`                                                   | a new error class per call site                                                                        |
+| Catch all typed errors             | `Effect.catch`                                                                                            | `Effect.catchAll` (v3)                                                                                 |
+| Catch by tag                       | `Effect.catchTag('A', f)` / `catchTag(['A','B'], f)` / `catchTags({…})`                                   | `if (e._tag === …)` in `Effect.catch`                                                                  |
+| Error to value                     | `Effect.result` (gives `Result`), `Effect.exit`                                                           | `Effect.either` (v3)                                                                                   |
+| Pure fallible logic                | `Result.gen`, `Result.succeed`/`fail`                                                                     | `Either`, exceptions                                                                                   |
+| Untrusted input                    | `Schema.decodeUnknownEffect(S)` (or `…Result` in pure code)                                               | `JSON.parse`, `typeof`, casts                                                                          |
+| JSON text                          | `Schema.fromJsonString(S)`                                                                                | `JSON.parse` / `JSON.stringify`                                                                        |
+| Absence                            | `Option`, `Effect.fromNullishOr`, `Result.fromNullishOr`                                                  | `null` checks (the nullable layout row fields are the documented exception, CONVENTIONS "Type safety") |
+| Tagged-union branching             | `Match.value(x).pipe(Match.tag(…), Match.exhaustive)` or `Union.match`                                    | non-exhaustive `if` chains                                                                             |
+| Time                               | `DateTime.now`, `Clock`, `Duration`, `Effect.sleep`                                                       | `Date.now()`, `setTimeout`                                                                             |
+| Retry/repeat/poll                  | `Effect.retry(Schedule…)`, `Effect.repeat`, `Stream.fromEffectSchedule`                                   | loops with sleeps                                                                                      |
+| Batching lookups                   | `Request.Class` + `RequestResolver.make` + `Effect.request`                                               | hand-rolled DataLoader                                                                                 |
+| Per-key resources (user, tenant)   | `LayerMap.Service`                                                                                        | `Map<string, Runtime>`                                                                                 |
+| Calling Effect from foreign code   | `ManagedRuntime.make(layer)` or `HttpRouter.toWebHandler` at module scope                                 | `Effect.runPromise(effect.pipe(Effect.provide(...)))` per call when a layer is reused                  |
+| Follow state across polls          | `Stream.paginate(first, poll)` returning `[[value], Option<next>]`; `Effect.sleep` inside `poll` paces it | `Stream.repeat` with mutable cursors                                                                   |
+| Request-scoped context on a stream | `Stream.unwrap(Effect.map(open, (ctx) => Stream.provideContext(stream, ctx)))`                            | providing context per element                                                                          |
+| Fan-out events                     | `PubSub` + `Stream.fromSubscription`                                                                      | ad-hoc listener arrays                                                                                 |
+| Secrets                            | `Config.Redacted` / `Redacted.make`, read with `Redacted.value` at the edge                               | plain strings in logs                                                                                  |
+| Random/crypto                      | `SecureRandom`, `Aead`, `Digest`, `Mac` (`effect/crypto`)                                                 | `crypto.randomUUID`, `crypto.subtle`                                                                   |
+| Browser↔server data                | `effect/rpc` (`RpcGroup`, `RpcClient`) + `AtomRpc`/`Reactivity`                                           | `fetch` + hand-built JSON                                                                              |
+| Type guards                        | `Predicate.*`, `Schema.is(S)`                                                                             | hand-written `isRecord`                                                                                |
 
 ## Idioms and anti-patterns
 
@@ -80,20 +80,22 @@ Service, layer and traced operations:
 
 ```ts
 const make = Effect.gen(function* () {
-  const generations = yield* Generations;
+  const draftAccess = yield* DraftAccess;
 
-  const load = Effect.fn('GenerationAccess.load')(function* (ref: GenerationRef) {
+  const generation = Effect.fn('GenerationAccess.generation')(function* (ref: GenerationRef, message?: string) {
+    yield* draftAccess.composition(ref.draftId);
+    const generations = yield* Generations;
     const found = yield* generations.get(ref);
 
     return yield* domain(() => {
-      return requireGeneration(found);
+      return requireVisibleSingleGeneration(found, message);
     });
   });
 
-  return { load };
+  return { generation };
 });
 
-export class GenerationAccess extends Context.Service<GenerationAccess, Effect.Success<typeof make>>()('Studio/GenerationAccess') {
+export class GenerationAccess extends Context.Service<GenerationAccess, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/generation-access/GenerationAccess') {
   static readonly layerNoDeps = Layer.effect(GenerationAccess, make);
 }
 ```
@@ -129,8 +131,8 @@ const send = Effect.fn('Mailer.send')(function* (to: string) { … }).pipe(Effec
 Decode at the boundary, never cast:
 
 ```ts
-// correct: typed SchemaError in the error channel
-const readConnectRequest = HttpServerRequest.schemaBodyJson(ConnectRequest);
+// correct: typed SchemaError in the error channel (src/features/generations/api/bfl-responses.ts)
+const acceptedSubmission = HttpIncomingMessage.schemaBodyJson(BflAcceptedSubmissionSchema);
 // incorrect: unchecked cast
 const body = (await request.json()) as { key: string };
 ```
@@ -143,8 +145,9 @@ Outbound wire shapes: return domain values from use cases and encode them at the
   Overriding a spread field keeps its original position, which keeps hydrated prop order stable.
 - `Schema.Uint8ArrayFromBase64` encodes bytes as base64 (`data` of a result chunk or read draft image).
 - Domain fields and every wire or storage shape Studio owns share one camelCase name (CONVENTIONS, naming), so own
-  boundaries map no keys. `Schema.encodeKeys` renames keys only at a foreign seam, in that adapter (BFL's `id →
-  bflId`, `polling_url → pollingUrl`). `encodeKeys` also wraps a `Schema.Class` (it only needs `.fields`); its output
+  boundaries map no keys. `Schema.encodeKeys` renames keys only at a foreign seam: in the BFL adapter (`id →
+  bflId`, `polling_url → pollingUrl`) and in `FluxPromptLayoutSchema` (`features/drafts/model/flux-prompt-layout.ts`),
+  which writes FLUX's own `src_bbox`/`tgt_bbox` layout line into a prompt. `encodeKeys` also wraps a `Schema.Class` (it only needs `.fields`); its output
   has no `.fields` (read `.to.fields`), so all renames of one schema go in one mapping, applied last.
 - `Schema.Struct({ ...GenerationRefSchema.fields, … })` makes every view of a generation a structural `GenerationRef`.
 - A view narrows a nested domain value by its field schema (`input: Schema.optionalKey(Schema.Struct(Struct.pick(
@@ -159,7 +162,7 @@ Outbound wire shapes: return domain values from use cases and encode them at the
 - `effect/ai` `McpSchema` (`CallToolResult`, `TextContent`, `ImageContent`, `ResourceLink`) builds MCP tool
   results with `.make(...)`; `McpServer` uses a tool's `success` schema as `structuredContent`. Plain JSON
   tools go through `Toolkit` + `McpServer.toolkit`; a result with images or resource links needs
-  `McpServer.addTool` (see `references/official-platform.md` for the 4.1.4 MCP wire details).
+  the `addTool` method of the `McpServer.McpServer` service (see `references/official-platform.md` for the 4.1.4 MCP wire details).
 
 Inbound wire shapes decode straight into the domain shape the use case takes; no mapping function sits between them.
 Verified in 4.1.4:
@@ -204,7 +207,7 @@ Adapter classes and generic functions (verified in 4.1.4):
 
 Lint interactions (`npm run check`):
 
-- `Effect.catch(effect, f)` and `.pipe(Effect.catch(f))` trip the Promise rules (`promise/valid-params`, `promise/prefer-await-to-then`); answer every failure with `Effect.match({ onFailure, onSuccess: Function.identity })`, `Effect.matchEffect` or `Effect.catchTags`.
+- Answer every failure of a program in one place with `Effect.match({ onFailure, onSuccess: Function.identity })`, `Effect.matchEffect` or `Effect.catchTags`; `Effect.catch` handles one typed failure channel as a whole (the Promise lint rules that would misread it, `promise/valid-params` and `promise/prefer-await-to-then`, are off).
 - `effecttsgo/missing-concurrency-option` requires an explicit `concurrency` on `Effect.forEach` and `Effect.all`, so `{ concurrency: 1 }` stays even though sequential is the default.
 - `typescript/unbound-method` rejects point-free schema constructors (`Effect.map(uuid, IdentifierSchema.make)`); keep the lambda.
 
@@ -212,20 +215,20 @@ Lint interactions (`npm run check`):
 
 Each rule below failed or partly held in an audit against the installed Effect documentation (run by the [`effect-auditor`](../../agents/effect-auditor.md) agent) and was then fixed across the codebase. CONVENTIONS.md "Effect" states them as project rules and names the house lint rule that enforces each mechanically detectable one (`studio/no-detached-effect-run`, `no-effect-promise`, `no-catch-cause`, `no-inline-codec`, `no-fork-in-layer`, `no-encoded-failure-cause`, `no-unsafe-effect-apis`, `effect-fn-span-name`, `require-service-of`, `no-redundant-test-services`, `no-unscoped-atom-registry`); this table records the documentation behind each one.
 
-| Rule                                                                    | Effect documentation                                                                                                                                     | Where the Studio applies it                                                  |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| A failure's `cause` never crosses a wire                                | `Schema.Defect`: an `Error` encodes to `name`, `message` and optional `cause`                                                                            | `ServerOnlyCause` in `failure-fields.ts`                                     |
-| Run effects on the application runtime, also from foreign callbacks     | AGENTS.md "ManagedRuntime": build one runtime and use it wherever imperative execution is needed; `Effect.runPromiseWith`, `Stream.toReadableStreamWith` | `file-responses.ts`, `buffered-range-source.ts`                              |
-| `Effect.promise` only for Promises that cannot reject                   | `Effect.promise`: "The Promise must not reject"                                                                                                          | `effect-boundary.ts` (`tryPromise` + `Cause.die`), `file-responses.ts`       |
-| Report a defect before translating it                                   | `Effect.catchDefect`: report or translate defects at integration boundaries; `catchCause`: defects usually should not be recovered                       | `image-preview-renderer.ts`, `mcp-caller.ts`                                 |
-| Build codecs once                                                       | Schema basics: reuse parsers instead of rebuilding them for every request                                                                                | `stored-record.ts`, `form-bodies.ts`, `request-log.ts`                       |
-| No background fiber in the shared runtime                               | `HttpRouter.toWebHandler` Gotchas: prefer request-local work over indefinite background execution                                                        | `domain-event-bus.ts`                                                        |
-| Bound waits on shared work                                              | `HttpRouter.toWebHandler` Gotchas: bound waits for shared work with request-local timeouts                                                               | `image-codec-permit.ts`                                                      |
-| `provide` keeps a dependency private, `provideMerge` exposes it         | `Layer.provideMerge`: prefer `provide` when the dependency should stay private                                                                           | `application-layer.ts`                                                       |
-| Read a service instead of an `*Unsafe` constructor                      | `SecureRandom.randomBytesUnsafe`: for where a service cannot be read; elsewhere use the service                                                          | `defect-reporting.ts`                                                        |
-| Span name matches the function name                                     | `Effect.fn` guide: "The name string should match the function name."                                                                                     | every `Effect.fn('Owner.name')`                                              |
-| `layerNoDeps` and `layer`; `Service.of` for literals                    | Layer composition guide; service guide: return an instance using `Service.of`                                                                            | use-case services, `draft-access.ts`, `r2-user-data.ts`                      |
-| Tests release what they acquire and do not re-provide the test services | `AtomRegistry.layer` disposes its registry; `it.effect` runs with the test clock and console                                                             | `atom-mutation.test.ts`, `domain-event-bus.test.ts`, `scoped-application.ts` |
+| Rule                                                                    | Effect documentation                                                                                                                                     | Where the Studio applies it                                            |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| A failure's `cause` never crosses a wire                                | `Schema.Defect`: an `Error` encodes to `name`, `message` and optional `cause`                                                                            | `ServerOnlyCause` in `failure-fields.ts`                               |
+| Run effects on the application runtime, also from foreign callbacks     | AGENTS.md "ManagedRuntime": build one runtime and use it wherever imperative execution is needed; `Effect.runPromiseWith`, `Stream.toReadableStreamWith` | `file-responses.ts`, `buffered-range-source.ts`                        |
+| `Effect.promise` only for Promises that cannot reject                   | `Effect.promise`: "The Promise must not reject"                                                                                                          | `effect-boundary.ts` (`tryPromise` + `Cause.die`), `file-responses.ts` |
+| Report a defect before translating it                                   | `Effect.catchDefect`: report or translate defects at integration boundaries; `catchCause`: defects usually should not be recovered                       | `image-preview-renderer.ts`, `mcp-caller.ts`                           |
+| Build codecs once                                                       | Schema basics: reuse parsers instead of rebuilding them for every request                                                                                | `stored-record.ts`, `form-bodies.ts`, `request-log.ts`                 |
+| No background fiber in the shared runtime                               | `HttpRouter.toWebHandler` Gotchas: prefer request-local work over indefinite background execution                                                        | `domain-event-bus.ts`                                                  |
+| Bound waits on shared work                                              | `HttpRouter.toWebHandler` Gotchas: bound waits for shared work with request-local timeouts                                                               | `image-codec-permit.ts`                                                |
+| `provide` keeps a dependency private, `provideMerge` exposes it         | `Layer.provideMerge`: prefer `provide` when the dependency should stay private                                                                           | `application-layer.ts`                                                 |
+| Read a service instead of an `*Unsafe` constructor                      | `SecureRandom.randomBytesUnsafe`: for where a service cannot be read; elsewhere use the service                                                          | `defect-reporting.ts`                                                  |
+| Span name matches the function name                                     | `Effect.fn` guide: "The name string should match the function name."                                                                                     | every `Effect.fn('Owner.name')`                                        |
+| `layerNoDeps` and `layer`; `Service.of` for literals                    | Layer composition guide; service guide: return an instance using `Service.of`                                                                            | use-case services, `draft-access.ts`, `r2-user-data.ts`                |
+| Tests release what they acquire and do not re-provide the test services | `AtomRegistry.layer` disposes its registry; `it.effect` runs with the test clock and console                                                             | `atom-mutation.test.ts`, `scoped-application.ts`                       |
 
 Telemetry leaves the Worker through its logs: ChatGPT Sites exposes Worker logs only, and Cloudflare's tracing and OTLP export are configured on the Cloudflare account, which the platform owns. Each measured call therefore logs `studio_tool_call` or `studio_provider_call` with its outcome and `durationMs` when it ends (`recordCall` in `call-metrics.ts`), next to its `Metric` update. Spans (`Effect.fn`, `Effect.withSpan`) are not exported; they name the frames of Effect's stack traces. A new measurement follows the same shape: one log line per finished call, written by the request that made it.
 
