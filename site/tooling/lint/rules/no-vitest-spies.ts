@@ -1,14 +1,126 @@
-import { bannedMembersRule } from '../shared/banned-members.ts';
+import { HashSet, Option, Predicate } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+
+import { memberName } from '../shared/member-name.ts';
 
 /**
- * Bans Vitest's spies and global stubs in tests. A test double of a seam the code under test exposes is Effect state
- * (a scripted operation or a layer), and a foreign API is reached through a service or a plain value; a spy patches
- * state the test cannot see and reset only through the test runner.
+ * The modules that export Vitest's mocking tools.
  */
-export const noVitestSpies = bannedMembersRule({
-  description: 'Disallow vi.fn, vi.spyOn and vi.stubGlobal; script a test double with Effect state or provide a layer.',
-  members: ['vi.fn', 'vi.spyOn', 'vi.stubEnv', 'vi.stubGlobal'],
-  message:
-    'Do not spy or stub globals with Vitest. Script the double as Effect state (`scriptedOperation`, `scriptedFetch`, `scriptedBucket`) or provide a layer (`Layer.succeed(Service, …)`, `Atom.runtime.addGlobalLayer`).',
-  messageId: 'vitestSpy',
+const VITEST_SOURCES = HashSet.make('@effect/vitest', 'vite-plus/test', 'vitest');
+
+/**
+ * Names of the objects Vitest's mocking tools hang on.
+ */
+const VITEST_OBJECTS = HashSet.make('vi', 'vitest');
+
+/**
+ * Members of `vi` that create a spy or a stub, replace a global, or manage the mocks that were made.
+ */
+const VITEST_SPY_MEMBERS = HashSet.make('clearAllMocks', 'fn', 'mockObject', 'mocked', 'resetAllMocks', 'restoreAllMocks', 'spyOn', 'stubEnv', 'stubGlobal', 'unstubAllEnvs', 'unstubAllGlobals');
+
+/**
+ * Methods that only a Vitest mock has, whatever the variable holding it is called.
+ */
+const MOCK_METHODS = HashSet.make(
+  'mockClear',
+  'mockImplementation',
+  'mockImplementationOnce',
+  'mockRejectedValue',
+  'mockRejectedValueOnce',
+  'mockReset',
+  'mockResolvedValue',
+  'mockResolvedValueOnce',
+  'mockRestore',
+  'mockReturnValue',
+  'mockReturnValueOnce',
+);
+
+/**
+ * Names Vitest exports for mocking: `vi`, the alias `vitest`, and the types of a mock.
+ */
+const MOCKING_EXPORTS = HashSet.make('Mock', 'MockInstance', 'Mocked', 'MockedFunction', 'MockedObject', 'vi', 'vitest');
+
+/**
+ * Whether a member read starts from `vi` or `vitest` and names one of the spy members.
+ */
+const isViSpyMember = (node: ESTree.MemberExpression): boolean => {
+  return (
+    node.object.type === 'Identifier' &&
+    HashSet.has(VITEST_OBJECTS, node.object.name) &&
+    Option.exists(memberName(node), (name) => {
+      return HashSet.has(VITEST_SPY_MEMBERS, name);
+    })
+  );
+};
+
+/**
+ * Whether a member read is the record of a mock's calls: `mock` followed by a further member, as in `spy.mock.calls`.
+ */
+const isMockRecord = (node: ESTree.MemberExpression): boolean => {
+  return Option.contains(memberName(node), 'mock') && node.parent.type === 'MemberExpression' && node.parent.object === node;
+};
+
+/**
+ * The name a specifier imports from its module.
+ */
+const importedName = (specifier: ESTree.ImportSpecifier): Option.Option<string> => {
+  const { imported } = specifier;
+
+  if (imported.type === 'Identifier') {
+    return Option.some(imported.name);
+  }
+
+  return Option.liftPredicate(imported.value, Predicate.isString);
+};
+
+/**
+ * Bans Vitest's mocking in tests, however it is spelled: creating a spy or a stub through `vi`, the methods only a mock
+ * has, the record of a mock's calls, and importing `vi` or a mock's type. A test double of a seam the code under test
+ * exposes is Effect state (a scripted operation or a layer), and a foreign API is reached through a service or a plain
+ * value; a spy patches state the test cannot see and resets it only through the test runner.
+ */
+export const noVitestSpies = defineRule({
+  create: (context) => {
+    return {
+      ImportSpecifier: (node) => {
+        const { parent } = node;
+        const isVitest = parent.type === 'ImportDeclaration' && HashSet.has(VITEST_SOURCES, parent.source.value);
+
+        const isMocking = Option.exists(importedName(node), (name) => {
+          return HashSet.has(MOCKING_EXPORTS, name);
+        });
+
+        if (!isVitest || !isMocking) {
+          return;
+        }
+
+        context.report({ messageId: 'mockImport', node });
+      },
+      MemberExpression: (node) => {
+        if (isViSpyMember(node)) {
+          context.report({ messageId: 'vitestSpy', node });
+
+          return;
+        }
+
+        const isMockMethod = Option.exists(memberName(node), (name) => {
+          return HashSet.has(MOCK_METHODS, name);
+        });
+
+        if (isMockMethod || isMockRecord(node)) {
+          context.report({ messageId: 'mockMethod', node });
+        }
+      },
+    };
+  },
+  meta: {
+    docs: { description: 'Disallow Vitest spies, stubs and mocks; script a test double with Effect state or provide a layer.' },
+    messages: {
+      mockImport: 'Do not import Vitest’s mocking (`vi`, `MockInstance` and the like). Script a double as Effect state (`scriptedOperation`, `scriptedFetch`, `scriptedBucket`) or provide a layer.',
+      mockMethod: 'This is the API of a Vitest mock. Script the double as Effect state (`answerNext`, `answerAlways`) and read its calls with `recordedCalls`.',
+      vitestSpy:
+        'Do not spy or stub globals with Vitest. Script the double as Effect state (`scriptedOperation`, `scriptedFetch`, `scriptedBucket`) or provide a layer (`Layer.succeed(Service, …)`, `Atom.runtime.addGlobalLayer`).',
+    },
+    type: 'problem',
+  },
 });
