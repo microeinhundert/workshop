@@ -1,7 +1,7 @@
 import { Array, Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
-import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
+import { scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { scriptedOperation } from '#tests/helpers/scripted-operation.ts';
 import type { Composition } from '@/features/drafts/model/composition';
 import type { CompositionRepository } from '@/features/drafts/model/composition-repository';
@@ -146,11 +146,11 @@ const createPreviewRenderer = () => {
 /**
  * In-memory ports around a scripted provider and preview renderer, whose operations a test scripts and reads back
  * through `#tests/helpers/scripted-operation.ts`; time follows Effect's Clock, so `it.effect` drives it with
- * `TestClock`. Generations and results use the R2 adapters over one `MemoryBucket`, so their claim, tombstone, listing
+ * `TestClock`. Generations and results use the R2 adapters over one `ScriptedBucket`, so their claim, tombstone, listing
  * and range rules are the production ones.
  */
 export const createPorts = (bytes: Uint8Array) => {
-  const bucket = new MemoryBucket();
+  const bucket = scriptedBucket();
   const storage = new UserStorage(bucket, 'alice');
 
   return {
@@ -164,7 +164,7 @@ export const createPorts = (bytes: Uint8Array) => {
     credentials: {
       configured: Effect.succeed(true),
       /**
-       * The connected test key; an accessor, so a test can spy on it.
+       * The connected test key.
        */
       get get() {
         return Effect.succeedSome(Redacted.make('test-key'));

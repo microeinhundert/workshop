@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Schema } from 'effect';
+import { Array, Effect, Function, Schema } from 'effect';
 
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
+import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { attachmentFailureOf, summaryText } from '#tests/helpers/tool-content.ts';
 import { encodeJson, type WireArguments } from '#tests/helpers/wire.ts';
@@ -46,7 +47,7 @@ const attachThroughMcp = Effect.fn('attachThroughMcp')(function* (file?: WireArg
 const forbiddenAttachment = Effect.gen(function* () {
   const fixture = yield* studio();
   const draft = yield* fixture.tool('compose_create');
-  fixture.fetch.mockResolvedValue(new Response(null, { status: 403 }));
+  answerAlways(fixture.fetch, Function.constant(Promise.resolve(new Response(null, { status: 403 }))));
   yield* fixture.call('compose_attach_image', { draftId: draft.id, file: imageFile(), role: 'scene' });
 
   return fixture;

@@ -4,6 +4,7 @@ import { Array, Effect, MutableRef } from 'effect';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { storedJson } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
+import { forgetCalls } from '#tests/helpers/scripted-operation.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -92,7 +93,7 @@ describe('Resolution overrides', () => {
   it.effect('does not contact BFL while updating resolution', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* preparedDraft;
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* fixture.tool('compose_update', { draftId: draft.id, resolution: '4k' });
 

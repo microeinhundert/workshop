@@ -1,14 +1,15 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Function } from 'effect';
 
 import { responseText } from '#tests/helpers/response-bodies.ts';
+import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 describe('Server-rendered connection form', () => {
   it.effect('answers a server-rendered connection with 502 when the provider fails', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      fixture.fetch.mockResolvedValue(new Response(null, { status: 503 }));
+      answerAlways(fixture.fetch, Function.constant(Promise.resolve(new Response(null, { status: 503 }))));
 
       const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
 

@@ -1,10 +1,11 @@
-import { assert, describe, it, vi } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { storedKeys, storeObject } from '#tests/helpers/bucket.ts';
 import { ownerAdapters } from '#tests/helpers/owner-storage.ts';
+import { scriptedBucket, type StoredBucket } from '#tests/helpers/scripted-bucket.ts';
+import { recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 
 /**
@@ -20,7 +21,7 @@ const WIRE_REF = { draftId: 'draft', requestId: 'request' };
 /**
  * Stores preview variants spanning three storage listing pages.
  */
-const storeThreePagesOfPreviews = (bucket: MemoryBucket) => {
+const storeThreePagesOfPreviews = (bucket: StoredBucket) => {
   return Effect.forEach(
     Array.range(0, 204),
     (index) => {
@@ -33,7 +34,7 @@ const storeThreePagesOfPreviews = (bucket: MemoryBucket) => {
 describe('Scoped preview storage cleanup', () => {
   it.effect('removes variants beyond the first storage page', () => {
     return Effect.gen(function* () {
-      const bucket = new MemoryBucket();
+      const bucket = scriptedBucket();
       yield* storeThreePagesOfPreviews(bucket);
 
       yield* ownerAdapters(bucket).results.removePreviews(REF);
@@ -44,19 +45,18 @@ describe('Scoped preview storage cleanup', () => {
 
   it.effect('deletes each listed page in one batched call', () => {
     return Effect.gen(function* () {
-      const bucket = new MemoryBucket();
-      const deletion = vi.spyOn(bucket, 'delete');
+      const bucket = scriptedBucket();
       yield* storeThreePagesOfPreviews(bucket);
 
       yield* ownerAdapters(bucket).results.removePreviews(REF);
 
-      assert.lengthOf(deletion.mock.calls, 3);
+      assert.lengthOf(recordedCalls(bucket.deletes), 3);
     });
   });
 
   it.effect('preserves another owner’s variants', () => {
     return Effect.gen(function* () {
-      const bucket = new MemoryBucket();
+      const bucket = scriptedBucket();
       const other = `${previewPrefix(WIRE_REF, 'bob')}v1/gallery-480`;
       yield* storeObject(bucket, other, 'preview');
 
@@ -68,7 +68,7 @@ describe('Scoped preview storage cleanup', () => {
 
   it.effect('preserves the original result during preview-only cleanup', () => {
     return Effect.gen(function* () {
-      const bucket = new MemoryBucket();
+      const bucket = scriptedBucket();
       yield* storeObject(bucket, resultKey(WIRE_REF), 'original');
       yield* storeObject(bucket, `${previewPrefix(WIRE_REF)}v1/gallery-480`, 'preview');
 

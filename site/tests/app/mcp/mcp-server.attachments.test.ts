@@ -1,10 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Effect } from 'effect';
+import { Effect, Function } from 'effect';
 
 import { storedBytes, storedText } from '#tests/helpers/bucket.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { png } from '#tests/helpers/png-images.ts';
+import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 import { draftKey, imageKey } from '#tests/helpers/storage-keys.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -154,7 +155,7 @@ describe('Draft image attachments', () => {
   ])('preserves existing references after $label', ({ respond }) => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* draftWithImages;
-      fixture.fetch.mockResolvedValue(respond());
+      answerAlways(fixture.fetch, Function.constant(Promise.resolve(respond())));
 
       yield* fixture.call('compose_attach_image', { draftId: draft.id, file: imageFile(), role: 'scene' });
 

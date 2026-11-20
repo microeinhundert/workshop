@@ -22,7 +22,7 @@ const streamedDownload = Effect.fnUntraced(function* (body: ReadableStream<Uint8
     return new Response(body);
   });
 
-  const client = yield* stubClient(fetch);
+  const client = yield* stubClient(fetch.run);
 
   return yield* new ChatImageSource(client).download(FILE);
 });

@@ -1,7 +1,12 @@
-import { type MockInstance, vi } from '@effect/vitest';
 import { Array, Effect, Option, Predicate, String } from 'effect';
 
 import type { Fetcher } from '#tests/helpers/http-client-stub.ts';
+import { recordedCalls, type ScriptedOperation, scriptedOperation } from '#tests/helpers/scripted-operation.ts';
+
+/**
+ * The `fetch` a test scripts: it records every outbound call and answers each one from its script.
+ */
+export type FetchStub = ScriptedOperation<Parameters<Fetcher>, ReturnType<Fetcher>>;
 
 /**
  * One outbound network call captured by the fetch stub.
@@ -22,6 +27,13 @@ export type RequestsMatching = (fragment: string) => readonly CapturedRequest[];
 type Responder = (url: string) => Response;
 
 /**
+ * A scripted `fetch` that answers every call the given way until a test scripts it otherwise.
+ */
+export const scriptedFetch = (answer: Fetcher): FetchStub => {
+  return scriptedOperation(answer);
+};
+
+/**
  * Text of a captured request body; the provider client sends JSON as UTF-8 bytes.
  */
 export const bodyText = (body: BodyInit | null | undefined) => {
@@ -36,7 +48,7 @@ export const bodyText = (body: BodyInit | null | undefined) => {
  * Fetch stub that answers every call with a fresh response built from the request URL.
  */
 export const respondWith = (respond: Responder) => {
-  return vi.fn<Fetcher>((input) => {
+  return scriptedFetch((input) => {
     return Effect.runPromise(
       Effect.sync(() => {
         return respond(new Request(input).url);
@@ -46,11 +58,11 @@ export const respondWith = (respond: Responder) => {
 };
 
 /**
- * Lists the outbound calls a fetch spy captured whose URL contains a fragment.
+ * Lists the outbound calls a fetch stub captured whose URL contains a fragment.
  */
-export const createRequests = (fetch: MockInstance<typeof globalThis.fetch>): RequestsMatching => {
+export const createRequests = (fetch: FetchStub): RequestsMatching => {
   return (fragment) => {
-    const captured = Array.map(fetch.mock.calls, ([input, init]): CapturedRequest => {
+    const captured = Array.map(recordedCalls(fetch), ([input, init]): CapturedRequest => {
       return { init, url: new Request(input).url };
     });
 
@@ -61,8 +73,8 @@ export const createRequests = (fetch: MockInstance<typeof globalThis.fetch>): Re
 };
 
 /**
- * The first outbound call a fetch spy captured; a test whose code under test sent nothing fails loudly.
+ * The first outbound call a fetch stub captured; a test whose code under test sent nothing fails loudly.
  */
-export const firstRequest = (fetch: MockInstance<typeof globalThis.fetch>) => {
+export const firstRequest = (fetch: FetchStub) => {
   return Option.getOrThrow(Array.head(createRequests(fetch)('')));
 };

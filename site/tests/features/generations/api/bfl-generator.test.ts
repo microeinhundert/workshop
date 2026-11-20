@@ -1,10 +1,11 @@
-import { assert, describe, it, vi } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Record, Redacted, Result, Schema } from 'effect';
 
 import { acceptedSubmission, BFL_POLL_URL, BFL_SUBMIT_URL, imageResponse, untrustedRedirect } from '#tests/helpers/bfl-api.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
-import { bodyText, firstRequest, respondWith } from '#tests/helpers/fetch-stub.ts';
-import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
+import { bodyText, type FetchStub, firstRequest, respondWith, scriptedFetch } from '#tests/helpers/fetch-stub.ts';
+import { stubClient } from '#tests/helpers/http-client-stub.ts';
+import { answerNext, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
 import { type Resolution, RESOLUTIONS } from '@/features/drafts/model/resolution';
@@ -37,7 +38,15 @@ const unavailable = () => {
  * Fetch stub that answers the first request as unavailable and the next one with the given response.
  */
 const unavailableOnce = (response: Response) => {
-  return vi.fn<Fetcher>().mockResolvedValueOnce(unavailable()).mockResolvedValue(response);
+  const fetch = scriptedFetch(() => {
+    return Promise.resolve(response);
+  });
+
+  answerNext(fetch, () => {
+    return Promise.resolve(unavailable());
+  });
+
+  return fetch;
 };
 
 /**
@@ -75,8 +84,8 @@ const tinyImage = () => {
 /**
  * The adapter under test, sending every request through the given fetch stub.
  */
-const generatorWith = Effect.fnUntraced(function* (fetch: Fetcher) {
-  const client = yield* stubClient(fetch);
+const generatorWith = Effect.fnUntraced(function* (fetch: FetchStub) {
+  const client = yield* stubClient(fetch.run);
 
   return new BflImageGenerator(client);
 });
@@ -124,7 +133,7 @@ const downloadOptions = Effect.gen(function* () {
 /**
  * Submits a bare prompt through the given fetch stub and returns the provider outcome.
  */
-const submitPrompt = Effect.fnUntraced(function* (fetch: Fetcher) {
+const submitPrompt = Effect.fnUntraced(function* (fetch: FetchStub) {
   const generator = yield* generatorWith(fetch);
 
   return yield* generator.submit({ images: {}, prompt: CAPTION, resolution: '2k' }, TEST_KEY);
@@ -235,7 +244,7 @@ describe('BFL image generator', () => {
 
       yield* Effect.flip(generator.verify(TEST_KEY));
 
-      assert.lengthOf(fetch.mock.calls, 1);
+      assert.lengthOf(recordedCalls(fetch), 1);
     });
   });
 
@@ -263,7 +272,7 @@ describe('BFL image generator', () => {
 
       yield* generator.verify(TEST_KEY);
 
-      assert.lengthOf(fetch.mock.calls, 2);
+      assert.lengthOf(recordedCalls(fetch), 2);
     });
   });
 
@@ -275,7 +284,7 @@ describe('BFL image generator', () => {
 
       yield* generator.download(RESULT_URL);
 
-      assert.lengthOf(fetch.mock.calls, 2);
+      assert.lengthOf(recordedCalls(fetch), 2);
     });
   });
 
@@ -286,7 +295,7 @@ describe('BFL image generator', () => {
       const outcome = yield* submitPrompt(fetch);
 
       assert.strictEqual(outcome.status, 'Rejected');
-      assert.lengthOf(fetch.mock.calls, 1);
+      assert.lengthOf(recordedCalls(fetch), 1);
     });
   });
 });

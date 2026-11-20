@@ -53,6 +53,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   ],
   // Enabled for tests below; the page's registry and the server's dehydration own their registries.
   'studio/no-unscoped-atom-registry': 'off',
+  // Enabled for tests below; source has no spies to ban.
+  'studio/no-vitest-spies': 'off',
   'studio/no-widen-then-assert': 'error',
   'studio/prefer-effect-match': 'error',
   'studio/readonly-types': 'error',
@@ -87,6 +89,16 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       // Fixtures build fixed instants and read test-owned state synchronously.
       'studio/no-unsafe-effect-apis': 'off',
       'studio/no-unscoped-atom-registry': 'error',
+      'studio/no-vitest-spies': 'error',
+    },
+  },
+  {
+    // Server rendering runs in Node here, where `EventTarget` accepts look-alike abort signals that workerd rejects.
+    // The test makes Node as strict as workerd by patching the platform prototype; no seam of the code under test
+    // reaches it, and the Workers pool of Vitest does not support this Vitest version.
+    files: ['tests/app/http/studio-router.page-rendering.test.ts'],
+    rules: {
+      'studio/no-vitest-spies': 'off',
     },
   },
   {

@@ -1,7 +1,8 @@
-import { vi } from '@effect/vitest';
 import { Effect, MutableRef, Predicate, Schema } from 'effect';
 
 import type { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
+import type { ScriptedBucket } from '#tests/helpers/scripted-bucket.ts';
+import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 import type { ObjectValue } from '@/shared/api/object-bucket';
 
 /**
@@ -54,15 +55,13 @@ const firstMatch = (matches: PutMatcher) => {
 };
 
 /**
- * Replaces the bucket's writes with an interception that receives each write's arguments and the write itself.
- * `MemoryBucket.put` is the Promise API of R2, so the intercepting Effect is handed back to it as a Promise.
+ * Scripts the bucket's writes with an interception that receives each write's arguments and the write itself.
+ * The bucket's `put` is the Promise API of R2, so the intercepting Effect is handed back to it as a Promise.
  */
-const interceptPuts = <Failure>(bucket: MemoryBucket, intercept: (call: PutCall, write: Effect.Effect<Written>) => Effect.Effect<Written, Failure>) => {
-  const put = bucket.put.bind(bucket);
-
-  return vi.spyOn(bucket, 'put').mockImplementation((key, value, options) => {
+const interceptPuts = <Failure>(bucket: ScriptedBucket, intercept: (call: PutCall, write: Effect.Effect<Written>) => Effect.Effect<Written, Failure>) => {
+  answerAlways(bucket.puts, (key, value, options) => {
     const write = Effect.promise(() => {
-      return put(key, value, options);
+      return bucket.stored.put(key, value, options);
     });
 
     return Effect.runPromise(intercept({ key, options, value }, write));
@@ -79,10 +78,10 @@ export const writtenJson = <Type, Encoded>(call: PutCall, schema: Schema.Codec<T
 /**
  * Runs an action just before the first matching write lands; later writes, including the action's own, pass through.
  */
-export const beforeFirstPut = <Result, Failure>(bucket: MemoryBucket, matches: PutMatcher, action: Effect.Effect<Result, Failure>) => {
+export const beforeFirstPut = <Result, Failure>(bucket: ScriptedBucket, matches: PutMatcher, action: Effect.Effect<Result, Failure>) => {
   const isFirst = firstMatch(matches);
 
-  return interceptPuts(
+  interceptPuts(
     bucket,
     Effect.fnUntraced(function* (call: PutCall, write: Effect.Effect<Written>) {
       if (yield* isFirst(call)) {
@@ -97,10 +96,10 @@ export const beforeFirstPut = <Result, Failure>(bucket: MemoryBucket, matches: P
 /**
  * Runs an action right after the first matching write lands; later writes, including the action's own, pass through.
  */
-export const afterFirstPut = <Result, Failure>(bucket: MemoryBucket, matches: PutMatcher, action: Effect.Effect<Result, Failure>) => {
+export const afterFirstPut = <Result, Failure>(bucket: ScriptedBucket, matches: PutMatcher, action: Effect.Effect<Result, Failure>) => {
   const isFirst = firstMatch(matches);
 
-  return interceptPuts(
+  interceptPuts(
     bucket,
     Effect.fnUntraced(function* (call: PutCall, write: Effect.Effect<Written>) {
       const written = yield* write;

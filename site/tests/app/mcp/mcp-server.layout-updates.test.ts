@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { forgetCalls } from '#tests/helpers/scripted-operation.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 describe('Draft layout updates', () => {
@@ -8,7 +9,7 @@ describe('Draft layout updates', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft } = yield* fixture.prepared;
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       const failure = yield* fixture.toolError('compose_update', { boxes: [], draftId: draft.id });
 

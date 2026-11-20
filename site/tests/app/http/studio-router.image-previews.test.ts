@@ -6,6 +6,7 @@ import { keysUnder, reviseJson } from '#tests/helpers/bucket.ts';
 import { dimensionsOf, metadataOf } from '#tests/helpers/image-inspection.ts';
 import { png } from '#tests/helpers/png-images.ts';
 import { errorAnswer, responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
+import { forgetCalls, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { jobRecord, previewPrefix } from '#tests/helpers/storage-keys.ts';
 import { studio, type StudioOptions } from '#tests/helpers/studio-fixture.ts';
 
@@ -170,11 +171,11 @@ describe('Resized private image previews', () => {
   it.effect('does not contact BFL when a preview is requested', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completed();
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* fixture.get(previewPath(ref, NARROW_PREVIEW));
 
-      assert.lengthOf(fixture.fetch.mock.calls, 0);
+      assert.lengthOf(recordedCalls(fixture.fetch), 0);
     });
   });
 
