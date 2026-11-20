@@ -127,20 +127,17 @@ export const respond = Effect.fnUntraced(function* <Input, Value, View>(linked: 
 });
 
 /**
- * Runs one tool call as the caller of its HTTP request, with a completion entry once it produced a result; a defect
- * rejects the call as a reported internal error.
+ * Runs one tool call as the caller of its HTTP request; a defect rejects the call as a reported internal error.
  */
 const callAsRequester = Effect.fnUntraced(function* (call: Effect.Effect<McpServer.MiddlewareSuccess, McpSchema.McpErrorBase, McpCaller>) {
   const request = yield* HttpServerRequest.HttpServerRequest;
   const caller = yield* callerOf(request);
-  const completed = yield* Effect.provideService(call, McpCaller, caller);
-  yield* Effect.logInfo('compose_tool_completed');
 
-  return completed;
+  return yield* Effect.provideService(call, McpCaller, caller);
 }, rejectingDefects);
 
 /**
- * Runs every tool call as the caller of its HTTP request, measured on the tool metrics and with the tool name on
+ * Runs every tool call as the caller of its HTTP request, measured and logged as `studio_tool_call` and with the tool name on
  * its logs.
  */
 export const callerMiddleware = McpServer.middleware<{ readonly provides: McpCaller }>()(

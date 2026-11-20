@@ -54,8 +54,13 @@ allowlisted error type. `Metric` counters and timers (`shared/lib/call-metrics.t
 measure tool calls by tool and outcome, and BFL provider calls by operation and outcome,
 the latter by wrapping the provider ports at the composition root (`measuredGenerator` in
 `features/generations/lib/measured-generator.ts` for the `Generator` port, `measuredKeyVerifier` in
-`features/connections/lib/measured-key-verifier.ts` for the `KeyVerification` port). Metrics live in the
-isolate's registry; no exporter runs, because periodic export needs a background timer.
+`features/connections/lib/measured-key-verifier.ts` for the `KeyVerification` port). Every measured
+call also writes one log line when it ends, `studio_tool_call` or `studio_provider_call`, with its
+tool or operation, its outcome (`success`, `failure`, `interrupted`) and `durationMs`. The log is how
+measurements leave the Worker: the hosting platform exposes Worker logs only, the metric registry
+lives in the isolate, and no exporter runs because periodic export needs a background timer. Tracing
+spans (`Effect.fn`, `Effect.withSpan`) are not exported either; they name the frames of Effect's
+stack traces.
 
 Domain events are a `Schema.TaggedUnion` per slice, carrying ids, statuses and counts only:
 `ConnectionEvents` (`features/connections/model/connection-events.ts`: `ConnectionChanged`)
