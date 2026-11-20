@@ -6,7 +6,7 @@ import { REPORT_FILE, specEnvironment } from '#src/browser/spec-environment.ts';
 import { specOutcome } from '#src/browser/spec-outcome.ts';
 import { packagePath } from '#src/package-paths.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
-import { runTool, type ToolRun } from '#src/tools/tool-run.ts';
+import { runTool, TOOL_SHUTDOWN_GRACE, type ToolRun } from '#src/tools/tool-run.ts';
 
 /**
  * Playwright's configuration, in this package.
@@ -61,6 +61,7 @@ export const runSpec = Effect.fn('runSpec')(function* ({ output, siteOrigin, spe
     cwd,
     env: specEnvironment(siteOrigin, output),
     extendEnv: true,
+    forceKillAfter: TOOL_SHUTDOWN_GRACE,
   });
 
   const run = yield* runTool(`Playwright (${spec})`, command);

@@ -38,6 +38,7 @@ import { noWidenThenAssert } from './rules/no-widen-then-assert.ts';
 import { preferEffectMatch } from './rules/prefer-effect-match.ts';
 import { readonlyTypes } from './rules/readonly-types.ts';
 import { requireBlockComments } from './rules/require-block-comments.ts';
+import { requireChildProcessForceKill } from './rules/require-child-process-force-kill.ts';
 import { requireReadableSpacing } from './rules/require-readable-spacing.ts';
 import { requireSafetyCommentForTypeAssertion } from './rules/require-safety-comment-for-type-assertion.ts';
 import { requireServiceOf } from './rules/require-service-of.ts';
@@ -87,6 +88,7 @@ export default definePlugin({
     'prefer-effect-match': preferEffectMatch,
     'readonly-types': readonlyTypes,
     'require-block-comments': requireBlockComments,
+    'require-child-process-force-kill': requireChildProcessForceKill,
     'require-readable-spacing': requireReadableSpacing,
     'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,
     'require-service-of': requireServiceOf,

@@ -106,17 +106,44 @@ const requireApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), () => {
 });
 
 /**
- * Runs a task with the Agent SDK and decodes its answer; an answer that does not satisfy the schema fails the task.
+ * An Agent SDK session for the task, closed with the calling scope: an interrupted task stops Claude and its
+ * process at once instead of after Claude's next message.
+ */
+const session = <Answer>(task: ClaudeTask<Answer>) => {
+  return Effect.acquireRelease(
+    Effect.sync(() => {
+      return query({ options: taskOptions(task), prompt: task.prompt });
+    }),
+    (opened) => {
+      return Effect.sync(() => {
+        opened.close();
+      });
+    },
+  );
+};
+
+/**
+ * Every message of the task's session.
+ */
+const sessionMessages = <Answer>(task: ClaudeTask<Answer>) => {
+  return Effect.flatMap(session(task), (opened) => {
+    return Stream.runCollect(
+      Stream.fromAsyncIterable(opened, (cause) => {
+        return claudeFailed(Cause.pretty(Cause.die(cause)));
+      }),
+    );
+  });
+};
+
+/**
+ * Runs a task with the Agent SDK and decodes its answer through the JSON codec its JSON Schema was derived from; an
+ * answer that does not satisfy the schema fails the task.
  */
 const runTask = Effect.fn('Claude.runTask')(function* <Answer>(task: ClaudeTask<Answer>) {
-  const decode = Schema.decodeUnknownEffect(task.answer);
+  const decode = Schema.decodeUnknownEffect(Schema.toCodecJson(task.answer));
   yield* requireApiKey;
 
-  const messages = yield* Stream.runCollect(
-    Stream.fromAsyncIterable(query({ options: taskOptions(task), prompt: task.prompt }), (cause) => {
-      return claudeFailed(Cause.pretty(Cause.die(cause)));
-    }),
-  );
+  const messages = yield* Effect.scoped(sessionMessages(task));
 
   const answer = yield* structuredAnswer(messages);
 

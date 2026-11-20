@@ -4,7 +4,7 @@ import { ByteSize, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 import ffmpegPath from 'ffmpeg-static';
 
-import { requireSuccess, runTool } from '#src/tools/tool-run.ts';
+import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
 import { encodeMp4, VIDEO_SIZE_LIMIT } from '#src/video/mp4-encoding.ts';
 
 /**
@@ -13,7 +13,7 @@ import { encodeMp4, VIDEO_SIZE_LIMIT } from '#src/video/mp4-encoding.ts';
  */
 const recordWebm = Effect.fnUntraced(function* (target: string) {
   const executable = yield* Effect.fromNullishOr(ffmpegPath);
-  const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=640x360:rate=25', '-c:v', 'libvpx', target]);
+  const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=640x360:rate=25', '-c:v', 'libvpx', target], { forceKillAfter: TOOL_SHUTDOWN_GRACE });
 
   yield* Effect.flatMap(runTool('ffmpeg', command), requireSuccess);
 });
@@ -23,7 +23,7 @@ const recordWebm = Effect.fnUntraced(function* (target: string) {
  */
 const describeVideo = Effect.fnUntraced(function* (file: string) {
   const executable = yield* Effect.fromNullishOr(ffmpegPath);
-  const probe = yield* runTool('ffmpeg', ChildProcess.make(executable, ['-hide_banner', '-i', file]));
+  const probe = yield* runTool('ffmpeg', ChildProcess.make(executable, ['-hide_banner', '-i', file], { forceKillAfter: TOOL_SHUTDOWN_GRACE }));
 
   return probe.output;
 });

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Path, Schema } from 'effect';
+import { Duration, Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -54,10 +54,15 @@ const makeProbe = Effect.fn('makeProbe')(function* () {
 });
 
 /**
+ * How long Oxlint gets to stop before it is killed.
+ */
+const OXLINT_SHUTDOWN_GRACE = Duration.seconds(5);
+
+/**
  * Oxlint invocation on the probe files, with extra flags such as `--fix`.
  */
 const oxlint = (probe: Probe, flags: readonly string[]) => {
-  return ChildProcess.make('node_modules/.bin/oxlint', ['--config', probe.config, ...flags, probe.first, probe.second]);
+  return ChildProcess.make('node_modules/.bin/oxlint', ['--config', probe.config, ...flags, probe.first, probe.second], { forceKillAfter: OXLINT_SHUTDOWN_GRACE });
 };
 
 /**

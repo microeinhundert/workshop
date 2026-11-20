@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Schema } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ToolFailed } from '#src/tools/tool-failed.ts';
-import { requireSuccess, runTool } from '#src/tools/tool-run.ts';
+import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
 
 /**
  * What GitHub reports about a pull request.
@@ -28,9 +28,9 @@ export interface PullRequest {
  * Runs GitHub's CLI on a pull request of this repository and returns what it printed.
  */
 const gh = Effect.fnUntraced(function* (args: readonly string[]) {
-  const run = yield* Effect.flatMap(runTool('gh', ChildProcess.make('gh', args)), requireSuccess);
+  const run = yield* Effect.flatMap(runTool('gh', ChildProcess.make('gh', args, { forceKillAfter: TOOL_SHUTDOWN_GRACE })), requireSuccess);
 
-  return run.output;
+  return run.stdout;
 });
 
 /**

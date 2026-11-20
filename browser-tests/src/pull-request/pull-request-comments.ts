@@ -2,7 +2,7 @@ import { Array, Context, Effect, FileSystem, Layer, Option, Path, Schema, String
 import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
 
 import { ToolFailed } from '#src/tools/tool-failed.ts';
-import { requireSuccess, runTool } from '#src/tools/tool-run.ts';
+import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
 
 /**
  * A comment of a pull request, as far as the CLI reads it.
@@ -62,9 +62,9 @@ const decodePages = Schema.decodeEffect(CommentPagesSchema);
  * Runs GitHub's CLI against the REST API of the checkout's repository and returns what it printed.
  */
 const ghApi = Effect.fnUntraced(function* (args: readonly string[]) {
-  const run = yield* Effect.flatMap(runTool('gh api', ChildProcess.make('gh', ['api', ...args])), requireSuccess);
+  const run = yield* Effect.flatMap(runTool('gh api', ChildProcess.make('gh', ['api', ...args], { forceKillAfter: TOOL_SHUTDOWN_GRACE })), requireSuccess);
 
-  return run.output;
+  return run.stdout;
 });
 
 /**

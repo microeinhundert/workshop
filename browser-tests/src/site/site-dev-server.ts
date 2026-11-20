@@ -22,6 +22,11 @@ const SITE_VP = 'node_modules/.bin/vp';
 const STARTUP_LIMIT = Duration.seconds(90);
 
 /**
+ * How long the check that the port is free waits for an answer; a connection held longer means the port is taken.
+ */
+const PORT_CHECK_LIMIT = Duration.seconds(5);
+
+/**
  * Pause between two readiness probes.
  */
 const PROBE_INTERVAL = Duration.millis(250);
@@ -88,18 +93,27 @@ const startFailed = Effect.fnUntraced(function* (output: Ref.Ref<readonly string
 });
 
 /**
- * Fails when something already answers at the origin: the dev server could not take its port, and the readiness
- * probe would mistake the other server for the Site.
+ * Fails when something already answers at the origin, or holds the connection without answering: the dev server
+ * could not take its port, and the readiness probe would mistake the other server for the Site.
  */
 const requireFreePort = (origin: string, output: Ref.Ref<readonly string[]>) => {
+  const inUse = startFailed(output, `${origin} is already in use`);
+
   return Effect.matchEffect(HttpClient.get(origin), {
     onFailure: () => {
       return Effect.void;
     },
     onSuccess: () => {
-      return startFailed(output, `${origin} is already in use`);
+      return inUse;
     },
-  });
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: PORT_CHECK_LIMIT,
+      orElse: () => {
+        return inUse;
+      },
+    }),
+  );
 };
 
 /**

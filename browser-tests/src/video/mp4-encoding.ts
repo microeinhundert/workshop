@@ -3,7 +3,7 @@ import { ChildProcess } from 'effect/process';
 import ffmpegPath from 'ffmpeg-static';
 
 import { ToolFailed } from '#src/tools/tool-failed.ts';
-import { requireSuccess, runTool } from '#src/tools/tool-run.ts';
+import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
 
 /**
  * Largest MP4 a pull request comment plays inline for every account.
@@ -44,7 +44,7 @@ const ffmpeg = Effect.fromNullishOr(ffmpegPath).pipe(
 const encodeAt = Effect.fnUntraced(function* ({ source, target }: Encoding, quality: number) {
   const settings = ['-vf', FRAME, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', `${quality}`, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an'];
   const executable = yield* ffmpeg;
-  const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-i', source, ...settings, target]);
+  const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-i', source, ...settings, target], { forceKillAfter: TOOL_SHUTDOWN_GRACE });
 
   yield* Effect.flatMap(runTool('ffmpeg', command), requireSuccess);
 });

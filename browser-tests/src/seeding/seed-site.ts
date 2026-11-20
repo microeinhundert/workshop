@@ -4,7 +4,7 @@ import { ChildProcess } from 'effect/process';
 import { packagePath, sitePath } from '#src/package-paths.ts';
 import { type Scenario, ScenarioJsonSchema } from '#src/scenarios/scenario.ts';
 import { seedEnvironment, type SeedTarget } from '#src/seeding/seed-environment.ts';
-import { requireSuccess, runTool } from '#src/tools/tool-run.ts';
+import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
 
 /**
  * The Vitest configuration of a seeding run, in this package.
@@ -35,7 +35,13 @@ export const seedSite = Effect.fn('seedSite')(function* (target: SeedTarget, sce
   const config = yield* packagePath(SEED_CONFIG);
   const cwd = yield* sitePath('.');
   const scenarioJson = yield* Effect.orDie(encodeScenario(scenario));
-  const command = ChildProcess.make(vp, ['test', '--config', config], { cwd, env: seedEnvironment(target, scenarioJson), extendEnv: true });
+
+  const command = ChildProcess.make(vp, ['test', '--config', config], {
+    cwd,
+    env: seedEnvironment(target, scenarioJson),
+    extendEnv: true,
+    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+  });
 
   yield* Effect.flatMap(runTool('the seeding', command), requireSuccess);
 });
