@@ -11,16 +11,16 @@ npm ci --prefix ../site
 npm ci
 npx playwright install --only-shell chromium   # once, for `run`
 npm run browser-tests -- serve                 # the Site on http://localhost:5173
-npm run browser-tests -- serve --port 5199
+npm run browser-tests -- serve --port 5199 --bfl-behaviour failed
 npm run browser-tests -- run                   # the test cases, into ./results
 npm run browser-tests -- run --results out --port 5199
 npm run check                                  # format check, house lint rules, type check, tests
 ```
 
-| Command | What it does                                                                                                                                                                                                                                  |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `serve` | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects; every generation succeeds at once with the canned image. `Ctrl+C` stops both, with workerd.                              |
-| `run`   | Runs every test case and writes the results folder. A failed case is a result and the command still succeeds; it fails, with the tool's output, only when a case could not be run (the Site did not start, the seeding or the browser broke). |
+| Command | What it does                                                                                                                                                                                                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `serve` | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects, except the designated invalid one; generations go as `--bfl-behaviour` says (`success` by default). `Ctrl+C` stops both, with workerd. |
+| `run`   | Runs every test case and writes the results folder. A failed case is a result and the command still succeeds; it fails, with the tool's output, only when a case could not be run (the Site did not start, the seeding or the browser broke).               |
 
 The dev server keeps its R2 state in `site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every case.
 
@@ -67,12 +67,27 @@ The Site's source and its `dev` and `build` scripts are untouched, so the BFL cl
 
 The stand-in (`src/site/stand-in-server.ts`) listens on a free loopback port and serves:
 
-| Routes                                                                | Module                               | Answers                                                                                                         |
-| --------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `/v1/credits`, `/v1/flux-3-image`, `/v1/get_result`, `/results/:file` | `src/bfl/fake-bfl-routes.ts`         | Every key is accepted, every submission is a new job that is `Ready` at once, every result is the canned image. |
-| `/chat-files/*`                                                       | `src/chat/fake-chat-files-routes.ts` | The canned image for every attachment.                                                                          |
+| Routes                                                                | Module                               | Answers                                                                     |
+| --------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------- |
+| `/v1/credits`, `/v1/flux-3-image`, `/v1/get_result`, `/results/:file` | `src/bfl/fake-bfl-routes.ts`         | The fake BFL, as its script says (below). Every result is the canned image. |
+| `/chat-files/*`                                                       | `src/chat/fake-chat-files-routes.ts` | The canned image for every attachment.                                      |
 
-The canned image is `assets/canned-result.png` (1024×768).
+The canned image is `assets/canned-result.png` (1024×768), so the same case shows the same picture on every run.
+
+### Fake BFL behaviours
+
+The fake BFL accepts every key except `invalid-bfl-test-key` (`INVALID_BFL_KEY`), which it refuses with HTTP 403 under every behaviour. `BflScript` (`src/bfl/bfl-script.ts`) holds the behaviour new generations get; a job keeps the behaviour it was submitted under, so a state seeded under one behaviour stays as it is when another is selected. A case names its behaviour (`bflBehaviour` in `src/cases/test-case.ts`); `run` seeds under `success` and selects the case's behaviour before the spec starts.
+
+| Behaviour (`src/bfl/bfl-behaviour.ts`) | The fake BFL                                                  | The app shows                                                   |
+| -------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------- |
+| `success`                              | accepts the submission; the job is `Ready` at once            | `Ready`, with the image                                         |
+| `pending`                              | accepts the submission; the job stays `Pending`               | `Pending`                                                       |
+| `failed`                               | accepts the submission; the job ends as `Error` with a reason | `Error`                                                         |
+| `moderated`                            | accepts the submission; the job ends as `Content Moderated`   | `Content Moderated`                                             |
+| `insufficient-credits`                 | refuses the submission with HTTP 402                          | `Rejected`                                                      |
+| `invalid-key`                          | as `success`; the case enters the designated invalid key      | "BFL did not accept the key (HTTP 403)." on the connection page |
+
+A job the fake never accepted polls as `Task not found`.
 
 ## Code rules
 

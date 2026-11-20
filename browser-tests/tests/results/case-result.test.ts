@@ -10,7 +10,7 @@ import { caseResult } from '#src/results/case-result.ts';
 const RECORDED = { screenshot: Option.none<string>(), video: Option.some('case.mp4') };
 
 describe('Case result', () => {
-  it('states what the case tested, in the case\'s own words', () => {
+  it("states what the case tested, in the case's own words", () => {
     const result = caseResult(FIXED_CASE, { failure: Option.none(), screenshot: Option.none(), video: Option.none() }, RECORDED);
 
     assert.deepStrictEqual(
@@ -30,6 +30,9 @@ describe('Case result', () => {
 
     const result = caseResult(FIXED_CASE, { failure: Option.some('The gallery was empty.'), screenshot: Option.some('/artifacts/failed.png'), video: Option.none() }, files);
 
-    assert.deepStrictEqual({ explanation: result.explanation, screenshot: result.screenshot, verdict: result.verdict }, { explanation: Option.some('The gallery was empty.'), screenshot: Option.some('case.png'), verdict: 'failed' });
+    assert.deepStrictEqual(
+      { explanation: result.explanation, screenshot: result.screenshot, verdict: result.verdict },
+      { explanation: Option.some('The gallery was empty.'), screenshot: Option.some('case.png'), verdict: 'failed' },
+    );
   });
 });

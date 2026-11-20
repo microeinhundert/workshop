@@ -4,6 +4,7 @@ import { NodeHttpServer } from '@effect/platform-node';
 import { Effect, Layer } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 
+import { BflScript } from '#src/bfl/bfl-script.ts';
 import { fakeBflRoutes } from '#src/bfl/fake-bfl-routes.ts';
 import { fakeChatFilesRoutes } from '#src/chat/fake-chat-files-routes.ts';
 
@@ -18,9 +19,13 @@ const LOOPBACK = { host: '127.0.0.1', port: 0 };
 const standInRoutes = Layer.mergeAll(fakeBflRoutes, fakeChatFilesRoutes);
 
 /**
- * The stand-in served on a free loopback port for as long as the layer lives; `standInOrigin` reads where.
+ * The stand-in served on a free loopback port for as long as the layer lives; `standInOrigin` reads where, and
+ * `BflScript` selects how its fake BFL behaves.
  */
-export const standInServerLayer = HttpRouter.serve(standInRoutes, { disableListenLog: true, disableLogger: true }).pipe(Layer.provideMerge(NodeHttpServer.layer(createServer, LOOPBACK)));
+export const standInServerLayer = HttpRouter.serve(standInRoutes, { disableListenLog: true, disableLogger: true }).pipe(
+  Layer.provideMerge(BflScript.layer),
+  Layer.provideMerge(NodeHttpServer.layer(createServer, LOOPBACK)),
+);
 
 /**
  * The origin the running stand-in answers at.

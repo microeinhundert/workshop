@@ -4,6 +4,7 @@ import type { TestCase } from '#src/cases/test-case.ts';
  * The hand-written case every run executes: a user with a finished generation finds it in the gallery and opens it.
  */
 export const FIXED_CASE: TestCase = {
+  bflBehaviour: 'success',
   id: 'completed-generation-in-gallery',
   scenario: 'completed-generation',
   seededState: 'A signed-in user with a connected BFL key and one completed generation.',

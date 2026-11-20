@@ -1,5 +1,6 @@
 import { Effect, FileSystem } from 'effect';
 
+import { BflScript } from '#src/bfl/bfl-script.ts';
 import { runSpec } from '#src/browser/spec-run.ts';
 import type { TestCase } from '#src/cases/test-case.ts';
 import { caseResult } from '#src/results/case-result.ts';
@@ -18,18 +19,29 @@ export interface RunOptions {
 }
 
 /**
- * Runs one case from nothing: empties the Site's local storage, starts the Site against the stand-in, seeds the
- * case's scenario, runs its spec in a recorded browser and saves the recording. The Site stops when the case ends,
- * so the next case starts empty again.
+ * Starts the Site for one case from nothing: empties its local storage, starts it against the stand-in, seeds the
+ * case's scenario under a fake BFL that succeeds, then selects the BFL behaviour the case's spec runs under.
+ */
+const seededSite = Effect.fnUntraced(function* (testCase: TestCase, port: number) {
+  const script = yield* BflScript;
+  const standIn = yield* standInOrigin;
+
+  yield* emptySiteState;
+  yield* script.select('success');
+  const site = yield* siteDevServer({ port, standInOrigin: standIn });
+  yield* seedSite(site.origin, testCase.scenario);
+  yield* script.select(testCase.bflBehaviour);
+
+  return site;
+});
+
+/**
+ * Runs one case: seeds a fresh Site, runs the case's spec in a recorded browser and saves the recording. The Site
+ * stops when the case ends, so the next case starts empty again.
  */
 export const runCase = Effect.fn('runCase')(function* (testCase: TestCase, { port, results }: RunOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
-
-  yield* emptySiteState;
-  const standIn = yield* standInOrigin;
-  const site = yield* siteDevServer({ port, standInOrigin: standIn });
-  yield* seedSite(site.origin, testCase.scenario);
-
+  const site = yield* seededSite(testCase, port);
   const output = yield* fileSystem.makeTempDirectoryScoped({ prefix: 'browser-tests-' });
   const outcome = yield* runSpec({ output, siteOrigin: site.origin, spec: testCase.spec });
   const files = yield* saveCaseFiles({ caseId: testCase.id, folder: results }, outcome);

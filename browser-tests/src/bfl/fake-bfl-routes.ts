@@ -1,8 +1,11 @@
-import { Effect, Layer, Ref, Schema } from 'effect';
+import { Effect, Layer, Option, Schema } from 'effect';
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 
-import { CreditsAnswerSchema, ReadyAnswerSchema, SubmissionAnswerSchema } from '#src/bfl/bfl-answers.ts';
+import { CreditsAnswerSchema, RefusalAnswerSchema, StatusAnswerSchema, SubmissionAnswerSchema } from '#src/bfl/bfl-answers.ts';
+import { INVALID_BFL_KEY } from '#src/bfl/bfl-behaviour.ts';
+import { BflScript } from '#src/bfl/bfl-script.ts';
 import { cannedImage } from '#src/bfl/canned-image.ts';
+import { jobStatus } from '#src/bfl/job-status.ts';
 
 /**
  * Origin the Site polls jobs at; the Site's URL guard sends its key only to BFL hosts.
@@ -10,12 +13,7 @@ import { cannedImage } from '#src/bfl/canned-image.ts';
 const BFL_API_ORIGIN = 'https://api.bfl.ai';
 
 /**
- * Origin the Site downloads results from; the Site's URL guard accepts only BFL's delivery hosts.
- */
-const BFL_DELIVERY_ORIGIN = 'https://delivery.bfl.ai';
-
-/**
- * Credits every key holds at the fake.
+ * Credits every accepted key holds at the fake.
  */
 const CREDITS = 1000;
 
@@ -25,9 +23,19 @@ const CREDITS = 1000;
 const JobQuerySchema = Schema.Struct({ id: Schema.String });
 
 /**
+ * The header a BFL request carries its key in.
+ */
+const KeyHeaderSchema = Schema.Struct({ 'x-key': Schema.String });
+
+/**
  * Answers a credits read.
  */
 const creditsAnswer = HttpServerResponse.schemaJson(CreditsAnswerSchema);
+
+/**
+ * Answers a request the fake refuses.
+ */
+const refusalAnswer = HttpServerResponse.schemaJson(RefusalAnswerSchema);
 
 /**
  * Answers an accepted submission.
@@ -35,9 +43,9 @@ const creditsAnswer = HttpServerResponse.schemaJson(CreditsAnswerSchema);
 const submissionAnswer = HttpServerResponse.schemaJson(SubmissionAnswerSchema);
 
 /**
- * Answers a status poll of a finished job.
+ * Answers a status poll.
  */
-const readyAnswer = HttpServerResponse.schemaJson(ReadyAnswerSchema);
+const statusAnswer = HttpServerResponse.schemaJson(StatusAnswerSchema);
 
 /**
  * The answer to a request the fake cannot read.
@@ -45,30 +53,59 @@ const readyAnswer = HttpServerResponse.schemaJson(ReadyAnswerSchema);
 const badRequest = HttpServerResponse.empty({ status: 400 });
 
 /**
- * Accepts every key: the credits read the Site verifies a key with.
+ * Refuses a request with an HTTP status and a reason, as BFL does.
  */
-const verifyKey = Effect.orDie(creditsAnswer({ credits: CREDITS }));
+const refuse = (status: number, detail: string) => {
+  return Effect.orDie(refusalAnswer({ detail }, { status }));
+};
 
 /**
- * Accepts a submission as the next numbered job, polled at BFL's API host.
+ * Runs a handler for a request with an accepted key; the designated invalid key and a missing key are refused.
  */
-const acceptSubmission = Effect.fnUntraced(function* (jobs: Ref.Ref<number>) {
-  const number = yield* Ref.updateAndGet(jobs, (count) => {
-    return count + 1;
+const withAcceptedKey = <Requirements>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse, never, Requirements>) => {
+  return Effect.gen(function* () {
+    const headers = yield* Effect.option(HttpServerRequest.schemaHeaders(KeyHeaderSchema));
+
+    if (Option.isNone(headers) || headers.value['x-key'] === INVALID_BFL_KEY) {
+      return yield* refuse(403, 'Not authenticated - Invalid Authentication');
+    }
+
+    return yield* handler;
   });
-
-  const id = `fake-job-${number}`;
-
-  return yield* Effect.orDie(submissionAnswer({ id, pollingUrl: `${BFL_API_ORIGIN}/v1/get_result?id=${id}` }));
-});
+};
 
 /**
- * Reports the polled job as finished, with its image at BFL's delivery host.
+ * The credits read the Site verifies a key with.
  */
-const reportReady = Effect.gen(function* () {
-  const { id } = yield* HttpServerRequest.schemaSearchParams(JobQuerySchema);
+const readCredits = withAcceptedKey(Effect.orDie(creditsAnswer({ credits: CREDITS })));
 
-  return yield* Effect.orDie(readyAnswer({ id, result: { sample: `${BFL_DELIVERY_ORIGIN}/results/${id}.png` }, status: 'Ready' }));
+/**
+ * Accepts a submission as a new job, polled at BFL's API host, or refuses it when the script says the account has no
+ * credits.
+ */
+const acceptSubmission = withAcceptedKey(
+  Effect.gen(function* () {
+    const script = yield* BflScript;
+
+    if ((yield* script.current) === 'insufficient-credits') {
+      return yield* refuse(402, 'Insufficient credits');
+    }
+
+    const id = yield* script.submit;
+
+    return yield* Effect.orDie(submissionAnswer({ id, pollingUrl: `${BFL_API_ORIGIN}/v1/get_result?id=${id}` }));
+  }),
+);
+
+/**
+ * Reports the status the script gives the polled job.
+ */
+const reportStatus = Effect.gen(function* () {
+  const script = yield* BflScript;
+  const { id } = yield* HttpServerRequest.schemaSearchParams(JobQuerySchema);
+  const behaviour = yield* script.behaviourOf(id);
+
+  return yield* Effect.orDie(statusAnswer(jobStatus(id, behaviour)));
 }).pipe(
   Effect.catchTag('SchemaError', () => {
     return Effect.succeed(badRequest);
@@ -76,18 +113,15 @@ const reportReady = Effect.gen(function* () {
 );
 
 /**
- * The BFL endpoints the Site calls, answered locally: every key is accepted, every submission succeeds at once and
- * every job delivers the canned image.
+ * The BFL endpoints the Site calls, answered locally as the script says: every key but the designated invalid one is
+ * accepted, a job follows the behaviour it was submitted under, and every result is the canned image.
  */
 export const fakeBflRoutes = Layer.unwrap(
-  Effect.gen(function* () {
-    const image = yield* cannedImage;
-    const jobs = yield* Ref.make(0);
-
+  Effect.map(cannedImage, (image) => {
     return Layer.mergeAll(
-      HttpRouter.add('GET', '/v1/credits', verifyKey),
-      HttpRouter.add('POST', '/v1/flux-3-image', acceptSubmission(jobs)),
-      HttpRouter.add('GET', '/v1/get_result', reportReady),
+      HttpRouter.add('GET', '/v1/credits', readCredits),
+      HttpRouter.add('POST', '/v1/flux-3-image', acceptSubmission),
+      HttpRouter.add('GET', '/v1/get_result', reportStatus),
       HttpRouter.add('GET', '/results/:file', HttpServerResponse.uint8Array(image, { contentType: 'image/png' })),
     );
   }),

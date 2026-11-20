@@ -24,5 +24,7 @@ export const writeManifest = Effect.fn('writeManifest')(function* (folder: strin
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  yield* fileSystem.writeFileString(path.join(folder, MANIFEST_FILE), yield* encodeManifest(manifest));
+  const text = yield* encodeManifest(manifest);
+
+  yield* fileSystem.writeFileString(path.join(folder, MANIFEST_FILE), text);
 });
