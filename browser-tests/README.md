@@ -18,15 +18,18 @@ npm run browser-tests -- run --results out --port 5199
 npm run browser-tests -- run --pr 42           # Claude's cases for a pull request; needs ANTHROPIC_API_KEY and gh
 npm run browser-tests -- run --pr 42 --max-cases 3 --time-limit 15 --model claude-opus-5-5
 npm run browser-tests -- plan --pr 42            # needs ANTHROPIC_API_KEY and a gh login or GH_TOKEN
+npm run browser-tests -- report --out report.md  # render ./results to a file, no GitHub calls
+npm run browser-tests -- report --pr 42 --artifact-url https://github.com/…/artifacts/1
 npm run browser-tests -- plan --pr 42 --max-cases 3 --model claude-opus-5-5
 npm run check                                  # format check, house lint rules, type check, tests
 ```
 
-| Command | What it does                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `serve` | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects, except the designated invalid one; generations go as `--bfl-behaviour` says (`success` by default). `--scenario` seeds the app with builders of the catalogue (below), after emptying the local storage. `Ctrl+C` stops both, with workerd.                                                                           |
-| `run`   | Runs test cases and writes the results folder: with `--pr`, the cases Claude plans for that pull request, each with a spec Claude writes; without, the hand-written fixed case. A case that fails or stays inconclusive is a result and the command still succeeds; it fails, with the tool's output, only when the run could not be carried out (the Site did not start, the seeding or the browser broke, Claude gave no usable answer). |
-| `plan`  | Prints the test cases Claude would run for a pull request, as JSON validated by `PlanSchema`, and runs nothing.                                                                                                                                                                                                                                                                                                                            |
+| Command  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `serve`  | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects, except the designated invalid one; generations go as `--bfl-behaviour` says (`success` by default). `--scenario` seeds the app with builders of the catalogue (below), after emptying the local storage. `Ctrl+C` stops both, with workerd.                                                                           |
+| `run`    | Runs test cases and writes the results folder: with `--pr`, the cases Claude plans for that pull request, each with a spec Claude writes; without, the hand-written fixed case. A case that fails or stays inconclusive is a result and the command still succeeds; it fails, with the tool's output, only when the run could not be carried out (the Site did not start, the seeding or the browser broke, Claude gave no usable answer). |
+| `plan`   | Prints the test cases Claude would run for a pull request, as JSON validated by `PlanSchema`, and runs nothing.                                                                                                                                                                                                                                                                                                                            |
+| `report` | Turns a results folder into the report. With `--pr` it becomes the pull request's one browser-tests comment, replacing the one of an earlier run; with `--out` it is written to a file and GitHub is not contacted.                                                                                                                                                                                                                        |
 
 The dev server keeps its R2 state in `site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every case.
 
@@ -76,11 +79,19 @@ A case whose state no builder covers seeds the rest inside its spec, through the
 | `<id>.mp4`      | The recording of the case's last spec run, 1280×720, at most 10 MB.                                                                                                                                                                                                                                                                                                                                                                                            |
 | `<id>.png`      | The screenshot of a failed or inconclusive case.                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-The folder is the only contract between `run` and the `report` command.
+The folder is the only contract between `run` and `report`.
 
 ### Specs
 
 Specs are Playwright tests, one test per file: the hand-written one in `src/specs/`, Claude's in `generated-specs/` during a run. They import `test` from `src/specs/recorded-test.ts`, whose `rest()` holds a state on screen so the recording is readable (the final state rests before the recording ends) and whose `callTool(name, argumentsJson)` calls one MCP tool of the Site as the signed-in user.
+
+## How results are reported
+
+`report` reads the manifest (`readManifest` in `src/results/results-folder.ts`) and renders it with `reportComment` (`src/report/report-comment.ts`): a summary table of every case and every planned case that did not run, then one collapsible section per case with its user story, seeded state, steps, verdict, explanation and recording. A failed case is expanded, the others are collapsed; a case that used a one-off builder says so. A manifest with nothing to test renders as one line.
+
+- **Sticky.** The comment starts with the hidden marker `REPORT_MARKER`. `upsertComment` (`src/pull-request/pull-request-comments.ts`) replaces the pull request's first comment that starts with it and adds a comment only when there is none, through `gh api` with `GH_TOKEN` or the user's own login.
+- **Recordings.** `placeVideo` (`src/report/video-placement.ts`) places each recording: inline when it was uploaded and is within 10 MB, as its bare URL alone in a paragraph, which is what makes GitHub render a player; otherwise as a link to the workflow artifact given with `--artifact-url`. `VideoUploads` (`src/report/video-uploads.ts`) is the upload; its only implementation today, `layerUnavailable`, uploads nothing, so every recording is an artifact link. The upload mechanism and its token are still to be proven (issue #10).
+- **Local.** `--out <file>` writes the rendered report and makes no GitHub call: nothing is uploaded and nothing is posted.
 
 ## How a pull request is planned
 
