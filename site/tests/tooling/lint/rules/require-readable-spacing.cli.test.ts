@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { expect, layer } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -91,8 +91,8 @@ layer(NodeServices.layer)('studio/require-readable-spacing through the Oxlint CL
       const exitCode = yield* lintExitCode(probe, []);
       const output = yield* spawner.string(oxlint(probe, []), { includeStderr: true });
 
-      expect(exitCode).toBe(1);
-      expect(output).toMatch(/require-readable-spacing/u);
+      assert.strictEqual(exitCode, 1);
+      assert.match(output, /require-readable-spacing/u);
     });
   });
 
@@ -105,11 +105,11 @@ layer(NodeServices.layer)('studio/require-readable-spacing through the Oxlint CL
       const refixExitCode = yield* lintExitCode(probe, ['--fix']);
       const refixedContents = yield* probeContents(probe);
 
-      expect(fixExitCode).toBe(0);
-      expect(fixedContents).toStrictEqual(FIXED_CONTENTS);
-      expect(recheckExitCode).toBe(0);
-      expect(refixExitCode).toBe(0);
-      expect(refixedContents).toStrictEqual(FIXED_CONTENTS);
+      assert.strictEqual(fixExitCode, 0);
+      assert.deepStrictEqual(fixedContents, FIXED_CONTENTS);
+      assert.strictEqual(recheckExitCode, 0);
+      assert.strictEqual(refixExitCode, 0);
+      assert.deepStrictEqual(refixedContents, FIXED_CONTENTS);
     });
   });
 });

@@ -207,6 +207,7 @@ describe('Chat image source', () => {
   it.effect('downloads image bytes from the exact observed Azure Blob host', () => {
     return Effect.gen(function* () {
       const bytes = png();
+
       const fetch = respondWith(() => {
         return new Response(bytes);
       });

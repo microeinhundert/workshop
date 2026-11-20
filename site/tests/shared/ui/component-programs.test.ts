@@ -100,9 +100,11 @@ describe('Component programs', () => {
   it.effect('interrupts a running program when its component is removed', () => {
     return Effect.gen(function* () {
       const interrupted = Atom.make(false).pipe(Atom.keepAlive);
+
       const program = Effect.onInterrupt(Effect.never, () => {
         return Atom.set(interrupted, true);
       });
+
       const view = render(createElement(ButtonProbe, { program }));
 
       view.$('button')?.click();

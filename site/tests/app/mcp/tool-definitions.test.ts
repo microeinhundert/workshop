@@ -135,12 +135,12 @@ describe('Public tool contracts', () => {
     return Effect.gen(function* () {
       const tools = yield* publishedTools;
 
-      const shapes = Array.map(tools, (tool) => {
+      const inputContracts = Array.map(tools, (tool) => {
         return [tool.inputSchema.type, tool.inputSchema.additionalProperties];
       });
 
       assert.deepStrictEqual(
-        shapes,
+        inputContracts,
         Array.map(tools, () => {
           return ['object', false];
         }),

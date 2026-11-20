@@ -112,6 +112,7 @@ describe('BFL result downloads', () => {
 
   it.effect('retains all bytes of a larger valid result', () => {
     const chunk = Bytes.concat([new Uint8Array(25 * 1024 * 1024 - 1), Uint8Array.of(99)]);
+
     const fetch = respondWith(() => {
       return imageResponse(chunk);
     });
