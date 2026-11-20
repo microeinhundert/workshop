@@ -1,4 +1,4 @@
-import { Effect, flow, HashSet, Number, Struct } from 'effect';
+import { Effect, flow, HashSet, Layer, Number, Struct } from 'effect';
 import { createImageLibrary, type Image, type ImageMetadata } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -6,7 +6,7 @@ import { webpCodec } from 'purejsimage/codecs/webp';
 
 import { MAX_RESULT_BYTES } from '@/features/generations/api/bfl-result-download-limit';
 import { bufferedSource } from '@/features/results/api/buffered-range-source';
-import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
+import { PreviewImages, type PreviewRenderer } from '@/features/results/model/preview-renderer';
 import type { PreviewSpec } from '@/features/results/model/preview-spec';
 import { codecPermit } from '@/shared/api/image-codec-permit';
 import type { Dimensions } from '@/shared/model/images';
@@ -160,6 +160,13 @@ const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spe
  * Preview renderer that decodes images in the Worker with purejsimage.
  */
 export class ImagePreviewRenderer implements PreviewRenderer {
+  /**
+   * The preview renderer of the application.
+   */
+  static readonly layer = Layer.sync(PreviewImages, () => {
+    return new ImagePreviewRenderer();
+  });
+
   /**
    * Reads the displayed dimensions of an original.
    */

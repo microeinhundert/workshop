@@ -12,7 +12,6 @@ import { measuredGenerator } from '@/features/generations/lib/measured-generator
 import { GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { Generator } from '@/features/generations/model/image-generator';
 import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
-import { PreviewImages } from '@/features/results/model/preview-renderer';
 import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
 
 /**
@@ -28,7 +27,7 @@ const MEASURED_BFL_PROVIDER = MEASURED_PROVIDER.pipe(Layer.provide(Layer.mergeAl
 /**
  * The application-wide adapters: the BFL provider, chat image downloads, preview rendering and credential crypto.
  */
-const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, ChatImageSource.layer, Layer.succeed(PreviewImages, new ImagePreviewRenderer()), Aead.layerWebCrypto);
+const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, ChatImageSource.layer, ImagePreviewRenderer.layer, Aead.layerWebCrypto);
 
 /**
  * The event buses of the slices that announce domain events, each with its logging subscriber.

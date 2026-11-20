@@ -1,13 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Console, Effect, Layer, Option, Schema, String } from 'effect';
+import { Array, Effect, Layer, Option, Schema } from 'effect';
 import { SecureRandom } from 'effect/crypto';
-import { FetchHttpClient } from 'effect/http';
 
-import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
-import { recordedConsole } from '#tests/helpers/recorded-console.ts';
 import { errorAnswer } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
-import { createApplication } from '@/app/worker';
+import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 
 /**
  * Fields of the structured error log the diagnostics test inspects.
@@ -43,13 +40,6 @@ const failingRandomBytes = () => {
 };
 
 /**
- * Answers every provider call as a verified key.
- */
-const verifiedKey = () => {
-  return Promise.resolve(Response.json({ credits: 1 }));
-};
-
-/**
  * Randomness that crashes with a message carrying private data.
  */
 const FAILING_RANDOM = Layer.succeed(SecureRandom.SecureRandom, SecureRandom.make(failingRandomBytes));
@@ -58,20 +48,11 @@ const FAILING_RANDOM = Layer.succeed(SecureRandom.SecureRandom, SecureRandom.mak
  * Connection form submission that crashes on a credential vault defect whose message carries private data.
  */
 const crashingConnectionRequest = Effect.gen(function* () {
-  const recorded = yield* recordedConsole;
-  const handler = createApplication(Layer.mergeAll(Layer.succeed(Console.Console, recorded.console), Layer.succeed(FetchHttpClient.Fetch, verifiedKey), FAILING_RANDOM));
+  const fixture = yield* studio({ replacements: FAILING_RANDOM });
 
-  const request = new Request('https://studio.example/actions/connection', {
-    body: new URLSearchParams({ key: 'mock-valid-key' }),
-    headers: { 'oai-authenticated-user-id': 'alice', origin: 'https://studio.example' },
-    method: 'POST',
-  });
+  const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: TEST_KEY }), method: 'POST' });
 
-  const response = yield* Effect.promise(() => {
-    return handler(request, { BUCKET: new MemoryBucket(), CREDENTIAL_ENCRYPTION_KEY: String.repeat(32)('ab') });
-  });
-
-  return { errorLines: yield* recorded.loggedLines('error'), response };
+  return { errorLines: yield* fixture.loggedLines('error'), response };
 });
 
 describe('Defect diagnostics', () => {

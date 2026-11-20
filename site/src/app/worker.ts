@@ -27,7 +27,8 @@ const VAULT_CRYPTO = Effect.gen(function* () {
  * Builds the application runtime once and returns the Worker's fetch handler. The Remix router serves every
  * request; its actions run Effect programs on the runtime and delegate the MCP endpoint and the pages' RPCs to Effect HTTP
  * handlers sharing its memo map. All receive the request's bindings as request context: its storage and the
- * configuration provider every `Config` of the request reads. Tests pass `replacements` for the services they control.
+ * configuration provider every `Config` of the request reads. Tests pass `replacements` for the services they control
+ * and release the application with `dispose`, which closes the handlers and then the runtime they share.
  */
 export const createApplication = (replacements?: Layer.Layer<never>) => {
   const memoMap = Layer.makeMemoMapUnsafe();
@@ -39,7 +40,10 @@ export const createApplication = (replacements?: Layer.Layer<never>) => {
   const rpc = HttpRouter.toWebHandler(rpcRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
   const assets = { boot: browserBoot, files: browserFiles, script: browserScript, stylesheet, version: assetVersion };
 
-  return (request: Request, environment: Environment) => {
+  /**
+   * Serves one request with its Worker bindings.
+   */
+  const fetch = (request: Request, environment: Environment) => {
     const requestContext = Context.make(UserData, r2UserData(crypto, environment)).pipe(Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)));
 
     return serveStudio(
@@ -56,13 +60,17 @@ export const createApplication = (replacements?: Layer.Layer<never>) => {
       request,
     );
   };
+
+  const dispose = Effect.all([Effect.promise(mcp.dispose), Effect.promise(rpc.dispose)], { concurrency: 'unbounded', discard: true }).pipe(Effect.andThen(runtime.disposeEffect));
+
+  return { dispose, fetch };
 };
 
 /**
  * The Cloudflare Worker entry point; one application runtime serves every request of the isolate.
  */
 const worker = {
-  fetch: createApplication(),
+  fetch: createApplication().fetch,
 };
 
 export default worker;

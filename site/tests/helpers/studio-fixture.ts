@@ -7,11 +7,11 @@ import { freshMetricRegistry } from '#tests/helpers/metric-registry.ts';
 import { png } from '#tests/helpers/png-images.ts';
 import { recordedConsole } from '#tests/helpers/recorded-console.ts';
 import { rpcClients } from '#tests/helpers/rpc-client.ts';
+import { scopedApplication } from '#tests/helpers/scoped-application.ts';
 import { stubProvider, TEST_KEY } from '#tests/helpers/studio-network.ts';
 import { toolCalls } from '#tests/helpers/tool-calls.ts';
 import { scenarios } from '#tests/helpers/tool-scenarios.ts';
 import { createGet, createSend, type Handler } from '#tests/helpers/worker-requests.ts';
-import { createApplication } from '@/app/worker';
 import type { Environment } from '@/app/worker-environment';
 
 /**
@@ -41,26 +41,27 @@ interface TestPlatform {
  * The test's platform services in place of the deployed ones, then the replacements the test asked for; outbound
  * HTTP always goes through the test's `fetch` stub.
  */
-const replacementLayer = (platform: TestPlatform, options: StudioOptions) => {
-  return Layer.mergeAll(
-    Layer.succeed(Console.Console, platform.console),
-    Layer.succeed(FetchHttpClient.Fetch, platform.fetch),
-    Layer.succeed(Metric.MetricRegistry, platform.metrics),
-    options.replacements ?? Layer.empty,
-  );
+const replacementLayer = (platform: TestPlatform, replacements: Layer.Layer<never>) => {
+  return Layer.mergeAll(Layer.succeed(Console.Console, platform.console), Layer.succeed(FetchHttpClient.Fetch, platform.fetch), Layer.succeed(Metric.MetricRegistry, platform.metrics), replacements);
 };
 
 /**
- * The deployed application over a test bucket, `fetch` stub and metric registry, with the requested replacements.
+ * The deployed application over a test bucket, `fetch` stub and metric registry, with the requested replacements,
+ * disposed with the test's scope.
  */
-const createHandler = (bucket: MemoryBucket, platform: TestPlatform, options: StudioOptions): Handler => {
+const createHandler = Effect.fn('createHandler')(function* (bucket: MemoryBucket, platform: TestPlatform, replacements: Layer.Layer<never>) {
   const environment: Environment = { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY };
-  const application = createApplication(replacementLayer(platform, options));
+  const application = yield* scopedApplication(replacementLayer(platform, replacements));
 
-  return (incoming) => {
-    return application(incoming, environment);
+  /**
+   * Serves one fixture request with the fixture's Worker bindings.
+   */
+  const handler: Handler = (incoming) => {
+    return application.fetch(incoming, environment);
   };
-};
+
+  return handler;
+});
 
 /**
  * Saves the fixture's BFL key for the signed-in user, as the connection page does.
@@ -78,12 +79,12 @@ const createConnect = (rpc: ReturnType<typeof rpcClients>) => {
 /**
  * Each test owns its storage, provider state, metric registry and automatically restored mocks.
  */
-export const studio = Effect.fn('studio')(function* (options: StudioOptions = {}) {
+export const studio = Effect.fn('studio')(function* ({ replacements = Layer.empty, result }: StudioOptions = {}) {
   const recorded = yield* recordedConsole;
-  const provider = stubProvider(options.result ?? png({ color: 32, width: 640 }));
+  const provider = stubProvider(result ?? png({ color: 32, width: 640 }));
   const bucket = new MemoryBucket();
   const metrics = freshMetricRegistry();
-  const handler = createHandler(bucket, { console: recorded.console, fetch: provider.fetch, metrics }, options);
+  const handler = yield* createHandler(bucket, { console: recorded.console, fetch: provider.fetch, metrics }, replacements);
   const request = createSend(handler);
   const rpc = rpcClients(handler);
   const connect = createConnect(rpc);
