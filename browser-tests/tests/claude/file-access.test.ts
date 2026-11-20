@@ -1,36 +1,32 @@
-import { assert, describe, it } from '@effect/vitest';
+import { describe, it } from '@effect/vitest';
+import { assertNone, assertSome } from '@effect/vitest/utils';
 
-import { decideToolCall } from '#src/claude/file-access.ts';
+import { readableRoot } from '#src/claude/file-access.ts';
 
 /**
- * Decides tool calls for a checkout and its scratch folder.
+ * The readable folder of a path, for a checkout and a scratch folder inside it.
  */
-const decide = decideToolCall({ checkout: '/work/repo', scratch: '/tmp/scratch' });
+const rootOf = readableRoot({ checkout: '/work/repo', scratch: '/work/repo/browser-tests/generated-specs' });
 
 describe('File access', () => {
   it.each([
-    { name: 'reading a file of the checkout', target: { file_path: '/work/repo/site/README.md' }, tool: 'Read' },
-    { name: 'reading a file of the scratch folder', target: { file_path: '/tmp/scratch/pull-request.diff' }, tool: 'Read' },
-    { name: 'searching the checkout without naming a folder', target: {}, tool: 'Grep' },
-    { name: 'listing a folder of the checkout', target: { path: '/work/repo/site/src' }, tool: 'Glob' },
-    { name: 'writing a file of the scratch folder', target: { file_path: '/tmp/scratch/case.spec.ts' }, tool: 'Write' },
-    { name: 'editing a file of the scratch folder', target: { file_path: '/tmp/scratch/case.spec.ts' }, tool: 'Edit' },
-  ])('allows $name', ({ target, tool }) => {
-    assert.deepStrictEqual(decide(tool, target), { behavior: 'allow' });
+    { name: 'a file of the checkout', path: '/work/repo/site/README.md', root: '/work/repo' },
+    { name: 'the checkout itself', path: '/work/repo', root: '/work/repo' },
+    { name: 'a file of the scratch folder inside the checkout', path: '/work/repo/browser-tests/generated-specs/case.1.spec.ts', root: '/work/repo/browser-tests/generated-specs' },
+  ])('reads $name in its folder', ({ path, root }) => {
+    assertSome(rootOf(path), root);
   });
 
   it.each([
-    { name: 'writing into the checkout', target: { file_path: '/work/repo/site/src/app/worker.ts' }, tool: 'Write' },
-    { name: 'editing a file of the checkout', target: { file_path: '/work/repo/README.md' }, tool: 'Edit' },
-    { name: 'writing outside both folders', target: { file_path: '/etc/hosts' }, tool: 'Write' },
-    { name: 'leaving the scratch folder by walking up', target: { file_path: '/tmp/scratch/../outside.txt' }, tool: 'Write' },
-    { name: 'writing next to the scratch folder under a longer name', target: { file_path: '/tmp/scratch-other/file.txt' }, tool: 'Write' },
-    { name: 'writing without naming a file', target: {}, tool: 'Write' },
-    { name: 'reading outside both folders', target: { file_path: '/Users/someone/.ssh/id_ed25519' }, tool: 'Read' },
-    { name: 'reading a relative path', target: { file_path: 'site/README.md' }, tool: 'Read' },
-    { name: 'running a command', target: {}, tool: 'Bash' },
-    { name: 'fetching a web page', target: {}, tool: 'WebFetch' },
-  ])('denies $name', ({ target, tool }) => {
-    assert.strictEqual(decide(tool, target).behavior, 'deny');
+    { name: 'a file outside both folders', path: '/Users/someone/.ssh/id_ed25519' },
+    { name: 'a path that walks up out of the checkout', path: '/work/repo/../secrets.txt' },
+    { name: 'a folder next to the checkout under a longer name', path: '/work/repo-other/file.txt' },
+    { name: 'a relative path', path: 'site/README.md' },
+  ])('refuses $name', ({ path }) => {
+    assertNone(rootOf(path));
+  });
+
+  it('reads a file of a scratch folder outside the checkout', () => {
+    assertSome(readableRoot({ checkout: '/work/repo', scratch: '/tmp/plan' })('/tmp/plan/pull-request.diff'), '/tmp/plan');
   });
 });
