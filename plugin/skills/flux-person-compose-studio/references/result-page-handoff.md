@@ -30,4 +30,3 @@ If an embedded browser still has trouble, the optional copied **page** link lets
 ## Verification boundaries
 
 Check authenticated page rendering, decoded preview-image dimensions, explicit download headers and bytes, private ownership isolation, stable historical results, and no generation submission when viewing/downloading. Real iOS ChatGPT web-view and save/share behavior require device testing; browser viewport checks alone do not establish them. Do not create a paid job just to test result delivery. Keep the existing provider-routing and generation-intent and idempotency rules from the main skill.
-

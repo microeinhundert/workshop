@@ -52,5 +52,3 @@ Save compact ID/label/geometry definitions in choices.workflow.hairDrapeOptions 
 A request for more ideas stays at hair_drape and produces a fresh distinct shortlist within the same constraints. A changed pose, hairstyle, length or outfit may invalidate the drape: reassess only affected choices rather than restarting the full questionnaire.
 
 Carry the selected route into the complete final-image caption and relevant hair-region description/bounds. Keep the full person layout for fresh versions; prompts and boxes must agree on hair silhouette, occlusion and endpoint. Recommending or selecting hair fall never triggers a paid generation. Follow-ups revise the prompt and generate fresh from original saved references, retaining earlier versions.
-
-

@@ -45,4 +45,3 @@ The illustration is not a default pose, outfit, hair arrangement, time of day or
 - Studio-specific geometry: `references/bounding-box-edits.md`; pose and hair guidance: `references/pose-recommendations.md`, `references/hair-fall-recommendations.md`.
 
 These are prompt-writing instructions, not new FLUX API parameters or a modification to the Studio backend.
-

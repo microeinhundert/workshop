@@ -39,4 +39,3 @@ Save compact menu definitions (ID, label, one-sentence geometry) under choices.w
 If the user asks for more or different ideas, stay at the pose stage, retain confirmed target and scene constraints, and propose a fresh distinct shortlist. Do not repeat the previous options with renamed moods. Honor a precise typed or spoken pose request directly when it is feasible; ask only one selectable clarification when required. A target/placement change may invalidate a pose, so reassess only affected choices.
 
 Use the chosen support, torso, arms/hands, legs/weight and contact details in the complete final-image caption and relevant layout rows. Keep separate expression/gaze choices intact. For follow-ups, revise the complete prompt and generate a fresh composition from original references, preserving prior versions. Recommending or selecting a pose never starts a paid generation.
-
