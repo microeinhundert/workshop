@@ -14,7 +14,7 @@ export interface TestCase {
   readonly scenario: Scenario;
   readonly seededState: string;
   readonly spec: string;
-  readonly steps: readonly [typeof StepSchema.Type, ...(readonly (typeof StepSchema.Type)[])];
+  readonly steps: readonly (typeof StepSchema.Type)[];
   readonly userStory: string;
   readonly usesOneOffBuilder: boolean;
 }

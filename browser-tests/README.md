@@ -15,6 +15,8 @@ npm run browser-tests -- serve --port 5199 --bfl-behaviour failed
 npm run browser-tests -- serve --scenario '[{"builder":"completed-generations","count":2}]'
 npm run browser-tests -- run                   # the test cases, into ./results
 npm run browser-tests -- run --results out --port 5199
+npm run browser-tests -- plan --pr 42            # needs ANTHROPIC_API_KEY and a gh login or GH_TOKEN
+npm run browser-tests -- plan --pr 42 --max-cases 3 --model claude-opus-5-5
 npm run check                                  # format check, house lint rules, type check, tests
 ```
 
@@ -22,6 +24,7 @@ npm run check                                  # format check, house lint rules,
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `serve` | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects, except the designated invalid one; generations go as `--bfl-behaviour` says (`success` by default). `--scenario` seeds the app with builders of the catalogue (below), after emptying the local storage. `Ctrl+C` stops both, with workerd. |
 | `run`   | Runs every test case and writes the results folder. A failed case is a result and the command still succeeds; it fails, with the tool's output, only when a case could not be run (the Site did not start, the seeding or the browser broke).                                                                                                                    |
+| `plan`  | Prints the test cases Claude would run for a pull request, as JSON validated by `PlanSchema`, and runs nothing.                                                                                                                                                                                                                                                  |
 
 The dev server keeps its R2 state in `site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every case.
 
@@ -67,6 +70,16 @@ The folder is the only contract between `run` and the `report` command.
 ### Specs
 
 Specs are Playwright tests in `src/specs/`, one test per file. They import `test` from `src/specs/recorded-test.ts`, whose `rest()` holds a state on screen so the recording is readable; the final state rests before the recording ends.
+
+## How a pull request is planned
+
+`plan --pr <number>` reads the pull request's title, body and diff with GitHub's CLI (`src/pull-request/pull-requests.ts`) and has Claude propose test cases (`src/plan/planner.ts`).
+
+- **Claude** runs through the Agent SDK (`src/claude/claude.ts`), authenticated with `ANTHROPIC_API_KEY`; the default model is `claude-sonnet-5-5` (`--model`). It gets only the file tools, no settings or memory of the machine, and every tool call is decided by `decideToolCall` (`src/claude/file-access.ts`): reading inside the checkout and a scratch folder, writing inside the scratch folder only, nothing else. The pull request is written into the scratch folder for it to read.
+- **The answer** is structured output forced into the JSON Schema of `CandidatePlanSchema` (`src/plan/plan.ts`) and decoded through it: per case an id, a user story, the scenario to seed (catalogue builders with parameters), the seeded state in words, the fake BFL's behaviour, the steps with their expected outcomes, and whether the spec seeds state of its own. The schema's descriptions are how Claude learns the catalogue and the behaviours; the rules it plans under are `PLANNING_INSTRUCTIONS` (`src/plan/planning-instructions.ts`). An answer that does not decode, or a session that ends without one, fails the command; no partial plan is printed.
+- **The test plan is binding.** Every list item of a `## Test plan` section in the body (`src/plan/test-plan-section.ts`) must be covered by a case that quotes it; a plan that leaves one out is rejected, and such a pull request is never "nothing to test".
+- **The cap** (`--max-cases`, 5 by default) is applied in code (`selectCases` in `src/plan/case-selection.ts`): the test plan's cases always run, Claude's own cases fill what the cap leaves in the order it ranked them, and the rest is listed under `notTested`.
+- A pull request without a user-visible change yields `{"kind":"nothing-to-test","reason":"…"}`.
 
 ## How the Worker is kept off the internet
 

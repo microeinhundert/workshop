@@ -11,6 +11,11 @@ export const VerdictSchema = Schema.Literals(['passed', 'failed']);
 export const StepSchema = Schema.Struct({ action: Schema.NonEmptyString, expected: Schema.NonEmptyString });
 
 /**
+ * The steps of a case: at least one.
+ */
+export const StepsSchema = Schema.Array(StepSchema).check(Schema.isMinLength(1));
+
+/**
  * A file of the results folder, by its name inside the folder.
  */
 const ResultFileSchema = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9.-]*$/u, { message: 'Expected a file name inside the results folder' }));
@@ -26,7 +31,7 @@ export const CaseResultSchema = Schema.Struct({
   id: ResultFileSchema,
   screenshot: Schema.OptionFromOptionalKey(ResultFileSchema),
   seededState: Schema.NonEmptyString,
-  steps: Schema.NonEmptyArray(StepSchema),
+  steps: StepsSchema,
   userStory: Schema.NonEmptyString,
   usesOneOffBuilder: Schema.Boolean,
   verdict: VerdictSchema,
