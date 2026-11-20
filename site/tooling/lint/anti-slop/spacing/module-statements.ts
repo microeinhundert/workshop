@@ -1,7 +1,7 @@
 import { Array, HashSet } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { isSingleLine } from './tokens.ts';
+import { isSingleLine } from './blank-lines.ts';
 
 /**
  * Node types of a function overload signature and of the overloads or implementation that may follow it.

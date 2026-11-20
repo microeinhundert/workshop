@@ -4,9 +4,9 @@ import { type AuthScheme, type AuthSchemeFailure, type BadAuth, requireAuth } fr
 
 import { requireAuthenticatedUser } from '@/app/http/authenticated-user';
 import { failureResponse } from '@/app/http/error-responses';
-import { AuthenticationError } from '@/app/http/errors';
-import { ValidationError } from '@/shared/model/errors';
-import type { Identifier } from '@/shared/model/identity';
+import { AuthenticationError } from '@/app/http/inbound-failures';
+import type { Identifier } from '@/shared/model/identifiers';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Message of the 401 answered to a request without a signed-in ChatGPT user.

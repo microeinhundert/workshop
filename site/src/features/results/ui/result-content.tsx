@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component';
 
-import { formatName, formatSize } from '@/features/results/model/result-display';
+import { formatName, formatSize } from '@/features/results/model/file-labels';
 import type { ResultInfoSchema } from '@/features/results/model/result-views';
 import { ResultDownloadHelp } from '@/features/results/ui/result-download-help';
 import { ResultFigure } from '@/features/results/ui/result-figure';

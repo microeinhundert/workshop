@@ -2,8 +2,8 @@ import { layer } from '@effect/vitest';
 import { assertFalse, assertTrue, deepStrictEqual, notDeepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Effect, Option, Predicate } from 'effect';
 
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
-import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
 
 layer(applicationLayer, { buildPerTest: true })('Composition application use cases', (it) => {
   it.effect('submits a repeated request ID only once', () => {

@@ -3,8 +3,8 @@ import { deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Fiber, MutableRef, Option, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
-import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
 import { AcceptedSubmissionSchema } from '@/features/generations/model/provider-outcome';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';

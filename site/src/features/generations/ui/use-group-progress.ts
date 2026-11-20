@@ -4,8 +4,8 @@ import type { Handle } from 'remix/component';
 
 import { isGenerating } from '@/features/generations/model/group-display';
 import type { GroupStateSchema } from '@/features/generations/model/group-views';
-import type { StreamFailure } from '@/shared/model/call-display';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { StreamFailure } from '@/shared/model/call-failure';
+import type { GenerationRef } from '@/shared/model/identifiers';
 import { groupProgressQuery, groupStatusQuery } from '@/shared/rpc/studio-queries';
 import { useAtom, useQuery, useState } from '@/shared/ui/component-atoms';
 

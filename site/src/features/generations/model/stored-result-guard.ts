@@ -1,6 +1,6 @@
 import { type Option, Result } from 'effect';
 
-import { ResultUnavailableError } from '@/shared/model/errors';
+import { ResultUnavailableError } from '@/shared/model/studio-failures';
 
 /**
  * Fails with a result-unavailable error until the generation's image has been stored.

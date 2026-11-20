@@ -14,7 +14,7 @@ import { requireUnreservedRequestId } from '@/features/generations/model/group-r
 import type { Generator, SubmissionInput } from '@/features/generations/model/image-generator';
 import { SaveOutcomeSchema } from '@/features/generations/model/save-outcome';
 import { domain } from '@/shared/lib/domain-effect';
-import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identity';
+import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identifiers';
 
 /**
  * The collaborators a submission uses: draft access and references for its input, the provider it pays, and domain

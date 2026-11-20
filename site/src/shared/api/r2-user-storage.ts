@@ -1,10 +1,10 @@
 import { Array, Effect, Option, Schema, Stream } from 'effect';
 
 import type { ObjectBody, ObjectBucket, ObjectListing, ObjectListOptions, ObjectReadOptions, ObjectVersion, ObjectWriteCondition } from '@/shared/api/object-bucket';
-import { io } from '@/shared/lib/studio-failure';
-import { OperationError, type StudioFailure } from '@/shared/model/errors';
+import { io } from '@/shared/lib/studio-io';
 import type { ImageBytes } from '@/shared/model/images';
 import type { Page } from '@/shared/model/operation';
+import { OperationError, type StudioFailure } from '@/shared/model/studio-failures';
 
 /**
  * Keys listed per page while removing a prefix, and deleted per batched R2 call (R2 accepts up to 1000).

@@ -2,9 +2,9 @@ import { describe, it } from '@effect/vitest';
 import { expect } from 'vite-plus/test';
 
 import { errorResponse } from '@/app/http/error-responses';
-import { AuthenticationError } from '@/app/http/errors';
+import { AuthenticationError } from '@/app/http/inbound-failures';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
-import { CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/errors';
+import { CredentialConfigurationError, NotFoundError, OperationError, StorageConflictError } from '@/shared/model/studio-failures';
 
 describe('HTTP failure classification', () => {
   it.each([

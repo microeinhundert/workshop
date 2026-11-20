@@ -2,7 +2,7 @@ import { Array, String } from 'effect';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { offeredWidths } from '#tests/helpers/preview-views.ts';
-import { PreviewViewSchema } from '@/features/results/model/preview-policy';
+import { PreviewViewSchema } from '@/features/results/model/preview-spec';
 import { previewImageUrl, previewSourceSet } from '@/shared/lib/preview-images';
 
 describe('Preview links', () => {

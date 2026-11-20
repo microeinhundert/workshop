@@ -7,10 +7,10 @@ import { GroupCountsSchema } from '@/features/generations/model/group-counts';
 import { GROUP_MEMBER_PREFIX, requireGroupCount } from '@/features/generations/model/group-request';
 import { countStatuses, groupStatus, GroupStatusSchema, type MemberStatus, memberStatus } from '@/features/generations/model/group-status';
 import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
-import { replaceFields } from '@/shared/lib/schema-fields';
-import { isPresentText, presentText } from '@/shared/lib/text';
-import { NotFoundError, ValidationError } from '@/shared/model/errors';
-import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema, requireGenerationRef } from '@/shared/model/identity';
+import { isPresentText, presentText } from '@/shared/lib/present-text';
+import { replaceFields } from '@/shared/lib/replace-fields';
+import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema, requireGenerationRef } from '@/shared/model/identifiers';
+import { NotFoundError, ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Loaded member generations in group order, absent for members not submitted yet.

@@ -7,7 +7,7 @@ import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { storeObject } from '#tests/helpers/bucket.ts';
 import { responseBytes } from '#tests/helpers/response-bodies.ts';
 import { asset } from '@/shared/api/r2-asset';
-import { OperationError } from '@/shared/model/errors';
+import { OperationError } from '@/shared/model/studio-failures';
 
 /**
  * Stored object as the platform R2 binding returns it; a missing object fails the test.

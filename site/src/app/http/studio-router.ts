@@ -1,12 +1,12 @@
 import { createRouter } from 'remix/router';
 
-import { assetsController } from '@/app/http/browser-assets';
+import { assetsController } from '@/app/http/assets-controller';
 import { dataController, type RpcHandler } from '@/app/http/data-controller';
 import { answerSafely } from '@/app/http/effect-boundary';
 import { notFoundResponse } from '@/app/http/error-responses';
-import { filesController } from '@/app/http/file-actions';
-import { formsController } from '@/app/http/form-actions';
-import { pagesController } from '@/app/http/page-programs';
+import { filesController } from '@/app/http/files-controller';
+import { formsController } from '@/app/http/forms-controller';
+import { pagesController } from '@/app/http/pages-controller';
 import { type McpHandler, platformController } from '@/app/http/platform-controller';
 import { studioMiddleware } from '@/app/http/studio-middleware';
 import type { FrontendOptions } from '@/app/http/user-action';

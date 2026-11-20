@@ -4,9 +4,9 @@ import { Deferred, Effect, Fiber, Option, Redacted, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 import { vi } from 'vite-plus/test';
 
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared } from '#tests/helpers/application-scenarios.ts';
-import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
-import { type Fetcher, stubClient } from '#tests/helpers/http-client.ts';
+import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 
 /**

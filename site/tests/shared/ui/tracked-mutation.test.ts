@@ -6,8 +6,8 @@ import { createElement, type Handle } from 'remix/component';
 import { expect } from 'vite-plus/test';
 
 import { click, type ComponentView, quiet, renderScoped } from '#tests/helpers/component-views.ts';
-import { NotFoundError } from '@/shared/model/errors';
 import { progressFailure } from '@/shared/model/mutation-progress';
+import { NotFoundError } from '@/shared/model/studio-failures';
 import { useState } from '@/shared/ui/component-atoms';
 import { onEvent } from '@/shared/ui/component-programs';
 import { useTrackedMutation } from '@/shared/ui/tracked-mutation';

@@ -1,7 +1,7 @@
 import { DateTime } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
-import { IdentifierSchema } from '@/shared/model/identity';
+import { IdentifierSchema } from '@/shared/model/identifiers';
 
 import { CAPTION, layout } from './draft-inputs.ts';
 

@@ -2,14 +2,14 @@ import { layer } from '@effect/vitest';
 import { assertTrue, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Effect, Exit, Option, String } from 'effect';
 
+import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
-import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application.ts';
 import { keysUnder } from '#tests/helpers/bucket.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 import { afterFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
 import { GenerationRecordSchema } from '@/features/generations/model/generation-record';
 import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 
 /**
  * Deletes the group right after the given queued member is claimed for submission, before it is paid for.

@@ -1,9 +1,9 @@
 import { Context, Effect, Layer, Struct } from 'effect';
 
 import { type ReadyResult, resultDescriptor, StoredResult } from '@/features/generations/lib/stored-result';
-import { CHUNK_BYTES, requireChunkOffset } from '@/features/results/model/result-chunks';
+import { CHUNK_BYTES, requireChunkOffset } from '@/features/results/model/result-chunk-offset';
 import { domain } from '@/shared/lib/domain-effect';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 import { ASSET_TYPE_AND_SIZE_KEYS } from '@/shared/model/stored-asset';
 
 /**

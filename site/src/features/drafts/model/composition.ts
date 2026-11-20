@@ -10,10 +10,10 @@ import { type LayoutRow, requireLayoutRows } from '@/features/drafts/model/layou
 import { type OptionalReference, type ReferenceImages, referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
 import { DEFAULT_RESOLUTION, type Resolution } from '@/features/drafts/model/resolution';
-import { replaceFields } from '@/shared/lib/schema-fields';
-import { ValidationError } from '@/shared/model/errors';
-import type { GenerationRef, Identifier } from '@/shared/model/identity';
+import { replaceFields } from '@/shared/lib/replace-fields';
+import type { GenerationRef, Identifier } from '@/shared/model/identifiers';
 import type { ImageReference } from '@/shared/model/images';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Longest follow-up edit instruction accepted when branching a draft.

@@ -3,9 +3,9 @@ import { HttpServerResponse, Mime } from 'effect/http';
 import { ContentDisposition } from 'remix/headers';
 import { createFileResponse, type FileResponseOptions } from 'remix/response/file';
 
-import { presentText } from '@/shared/lib/text';
-import { OperationError } from '@/shared/model/errors';
+import { presentText } from '@/shared/lib/present-text';
 import type { StoredAsset } from '@/shared/model/stored-asset';
+import { OperationError } from '@/shared/model/studio-failures';
 
 /**
  * How a stored image is delivered: as an inline preview or an attachment download, under a base name and cache

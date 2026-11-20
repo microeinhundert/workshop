@@ -2,7 +2,7 @@ import { Predicate, Result, Schema } from 'effect';
 
 import { Generation } from '@/features/generations/model/generation';
 import { GenerationGroup } from '@/features/generations/model/generation-group';
-import { ValidationError } from '@/shared/model/errors';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Any stored job: a generation group or an individual generation, told apart by the group's `kind`.

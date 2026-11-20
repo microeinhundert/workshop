@@ -2,14 +2,14 @@ import { layer } from '@effect/vitest';
 import { assertFalse, assertInstanceOf, deepStrictEqual, strictEqual } from '@effect/vitest/utils';
 import { Effect, Schema, String } from 'effect';
 
+import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
-import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application.ts';
 import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
 import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
-import type { PreviewRequest } from '@/features/results/model/preview-policy';
-import { NotFoundError, ValidationError } from '@/shared/model/errors';
-import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identity';
+import type { PreviewRequest } from '@/features/results/model/preview-spec';
+import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identifiers';
+import { NotFoundError, ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * A request for the 320-pixel gallery preview.

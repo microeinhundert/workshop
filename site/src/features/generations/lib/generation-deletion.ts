@@ -7,7 +7,7 @@ import { GenerationEventSchema } from '@/features/generations/model/generation-e
 import { requireStoredGeneration } from '@/features/generations/model/generation-guards';
 import { Generations } from '@/features/generations/model/generation-repository';
 import { domain } from '@/shared/lib/domain-effect';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 import { Results } from '@/shared/model/result-store';
 
 /**

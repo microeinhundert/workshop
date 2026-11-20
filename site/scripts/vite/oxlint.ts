@@ -1,6 +1,7 @@
 import { strict as effectStrictPreset } from '@effect/tsgo/oxlint-presets';
 import type { OxlintConfig } from 'vite-plus/lint';
 
+import { EFFECT_REPLACEMENT_EXEMPTIONS, EFFECT_REPLACEMENT_RULES } from '#scripts/vite/effect-replacements.ts';
 import { GENERATED_PATHS, VENDORED_PATHS } from '#scripts/vite/project-paths.ts';
 
 /**
@@ -35,6 +36,7 @@ export const STUDIO_LINT: OxlintConfig = {
     typeCheck: true,
   },
   overrides: [
+    ...EFFECT_REPLACEMENT_EXEMPTIONS,
     {
       files: ['scripts/**', 'tooling/**', 'vite.config.ts'],
       rules: {
@@ -75,6 +77,7 @@ export const STUDIO_LINT: OxlintConfig = {
   ],
   plugins: ['eslint', 'import', 'jsdoc', 'oxc', 'promise', 'typescript', 'unicorn', 'vitest'],
   rules: {
+    ...EFFECT_REPLACEMENT_RULES,
     'anti-slop-effect/no-manual-effect-error-tag': 'error',
     'anti-slop-effect/no-manual-tag-comparison': 'error',
     'anti-slop-effect/no-manual-tagged-construction': 'error',
@@ -147,7 +150,6 @@ export const STUDIO_LINT: OxlintConfig = {
     'import/max-dependencies': 'off',
     'import/no-default-export': 'error',
     'import/no-named-export': 'off',
-    'import/no-nodejs-modules': 'off',
     'import/no-relative-parent-imports': 'off',
     'import/prefer-default-export': 'off',
     // Effect's language service reads `@effect-leakable-service` on services that intentionally pass request-scoped requirements through.

@@ -1,7 +1,7 @@
 import { Effect, Record } from 'effect';
 
 import type { Studio } from '@/app/lib/studio-service';
-import { textOr } from '@/shared/lib/text';
+import { textOr } from '@/shared/lib/present-text';
 import type { ImageReference } from '@/shared/model/images';
 import type { StoredAsset } from '@/shared/model/stored-asset';
 

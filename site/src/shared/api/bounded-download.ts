@@ -2,7 +2,7 @@ import { Effect, Function, Option, Predicate, Result, Schema } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { readBounded } from '@/shared/api/byte-stream';
-import type { StudioFailure } from '@/shared/model/errors';
+import type { StudioFailure } from '@/shared/model/studio-failures';
 
 /**
  * How much one kind of download may hold, and how it fails: `tooLarge` once the declared or streamed size exceeds

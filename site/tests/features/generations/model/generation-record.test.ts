@@ -6,7 +6,7 @@ import { Generation } from '@/features/generations/model/generation';
 import { GenerationGroup } from '@/features/generations/model/generation-group';
 import { isListedRecord } from '@/features/generations/model/generation-record';
 import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
-import { IdentifierSchema } from '@/shared/model/identity';
+import { IdentifierSchema } from '@/shared/model/identifiers';
 
 /**
  * A queued group of one member.

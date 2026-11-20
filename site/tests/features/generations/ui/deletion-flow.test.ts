@@ -12,8 +12,8 @@ import type { GalleryPageSchema } from '@/features/generations/model/gallery-vie
 import { Gallery } from '@/features/generations/ui/gallery';
 import { Group } from '@/features/generations/ui/group';
 import { GroupHeader } from '@/features/generations/ui/group-header';
-import { NotFoundError } from '@/shared/model/errors';
-import { IdentifierSchema } from '@/shared/model/identity';
+import { IdentifierSchema } from '@/shared/model/identifiers';
+import { NotFoundError } from '@/shared/model/studio-failures';
 import { galleryQuery, groupStatusQuery } from '@/shared/rpc/studio-queries';
 
 /**

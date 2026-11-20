@@ -4,8 +4,8 @@ import { McpSchema } from 'effect/ai';
 import { OWNER } from './addresses.ts';
 import { decodeReplyResult, McpReplySchema } from './mcp-replies.ts';
 import { responseJson } from './response-bodies.ts';
-import { blocksOf, summaryText } from './tool-outcomes.ts';
-import { decodeToolSuccess, type ToolName } from './tool-results.ts';
+import { blocksOf, summaryText } from './tool-content.ts';
+import { decodeToolSuccess, type ToolName } from './tool-success.ts';
 import type { WireArguments } from './wire.ts';
 import type { Send } from './worker-requests.ts';
 

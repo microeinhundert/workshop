@@ -2,7 +2,7 @@ import { Data, Function, Match, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';
 
-import { queryNotice, type StreamFailure } from '@/shared/model/call-display';
+import { queryNotice, type StreamFailure } from '@/shared/model/call-failure';
 import type { PageNotice } from '@/shared/model/page-notice';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 import { classNames } from '@/shared/ui/class-names';

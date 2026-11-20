@@ -9,7 +9,7 @@ import { quiet, renderScoped, settled } from '#tests/helpers/component-views.ts'
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 import { Group } from '@/features/generations/ui/group';
-import { NotFoundError } from '@/shared/model/errors';
+import { NotFoundError } from '@/shared/model/studio-failures';
 import { groupStatusQuery } from '@/shared/rpc/studio-queries';
 
 /**

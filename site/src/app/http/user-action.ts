@@ -6,7 +6,7 @@ import type { RoutePattern } from 'remix/route-pattern';
 import { type EffectBoundary, runStudioProgram, type StudioProgram } from '@/app/http/effect-boundary';
 import type { FrontendAssets } from '@/app/http/frontend-assets';
 import type { PageRequest } from '@/app/http/page-render';
-import type { Identifier } from '@/shared/model/identity';
+import type { Identifier } from '@/shared/model/identifiers';
 
 /**
  * What the Studio actions need besides their request: the browser bundle and the request's Effect boundary.

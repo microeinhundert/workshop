@@ -1,6 +1,6 @@
 import { ByteSize, Result } from 'effect';
 
-import { ValidationError } from '@/shared/model/errors';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Combined size limit of all reference images sent with one generation.

@@ -1,4 +1,4 @@
-import type { PreviewViewSchema } from '@/features/results/model/preview-policy';
+import type { PreviewViewSchema } from '@/features/results/model/preview-spec';
 import { GALLERY_PREVIEW_WIDTHS, PREVIEW_WIDTHS } from '@/shared/lib/preview-images';
 
 /**

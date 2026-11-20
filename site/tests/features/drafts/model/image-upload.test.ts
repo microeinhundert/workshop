@@ -2,9 +2,9 @@ import { describe, it } from '@effect/vitest';
 import { assertInstanceOf } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 
-import { png } from '#tests/helpers/images.ts';
+import { png } from '#tests/helpers/png-images.ts';
 import { ImageUpload } from '@/features/drafts/model/image-upload';
-import { ValidationError } from '@/shared/model/errors';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 describe('Image uploads', () => {
   it.effect('identifies an undersized image as validation failure', () => {

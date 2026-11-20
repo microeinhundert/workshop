@@ -1,6 +1,8 @@
 import { Array, Effect, Option, Predicate, String } from 'effect';
 import { type MockInstance, vi } from 'vite-plus/test';
 
+import type { Fetcher } from './http-client-stub.ts';
+
 /**
  * One outbound network call captured by the fetch stub.
  */
@@ -23,7 +25,7 @@ type Responder = (url: string) => Response;
  * Fetch stub that answers every call with a fresh response built from the request URL.
  */
 export const respondWith = (respond: Responder) => {
-  return vi.fn<typeof fetch>((input) => {
+  return vi.fn<Fetcher>((input) => {
     return Effect.runPromise(
       Effect.sync(() => {
         return respond(new Request(input).url);

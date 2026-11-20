@@ -6,7 +6,7 @@ import { expect } from 'vite-plus/test';
 import { groupProgressText, isDeletable, itemStatusNote, latestGroupResult, previewUrl } from '@/features/generations/model/group-display';
 import { MemberStatusSchema } from '@/features/generations/model/group-status';
 import type { GroupItemSchema, GroupStateSchema } from '@/features/generations/model/group-views';
-import { IdentifierSchema } from '@/shared/model/identity';
+import { IdentifierSchema } from '@/shared/model/identifiers';
 
 /**
  * A group member's state.

@@ -12,7 +12,7 @@ import type { Images } from '@/features/drafts/model/image-store';
 import { ImageUpload } from '@/features/drafts/model/image-upload';
 import { requireReferenceBudget } from '@/features/drafts/model/reference-budget';
 import { domain } from '@/shared/lib/domain-effect';
-import { newIdentifier } from '@/shared/model/identity';
+import { newIdentifier } from '@/shared/model/identifiers';
 import type { ImageReference } from '@/shared/model/images';
 
 /**

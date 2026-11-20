@@ -1,7 +1,7 @@
 import { Predicate, Result, String } from 'effect';
 
 import type { ReferenceImages } from '@/features/drafts/model/reference-images';
-import { ValidationError } from '@/shared/model/errors';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Shortest prompt accepted; shorter text cannot describe a complete composition.

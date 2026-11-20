@@ -1,7 +1,7 @@
 import { Option } from 'effect';
 import { clientEntry, type Handle } from 'remix/component';
 
-import type { ConnectionNotice } from '@/features/connections/model/connection-display';
+import type { ConnectionNotice } from '@/features/connections/model/connection-view';
 import { ConnectionCard } from '@/features/connections/ui/connection-card';
 import { useConnectionChanges } from '@/features/connections/ui/connection-changes';
 import { SetupGuide } from '@/features/connections/ui/setup-guide';

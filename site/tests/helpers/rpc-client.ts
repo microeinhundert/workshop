@@ -6,7 +6,7 @@ import { studioRoutes } from '@/shared/routes/studio-routes';
 import { StudioRpcs } from '@/shared/rpc/studio-rpcs';
 
 import { ORIGIN, OWNER } from './addresses.ts';
-import { stubClient } from './http-client.ts';
+import { stubClient } from './http-client-stub.ts';
 import type { Handler } from './worker-requests.ts';
 
 /**

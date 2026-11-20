@@ -1,7 +1,7 @@
 import { Effect, Function, Schema, Struct } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
-import { downloadFailed, requireResultMime, RESULT_LIMIT } from '@/features/generations/api/bfl-result-limit';
+import { downloadFailed, requireResultMime, RESULT_LIMIT } from '@/features/generations/api/bfl-result-download-limit';
 import { requirePollingUrl } from '@/features/generations/api/bfl-url-guard';
 import { AcceptedSubmissionSchema, ProviderFailureDetailsSchema, ProviderObservationSchema, ProviderResultSchema } from '@/features/generations/model/provider-outcome';
 import { checkDownload, readDownload } from '@/shared/api/bounded-download';

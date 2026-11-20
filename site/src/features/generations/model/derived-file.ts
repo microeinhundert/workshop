@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { Generation } from '@/features/generations/model/generation';
-import { GenerationRefSchema } from '@/shared/model/identity';
+import { GenerationRefSchema } from '@/shared/model/identifiers';
 import { DimensionsSchema, ImageBytesSchema } from '@/shared/model/images';
 
 /**

@@ -4,8 +4,8 @@ import { Composition } from '@/features/drafts/model/composition';
 import type { CompositionRepository } from '@/features/drafts/model/composition-repository';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
 import { domain } from '@/shared/lib/domain-effect';
-import { NotFoundError, StorageConflictError } from '@/shared/model/errors';
-import { requireIdentifier } from '@/shared/model/identity';
+import { requireIdentifier } from '@/shared/model/identifiers';
+import { NotFoundError, StorageConflictError } from '@/shared/model/studio-failures';
 
 /**
  * Storage prefix under which every draft of a user is kept.

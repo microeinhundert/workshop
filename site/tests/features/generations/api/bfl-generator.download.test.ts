@@ -5,7 +5,7 @@ import { vi } from 'vite-plus/test';
 
 import { imageResponse } from '#tests/helpers/bfl-api.ts';
 import { respondWith } from '#tests/helpers/fetch-stub.ts';
-import { type Fetcher, stubClient } from '#tests/helpers/http-client.ts';
+import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { BflError } from '@/shared/model/bfl-errors';
 
@@ -100,14 +100,14 @@ describe('Bounded high-resolution result downloads', () => {
 describe('Result download failures', () => {
   it.effect('identifies a malformed BFL result URL as a provider failure', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<typeof fetch>())).download('invalid'));
+      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<Fetcher>())).download('invalid'));
       assertInstanceOf(failure, BflError);
     });
   });
 
   it.effect('retains a provider URL parsing cause for server-side diagnosis', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<typeof fetch>())).download('invalid'));
+      const failure = yield* Effect.flip(new BflImageGenerator(stubClient(vi.fn<Fetcher>())).download('invalid'));
       assertInstanceOf(failure.cause, Cause.IllegalArgumentError);
     });
   });

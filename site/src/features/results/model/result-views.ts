@@ -1,7 +1,7 @@
 import { Schema, Struct } from 'effect';
 
 import { PromptDetailsSchema } from '@/features/generations/model/prompt-details';
-import { GenerationRefSchema } from '@/shared/model/identity';
+import { GenerationRefSchema } from '@/shared/model/identifiers';
 import { ASSET_TYPE_AND_SIZE_FIELDS } from '@/shared/model/stored-asset';
 
 /**

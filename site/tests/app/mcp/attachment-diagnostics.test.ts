@@ -3,9 +3,8 @@ import { Array, Effect, Schema } from 'effect';
 import { expect } from 'vite-plus/test';
 
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
-import { everyLoggedLine, loggedLines } from '#tests/helpers/logs.ts';
-import { studio } from '#tests/helpers/studio-fixture.ts';
-import { attachmentFailureOf, summaryText } from '#tests/helpers/tool-outcomes.ts';
+import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
+import { attachmentFailureOf, summaryText } from '#tests/helpers/tool-content.ts';
 import { encodeJson, type WireArguments } from '#tests/helpers/wire.ts';
 
 /**
@@ -16,8 +15,8 @@ const decodeLogs = Schema.decodeUnknownEffect(Schema.Array(Schema.fromJsonString
 /**
  * First structured warning the Worker logged.
  */
-const firstWarning = Effect.gen(function* () {
-  const warnings = yield* Effect.flatMap(loggedLines('warn'), decodeLogs);
+const firstWarning = Effect.fn('firstWarning')(function* (fixture: Studio) {
+  const warnings = yield* Effect.flatMap(fixture.loggedLines('warn'), decodeLogs);
 
   return yield* Effect.fromOption(Array.head(warnings));
 });
@@ -43,6 +42,8 @@ const forbiddenAttachment = Effect.gen(function* () {
   const draft = yield* fixture.tool('compose_create');
   fixture.fetch.mockResolvedValue(new Response(null, { status: 403 }));
   yield* fixture.call('compose_attach_image', { draftId: draft.id, file: imageFile(), role: 'scene' });
+
+  return fixture;
 });
 
 /**
@@ -50,7 +51,7 @@ const forbiddenAttachment = Effect.gen(function* () {
  */
 const rejectedUrl = Effect.fn('rejectedUrl')(function* (downloadUrl: string) {
   const attempt = yield* attachThroughMcp({ ...imageFile(), download_url: downloadUrl });
-  const warning = yield* firstWarning;
+  const warning = yield* firstWarning(attempt.fixture);
 
   return { ...attempt, log: warning.annotations };
 });
@@ -72,8 +73,8 @@ describe('Attachment failure diagnostics', () => {
 
   it.effect('records the upstream HTTP status in upload failure logs', () => {
     return Effect.gen(function* () {
-      yield* forbiddenAttachment;
-      const warning = yield* firstWarning;
+      const fixture = yield* forbiddenAttachment;
+      const warning = yield* firstWarning(fixture);
       expect(warning.message).toBe('compose_attachment_failed');
       expect(warning.annotations).toMatchObject({ code: 'ATTACHMENT_HTTP_ERROR', httpStatus: 403, stage: 'download', tool: 'compose_attach_image' });
     });
@@ -81,8 +82,8 @@ describe('Attachment failure diagnostics', () => {
 
   it.effect('keeps file URLs and IDs out of upload diagnostics', () => {
     return Effect.gen(function* () {
-      yield* forbiddenAttachment;
-      const lines = yield* everyLoggedLine;
+      const fixture = yield* forbiddenAttachment;
+      const lines = yield* fixture.everyLoggedLine;
       expect(Array.join(lines, '\n')).not.toMatch(/test-private|file-scene|oaiusercontent/u);
     });
   });

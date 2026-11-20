@@ -4,11 +4,11 @@ import { Effect } from 'effect';
 import { vi } from 'vite-plus/test';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
-import { ApplicationFixture, applicationLayer } from '#tests/helpers/application.ts';
 import { StudioService } from '@/app/lib/studio-service';
 import type { CredentialVault } from '@/features/connections/model/credential-vault';
-import { ConnectionRequiredError, GenerationNotReadyError, MissingReferenceError, NotFoundError, ResultUnavailableError } from '@/shared/model/errors';
+import { ConnectionRequiredError, GenerationNotReadyError, MissingReferenceError, NotFoundError, ResultUnavailableError } from '@/shared/model/studio-failures';
 
 layer(applicationLayer, { buildPerTest: true })('Typed use case failures', (it) => {
   it.effect('identifies a missing draft as a resource lookup failure', () => {

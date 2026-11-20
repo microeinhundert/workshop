@@ -1,7 +1,7 @@
 import { Effect, Option, Schema, String } from 'effect';
 import { Url, UrlParams } from 'effect/http';
 
-import { ValidationError } from '@/shared/model/errors';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * A query parameter's first value, treating an empty value like an absent one.

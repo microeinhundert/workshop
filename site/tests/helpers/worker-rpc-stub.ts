@@ -1,7 +1,7 @@
 import { Array, Effect, Exit, MutableRef, Option, Record, Schema, String } from 'effect';
 import { vi } from 'vite-plus/test';
 
-import { OperationError, type StudioFailure, StudioFailureSchema } from '@/shared/model/errors';
+import { OperationError, type StudioFailure, StudioFailureSchema } from '@/shared/model/studio-failures';
 
 /**
  * How the stubbed Worker answers an RPC: the encoded success, or a Studio failure.

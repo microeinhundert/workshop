@@ -7,15 +7,15 @@ import { deleteGroupOperation, deleteOperation } from '@/features/generations/li
 import { historyOperation } from '@/features/generations/lib/generation-history';
 import { list } from '@/features/generations/lib/generation-listing';
 import { observeOperation } from '@/features/generations/lib/generation-observation';
-import { waitForGeneration } from '@/features/generations/lib/generation-polling';
 import { submitOperations } from '@/features/generations/lib/generation-submission';
+import { waitForGeneration } from '@/features/generations/lib/generation-wait';
 import { groupProgressOperation, groupStatusOperation, pollGroupOperation } from '@/features/generations/lib/group-polling';
 import { refreshGroupOf } from '@/features/generations/lib/group-records';
 import { submitGroupOperation } from '@/features/generations/lib/group-submission';
 import { StoredResult } from '@/features/generations/lib/stored-result';
 import { GenerationEvents } from '@/features/generations/model/generation-events';
 import { Generator } from '@/features/generations/model/image-generator';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 
 /**
  * Resolves the module's collaborators once, when the module is built, and builds the steps several operations share:

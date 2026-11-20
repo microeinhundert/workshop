@@ -8,7 +8,7 @@ import { expect, onTestFinished } from 'vite-plus/test';
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import type { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 import { Gallery } from '@/features/generations/ui/gallery';
-import { IdentifierSchema } from '@/shared/model/identity';
+import { IdentifierSchema } from '@/shared/model/identifiers';
 import { galleryQuery } from '@/shared/rpc/studio-queries';
 
 import card from '@/features/generations/ui/generation-card.module.css';

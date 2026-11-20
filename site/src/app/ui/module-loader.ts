@@ -2,7 +2,7 @@ import { Effect, HashSet, Predicate } from 'effect';
 import { Url } from 'effect/http';
 import type { LoadModule } from 'remix/component';
 
-import { StudioModuleError } from '@/app/ui/errors';
+import { StudioModuleError } from '@/app/ui/studio-module-error';
 
 /**
  * Imports a script and resolves its module namespace object.

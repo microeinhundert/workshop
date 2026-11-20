@@ -1,11 +1,11 @@
 import { Effect, Option, Schema } from 'effect';
 
 import type { ObjectBody, ObjectMetadata } from '@/shared/api/object-bucket';
-import { io } from '@/shared/lib/studio-failure';
-import { textOr } from '@/shared/lib/text';
-import { OperationError } from '@/shared/model/errors';
+import { textOr } from '@/shared/lib/present-text';
+import { io } from '@/shared/lib/studio-io';
 import type { Operation } from '@/shared/model/operation';
 import type { AssetMetadata, StoredAsset } from '@/shared/model/stored-asset';
+import { OperationError } from '@/shared/model/studio-failures';
 
 /**
  * MIME type reported for objects stored without a content type.

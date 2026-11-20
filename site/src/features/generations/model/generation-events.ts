@@ -3,7 +3,7 @@ import { Context, Schema } from 'effect';
 import { GenerationStatusSchema } from '@/features/generations/model/generation-status';
 import { GroupCountsSchema } from '@/features/generations/model/group-counts';
 import type { EventBus } from '@/shared/model/domain-events';
-import { GenerationRefSchema } from '@/shared/model/identity';
+import { GenerationRefSchema } from '@/shared/model/identifiers';
 
 /**
  * What the generation use cases announce: a generation was submitted, completed or deleted, or a generation group

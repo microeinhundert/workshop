@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identity';
+import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identifiers';
 
 import type { WireArguments } from './wire.ts';
 

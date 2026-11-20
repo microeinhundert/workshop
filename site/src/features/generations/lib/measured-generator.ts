@@ -1,5 +1,5 @@
 import type { ImageGenerator } from '@/features/generations/model/image-generator';
-import { measureProviderCall } from '@/shared/lib/observability';
+import { measureProviderCall } from '@/shared/lib/call-metrics';
 
 /**
  * The image provider with every generation call measured on the provider metrics.

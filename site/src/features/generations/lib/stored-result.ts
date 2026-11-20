@@ -6,7 +6,7 @@ import { type DerivedFile, derivedFileRef, DerivedFileSchema } from '@/features/
 import type { Generation } from '@/features/generations/model/generation';
 import { requireStoredResult } from '@/features/generations/model/stored-result-guard';
 import { domain } from '@/shared/lib/domain-effect';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 import { Results, type ResultStore } from '@/shared/model/result-store';
 import { ASSET_TYPE_AND_SIZE_KEYS, type AssetMetadata, type RangeImageSource } from '@/shared/model/stored-asset';
 

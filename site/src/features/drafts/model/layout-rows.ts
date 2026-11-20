@@ -1,7 +1,7 @@
 import { Array, HashSet, Number, Option, Predicate, Result, Schema, String } from 'effect';
 
 import { ReferenceImages } from '@/features/drafts/model/reference-images';
-import { ValidationError } from '@/shared/model/errors';
+import { ValidationError } from '@/shared/model/studio-failures';
 
 /**
  * Most layout rows a single generation may carry.

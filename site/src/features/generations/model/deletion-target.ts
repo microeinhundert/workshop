@@ -1,7 +1,7 @@
 import { Schema, Struct } from 'effect';
 
 import type { GenerationCardSchema } from '@/features/generations/model/gallery-views';
-import { GENERATION_REF_KEYS, GenerationRefSchema } from '@/shared/model/identity';
+import { GENERATION_REF_KEYS, GenerationRefSchema } from '@/shared/model/identifiers';
 
 /**
  * The generation or group a deletion is confirmed for, by its generation reference; a group names its size.

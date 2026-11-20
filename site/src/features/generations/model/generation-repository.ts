@@ -2,7 +2,7 @@ import { Context, type Option } from 'effect';
 
 import type { GenerationRecord } from '@/features/generations/model/generation-record';
 import type { SaveOutcome } from '@/features/generations/model/save-outcome';
-import type { GenerationRef } from '@/shared/model/identity';
+import type { GenerationRef } from '@/shared/model/identifiers';
 import type { Operation, Page } from '@/shared/model/operation';
 
 /**

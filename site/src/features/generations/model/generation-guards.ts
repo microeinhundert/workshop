@@ -1,7 +1,7 @@
 import { type Option, Result } from 'effect';
 
 import { type GenerationRecord, requireSingleGeneration } from '@/features/generations/model/generation-record';
-import { NotFoundError } from '@/shared/model/errors';
+import { NotFoundError } from '@/shared/model/studio-failures';
 
 /**
  * Fails with a not-found error when no generation record exists for the request.
