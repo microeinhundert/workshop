@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Array, Effect, FileSystem, HashMap, Option, Path, Result, Schema, String } from 'effect';
+import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
@@ -65,15 +65,38 @@ const readProjectFile = Effect.fn('readProjectFile')(function* (relativePath: st
 /**
  * Loads the built Worker module itself, never the source the alias points at.
  */
-const builtWorker = Effect.promise<WorkerBundle>(() => {
+const loadBuiltWorker = Effect.promise<WorkerBundle>(() => {
   return import(new URL('../../dist/server/index.js', import.meta.url).href);
 });
+
+/**
+ * The built Worker, loaded once for every check of the suite.
+ */
+class BuiltWorker extends Context.Service<BuiltWorker, WorkerBundle>()('flux-person-compose-studio/tests/app/worker.artifact.test/BuiltWorker') {}
+
+/**
+ * Loads the built Worker and has it answer one page, so its module and its application are ready before the first case.
+ */
+const builtWorkerLayer = Layer.effect(
+  BuiltWorker,
+  Effect.tap(loadBuiltWorker, (bundle) => {
+    return Effect.promise(() => {
+      return bundle.default.fetch(new Request(ORIGIN), { BUCKET: new MemoryBucket() });
+    });
+  }),
+);
+
+/**
+ * How long the suite waits for the built Worker. Loading the bundle and composing its application take a fraction of
+ * a second alone, but more than a case's 5 seconds on a two-core CI runner that is running other suites.
+ */
+const WORKER_LOAD_TIMEOUT = '2 minutes';
 
 /**
  * Fetches a URL from the built Worker over fresh in-memory storage.
  */
 const fetchBuilt = Effect.fn('fetchBuilt')(function* (request: Request) {
-  const bundle = yield* builtWorker;
+  const bundle = yield* BuiltWorker;
 
   return yield* Effect.promise(() => {
     return bundle.default.fetch(request, { BUCKET: new MemoryBucket() });
@@ -107,7 +130,7 @@ const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string)
 /**
  * Follows relative browser module imports depth first from the pending URLs, recording each response once.
  */
-const crawlFrom = (pending: readonly string[], visited: HashMap.HashMap<string, BrowserModule>): Effect.Effect<HashMap.HashMap<string, BrowserModule>> => {
+const crawlFrom = (pending: readonly string[], visited: HashMap.HashMap<string, BrowserModule>): Effect.Effect<HashMap.HashMap<string, BrowserModule>, never, BuiltWorker> => {
   return Effect.gen(function* () {
     if (!Array.isReadonlyArrayNonEmpty(pending)) {
       return visited;
@@ -144,7 +167,7 @@ const isUnavailable = (module: BrowserModule) => {
   return module.status !== 200 || !isJavaScript;
 };
 
-layer(NodeServices.layer)('Worker deployment artifact', (it) => {
+layer(Layer.merge(NodeServices.layer, builtWorkerLayer), { timeout: WORKER_LOAD_TIMEOUT })('Worker deployment artifact', (it) => {
   describe('Deployment artifact', () => {
     it.effect('contains a valid hosting manifest', () => {
       return Effect.gen(function* () {
