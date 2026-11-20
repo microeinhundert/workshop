@@ -2,10 +2,11 @@ import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Deferred, Effect, Fiber } from 'effect';
 
 import { reviseJson } from '#tests/helpers/bucket.ts';
+import { ownerAdapters } from '#tests/helpers/owner-storage.ts';
 import { beforeFirstPut, type PutCall } from '#tests/helpers/put-hooks.ts';
+import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 import { draftKey, draftRecord } from '#tests/helpers/storage-keys.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
-import { storageAdapters } from '@/app/r2-user-data';
 import type { Composition } from '@/features/drafts/model/composition';
 
 /**
@@ -40,7 +41,7 @@ describe('Draft revisions during submission', () => {
       const { draft, ref } = yield* fixture.prepared;
       const entered = yield* Deferred.make<void>();
       const released = yield* Deferred.make<Response>();
-      fixture.fetch.mockImplementation(heldSubmission(entered, released));
+      answerAlways(fixture.fetch, heldSubmission(entered, released));
       const submission = yield* Effect.forkChild(fixture.tool('compose_generate', ref));
       yield* Deferred.await(entered);
 
@@ -67,7 +68,7 @@ describe('Draft revisions during submission', () => {
         }),
       );
 
-      yield* storageAdapters(fixture.bucket, 'alice').compositions.markSubmitted(draft.id, 'request', DateTime.makeUnsafe('2026-11-18T00:00:00.000Z'));
+      yield* ownerAdapters(fixture.bucket).compositions.markSubmitted(draft.id, 'request', DateTime.makeUnsafe('2026-11-18T00:00:00.000Z'));
 
       const saved = yield* fixture.tool('compose_read', { draftId: draft.id });
       assert.strictEqual(saved.resolution, '4k');

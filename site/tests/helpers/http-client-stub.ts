@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Context, Effect, Layer } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
 
 /**
@@ -7,15 +7,13 @@ import { FetchHttpClient, HttpClient } from 'effect/http';
 export type Fetcher = typeof globalThis.fetch;
 
 /**
- * Effect's fetch-based HTTP client, which reads the `fetch` to call from the running fiber.
+ * An HTTP client that sends every request through the given `fetch` stub instead of the network: Effect's fetch-based
+ * client, built in the calling test's scope, which reads the `fetch` to call from the running fiber.
  */
-const FETCH_CLIENT = Effect.runSync(Effect.service(HttpClient.HttpClient).pipe(Effect.provide(FetchHttpClient.layer)));
+export const stubClient = Effect.fnUntraced(function* (fetch: Fetcher) {
+  const services = yield* Layer.build(FetchHttpClient.layer);
 
-/**
- * An HTTP client that sends every request through the given `fetch` stub instead of the network.
- */
-export const stubClient = (fetch: Fetcher) => {
-  return HttpClient.transformResponse(FETCH_CLIENT, (response) => {
+  return HttpClient.transformResponse(Context.get(services, HttpClient.HttpClient), (response) => {
     return Effect.provideService(response, FetchHttpClient.Fetch, fetch);
   });
-};
+});

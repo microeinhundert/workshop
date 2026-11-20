@@ -1,11 +1,12 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Deferred, Effect, Fiber, Option, Struct } from 'effect';
+import { Deferred, Effect, Fiber, Function, Option, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
+import { answerAlways, answerNext } from '#tests/helpers/scripted-operation.ts';
 import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 import type { GenerationRef } from '@/shared/model/identifiers';
@@ -49,7 +50,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation lifecycle', (it) => 
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
         const { app, ref } = yield* submitted;
-        fixture.generator.poll.mockReturnValueOnce(Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' })));
+        answerNext(fixture.generator.poll, Function.constant(Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' }))));
 
         const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 20));
         yield* TestClock.adjust('2500 millis');
@@ -93,7 +94,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation lifecycle', (it) => 
     it.effect('does not resubmit a paid generation whose submission outcome is uncertain', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        fixture.generator.submit.mockImplementation(unavailableProvider);
+        answerAlways(fixture.generator.submit, unavailableProvider);
         const { app, ref } = yield* prepared;
 
         yield* app.generate(ref);
@@ -106,7 +107,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation lifecycle', (it) => 
     it.effect('records a provider defect as an uncertain submission', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        fixture.generator.submit.mockImplementation(defectiveProvider);
+        answerAlways(fixture.generator.submit, defectiveProvider);
         const { app, ref } = yield* prepared;
 
         yield* app.generate(ref);
@@ -121,7 +122,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation lifecycle', (it) => 
         const entered = yield* Deferred.make<void>();
         const cancelled = yield* Deferred.make<void>();
         const fixture = yield* ApplicationFixture;
-        fixture.generator.submit.mockImplementation(hangingProvider(entered, cancelled));
+        answerAlways(fixture.generator.submit, hangingProvider(entered, cancelled));
         const { app, ref } = yield* prepared;
 
         const submitting = yield* Effect.forkScoped(app.generate(ref));

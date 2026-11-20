@@ -3,17 +3,17 @@ import { Effect } from 'effect';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { rpcClients } from '#tests/helpers/rpc-client.ts';
-import { createApplication } from '@/app/worker';
+import { scopedApplication } from '#tests/helpers/scoped-application.ts';
 
 /**
  * Lists the signed-in user's generations over RPC on a Worker whose credential key is the given value.
  */
 const listWithKey = Effect.fn('listWithKey')(function* (key: string) {
-  const application = createApplication();
+  const application = yield* scopedApplication();
   const bucket = new MemoryBucket();
 
   const client = yield* rpcClients((request) => {
-    return application(request, { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: key });
+    return application.fetch(request, { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: key });
   })();
 
   return yield* client.ListGenerations({});

@@ -1,3 +1,5 @@
+import type { SecureRandom } from 'effect/crypto';
+
 import type { StudioService } from '@/app/lib/studio-service';
 import type { UserData, UserPorts } from '@/app/lib/user-data';
 
@@ -7,6 +9,7 @@ import type { UserData, UserPorts } from '@/app/lib/user-data';
 export type StudioRequirements = StudioService | UserPorts;
 
 /**
- * The application services an inbound request runs on: the global facade and the request's repository opener.
+ * The application services an inbound request runs on: the global facade, the request's repository opener and the
+ * randomness that names a reported defect.
  */
-export type RequestServices = StudioService | UserData;
+export type RequestServices = SecureRandom.SecureRandom | StudioService | UserData;

@@ -38,7 +38,7 @@ const callerHeaders = ({ requestOrigin = ORIGIN, user = OWNER }: RpcCallerOption
 /**
  * An HTTP client that sends RPC requests as the caller to the fixture's Worker handler instead of the network.
  */
-const callerClient = (handler: Handler, options: RpcCallerOptions) => {
+const callerClient = Effect.fnUntraced(function* (handler: Handler, options: RpcCallerOptions) {
   /**
    * Answers a request with the fixture's Worker.
    */
@@ -46,17 +46,25 @@ const callerClient = (handler: Handler, options: RpcCallerOptions) => {
     return handler(new Request(input, init));
   };
 
-  return HttpClient.mapRequest(stubClient(fetch), flow(HttpClientRequest.prependUrl(RPC_URL), HttpClientRequest.setHeaders(callerHeaders(options))));
-};
+  const client = yield* stubClient(fetch);
+
+  return HttpClient.mapRequest(client, flow(HttpClientRequest.prependUrl(RPC_URL), HttpClientRequest.setHeaders(callerHeaders(options))));
+});
+
+/**
+ * The RPC-over-HTTP protocol that reaches the fixture's Worker handler as the caller.
+ */
+const callerProtocol = Effect.fnUntraced(function* (handler: Handler, options: RpcCallerOptions) {
+  const client = yield* callerClient(handler, options);
+
+  return yield* RpcClient.makeProtocolHttp(client);
+});
 
 /**
  * Creates RPC clients of the Studio contract that call the fixture's Worker over HTTP, as Studio pages do.
  */
 export const rpcClients = (handler: Handler) => {
   return (options: RpcCallerOptions = {}) => {
-    return RpcClient.make(StudioRpcs).pipe(
-      Effect.provideServiceEffect(RpcClient.Protocol, RpcClient.makeProtocolHttp(callerClient(handler, options))),
-      Effect.provideService(RpcSerialization.RpcSerialization, RpcSerialization.ndjson),
-    );
+    return RpcClient.make(StudioRpcs).pipe(Effect.provideServiceEffect(RpcClient.Protocol, callerProtocol(handler, options)), Effect.provideService(RpcSerialization.RpcSerialization, RpcSerialization.ndjson));
   };
 };

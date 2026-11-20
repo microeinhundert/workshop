@@ -1,9 +1,9 @@
-import { assert, describe, it, vi } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Bytes, Cause, Effect, MutableRef } from 'effect';
 
 import { imageResponse } from '#tests/helpers/bfl-api.ts';
-import { respondWith } from '#tests/helpers/fetch-stub.ts';
-import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
+import { type FetchStub, respondWith } from '#tests/helpers/fetch-stub.ts';
+import { stubClient } from '#tests/helpers/http-client-stub.ts';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 import { BflError } from '@/shared/model/bfl-errors';
 
@@ -27,14 +27,16 @@ const UNUSED_FETCH = respondWith(() => {
 /**
  * Downloads a result through a stub provider.
  */
-const download = (fetch: Fetcher, url = RESULT_URL) => {
-  return new BflImageGenerator(stubClient(fetch)).download(url);
-};
+const download = Effect.fnUntraced(function* (fetch: FetchStub, url: string = RESULT_URL) {
+  const client = yield* stubClient(fetch.run);
+
+  return yield* new BflImageGenerator(client).download(url);
+});
 
 /**
  * Downloads a result through a stub provider and returns the typed failure.
  */
-const failedDownload = (fetch: Fetcher, url = RESULT_URL) => {
+const failedDownload = (fetch: FetchStub, url = RESULT_URL) => {
   return Effect.flip(download(fetch, url));
 };
 
@@ -61,21 +63,20 @@ const oversizedStream = (cancels: MutableRef.MutableRef<number>) => {
 };
 
 /**
- * Declares an oversized result whose body must never be read.
+ * Declares an oversized result whose body must never be read: the body only pulls when a reader asks for data, and
+ * a pull fails the read.
  */
 const oversizedDeclaration = () => {
-  const response = new Response(new Uint8Array([1]), { headers: { 'content-length': `${RESULT_LIMIT + 1}`, 'content-type': 'image/png' } });
-  const { body } = response;
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull: () => {
+        throw new Error('Body must not be read');
+      },
+    },
+    { highWaterMark: 0 },
+  );
 
-  if (body === null) {
-    throw new Error('A byte response always has a body');
-  }
-
-  vi.spyOn(body, 'getReader').mockImplementation(() => {
-    throw new Error('Body must not be read');
-  });
-
-  return response;
+  return new Response(body, { headers: { 'content-length': `${RESULT_LIMIT + 1}`, 'content-type': 'image/png' } });
 };
 
 describe('BFL result downloads', () => {
@@ -101,7 +102,7 @@ describe('BFL result downloads', () => {
 
   it.effect('cancels an oversized streamed result even with a false content length', () => {
     const cancels = MutableRef.make(0);
-    const fetch = respondWith(oversizedStream(cancels));
+    const fetch = cancels.pipe(oversizedStream, respondWith);
 
     return Effect.gen(function* () {
       yield* failedDownload(fetch);

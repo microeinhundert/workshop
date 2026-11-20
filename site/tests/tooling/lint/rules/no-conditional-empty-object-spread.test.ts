@@ -25,6 +25,14 @@ ruleTester.run('studio/no-conditional-empty-object-spread', noConditionalEmptyOb
       code: 'const result = { ...(condition ? {} : { value }) };',
       errors: [ERROR],
     },
+    {
+      code: 'const result = { ...(value !== undefined && { value }) };',
+      errors: [{ messageId: 'logical' }],
+    },
+    {
+      code: 'const result = { ...((condition) && ({ value })) };',
+      errors: [{ messageId: 'logical' }],
+    },
   ],
-  valid: ['const result = { value };', 'const result = { ...values };', 'const result = condition ? { value } : {};'],
+  valid: ['const result = { value };', 'const result = { ...values };', 'const result = condition ? { value } : {};', 'const result = { ...(overrides ?? {}) };', 'const result = { ...(enabled && overrides) };'],
 });

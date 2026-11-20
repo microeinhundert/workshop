@@ -16,7 +16,7 @@ import { GenerationRefSchema } from '@/shared/model/identifiers';
 const withoutBflConnection = Effect.fn('withoutBflConnection')(function* <Value, Failure, Requirements>(useCase: Effect.Effect<Value, Failure, Requirements>) {
   const fixture = yield* ApplicationFixture;
 
-  return yield* useCase.pipe(Effect.provideService(Credentials, { ...fixture.ports.credentials, get: Effect.succeedNone }));
+  return yield* useCase.pipe(Effect.provideService(Credentials, Credentials.of({ ...fixture.ports.credentials, get: Effect.succeedNone })));
 });
 
 layer(applicationLayer, { buildPerTest: true })('Typed use case failures', (it) => {

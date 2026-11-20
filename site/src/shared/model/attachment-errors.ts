@@ -50,6 +50,11 @@ export class AttachmentFormatUnsupported extends Schema.TaggedError<AttachmentFo
 export class AttachmentImageInvalid extends Schema.TaggedError<AttachmentImageInvalid, { readonly brand: unique symbol }>()('AttachmentImageInvalid', {}) {}
 
 /**
+ * The attachment could not be validated in time because Studio was validating other images; retrying may succeed.
+ */
+export class AttachmentValidationBusy extends Schema.TaggedError<AttachmentValidationBusy, { readonly brand: unique symbol }>()('AttachmentValidationBusy', {}) {}
+
+/**
  * Every reason an attachment can fail for.
  */
 export const AttachmentReasonSchema = Schema.Union([
@@ -61,6 +66,7 @@ export const AttachmentReasonSchema = Schema.Union([
   AttachmentTooLarge,
   AttachmentFormatUnsupported,
   AttachmentImageInvalid,
+  AttachmentValidationBusy,
 ]).pipe(Schema.toTaggedUnion('_tag'));
 
 /**

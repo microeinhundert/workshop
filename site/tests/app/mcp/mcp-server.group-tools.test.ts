@@ -5,6 +5,7 @@ import { Array, Effect, Predicate } from 'effect';
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
 import { readyGroup, setup, type WireGroupMember } from '#tests/helpers/group-scenarios.ts';
 import { responseBytes } from '#tests/helpers/response-bodies.ts';
+import { forgetCalls } from '#tests/helpers/scripted-operation.ts';
 
 /**
  * The download path of a ready group member; a member without a download fails the test loudly.
@@ -19,7 +20,7 @@ describe('Generation group tools and pages', () => {
   it.effect('authorizes ownership before submitting a group', () => {
     return Effect.gen(function* () {
       const { args, fixture } = yield* setup(4);
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* fixture.call('compose_generate_bulk', args, 'bob');
 

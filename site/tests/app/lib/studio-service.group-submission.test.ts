@@ -1,10 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, HashSet } from 'effect';
+import { Array, Effect, Function, HashSet } from 'effect';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { type Group, memberRef, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
+import { answerAlways, forgetCalls, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 
 /**
@@ -25,7 +26,7 @@ const memberIds = (group: Group) => {
  * Resolutions of every submission the provider received, in submission order.
  */
 const submittedResolutions = ApplicationFixture.useSync((fixture) => {
-  return Array.map(fixture.generator.submit.mock.calls, ([submission]) => {
+  return Array.map(recordedCalls(fixture.generator.submit), ([submission]) => {
     return submission.resolution;
   });
 });
@@ -163,9 +164,9 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* startedGroup(4);
-      fixture.generator.submit.mockReturnValue(Effect.fail(BflError.make({ message: 'Lost submission response', reason: BflRequestFailed.make() })));
+      answerAlways(fixture.generator.submit, Function.constant(Effect.fail(BflError.make({ message: 'Lost submission response', reason: BflRequestFailed.make() }))));
       yield* app.submitGroup(ref, 4);
-      fixture.generator.submit.mockClear();
+      forgetCalls(fixture.generator.submit);
 
       yield* app.submitGroup(ref, 4);
 

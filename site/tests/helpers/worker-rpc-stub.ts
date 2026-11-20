@@ -1,5 +1,6 @@
-import { vi } from '@effect/vitest';
-import { Array, Effect, Exit, MutableRef, Option, Record, Schema, String } from 'effect';
+import { Array, Effect, Exit, Layer, MutableRef, Option, Record, Schema, String } from 'effect';
+import { FetchHttpClient } from 'effect/http';
+import { Atom } from 'effect/reactivity';
 
 import { OperationError, type StudioFailure, StudioFailureSchema } from '@/shared/model/studio-failures';
 
@@ -69,11 +70,11 @@ const answerRequest = Effect.fnUntraced(function* (answers: RpcAnswers, called: 
 });
 
 /**
- * Stands in for the Worker behind the Studio RPCs of a component test file. Every test of the file starts with
- * `serve(answers)`, which replaces \`fetch\` with the file's one stub, forgets the previous test's calls and answers
- * each RPC from the given answers by tag, unknown tags with a Studio failure; `called()` lists the tags of the RPCs
- * the page sent since. Effect's fetch client keeps the first \`fetch\` it resolves for the whole file, so every test
- * of the file must go through this one stub, including tests that expect no RPC.
+ * Stands in for the Worker behind the Studio RPCs of a component test file. It provides its `fetch` to the page's atom
+ * runtimes as a global layer, so the page's RPC client sends through it instead of the network; call it once at the
+ * top of the file, before any component renders. Every test starts with `serve(answers)`, which forgets the previous
+ * test's calls and answers each RPC from the given answers by tag, unknown tags with a Studio failure; `called()`
+ * lists the tags of the RPCs the page sent since.
  */
 export const stubStudioWorker = () => {
   const answers = MutableRef.make<RpcAnswers>({});
@@ -86,6 +87,8 @@ export const stubStudioWorker = () => {
     return Effect.runPromise(answerRequest(MutableRef.get(answers), called, new Request(input, init)));
   };
 
+  Atom.runtime.addGlobalLayer(Layer.succeed(FetchHttpClient.Fetch, worker));
+
   return {
     called: () => {
       return MutableRef.get(called);
@@ -93,7 +96,6 @@ export const stubStudioWorker = () => {
     serve: (next: RpcAnswers) => {
       MutableRef.set(answers, next);
       MutableRef.set(called, []);
-      vi.stubGlobal('fetch', worker);
     },
   };
 };

@@ -3,7 +3,7 @@
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  gap: clamp(var(--space-9), 5vw, var(--space-20));
+  gap: var(--space-layout-gap);
   align-items: start;
   padding-top: var(--space-2);
 }

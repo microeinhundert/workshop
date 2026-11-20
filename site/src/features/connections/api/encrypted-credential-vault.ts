@@ -5,6 +5,7 @@ import { Hex } from 'effect/encoding';
 import { requireEncryptionKey } from '@/features/connections/api/encryption-key-guard';
 import type { CredentialVault } from '@/features/connections/model/credential-vault';
 import type { UserStorage } from '@/shared/api/r2-user-storage';
+import { storedRecord } from '@/shared/api/stored-record';
 import { domain } from '@/shared/lib/domain-effect';
 import { failure } from '@/shared/lib/studio-io';
 import type { CredentialConfigurationError } from '@/shared/model/studio-failures';
@@ -53,6 +54,11 @@ const EncryptedCredential = Schema.Struct({
 });
 
 /**
+ * A sealed credential as its stored JSON record.
+ */
+const CREDENTIAL_RECORD = storedRecord(EncryptedCredential);
+
+/**
  * Picks the AES-GCM variant matching the length of the configured key bytes.
  */
 const aesAlgorithm = (keyBytes: Uint8Array) => {
@@ -91,7 +97,7 @@ export class EncryptedCredentialVault implements CredentialVault {
    * placed in a provider request header.
    */
   readonly get = Effect.gen({ self: this }, function* () {
-    const saved = yield* this.storage.read(CREDENTIAL_PATH, EncryptedCredential);
+    const saved = yield* this.storage.read(CREDENTIAL_PATH, CREDENTIAL_RECORD);
 
     if (Option.isNone(saved)) {
       return Option.none();
@@ -123,7 +129,7 @@ export class EncryptedCredentialVault implements CredentialVault {
   readonly save = Effect.fn('CredentialVault.save')({ self: this }, function* (value: Redacted.Redacted) {
     const key = yield* this.key();
     const sealed = yield* this.seal(key, new TextEncoder().encode(Redacted.value(value)));
-    yield* this.storage.write({ path: CREDENTIAL_PATH, schema: EncryptedCredential, value: sealed });
+    yield* this.storage.write({ path: CREDENTIAL_PATH, record: CREDENTIAL_RECORD, value: sealed });
   });
 
   readonly userId: string;
@@ -132,7 +138,7 @@ export class EncryptedCredentialVault implements CredentialVault {
    * Reports whether an encrypted key is saved, without decrypting it.
    */
   get configured() {
-    return this.storage.read(CREDENTIAL_PATH, EncryptedCredential).pipe(Effect.map(Option.isSome));
+    return this.storage.read(CREDENTIAL_PATH, CREDENTIAL_RECORD).pipe(Effect.map(Option.isSome));
   }
 
   /**

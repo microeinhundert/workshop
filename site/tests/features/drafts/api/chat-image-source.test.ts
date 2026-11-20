@@ -1,9 +1,9 @@
-import { assert, describe, it, vi } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, MutableRef, Record } from 'effect';
 
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
-import { createRequests, firstRequest, respondWith } from '#tests/helpers/fetch-stub.ts';
-import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
+import { createRequests, type FetchStub, firstRequest, respondWith, scriptedFetch } from '#tests/helpers/fetch-stub.ts';
+import { stubClient } from '#tests/helpers/http-client-stub.ts';
 import { png } from '#tests/helpers/png-images.ts';
 import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '@/shared/model/attachment-errors';
@@ -33,14 +33,16 @@ type FileBinding = Parameters<ChatImageSource['download']>[0];
 /**
  * Downloads the default native file through the given `fetch` stub, or another binding of it when given.
  */
-const downloadWith = (fetch: Fetcher, file: FileBinding = imageFile()) => {
-  return new ChatImageSource(stubClient(fetch)).download(file);
-};
+const downloadWith = Effect.fnUntraced(function* (fetch: FetchStub, file: FileBinding = imageFile()) {
+  const client = yield* stubClient(fetch.run);
+
+  return yield* new ChatImageSource(client).download(file);
+});
 
 /**
  * Downloads the default native file from a different URL through the given `fetch` stub.
  */
-const downloadFrom = (fetch: Fetcher, url: string) => {
+const downloadFrom = (fetch: FetchStub, url: string) => {
   return downloadWith(fetch, { ...imageFile(), download_url: url });
 };
 
@@ -65,10 +67,12 @@ const streamedFile = (chunks: readonly Uint8Array[], cancelled: MutableRef.Mutab
 };
 
 /**
- * Network stub that fails with a private transport detail; `fetch` rejects, so the stub is a plain Vitest mock.
+ * Network stub that fails with a private transport detail; `fetch` rejects instead of answering.
  */
 const failingNetwork = () => {
-  return vi.fn<Fetcher>().mockRejectedValue(new TypeError('private network detail'));
+  return scriptedFetch(() => {
+    return Promise.reject(new TypeError('private network detail'));
+  });
 };
 
 describe('Chat image source', () => {

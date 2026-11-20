@@ -40,7 +40,7 @@ export class ChatImageSource implements ChatImages {
   /**
    * The attachment source on the application's HTTP client.
    */
-  static readonly layer = Layer.effect(
+  static readonly layerNoDeps = Layer.effect(
     Attachments,
     HttpClient.HttpClient.useSync((client) => {
       return new ChatImageSource(client);

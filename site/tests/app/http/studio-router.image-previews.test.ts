@@ -6,9 +6,9 @@ import { keysUnder, reviseJson } from '#tests/helpers/bucket.ts';
 import { dimensionsOf, metadataOf } from '#tests/helpers/image-inspection.ts';
 import { png } from '#tests/helpers/png-images.ts';
 import { errorAnswer, responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
+import { forgetCalls, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { jobRecord, previewPrefix } from '#tests/helpers/storage-keys.ts';
 import { studio, type StudioOptions } from '#tests/helpers/studio-fixture.ts';
-import { ImagePreviewRenderer } from '@/features/results/api/image-preview-renderer';
 
 /**
  * Preview route of a generation with an optional query.
@@ -38,10 +38,10 @@ const LARGE_RESULT = png({ compression: 0, height: 1200, width: 1600 });
 const UNDECODABLE_RESULT = new Uint8Array([1, 2, 3]);
 
 /**
- * Completes a generation on the real preview renderer, by default with a small result.
+ * Completes a generation, by default with a small result.
  */
 const completed = Effect.fn('completed')(function* (options: StudioOptions = {}) {
-  const fixture = yield* studio({ previewRenderer: new ImagePreviewRenderer(), ...options });
+  const fixture = yield* studio(options);
   const { ref } = yield* fixture.completed;
 
   return { fixture, ref };
@@ -171,11 +171,11 @@ describe('Resized private image previews', () => {
   it.effect('does not contact BFL when a preview is requested', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completed();
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* fixture.get(previewPath(ref, NARROW_PREVIEW));
 
-      assert.lengthOf(fixture.fetch.mock.calls, 0);
+      assert.lengthOf(recordedCalls(fixture.fetch), 0);
     });
   });
 

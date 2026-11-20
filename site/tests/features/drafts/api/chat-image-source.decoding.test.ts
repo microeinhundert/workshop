@@ -13,13 +13,15 @@ import { ChatImageSource } from '@/features/drafts/api/chat-image-source';
 /**
  * Downloads a chat attachment whose file host serves a copy of the given bytes.
  */
-const downloadServing = (bytes: Uint8Array) => {
+const downloadServing = Effect.fnUntraced(function* (bytes: Uint8Array) {
   const fetch = respondWith(() => {
     return new Response(new Uint8Array(bytes));
   });
 
-  return new ChatImageSource(stubClient(fetch)).download(imageFile());
-};
+  const client = yield* stubClient(fetch.run);
+
+  return yield* new ChatImageSource(client).download(imageFile());
+});
 
 /**
  * PNG header that declares a 256×256 image but ends before any chunk data.

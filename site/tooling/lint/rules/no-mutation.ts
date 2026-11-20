@@ -1,6 +1,8 @@
 import { Array, HashSet, Option } from 'effect';
 import { type Context, defineRule, type ESTree, type Scope, type Variable } from 'vite-plus/lint/plugins';
 
+import { memberName } from '../shared/member-name.ts';
+
 /**
  * Array methods that modify their receiver in place.
  */
@@ -112,27 +114,78 @@ const writesSharedArgument = (context: Context, call: ESTree.CallExpression, cal
 };
 
 /**
- * Name of an in-place array method called on a receiver that is not an imported module (`items.push`), or none.
+ * Name of an in-place array method called on a receiver that is not an imported module (`items.push`,
+ * `items['push']`), or none.
  */
 const mutatingMethodName = (context: Context, callee: ESTree.MemberExpression): Option.Option<string> => {
-  if (callee.computed || callee.property.type !== 'Identifier' || isImportBinding(context, callee.object)) {
+  if (isImportBinding(context, callee.object)) {
     return Option.none();
   }
 
-  return Option.liftPredicate(callee.property.name, (name) => {
+  return Option.filter(memberName(callee), (name) => {
     return HashSet.has(MUTATING_METHODS, name);
   });
 };
 
 /**
- * Reports a write whose target is an object member, unless it initializes the instance in a constructor.
+ * The single write target a pattern wraps: a property's value, the target of a default or a rest argument.
  */
-const checkWrite = (context: Context, node: ESTree.AssignmentExpression | ESTree.UpdateExpression, target: ESTree.Node) => {
-  if (target.type !== 'MemberExpression' || isConstructorInitialization(target)) {
-    return;
+const wrappedTarget = (pattern: ESTree.Node): Option.Option<ESTree.Node> => {
+  if (pattern.type === 'Property') {
+    return Option.some(pattern.value);
   }
 
-  context.report({ messageId: 'memberWrite', node });
+  if (pattern.type === 'AssignmentPattern') {
+    return Option.some(pattern.left);
+  }
+
+  if (pattern.type === 'RestElement') {
+    return Option.some(pattern.argument);
+  }
+
+  return Option.none();
+};
+
+/**
+ * Write targets nested one level inside a destructuring pattern. Holes in array patterns are `null`.
+ */
+const nestedTargets = (pattern: ESTree.Node): readonly (ESTree.Node | null)[] => {
+  if (pattern.type === 'ArrayPattern') {
+    return pattern.elements;
+  }
+
+  if (pattern.type === 'ObjectPattern') {
+    return pattern.properties;
+  }
+
+  return Option.toArray(wrappedTarget(pattern));
+};
+
+/**
+ * Object members a write target assigns, including those nested in destructuring patterns (`[a.b] = pair`,
+ * `({ key: a.b } = source)`) and their defaults and rest elements.
+ */
+const writtenMembers = (target: ESTree.Node | null): readonly ESTree.MemberExpression[] => {
+  if (target === null) {
+    return [];
+  }
+
+  if (target.type === 'MemberExpression') {
+    return [target];
+  }
+
+  return Array.flatMap(nestedTargets(target), writtenMembers);
+};
+
+/**
+ * Reports every object member a write assigns, unless it initializes the instance in a constructor.
+ */
+const checkWrite = (context: Context, target: ESTree.Node) => {
+  for (const member of writtenMembers(target)) {
+    if (!isConstructorInitialization(member)) {
+      context.report({ messageId: 'memberWrite', node: member });
+    }
+  }
 };
 
 /**
@@ -155,7 +208,8 @@ const checkCall = (context: Context, call: ESTree.CallExpression) => {
 };
 
 /**
- * Forbids in-place mutation of data: writes to object members (`a.b = …`, `a[i] += …`, `a.b++`), `delete`, global
+ * Forbids in-place mutation of data: writes to object members (`a.b = …`, `a[i] += …`, `a.b++`, `[a.b] = pair`,
+ * `for (a.b of items)`), `delete`, global
  * functions that write to a shared first argument (`Object.assign(target, …)`) and in-place array methods
  * (`push`, `sort`, `splice`, …). New data is derived instead, and state that must change over time lives in an Effect
  * container (`Ref`, `MutableRef`, `MutableHashMap`), whose namespace function calls are not member writes.
@@ -165,10 +219,16 @@ export const noMutation = defineRule({
   create: (context) => {
     return {
       AssignmentExpression: (node) => {
-        checkWrite(context, node, node.left);
+        checkWrite(context, node.left);
       },
       CallExpression: (node) => {
         checkCall(context, node);
+      },
+      ForInStatement: (node) => {
+        checkWrite(context, node.left);
+      },
+      ForOfStatement: (node) => {
+        checkWrite(context, node.left);
       },
       UnaryExpression: (node) => {
         if (node.operator === 'delete') {
@@ -176,7 +236,7 @@ export const noMutation = defineRule({
         }
       },
       UpdateExpression: (node) => {
-        checkWrite(context, node, node.argument);
+        checkWrite(context, node.argument);
       },
     };
   },

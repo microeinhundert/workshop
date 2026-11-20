@@ -1,11 +1,10 @@
-import { ConfigProvider, Context, Effect, Layer, ManagedRuntime } from 'effect';
+import { Cause, ConfigProvider, Context, Effect, Layer, ManagedRuntime } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
 import { assetVersion, browserBoot, browserFiles, browserScript, stylesheet } from 'studio:assets';
 
 import { applicationLayer } from '@/app/application-layer';
 import { serveStudio } from '@/app/http/studio-router';
-import type { Overrides } from '@/app/layer-overrides';
 import { UserData } from '@/app/lib/user-data';
 import { mcpRoutes } from '@/app/mcp/mcp-server';
 import { r2UserData } from '@/app/r2-user-data';
@@ -25,14 +24,22 @@ const VAULT_CRYPTO = Effect.gen(function* () {
 });
 
 /**
+ * Closes a web handler; a disposal that rejects is a defect of the application.
+ */
+const disposing = (dispose: () => Promise<void>) => {
+  return Effect.tryPromise({ catch: Cause.die, try: dispose }).pipe(Effect.catch(Effect.failCause));
+};
+
+/**
  * Builds the application runtime once and returns the Worker's fetch handler. The Remix router serves every
  * request; its actions run Effect programs on the runtime and delegate the MCP endpoint and the pages' RPCs to Effect HTTP
  * handlers sharing its memo map. All receive the request's bindings as request context: its storage and the
- * configuration provider every `Config` of the request reads.
+ * configuration provider every `Config` of the request reads. Tests pass `replacements` for the services they control
+ * and release the application with `dispose`, which closes the handlers and then the runtime they share.
  */
-export const createApplication = (overrides: Overrides = {}) => {
+export const createApplication = (replacements?: Layer.Layer<never>) => {
   const memoMap = Layer.makeMemoMapUnsafe();
-  const live = applicationLayer(overrides);
+  const live = applicationLayer(replacements);
   const runtime = ManagedRuntime.make(live, { memoMap });
   // Builds the application synchronously before the MCP and RPC handlers share it through the memo map.
   const crypto = runtime.runSync(VAULT_CRYPTO);
@@ -40,7 +47,10 @@ export const createApplication = (overrides: Overrides = {}) => {
   const rpc = HttpRouter.toWebHandler(rpcRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
   const assets = { boot: browserBoot, files: browserFiles, script: browserScript, stylesheet, version: assetVersion };
 
-  return (request: Request, environment: Environment) => {
+  /**
+   * Serves one request with its Worker bindings.
+   */
+  const fetch = (request: Request, environment: Environment) => {
     const requestContext = Context.make(UserData, r2UserData(crypto, environment)).pipe(Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)));
 
     return serveStudio(
@@ -57,13 +67,17 @@ export const createApplication = (overrides: Overrides = {}) => {
       request,
     );
   };
+
+  const dispose = Effect.all([disposing(mcp.dispose), disposing(rpc.dispose)], { concurrency: 'unbounded', discard: true }).pipe(Effect.andThen(runtime.disposeEffect));
+
+  return { dispose, fetch };
 };
 
 /**
  * The Cloudflare Worker entry point; one application runtime serves every request of the isolate.
  */
 const worker = {
-  fetch: createApplication(),
+  fetch: createApplication().fetch,
 };
 
 export default worker;

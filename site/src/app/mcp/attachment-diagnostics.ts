@@ -19,6 +19,7 @@ const ATTACHMENT_DIAGNOSTICS: Record.ReadonlyRecord<AttachmentReason['_tag'], { 
   AttachmentTooLarge: { code: 'ATTACHMENT_TOO_LARGE', stage: 'download' },
   AttachmentUrlInvalid: { code: 'ATTACHMENT_URL_INVALID', stage: 'file_binding' },
   AttachmentUrlRejected: { code: 'ATTACHMENT_URL_UNSUPPORTED', stage: 'file_binding' },
+  AttachmentValidationBusy: { code: 'ATTACHMENT_VALIDATION_BUSY', stage: 'image_validation' },
 };
 
 /**
@@ -86,15 +87,15 @@ const diagnostic = (error: AttachmentFailure) => {
 };
 
 /**
- * Whether retrying the same file access may succeed: after a broken download, or after an HTTP failure that
- * was not a redirect.
+ * Whether retrying the same file access may succeed: after a broken download, after a validation that waited too
+ * long for other image checks, or after an HTTP failure that was not a redirect.
  */
 const isRetryable = (reason: AttachmentReason) => {
   if (AttachmentReasonSchema.guards.AttachmentHttpFailure(reason)) {
     return reason.isRetryable;
   }
 
-  return AttachmentReasonSchema.guards.AttachmentDownloadFailed(reason);
+  return AttachmentReasonSchema.guards.AttachmentDownloadFailed(reason) || AttachmentReasonSchema.guards.AttachmentValidationBusy(reason);
 };
 
 /**

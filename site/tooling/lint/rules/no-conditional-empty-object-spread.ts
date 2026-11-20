@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { unwrapParentheses } from '../shared/parentheses.ts';
@@ -20,26 +20,53 @@ const isConditionalEmptyObjectSpread = (node: ESTree.Expression): boolean => {
 };
 
 /**
- * Bans conditional empty-object spreads without changing their omission semantics.
+ * Whether a spread argument is `condition && { … }`, which spreads nothing when the condition is falsy.
+ */
+const isLogicalObjectSpread = (node: ESTree.Expression): boolean => {
+  const logical = unwrapParentheses(node);
+
+  return logical.type === 'LogicalExpression' && logical.operator === '&&' && unwrapParentheses(logical.right).type === 'ObjectExpression';
+};
+
+/**
+ * The diagnostic for a spread that omits properties through a condition, or none for an ordinary spread.
+ */
+const conditionalSpreadMessage = (node: ESTree.Expression): Option.Option<'avoid' | 'logical'> => {
+  if (isConditionalEmptyObjectSpread(node)) {
+    return Option.some('avoid');
+  }
+
+  if (isLogicalObjectSpread(node)) {
+    return Option.some('logical');
+  }
+
+  return Option.none();
+};
+
+/**
+ * Bans conditional empty-object spreads and `&&` object spreads without changing their omission semantics.
  */
 export const noConditionalEmptyObjectSpread = defineRule({
   create: (context) => {
     return {
       SpreadElement: (node) => {
-        if (node.parent.type !== 'ObjectExpression' || !isConditionalEmptyObjectSpread(node.argument)) {
+        const messageId = conditionalSpreadMessage(node.argument);
+
+        if (node.parent.type !== 'ObjectExpression' || Option.isNone(messageId)) {
           return;
         }
 
-        context.report({ messageId: 'avoid', node });
+        context.report({ messageId: messageId.value, node });
       },
     };
   },
   meta: {
     docs: {
-      description: 'Disallow object spreads that conditionally spread an empty object to omit fields.',
+      description: 'Disallow object spreads that omit fields by conditionally spreading an empty object or a falsy `&&` operand.',
     },
     messages: {
       avoid: 'This conditional spread hides property omission behind an empty object. Build the object in separate statements and add the property only when present.',
+      logical: 'This `&&` spread hides property omission behind a falsy value. Build the object in separate statements and add the property only when present.',
     },
     type: 'suggestion',
   },

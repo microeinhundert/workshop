@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
-import { assert, describe, it, vi } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { Array, DateTime, Effect, Exit, MutableRef, Option, Predicate } from 'effect';
 import { createElement } from 'remix/component';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { click, type ComponentView, renderScoped } from '#tests/helpers/component-views.ts';
+import { stubPageNavigation } from '#tests/helpers/page-navigation-stub.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
+import { recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 import type { GalleryPageSchema } from '@/features/generations/model/gallery-views';
 import { Gallery } from '@/features/generations/ui/gallery';
@@ -15,6 +17,11 @@ import { GroupHeader } from '@/features/generations/ui/group-header';
 import { IdentifierSchema } from '@/shared/model/identifiers';
 import { NotFoundError } from '@/shared/model/studio-failures';
 import { galleryQuery, groupStatusQuery } from '@/shared/rpc/studio-queries';
+
+/**
+ * The navigation of the page, which records where the page goes instead of loading it.
+ */
+const NAVIGATION = stubPageNavigation();
 
 /**
  * The Worker behind the page's Studio RPCs.
@@ -165,15 +172,14 @@ describe('Deletion flow', () => {
       WORKER.serve({
         DeleteGroup: Exit.succeed({ count: 1, deleted: true, draftId: IdentifierSchema.make('draft'), kind: 'bulk', requestId: IdentifierSchema.make('group'), status: 'Deleted', viewUrl: '/generations' }),
       });
-      const assign = vi.spyOn(globalThis.location, 'assign').mockReturnValue();
       const view = yield* renderScoped(createElement(Group, { address: GROUP_ADDRESS, hydration: groupStatusQuery.seed(GROUP_ADDRESS, finishedGroup(GROUP_ADDRESS)) }));
 
       yield* click(view, '#delete-group', dialogOpen);
       yield* click(view, '#confirm', () => {
-        return assign.mock.calls.length > 0;
+        return recordedCalls(NAVIGATION).length > 0;
       });
 
-      assert.deepStrictEqual(assign.mock.calls, [['/generations']]);
+      assert.deepStrictEqual(recordedCalls(NAVIGATION), [['/generations']]);
     });
   });
 

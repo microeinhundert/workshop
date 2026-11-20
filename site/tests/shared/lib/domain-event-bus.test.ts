@@ -1,26 +1,16 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect, Layer, Logger, Schema } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { structuredLogs } from '#tests/helpers/structured-logs.ts';
 import { GenerationEvents, GenerationEventSchema } from '@/features/generations/model/generation-events';
 import { loggedDomainEvents } from '@/shared/lib/domain-event-bus';
 import { GenerationRefSchema, IdentifierSchema } from '@/shared/model/identifiers';
 
 /**
- * The logging subscriber on its bus, logging message and annotations to the test console.
+ * The logging bus, with message and annotations of every log line written to the test console.
  */
-const loggedBus = loggedDomainEvents(GenerationEvents, GenerationEventSchema).pipe(
-  Layer.provide(
-    Logger.layer([
-      Logger.withConsoleLog(
-        Logger.map(Logger.formatStructured, ({ annotations, message }) => {
-          return { annotations, message };
-        }),
-      ),
-    ]),
-  ),
-  Layer.provideMerge(TestConsole.layer),
-);
+const loggedBus = loggedDomainEvents(GenerationEvents, GenerationEventSchema).pipe(Layer.provideMerge(structuredLogs));
 
 layer(loggedBus)('Domain event log', (it) => {
   it.effect('logs each published event with its encoded fields', () => {
@@ -30,7 +20,6 @@ layer(loggedBus)('Domain event log', (it) => {
       const event = GenerationEventSchema.cases.GenerationCompleted.make({ ref });
 
       yield* events.publish(event);
-      yield* Effect.yieldNow;
 
       const lines = yield* TestConsole.logLines;
       const fields = yield* Schema.encodeEffect(GenerationEventSchema)(event);

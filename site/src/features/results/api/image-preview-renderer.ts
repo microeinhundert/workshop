@@ -1,4 +1,4 @@
-import { Effect, flow, HashSet, Number, Struct } from 'effect';
+import { Cause, Effect, ErrorReporter, HashSet, Layer, Number, Struct } from 'effect';
 import { createImageLibrary, type Image, type ImageMetadata } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
@@ -6,9 +6,9 @@ import { webpCodec } from 'purejsimage/codecs/webp';
 
 import { MAX_RESULT_BYTES } from '@/features/generations/api/bfl-result-download-limit';
 import { bufferedSource } from '@/features/results/api/buffered-range-source';
-import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
+import { PreviewImages, type PreviewRenderer } from '@/features/results/model/preview-renderer';
 import type { PreviewSpec } from '@/features/results/model/preview-spec';
-import { codecPermit } from '@/shared/api/image-codec-permit';
+import { withCodecPermit } from '@/shared/api/image-codec-permit';
 import type { Dimensions } from '@/shared/model/images';
 import type { RangeImageSource } from '@/shared/model/stored-asset';
 import { PreviewUnavailableError } from '@/shared/model/studio-failures';
@@ -45,6 +45,20 @@ const SWAPPED_ORIENTATIONS = HashSet.make(5, 6, 7, 8);
  */
 const previewUnavailable = (cause: unknown) => {
   return PreviewUnavailableError.make({ cause, message: 'Preview unavailable. The original image can still be downloaded.' });
+};
+
+/**
+ * Reports a codec crash to the application's error reporters and fails with the typed preview failure.
+ */
+const reportedPreviewUnavailable = (cause: unknown) => {
+  return Effect.andThen(ErrorReporter.report(Cause.die(cause)), Effect.fail(previewUnavailable(cause)));
+};
+
+/**
+ * The failure of a preview that waited too long for the codec work of other requests.
+ */
+const previewBusy = () => {
+  return PreviewUnavailableError.make({ message: 'Preview unavailable right now. The original image can still be downloaded.' });
 };
 
 /**
@@ -161,6 +175,13 @@ const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spe
  */
 export class ImagePreviewRenderer implements PreviewRenderer {
   /**
+   * The preview renderer of the application.
+   */
+  static readonly layer = Layer.sync(PreviewImages, () => {
+    return new ImagePreviewRenderer();
+  });
+
+  /**
    * Reads the displayed dimensions of an original.
    */
   inspect(source: RangeImageSource) {
@@ -169,10 +190,12 @@ export class ImagePreviewRenderer implements PreviewRenderer {
 
   /**
    * Renders a preview under the shared codec permit; rendering is uninterruptible so codec memory is always released.
+   * A failed read or encode becomes the typed preview failure; a crash of the foreign codec is reported as a defect
+   * before it becomes that failure too, so the original stays downloadable without the bug going unseen.
    */
   render(source: RangeImageSource, spec: PreviewSpec) {
-    const rendered = renderPreview(source, spec).pipe(Effect.catchCause(flow(previewUnavailable, Effect.fail)));
+    const rendered = renderPreview(source, spec).pipe(Effect.mapError(previewUnavailable), Effect.catchDefect(reportedPreviewUnavailable));
 
-    return codecPermit.withPermit(Effect.uninterruptible(rendered));
+    return Effect.uninterruptible(rendered).pipe(withCodecPermit(previewBusy));
   }
 }

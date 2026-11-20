@@ -7,15 +7,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the compl
 
 ## Source layout
 
-| Path                    | Purpose                                                                             |
-| ----------------------- | ----------------------------------------------------------------------------------- |
-| `src/app/`              | Worker entry, dependency wiring, HTTP, MCP and RPC transports, browser entry points |
-| `src/features/<slice>/` | `connections`, `drafts`, `generations`, `results`: `model`, `lib`, `api` and `ui`   |
-| `src/shared/`           | Primitives, record models, ports, the RPC contract and the shared UI framework      |
-| `scripts/`              | Embedded browser-asset Vite plugin and the in-memory R2 stand-in for tests          |
-| `tooling/`              | Project-specific Oxlint rules and the vendored Sites Vite plugin                    |
-| `tests/`                | Vite+ suites mirroring `src/` paths; typed fixtures in `tests/helpers/`             |
-| `.openai/hosting.json`  | Hosting identity and storage bindings; no secret values                             |
+| Path                    | Purpose                                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`              | Worker entry, dependency wiring, HTTP, MCP and RPC transports, browser entry points                                  |
+| `src/features/<slice>/` | `connections`, `drafts`, `generations`, `results`: `model`, `lib`, `api` and `ui` (`drafts` has no `ui`)             |
+| `src/shared/`           | Primitives, record models, ports, the RPC contract and the shared UI framework                                       |
+| `scripts/`              | Embedded browser-asset Vite plugin, the Oxlint and CSS-module configuration, and the in-memory R2 stand-in for tests |
+| `tooling/`              | The Studio's house Oxlint rules, the architecture layers they enforce, and the vendored Sites Vite plugin            |
+| `tests/`                | Vite+ suites mirroring `src/` paths; typed fixtures in `tests/helpers/`                                              |
+| `.openai/hosting.json`  | Hosting identity and storage bindings; no secret values                                                              |
 
 Layers depend only downward: `shared` → `connections` → `drafts` → `generations` → `results` → `app`. Lint enforces the order and the `@/` import alias. See [CONVENTIONS.md](CONVENTIONS.md) for the code rules and [ARCHITECTURE.md](ARCHITECTURE.md) for ports and runtime boundaries.
 
@@ -52,21 +52,20 @@ The complete frontend uses Remix 3.2.0, its own component runtime rather than
 React or React Router. `src/shared/routes/studio-routes.ts` is the typed URL contract;
 `src/app/http/studio-router.ts` maps it to Remix controllers backed directly by
 Effect use cases. Gallery, group, connection and result pages arrive with their
-saved data already rendered. No browser JSON bootstrap or legacy imperative page
-controller remains.
+saved data already rendered.
 
 Native forms handle connection changes; deletions and group refreshes call the RPCs. Every POST checks
 same-origin CSRF and authenticated ownership before its use case runs. Successful
 mutations redirect to a safe GET; form errors render actionable private HTML.
-Remix `clientEntry`, `run`, `on` and `ref` progressively hydrate the dialogs and
+Remix `clientEntry`, `run`, `on` and mixins progressively hydrate the dialogs and
 forms. Pagination uses ordinary cursor URLs, so Next generations works without
 JavaScript. Dates use UTC consistently across server and browser.
 
-The group component reloads its Remix frame through a bounded polling POST. It
-never submits queued work. Component signals own its Effect polling fiber, and
-Remix owns frame request cancellation. Pagehide disposes the runtime; back/forward
-cache restoration fetches fresh saved state with a safe document GET. Script and
-style nonces share one CSP value so frame navigation can translate them safely.
+The group component follows its group over RPC: a seeded status query and a
+progress stream that polls already-submitted members. It never submits queued
+work. Component signals own its Effect fibers. Pagehide disposes the app and its
+atom registry, which interrupts the stream; back/forward cache restoration fetches
+fresh saved state with a safe document GET. Script and style nonces share one CSP value.
 Prompts are rendered as escaped component text; credentials are never serialized
 into hydration props. Versioned assets use immutable caching; unversioned assets
 are not cached and unknown versions return 404.
@@ -107,8 +106,7 @@ Deletion purges prompt/provider metadata and retains only a minimal Deleted mark
 with draft/request IDs and deletion time. This prevents a reused request ID from
 creating another paid submission. Conditional job writes stop concurrent polls
 from overwriting the marker; a late result download is purged. A failed image purge
-can be retried with the same deletion arguments. Legacy request-only result files
-are removed unless another live generation still references the same legacy key.
+can be retried with the same deletion arguments.
 
 `compose_poll({draftId,requestId,waitSeconds?})` supports automatic completion
 tracking. `waitSeconds` is an optional integer from 0 to 20; omitted means 0, a
@@ -134,9 +132,8 @@ side-effect-free client entries imported at their requested version from the sam
 
 Version detail pages show the generation prompt below the image. New jobs save the
 exact assembled BFL prompt before submission. This text stays with that generation
-when the draft is edited and is not repeated in normal tool responses. Older jobs
-reconstruct it from the saved caption/layout and label that origin; incomplete
-legacy snapshots show the saved caption or an unavailable state. Prompt text is
+when the draft is edited and is not repeated in normal tool responses. A generation
+without a saved prompt shows an unavailable state. Prompt text is
 HTML-escaped and remains behind the existing owner-only result access checks.
 
 Follow-up versions use prompt revision rather than the generated output as an image
@@ -146,9 +143,7 @@ choices into a child draft, reusing the original uploaded scene and identity.
 submission until `compose_update` saves the complete revised prompt. Update all
 relevant layout descriptions and bounds against the original scene as needed.
 Generation snapshots retain choices and reference provenance for later revisions.
-Historical image-edit lineage is traced back to its original scene; missing or
-deleted ancestry fails safely. Old unsubmitted drafts based on generated images
-must be replaced with a fresh `compose_edit` branch. Preparing a revision never
+Preparing a revision never
 reads/copies result pixels or submits a paid generation.
 
 Optional user-requested images use the existing native `compose_attach_image`
@@ -181,8 +176,8 @@ and supports keyboard form submission without exposing or retaining the key inpu
 
 Output resolution is a saved draft setting, not prompt prose. User requests such as
 "generate in 4K" are routed by the plugin to `compose_update({draftId,
-resolution:"4k"})`, then the normal generation flow without an extra confirmation. New and legacy drafts
-still default to `2k`. Supported BFL classes are `768sq`, `1k`, `1.5k`, `2k`, `4k`
+resolution:"4k"})`, then the normal generation flow without an extra confirmation. Drafts
+default to `2k`. Supported BFL classes are `768sq`, `1k`, `1.5k`, `2k`, `4k`
 and `match_input` (see https://docs.bfl.ai/api-reference/utility/generate-an-image-with-flux-3).
 Exact pixel dimensions vary with aspect ratio; width/height overrides are not exposed.
 Resolution is snapshotted with each submission, reported in job/history/result

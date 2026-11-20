@@ -1,10 +1,11 @@
-import { assert, describe, it, vi } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, MutableRef, Record, String, Struct } from 'effect';
 
 import { generationPath, type WireRef } from '#tests/helpers/addresses.ts';
 import { isStored, storedEncoded, storedJson } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { beforeFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
+import { answerNext, forgetCalls } from '#tests/helpers/scripted-operation.ts';
 import { jobKey, jobRecord, resultKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { GenerationRecordSchema } from '@/features/generations/model/generation-record';
@@ -24,10 +25,9 @@ const deletedCompletion = Effect.gen(function* () {
  * Fails the first deletion with a storage conflict and lets later deletions through.
  */
 const failFirstDeletion = (fixture: Studio) => {
-  const remove = fixture.bucket.delete.bind(fixture.bucket);
-  vi.spyOn(fixture.bucket, 'delete')
-    .mockRejectedValueOnce(StorageConflictError.make({ message: 'Temporary storage failure' }))
-    .mockImplementation(remove);
+  answerNext(fixture.bucket.deletes, () => {
+    return Promise.reject(StorageConflictError.make({ message: 'Temporary storage failure' }));
+  });
 };
 
 /**
@@ -91,7 +91,7 @@ describe('Individual generation deletion', () => {
   it.effect('prevents a reused deleted request ID from submitting another paid job', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* fixture.tool('compose_generate', ref);
 
@@ -183,7 +183,7 @@ describe('Individual generation deletion', () => {
   it.effect('does not contact BFL during deletion', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedGeneration;
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* fixture.tool('compose_delete_generation', ref);
 

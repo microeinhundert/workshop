@@ -41,12 +41,15 @@ const userContext = (ports: Ports) => {
 const requestLayer = (ports: Ports) => {
   return Layer.mergeAll(
     Layer.succeedContext(userContext(ports)),
-    Layer.succeed(UserData, {
-      open: () => {
-        return Effect.succeed(userContext(ports));
-      },
-    }),
-    Layer.succeed(Viewer, { origin: ORIGIN, userId: IdentifierSchema.make('alice') }),
+    Layer.succeed(
+      UserData,
+      UserData.of({
+        open: () => {
+          return Effect.succeed(userContext(ports));
+        },
+      }),
+    ),
+    Layer.succeed(Viewer, Viewer.of({ origin: ORIGIN, userId: IdentifierSchema.make('alice') })),
   );
 };
 
@@ -57,10 +60,10 @@ const fixtureLayer = (ports: Ports) => {
   return studioLayer.pipe(
     Layer.provide(
       Layer.mergeAll(
-        Layer.succeed(Generator, ports.generator),
+        Layer.succeed(Generator, Generator.of({ download: ports.generator.download.run, poll: ports.generator.poll.run, submit: ports.generator.submit.run })),
         Layer.succeed(KeyVerification, ports.keyVerifier),
         Layer.succeed(Attachments, ports.chatImages),
-        Layer.succeed(PreviewImages, ports.previewRenderer),
+        Layer.succeed(PreviewImages, PreviewImages.of({ inspect: ports.previewRenderer.inspect.run, render: ports.previewRenderer.render.run })),
         Layer.succeed(SecureRandom.SecureRandom, ports.random),
       ),
     ),
@@ -69,8 +72,8 @@ const fixtureLayer = (ports: Ports) => {
 };
 
 /**
- * What a test inspects and steers besides the facade: the result bytes the provider delivers, the provider spies
- * and the in-memory ports.
+ * What a test inspects and steers besides the facade: the result bytes the provider delivers, the provider's scripted
+ * operations and the in-memory ports.
  */
 export class ApplicationFixture extends Context.Service<ApplicationFixture, { readonly bytes: Uint8Array; readonly generator: Ports['generator']; readonly ports: Ports }>()(
   'flux-person-compose-studio/tests/helpers/application-fixture/ApplicationFixture',
@@ -79,14 +82,14 @@ export class ApplicationFixture extends Context.Service<ApplicationFixture, { re
 /**
  * Application-level fixture: the composition use cases wired to fresh in-memory ports, with the fixture user's
  * repositories and viewer provided as the Worker provides them per request. Suites build it per test with
- * `layer(applicationLayer, { buildPerTest: true })`; a test steers the provider through `generator.submit`.
+ * `layer(applicationLayer, { buildPerTest: true })`; a test scripts the provider through `generator.submit`.
  */
 export const applicationLayer = Layer.unwrap(
   Effect.sync(() => {
     const bytes = png();
     const ports = createPorts(bytes);
 
-    return Layer.mergeAll(fixtureLayer(ports), requestLayer(ports), Layer.succeed(ApplicationFixture, { bytes, generator: ports.generator, ports }));
+    return Layer.mergeAll(fixtureLayer(ports), requestLayer(ports), Layer.succeed(ApplicationFixture, ApplicationFixture.of({ bytes, generator: ports.generator, ports })));
   }),
 );
 

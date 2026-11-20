@@ -1,7 +1,7 @@
 import { Option } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { isInsideBroadEffectHandler, isTagMember, tagMemberFromComparison } from '../shared/tagged-values.ts';
+import { isInsideBroadEffectHandler, tagMemberFromComparison, tagMemberOf } from '../shared/tagged-values.ts';
 
 /**
  * Requires `Match` or `Predicate` helpers instead of branching on `_tag` by hand.
@@ -18,7 +18,7 @@ export const noManualTagComparison = defineRule({
         context.report({ messageId: 'manualComparison', node });
       },
       SwitchStatement: (node) => {
-        if (!isTagMember(node.discriminant) || isInsideBroadEffectHandler(node)) {
+        if (Option.isNone(tagMemberOf(node.discriminant)) || isInsideBroadEffectHandler(node)) {
           return;
         }
 

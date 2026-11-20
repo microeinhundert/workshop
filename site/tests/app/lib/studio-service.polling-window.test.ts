@@ -1,11 +1,12 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Array, Clock, Duration, Effect, Number, Option, Ref, Schema } from 'effect';
+import { Array, Clock, Duration, Effect, Function, Number, Option, Ref, Schema } from 'effect';
 
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, submitted } from '#tests/helpers/application-scenarios.ts';
 import { controlledClock } from '#tests/helpers/controlled-clock.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
+import { answerAlways, answerNext, forgetCalls, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { StudioService } from '@/app/lib/studio-service';
 import { AcceptedSubmissionSchema, ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import type { GenerationRef } from '@/shared/model/identifiers';
@@ -75,7 +76,7 @@ const waitForSubmitted = Effect.fn('waitForSubmitted')(function* (seconds: numbe
 const reportStatuses = (statuses: readonly ('Generating' | 'Pending' | 'Reasoning')[]) => {
   return ApplicationFixture.useSync((fixture) => {
     for (const status of statuses) {
-      fixture.generator.poll.mockReturnValueOnce(Effect.succeed(ProviderObservationSchema.make({ status })));
+      answerNext(fixture.generator.poll, Function.constant(Effect.succeed(ProviderObservationSchema.make({ status }))));
     }
   });
 };
@@ -90,7 +91,7 @@ const deleteDuringStatusCheck = Effect.fn('deleteDuringStatusCheck')(function* (
     return app.deleteGeneration(ref);
   });
 
-  fixture.generator.poll.mockReturnValueOnce(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' }))));
+  answerNext(fixture.generator.poll, Function.constant(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' })))));
 });
 
 layer(applicationLayer, { buildPerTest: true })('Generation polling window', (it) => {
@@ -151,7 +152,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation polling window', (it
     it.effect('does not wait for a generation without a polling URL', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        fixture.generator.submit.mockReturnValue(Effect.succeed(AcceptedSubmissionSchema.make({ bflId: 'test-job', pollingUrl: '' })));
+        answerAlways(fixture.generator.submit, Function.constant(Effect.succeed(AcceptedSubmissionSchema.make({ bflId: 'test-job', pollingUrl: '' }))));
 
         const { response, sleeps } = yield* waitForSubmitted(20);
 
@@ -163,7 +164,8 @@ layer(applicationLayer, { buildPerTest: true })('Generation polling window', (it
     it.effect.prop('stops after the first check of a terminal status', { status: TerminalStatus }, ({ status }) => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        fixture.generator.poll.mockClear().mockReturnValue(Effect.succeed(ProviderObservationSchema.make({ status })));
+        forgetCalls(fixture.generator.poll);
+        answerAlways(fixture.generator.poll, Function.constant(Effect.succeed(ProviderObservationSchema.make({ status }))));
 
         yield* waitForSubmitted(20);
 
@@ -175,7 +177,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation polling window', (it
     it.effect('preserves the provider failure message', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        fixture.generator.poll.mockReturnValue(Effect.succeed(ProviderObservationSchema.make({ details: Option.some({ error: 'Provider task failed' }), status: 'Error' })));
+        answerAlways(fixture.generator.poll, Function.constant(Effect.succeed(ProviderObservationSchema.make({ details: Option.some({ error: 'Provider task failed' }), status: 'Error' }))));
 
         const { response } = yield* waitForSubmitted(20);
 
@@ -197,7 +199,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation polling window', (it
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
         const { ref } = yield* completed;
-        fixture.generator.poll.mockClear();
+        forgetCalls(fixture.generator.poll);
 
         const { sleeps } = yield* waitOnAdvancingClock(ref, 20);
 
@@ -230,7 +232,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation polling window', (it
 
         yield* app.waitForGeneration(ref, 20).pipe(Effect.provideService(Clock.Clock, wakingAt(elapsed, 19_999.9)));
 
-        const secondCheck = yield* Effect.fromOption(Array.get(fixture.generator.poll.mock.calls, 1));
+        const secondCheck = yield* Effect.fromOption(Array.get(recordedCalls(fixture.generator.poll), 1));
         assertSome(Option.map(Option.fromUndefinedOr(secondCheck[2]), Duration.toMillis), 1);
       });
     });

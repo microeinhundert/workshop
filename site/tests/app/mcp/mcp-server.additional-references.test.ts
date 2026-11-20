@@ -7,6 +7,7 @@ import { storedBytes } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { png } from '#tests/helpers/png-images.ts';
 import { prepared, referenceKeys, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
+import { forgetCalls } from '#tests/helpers/scripted-operation.ts';
 import { imageKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { blocksOf } from '#tests/helpers/tool-content.ts';
@@ -183,7 +184,7 @@ describe('Optional reference image attachments', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const draft = yield* fullDraft(fixture);
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* fixture.call('compose_attach_image', upload(draft.id, { referenceKey: 'ninth' }));
 
@@ -206,7 +207,7 @@ describe('Optional reference image attachments', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const draft = yield* fixture.draftWithImages;
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* fixture.call('compose_attach_image', upload(draft.id), 'bob');
 

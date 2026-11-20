@@ -15,11 +15,16 @@ const REQUEST_LOG_FORMAT = '{"durationMs":%duration,"method":"%method","status":
 const RequestLogLine = Schema.fromJsonString(Schema.Struct({ durationMs: Schema.Finite, method: Schema.String, status: Schema.Finite }));
 
 /**
+ * Decodes one request log line into its fields.
+ */
+const decodeRequestLogLine = Schema.decodeEffect(RequestLogLine);
+
+/**
  * Logs one finished request as the `studio_request` entry annotated with the line's fields; a line that does not
  * decode is dropped rather than logged raw.
  */
 const logRequest = Effect.fnUntraced(function* (line: string) {
-  const fields = yield* Schema.decodeEffect(RequestLogLine)(line);
+  const fields = yield* decodeRequestLogLine(line);
   yield* Effect.logInfo('studio_request').pipe(Effect.annotateLogs(fields));
 }, Effect.ignore());
 

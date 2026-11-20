@@ -46,7 +46,7 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
   /**
    * The key check on the application's HTTP client.
    */
-  static readonly keyVerificationLayer = Layer.effect(
+  static readonly keyVerificationLayerNoDeps = Layer.effect(
     KeyVerification,
     HttpClient.HttpClient.useSync((client) => {
       return new BflImageGenerator(client);
@@ -56,7 +56,7 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
   /**
    * The generator on the application's HTTP client.
    */
-  static readonly layer = Layer.effect(
+  static readonly layerNoDeps = Layer.effect(
     Generator,
     HttpClient.HttpClient.useSync((client) => {
       return new BflImageGenerator(client);

@@ -40,6 +40,11 @@ interface Received<Value> {
 type ReceivedRef<Value> = MutableRef.MutableRef<Option.Option<Received<Value>>>;
 
 /**
+ * Reads a dehydrated value as JSON, or none when it is not JSON.
+ */
+const decodeJson = Schema.decodeUnknownOption(Schema.Json);
+
+/**
  * Decodes the value the server dehydrated for an atom, when the page carries one that still matches its schema.
  */
 const dehydratedValue = <Value>(atom: Atom.Atom<Value> & Atom.Serializable<Schema.ConstraintCodec<Value, unknown>>, hydration: readonly Hydration.DehydratedAtom[]) => {
@@ -51,7 +56,7 @@ const dehydratedValue = <Value>(atom: Atom.Atom<Value> & Atom.Serializable<Schem
 
   return entry.pipe(
     Option.flatMap((found) => {
-      return Schema.decodeUnknownOption(Schema.Json)(found.value);
+      return decodeJson(found.value);
     }),
     Option.flatMap(Option.liftThrowable(decode)),
   );

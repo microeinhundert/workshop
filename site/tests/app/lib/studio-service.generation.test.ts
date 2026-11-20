@@ -5,6 +5,7 @@ import { ApplicationFixture, applicationLayer } from '#tests/helpers/application
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { isStored, removeStored } from '#tests/helpers/bucket.ts';
 import { expectSubmissions, keepPending } from '#tests/helpers/provider-probes.ts';
+import { recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { resultKey } from '#tests/helpers/storage-keys.ts';
 import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identifiers';
 
@@ -57,7 +58,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation submission and polli
 
       yield* app.poll(ref);
 
-      assert.strictEqual(fixture.generator.download.mock.calls.length, 1);
+      assert.lengthOf(recordedCalls(fixture.generator.download), 1);
     });
   });
 

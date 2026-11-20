@@ -6,6 +6,7 @@ import { TestClock } from 'effect/testing';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared } from '#tests/helpers/application-scenarios.ts';
 import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
+import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 import { BflImageGenerator } from '@/features/generations/api/bfl-generator';
 
 /**
@@ -55,9 +56,10 @@ layer(applicationLayer, { buildPerTest: true })('Paid submission deadlines', (it
     return Effect.gen(function* () {
       const started = yield* Deferred.make<void>();
       const calls = yield* Ref.make(0);
-      const provider = new BflImageGenerator(stubClient(awaitingHeaders(started, calls)));
+      const client = yield* stubClient(awaitingHeaders(started, calls));
+      const provider = new BflImageGenerator(client);
       const fixture = yield* ApplicationFixture;
-      fixture.generator.submit.mockImplementation(provider.submit.bind(provider));
+      answerAlways(fixture.generator.submit, provider.submit.bind(provider));
       const { app, ref } = yield* prepared;
 
       const fiber = yield* Effect.forkScoped(app.generate(ref));
@@ -77,7 +79,8 @@ layer(applicationLayer, { buildPerTest: true })('Paid submission deadlines', (it
     return Effect.gen(function* () {
       const reading = yield* Deferred.make<void>();
       const aborted = yield* Ref.make(false);
-      const provider = new BflImageGenerator(stubClient(stallingBody(reading, aborted)));
+      const client = yield* stubClient(stallingBody(reading, aborted));
+      const provider = new BflImageGenerator(client);
 
       const fiber = yield* Effect.forkScoped(Effect.result(provider.submit({ images: {}, prompt: 'mock', resolution: '2k' }, Redacted.make('mock'))));
       yield* Deferred.await(reading);

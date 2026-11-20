@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef, Predicate, Struct } from 'effect';
+import { Array, Clock, Effect, Layer, MutableRef, Predicate, Struct } from 'effect';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';
+import { workerPollingClock } from '#tests/helpers/controlled-clock.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { readyOutcome } from '#tests/helpers/tool-content.ts';
 import { decodeToolSuccess } from '#tests/helpers/tool-success.ts';
@@ -40,7 +41,7 @@ const recordingClock = () => {
  */
 const submittedOnClock = Effect.gen(function* () {
   const { clock, sleeps } = recordingClock();
-  const fixture = yield* studio({ pollingClock: clock });
+  const fixture = yield* studio({ replacements: Layer.succeed(Clock.Clock, workerPollingClock(clock)) });
   const { ref } = yield* fixture.submitted;
 
   return { fixture, ref, sleeps };

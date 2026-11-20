@@ -1,20 +1,18 @@
-import { type Console, Effect, type Metric, Option, String } from 'effect';
+import { Console, Effect, Layer, Metric, String } from 'effect';
+import { FetchHttpClient } from 'effect/http';
 
-import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
-import { type PollingClock, workerPollingClock } from '#tests/helpers/controlled-clock.ts';
-import type { Fetcher } from '#tests/helpers/http-client-stub.ts';
+import type { FetchStub } from '#tests/helpers/fetch-stub.ts';
 import { freshMetricRegistry } from '#tests/helpers/metric-registry.ts';
 import { png } from '#tests/helpers/png-images.ts';
 import { recordedConsole } from '#tests/helpers/recorded-console.ts';
 import { rpcClients } from '#tests/helpers/rpc-client.ts';
+import { scopedApplication } from '#tests/helpers/scoped-application.ts';
+import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { stubProvider, TEST_KEY } from '#tests/helpers/studio-network.ts';
 import { toolCalls } from '#tests/helpers/tool-calls.ts';
 import { scenarios } from '#tests/helpers/tool-scenarios.ts';
 import { createGet, createSend, type Handler } from '#tests/helpers/worker-requests.ts';
-import type { Overrides } from '@/app/layer-overrides';
-import { createApplication } from '@/app/worker';
 import type { Environment } from '@/app/worker-environment';
-import type { PreviewRenderer } from '@/features/results/model/preview-renderer';
 
 /**
  * Credential encryption key of the fixture environment.
@@ -22,12 +20,11 @@ import type { PreviewRenderer } from '@/features/results/model/preview-renderer'
 const ENCRYPTION_KEY = String.repeat(32)('ab');
 
 /**
- * Per-test replacements for the fixture's defaults: the provider's result image and the Worker's ports.
+ * Per-test replacements for the fixture's defaults: the provider's result image and layers for further services of
+ * the Worker, such as `Layer.succeed(Clock.Clock, clock)`.
  */
 export interface StudioOptions {
-  readonly pollingClock?: PollingClock;
-  readonly previewRenderer?: PreviewRenderer;
-  readonly random?: Overrides['random'];
+  readonly replacements?: Layer.Layer<never>;
   readonly result?: Uint8Array<ArrayBuffer>;
 }
 
@@ -36,30 +33,35 @@ export interface StudioOptions {
  */
 interface TestPlatform {
   readonly console: Console.Console;
-  readonly fetch: Fetcher;
+  readonly fetch: FetchStub;
   readonly metrics: Metric.MetricRegistry;
 }
 
 /**
- * Port overrides for the options a test set; outbound HTTP always goes through the test's `fetch` stub.
+ * The test's platform services in place of the deployed ones, then the replacements the test asked for; outbound
+ * HTTP always goes through the test's `fetch` stub.
  */
-const createOverrides = (platform: TestPlatform, options: StudioOptions): Overrides => {
-  const clock = Option.map(Option.fromUndefinedOr(options.pollingClock), workerPollingClock);
-
-  return { clock: Option.getOrUndefined(clock), console: platform.console, fetch: platform.fetch, metricRegistry: platform.metrics, previewRenderer: options.previewRenderer, random: options.random };
+const replacementLayer = (platform: TestPlatform, replacements: Layer.Layer<never>) => {
+  return Layer.mergeAll(Layer.succeed(Console.Console, platform.console), Layer.succeed(FetchHttpClient.Fetch, platform.fetch.run), Layer.succeed(Metric.MetricRegistry, platform.metrics), replacements);
 };
 
 /**
- * The deployed application over a test bucket, `fetch` stub and metric registry, with the requested port overrides.
+ * The deployed application over a test bucket, `fetch` stub and metric registry, with the requested replacements,
+ * disposed with the test's scope.
  */
-const createHandler = (bucket: MemoryBucket, platform: TestPlatform, options: StudioOptions): Handler => {
+const createHandler = Effect.fn('createHandler')(function* (bucket: ScriptedBucket, platform: TestPlatform, replacements: Layer.Layer<never>) {
   const environment: Environment = { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY };
-  const application = createApplication(createOverrides(platform, options));
+  const application = yield* scopedApplication(replacementLayer(platform, replacements));
 
-  return (incoming) => {
-    return application(incoming, environment);
+  /**
+   * Serves one fixture request with the fixture's Worker bindings.
+   */
+  const handler: Handler = (incoming) => {
+    return application.fetch(incoming, environment);
   };
-};
+
+  return handler;
+});
 
 /**
  * Saves the fixture's BFL key for the signed-in user, as the connection page does.
@@ -77,12 +79,12 @@ const createConnect = (rpc: ReturnType<typeof rpcClients>) => {
 /**
  * Each test owns its storage, provider state, metric registry and automatically restored mocks.
  */
-export const studio = Effect.fn('studio')(function* (options: StudioOptions = {}) {
+export const studio = Effect.fn('studio')(function* ({ replacements = Layer.empty, result }: StudioOptions = {}) {
   const recorded = yield* recordedConsole;
-  const provider = stubProvider(options.result ?? png({ color: 32, width: 640 }));
-  const bucket = new MemoryBucket();
+  const provider = stubProvider(result ?? png({ color: 32, width: 640 }));
+  const bucket = scriptedBucket();
   const metrics = freshMetricRegistry();
-  const handler = createHandler(bucket, { console: recorded.console, fetch: provider.fetch, metrics }, options);
+  const handler = yield* createHandler(bucket, { console: recorded.console, fetch: provider.fetch, metrics }, replacements);
   const request = createSend(handler);
   const rpc = rpcClients(handler);
   const connect = createConnect(rpc);

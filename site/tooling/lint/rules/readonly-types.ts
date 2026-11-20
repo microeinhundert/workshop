@@ -1,5 +1,7 @@
-import { HashSet } from 'effect';
+import { HashMap, HashSet, Option } from 'effect';
 import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
+
+import { createTypeAliasEnvironment, hasVisibleTypeBinding } from '../shared/type-alias-resolution.ts';
 
 /**
  * Array and tuple type nodes, which describe mutable sequences unless prefixed with `readonly`.
@@ -22,6 +24,11 @@ const TIGHT_PARENTS = HashSet.make('TSArrayType', 'TSIndexedAccessType');
  * Index signatures in class bodies are left to the class rules.
  */
 const OBJECT_TYPE_BODIES = HashSet.make('TSInterfaceBody', 'TSTypeLiteral');
+
+/**
+ * Global collection types with in-place writes, by the read-only type that replaces them.
+ */
+const READONLY_COLLECTIONS = HashMap.make(['Array', 'ReadonlyArray'], ['Map', 'ReadonlyMap'], ['Set', 'ReadonlySet']);
 
 /**
  * Whether a node lies inside an ambient module (`declare module '…'`, `declare global`, `declare namespace`).
@@ -73,20 +80,39 @@ const checkSequence = (context: Context, node: SequenceType) => {
 };
 
 /**
- * Reports a generic `Array<T>` reference; the fix names `ReadonlyArray<T>` instead.
+ * Read-only replacement for a reference to a global mutable collection type, unless a local declaration shadows it.
  */
-const checkArrayReference = (context: Context, node: ESTree.TSTypeReference) => {
-  if (node.typeName.type !== 'Identifier' || node.typeName.name !== 'Array' || isAmbient(node)) {
+const readonlyReplacement = (context: Context, node: ESTree.TSTypeReference): Option.Option<string> => {
+  if (node.typeName.type !== 'Identifier' || isAmbient(node)) {
+    return Option.none();
+  }
+
+  const { name } = node.typeName;
+  const environment = createTypeAliasEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys);
+
+  return Option.filter(HashMap.get(READONLY_COLLECTIONS, name), () => {
+    return !hasVisibleTypeBinding(name, node, environment);
+  });
+};
+
+/**
+ * Reports a generic `Array<T>`, `Map<K, V>` or `Set<T>` reference; the fix names its read-only counterpart instead.
+ */
+const checkCollectionReference = (context: Context, node: ESTree.TSTypeReference) => {
+  const replacement = readonlyReplacement(context, node);
+
+  if (Option.isNone(replacement)) {
     return;
   }
 
   const { typeName } = node;
 
   context.report({
+    data: { replacement: replacement.value },
     fix: (fixer) => {
-      return fixer.replaceText(typeName, 'ReadonlyArray');
+      return fixer.replaceText(typeName, replacement.value);
     },
-    messageId: 'readonlySequence',
+    messageId: 'readonlyCollection',
     node,
   });
 };
@@ -110,7 +136,8 @@ const checkMember = (context: Context, node: ObjectTypeMember) => {
 
 /**
  * Requires immutable type declarations: interface and object type literal members are `readonly`, and array and
- * tuple types are `readonly T[]`, `ReadonlyArray<T>` or `readonly [A, B]`. The fix inserts the missing modifier;
+ * tuple types are `readonly T[]`, `ReadonlyArray<T>` or `readonly [A, B]`, and maps and sets are `ReadonlyMap<K, V>`
+ * and `ReadonlySet<T>`. The fix inserts the missing modifier;
  * `typescript/array-type` then normalizes `ReadonlyArray<T>` to `readonly T[]`.
  * Ambient module declarations are exempt because they mirror types that another package owns.
  */
@@ -130,13 +157,14 @@ export const readonlyTypes = defineRule({
         checkSequence(context, node);
       },
       TSTypeReference: (node) => {
-        checkArrayReference(context, node);
+        checkCollectionReference(context, node);
       },
     };
   },
   meta: {
     fixable: 'code',
     messages: {
+      readonlyCollection: 'Declare this collection type as `{{replacement}}`.',
       readonlyMember: 'Declare interface and object type members as `readonly`.',
       readonlySequence: 'Declare array and tuple types as readonly (`readonly T[]`, `readonly [A, B]`).',
     },

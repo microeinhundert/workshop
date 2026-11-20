@@ -135,6 +135,10 @@
     --space-20: 80px;
     --space-22: 88px;
 
+    /* Spacing: fluid steps that grow with the viewport between two grid steps */
+    --space-page-gutter: clamp(var(--space-7), 4.2vw, var(--space-17));
+    --space-layout-gap: clamp(var(--space-9), 5vw, var(--space-20));
+
     /* Sizes */
     --size-border: 1px;
     --size-focus-ring: 2px;
@@ -160,6 +164,11 @@
     --size-prompt-text: 28rem;
     --size-prompt-preview: 40px;
     --size-mobile-chrome: 147px;
+
+    /* Sizes: shares of the viewport height */
+    --size-viewport: 100svh;
+    --size-result-viewport: 75vh;
+    --size-result-viewport-compact: 65vh;
 
     /* Radius */
     --radius-small: 6px;

@@ -9,9 +9,9 @@ import { isMemberNamed } from './member-name.ts';
 export const EQUALITY_OPERATORS = HashSet.make('!=', '!==', '==', '===');
 
 /**
- * `Effect` error handlers that receive every failure rather than one tag.
+ * `Effect` error handlers that receive every failure, or every failure a predicate or filter admits, rather than one tag.
  */
-const BROAD_EFFECT_CATCH_METHODS = HashSet.make('catch', 'catchAll', 'catchIf');
+const BROAD_EFFECT_CATCH_METHODS = HashSet.make('catch', 'catchEager', 'catchFilter', 'catchIf');
 
 /**
  * Whether a node is a string literal.
@@ -23,8 +23,19 @@ export const isStringLiteral = (node: ESTree.Node | null | undefined): node is E
 /**
  * Whether a node reads the `_tag` discriminator, as `value._tag` or `value['_tag']`.
  */
-export const isTagMember = (node: ESTree.Node | null | undefined): node is ESTree.MemberExpression => {
-  return node?.type === 'MemberExpression' && isMemberNamed(node, '_tag');
+const isTagMember = (node: ESTree.Node): node is ESTree.MemberExpression => {
+  return node.type === 'MemberExpression' && isMemberNamed(node, '_tag');
+};
+
+/**
+ * The `_tag` read an expression makes, as `value._tag`, `value['_tag']` or `value?._tag`, also in parentheses.
+ */
+export const tagMemberOf = (node: ESTree.Node): Option.Option<ESTree.MemberExpression> => {
+  if (node.type === 'ChainExpression' || node.type === 'ParenthesizedExpression') {
+    return tagMemberOf(node.expression);
+  }
+
+  return Option.liftPredicate(node, isTagMember);
 };
 
 /**
@@ -35,19 +46,19 @@ export const tagMemberFromComparison = (node: ESTree.BinaryExpression): Option.O
     return Option.none();
   }
 
-  if (isTagMember(node.left) && isStringLiteral(node.right)) {
-    return Option.some(node.left);
+  if (isStringLiteral(node.right)) {
+    return tagMemberOf(node.left);
   }
 
-  if (isTagMember(node.right) && isStringLiteral(node.left)) {
-    return Option.some(node.right);
+  if (isStringLiteral(node.left)) {
+    return tagMemberOf(node.right);
   }
 
   return Option.none();
 };
 
 /**
- * Whether a node calls `Effect.catch`, `Effect.catchAll` or `Effect.catchIf`.
+ * Whether a node calls one of the broad `Effect` catch handlers, such as `Effect.catch` or `Effect.catchIf`.
  */
 const isBroadEffectCatchCall = (node: ESTree.Node | null): node is ESTree.CallExpression => {
   if (node?.type !== 'CallExpression' || node.callee.type !== 'MemberExpression' || node.callee.computed) {

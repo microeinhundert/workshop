@@ -6,7 +6,7 @@ import { createController } from 'remix/router';
 
 import { requireChatGptUser } from '@/app/http/chatgpt-identity';
 import { errorResponse } from '@/app/http/error-responses';
-import { decodeForm } from '@/app/http/form-bodies';
+import { formDecoder } from '@/app/http/form-bodies';
 import type { PageRequest } from '@/app/http/page-render';
 import { connectionPage } from '@/app/http/pages-controller';
 import { type FrontendOptions, userAction } from '@/app/http/user-action';
@@ -23,10 +23,15 @@ const redirect = (location: string) => {
 };
 
 /**
+ * Decodes a submitted connection form.
+ */
+const decodeConnectionForm = formDecoder(ConnectionFormSchema);
+
+/**
  * Saves a submitted BFL API key; a rejected key re-renders the connection page with the reason.
  */
 const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
-  const form = yield* Effect.result(decodeForm(ConnectionFormSchema, page.form));
+  const form = yield* Effect.result(decodeConnectionForm(page.form));
 
   if (Result.isFailure(form)) {
     return yield* connectionPage(page, INVALID_KEY_NOTICE, 400);

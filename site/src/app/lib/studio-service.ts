@@ -81,7 +81,7 @@ const make = Effect.gen(function* () {
  * The application facade as a service: the inbound adapters resolve it to reach every use case.
  */
 export class StudioService extends Context.Service<StudioService, Effect.Success<typeof make>>()('flux-person-compose-studio/app/lib/studio-service/StudioService') {
-  static readonly layer = Layer.effect(StudioService, make);
+  static readonly layerNoDeps = Layer.effect(StudioService, make);
 }
 
 /**

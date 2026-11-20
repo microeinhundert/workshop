@@ -1,5 +1,3 @@
-import { Effect } from 'effect';
-
 import type { FrontendAssets } from '@/app/http/frontend-assets';
 import { OperationError } from '@/shared/model/studio-failures';
 import { studioRoutes } from '@/shared/routes/studio-routes';
@@ -13,23 +11,18 @@ const versionedHref = (href: string, assets: FrontendAssets) => {
 };
 
 /**
- * Resolves the Studio client module to the deployed, versioned Studio script; other sources are not bundled.
- */
-const studioScriptEntry = Effect.fnUntraced(function* (assets: FrontendAssets, source: string) {
-  if (source !== STUDIO_CLIENT_SOURCE) {
-    return yield* OperationError.make({ message: 'Studio has no bundled script for this client entry' });
-  }
-
-  return { href: versionedHref(studioRoutes.assets.script.href(), assets), importMap: { imports: {} }, preloads: [] };
-});
-
-/**
- * The script entries `render()` resolves hydrated components through: every client entry lives in the Studio script.
+ * The script entries `render()` resolves hydrated components through: the Studio client module resolves to the
+ * deployed, versioned Studio script, and any other source is rejected because it is not bundled. The lookup is pure,
+ * so it answers Remix's Promise contract directly instead of running an Effect outside the application runtime.
  */
 export const studioScripts = (assets: FrontendAssets) => {
   return {
     getScriptEntry: (source: string) => {
-      return Effect.runPromise(studioScriptEntry(assets, source));
+      if (source !== STUDIO_CLIENT_SOURCE) {
+        return Promise.reject(OperationError.make({ message: 'Studio has no bundled script for this client entry' }));
+      }
+
+      return Promise.resolve({ href: versionedHref(studioRoutes.assets.script.href(), assets), importMap: { imports: {} }, preloads: [] });
     },
   };
 };

@@ -32,5 +32,5 @@ const composition = Effect.fn('DraftAccess.composition')(function* (id: string) 
  * Application service that resolves draft ids to stored compositions.
  */
 export class DraftAccess extends Context.Service<DraftAccess, { readonly composition: typeof composition }>()('flux-person-compose-studio/features/drafts/lib/draft-access/DraftAccess') {
-  static readonly layer = Layer.succeed(DraftAccess, { composition });
+  static readonly layer = Layer.succeed(DraftAccess, DraftAccess.of({ composition }));
 }

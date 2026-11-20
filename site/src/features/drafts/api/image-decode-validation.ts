@@ -5,8 +5,8 @@ import { pngCodec } from 'purejsimage/codecs/png';
 
 import { ATTACHMENT_LIMIT } from '@/features/drafts/api/attachment-download-limit';
 import { MAX_IMAGE_PIXELS, requireImageSize } from '@/features/drafts/model/image-size-limits';
-import { codecPermit } from '@/shared/api/image-codec-permit';
-import { AttachmentError, AttachmentImageInvalid } from '@/shared/model/attachment-errors';
+import { withCodecPermit } from '@/shared/api/image-codec-permit';
+import { AttachmentError, AttachmentImageInvalid, AttachmentValidationBusy } from '@/shared/model/attachment-errors';
 
 /**
  * The image codec interface shared by the PNG and JPEG decoders.
@@ -101,12 +101,19 @@ const decodeEveryPixel = Effect.fnUntraced(function* (codec: ImageCodec, createD
 });
 
 /**
+ * The failure of an upload that waited too long for the codec work of other requests.
+ */
+const codecBusy = () => {
+  return AttachmentError.make({ message: 'Studio is busy checking other images. Try again in a moment.', reason: AttachmentValidationBusy.make() });
+};
+
+/**
  * Decode every pixel block without retaining/re-encoding the original upload.
  */
-export const validateUpload = Effect.fn('Attachments.validate')(function* (data: Uint8Array, mime: string) {
+export const validateUpload = Effect.fn('Attachments.validateUpload')(function* (data: Uint8Array, mime: string) {
   yield* Effect.fromResult(requireImageSize(data, mime));
   const codec = codecFor(mime);
   const source = new MemorySource(data);
   const createDecoder = yield* requireDecoderFactory(codec);
-  yield* codecPermit.withPermit(decodeEveryPixel(codec, createDecoder, source));
+  yield* decodeEveryPixel(codec, createDecoder, source).pipe(withCodecPermit(codecBusy));
 });

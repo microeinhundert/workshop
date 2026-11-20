@@ -1,8 +1,8 @@
 import { Cause, Effect, ErrorReporter, HashSet } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 import { HttpServerResponse } from 'effect/http';
 
 import { errorBodyResponse } from '@/app/http/error-responses';
-import { randomUuid } from '@/shared/lib/random-uuid';
 
 /**
  * Built-in error names that are safe to log; any other name could carry user data and is reported as `Unknown`.
@@ -35,7 +35,8 @@ export const defectReporter = ErrorReporter.make(({ error, fiber }) => {
  * credentials.
  */
 export const reportDefect = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
-  const requestId = yield* randomUuid;
+  const random = yield* SecureRandom.SecureRandom;
+  const requestId = yield* random.uuidV4();
   yield* ErrorReporter.report(cause).pipe(Effect.annotateLogs({ requestId }));
 
   return requestId;

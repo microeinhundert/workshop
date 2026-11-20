@@ -12,7 +12,19 @@ scriptRuleTester.run('no-manual-tag-comparison', noManualTagComparison, {
       errors: [{ messageId: 'manualComparison' }],
     },
     {
+      code: 'value?._tag === "Ready";',
+      errors: [{ messageId: 'manualComparison' }],
+    },
+    {
+      code: '"Ready" === (value._tag);',
+      errors: [{ messageId: 'manualComparison' }],
+    },
+    {
       code: 'switch (value._tag) { case "Ready": handleReady(value); }',
+      errors: [{ messageId: 'manualSwitch' }],
+    },
+    {
+      code: 'switch (value?._tag) { case "Ready": handleReady(value); }',
       errors: [{ messageId: 'manualSwitch' }],
     },
   ],

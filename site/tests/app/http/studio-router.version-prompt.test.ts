@@ -5,6 +5,7 @@ import { generationPath, type WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { reviseJson, storedJson } from '#tests/helpers/bucket.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
+import { forgetCalls, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -163,11 +164,11 @@ describe('Version generation prompts', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* page(fixture, ref);
 
-      assert.lengthOf(fixture.fetch.mock.calls, 0);
+      assert.lengthOf(recordedCalls(fixture.fetch), 0);
     });
   });
 });

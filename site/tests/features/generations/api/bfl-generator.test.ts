@@ -1,10 +1,11 @@
-import { assert, describe, it, vi } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Record, Redacted, Result, Schema } from 'effect';
 
 import { acceptedSubmission, BFL_POLL_URL, BFL_SUBMIT_URL, imageResponse, untrustedRedirect } from '#tests/helpers/bfl-api.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
-import { bodyText, firstRequest, respondWith } from '#tests/helpers/fetch-stub.ts';
-import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
+import { bodyText, type FetchStub, firstRequest, respondWith, scriptedFetch } from '#tests/helpers/fetch-stub.ts';
+import { stubClient } from '#tests/helpers/http-client-stub.ts';
+import { answerNext, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { referenceImagesOf } from '@/features/drafts/model/reference-images';
 import { requireReplacementLayout } from '@/features/drafts/model/replacement-layout';
 import { type Resolution, RESOLUTIONS } from '@/features/drafts/model/resolution';
@@ -37,7 +38,15 @@ const unavailable = () => {
  * Fetch stub that answers the first request as unavailable and the next one with the given response.
  */
 const unavailableOnce = (response: Response) => {
-  return vi.fn<Fetcher>().mockResolvedValueOnce(unavailable()).mockResolvedValue(response);
+  const fetch = scriptedFetch(() => {
+    return Promise.resolve(response);
+  });
+
+  answerNext(fetch, () => {
+    return Promise.resolve(unavailable());
+  });
+
+  return fetch;
 };
 
 /**
@@ -75,16 +84,19 @@ const tinyImage = () => {
 /**
  * The adapter under test, sending every request through the given fetch stub.
  */
-const generatorWith = (fetch: Fetcher) => {
-  return new BflImageGenerator(stubClient(fetch));
-};
+const generatorWith = Effect.fnUntraced(function* (fetch: FetchStub) {
+  const client = yield* stubClient(fetch.run);
+
+  return new BflImageGenerator(client);
+});
 
 /**
  * Submits the default composition at a resolution class and captures the request the provider sent.
  */
 const submissionAt = Effect.fn('submissionAt')(function* (resolution: Resolution) {
   const fetch = respondWith(acceptedSubmission);
-  yield* generatorWith(fetch).submit(
+  const generator = yield* generatorWith(fetch);
+  yield* generator.submit(
     {
       // The provider encodes images in insertion order, so the scene must be inserted first.
       images: Record.fromEntries([
@@ -112,7 +124,8 @@ const submission = submissionAt('2k');
  */
 const downloadOptions = Effect.gen(function* () {
   const fetch = respondWith(tinyImage);
-  yield* generatorWith(fetch).download(RESULT_URL);
+  const generator = yield* generatorWith(fetch);
+  yield* generator.download(RESULT_URL);
 
   return firstRequest(fetch).init ?? {};
 });
@@ -120,9 +133,11 @@ const downloadOptions = Effect.gen(function* () {
 /**
  * Submits a bare prompt through the given fetch stub and returns the provider outcome.
  */
-const submitPrompt = (fetch: Fetcher) => {
-  return generatorWith(fetch).submit({ images: {}, prompt: CAPTION, resolution: '2k' }, TEST_KEY);
-};
+const submitPrompt = Effect.fnUntraced(function* (fetch: FetchStub) {
+  const generator = yield* generatorWith(fetch);
+
+  return yield* generator.submit({ images: {}, prompt: CAPTION, resolution: '2k' }, TEST_KEY);
+});
 
 describe('BFL image generator', () => {
   it.effect('submits images to the FLUX 3 Image endpoint', () => {
@@ -203,7 +218,9 @@ describe('BFL image generator', () => {
     });
 
     return Effect.gen(function* () {
-      const observation = yield* generatorWith(fetch).poll(BFL_POLL_URL, TEST_KEY);
+      const generator = yield* generatorWith(fetch);
+
+      const observation = yield* generator.poll(BFL_POLL_URL, TEST_KEY);
 
       assert.deepStrictEqual(observation.progress, expected);
     });
@@ -211,7 +228,9 @@ describe('BFL image generator', () => {
 
   it.effect('rejects a credential-verification redirect', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(generatorWith(respondWith(untrustedRedirect)).verify(TEST_KEY));
+      const generator = yield* generatorWith(respondWith(untrustedRedirect));
+
+      const failure = yield* Effect.flip(generator.verify(TEST_KEY));
 
       assert.match(failure.message, /unexpected redirect/u);
     });
@@ -221,9 +240,11 @@ describe('BFL image generator', () => {
     const fetch = respondWith(untrustedRedirect);
 
     return Effect.gen(function* () {
-      yield* Effect.flip(generatorWith(fetch).verify(TEST_KEY));
+      const generator = yield* generatorWith(fetch);
 
-      assert.lengthOf(fetch.mock.calls, 1);
+      yield* Effect.flip(generator.verify(TEST_KEY));
+
+      assert.lengthOf(recordedCalls(fetch), 1);
     });
   });
 
@@ -247,9 +268,11 @@ describe('BFL image generator', () => {
     const fetch = unavailableOnce(Response.json({ credits: 1 }));
 
     return Effect.gen(function* () {
-      yield* generatorWith(fetch).verify(TEST_KEY);
+      const generator = yield* generatorWith(fetch);
 
-      assert.lengthOf(fetch.mock.calls, 2);
+      yield* generator.verify(TEST_KEY);
+
+      assert.lengthOf(recordedCalls(fetch), 2);
     });
   });
 
@@ -257,9 +280,11 @@ describe('BFL image generator', () => {
     const fetch = unavailableOnce(tinyImage());
 
     return Effect.gen(function* () {
-      yield* generatorWith(fetch).download(RESULT_URL);
+      const generator = yield* generatorWith(fetch);
 
-      assert.lengthOf(fetch.mock.calls, 2);
+      yield* generator.download(RESULT_URL);
+
+      assert.lengthOf(recordedCalls(fetch), 2);
     });
   });
 
@@ -270,7 +295,7 @@ describe('BFL image generator', () => {
       const outcome = yield* submitPrompt(fetch);
 
       assert.strictEqual(outcome.status, 'Rejected');
-      assert.lengthOf(fetch.mock.calls, 1);
+      assert.lengthOf(recordedCalls(fetch), 1);
     });
   });
 });

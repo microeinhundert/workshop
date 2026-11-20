@@ -7,6 +7,7 @@ import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { removeStored, storedEncoded } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
+import { forgetCalls } from '#tests/helpers/scripted-operation.ts';
 import { draftRecord, resultKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import type { WireArguments } from '#tests/helpers/wire.ts';
@@ -209,7 +210,7 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedGeneration;
       yield* removeStored(fixture.bucket, resultKey(ref));
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* fixture.tool('compose_edit', editArguments(ref));
 

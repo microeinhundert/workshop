@@ -2,6 +2,7 @@ import { strict as effectStrictPreset } from '@effect/tsgo/oxlint-presets';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { EFFECT_REPLACEMENT_EXEMPTIONS, EFFECT_REPLACEMENT_RULES } from '#scripts/vite/effect-replacements.ts';
+import { HOUSE_RULE_EXEMPTIONS, HOUSE_RULES } from '#scripts/vite/house-rules.ts';
 import { GENERATED_PATHS, VENDORED_PATHS } from '#scripts/vite/project-paths.ts';
 
 /**
@@ -33,6 +34,7 @@ export const STUDIO_LINT: OxlintConfig = {
   },
   overrides: [
     ...EFFECT_REPLACEMENT_EXEMPTIONS,
+    ...HOUSE_RULE_EXEMPTIONS,
     {
       files: ['scripts/**', 'tooling/**', 'vite.config.ts'],
       rules: {
@@ -165,35 +167,7 @@ export const STUDIO_LINT: OxlintConfig = {
     // Read Effect's `Effect.catch(effect, f)` as a Promise `.catch` call; Promises appear only at foreign boundaries and `await` is banned by `effecttsgo/async-function`.
     'promise/prefer-await-to-then': 'off',
     'promise/valid-params': 'off',
-    'studio/hexagonal-architecture': 'error',
-    'studio/no-array-filter-map': 'error',
-    'studio/no-chained-type-assertions': 'error',
-    'studio/no-conditional-empty-object-spread': 'error',
-    'studio/no-instanceof': 'error',
-    'studio/no-known-value-widening': 'error',
-    'studio/no-manual-effect-error-tag': 'error',
-    'studio/no-manual-tag-comparison': 'error',
-    'studio/no-manual-tagged-construction': 'error',
-    'studio/no-module-mocking': 'error',
-    'studio/no-mutation': 'error',
-    'studio/no-object-parameters': 'error',
-    'studio/no-reduce-accumulator-copy': 'error',
-    'studio/no-reflect-apply': 'error',
-    'studio/no-reflect-get': 'error',
-    'studio/no-return-ternary': 'error',
-    'studio/no-runtime-typeof': 'error',
-    'studio/no-service-constructor-imports': 'error',
-    'studio/no-shape-in-symbol-names': 'error',
-    'studio/no-unknown-parameters': 'error',
-    'studio/no-unknown-returns': 'error',
-    'studio/no-unknown-type-aliases': 'error',
-    'studio/no-unsafe-dictionary-type': 'error',
-    'studio/no-widen-then-assert': 'error',
-    'studio/prefer-effect-match': 'error',
-    'studio/readonly-types': 'error',
-    'studio/require-block-comments': 'error',
-    'studio/require-readable-spacing': 'error',
-    'studio/require-safety-comment-for-type-assertion': 'error',
+    ...HOUSE_RULES,
     'typescript/array-type': ['error', { default: 'array', readonly: 'array' }],
     'typescript/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
     'typescript/explicit-function-return-type': 'off',

@@ -4,6 +4,7 @@ import { Effect } from 'effect';
 import { untrustedRedirect } from '#tests/helpers/bfl-api.ts';
 import { isStored, storedText } from '#tests/helpers/bucket.ts';
 import { respondWith } from '#tests/helpers/fetch-stub.ts';
+import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 
@@ -48,7 +49,7 @@ describe('BFL credentials', () => {
   it.effect('does not persist credentials after a provider redirect', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
-      fixture.fetch.mockImplementation(respondWith(untrustedRedirect));
+      answerAlways(fixture.fetch, respondWith(untrustedRedirect).run);
       const client = yield* fixture.rpc();
 
       yield* Effect.exit(client.Connect({ key: TEST_KEY }));

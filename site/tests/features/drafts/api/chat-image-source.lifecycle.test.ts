@@ -15,17 +15,17 @@ const FILE = {
 };
 
 /**
- * Chat image source whose response body is the given stream.
+ * Downloads the chat file from a source whose response body is the given stream.
  */
-const streamingSource = (body: ReadableStream<Uint8Array>) => {
-  return new ChatImageSource(
-    stubClient(
-      respondWith(() => {
-        return new Response(body);
-      }),
-    ),
-  );
-};
+const streamedDownload = Effect.fnUntraced(function* (body: ReadableStream<Uint8Array>) {
+  const fetch = respondWith(() => {
+    return new Response(body);
+  });
+
+  const client = yield* stubClient(fetch.run);
+
+  return yield* new ChatImageSource(client).download(FILE);
+});
 
 /**
  * Stream that never yields data, counts its cancellations and optionally signals its first pull.
@@ -52,7 +52,7 @@ describe('Chat image source lifecycle', () => {
       const pulled = yield* Deferred.make<void>();
       const cancelled = MutableRef.make(0);
       const body = cancellableBody(cancelled, pulled);
-      const fiber = yield* Effect.forkScoped(streamingSource(body).download(FILE));
+      const fiber = yield* Effect.forkScoped(streamedDownload(body));
       yield* Deferred.await(pulled);
 
       yield* Fiber.interrupt(fiber);
@@ -65,7 +65,7 @@ describe('Chat image source lifecycle', () => {
     return Effect.gen(function* () {
       const cancelled = MutableRef.make(0);
       const body = cancellableBody(cancelled);
-      const fiber = yield* streamingSource(body).download(FILE).pipe(Effect.result, Effect.forkScoped);
+      const fiber = yield* streamedDownload(body).pipe(Effect.result, Effect.forkScoped);
 
       yield* TestClock.adjust('20 seconds');
       yield* Fiber.join(fiber);

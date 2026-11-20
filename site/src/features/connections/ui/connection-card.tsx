@@ -40,7 +40,7 @@ export const ConnectionCard = (handle: Handle<ConnectionCardProps>) => {
         </h2>
         <p class={styles.description}>Your API key connects Studio to FLUX 3 Image.</p>
         <ConnectionKeyForm onConnect={handle.props.onConnect} view={view} />
-        <output aria-live="polite" class={styles.notice} data-state={noticeTone(view)} id="status">
+        <output class={styles.notice} data-state={noticeTone(view)} id="status">
           {view.message}
         </output>
         {view.connected && <DisconnectRow busy={view.busy} onDisconnect={handle.props.onDisconnect} />}

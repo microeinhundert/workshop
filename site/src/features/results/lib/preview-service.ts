@@ -24,7 +24,7 @@ interface PreviewDependencies {
 /**
  * The oriented dimensions of an original, inspected once and then cached next to its previews.
  */
-const imageInfo = Effect.fn('Previews.info')(function* ({ renderer, results, storedResult }: PreviewDependencies, ready: ReadyResult) {
+const imageInfo = Effect.fn('Previews.imageInfo')(function* ({ renderer, results, storedResult }: PreviewDependencies, ready: ReadyResult) {
   const { ref } = ready.generation;
   const saved = yield* results.previewInfo(ref, PREVIEW_VERSION);
 
@@ -103,5 +103,5 @@ const make = Effect.gen(function* () {
  * Selects, renders and caches the private preview variants of finished generations.
  */
 export class PreviewService extends Context.Service<PreviewService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/results/lib/preview-service/PreviewService') {
-  static readonly layer = Layer.effect(PreviewService, make);
+  static readonly layerNoDeps = Layer.effect(PreviewService, make);
 }

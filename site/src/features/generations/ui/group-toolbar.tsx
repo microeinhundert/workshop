@@ -29,7 +29,7 @@ export const GroupToolbar = (handle: Handle<GroupToolbarProps>) => {
 
     return (
       <div class={styles.toolbar}>
-        <output aria-live="polite" class={styles.notice} id="notice">
+        <output class={styles.notice} id="notice">
           {groupProgressText(group)}
         </output>
         <Button disabled={busy} id="refresh" mix={refresh} type="button" variant="secondary">

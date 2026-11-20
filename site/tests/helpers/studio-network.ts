@@ -1,10 +1,9 @@
-import { vi } from '@effect/vitest';
 import { Array, Effect, MutableRef, Option, Record } from 'effect';
 
 import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from '#tests/helpers/bfl-api.ts';
 import { createSubmissions } from '#tests/helpers/bfl-submissions.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
-import { createRequests } from '#tests/helpers/fetch-stub.ts';
+import { createRequests, scriptedFetch } from '#tests/helpers/fetch-stub.ts';
 import { png } from '#tests/helpers/png-images.ts';
 
 /**
@@ -133,7 +132,7 @@ export const stubProvider = (result: Uint8Array<ArrayBuffer>) => {
   const images = attachmentImages();
   const served = MutableRef.make(images);
   const state: ProviderState = { ready: MutableRef.make(false), result };
-  const fetch = vi.fn<typeof globalThis.fetch>(createServe(state, served));
+  const fetch = scriptedFetch(createServe(state, served));
   const requests = createRequests(fetch);
 
   return { fetch, images, replaceImage: createReplaceImage(served), requests, state, submissions: createSubmissions(requests) };

@@ -1,23 +1,16 @@
 import { Effect, Function, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
-import { type Handle, navigate, type RemixNode } from 'remix/component';
+import type { Handle, RemixNode } from 'remix/component';
 
 import { type DeletionPage, deletionRef, type DeletionTarget, DeletionTargetSchema, leavesPage } from '@/features/generations/model/deletion-target';
 import { DeleteDialog } from '@/features/generations/ui/delete-dialog';
 import { studioRoutes } from '@/shared/routes/studio-routes';
 import { GENERATION_KEYS, StudioClient } from '@/shared/rpc/studio-client';
+import { mutate } from '@/shared/ui/atom-mutation';
 import { useState } from '@/shared/ui/component-atoms';
 import { type ComponentProgram, onEvent } from '@/shared/ui/component-programs';
+import { navigateTo } from '@/shared/ui/page-navigation';
 import { type TrackedMutation, useTrackedMutation } from '@/shared/ui/tracked-mutation';
-
-/**
- * Navigates the page to another Studio location through the Remix runtime.
- */
-const navigateTo = (href: string) => {
-  return Effect.promise(() => {
-    return navigate(href);
-  });
-};
 
 /**
  * What the deletion flow offers the actions inside it: the program that asks to delete a target.
@@ -63,7 +56,7 @@ type Selection = Atom.Writable<Option.Option<DeletionTarget>>;
  */
 const afterDeletion = (selected: Selection, target: DeletionTarget, page: DeletionPage) => {
   if (leavesPage(target, page)) {
-    return navigateTo(studioRoutes.pages.generations.href());
+    return mutate(navigateTo, studioRoutes.pages.generations.href());
   }
 
   return Atom.set(selected, Option.none());

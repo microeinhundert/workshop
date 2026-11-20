@@ -1,13 +1,16 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 
+import { unwrapTypedExpression } from '../shared/typed-wrappers.ts';
+
 /**
- * Rejects `return condition ? a : b`; the exceptional branch returns early and the happy path last.
+ * Rejects `return condition ? a : b`, also behind parentheses, `as`, `satisfies` or `!`; the exceptional branch
+ * returns early and the happy path last.
  */
 export const noReturnTernary = defineRule({
   create: (context) => {
     return {
       ReturnStatement: (node) => {
-        if (node.argument?.type !== 'ConditionalExpression') {
+        if (node.argument === null || unwrapTypedExpression(node.argument).type !== 'ConditionalExpression') {
           return;
         }
 
@@ -16,8 +19,10 @@ export const noReturnTernary = defineRule({
     };
   },
   meta: {
+    docs: { description: 'Disallow returning a conditional expression; return the exceptional branch early and the happy path last.' },
     messages: {
       noReturnTernary: 'Return the exceptional branch early and the happy path last instead of returning a ternary.',
     },
+    type: 'suggestion',
   },
 });

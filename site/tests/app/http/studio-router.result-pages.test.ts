@@ -3,6 +3,7 @@ import { Effect } from 'effect';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
 import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
+import { forgetCalls, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -131,11 +132,11 @@ describe('Result pages and files', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* fixture.get(generationPath('results', ref));
 
-      assert.lengthOf(fixture.fetch.mock.calls, 0);
+      assert.lengthOf(recordedCalls(fixture.fetch), 0);
     });
   });
 

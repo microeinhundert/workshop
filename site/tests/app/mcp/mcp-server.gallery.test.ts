@@ -6,6 +6,7 @@ import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
 import { storeJson } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
+import { forgetCalls } from '#tests/helpers/scripted-operation.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import type { ToolSuccess } from '#tests/helpers/tool-success.ts';
@@ -132,7 +133,7 @@ describe('Generation gallery', () => {
   it.effect('does not contact BFL while listing saved generations', () => {
     return Effect.gen(function* () {
       const { fixture } = yield* completedGeneration;
-      fixture.fetch.mockClear();
+      forgetCalls(fixture.fetch);
 
       yield* fixture.tool('compose_generations');
 

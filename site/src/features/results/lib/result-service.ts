@@ -35,7 +35,7 @@ const make = Effect.gen(function* () {
   /**
    * Returns one slice of a finished result, so MCP clients can download it in bounded responses.
    */
-  const resultChunk = Effect.fn('Results.chunk')(function* (ref: GenerationRef, offset: number) {
+  const resultChunk = Effect.fn('Results.resultChunk')(function* (ref: GenerationRef, offset: number) {
     yield* domain(() => {
       return requireChunkOffset(offset);
     });
@@ -60,5 +60,5 @@ const make = Effect.gen(function* () {
  * Describes, slices and downloads the stored results of finished generations.
  */
 export class ResultService extends Context.Service<ResultService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/results/lib/result-service/ResultService') {
-  static readonly layer = Layer.effect(ResultService, make);
+  static readonly layerNoDeps = Layer.effect(ResultService, make);
 }

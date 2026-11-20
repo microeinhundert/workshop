@@ -52,5 +52,5 @@ const make = Effect.gen(function* () {
  * Branches a new draft from a completed generation, starting from its saved input.
  */
 export class FollowUpService extends Context.Service<FollowUpService, Effect.Success<typeof make>>()('flux-person-compose-studio/features/generations/lib/follow-up-service/FollowUpService') {
-  static readonly layer = Layer.effect(FollowUpService, make);
+  static readonly layerNoDeps = Layer.effect(FollowUpService, make);
 }
