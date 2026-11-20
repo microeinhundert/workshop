@@ -127,9 +127,9 @@ export const PageFrameNotice = (handle: Handle<{ readonly notice: Option.Option<
     const isFailure = Option.exists(notice, Struct.get('failed'));
 
     return (
-      <p class={classNames(styles.notice, { [styles.failed]: isFailure })} id="page-notice" role="status">
+      <output class={classNames(styles.notice, { [styles.failed]: isFailure })} id="page-notice">
         {Option.match(notice, { onNone: Function.constNull, onSome: Struct.get('message') })}
-      </p>
+      </output>
     );
   };
 };

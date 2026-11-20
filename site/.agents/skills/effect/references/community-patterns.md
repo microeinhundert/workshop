@@ -570,6 +570,6 @@ These rules are codified in community repos and agree with Studio's existing rul
 - **Fork with an explicit owner.** Use `forkChild` / `forkScoped`; use `forkDetach` only with documented lifetime ownership (Barake).
 - **Lint Effect anti-patterns mechanically.**
   - opencode bans `Effect.catch`+`fail`, `flatMap`+`suspend` and identity pipes with ast-grep.
-  - Studio's vendored anti-slop Effect rules and the `@effect/tsgo` diagnostics (used by huly-mcp, t3code and alchemy with `--strict`) cover the same ground.
+  - Studio's house Effect rules (`studio/no-manual-tag-comparison`, `studio/prefer-effect-match`, ...) and the `@effect/tsgo` diagnostics (used by huly-mcp, t3code and alchemy with `--strict`) cover the same ground.
   - Consider adding `@effect/tsgo` if it is compatible with TypeScript 7.
 - **Agent-facing rule docs work.** opencode `.opencode/skills/effect/SKILL.md`, t3code `docs/internals/effect-services.md` and beep `.patterns/*` all keep a short, enforced pattern doc. Keep them current: opencode's still says `TaggedErrorClass`.

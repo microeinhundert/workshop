@@ -1,0 +1,52 @@
+import { ruleTester } from '#tests/helpers/rule-tester.ts';
+import { noRuntimeTypeof } from '#tooling/lint/rules/no-runtime-typeof.ts';
+
+/**
+ * The diagnostic each rejected case reports.
+ */
+const ERROR = { messageId: 'runtimeTypeof' };
+
+/**
+ * Options that permit `typeof` inside type guards.
+ */
+const ALLOW_IN_TYPE_GUARDS = [{ allowInTypeGuards: true }];
+
+ruleTester.run('studio/no-runtime-typeof', noRuntimeTypeof, {
+  invalid: [
+    { code: 'if (typeof input === "string") use(input);', errors: [ERROR] },
+    { code: 'if (typeof input === undefined) use(input);', errors: [ERROR] },
+    {
+      code: 'function isString(value: unknown): value is string { return typeof value === "string"; }',
+      errors: [ERROR],
+    },
+    {
+      code: 'function parse(value: unknown): string { if (typeof value !== "string") throw new Error(); return value; }',
+      errors: [ERROR],
+      options: ALLOW_IN_TYPE_GUARDS,
+    },
+    {
+      code: 'function isString(value: unknown): value is string { const check = () => typeof value === "string"; return check(); }',
+      errors: [ERROR],
+      options: ALLOW_IN_TYPE_GUARDS,
+    },
+  ],
+  valid: [
+    'const isServer = typeof document === "undefined";',
+    'const hasStorage = typeof localStorage !== "undefined";',
+    'if (typeof globalThis.crypto === "undefined") throw new Error("no crypto");',
+    'const missing = "undefined" === typeof process;',
+    'const value = input;',
+    {
+      code: 'function isString(value: unknown): value is string { return typeof value === "string"; }',
+      options: ALLOW_IN_TYPE_GUARDS,
+    },
+    {
+      code: 'const isString = (value: unknown): value is string => typeof value === "string";',
+      options: ALLOW_IN_TYPE_GUARDS,
+    },
+    {
+      code: 'function assertString(value: unknown): asserts value is string { if (typeof value !== "string") throw new Error(); }',
+      options: ALLOW_IN_TYPE_GUARDS,
+    },
+  ],
+});

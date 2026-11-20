@@ -6,7 +6,7 @@ import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
- * Makes `addEventListener` reject a `signal` option that is not a real AbortSignal, as workerd's native
+ * Makes `addEventListener` reject a `signal` option that is not a real AbortSignal by its brand, as workerd's native
  * EventTarget does; Node accepts look-alikes such as the server-rendering signal stub. Listeners are only
  * checked, not registered, because server rendering never dispatches events.
  */
@@ -14,7 +14,7 @@ const rejectForeignSignals = () => {
   return vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation((_type, _listener, options) => {
     const signal = Predicate.hasProperty(options, 'signal') ? options.signal : undefined;
 
-    if (Predicate.isNotUndefined(signal) && !(signal instanceof AbortSignal)) {
+    if (Predicate.isNotUndefined(signal) && Object.prototype.toString.call(signal) !== '[object AbortSignal]') {
       throw new TypeError("Incorrect type for the 'signal' field on 'AddEventListenerOptions'");
     }
   });

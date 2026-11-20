@@ -10,8 +10,8 @@ import { GENERATED_PATHS, VENDORED_PATHS } from '#scripts/vite/project-paths.ts'
 const RELATIVE_IMPORT_PATTERN = { group: ['./*', '../*'], message: 'Import through the @/ alias instead of a relative path.' };
 
 /**
- * The Studio's Oxlint configuration: every category as an error, Effect's strict preset, the Studio and anti-slop
- * plugins, and the documented exemptions. Plugin paths resolve from the project root, where `vite.config.ts` lives.
+ * The Studio's Oxlint configuration: every category as an error, Effect's strict preset, the Studio's house rules, and
+ * the documented exemptions. Plugin paths resolve from the project root, where `vite.config.ts` lives.
  */
 export const STUDIO_LINT: OxlintConfig = {
   categories: {
@@ -25,13 +25,9 @@ export const STUDIO_LINT: OxlintConfig = {
   // Effect's strict preset: the `effecttsgo` plugin with every Effect language-service rule as an error.
   extends: [effectStrictPreset],
   ignorePatterns: [...GENERATED_PATHS, ...VENDORED_PATHS],
-  jsPlugins: [
-    'eslint-plugin-perfectionist',
-    './tooling/lint/studio-plugin.ts',
-    { name: 'anti-slop', specifier: './tooling/lint/anti-slop/index.ts' },
-    { name: 'anti-slop-effect', specifier: './tooling/lint/anti-slop/effect/index.ts' },
-  ],
+  jsPlugins: ['eslint-plugin-perfectionist', './tooling/lint/studio-plugin.ts'],
   options: {
+    reportUnusedDisableDirectives: 'error',
     typeAware: true,
     typeCheck: true,
   },
@@ -75,32 +71,9 @@ export const STUDIO_LINT: OxlintConfig = {
       },
     },
   ],
-  plugins: ['eslint', 'import', 'jsdoc', 'oxc', 'promise', 'typescript', 'unicorn', 'vitest'],
+  plugins: ['eslint', 'import', 'jsdoc', 'jsx-a11y', 'oxc', 'promise', 'typescript', 'unicorn', 'vitest'],
   rules: {
     ...EFFECT_REPLACEMENT_RULES,
-    'anti-slop-effect/no-manual-effect-error-tag': 'error',
-    'anti-slop-effect/no-manual-tag-comparison': 'error',
-    'anti-slop-effect/no-manual-tagged-construction': 'error',
-    'anti-slop-effect/no-service-constructor-imports': 'error',
-    'anti-slop-effect/prefer-effect-match': 'error',
-    'anti-slop/no-array-filter-map': 'error',
-    'anti-slop/no-chained-type-assertions': 'error',
-    'anti-slop/no-conditional-empty-object-spread': 'error',
-    'anti-slop/no-known-value-widening': 'error',
-    'anti-slop/no-module-mocking': 'error',
-    'anti-slop/no-object-parameters': 'error',
-    'anti-slop/no-reduce-accumulator-copy': 'error',
-    'anti-slop/no-reflect-apply': 'error',
-    'anti-slop/no-reflect-get': 'error',
-    'anti-slop/no-runtime-typeof': 'error',
-    'anti-slop/no-shape-in-symbol-names': 'error',
-    'anti-slop/no-unknown-parameters': 'error',
-    'anti-slop/no-unknown-returns': 'error',
-    'anti-slop/no-unknown-type-aliases': 'error',
-    'anti-slop/no-unsafe-dictionary-type': 'error',
-    'anti-slop/no-widen-then-assert': 'error',
-    'anti-slop/require-readable-spacing': 'error',
-    'anti-slop/require-safety-comment-for-type-assertion': 'error',
     // effect/http, effect/rpc and effect/ai are adopted deliberately and pinned exactly.
     'effecttsgo/api-stability-leak': 'off',
     // Data-first/data-last overloads (`Function.dual`) are for pipeable library modules; application operations are called directly.
@@ -183,10 +156,34 @@ export const STUDIO_LINT: OxlintConfig = {
     'promise/prefer-await-to-then': 'off',
     'promise/valid-params': 'off',
     'studio/hexagonal-architecture': 'error',
+    'studio/no-array-filter-map': 'error',
+    'studio/no-chained-type-assertions': 'error',
+    'studio/no-conditional-empty-object-spread': 'error',
+    'studio/no-instanceof': 'error',
+    'studio/no-known-value-widening': 'error',
+    'studio/no-manual-effect-error-tag': 'error',
+    'studio/no-manual-tag-comparison': 'error',
+    'studio/no-manual-tagged-construction': 'error',
+    'studio/no-module-mocking': 'error',
     'studio/no-mutation': 'error',
+    'studio/no-object-parameters': 'error',
+    'studio/no-reduce-accumulator-copy': 'error',
+    'studio/no-reflect-apply': 'error',
+    'studio/no-reflect-get': 'error',
     'studio/no-return-ternary': 'error',
+    'studio/no-runtime-typeof': 'error',
+    'studio/no-service-constructor-imports': 'error',
+    'studio/no-shape-in-symbol-names': 'error',
+    'studio/no-unknown-parameters': 'error',
+    'studio/no-unknown-returns': 'error',
+    'studio/no-unknown-type-aliases': 'error',
+    'studio/no-unsafe-dictionary-type': 'error',
+    'studio/no-widen-then-assert': 'error',
+    'studio/prefer-effect-match': 'error',
     'studio/readonly-types': 'error',
     'studio/require-block-comments': 'error',
+    'studio/require-readable-spacing': 'error',
+    'studio/require-safety-comment-for-type-assertion': 'error',
     'typescript/array-type': ['error', { default: 'array', readonly: 'array' }],
     'typescript/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
     'typescript/explicit-function-return-type': 'off',

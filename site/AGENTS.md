@@ -29,10 +29,10 @@ Standing requirements from the repository owner. They apply to every change. [CO
 - Wire shapes: a `Schema` owns every shape that crosses a boundary — MCP tool inputs and outputs, RPC payloads and errors, HTTP JSON and form bodies, and persisted R2 records. Values are decoded and encoded through that schema at the boundary, and the boundary's types are the schema's types.
 - Types: derive types by inference instead of declaring them by hand. Data shapes come from their `Schema` (`typeof X.Type`), and operation results from their implementation (`Effect.Success<ReturnType<typeof operation>>`); do not write DTO interfaces that restate an existing schema or return type.
 - Documentation: every function, method, class, interface, type alias, enum and module-scope constant, exported or not, has a multi-line JSDoc block comment (`/** … */`).
-- Layout: one blank line separates top-level statements (enforced by `anti-slop/require-readable-spacing`).
+- Layout: one blank line separates top-level statements (enforced by `studio/require-readable-spacing`).
 - Type safety: no unsafe code. Type assertions (`as`, `<T>`), non-null assertions, `any`, unchecked index access, `@ts-ignore`/`@ts-expect-error` and untyped JSON are not used in source or tests; untrusted data, including test responses, is decoded through its `Schema`. Where a library type forces a gap, close it with a decoder or a typed adapter, never with a cast.
 - Design smells: avoid feature envy (a function that mostly reads another module's data belongs in that module) and data clumps (values that travel together become one named Schema or type). For every piece of Effect and Remix code, ask whether a framework primitive replaces it fully or partly, and whether it can be shortened without losing behavior; prefer the primitive and the shorter form.
-- Ordering and quality rules stay enabled in full: Perfectionist sorting rules and the [anti-slop](tooling/lint/anti-slop/UPSTREAM.md) rule sets, which the project owns: they follow these requirements like all other code, and upstream updates are merged into them, never copied over them.
+- Ordering and quality rules stay enabled in full: Perfectionist sorting rules and the Studio's house rules (the `studio` Oxlint plugin in `tooling/lint/`), which the project owns: they follow these requirements like all other code and are tested like it.
 
 ## Frontend requirements
 
@@ -71,7 +71,6 @@ The repository follows the open Agents conventions read by ChatGPT and Codex; Cl
   | [`workers-best-practices`](.agents/skills/workers-best-practices/SKILL.md) | Official Workers code review and production patterns                     |
   | [`workers-development`](.agents/skills/workers-development/SKILL.md)       | Official Workers development workflow                                    |
   | [`wrangler`](.agents/skills/wrangler/SKILL.md)                             | Official Wrangler and local Workers runtime configuration                |
-  | [`install-anti-slop`](.agents/skills/install-anti-slop/SKILL.md)           | Merging upstream anti-slop updates into the owned rules                  |
   | [`grilling`](.agents/skills/grilling/SKILL.md)                             | Stress-testing a plan or design through a relentless interview           |
   | [`implement`](.agents/skills/implement/SKILL.md)                           | Implementing a spec or tickets test-first, then reviewing and committing |
   | [`tdd`](.agents/skills/tdd/SKILL.md)                                       | Red-green-refactor at agreed seams (used by `implement`)                 |

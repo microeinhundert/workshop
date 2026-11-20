@@ -17,7 +17,6 @@ Third-party skills are installed from [skills.sh](https://skills.sh) with the sk
 | `workers-best-practices` | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/workers-best-practices`     | latest               | Apache-2.0 |
 | `workers-development`    | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/workers-development`        | latest               | Apache-2.0 |
 | `wrangler`               | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/wrangler`                   | latest               | Apache-2.0 |
-| `install-anti-slop`      | [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop) `skills/install-anti-slop`        | latest               | MIT        |
 | `codebase-design`        | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/codebase-design` | latest               | MIT        |
 | `grilling`               | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/productivity/grilling`      | latest               | MIT        |
 | `implement`              | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/implement`      | latest               | MIT        |

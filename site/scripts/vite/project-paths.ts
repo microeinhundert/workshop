@@ -14,7 +14,6 @@ export const VENDORED_PATHS = [
   '.agents/skills/effect-ts/**',
   '.agents/skills/grilling/**',
   '.agents/skills/implement/**',
-  '.agents/skills/install-anti-slop/**',
   '.agents/skills/remix/**',
   '.agents/skills/tdd/**',
   '.agents/skills/workers-best-practices/**',
