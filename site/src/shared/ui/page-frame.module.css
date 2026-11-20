@@ -2,12 +2,12 @@
 
 .workspace {
   margin-left: var(--size-rail);
-  min-height: 100svh;
+  min-height: var(--size-viewport);
 }
 
 .page {
   max-width: var(--size-page);
-  padding: var(--space-9) clamp(var(--space-7), 4.2vw, var(--space-17)) max(var(--space-8), env(safe-area-inset-bottom));
+  padding: var(--space-9) var(--space-page-gutter) max(var(--space-8), env(safe-area-inset-bottom));
   margin: 0 auto;
 }
 
@@ -86,7 +86,7 @@
 @media tablet {
   .workspace {
     margin-left: 0;
-    min-height: calc(100svh - var(--size-mobile-chrome));
+    min-height: calc(var(--size-viewport) - var(--size-mobile-chrome));
   }
 
   .page {

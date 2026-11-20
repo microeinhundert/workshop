@@ -1,7 +1,8 @@
 import { strictEqual } from '@effect/vitest/utils';
-import { Effect } from 'effect';
+import { Effect, Function } from 'effect';
 
 import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
+import { answerAlways, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 
 /**
@@ -9,7 +10,7 @@ import { ProviderObservationSchema } from '@/features/generations/model/provider
  */
 export const expectSubmissions = (count: number) => {
   return ApplicationFixture.useSync((fixture) => {
-    strictEqual(fixture.generator.submit.mock.calls.length, count);
+    strictEqual(recordedCalls(fixture.generator.submit).length, count);
   });
 };
 
@@ -17,12 +18,12 @@ export const expectSubmissions = (count: number) => {
  * How many status checks the provider received.
  */
 export const statusChecks = ApplicationFixture.useSync((fixture) => {
-  return fixture.generator.poll.mock.calls.length;
+  return recordedCalls(fixture.generator.poll).length;
 });
 
 /**
  * Makes the provider report every status check as still pending.
  */
 export const keepPending = ApplicationFixture.useSync((fixture) => {
-  fixture.generator.poll.mockReturnValue(Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' })));
+  answerAlways(fixture.generator.poll, Function.constant(Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' }))));
 });

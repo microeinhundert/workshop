@@ -5,6 +5,7 @@ import { Effect, Predicate } from 'effect';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
+import { forgetCalls } from '#tests/helpers/scripted-operation.ts';
 
 /**
  * The instruction of a follow-up edit.
@@ -109,7 +110,7 @@ layer(applicationLayer, { buildPerTest: true })('Composition application use cas
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      fixture.generator.submit.mockClear();
+      forgetCalls(fixture.generator.submit);
 
       yield* app.edit(ref, EDIT_INSTRUCTION);
 

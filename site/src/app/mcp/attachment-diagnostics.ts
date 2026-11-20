@@ -87,15 +87,15 @@ const diagnostic = (error: AttachmentFailure) => {
 };
 
 /**
- * Whether retrying the same file access may succeed: after a broken download, or after an HTTP failure that
- * was not a redirect.
+ * Whether retrying the same file access may succeed: after a broken download, after a validation that waited too
+ * long for other image checks, or after an HTTP failure that was not a redirect.
  */
 const isRetryable = (reason: AttachmentReason) => {
   if (AttachmentReasonSchema.guards.AttachmentHttpFailure(reason)) {
     return reason.isRetryable;
   }
 
-  return AttachmentReasonSchema.guards.AttachmentDownloadFailed(reason);
+  return AttachmentReasonSchema.guards.AttachmentDownloadFailed(reason) || AttachmentReasonSchema.guards.AttachmentValidationBusy(reason);
 };
 
 /**

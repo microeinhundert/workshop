@@ -5,6 +5,7 @@ import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/a
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
 import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
+import { recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 import type { PreviewRequest } from '@/features/results/model/preview-spec';
 import { type GenerationRef, GenerationRefSchema } from '@/shared/model/identifiers';
@@ -42,7 +43,7 @@ const wireRef = Schema.encodeEffect(GenerationRefSchema);
  * How many previews the renderer rendered.
  */
 const renders = ApplicationFixture.useSync((fixture) => {
-  return fixture.ports.previewRenderer.render.mock.calls.length;
+  return recordedCalls(fixture.ports.previewRenderer.render).length;
 });
 
 layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
@@ -114,7 +115,7 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
       yield* app.resultInfo(ref);
       yield* app.resultInfo(ref);
 
-      assert.strictEqual(fixture.ports.previewRenderer.inspect.mock.calls.length, 1);
+      assert.lengthOf(recordedCalls(fixture.ports.previewRenderer.inspect), 1);
     });
   });
 

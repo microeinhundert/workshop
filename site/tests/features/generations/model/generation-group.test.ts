@@ -86,3 +86,17 @@ describe('Group summaries', () => {
     assert.strictEqual(summary.status, status);
   });
 });
+
+describe('Group polling guidance', () => {
+  it('asks a client to check a group with an active member again after the check interval', () => {
+    const { group, jobs } = groupOf(['Generating', 'Ready']);
+
+    assert.deepStrictEqual(group.detail(jobs).polling, { continuePolling: true, retryAfterSeconds: 2 });
+  });
+
+  it('gives a client no retry delay for a group it should stop checking', () => {
+    const { group, jobs } = groupOf(['Ready', 'Failed']);
+
+    assert.deepStrictEqual(group.detail(jobs).polling, { continuePolling: false });
+  });
+});

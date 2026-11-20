@@ -5,7 +5,7 @@ import { Generation } from '@/features/generations/model/generation';
 import { isSingleGeneration } from '@/features/generations/model/generation-record';
 import { isGenerationPending } from '@/features/generations/model/generation-status';
 import { requirePollWait } from '@/features/generations/model/poll-wait';
-import { POLL_CHECK_INTERVAL, POLL_REQUEST_TIMEOUT } from '@/features/generations/model/polling-policy';
+import { POLL_CHECK_INTERVAL, POLL_REQUEST_TIMEOUT, pollingGuidance } from '@/features/generations/model/polling-policy';
 import { domain } from '@/shared/lib/domain-effect';
 import { isPresentText } from '@/shared/lib/present-text';
 import type { GenerationRef } from '@/shared/model/identifiers';
@@ -62,22 +62,10 @@ const pollSummary = (state: PollState) => {
 };
 
 /**
- * Whether and when a client should check a generation again: after the check interval while it can still change,
- * never once it cannot.
- */
-const pollingGuidance = (state: PollState) => {
-  if (!canContinue(state)) {
-    return { continuePolling: false };
-  }
-
-  return { continuePolling: true, retryAfterSeconds: Duration.toSeconds(POLL_CHECK_INTERVAL) };
-};
-
-/**
  * Adds polling guidance to a state, telling clients whether and when to check again.
  */
 const pollingResponse = (state: PollState) => {
-  return { ...pollSummary(state), polling: pollingGuidance(state) };
+  return { ...pollSummary(state), polling: pollingGuidance(canContinue(state)) };
 };
 
 /**

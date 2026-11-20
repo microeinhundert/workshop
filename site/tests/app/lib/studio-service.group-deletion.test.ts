@@ -1,12 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Effect, Exit, Option, String } from 'effect';
+import { Effect, Exit, Function, Option, String } from 'effect';
 
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { keysUnder } from '#tests/helpers/bucket.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 import { afterFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
+import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 import { GenerationRecordSchema } from '@/features/generations/model/generation-record';
 import { ProviderObservationSchema } from '@/features/generations/model/provider-outcome';
 import type { GenerationRef } from '@/shared/model/identifiers';
@@ -52,7 +53,7 @@ const deleteGroupDuringStatusCheck = Effect.fn('deleteGroupDuringStatusCheck')(f
     return app.deleteGroup(ref);
   });
 
-  fixture.generator.poll.mockReturnValue(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'late-result' }), status: 'Ready' }))));
+  answerAlways(fixture.generator.poll, Function.constant(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'late-result' }), status: 'Ready' })))));
 });
 
 /**

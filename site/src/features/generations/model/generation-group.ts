@@ -1,4 +1,4 @@
-import { Array, type DateTime, Duration, Option, Result, Schema, Struct } from 'effect';
+import { Array, type DateTime, Option, Result, Schema, Struct } from 'effect';
 
 import { Composition } from '@/features/drafts/model/composition';
 import { ResolutionSchema } from '@/features/drafts/model/resolution';
@@ -6,7 +6,7 @@ import type { Generation } from '@/features/generations/model/generation';
 import { GroupCountsSchema } from '@/features/generations/model/group-counts';
 import { GROUP_MEMBER_PREFIX, requireGroupCount } from '@/features/generations/model/group-request';
 import { countStatuses, groupStatus, GroupStatusSchema, type MemberStatus, memberStatus } from '@/features/generations/model/group-status';
-import { POLL_CHECK_INTERVAL } from '@/features/generations/model/polling-policy';
+import { pollingGuidance } from '@/features/generations/model/polling-policy';
 import { isPresentText, presentText } from '@/shared/lib/present-text';
 import { replaceFields } from '@/shared/lib/replace-fields';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema, requireGenerationRef } from '@/shared/model/identifiers';
@@ -151,10 +151,7 @@ export class GenerationGroup extends Schema.Class<GenerationGroup, { readonly br
     return {
       ...summary,
       items: this.items(jobs),
-      polling: {
-        continuePolling: !this.isDeleted && summary.counts.active > 0,
-        retryAfterSeconds: Duration.toSeconds(POLL_CHECK_INTERVAL),
-      },
+      polling: pollingGuidance(!this.isDeleted && summary.counts.active > 0),
       promptDetails: {
         source: 'submitted' as const,
         text: this.submittedPrompt ?? '',

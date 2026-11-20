@@ -16,7 +16,7 @@ export const CollectionToolbar = (handle: Handle<{ readonly page: typeof Gallery
     return (
       <div class={styles.toolbar}>
         <Eyebrow text="ALL GENERATIONS" />
-        <output aria-live="polite" class={styles.notice} id="notice">
+        <output class={styles.notice} id="notice">
           {collectionNotice(page.generations.length, page.nextCursor)}
         </output>
       </div>

@@ -1,11 +1,12 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Array, Effect, Fiber, MutableRef, Stream } from 'effect';
+import { Array, Effect, Fiber, Function, MutableRef, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
+import { answerAlways, answerNext, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { AcceptedSubmissionSchema } from '@/features/generations/model/provider-outcome';
 import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 
@@ -16,7 +17,7 @@ import { BflError, BflRequestFailed } from '@/shared/model/bfl-errors';
 const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
   const submissions = MutableRef.make(0);
 
-  fixture.generator.submit.mockImplementation(() => {
+  answerAlways(fixture.generator.submit, () => {
     const index = MutableRef.getAndIncrement(submissions);
 
     return Effect.succeed(AcceptedSubmissionSchema.make({ bflId: `job-${index}`, pollingUrl: `poll-${index}` }));
@@ -28,7 +29,7 @@ const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
  */
 const checkedUrlsAfter = (earlier: number) => {
   return ApplicationFixture.useSync((fixture) => {
-    return Array.map(Array.drop(fixture.generator.poll.mock.calls, earlier), ([url]) => {
+    return Array.map(Array.drop(recordedCalls(fixture.generator.poll), earlier), ([url]) => {
       return url;
     });
   });
@@ -119,7 +120,7 @@ layer(applicationLayer, { buildPerTest: true })('Generation group progress', (it
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
         const { app, ref } = yield* startedGroup(3);
-        fixture.generator.poll.mockReturnValueOnce(Effect.fail(BflError.make({ message: 'Rate limited', reason: BflRequestFailed.make() })));
+        answerNext(fixture.generator.poll, Function.constant(Effect.fail(BflError.make({ message: 'Rate limited', reason: BflRequestFailed.make() }))));
 
         const polled = yield* app.pollGroup(ref, 0);
 

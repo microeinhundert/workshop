@@ -1,8 +1,8 @@
-import { vi } from '@effect/vitest';
 import { Array, Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
+import { scriptedOperation } from '#tests/helpers/scripted-operation.ts';
 import type { Composition } from '@/features/drafts/model/composition';
 import type { CompositionRepository } from '@/features/drafts/model/composition-repository';
 import type { ImageStore } from '@/features/drafts/model/image-store';
@@ -52,18 +52,25 @@ const pendingSubmission: ImageGenerator['submit'] = () => {
 };
 
 /**
- * Provider whose operations are spies; submission defaults to an accepted pending job.
+ * Reports a provider job as ready with a result to download.
  */
-const createGenerator = (bytes: Uint8Array, submit: ImageGenerator['submit']) => {
-  return {
-    download: vi.fn<ImageGenerator['download']>(() => {
-      return Effect.succeed({ data: bytes, mime: PNG_MIME });
-    }),
-    poll: vi.fn<ImageGenerator['poll']>(() => {
-      return Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'test-result' }), status: 'Ready' }));
-    }),
-    submit: vi.fn<ImageGenerator['submit']>(submit),
+const readyObservation: ImageGenerator['poll'] = () => {
+  return Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'test-result' }), status: 'Ready' }));
+};
+
+/**
+ * Scripted provider operations: by default a submission is accepted as a pending job, a status check reports it ready
+ * and a download delivers the given bytes.
+ */
+const createGenerator = (bytes: Uint8Array) => {
+  /**
+   * Delivers the fixture's result image.
+   */
+  const delivery: ImageGenerator['download'] = () => {
+    return Effect.succeed({ data: bytes, mime: PNG_MIME });
   };
+
+  return { download: scriptedOperation(delivery), poll: scriptedOperation(readyObservation), submit: scriptedOperation(pendingSubmission) };
 };
 
 /**
@@ -113,26 +120,34 @@ const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>)
 };
 
 /**
- * Preview renderer whose operations are spies: inspection reports fixed dimensions, and a rendered preview is the
- * first bytes of the original read through its ranged source.
+ * Reports fixed dimensions for every inspected image.
  */
-const createPreviewRenderer = () => {
-  return {
-    inspect: vi.fn<PreviewRenderer['inspect']>(() => {
-      return Effect.succeed({ height: 3, width: 4 });
-    }),
-    render: vi.fn<PreviewRenderer['render']>((source) => {
-      return Effect.map(source.read(0, PREVIEW_BYTES), (data) => {
-        return { data, mime: 'image/jpeg' };
-      });
-    }),
-  };
+const fixedDimensions: PreviewRenderer['inspect'] = () => {
+  return Effect.succeed({ height: 3, width: 4 });
 };
 
 /**
- * In-memory ports around a spy-able provider and preview renderer; time follows Effect's Clock, so `it.effect` drives
- * it with `TestClock`. Generations and results use the R2 adapters over one `MemoryBucket`, so their claim, tombstone,
- * listing and range rules are the production ones.
+ * Renders a preview as the first bytes of the original, read through its ranged source.
+ */
+const leadingBytes: PreviewRenderer['render'] = (source) => {
+  return Effect.map(source.read(0, PREVIEW_BYTES), (data) => {
+    return { data, mime: 'image/jpeg' };
+  });
+};
+
+/**
+ * Scripted preview renderer operations: by default inspection reports fixed dimensions and a rendered preview is the
+ * first bytes of the original.
+ */
+const createPreviewRenderer = () => {
+  return { inspect: scriptedOperation(fixedDimensions), render: scriptedOperation(leadingBytes) };
+};
+
+/**
+ * In-memory ports around a scripted provider and preview renderer, whose operations a test scripts and reads back
+ * through `#tests/helpers/scripted-operation.ts`; time follows Effect's Clock, so `it.effect` drives it with
+ * `TestClock`. Generations and results use the R2 adapters over one `MemoryBucket`, so their claim, tombstone, listing
+ * and range rules are the production ones.
  */
 export const createPorts = (bytes: Uint8Array) => {
   const bucket = new MemoryBucket();
@@ -158,7 +173,7 @@ export const createPorts = (bytes: Uint8Array) => {
       save: unexpected,
     },
     generations: new R2Generations(storage),
-    generator: createGenerator(bytes, pendingSubmission),
+    generator: createGenerator(bytes),
     images: createImages(MutableHashMap.empty()),
     keyVerifier: { verify: Function.constant(Effect.void) },
     previewRenderer: createPreviewRenderer(),

@@ -1,11 +1,11 @@
-import { Effect, Layer } from 'effect';
+import { Context, Effect, Layer } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 
 /**
- * Web Crypto services for a credential vault whose test never reaches encryption.
+ * Web Crypto services for a credential vault whose test never reaches encryption, built in the calling test's scope.
  */
-export const UNUSED_CRYPTO = Effect.runSync(
-  Effect.gen(function* () {
-    return { aead: yield* Aead.Aead, random: yield* SecureRandom.SecureRandom };
-  }).pipe(Effect.provide(Aead.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto)))),
-);
+export const unusedCrypto = Effect.gen(function* () {
+  const services = yield* Layer.build(Aead.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto)));
+
+  return { aead: Context.get(services, Aead.Aead), random: Context.get(services, SecureRandom.SecureRandom) };
+});

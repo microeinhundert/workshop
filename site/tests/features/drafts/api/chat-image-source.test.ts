@@ -33,9 +33,11 @@ type FileBinding = Parameters<ChatImageSource['download']>[0];
 /**
  * Downloads the default native file through the given `fetch` stub, or another binding of it when given.
  */
-const downloadWith = (fetch: Fetcher, file: FileBinding = imageFile()) => {
-  return new ChatImageSource(stubClient(fetch)).download(file);
-};
+const downloadWith = Effect.fnUntraced(function* (fetch: Fetcher, file: FileBinding = imageFile()) {
+  const client = yield* stubClient(fetch);
+
+  return yield* new ChatImageSource(client).download(file);
+});
 
 /**
  * Downloads the default native file from a different URL through the given `fetch` stub.

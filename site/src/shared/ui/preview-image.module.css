@@ -16,8 +16,8 @@
 .result {
   display: block;
   max-width: 100%;
-  max-height: 75vh;
-  width: min(100%, calc(75vh * var(--image-aspect)), var(--image-width));
+  max-height: var(--size-result-viewport);
+  width: min(100%, calc(var(--size-result-viewport) * var(--image-aspect)), var(--image-width));
   height: auto;
   box-shadow: var(--shadow-image);
 }
@@ -42,7 +42,7 @@
 
 @media tablet {
   .result {
-    width: min(100%, calc(65vh * var(--image-aspect)), var(--image-width));
-    max-height: 65vh;
+    width: min(100%, calc(var(--size-result-viewport-compact) * var(--image-aspect)), var(--image-width));
+    max-height: var(--size-result-viewport-compact);
   }
 }

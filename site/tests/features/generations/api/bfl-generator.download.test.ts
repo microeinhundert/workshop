@@ -27,9 +27,11 @@ const UNUSED_FETCH = respondWith(() => {
 /**
  * Downloads a result through a stub provider.
  */
-const download = (fetch: Fetcher, url = RESULT_URL) => {
-  return new BflImageGenerator(stubClient(fetch)).download(url);
-};
+const download = Effect.fnUntraced(function* (fetch: Fetcher, url: string = RESULT_URL) {
+  const client = yield* stubClient(fetch);
+
+  return yield* new BflImageGenerator(client).download(url);
+});
 
 /**
  * Downloads a result through a stub provider and returns the typed failure.
