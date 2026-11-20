@@ -2,6 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { Effect, Redacted } from 'effect';
 
+import { withFreshMetrics } from '#tests/helpers/metric-registry.ts';
 import { counted } from '#tests/helpers/metrics.ts';
 import { DEFAULT_RESOLUTION } from '@/features/drafts/model/resolution';
 import { measuredGenerator } from '@/features/generations/lib/measured-generator';
@@ -37,6 +38,6 @@ describe('Measured image provider', () => {
       const failed = yield* counted('studio_provider_calls', { operation, outcome: 'failure' });
 
       assertSome(failed, { count: 1, incremental: true });
-    });
+    }).pipe(withFreshMetrics);
   });
 });

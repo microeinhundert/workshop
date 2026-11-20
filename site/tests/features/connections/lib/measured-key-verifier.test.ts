@@ -2,6 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { Effect, Redacted } from 'effect';
 
+import { withFreshMetrics } from '#tests/helpers/metric-registry.ts';
 import { counted } from '#tests/helpers/metrics.ts';
 import { measuredKeyVerifier } from '@/features/connections/lib/measured-key-verifier';
 import type { KeyVerifier } from '@/features/connections/model/key-verification';
@@ -24,6 +25,6 @@ describe('Measured key verifier', () => {
       const failed = yield* counted('studio_provider_calls', { operation: 'verify', outcome: 'failure' });
 
       assertSome(failed, { count: 1, incremental: true });
-    });
+    }).pipe(withFreshMetrics);
   });
 });

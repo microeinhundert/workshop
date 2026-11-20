@@ -54,6 +54,9 @@ export default defineConfig({
     // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them explicitly.
     globals: true,
     include: ['tests/**/*.test.ts'],
+    // Test files of one worker share a module graph, so shared modules load once per worker, not once per file. A test
+    // keeps its state in its own scope or resets it; nothing may rely on a fresh module per file (CONVENTIONS.md, "Tests").
+    isolate: false,
     restoreMocks: true,
     unstubGlobals: true,
   },
