@@ -1,13 +1,22 @@
 import { NodeServices } from '@effect/platform-node';
 import { D1Client } from '@effect/sql-d1';
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Array, DateTime, Effect, Schema, Struct } from 'effect';
 import { Reactivity } from 'effect/reactivity';
 
 import { openD1Database } from '#src/app/d1-database.ts';
+import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
+import { Generation } from '#src/features/generations/model/generation.ts';
 import { SQL_NAMING } from '#src/shared/api/database/sql-naming.ts';
+import { OWNER } from '#tests/helpers/addresses.ts';
+import { generation } from '#tests/helpers/generation-records.ts';
 import { localD1 } from '#tests/helpers/local-d1.ts';
 import { tableNames } from '#tests/helpers/table-names.ts';
+
+/**
+ * When the generation of the favorites case is marked a favorite.
+ */
+const FAVORITED = DateTime.makeUnsafe('2026-01-02T00:00:00.000Z');
 
 /**
  * Time a test may take to start workerd and run its statements.
@@ -58,6 +67,28 @@ layer(NodeServices.layer, {
         const tables = yield* tableNames(client);
 
         assert.notInclude(tables, 'tags');
+      });
+    },
+    WORKERD_TIMEOUT,
+  );
+
+  it.effect(
+    'keeps favorites in D1: marks one, lists it with its favorite time and clears it with the tombstone',
+    () => {
+      return Effect.gen(function* () {
+        const binding = yield* localD1;
+        const database = yield* openD1Database(binding);
+        yield* database.migrator.migrate;
+        const generations = new SqlGenerations(database.sql, OWNER);
+        yield* generations.save(generation('Ready'));
+
+        yield* generations.favorite(generation('Ready').ref, FAVORITED);
+
+        const favorites = yield* generations.listFavorites();
+        yield* generations.save(generation('Ready').delete(FAVORITED));
+        const afterDeletion = yield* generations.listFavorites();
+        assert.deepStrictEqual(Array.map(Array.filter(favorites.items, Schema.is(Generation)), Struct.get('favoritedAt')), [FAVORITED]);
+        assert.lengthOf(afterDeletion.items, 0);
       });
     },
     WORKERD_TIMEOUT,

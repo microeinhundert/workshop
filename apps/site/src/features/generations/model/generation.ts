@@ -1,4 +1,4 @@
-import { type DateTime, Effect, Option, Predicate, Result, Schema, String, Struct } from 'effect';
+import { type DateTime, Effect, Option, Predicate, Result, Schema, SchemaGetter, String, Struct } from 'effect';
 
 import { type GenerationInput, GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
@@ -20,6 +20,18 @@ const MAX_ERROR_LENGTH = 2000;
  * resubmission.
  */
 const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit again; check your BFL dashboard.';
+
+/**
+ * When the generation was marked a favorite. Its `favorited_at` column is the one place it is stored: the repository
+ * reads it into the record, and encoding a record never writes it, so saving a record can neither set, keep nor clear
+ * a favorite.
+ */
+const FavoritedAtFromColumn = Schema.optionalKey(Schema.DateTimeUtcFromString).pipe(
+  Schema.decodeTo(Schema.optionalKey(Schema.DateTimeUtc), {
+    decode: SchemaGetter.passthrough(),
+    encode: SchemaGetter.omit(),
+  }),
+);
 
 /**
  * Position of a generation inside an explicitly requested group: the group's request id and the member's one-based
@@ -93,6 +105,7 @@ export class Generation extends Schema.Class<
   created: Schema.DateTimeUtcFromString,
   deletedAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
   error: Schema.OptionFromOptionalKey(Schema.String).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
+  favoritedAt: FavoritedAtFromColumn,
   input: Schema.optionalKey(GenerationInputSchema),
   message: Schema.optionalKey(Schema.String),
   pollingUrl: Schema.optionalKey(Schema.String),
@@ -235,11 +248,11 @@ export class Generation extends Schema.Class<
   }
 
   /**
-   * The card the gallery and the draft's history show for this generation: its identity, creation, settings and
-   * status, with the input it was generated from, which each card narrows to what it shows.
+   * The card the gallery and the draft's history show for this generation: its identity, creation, settings, status
+   * and favorite time, with the input it was generated from, which each card narrows to what it shows.
    */
   summary() {
-    return Struct.pick(this, ['created', 'draftId', 'input', 'requestId', 'resolution', 'status']);
+    return Struct.pick(this, ['created', 'draftId', 'favoritedAt', 'input', 'requestId', 'resolution', 'status']);
   }
 
   /**

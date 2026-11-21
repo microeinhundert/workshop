@@ -19,16 +19,25 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   Disconnect: (payload) => {
     return asViewer(view(LINKED_VIEWS.disconnect, payload));
   },
+  Favorite: (address) => {
+    return asViewer(view(LINKED_VIEWS.favorite, address));
+  },
   GroupProgress: (address) => {
     return streamAsViewer(followGroup(address));
   },
   GroupStatus: (address) => {
     return asViewer(view(LINKED_VIEWS.groupStatus, address));
   },
+  ListFavorites: (position) => {
+    return asViewer(view(LINKED_VIEWS.listFavorites, position));
+  },
   ListGenerations: (position) => {
     return asViewer(view(LINKED_VIEWS.listGenerations, position));
   },
   ResultInfo: (address) => {
     return asViewer(view(LINKED_VIEWS.resultInfo, address));
+  },
+  Unfavorite: (address) => {
+    return asViewer(view(LINKED_VIEWS.unfavorite, address));
   },
 });

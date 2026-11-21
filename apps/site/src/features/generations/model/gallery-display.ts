@@ -1,6 +1,7 @@
 import { Array, DateTime, Option, Order, String } from 'effect';
 
-import type { GalleryPageSchema, GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
+import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
+import type { GalleryFilterSchema, GalleryPageSchema, GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
@@ -9,6 +10,20 @@ import { isPresentText } from '#src/shared/lib/present-text.ts';
  * A gallery card: one generation, or a group of them.
  */
 type GenerationCard = typeof GenerationCardSchema.Type;
+
+/**
+ * The filter a gallery page shows its generations by, absent while it shows all of them.
+ */
+type GalleryFilter = typeof GalleryFilterSchema.Type | undefined;
+
+/**
+ * What the gallery's empty placeholder says: its title, its explanation and its closing note.
+ */
+interface EmptyCollectionCopy {
+  readonly note: string;
+  readonly text: string;
+  readonly title: string;
+}
 
 /**
  * Longest prompt excerpt shown on a card, keeping cards a uniform height.
@@ -106,6 +121,17 @@ export const deleteLabel = (card: GenerationCard) => {
 };
 
 /**
+ * The generation a card's star marks, which only a single generation's card has.
+ */
+export const cardFavorite = (card: GenerationCard): Option.Option<typeof FavoriteStateSchema.Type> => {
+  if (card.kind === 'bulk') {
+    return Option.none();
+  }
+
+  return Option.some(card);
+};
+
+/**
  * The image count a group card's preview shows; a single generation's card has none.
  */
 export const groupImageCount = (card: GenerationCard) => {
@@ -155,4 +181,35 @@ export const collectionNotice = (count: number, nextCursor: Option.Option<string
  */
 export const isEmptyCollection = (page: typeof GalleryPageSchema.Type) => {
   return Array.isReadonlyArrayEmpty(page.generations);
+};
+
+/**
+ * The label above the grid, naming which generations the page shows.
+ */
+export const collectionLabel = (filter: GalleryFilter) => {
+  if (filter === 'favorites') {
+    return 'FAVORITES';
+  }
+
+  return 'ALL GENERATIONS';
+};
+
+/**
+ * What the gallery's placeholder says while the page lists no generations: an invitation to a first composition, or
+ * to a first favorite.
+ */
+export const emptyCollectionCopy = (filter: GalleryFilter): EmptyCollectionCopy => {
+  if (filter === 'favorites') {
+    return {
+      note: 'Star it. Find it here.',
+      text: 'Star a generation in the library, on its result page or in its group, and it will appear here.',
+      title: 'No favorites yet.',
+    };
+  }
+
+  return {
+    note: 'Create in chat. Collect here.',
+    text: 'Your saved compositions will appear here. Start with a scene and a person in your ChatGPT conversation.',
+    title: 'Your collection starts here.',
+  };
 };

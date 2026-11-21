@@ -6,7 +6,7 @@ import { RpcClient, RpcSerialization } from 'effect/rpc';
 import { STUDIO_RPC_PATH, StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
 
 /**
- * Reactivity keys of the queries that show saved generations; every deletion invalidates them.
+ * Reactivity keys of the queries that show saved generations; every deletion and favorite change invalidates them.
  */
 export const GENERATION_KEYS = ['generations'];
 

@@ -45,6 +45,20 @@ const memberError = (job: Option.Option<Generation>) => {
 };
 
 /**
+ * The favorite time a member shows, when it is a favorite.
+ */
+const memberFavorite = (job: Option.Option<Generation>) => {
+  return Option.match(job, {
+    onNone: () => {
+      return {};
+    },
+    onSome: (generation) => {
+      return Struct.pick(generation, ['favoritedAt']);
+    },
+  });
+};
+
+/**
  * Fails when a resumed group request asks for a different size than the group was created with.
  */
 export const requireMatchingGroupCount = (group: GenerationGroup, count: number): Result.Result<void, ValidationError> => {
@@ -192,7 +206,7 @@ export class GenerationGroup extends Schema.Class<
   }
 
   /**
-   * One entry per member with its position, status and any error; unsubmitted members show as queued.
+   * One entry per member with its position, status, favorite time and any error; unsubmitted members show as queued.
    */
   items(jobs: GroupMemberJobs) {
     return Array.map(this.memberRefs, (ref, index) => {
@@ -200,6 +214,7 @@ export class GenerationGroup extends Schema.Class<
 
       return {
         ...ref,
+        ...memberFavorite(job),
         error: memberError(job),
         index: index + 1,
         status: memberStatus(job),

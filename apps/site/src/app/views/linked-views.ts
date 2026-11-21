@@ -28,7 +28,7 @@ import { ConnectionRequestSchema } from '#src/features/connections/model/connect
 import { AttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
-import { Disconnect, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';
+import { Disconnect, Favorite, ListFavorites, ResultInfo, Unfavorite } from '#src/shared/rpc/studio-rpcs.ts';
 
 /**
  * A Studio query or command and the view it answers with: the schema of its input, as the contract it is called
@@ -122,6 +122,12 @@ export const LINKED_VIEWS = {
       return studio.edit(source, source.instruction);
     },
   }),
+  favorite: plainView({
+    input: Favorite.payloadSchema,
+    run: (studio, ref) => {
+      return studio.favorite(ref);
+    },
+  }),
   generate: plainView({
     input: ComposeGenerate.parametersSchema,
     run: (studio, ref) => {
@@ -140,6 +146,13 @@ export const LINKED_VIEWS = {
     link: linkHistory,
     run: (studio, input) => {
       return studio.history(input.draftId, input.cursor);
+    },
+  }),
+  listFavorites: linkedView({
+    input: ListFavorites.payloadSchema,
+    link: linkGallery,
+    run: (studio, input) => {
+      return studio.listFavorites(input.cursor);
     },
   }),
   listGenerations: linkedView({
@@ -201,6 +214,12 @@ export const LINKED_VIEWS = {
     link: linkGroup,
     run: (studio, input) => {
       return studio.submitGroup(input, input.count);
+    },
+  }),
+  unfavorite: plainView({
+    input: Unfavorite.payloadSchema,
+    run: (studio, ref) => {
+      return studio.unfavorite(ref);
     },
   }),
   update: plainView({

@@ -6,8 +6,8 @@ import type { EventBus } from '#src/shared/model/domain-events.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
- * What the generation use cases announce: a generation was submitted, completed or deleted, or a generation group
- * progressed. Each event carries ids, states and counts only.
+ * What the generation use cases announce: a generation was submitted, completed, deleted, marked a favorite or
+ * unmarked, or a generation group progressed. Each event carries ids, states and counts only.
  */
 export const GenerationEventSchema = Schema.TaggedUnion({
   GenerationCompleted: {
@@ -16,9 +16,15 @@ export const GenerationEventSchema = Schema.TaggedUnion({
   GenerationDeleted: {
     ref: GenerationRefSchema,
   },
+  GenerationFavorited: {
+    ref: GenerationRefSchema,
+  },
   GenerationSubmitted: {
     ref: GenerationRefSchema,
     status: GenerationStatusSchema,
+  },
+  GenerationUnfavorited: {
+    ref: GenerationRefSchema,
   },
   GroupProgressed: {
     counts: GroupCountsSchema,
