@@ -56,3 +56,5 @@ At hair_drape, read references/hair-fall-recommendations.md and generate a short
 ## Bulk count
 
 Use `bulk_count` only if the user requested bulk without a number. Offer numeric choices such as 2, 4, 6, 8 and 10, plus optional Custom. Continue selects the visible count; do not include Choose for me for a billable quantity. A blank Custom uses the numeric fallback stated in its label. Validate whole-number counts from 1 to 50 and never clamp. Preserve an already explicit count. This resolves quantity and does not add a final confirmation. See `bulk-generation.md`.
+
+<!-- throwaway browser-test run: plugin-only change -->
