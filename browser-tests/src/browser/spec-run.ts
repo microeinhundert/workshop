@@ -1,0 +1,70 @@
+import { Effect, FileSystem, Path, Schema } from 'effect';
+import { ChildProcess } from 'effect/process';
+
+import { PlaywrightReportSchema, reportResults } from '#src/browser/playwright-report.ts';
+import { REPORT_FILE, specEnvironment } from '#src/browser/spec-environment.ts';
+import { specOutcome } from '#src/browser/spec-outcome.ts';
+import { packagePath } from '#src/package-paths.ts';
+import { ToolFailed } from '#src/tools/tool-failed.ts';
+import { runTool, TOOL_SHUTDOWN_GRACE, type ToolRun } from '#src/tools/tool-run.ts';
+
+/**
+ * Playwright's configuration, in this package.
+ */
+const PLAYWRIGHT_CONFIG = 'src/browser/playwright.config.ts';
+
+/**
+ * Playwright's executable, which npm puts on the `PATH` of every script from the workspace's `node_modules/.bin`.
+ */
+const PLAYWRIGHT = 'playwright';
+
+/**
+ * What one spec run needs: the dev server it opens, the spec file by its path inside this package, and the folder
+ * for its report and artifacts.
+ */
+export interface SpecRunOptions {
+  readonly output: string;
+  readonly siteOrigin: string;
+  readonly spec: string;
+}
+
+/**
+ * Reads Playwright's report file.
+ */
+const decodeReport = Schema.decodeEffect(PlaywrightReportSchema);
+
+/**
+ * Reads the report Playwright wrote. A run that left no readable report did not get as far as running the spec, so
+ * it fails with what Playwright printed.
+ */
+const readReport = Effect.fnUntraced(function* (run: ToolRun, output: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  return yield* Effect.flatMap(fileSystem.readFileString(path.join(output, REPORT_FILE)), decodeReport).pipe(
+    Effect.mapError(() => {
+      return ToolFailed.make({ message: `${run.tool} left no report (exit code ${run.exitCode}).`, output: run.output });
+    }),
+  );
+});
+
+/**
+ * Runs one spec in a recorded browser against the dev server and returns its outcome. A failing spec is an outcome,
+ * not a failure: Playwright's exit code is not read, only its report.
+ */
+export const runSpec = Effect.fn('runSpec')(function* ({ output, siteOrigin, spec }: SpecRunOptions) {
+  const config = yield* packagePath(PLAYWRIGHT_CONFIG);
+  const cwd = yield* packagePath('.');
+
+  const command = ChildProcess.make(PLAYWRIGHT, ['test', '--config', config, spec], {
+    cwd,
+    env: specEnvironment(siteOrigin, output),
+    extendEnv: true,
+    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+  });
+
+  const run = yield* runTool(`Playwright (${spec})`, command);
+  const report = yield* readReport(run, output);
+
+  return specOutcome(reportResults(report));
+});

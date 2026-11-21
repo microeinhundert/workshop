@@ -1,0 +1,31 @@
+{
+  "$schema": "../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["app"],
+  "tasks": {
+    "css:types": {
+      "description": "Generates the git-ignored class-name typings of the CSS modules.",
+      "inputs": ["src/**/*.module.css"],
+      "outputs": ["src/**/*.module.css.d.ts"]
+    },
+    "build": {
+      "description": "Builds the Worker into dist/server and the hosting manifest into dist/.openai.",
+      "dependsOn": ["$TURBO_EXTENDS$", "css:types"]
+    },
+    "lint": {
+      "dependsOn": ["$TURBO_EXTENDS$", "css:types"]
+    },
+    "test": {
+      "description": "Runs every suite, including the one that loads the built Worker from dist/.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    },
+    "test:artifact": {
+      "description": "Runs only the suite that loads the built Worker from dist/.",
+      "dependsOn": ["build"]
+    },
+    "dev": {
+      "description": "Runs the Worker in workerd with local R2 and emulated ChatGPT sign-in.",
+      "passThroughEnv": ["CLOUDFLARE_*", "WRANGLER_*", "MINIFLARE_*"]
+    }
+  }
+}

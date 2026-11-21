@@ -1,4 +1,4 @@
-# Platform modules (effect 4.1.4), from official sources
+# Platform modules (effect 4.1.5), from official sources
 
 All modules below ship inside the `effect` package and are imported from subpaths (`effect/http`, `effect/rpc`, …). They are tagged `@stability unstable`: breaking changes may land in minor releases, so re-check signatures in `node_modules/effect/dist/<module>/*.d.ts` after every upgrade. Beta-era paths `effect/unstable/*` no longer exist ("no compatibility exports", MIGRATION.md). effect.website has no v4 guides for HTTP, RPC, reactivity or AI yet; the d.ts JSDoc and `ai-docs/src/50_http-client`, `51_http-server`, `71_ai` are the official references.
 
@@ -34,7 +34,7 @@ const makeProviderClient = Effect.gen(function* () {
 ```
 
 - Requests: `client.get(url, { urlParams, headers })`, `client.post`, `client.execute(request)`; build with `HttpClientRequest.post(url)`, `HttpClientRequest.bodyJson(value)` (effect, typed `HttpBodyError`) or `bodyJsonUnsafe`, `schemaBodyJson(S)`, `bodyFormData`, `bodyUint8Array`, `bodyStream`, `setHeader`, `bearerToken`, `setUrlParams`.
-- Responses (verified 4.1.4 exports): `HttpIncomingMessage.schemaBodyJson(S)(response)` and `HttpIncomingMessage.schemaHeaders(S)(response)` (there is no `HttpClientResponse.schemaBodyJson`), `HttpClientResponse.schemaJson` (decodes `{ status, headers, body }`), `schemaNoBody`, `matchStatus(response, { '2xx': …, 404: …, orElse })` (exact statuses before classes; the handlers' return types are unified), `filterStatus`, `filterStatusOk`, `HttpClientResponse.stream(effect)`; response members `status`, `headers`, `json`, `text`, `arrayBuffer`, `formData` (effects typed with `HttpClientError`).
+- Responses (verified 4.1.5 exports): `HttpIncomingMessage.schemaBodyJson(S)(response)` and `HttpIncomingMessage.schemaHeaders(S)(response)` (there is no `HttpClientResponse.schemaBodyJson`), `HttpClientResponse.schemaJson` (decodes `{ status, headers, body }`), `schemaNoBody`, `matchStatus(response, { '2xx': …, 404: …, orElse })` (exact statuses before classes; the handlers' return types are unified), `filterStatus`, `filterStatusOk`, `HttpClientResponse.stream(effect)`; response members `status`, `headers`, `json`, `text`, `arrayBuffer`, `formData` (effects typed with `HttpClientError`).
 - Errors: `HttpClientError.HttpClientError` with reasons `TransportError`, `StatusCodeError`, `DecodeError`, `InvalidUrlError`, `EmptyBodyError`, `EncodeError`; `HttpClient.isTransientError`.
 - Extras: `HttpClient.timeout`, `HttpClient.withRateLimiter`, `HttpClient.withCircuitBreaker`, `HttpClient.followRedirects`, `HttpClient.withScope`, `HttpClient.tap`, `HttpClient.TracerPropagationEnabled` (Studio disables header propagation to third parties).
 - Map to domain errors right after decoding: `Effect.mapError((cause) => new ProviderError({ cause }))`.

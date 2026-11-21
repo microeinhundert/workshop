@@ -5,7 +5,7 @@ BFL and Cloudflare. The composition root wires adapters into explicit ports.
 
 ## Effect runtime
 
-The runtime uses Effect 4.1.4 and strict TypeScript 7. Application services are
+The runtime uses Effect 4.1.5 and strict TypeScript 7. Application services are
 `Context.Service` values constructed with `Layer.effect`; `studioLayer` checks the
 use-case graph at compile time. Ports return typed Effects,
 and use cases use `Effect.fn` and `Effect.gen`. Pure fallible domain operations
@@ -313,7 +313,7 @@ unlayered and so outrank both regardless of bundle order. `scripts/vite/css-modu
 build and Vitest (`test.css.modules.classNameStrategy: 'scoped'`) share, so server-rendered class names match the
 stylesheet. `vite-css-modules` patches Vite's CSS module handling to export a default class map and writes
 `<name>.module.css.d.ts` typings: an unknown class is a type error. The typings are generated, not committed
-(`.gitignore`): `npm install` (`prepare`) and `npm run check` run `npm run css:types`, and the plugin refreshes them
+(`.gitignore`): `npm install` (`prepare`) and the `css:types` task that `lint`, `build` and `test` depend on in `turbo.json` run `npm run css:types`, and the plugin refreshes them
 on every dev and build run.
 
 ## Hosting platform: ChatGPT Sites
@@ -523,7 +523,7 @@ historical generated-base ancestry is resolved back to its original references.
 
 ## Browser build and response policy
 
-Remix 3.2.0 components under the slices' `ui/` folders replace HTML templates and imperative
+Remix 3.3.0 components under the slices' `ui/` folders replace HTML templates and imperative
 controllers. The shared route map names every URL. Page actions load saved data through the
 per-user Effect layer, then stream component SSR through the `render()` middleware
 (`context.render`), which adds the standards-mode DOCTYPE while retaining streaming.
@@ -555,7 +555,7 @@ routes. The browser bundle never imports application services or storage adapter
 
 ## Verification
 
-`npm test` builds first, then runs model/service, HTTP/MCP, provider, storage,
+`npx turbo run test` builds first, then runs model/service, HTTP/MCP, provider, storage,
 browser-client, dependency-boundary and deployment-artifact checks. Tests use
 isolated mocked providers and real image fixtures without buying generations.
 The application harness runs the real `R2Generations` over `MemoryBucket`, so use case
@@ -564,10 +564,10 @@ Generation and group rules (idempotent submission, bounded slices, projection re
 deletion races) are tested through that harness at the facade; the Worker suites keep
 only routing, ownership and wire-contract cases.
 `npm run lint` checks strict contracts, unused declarations and the code conventions.
-`npm test` builds first and uses first-party `@effect/vitest` and `TestClock` to verify
+The suites use first-party `@effect/vitest` and `TestClock` to verify
 interruption, deadlines, transport cleanup and paid-submission persistence;
 `tests/app/worker.artifact.test.ts` exercises the built Worker.
-`npm run check` regenerates the CSS-module typings, verifies formatting, lint and types and then runs `npm test`. Never hand-edit the build output in `dist/`.
+`npm run check` runs `turbo run fmt:check lint test`: it regenerates the CSS-module typings, verifies formatting, lint and types, builds and then runs every suite, replaying each task whose inputs did not change from Turborepo's cache. Never hand-edit the build output in `dist/`.
 
 Optional named references live in the composition and generation input snapshots.
 The reference collection (`features/drafts/model/reference-images.ts`) defines deterministic

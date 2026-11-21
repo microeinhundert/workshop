@@ -1,0 +1,62 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { ByteSize, Effect, FileSystem, Path } from 'effect';
+import { ChildProcess } from 'effect/process';
+import ffmpegPath from 'ffmpeg-static';
+
+import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
+import { encodeMp4, VIDEO_SIZE_LIMIT } from '#src/video/mp4-encoding.ts';
+
+/**
+ * Records one second of a moving test pattern as WebM, the format the browser records in, at a size other than the
+ * MP4 frame.
+ */
+const recordWebm = Effect.fnUntraced(function* (target: string) {
+  const executable = yield* Effect.fromNullishOr(ffmpegPath);
+  const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=640x360:rate=25', '-c:v', 'libvpx', target], { forceKillAfter: TOOL_SHUTDOWN_GRACE });
+
+  yield* Effect.flatMap(runTool('ffmpeg', command), requireSuccess);
+});
+
+/**
+ * What ffmpeg reports about a video file: its streams, codecs and frame size.
+ */
+const describeVideo = Effect.fnUntraced(function* (file: string) {
+  const executable = yield* Effect.fromNullishOr(ffmpegPath);
+  const probe = yield* runTool('ffmpeg', ChildProcess.make(executable, ['-hide_banner', '-i', file], { forceKillAfter: TOOL_SHUTDOWN_GRACE }));
+
+  return probe.output;
+});
+
+layer(NodeServices.layer)('MP4 encoding', (it) => {
+  it.effect('encodes a recording as a silent 1280×720 H.264 MP4 within the size limit', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const source = path.join(folder, 'recording.webm');
+      yield* recordWebm(source);
+
+      const target = yield* encodeMp4({ source, target: path.join(folder, 'case.mp4') });
+
+      const info = yield* fileSystem.stat(target);
+      const description = yield* describeVideo(target);
+      assert.isTrue(ByteSize.isLessThanOrEqualTo(info.size, VIDEO_SIZE_LIMIT));
+      assert.match(description, /Video: h264.*1280x720/u);
+      assert.notInclude(description, 'Audio:');
+    });
+  });
+
+  it.effect("fails with the encoder's output when the recording cannot be read", () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+
+      const failure = yield* Effect.flip(encodeMp4({ source: path.join(folder, 'missing.webm'), target: path.join(folder, 'case.mp4') }));
+
+      assert.strictEqual(failure._tag, 'ToolFailed');
+      assert.include(failure.output, 'missing.webm');
+    });
+  });
+});

@@ -1,11 +1,11 @@
 ---
 name: effect
-description: Playbook for writing, reviewing or refactoring Studio code that uses Effect 4.1.4 (effect, effect/http, effect/rpc, effect/reactivity, effect/ai, effect/crypto, effect/encoding, @effect/vitest) on Cloudflare Workers.
+description: Playbook for writing, reviewing or refactoring Studio code that uses Effect 4.1.5 (effect, effect/http, effect/rpc, effect/reactivity, effect/ai, effect/crypto, effect/encoding, @effect/vitest) on Cloudflare Workers.
 ---
 
 # Effect 4 playbook (Studio)
 
-Installed version: `effect@4.1.4`, `@effect/vitest@4.1.4`, `@effect/platform-node@4.1.4` (tooling only). Every API name in this skill was checked against `node_modules/effect` 4.1.4 exports; anything not checked is marked _(unverified)_.
+Installed version: `effect@4.1.5`, `@effect/vitest@4.1.5`, `@effect/platform-node@4.1.5` (tooling only). Every API name in this skill is an export of `node_modules/effect` 4.1.5; anything not checked is marked _(unverified)_. A note "verified in 4.1.4" names the version its behaviour was probed on.
 
 Authority order when sources disagree:
 
@@ -213,7 +213,7 @@ Lint interactions (`npm run check`):
 
 ## Rules from the Effect audit
 
-Each rule below failed or partly held in an audit against the installed Effect documentation (run by the [`effect-auditor`](../../agents/effect-auditor.md) agent) and was then fixed across the codebase. CONVENTIONS.md "Effect" states them as project rules and names the house lint rule that enforces each mechanically detectable one (`studio/no-detached-effect-run`, `no-effect-promise`, `no-catch-cause`, `no-inline-codec`, `no-fork-in-layer`, `no-encoded-failure-cause`, `no-unsafe-effect-apis`, `effect-fn-span-name`, `require-service-of`, `no-redundant-test-services`, `no-unscoped-atom-registry`); this table records the documentation behind each one.
+Each rule below failed or partly held in an audit against the installed Effect documentation (run by the [`effect-auditor`](../../agents/effect-auditor.md) agent) and was then fixed across the codebase. CONVENTIONS.md "Effect" states them as project rules and names the house lint rule that enforces each mechanically detectable one (`studio/no-detached-effect-run`, `no-effect-promise`, `no-catch-cause`, `no-inline-codec`, `no-fork-in-layer`, `no-encoded-failure-cause`, `no-unsafe-effect-apis`, `effect-fn-span-name`, `require-service-of`, `no-redundant-test-services`, `no-unscoped-atom-registry`, `require-child-process-force-kill`); this table records the documentation behind each one.
 
 | Rule                                                                    | Effect documentation                                                                                                                                     | Where the Studio applies it                                            |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -229,12 +229,13 @@ Each rule below failed or partly held in an audit against the installed Effect d
 | Span name matches the function name                                     | `Effect.fn` guide: "The name string should match the function name."                                                                                     | every `Effect.fn('Owner.name')`                                        |
 | `layerNoDeps` and `layer`; `Service.of` for literals                    | Layer composition guide; service guide: return an instance using `Service.of`                                                                            | use-case services, `draft-access.ts`, `r2-user-data.ts`                |
 | Tests release what they acquire and do not re-provide the test services | `AtomRegistry.layer` disposes its registry; `it.effect` runs with the test clock and console                                                             | `atom-mutation.test.ts`, `scoped-application.ts`                       |
+| Stopping a child process has a time limit                               | `ChildProcess` `KillOptions.forceKillAfter`: without it, termination waits for the process with no time limit                                            | `site-dev-server.ts`, `tool-run.ts` (`browser-tests/`)                 |
 
 Telemetry leaves the Worker through its logs: ChatGPT Sites exposes Worker logs only, and Cloudflare's tracing and OTLP export are configured on the Cloudflare account, which the platform owns. Each measured call therefore logs `studio_tool_call` or `studio_provider_call` with its outcome and `durationMs` when it ends (`recordCall` in `call-metrics.ts`), next to its `Metric` update. Spans (`Effect.fn`, `Effect.withSpan`) are not exported; they name the frames of Effect's stack traces. A new measurement follows the same shape: one log line per finished call, written by the request that made it.
 
 ## v3 to v4 pitfalls
 
-| v3                                                                  | v4.1.4                                                                                                |
+| v3                                                                  | v4.1.5                                                                                                |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `Context.Tag`, `Context.GenericTag`, `Effect.Tag`, `Effect.Service` | `Context.Service<Self, Shape>()(id)` or `Context.Service<Self, Shape>()(id, { make })`                |
 | `Effect.Service` `.Default`, `dependencies`                         | write `static readonly layer = Layer.effect(this, this.make)` + `Layer.provide`                       |
@@ -269,7 +270,7 @@ Also: nested `Effect.provide` now reuses layers built by an enclosing provide; u
 - [references/official-core.md](references/official-core.md): Effect, gen/fn, errors and reasons, services/layers, LayerMap, ManagedRuntime, Scope, concurrency, Schedule, Stream, time, Config/Redacted, observability.
 - [references/official-schema.md](references/official-schema.md): Schema v4 structs, classes, tagged unions, brands, checks, transformations, JSON and form codecs, JSON Schema, TestSchema and property tests.
 - [references/official-platform.md](references/official-platform.md): `effect/http`, `effect/rpc`, `effect/reactivity`, `effect/ai` MCP, `effect/crypto`, `effect/encoding`, testing utilities, Workers caveats.
-- [references/community-patterns.md](references/community-patterns.md): production patterns from community codebases (service module shape, bindings as services, Workers runtime lifetimes, AtomRpc loop, testing, observability), translated to 4.1.4 names, each with a fit-for-Studio note.
+- [references/community-patterns.md](references/community-patterns.md): production patterns from community codebases (service module shape, bindings as services, Workers runtime lifetimes, AtomRpc loop, testing, observability), translated to 4.1.5 names, each with a fit-for-Studio note.
 - [references/community-sources.md](references/community-sources.md): annotated bibliography of the community guides and codebases, with versions and quality ratings.
 
 Primary sources: `node_modules/effect/AGENTS.md`, `node_modules/effect/ai-docs/src/`, https://effect.website/docs/v4/, https://github.com/Effect-TS/effect/blob/main/MIGRATION.md, https://github.com/Effect-TS/effect/tree/main/migration.

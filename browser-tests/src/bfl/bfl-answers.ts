@@ -1,0 +1,32 @@
+import { Schema } from 'effect';
+
+/**
+ * BFL's answer to a credits read, which the Site uses to verify a key.
+ */
+export const CreditsAnswerSchema = Schema.Struct({ credits: Schema.Finite });
+
+/**
+ * BFL's answer to a request it refuses: the reason.
+ */
+export const RefusalAnswerSchema = Schema.Struct({ detail: Schema.String });
+
+/**
+ * BFL's answer to an accepted submission: the job and the URL its status is polled at.
+ */
+export const SubmissionAnswerSchema = Schema.Struct({ id: Schema.String, pollingUrl: Schema.String }).pipe(Schema.encodeKeys({ pollingUrl: 'polling_url' }));
+
+/**
+ * BFL's `get_result` answer: the job's status, with the URL its image is delivered from once it is ready and the
+ * error once it failed.
+ */
+export const StatusAnswerSchema = Schema.Struct({
+  details: Schema.optionalKey(Schema.Struct({ error: Schema.String })),
+  id: Schema.String,
+  result: Schema.optionalKey(Schema.Struct({ sample: Schema.String })),
+  status: Schema.Literals(['Ready', 'Pending', 'Error', 'Content Moderated', 'Task not found']),
+});
+
+/**
+ * BFL's `get_result` answer.
+ */
+export type StatusAnswer = typeof StatusAnswerSchema.Type;
