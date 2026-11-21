@@ -1,10 +1,10 @@
-# Browser tests
+# @studio/browser-tests
 
 A CLI that tests the Studio Site in a browser: it runs the Site's dev server with the mock sign-in and a stand-in that answers every outbound request of the Worker, so no call reaches BFL and no credits are spent, seeds the state a test case needs, runs the case in a recorded browser and writes the results. It is development tooling: nothing here is a dependency of `apps/site/` or part of what the Site publishes.
 
 ## Usage
 
-The CLI runs TypeScript directly on Node.js 26 (see `.node-version` in the repository root). It is a package of the repository's npm workspace and depends on the Site package, whose own `vp dev` it starts; `npm ci` in the repository root installs both. It spawns `vp` and `playwright` by name from the `PATH` npm gives its scripts, so run it through `npm run browser-tests`.
+The CLI runs TypeScript directly on Node.js 26 (see `.node-version` in the repository root). It is a package of the repository's npm workspace and depends on the Site package, whose own `vp dev` it starts; `npm ci` in the repository root installs both. It spawns `vp` and `playwright` by name from the `PATH` npm gives its scripts, so run it through `npm run browser-tests`. `--pr` also needs `gh` and `git` on the system `PATH`.
 
 ```sh
 npm ci --prefix ../..
@@ -17,7 +17,7 @@ npm run browser-tests -- run --results out --port 5199
 npm run browser-tests -- run --pr 42           # Claude's cases for a pull request; needs ANTHROPIC_API_KEY and gh
 npm run browser-tests -- run --pr 42 --max-cases 3 --time-limit 15 --model claude-opus-5-5
 npm run browser-tests -- plan --pr 42            # needs ANTHROPIC_API_KEY and a gh login or GH_TOKEN
-npm run browser-tests -- report --out report.md  # render ./results to a file, no GitHub calls
+npm run browser-tests -- report --out report.md  # render ./results (--results <folder>) to a file, no GitHub calls
 npm run browser-tests -- report --pr 42 --artifact-url https://github.com/…/artifacts/1
 npm run browser-tests -- plan --pr 42 --max-cases 3 --model claude-opus-5-5
 npm run check                                  # turbo: format check, house lint rules, type check, tests
@@ -30,7 +30,7 @@ npm run check                                  # turbo: format check, house lint
 | `plan`   | Prints the test cases Claude would run for a pull request, as JSON validated by `PlanSchema`, and runs nothing.                                                                                                                                                                                                                                                                                                                            |
 | `report` | Turns a results folder into the report. With `--pr` it becomes the pull request's one browser-tests comment, replacing the one of an earlier run; with `--out` it is written to a file and GitHub is not contacted.                                                                                                                                                                                                                        |
 
-The dev server keeps its R2 state in `apps/site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every case.
+The dev server keeps its R2 state in `apps/site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every spec run, repairs included; `serve` empties it only when `--scenario` is given.
 
 ## How a case runs
 
@@ -89,7 +89,7 @@ Specs are Playwright tests, one test per file: the hand-written one in `src/spec
 `report` reads the manifest (`readManifest` in `src/results/results-folder.ts`) and renders it with `reportComment` (`src/report/report-comment.ts`): a summary table of every case and every planned case that did not run, then one collapsible section per case with its user story, seeded state, steps, verdict, explanation and recording. A failed case is expanded, the others are collapsed; a case that used a one-off builder says so. A manifest with nothing to test renders as one line.
 
 - **Sticky.** The comment starts with the hidden marker `REPORT_MARKER`. `upsertComment` (`src/pull-request/pull-request-comments.ts`) replaces the pull request's first comment that starts with it and adds a comment only when there is none, through `gh api` with `GH_TOKEN` or the user's own login.
-- **Recordings.** `placeVideo` (`src/report/video-placement.ts`) places each recording: inline when it was uploaded and is within 10 MB, as its bare URL alone in a paragraph, which is what makes GitHub render a player; otherwise as a link to the workflow artifact given with `--artifact-url`. `VideoUploads` (`src/report/video-uploads.ts`) is the upload; its only implementation today, `layerUnavailable`, uploads nothing, so every recording is an artifact link. The upload mechanism and its token are still to be proven (issue #10).
+- **Recordings.** `placeVideos` (`src/report/report-videos.ts`) places each recording with `placeVideo` (`src/report/video-placement.ts`), uploading nothing when `--out` is given: inline when it was uploaded and is within 10 MB, as its bare URL alone in a paragraph, which is what makes GitHub render a player; otherwise as a link to the workflow artifact given with `--artifact-url`. `VideoUploads` (`src/report/video-uploads.ts`) is the upload; its only implementation today, `layerUnavailable`, uploads nothing, so every recording is an artifact link. The upload mechanism and its token are still to be proven (issue #10).
 - **Local.** `--out <file>` writes the rendered report and makes no GitHub call: nothing is uploaded and nothing is posted.
 
 ## How a pull request is planned
@@ -97,7 +97,7 @@ Specs are Playwright tests, one test per file: the hand-written one in `src/spec
 `plan --pr <number>`, and `run --pr <number>` before it runs anything, reads the pull request's title, body and diff with GitHub's CLI (`src/pull-request/pull-requests.ts`) and has Claude propose test cases (`src/plan/planner.ts`).
 
 - **Claude** runs through Effect's AI modules (`src/claude/claude.ts`): a `Chat` on the Anthropic provider (`@effect/ai-anthropic`), authenticated with `ANTHROPIC_API_KEY`; the default model is `claude-sonnet-5-5` (`--model`). Claude explores for at most `MAX_TURNS` (60) rounds with three read-only tools, `read_file` (a PNG or JPEG is shown as an image), `list_files` and `search_files` (`git grep`), defined in `src/claude/file-tools.ts` and handled in `src/claude/file-tool-handlers.ts`; each reads only inside the checkout and a scratch folder (`readableRoot`, `src/claude/file-access.ts`). It runs no command and writes no file: it then gives its answer through structured output, decoded through the task's schema. The pull request is written into the scratch folder for it to read.
-- **The answer** is structured output forced into the JSON Schema of `CandidatePlanSchema` (`src/plan/plan.ts`) and decoded through it: per case an id, a user story, the scenario to seed (catalogue builders with parameters), the seeded state in words, the fake BFL's behaviour, the steps with their expected outcomes, and whether the spec seeds state of its own. The schema's descriptions are how Claude learns the catalogue and the behaviours; the rules it plans under are `PLANNING_INSTRUCTIONS` (`src/plan/planning-instructions.ts`). An answer that does not decode, or a session that ends without one, fails the command; no partial plan is printed.
+- **The answer** is structured output forced into the JSON Schema of `CandidatePlanSchema` (`src/plan/plan.ts`) and decoded through it: per case an id, a user story, the scenario to seed (catalogue builders with parameters), the seeded state in words, the fake BFL's behaviour, the steps with their expected outcomes, whether the spec seeds state of its own, and, for a case that covers a `## Test plan` item, that item verbatim (`testPlanItem`). The schema's descriptions are how Claude learns the catalogue and the behaviours; the rules it plans under are `PLANNING_INSTRUCTIONS` (`src/plan/planning-instructions.ts`). An answer that does not decode, or a session that ends without one, fails the command; no partial plan is printed.
 - **The test plan is binding.** Every list item of a `## Test plan` section in the body (`src/plan/test-plan-section.ts`) must be covered by a case that quotes it; a plan that leaves one out is rejected, and such a pull request is never "nothing to test".
 - **The cap** (`--max-cases`, 5 by default) is applied in code (`selectCases` in `src/plan/case-selection.ts`): the test plan's cases always run, Claude's own cases fill what the cap leaves in the order it ranked them, and the rest is listed under `notTested`.
 - A pull request without a user-visible change yields `{"kind":"nothing-to-test","reason":"…"}`.
@@ -117,7 +117,7 @@ The comment is posted with the workflow's own token. Recordings are linked to th
 
 ## How the Worker is kept off the internet
 
-`src/site/site-overlay.config.ts` is the Vite configuration the dev server runs with: the Site's own `vite.config.ts` plus one plugin (`src/site/outbound-redirect-plugin.ts`). In the Worker's Vite environment the plugin prepends an import to `src/app/worker.ts`; the imported module replaces the Worker's global `fetch` with `redirectedFetch` (`src/site/outbound-redirects.ts`) before the application loads:
+`src/site/site-overlay.config.ts` is the Vite configuration the dev server runs with: the Site's own `vite.config.ts` plus one plugin (`src/site/outbound-redirect-plugin.ts`). In the Worker's Vite environment the plugin prepends an import to the Site's Worker entry, `apps/site/src/app/worker.ts`; the imported module replaces the Worker's global `fetch` with `redirectedFetch` (`src/site/outbound-redirects.ts`) before the application loads:
 
 - a request to `bfl.ai` or one of its subdomains goes to the stand-in with the same method, headers, body, path and query;
 - a request to `oaiusercontent.com` or one of its subdomains (chat attachments) goes to the stand-in below `/chat-files`;
@@ -127,17 +127,17 @@ The Site's source and its `dev` and `build` scripts are untouched, so the BFL cl
 
 The stand-in (`src/site/stand-in-server.ts`) listens on a free loopback port and serves:
 
-| Routes                                                                | Module                               | Answers                                                                            |
-| --------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
-| `/v1/credits`, `/v1/flux-3-image`, `/v1/get_result`, `/results/:file` | `src/bfl/fake-bfl-routes.ts`         | The fake BFL, as its script says (below). Every result is the canned image.        |
-| `/chat-files/*`                                                       | `src/chat/fake-chat-files-routes.ts` | The canned image for every attachment.                                             |
-| `PUT /control/bfl-behaviour`                                          | `src/bfl/bfl-script-routes.ts`       | Selects the fake BFL's behaviour; used by the seeding, unreachable for the Worker. |
+| Routes                                                                | Module                               | Answers                                                                           |
+| --------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
+| `/v1/credits`, `/v1/flux-3-image`, `/v1/get_result`, `/results/:file` | `src/bfl/fake-bfl-routes.ts`         | The fake BFL, as its script says (below). Every result is the canned image.       |
+| `/chat-files/*`                                                       | `src/chat/fake-chat-files-routes.ts` | The canned image for every attachment.                                            |
+| `PUT /control/bfl-behaviour`                                          | `src/bfl/bfl-script-routes.ts`       | Selects the fake BFL's behaviour; used by the seeding; the Worker never calls it. |
 
 The canned image is `assets/canned-result.png` (1024×768), so the same case shows the same picture on every run.
 
 ### Fake BFL behaviours
 
-The fake BFL accepts every key except `invalid-bfl-test-key` (`INVALID_BFL_KEY`), which it refuses with HTTP 403 under every behaviour. `BflScript` (`src/bfl/bfl-script.ts`) holds the behaviour new generations get; a job keeps the behaviour it was submitted under, so a state seeded under one behaviour stays as it is when another is selected. A case names its behaviour (`bflBehaviour` in `src/cases/test-case.ts`); `run` seeds the case's scenario, whose builders select what they need, and then selects the case's behaviour before the spec starts.
+The fake BFL accepts every key except `invalid-bfl-test-key` (`INVALID_BFL_KEY`), which it refuses with HTTP 403 under every behaviour. `BflScript` (`src/bfl/bfl-script.ts`) holds the behaviour new generations get; a job keeps the behaviour it was submitted under, so a state seeded under one behaviour stays as it is when another is selected. A case names its behaviour (`bflBehaviour` of `PlannedCaseSchema` in `src/plan/plan.ts`); `run` seeds the case's scenario, whose builders select what they need, and then selects the case's behaviour before the spec starts.
 
 | Behaviour (`src/bfl/bfl-behaviour.ts`) | The fake BFL                                                  | The app shows                                                   |
 | -------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -154,7 +154,7 @@ A job the fake never accepted polls as `Task not found`.
 
 The package follows `apps/site/CONVENTIONS.md` and lints with the Studio's shared preset and house rules, which `vite.config.ts` imports from the workspace package `@studio/oxlint-config` (`STUDIO_LINT` from `@studio/oxlint-config/preset`, `RESTRICTED_GLOBALS` from `@studio/oxlint-config/effect-replacements`). Turborepo reruns this package's `lint` and `test` when the Site's files change (`^transit` in `turbo.json`) and runs the Site's `css:types` first, because the type check reaches the Site's typed CSS modules. The differences:
 
-- Modules import each other through the package's subpath imports `#src/*` and `#tests/*` with the `.ts` extension, which Node resolves without a build step. `tsconfig.json` extends `@studio/typescript-config/node.json` and adds the Site's `studio:assets` declaration through the Site package's `studio-assets` export. The seeding modules import the Site's test helpers through the Site package's `exports` (`@studio/site/tests/helpers/*`); `turbo boundaries` rejects imports that leave the package by a relative path.
+- Modules import each other through the package's subpath imports `#src/*` and `#tests/*` with the `.ts` extension, which Node resolves without a build step. `tsconfig.json` extends `@studio/typescript-config/node.json` and adds the Site's `studio:assets` declaration through the Site package's `studio-assets` export. The seeding modules import the Site's test helpers through the Site package's `exports` (`@studio/site/tests/helpers/*`); the root `npm run check` runs `turbo boundaries`, which rejects imports that leave the package by a relative path.
 - Specs (`src/specs/`) use Playwright's Promise-based API with `async` functions.
 - `src/` is local tooling like the Site's `scripts/`: the CLI entry runs its own effects, and failures cross no wire.
 - `tests/` mirrors `src/`: `tests/<path>/<module>.test.ts` tests `src/<path>/<module>.ts`.

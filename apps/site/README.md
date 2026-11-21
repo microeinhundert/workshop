@@ -7,15 +7,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the compl
 
 ## Source layout
 
-| Path                    | Purpose                                                                                                    |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `src/app/`              | Worker entry, dependency wiring, HTTP, MCP and RPC transports, browser entry points                        |
-| `src/features/<slice>/` | `connections`, `drafts`, `generations`, `results`: `model`, `lib`, `api` and `ui` (`drafts` has no `ui`)   |
-| `src/shared/`           | The pages' RPC contract, its seeded queries and the browser client                                         |
-| `scripts/`              | The Oxlint configuration with the Site's exemptions, and the esbuild runner of the dependency-graph checks |
-| `tooling/`              | The Site's Oxlint rule (the `site` plugin), the architecture it enforces, and the test-layout rule         |
-| `tests/`                | Vite+ suites mirroring `src/` paths; typed fixtures in `tests/helpers/`                                    |
-| `.openai/hosting.json`  | Hosting identity and storage bindings; no secret values                                                    |
+| Path                    | Purpose                                                                                                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`              | Worker entry, dependency wiring, HTTP, MCP and RPC transports, browser entry points                                                                                                                                                               |
+| `src/features/<slice>/` | `connections`, `drafts`, `generations`, `results`: `model`, `lib`, `api` and `ui` (`drafts` has no `ui`)                                                                                                                                          |
+| `src/shared/`           | The lowest layer: identity, image schemas and failures (`model`), kernel (`lib`), storage and HTTP adapters (`api`), route map (`routes`), the Studio shell (`ui`) and the pages' RPC contract with its seeded queries and browser client (`rpc`) |
+| `scripts/`              | The Oxlint configuration with the Site's exemptions, and the esbuild runner of the dependency-graph checks                                                                                                                                        |
+| `tooling/`              | The Site's Oxlint rule (the `site` plugin), the architecture it enforces, and the test-layout rule                                                                                                                                                |
+| `tests/`                | Vite+ suites mirroring `src/` and `tooling/` paths; typed fixtures in `tests/helpers/`                                                                                                                                                            |
+| `.openai/hosting.json`  | Hosting identity and storage bindings; no secret values                                                                                                                                                                                           |
 
 The Site builds on workspace packages in [`../../packages/`](../../packages/): [`@studio/ui`](../../packages/ui/README.md) (the Effect binding for Remix components and the design system) is bundled into the Worker; [`@studio/vite-plugins`](../../packages/vite-plugins/README.md), [`@studio/sites-vite-plugin`](../../packages/sites-vite-plugin/README.md), [`@studio/architecture-lint`](../../packages/architecture-lint/README.md), [`@studio/oxlint-config`](../../packages/oxlint-config/README.md), [`@studio/typescript-config`](../../packages/typescript-config/) and [`@studio/test-kit`](../../packages/test-kit/README.md) build, lint and test it.
 
@@ -27,7 +27,7 @@ The runtime uses Effect 4.1.5, first-party `effect/http`, `effect/rpc`, `effect/
 
 ## Development
 
-The toolchain is [Vite+](https://viteplus.dev) (`vp`): Oxfmt formats, type-aware Oxlint lints and type checks, and Vitest runs the tests. It requires Node.js `^22.18`, `^24.11` or `>=26`; the repository root's `.node-version` pins the version CI and Turborepo use.
+The toolchain is [Vite+](https://viteplus.dev) (`vp`): Oxfmt formats, type-aware Oxlint lints and type checks, and Vitest runs the tests. The workspace requires Node.js `>=26` (the root `package.json`'s `devEngines`; the package itself declares `^22.18 || ^24.11 || >=26`); the repository root's `.node-version` pins the version CI and Turborepo use.
 
 The Site is a package of the repository's npm workspace: `npm install` runs in the repository root, which holds the one `package-lock.json` and `node_modules/`. [Turborepo](../../turbo.json) runs the tasks with their dependencies and caches their results; this package's own tasks are in [`turbo.json`](turbo.json). Run them from this directory, where `turbo` scopes itself to the Site:
 
@@ -43,7 +43,7 @@ npm run dev                       # vp dev: the Worker in workerd with local R2 
 
 A task whose inputs did not change replays its logs and outputs from the cache in `.turbo/cache` of the repository root. The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` reads whatever `dist/` holds.
 
-`tsconfig.app.json` checks the Worker and browser sources without Node types (it extends `@studio/typescript-config/worker.json`); `tsconfig.node.json` covers tests, scripts and configuration (`@studio/typescript-config/node.json`). Both presets extend the shared `base.json` in [`packages/typescript-config/`](../../packages/typescript-config/); `tsconfig.json` only references the two.
+`tsconfig.app.json` checks the Worker and browser sources without Node types (it extends `@studio/typescript-config/worker.json`); `tsconfig.node.json` covers tests, scripts, tooling, configuration and the `studio:assets` declaration `src/app/assets.d.ts` (`@studio/typescript-config/node.json`). Both presets extend the shared `base.json` in [`packages/typescript-config/`](../../packages/typescript-config/); `tsconfig.json` only references the two.
 
 Lint runs `SITE_LINT` (`scripts/vite/oxlint.ts`): the shared preset and house rules of the workspace package [`@studio/oxlint-config`](../../packages/oxlint-config/README.md), the Site's own rule `site/hexagonal-architecture` (`tooling/lint/site-plugin.ts`) and the Site's exemptions.
 
@@ -51,7 +51,7 @@ Lint runs `SITE_LINT` (`scripts/vite/oxlint.ts`): the shared preset and house ru
 
 `npx turbo run test` rebuilds the Worker when its inputs changed and runs every suite with `vp test`. Most suites import the Worker from source; a Vite plugin supplies the compiled browser assets through the `studio:assets` module. The artifact suite checks the built `dist/` output. Each test creates fresh storage and provider fixtures, mocks restore automatically, and no test contacts BFL or production storage.
 
-`npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket persisted in the untracked `.wrangler/` directory; it cannot access production images or saved credentials. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user. Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` go in an untracked `.env` copied from `.env.example`. Follow the hosting workflow for production publication; it checks and pushes the source commit before packaging the matching build output.
+`npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket persisted in the untracked `.wrangler/` directory; it cannot access production images or saved credentials. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user. Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` go in an untracked `.env` copied from `.env.example`. Production publication goes through ChatGPT Sites with a checkout of this subtree prepared by the repository's `scripts/prepare-sites-checkout.sh`; see [Installing into ChatGPT](../../README.md#installing-into-chatgpt).
 
 ## Remix frontend
 
@@ -61,7 +61,8 @@ React or React Router. `#src/shared/routes/studio-routes.ts` is the typed URL co
 Effect use cases. Gallery, group, connection and result pages arrive with their
 saved data already rendered.
 
-Native forms handle connection changes; deletions and group refreshes call the RPCs. Every POST checks
+The connection forms are the only native forms: they post to the server without JavaScript and call the `Connect` and
+`Disconnect` RPCs with it. Deletions and group refreshes call the RPCs. Every POST checks
 same-origin CSRF and authenticated ownership before its use case runs. Successful
 mutations redirect to a safe GET; form errors render actionable private HTML.
 Remix `clientEntry`, `run`, `on` and mixins progressively hydrate the dialogs and
@@ -132,10 +133,11 @@ the host stops the assistant turn or the user closes the conversation.
 
 Application services are split by workflow under each slice's `lib/`, with
 `StudioService` (`src/app/lib/studio-service.ts`) keeping the existing API entry point. Browser components and styles
-live in each slice's `ui/` and in `@studio/ui`. `studioAssets` of `@studio/vite-plugins` compiles separate
-minified boot and component entries with shared runtime chunks through Vite and embeds them and the shared/page CSS in the Worker;
-`npm run dev` recompiles them after every edit of a module they were built from, in the Site or in a workspace package, and after a failed build after any edit of a script or stylesheet. `/assets/boot.js?v=<hash>` boots Remix and `/assets/studio.js?v=<hash>` serves
-side-effect-free client entries imported at their requested version from the same Site.
+live in each slice's `ui/` and in `@studio/ui`. `studioAssets` of `@studio/vite-plugins` compiles the minified
+`boot`, `studio` and `document` entries with shared runtime chunks and one content-hashed stylesheet through Vite and embeds them in the Worker;
+`npm run dev` recompiles them after every edit of a module they were built from, in the Site or in a workspace package, and after a failed build after any edit of a script or stylesheet. `/assets/boot.js?v=<hash>` boots Remix, `/assets/studio.js?v=<hash>` serves
+side-effect-free client entries imported at their requested version from the same Site, and the chunks and the stylesheet
+are served by their content-hashed names under `/assets/<file>`.
 
 Version detail pages show the generation prompt below the image. New jobs save the
 exact assembled BFL prompt before submission. This text stays with that generation
@@ -145,8 +147,8 @@ HTML-escaped and remains behind the existing owner-only result access checks.
 
 Follow-up versions use prompt revision rather than the generated output as an image
 input. `compose_edit` copies the selected generation’s saved caption, layout and
-choices into a child draft, reusing the original uploaded scene and identity.
-`revisionInstruction` records the requested change; `revisionPending` blocks
+choices into a child draft, reusing the original uploaded scene and person.
+Its `instruction` is saved as the draft's `revisionInstruction`; `revisionPending` blocks
 submission until `compose_update` saves the complete revised prompt. Update all
 relevant layout descriptions and bounds against the original scene as needed.
 Generation snapshots retain choices and reference provenance for later revisions.
@@ -155,7 +157,7 @@ reads/copies result pixels or submits a paid generation.
 
 Optional user-requested images use the existing native `compose_attach_image`
 operation with `role:"reference"`, a stable `referenceKey` (such as `outfit`) and a
-required `purpose`. Scene and identity retain image positions 1 and 2; up to eight
+required `purpose`. Scene and person retain image positions 1 and 2; up to eight
 optional images follow in insertion order, matching BFL’s ten-reference limit
 (https://docs.bfl.ai/flux_3/flux3_image_overview). `referenceMap` returned on draft
 reads/writes maps every image key/purpose to its prompt tag and one-based image
@@ -174,9 +176,9 @@ before reserving a paid request. Native uploads and reference removal never subm
 to BFL. Reference metadata includes `size` in bytes.
 
 The Studio opens on the private gallery at `/` and `/generations`; connection setup
-remains at `/connect`. All views share the document shell and navigation from
-`#src/shared/ui/studio-document.tsx` and the design tokens in `@studio/ui/styles/tokens.module.css`; every component
-styles itself with a CSS module of its own. The responsive navigation rail becomes a compact header
+remains at `/connect`. All views share the document shell (`#src/shared/ui/studio-document.tsx`), its navigation
+(`#src/shared/ui/studio-sidebar.tsx`) and the design tokens in `@studio/ui/styles/tokens.module.css`; component styles
+live in CSS modules, not in a global stylesheet. The responsive navigation rail becomes a compact header
 on mobile. The gallery retains pagination and confirmed deletion; result details
 retain the image download and full prompt. Connection status is read from Studio
 and supports keyboard form submission without exposing or retaining the key input.

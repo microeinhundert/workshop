@@ -1,22 +1,24 @@
 # @studio/sites-vite-plugin
 
-The ChatGPT Sites Vite plugin, rebuilt on Effect. The package carries the Turborepo tag `config`.
+The ChatGPT Sites Vite plugin, rebuilt on Effect: emulated ChatGPT sign-in for loopback requests during development and the hosting manifest in the build output. The package carries the Turborepo tag `config`.
+
+## Exports
 
 | Export                      | Module         | What it is                                                                                                                                                                      |
 | --------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@studio/sites-vite-plugin` | `src/sites.ts` | `sites()`: two Vite plugins, `sites-local-sign-in` for `vp dev` (`src/local-sign-in-plugin.ts`) and `sites-hosting-manifest` for `vp build` (`src/hosting-manifest-plugin.ts`). |
 
-The Site registers it in `apps/site/vite.config.ts`.
+The Site registers it in `apps/site/vite.config.ts` (outside Vitest).
 
 ## Local sign-in
 
 In `vp dev`, a middleware emulates the sign-in the Sites platform provides in production. `src/local-sign-in.ts` decides, for every request, whether the server forwards it to the application with edited headers or answers it itself (`SignInOutcome` in `src/sign-in-outcome.ts`); `src/node-request.ts` applies that outcome to Vite's Node request.
 
 - Identity headers a client sends (`oai-authenticated-user-*`) are always dropped.
-- Only a request from this machine (`127.0.0.1`, `::1`) to a loopback host (`localhost`, `127.0.0.1`, `::1`) and the same origin may sign in; any other request to a sign-in path gets `403`, and any other request reaches the application signed out (`src/site-request.ts`).
-- `GET /signin-with-chatgpt` sets the `__sites_local_auth` cookie and `GET` or `POST /signout-with-chatgpt` expires it (`src/sign-in-exchange.ts`, `src/sign-in-cookie.ts`). Both redirect to `return_to` when it stays on this origin and names no sign-in path, to `/` otherwise (`src/return-path.ts`). Requests from another origin or site get `403`, prefetches `204`, other methods `405` with `Allow`.
-- `/callback` gets `501`: only the Sites platform completes a real sign-in.
-- While the browser holds exactly one sign-in cookie with the value `1`, the application receives the local account's identity headers (`local_seedy`, `seedy@sites.test`, `Seedy`; `src/local-account.ts`) and its other cookies without the sign-in cookie.
+- Only a request from this machine (`127.0.0.1`, `::1`, `::ffff:127.0.0.1`) to a loopback host (`localhost`, `127.0.0.1`, `::1`) that addresses that host, not an absolute URL of another origin, may sign in (`src/site-request.ts`); any other request to a sign-in path gets `403`, and any other request reaches the application signed out (`src/local-sign-in.ts`).
+- `GET /signin-with-chatgpt` sets the `__sites_local_auth` cookie and `GET` or `POST /signout-with-chatgpt` expires it (`src/sign-in-exchange.ts`, `src/sign-in-cookie.ts`). Both redirect (`303` after a `POST`, `302` otherwise) to `return_to` when it stays on this origin and names no sign-in path, to `/` otherwise (`src/return-path.ts`). Requests from another origin or site get `403`, prefetches `204`, other methods `405` with `Allow`.
+- From this machine, `/callback` gets `501`: only the Sites platform completes a real sign-in.
+- The application never sees the sign-in cookie. While the browser holds exactly one with the value `1`, the application also receives the local account's identity headers (`local_seedy`, `seedy@sites.test`, `Seedy`; `src/local-account.ts`). A sign-in cookie that cannot be written answers `500`.
 
 ## Hosting manifest
 

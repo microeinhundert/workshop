@@ -10,7 +10,7 @@ import { HOUSE_RULE_EXEMPTIONS, HOUSE_RULES } from './house-rules.ts';
 const RELATIVE_IMPORT_PATTERN = { group: ['./*', '../*'], message: 'Import through the #src/ subpath import instead of a relative path.' };
 
 /**
- * The Studio's Oxlint configuration: every category as an error, Effect's strict preset, the Studio's house rules, and
+ * The Studio's Oxlint configuration: every stable category (all but `nursery`) as an error, Effect's strict preset, the Studio's house rules, and
  * the documented exemptions. Plugin paths resolve from the project root, where `vite.config.ts` lives.
  */
 export const STUDIO_LINT: OxlintConfig = {
