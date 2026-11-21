@@ -1,7 +1,7 @@
 name: Inline video proof
 
 # Throwaway proof for issue #10: can a job post a pull request comment with an inline video?
-# Tries the workflow's own token first, then a personal access token from INLINE_VIDEO_TOKEN if that secret exists.
+# Tries the workflow's own token first, then a personal access token from BROWSER_TESTS_TOKEN if that secret exists.
 # Delete this file, its pull request and its comments once the issue records the outcome.
 on:
   pull_request:
@@ -20,7 +20,7 @@ jobs:
       pull-requests: write
     env:
       PULL_REQUEST: ${{ github.event.pull_request.number }}
-      PAT: ${{ secrets.INLINE_VIDEO_TOKEN }}
+      PAT: ${{ secrets.BROWSER_TESTS_TOKEN }}
     steps:
       - name: Install gh 2.105.0
         env:
