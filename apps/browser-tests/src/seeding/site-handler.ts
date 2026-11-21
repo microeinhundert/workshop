@@ -1,4 +1,6 @@
 import type { Handler } from '@studio/site/tests/helpers/worker-requests.ts';
+import { Result } from 'effect';
+import { Url } from 'effect/http';
 
 /**
  * The cookie of the dev server's mock sign-in; a request that carries it acts as the local user.
@@ -26,9 +28,17 @@ const forwardedHeaders = (incoming: Request, siteOrigin: string) => {
  */
 export const siteHandler = (siteOrigin: string): Handler => {
   return (incoming) => {
-    const url = new URL(incoming.url);
-    const target = new URL(`${url.pathname}${url.search}`, siteOrigin);
+    const target = Result.flatMap(Url.fromString(incoming.url), (url) => {
+      return Url.fromString(`${url.pathname}${url.search}`, siteOrigin);
+    });
 
-    return fetch(new Request(new Request(target, incoming), { headers: forwardedHeaders(incoming, siteOrigin) }));
+    return Result.match(target, {
+      onFailure: (cause) => {
+        return Promise.reject(cause);
+      },
+      onSuccess: (url) => {
+        return fetch(new Request(new Request(url, incoming), { headers: forwardedHeaders(incoming, siteOrigin) }));
+      },
+    });
   };
 };

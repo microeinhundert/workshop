@@ -54,6 +54,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   ],
   // Enabled for tests below; the page's registry and the server's dehydration own their registries.
   'studio/no-unscoped-atom-registry': 'off',
+  'studio/no-url-constructor': 'error',
   // Enabled for tests below; source has no spies to ban.
   'studio/no-vitest-spies': 'off',
   'studio/no-widen-then-assert': 'error',

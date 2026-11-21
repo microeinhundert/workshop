@@ -1,14 +1,16 @@
 import siteConfig from '@studio/site/vite.config.ts';
+import { Result } from 'effect';
+import { Url } from 'effect/http';
 
 /**
  * The module that builds the scenario, which the seeding run executes as its only test file.
  */
-const SEED_RUNNER = new URL('seed-runner.ts', import.meta.url).pathname;
+const SEED_RUNNER = Result.getOrThrow(Url.fromString('seed-runner.ts', import.meta.url)).pathname;
 
 /**
  * The repository root, which holds both this package and the Site.
  */
-const REPOSITORY = new URL('../../../..', import.meta.url).pathname;
+const REPOSITORY = Result.getOrThrow(Url.fromString('../../../..', import.meta.url)).pathname;
 
 /**
  * The Site's own Vitest configuration with the seed runner as its only test file. Vitest runs in the Site, so the

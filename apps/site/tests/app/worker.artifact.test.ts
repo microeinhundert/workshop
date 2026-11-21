@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, Result, Schema, String } from 'effect';
+import { Array, type Cause, Context, Effect, FileSystem, HashMap, Layer, Option, Path, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
+import { Url } from 'effect/http';
 
 import type worker from '#src/app/worker.ts';
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
@@ -65,8 +66,10 @@ const readProjectFile = Effect.fn('readProjectFile')(function* (relativePath: st
 /**
  * Loads the built Worker module itself, never the source the alias points at.
  */
-const loadBuiltWorker = Effect.promise<WorkerBundle>(() => {
-  return import(new URL('../../dist/server/index.js', import.meta.url).href);
+const loadBuiltWorker = Effect.flatMap(Effect.fromResult(Url.fromString('../../dist/server/index.js', import.meta.url)), (url) => {
+  return Effect.promise<WorkerBundle>(() => {
+    return import(url.href);
+  });
 });
 
 /**
@@ -118,9 +121,15 @@ const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string)
 
   const source = yield* responseText(response);
 
-  const imports = Array.map(Array.fromIterable(String.matchAll(RELATIVE_MODULE_IMPORT)(source)), (match) => {
-    return new URL(match.groups?.specifier ?? '', url).href;
-  });
+  const imports = yield* Effect.forEach(
+    Array.fromIterable(String.matchAll(RELATIVE_MODULE_IMPORT)(source)),
+    (match) => {
+      return Effect.map(Effect.fromResult(Url.fromString(match.groups?.specifier ?? '', url)), (resolved) => {
+        return resolved.href;
+      });
+    },
+    { concurrency: 1 },
+  );
 
   const module: BrowserModule = { contentType: response.headers.get('content-type'), status: response.status, url };
 
@@ -130,7 +139,7 @@ const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string)
 /**
  * Follows relative browser module imports depth first from the pending URLs, recording each response once.
  */
-const crawlFrom = (pending: readonly string[], visited: HashMap.HashMap<string, BrowserModule>): Effect.Effect<HashMap.HashMap<string, BrowserModule>, never, BuiltWorker> => {
+const crawlFrom = (pending: readonly string[], visited: HashMap.HashMap<string, BrowserModule>): Effect.Effect<HashMap.HashMap<string, BrowserModule>, Cause.IllegalArgumentError, BuiltWorker> => {
   return Effect.gen(function* () {
     if (!Array.isReadonlyArrayNonEmpty(pending)) {
       return visited;

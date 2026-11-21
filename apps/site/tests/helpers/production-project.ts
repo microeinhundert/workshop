@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, String } from 'effect';
+import { Url } from 'effect/http';
 import type { Metafile } from 'esbuild';
 
 import { esbuild } from '#scripts/lib/esbuild.ts';
@@ -126,7 +127,8 @@ const readSources = Effect.fn('readSources')(function* (root: string, modules: r
  */
 const loadProject = Effect.gen(function* () {
   const path = yield* Path.Path;
-  const root = yield* path.fromFileUrl(new URL('../..', import.meta.url));
+  const url = yield* Effect.fromResult(Url.fromString('../..', import.meta.url));
+  const root = yield* path.fromFileUrl(url);
   const modules = yield* sourceModules(root);
   const graph: Metafile['inputs'] = yield* buildGraph(root, modules);
   const sources = yield* readSources(root, modules);

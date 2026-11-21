@@ -72,11 +72,12 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The redirecting `fetch` runs inside workerd, loaded by the Site's dev server from outside the Site's dependency
-    // graph, so it imports nothing and uses the platform's own string and array methods.
+    // graph, so it imports nothing and uses the platform's own string, array and URL methods.
     files: ['src/site/outbound-redirects.ts'],
     rules: {
       'effecttsgo/prefer-effect-array': 'off',
       'effecttsgo/prefer-effect-string': 'off',
+      'studio/no-url-constructor': 'off',
     },
   },
 ];
