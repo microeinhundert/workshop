@@ -9,7 +9,7 @@ import { errorAnswer, html } from '#tests/helpers/response-bodies.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
-import actions from '#src/features/generations/ui/generation-card-actions.module.css';
+import actions from '#src/features/generations/ui/generation-card-actions/generation-card-actions.module.css';
 
 /**
  * Generation record of the shared test draft; it is pending unless a status is given.

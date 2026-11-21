@@ -50,7 +50,7 @@ Controller actions run their programs on the shared runtime through the request'
 - Components meet Effect only through the binding of [`@studio/ui`](../../packages/ui/README.md): component state lives in atoms of a per-page registry, handlers are Effect programs interrupted with the component, and the registry is disposed on `pagehide`.
 - Remote data comes from `StudioClient`, an `AtomRpc` service over the RPC contract. Page queries are declared once each and seeded on the server from the same linked view their RPC answers with, so a page makes no request on load. Mutations invalidate reactivity keys instead of refetching by hand.
 - Display logic (labels, states, notices) lives in each slice's `model/`, not in components.
-- Every component styles itself with a CSS module next to it that uses only the design tokens of `@studio/ui`. Class names are typed from generated typings, and one scoped-name scheme is shared by the Worker build, the browser build and Vitest, so server-rendered class names match the stylesheet.
+- Every component styles itself with a CSS module in its own directory, beside the component, that uses only the design tokens of `@studio/ui`. Class names are typed from generated typings, and one scoped-name scheme is shared by the Worker build, the browser build and Vitest, so server-rendered class names match the stylesheet.
 
 ## Wire shapes and state ownership
 

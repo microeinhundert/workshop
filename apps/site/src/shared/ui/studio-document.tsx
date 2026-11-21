@@ -1,8 +1,8 @@
-import { SkipLink } from '@studio/ui/components/skip-link.tsx';
-import { classNames } from '@studio/ui/styles/class-names.ts';
+import { SkipLink } from '@studio/ui/components/skip-link/skip-link.tsx';
+import { classNames } from '@studio/ui/lib/class-names.ts';
 import type { Handle, RemixNode } from 'remix/component';
 
-import { type ActivePage, StudioSidebar } from '#src/shared/ui/studio-sidebar.tsx';
+import { type ActivePage, StudioSidebar } from '#src/shared/ui/studio-sidebar/studio-sidebar.tsx';
 
 import base from '@studio/ui/styles/base.module.css';
 import tokens from '@studio/ui/styles/tokens.module.css';

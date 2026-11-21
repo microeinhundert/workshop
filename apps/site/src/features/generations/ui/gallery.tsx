@@ -1,6 +1,6 @@
 import { useQuery } from '@studio/ui/binding/component-atoms.ts';
-import { ButtonLink } from '@studio/ui/components/button.tsx';
-import { PageHeading } from '@studio/ui/components/page-heading.tsx';
+import { ButtonLink } from '@studio/ui/components/button/button.tsx';
+import { PageHeading } from '@studio/ui/components/page-heading/page-heading.tsx';
 import { Struct } from 'effect';
 import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
@@ -8,10 +8,10 @@ import { clientEntry, type Handle } from 'remix/component';
 import { isEmptyCollection } from '#src/features/generations/model/gallery-display.ts';
 import { DeletionFlow } from '#src/features/generations/ui/deletion-flow.tsx';
 import { GalleryContent } from '#src/features/generations/ui/gallery-content.tsx';
-import { GalleryEmptyState } from '#src/features/generations/ui/gallery-empty-state.tsx';
+import { GalleryEmptyState } from '#src/features/generations/ui/gallery-empty-state/gallery-empty-state.tsx';
 import { type GalleryPosition, galleryQuery } from '#src/shared/rpc/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
-import { PAGE_TOPLINE, PageFrame } from '#src/shared/ui/page-frame.tsx';
+import { PAGE_TOPLINE, PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 
 /**
  * Where ChatGPT users install the Studio plugin, which creates new generations.

@@ -1,9 +1,9 @@
 import type { Handle } from 'remix/component';
 
 import type { GalleryPageSchema } from '#src/features/generations/model/gallery-views.ts';
-import { CollectionToolbar } from '#src/features/generations/ui/collection-toolbar.tsx';
-import { GalleryPagination } from '#src/features/generations/ui/gallery-pagination.tsx';
-import { GenerationGrid } from '#src/features/generations/ui/generation-grid.tsx';
+import { CollectionToolbar } from '#src/features/generations/ui/collection-toolbar/collection-toolbar.tsx';
+import { GalleryPagination } from '#src/features/generations/ui/gallery-pagination/gallery-pagination.tsx';
+import { GenerationGrid } from '#src/features/generations/ui/generation-grid/generation-grid.tsx';
 import type { GalleryPosition } from '#src/shared/rpc/studio-queries.ts';
 
 /**

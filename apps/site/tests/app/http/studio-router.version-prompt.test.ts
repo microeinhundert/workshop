@@ -9,7 +9,7 @@ import { responseText } from '#tests/helpers/response-bodies.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
-import promptStyles from '#src/shared/ui/prompt-card.module.css';
+import promptStyles from '#src/shared/ui/prompt-card/prompt-card.module.css';
 
 /**
  * HTML entities the detail page escapes, paired with their characters; `&amp;` comes last, so unescaping one entity
