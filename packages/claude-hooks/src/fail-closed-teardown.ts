@@ -1,0 +1,21 @@
+import { Exit, type Runtime } from 'effect';
+
+/**
+ * The exit code with which a PreToolUse hook blocks the tool call; Claude Code shows the hook's standard error to the
+ * agent as the reason.
+ */
+const BLOCK = 2;
+
+/**
+ * Ends a guard hook's process: exit code 0 lets the tool call run, and every other outcome (a refusal, a defect, an
+ * interruption) blocks it, because Claude Code would let the call run after any exit code other than 2.
+ */
+export const failClosedTeardown: Runtime.Teardown = (exit, onExit) => {
+  if (Exit.isSuccess(exit)) {
+    onExit(0);
+
+    return;
+  }
+
+  onExit(BLOCK);
+};
