@@ -1,4 +1,4 @@
-import { Array, Schema } from 'effect';
+import { Array, Option, Schema } from 'effect';
 
 /**
  * A file Playwright attached to a test: a recording, a screenshot or a note. Only files on disk carry a path.
@@ -42,9 +42,22 @@ const SuiteSchema: Schema.Codec<Suite> = Schema.Struct({
 });
 
 /**
+ * An error Playwright reports outside any test, such as a spec file that does not load.
+ */
+const ReportErrorSchema = Schema.Struct({ message: Schema.optionalKey(Schema.String) });
+
+/**
  * The part of Playwright's JSON report the CLI reads, as the text of the report file.
  */
-export const PlaywrightReportSchema = Schema.fromJsonString(Schema.Struct({ suites: Schema.Array(SuiteSchema) }));
+export const PlaywrightReportSchema = Schema.fromJsonString(Schema.Struct({ errors: Schema.optionalKey(Schema.Array(ReportErrorSchema)), suites: Schema.Array(SuiteSchema) }));
+
+/**
+ * What a run of a spec reported: the errors outside any test, and every test run in the order the tests ran.
+ */
+export interface ReportedRun {
+  readonly errors: readonly string[];
+  readonly results: readonly TestResult[];
+}
 
 /**
  * Every test run of a group and of the groups inside it.
@@ -60,8 +73,12 @@ const suiteResults = (suite: Suite): readonly TestResult[] => {
 };
 
 /**
- * Every test run of a report, in the order the tests ran.
+ * What a report says about the run of a spec: its errors outside any test, with their messages, and every test run.
  */
-export const reportResults = (report: typeof PlaywrightReportSchema.Type) => {
-  return Array.flatMap(report.suites, suiteResults);
+export const reportedRun = (report: typeof PlaywrightReportSchema.Type): ReportedRun => {
+  const errors = Array.flatMap(report.errors ?? [], (reported) => {
+    return Option.toArray(Option.fromUndefinedOr(reported.message));
+  });
+
+  return { errors, results: Array.flatMap(report.suites, suiteResults) };
 };

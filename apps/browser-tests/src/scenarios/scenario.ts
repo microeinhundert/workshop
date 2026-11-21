@@ -16,7 +16,7 @@ const generationCount = (minimum: number) => {
  * One step of a scenario: a builder of the catalogue with its parameters. Each builder writes its state through the
  * app's own tools, as the signed-in local user, so the state is one the app could really have produced.
  */
-export const ScenarioStepSchema = Schema.Union([
+const ScenarioStepSchema = Schema.Union([
   Schema.Struct({ builder: Schema.Literal('connected-key') }).annotate({ description: 'The user has a connected BFL key and nothing else.' }),
   Schema.Struct({ builder: Schema.Literal('empty-gallery') }).annotate({ description: 'The user has no generations: the gallery shows its empty state. Seeds nothing; names the state.' }),
   Schema.Struct({ builder: Schema.Literal('completed-generations'), count: generationCount(1) }).annotate({

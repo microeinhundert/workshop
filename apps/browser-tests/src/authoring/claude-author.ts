@@ -1,4 +1,4 @@
-import { Array, Effect, type FileSystem, Option, type Path, Ref, Schema } from 'effect';
+import { Array, Context, Effect, FileSystem, Function, Option, Path, type PlatformError, Ref, Schema } from 'effect';
 
 import { AUTHORING_INSTRUCTIONS } from '#src/authoring/authoring-instructions.ts';
 import type { CaseAuthor, Judgement } from '#src/authoring/case-author.ts';
@@ -6,6 +6,12 @@ import { type SpecWorkspace, writeSpec } from '#src/authoring/spec-workspace.ts'
 import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
 import { Claude } from '#src/claude/claude.ts';
 import { type PlannedCase, PlannedCaseSchema } from '#src/plan/plan.ts';
+import { ToolFailed } from '#src/tools/tool-failed.ts';
+
+/**
+ * Separates the sections of a prompt by a blank line.
+ */
+const PROMPT_SECTION_SEPARATOR = '\n\n';
 
 /**
  * The complete source of a spec file.
@@ -33,32 +39,23 @@ const encodeCase = Schema.encodeEffect(Schema.fromJsonString(PlannedCaseSchema))
 /**
  * What an author works with: the case, the model that writes, and the workspace its specs go to.
  */
-export interface AuthoringOptions {
+interface AuthoringOptions {
   readonly model: string;
   readonly planned: PlannedCase;
   readonly workspace: SpecWorkspace;
 }
 
 /**
- * Where Claude finds what the browser kept of a failed run, as far as it kept anything.
+ * Where Claude finds the screenshot of a failed run, as far as the browser kept one.
  */
-const keptFiles = (outcome: SpecOutcome) => {
-  const screenshot = Option.match(outcome.screenshot, {
-    onNone: () => {
-      return 'No screenshot was kept.';
-    },
+const screenshotNote = (outcome: SpecOutcome) => {
+  return Option.match(outcome.screenshot, {
+    onNone: Function.constant('No screenshot was kept.'),
     onSome: (file) => {
       return `The screenshot of the failure is ${file}; Playwright's error context is next to it.`;
     },
   });
-
-  return screenshot;
 };
-
-/**
- * Separates the sections of a prompt by a blank line.
- */
-const PROMPT_SECTION_SEPARATOR = '\n\n';
 
 /**
  * What Claude reads when it writes the first spec of a case.
@@ -82,7 +79,16 @@ interface FailedRun {
  * What Claude reads when it judges a failed run of a spec.
  */
 const judgePrompt = ({ caseJson, failure, outcome, specFile }: FailedRun) => {
-  return Array.join([`The spec ${specFile} failed for this case:`, caseJson, 'Playwright reported:', failure, keptFiles(outcome), 'Judge who is at fault.'], PROMPT_SECTION_SEPARATOR);
+  return Array.join([`The spec ${specFile} failed for this case:`, caseJson, 'Playwright reported:', failure, screenshotNote(outcome), 'Judge who is at fault.'], PROMPT_SECTION_SEPARATOR);
+};
+
+/**
+ * The failure of a spec that could not be saved, as a tool failure of the case.
+ */
+const saveFailed = (caseId: string) => {
+  return (cause: PlatformError.PlatformError) => {
+    return ToolFailed.make({ message: `Could not save the spec of case ${caseId}: ${cause.message}`, output: '' });
+  };
 };
 
 /**
@@ -92,7 +98,7 @@ const judgePrompt = ({ caseJson, failure, outcome, specFile }: FailedRun) => {
  */
 export const claudeAuthor = Effect.fnUntraced(function* ({ model, planned, workspace }: AuthoringOptions) {
   const claude = yield* Claude;
-  const files = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
+  const files = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
   const attempts = yield* Ref.make(0);
   const caseJson = yield* Effect.orDie(encodeCase(planned));
   const task = { access: workspace.access, instructions: AUTHORING_INSTRUCTIONS, model };
@@ -105,7 +111,7 @@ export const claudeAuthor = Effect.fnUntraced(function* ({ model, planned, works
       return count + 1;
     });
 
-    return yield* writeSpec(workspace, `${planned.id}.${attempt}.spec.ts`, source).pipe(Effect.orDie, Effect.provideContext(files));
+    return yield* writeSpec(workspace, `${planned.id}.${attempt}.spec.ts`, source).pipe(Effect.mapError(saveFailed(planned.id)), Effect.provideContext(files));
   });
 
   /**

@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
 import { FIXED_CASE } from '#src/cases/fixed-case.ts';
-import { caseResult } from '#src/results/case-result.ts';
+import { caseResult } from '#src/run/case-result.ts';
 import type { Settlement } from '#src/run/case-settlement.ts';
 
 /**

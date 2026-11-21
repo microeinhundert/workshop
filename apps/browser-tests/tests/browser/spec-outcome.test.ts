@@ -23,7 +23,7 @@ const FAILED: TestResult = {
 
 describe('Spec outcome', () => {
   it('passes a spec whose every test run passed, with its recording', () => {
-    const outcome = specOutcome([PASSED]);
+    const outcome = specOutcome({ errors: [], results: [PASSED] });
 
     assertNone(outcome.failure);
     assertSome(outcome.video, '/artifacts/video.webm');
@@ -31,33 +31,39 @@ describe('Spec outcome', () => {
   });
 
   it('fails a spec with the message of its first failed run, without terminal colors', () => {
-    const outcome = specOutcome([PASSED, FAILED]);
+    const outcome = specOutcome({ errors: [], results: [PASSED, FAILED] });
 
     assertSome(outcome.failure, 'Error: locator not found');
   });
 
   it('keeps the screenshot of a failed spec', () => {
-    const outcome = specOutcome([FAILED]);
+    const outcome = specOutcome({ errors: [], results: [FAILED] });
 
     assertSome(outcome.screenshot, '/artifacts/test-failed-1.png');
     assertSome(outcome.video, '/artifacts/failed.webm');
   });
 
   it('fails a spec that timed out, even without a message', () => {
-    const outcome = specOutcome([{ attachments: [], status: 'timedOut' }]);
+    const outcome = specOutcome({ errors: [], results: [{ attachments: [], status: 'timedOut' }] });
 
     assertSome(outcome.failure, 'The spec failed without a message.');
   });
 
   it('fails a spec that ran no test', () => {
-    const outcome = specOutcome([]);
+    const outcome = specOutcome({ errors: [], results: [] });
 
     assertSome(outcome.failure, 'The spec ran no test.');
   });
 
   it('ignores an attachment that is not a file on disk', () => {
-    const outcome = specOutcome([{ attachments: [{ name: 'video' }], status: 'passed' }]);
+    const outcome = specOutcome({ errors: [], results: [{ attachments: [{ name: 'video' }], status: 'passed' }] });
 
     assertNone(outcome.video);
+  });
+
+  it('fails a spec that could not load with the reason Playwright gave, without terminal colors', () => {
+    const outcome = specOutcome({ errors: ['SyntaxError: \u001B[31mUnexpected token\u001B[39m'], results: [] });
+
+    assertSome(outcome.failure, 'The spec could not load: SyntaxError: Unexpected token');
   });
 });

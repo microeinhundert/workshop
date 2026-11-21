@@ -1,7 +1,7 @@
 import { Schema, SchemaTransformation } from 'effect';
 
 import { BflBehaviourSchema } from '#src/bfl/bfl-behaviour.ts';
-import { NotTestedSchema, StepsSchema } from '#src/results/manifest.ts';
+import { NothingToTestSchema, NotTestedSchema, StepsSchema } from '#src/results/manifest.ts';
 import { ScenarioSchema } from '#src/scenarios/scenario.ts';
 
 /**
@@ -35,14 +35,6 @@ export const PlannedCaseSchema = Schema.Struct({
  * A case of a plan.
  */
 export type PlannedCase = typeof PlannedCaseSchema.Type;
-
-/**
- * A plan for a pull request without a user-visible change: nothing runs, and the reason says why.
- */
-const NothingToTestSchema = Schema.Struct({
-  kind: Schema.Literal('nothing-to-test'),
-  reason: Schema.NonEmptyString.annotate({ description: 'Why the pull request changes nothing a user can see in the browser.' }),
-});
 
 /**
  * The cases the planner proposes, every one worth running, the most important first.
@@ -105,7 +97,7 @@ export type CandidatePlan = typeof CandidatePlanSchema.Type;
  * The plan of a run: the cases it executes and the planned cases it leaves out, or the finding that nothing is to
  * test.
  */
-export const PlanSchema = Schema.Union([NothingToTestSchema, Schema.Struct({ ...ProposedCasesSchema.fields, notTested: Schema.Array(NotTestedSchema) })]);
+const PlanSchema = Schema.Union([NothingToTestSchema, Schema.Struct({ ...ProposedCasesSchema.fields, notTested: Schema.Array(NotTestedSchema) })]);
 
 /**
  * The plan of a run.

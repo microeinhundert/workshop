@@ -1,24 +1,22 @@
-import { Array, Console, Duration, Effect, Option, Path, Schema } from 'effect';
+import { Array, Console, DateTime, Duration, Effect, Function, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { claudeAuthor } from '#src/authoring/claude-author.ts';
 import { fixedAuthor } from '#src/authoring/fixed-author.ts';
 import { type SpecWorkspace, specWorkspace } from '#src/authoring/spec-workspace.ts';
 import { FIXED_CASE, FIXED_SPEC } from '#src/cases/fixed-case.ts';
-import { maxCasesFlag, modelFlag, pullRequestFlag } from '#src/commands/planning-flags.ts';
+import { maxCasesFlag, modelFlag, PositiveIntSchema, pullRequestFlag } from '#src/commands/planning-flags.ts';
 import { portFlag } from '#src/commands/port-flag.ts';
+import { resultsFlag } from '#src/commands/results-flag.ts';
 import type { Plan, PlannedCase } from '#src/plan/plan.ts';
 import { planPullRequest } from '#src/plan/planner.ts';
+import { requireCheckoutOf } from '#src/pull-request/pull-request-checkout.ts';
 import { PullRequests } from '#src/pull-request/pull-requests.ts';
 import type { Manifest } from '#src/results/manifest.ts';
 import { prepareResultsFolder, writeManifest } from '#src/results/results-folder.ts';
-import { runCases } from '#src/run/plan-run.ts';
+import { runCases, timeLeft } from '#src/run/plan-run.ts';
 import { standInServerLayer } from '#src/site/stand-in-server.ts';
-
-/**
- * Folder the results go to unless the caller picks another.
- */
-const DEFAULT_RESULTS = 'results';
+import { commandFailed, ToolFailed } from '#src/tools/tool-failed.ts';
 
 /**
  * Minutes a run may take unless the caller picks another limit.
@@ -47,12 +45,10 @@ interface RunCommandOptions {
  */
 const planOf = ({ maxCases, model, pr }: RunCommandOptions) => {
   return Option.match(pr, {
-    onNone: () => {
-      return Effect.succeed(FIXED_PLAN);
-    },
+    onNone: Function.constant(Effect.succeed(FIXED_PLAN)),
     onSome: Effect.fnUntraced(function* (number) {
       const pullRequests = yield* PullRequests;
-      const pullRequest = yield* pullRequests.read(number);
+      const pullRequest = yield* Effect.flatMap(pullRequests.read(number), requireCheckoutOf);
 
       return yield* planPullRequest(pullRequest, { maxCases, model });
     }),
@@ -92,9 +88,33 @@ const summary = (manifest: Manifest) => {
 };
 
 /**
- * Executes a plan into its manifest. A plan with nothing to test starts no Site and no browser.
+ * Where and until when a run executes its plan: the results folder and the deadline the time limit set when the
+ * command started.
  */
-const executePlan = Effect.fnUntraced(function* (plan: Plan, options: RunCommandOptions, results: string) {
+interface RunTarget {
+  readonly deadline: DateTime.Utc;
+  readonly results: string;
+}
+
+/**
+ * Plans within the run's time limit, which planning shares with the cases: a planning the deadline interrupts fails
+ * the run, since no case could run after it.
+ */
+const planWithin = Effect.fnUntraced(function* (options: RunCommandOptions, deadline: DateTime.Utc) {
+  const left = yield* timeLeft(deadline);
+
+  return yield* Effect.timeoutOrElse(planOf(options), {
+    duration: left,
+    orElse: () => {
+      return Effect.fail(ToolFailed.make({ message: `Planning did not finish within the time limit of ${options.timeLimitMinutes} minutes.`, output: '' }));
+    },
+  });
+});
+
+/**
+ * Executes a plan into its manifest before the deadline. A plan with nothing to test starts no Site and no browser.
+ */
+const executePlan = Effect.fnUntraced(function* (plan: Plan, options: RunCommandOptions, { deadline, results }: RunTarget) {
   if (plan.kind === 'nothing-to-test') {
     const nothing: Manifest = plan;
 
@@ -102,7 +122,7 @@ const executePlan = Effect.fnUntraced(function* (plan: Plan, options: RunCommand
   }
 
   const workspace = yield* specWorkspace;
-  const ran = yield* runCases(plan.cases, { authorFor: authorOf(options, workspace), port: options.port, results, timeLimit: Duration.minutes(options.timeLimitMinutes), workspace });
+  const ran = yield* runCases(plan.cases, { authorFor: authorOf(options, workspace), deadline, port: options.port, results, workspace });
   const manifest: Manifest = { cases: ran.cases, kind: 'cases', notTested: [...plan.notTested, ...ran.notTested] };
 
   return manifest;
@@ -112,17 +132,23 @@ const executePlan = Effect.fnUntraced(function* (plan: Plan, options: RunCommand
  * Plans, runs and writes the results folder: the manifest and one recording per case. A case that fails or stays
  * inconclusive is a result, not an error; the command fails only when the run could not be carried out.
  */
-const run = Effect.fn('run')(function* (options: RunCommandOptions) {
-  const path = yield* Path.Path;
-  const folder = path.resolve(options.results);
+const run = Effect.fn('run')(
+  function* (options: RunCommandOptions) {
+    const path = yield* Path.Path;
+    const folder = path.resolve(options.results);
 
-  yield* prepareResultsFolder(folder);
-  const plan = yield* planOf(options);
-  const manifest = yield* executePlan(plan, options, folder);
-  yield* writeManifest(folder, manifest);
+    const deadline = yield* Effect.map(DateTime.now, DateTime.addDuration(Duration.minutes(options.timeLimitMinutes)));
 
-  yield* Console.log(`${summary(manifest)}\nResults written to ${folder}`);
-}, Effect.scoped);
+    yield* prepareResultsFolder(folder);
+    const plan = yield* planWithin(options, deadline);
+    const manifest = yield* executePlan(plan, options, { deadline, results: folder });
+    yield* writeManifest(folder, manifest);
+
+    yield* Console.log(`${summary(manifest)}\nResults written to ${folder}`);
+  },
+  Effect.scoped,
+  Effect.catchTag(['BadArgument', 'IllegalArgumentError', 'PlatformError', 'SchemaError'], commandFailed('run')),
+);
 
 /**
  * `run`: executes the test cases against the Site with a fake BFL, each seeded and recorded, and writes the results
@@ -136,10 +162,10 @@ export const runCommand = Command.make(
     model: modelFlag,
     port: portFlag,
     pr: Flag.optional(pullRequestFlag),
-    results: Flag.String('results').pipe(Flag.withDescription('Folder the manifest and the recordings are written to'), Flag.withDefault(DEFAULT_RESULTS)),
+    results: resultsFlag('Folder the manifest and the recordings are written to'),
     timeLimitMinutes: Flag.Int('time-limit').pipe(
-      Flag.withDescription('Minutes the whole run may take; cases that do not finish in time are listed as not tested'),
-      Flag.withSchema(Schema.Int.check(Schema.isGreaterThan(0))),
+      Flag.withDescription('Minutes the whole run may take, planning included; cases that do not finish in time are listed as not tested'),
+      Flag.withSchema(PositiveIntSchema),
       Flag.withDefault(DEFAULT_TIME_LIMIT_MINUTES),
     ),
   },

@@ -1,7 +1,7 @@
 /**
  * One redirected destination: requests to a host with this suffix are answered by the stand-in below this path.
  */
-export interface OutboundRedirect {
+interface OutboundRedirect {
   readonly hostSuffix: string;
   readonly pathPrefix: string;
 }
@@ -9,7 +9,7 @@ export interface OutboundRedirect {
 /**
  * Where the Worker's outbound requests go in browser testing: the stand-in's origin and the hosts it answers for.
  */
-export interface OutboundRedirects {
+interface OutboundRedirects {
   readonly redirects: readonly OutboundRedirect[];
   readonly standInOrigin: string;
 }

@@ -1,6 +1,6 @@
-import { Effect, Option } from 'effect';
+import { Effect, Option, Result } from 'effect';
 
-import type { CaseAuthor } from '#src/authoring/case-author.ts';
+import type { CaseAuthor, Judgement } from '#src/authoring/case-author.ts';
 import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
 import type { Verdict } from '#src/results/manifest.ts';
 import type { ToolFailed } from '#src/tools/tool-failed.ts';
@@ -39,6 +39,33 @@ interface Parties<Failure, Requirements> {
 const STILL_BROKEN = `The spec still failed after ${MAX_REPAIRS} repairs, so the case says nothing about the app.`;
 
 /**
+ * The outcome of a case whose spec never ran: no failure, screenshot or recording.
+ */
+const NOT_RUN: SpecOutcome = { failure: Option.none(), screenshot: Option.none(), video: Option.none() };
+
+/**
+ * Settles a case as inconclusive when its author could not do its part (Claude failed to answer, or a spec could not
+ * be saved): the case says nothing about the app, and the run goes on with the next case.
+ */
+const authorFailed = (context: string, outcome: SpecOutcome) => {
+  return (failure: ToolFailed): Effect.Effect<Settlement> => {
+    return Effect.succeed({ explanation: Option.some(`${context}: ${failure.message}`), outcome, verdict: 'inconclusive' });
+  };
+};
+
+/**
+ * Settles a case on the author's last judgement of a failed run: `failed` when the app is at fault, `inconclusive`
+ * when the spec still is and no repair is left.
+ */
+const settledBy = (judgement: Judgement, outcome: SpecOutcome): Settlement => {
+  if (judgement.fault === 'app') {
+    return { explanation: Option.some(judgement.explanation), outcome, verdict: 'failed' };
+  }
+
+  return { explanation: Option.some(`${STILL_BROKEN} ${judgement.explanation}`), outcome, verdict: 'inconclusive' };
+};
+
+/**
  * Runs one spec and settles the case when it can be settled: a passing run is `passed`; a failure the author blames
  * on the app is `failed`; a failure of the spec is `inconclusive` once no repair is left. Otherwise the repaired spec
  * runs with one repair less.
@@ -51,27 +78,32 @@ const attempt = <Failure, Requirements>(parties: Parties<Failure, Requirements>,
       return { explanation: Option.none(), outcome, verdict: 'passed' };
     }
 
-    const judgement = yield* parties.author.judge(spec, outcome, outcome.failure.value);
+    const judged = yield* Effect.result(parties.author.judge(spec, outcome, outcome.failure.value));
 
-    if (judgement.fault === 'app') {
-      return { explanation: Option.some(judgement.explanation), outcome, verdict: 'failed' };
+    if (Result.isFailure(judged)) {
+      return yield* authorFailed('The failed run could not be judged', outcome)(judged.failure);
     }
 
-    if (repairsLeft === 0) {
-      return { explanation: Option.some(`${STILL_BROKEN} ${judgement.explanation}`), outcome, verdict: 'inconclusive' };
+    if (judged.success.fault === 'app' || repairsLeft === 0) {
+      return settledBy(judged.success, outcome);
     }
 
-    return yield* attempt(parties, judgement.repairedSpec, repairsLeft - 1);
+    return yield* attempt(parties, judged.success.repairedSpec, repairsLeft - 1);
   });
 };
 
 /**
  * Settles one case: its author's first spec runs, and every failure is judged by the author. The app's fault ends
  * the case as `failed` with the author's explanation; a faulty spec is repaired and run again, at most
- * `MAX_REPAIRS` times, after which the case is `inconclusive`.
+ * `MAX_REPAIRS` times, after which the case is `inconclusive`. A case whose author fails to write or judge a spec is
+ * `inconclusive` too, with the reason; only a failure to run a spec (the Site, the seeding, the browser) fails the
+ * settlement.
  */
 export const settleCase = <Failure, Requirements>(author: CaseAuthor, run: RunSpec<Failure, Requirements>) => {
-  return Effect.flatMap(author.firstSpec, (spec) => {
-    return attempt({ author, run }, spec, MAX_REPAIRS);
+  return Effect.matchEffect(author.firstSpec, {
+    onFailure: authorFailed('The spec could not be written', NOT_RUN),
+    onSuccess: (spec) => {
+      return attempt({ author, run }, spec, MAX_REPAIRS);
+    },
   });
 };

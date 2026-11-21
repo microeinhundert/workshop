@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { PlaywrightReportSchema, reportResults } from '#src/browser/playwright-report.ts';
+import { PlaywrightReportSchema, reportedRun } from '#src/browser/playwright-report.ts';
 import { REPORT_FILE, specEnvironment } from '#src/browser/spec-environment.ts';
 import { specOutcome } from '#src/browser/spec-outcome.ts';
 import { packagePath } from '#src/package-paths.ts';
@@ -22,7 +22,7 @@ const PLAYWRIGHT = 'playwright';
  * What one spec run needs: the dev server it opens, the spec file by its path inside this package, and the folder
  * for its report and artifacts.
  */
-export interface SpecRunOptions {
+interface SpecRunOptions {
   readonly output: string;
   readonly siteOrigin: string;
   readonly spec: string;
@@ -66,5 +66,5 @@ export const runSpec = Effect.fn('runSpec')(function* ({ output, siteOrigin, spe
   const run = yield* runTool(`Playwright (${spec})`, command);
   const report = yield* readReport(run, output);
 
-  return specOutcome(reportResults(report));
+  return specOutcome(reportedRun(report));
 });

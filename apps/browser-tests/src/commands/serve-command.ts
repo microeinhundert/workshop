@@ -9,6 +9,7 @@ import { seedSite } from '#src/seeding/seed-site.ts';
 import { siteDevServer } from '#src/site/site-dev-server.ts';
 import { emptySiteState } from '#src/site/site-state.ts';
 import { standInOrigin, standInServerLayer } from '#src/site/stand-in-server.ts';
+import { commandFailed } from '#src/tools/tool-failed.ts';
 
 /**
  * The page the mock sign-in sends a person to: the connection page, where a key is entered.
@@ -19,7 +20,7 @@ const SIGN_IN_PATH = '/signin-with-chatgpt?return_to=/connect';
  * What `serve` is started with: the dev server's port, how the fake BFL treats generations and the scenario the app
  * starts from.
  */
-interface ServeOptions {
+interface ServeCommandOptions {
   readonly bflBehaviour: BflBehaviour;
   readonly port: number;
   readonly scenario: Scenario;
@@ -37,20 +38,24 @@ const preparingState = (scenario: Scenario) => {
  * Starts the Site against the stand-in, seeds the scenario, and keeps both running until the command is
  * interrupted. The chosen BFL behaviour applies to what the user does after the seeding.
  */
-const serve = Effect.fn('serve')(function* ({ bflBehaviour, port, scenario }: ServeOptions) {
-  const script = yield* BflScript;
-  const standIn = yield* standInOrigin;
+const serve = Effect.fn('serve')(
+  function* ({ bflBehaviour, port, scenario }: ServeCommandOptions) {
+    const script = yield* BflScript;
+    const standIn = yield* standInOrigin;
 
-  yield* preparingState(scenario);
-  const site = yield* siteDevServer({ port, standInOrigin: standIn });
-  yield* seedSite({ siteOrigin: site.origin, standInOrigin: standIn }, scenario);
-  yield* script.select(bflBehaviour);
+    yield* preparingState(scenario);
+    const site = yield* siteDevServer({ port, standInOrigin: standIn });
+    yield* seedSite({ siteOrigin: site.origin, standInOrigin: standIn }, scenario);
+    yield* script.select(bflBehaviour);
 
-  yield* Console.log(`Studio is running with a fake BFL (${bflBehaviour}). Sign in at ${site.origin}${SIGN_IN_PATH} and connect any key.`);
-  yield* Console.log('Press Ctrl+C to stop.');
+    yield* Console.log(`Studio is running with a fake BFL (${bflBehaviour}). Sign in at ${site.origin}${SIGN_IN_PATH} and connect any key.`);
+    yield* Console.log('Press Ctrl+C to stop.');
 
-  return yield* Effect.never;
-}, Effect.scoped);
+    return yield* Effect.never;
+  },
+  Effect.scoped,
+  Effect.catchTag(['BadArgument', 'IllegalArgumentError', 'PlatformError'], commandFailed('serve')),
+);
 
 /**
  * `serve`: the Site's dev server with the mock sign-in, seeded with the chosen scenario, and a fake BFL that treats

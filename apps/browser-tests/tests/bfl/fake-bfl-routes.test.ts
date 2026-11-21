@@ -5,8 +5,8 @@ import { HttpClient, HttpClientRequest, HttpClientResponse, HttpRouter } from 'e
 
 import { type BflBehaviour, INVALID_BFL_KEY } from '#src/bfl/bfl-behaviour.ts';
 import { BflScript } from '#src/bfl/bfl-script.ts';
-import { cannedImage } from '#src/bfl/canned-image.ts';
 import { fakeBflRoutes } from '#src/bfl/fake-bfl-routes.ts';
+import { cannedImage } from '#src/site/canned-image.ts';
 
 /**
  * The fake BFL on a test server, with its script and a client that calls it.

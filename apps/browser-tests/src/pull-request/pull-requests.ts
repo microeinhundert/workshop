@@ -1,13 +1,13 @@
 import { Context, Effect, Layer, Schema } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
+import { gh } from '#src/tools/github-cli.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
 
 /**
  * What GitHub reports about a pull request.
  */
-const PullRequestDetailsSchema = Schema.fromJsonString(Schema.Struct({ body: Schema.String, title: Schema.String }));
+const PullRequestDetailsSchema = Schema.fromJsonString(Schema.Struct({ body: Schema.String, headRefOid: Schema.String, title: Schema.String }));
 
 /**
  * Reads the details GitHub's CLI printed.
@@ -15,37 +15,29 @@ const PullRequestDetailsSchema = Schema.fromJsonString(Schema.Struct({ body: Sch
 const decodeDetails = Schema.decodeEffect(PullRequestDetailsSchema);
 
 /**
- * A pull request as the planner reads it: its number, title, body and diff.
+ * A pull request as the planner reads it: its number, title, body and diff, and the commit at its head.
  */
 export interface PullRequest {
   readonly body: string;
   readonly diff: string;
+  readonly headCommit: string;
   readonly number: number;
   readonly title: string;
 }
-
-/**
- * Runs GitHub's CLI on a pull request of this repository and returns what it printed.
- */
-const gh = Effect.fnUntraced(function* (args: readonly string[]) {
-  const run = yield* Effect.flatMap(runTool('gh', ChildProcess.make('gh', args, { forceKillAfter: TOOL_SHUTDOWN_GRACE })), requireSuccess);
-
-  return run.stdout;
-});
 
 /**
  * Reads a pull request of the checkout's repository through GitHub's CLI, which authenticates with `GH_TOKEN` or the
  * user's own login.
  */
 const readPullRequest = Effect.fn('PullRequests.readPullRequest')(function* (number: number) {
-  const details = yield* Effect.flatMap(gh(['pr', 'view', `${number}`, '--json', 'title,body']), decodeDetails).pipe(
+  const details = yield* Effect.flatMap(gh(['pr', 'view', `${number}`, '--json', 'title,body,headRefOid']), decodeDetails).pipe(
     Effect.catchTag('SchemaError', (cause) => {
       return Effect.fail(ToolFailed.make({ message: `gh returned unreadable details for pull request ${number}.`, output: cause.message }));
     }),
   );
 
   const diff = yield* gh(['pr', 'diff', `${number}`]);
-  const pullRequest: PullRequest = { ...details, diff, number };
+  const pullRequest: PullRequest = { body: details.body, diff, headCommit: details.headRefOid, number, title: details.title };
 
   return pullRequest;
 });

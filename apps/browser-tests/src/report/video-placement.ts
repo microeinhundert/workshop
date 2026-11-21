@@ -12,7 +12,7 @@ export type VideoPlacement = { readonly kind: 'artifact'; readonly url: string }
  * What decides the placement of one recording: its size, the URL of its upload when it was uploaded, and the URL of
  * the run's artifact when the report is written for one.
  */
-export interface RecordedVideo {
+interface RecordedVideo {
   readonly artifactUrl: Option.Option<string>;
   readonly size: ByteSize.ByteSize;
   readonly uploadedUrl: Option.Option<string>;

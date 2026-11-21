@@ -3,8 +3,8 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, Layer } from 'effect';
 import { HttpClient, HttpRouter } from 'effect/http';
 
-import { cannedImage } from '#src/bfl/canned-image.ts';
 import { CHAT_FILES_PREFIX, fakeChatFilesRoutes } from '#src/chat/fake-chat-files-routes.ts';
+import { cannedImage } from '#src/site/canned-image.ts';
 
 /**
  * The fake chat files on a test server, with a client that calls it.

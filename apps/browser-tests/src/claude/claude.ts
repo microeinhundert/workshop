@@ -1,8 +1,8 @@
 import { AnthropicClient, AnthropicLanguageModel } from '@effect/ai-anthropic';
-import { Config, Context, Effect, type FileSystem, Layer, type Path, type Redacted, type Schema, Stream } from 'effect';
+import { Array, Config, Context, Effect, FileSystem, Layer, Path, type Redacted, Schedule, type Schema, Stream } from 'effect';
 import { type AiError, Chat, LanguageModel } from 'effect/ai';
-import type { HttpClient } from 'effect/http';
-import type { ChildProcessSpawner } from 'effect/process';
+import { HttpClient, type HttpClientError } from 'effect/http';
+import { ChildProcessSpawner } from 'effect/process';
 
 import type { FileAccess } from '#src/claude/file-access.ts';
 import { fileToolHandlers } from '#src/claude/file-tool-handlers.ts';
@@ -91,10 +91,52 @@ const requireApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), () => {
 });
 
 /**
+ * The status the Anthropic API answers with while it is overloaded; a later attempt usually gets through.
+ */
+const OVERLOADED_STATUS = 529;
+
+/**
+ * The statuses a request is retried on: the transient ones `HttpClient.retryTransient` knows (timeout, rate limit,
+ * server errors) and the API's overload. Each becomes a failure first, so one retry loop counts them all.
+ */
+const RETRIED_STATUSES = [408, 429, 500, 502, 503, 504, OVERLOADED_STATUS];
+
+/**
+ * Most times a request to the Anthropic API is retried after a transient failure.
+ */
+const MAX_RETRIES = 4;
+
+/**
+ * Pause before the first retry, doubled for each one after it; a `Retry-After` header sets the minimum.
+ */
+const RETRY_SCHEDULE = Schedule.exponential('2 seconds');
+
+/**
+ * Whether a request failed because the Anthropic API was overloaded.
+ */
+const isOverloaded = (error: HttpClientError.HttpClientError) => {
+  return error.response?.status === OVERLOADED_STATUS;
+};
+
+/**
+ * The HTTP client of the Anthropic API, which retries timeouts, rate limits, server errors, overload and lost
+ * connections with back-off, at most `MAX_RETRIES` times in all, as Anthropic's own SDKs do, instead of failing the
+ * task on the first one. Other statuses pass through to the provider, which reads their error bodies.
+ */
+const retryingClient = (client: HttpClient.HttpClient) => {
+  return client.pipe(
+    HttpClient.filterStatus((status) => {
+      return !Array.contains(RETRIED_STATUSES, status);
+    }),
+    HttpClient.retryTransient({ retryOn: 'errors-only', schedule: RETRY_SCHEDULE, times: MAX_RETRIES, while: isOverloaded }),
+  );
+};
+
+/**
  * The task's model through the Anthropic API.
  */
 const anthropicModel = Effect.fnUntraced(function* (model: string, apiKey: Redacted.Redacted) {
-  const client = yield* AnthropicClient.make({ apiKey });
+  const client = yield* AnthropicClient.make({ apiKey, transformClient: retryingClient });
 
   return yield* Effect.provideService(AnthropicLanguageModel.make({ config: { max_tokens: MAX_OUTPUT_TOKENS }, model }), AnthropicClient.AnthropicClient, client);
 });
@@ -108,7 +150,7 @@ type ClaudeServices = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileS
  * Claude through the Anthropic API, using the given services.
  */
 const make = Effect.gen(function* () {
-  const services = yield* Effect.context<ClaudeServices>();
+  const services = yield* Effect.map(Effect.context<ClaudeServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, HttpClient.HttpClient, Path.Path));
 
   /**
    * Runs one task with the task's model and decodes its answer.

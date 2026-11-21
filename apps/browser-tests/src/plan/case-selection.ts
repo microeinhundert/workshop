@@ -11,7 +11,7 @@ const OVER_THE_CAP = 'Over the limit of cases for one run.';
 /**
  * What a selection works from: the items of the pull request's `## Test plan` section and the most cases to run.
  */
-export interface SelectionRules {
+interface SelectionRules {
   readonly maxCases: number;
   readonly testPlanItems: readonly string[];
 }

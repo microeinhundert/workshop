@@ -2,7 +2,7 @@ import { stripVTControlCharacters } from 'node:util';
 
 import { Array, Option } from 'effect';
 
-import type { TestResult } from '#src/browser/playwright-report.ts';
+import type { ReportedRun, TestResult } from '#src/browser/playwright-report.ts';
 
 /**
  * What the failure of a spec is reported as when Playwright gives no message.
@@ -37,11 +37,23 @@ const failureMessage = (result: TestResult) => {
 };
 
 /**
+ * Why a spec that ran no test did not: the errors Playwright reported, such as a file that does not load, or that it
+ * holds no test.
+ */
+const noTestsRun = (errors: readonly string[]) => {
+  if (Array.isReadonlyArrayNonEmpty(errors)) {
+    return `The spec could not load: ${stripVTControlCharacters(Array.join(errors, '\n'))}`;
+  }
+
+  return NO_TESTS;
+};
+
+/**
  * Why the spec did not pass, or none when it ran at least one test and every run passed.
  */
-const failureOf = (results: readonly TestResult[]) => {
+const failureOf = ({ errors, results }: ReportedRun) => {
   if (Array.isReadonlyArrayEmpty(results)) {
-    return Option.some(NO_TESTS);
+    return Option.some(noTestsRun(errors));
   }
 
   const failed = Array.findFirst(results, (result) => {
@@ -64,6 +76,6 @@ export interface SpecOutcome {
  * What running a spec produced: why it failed, or none when it passed, the recording of the session, and the
  * screenshot Playwright takes of a failure.
  */
-export const specOutcome = (results: readonly TestResult[]): SpecOutcome => {
-  return { failure: failureOf(results), screenshot: attachedFile(results, 'screenshot'), video: attachedFile(results, 'video') };
+export const specOutcome = (run: ReportedRun): SpecOutcome => {
+  return { failure: failureOf(run), screenshot: attachedFile(run.results, 'screenshot'), video: attachedFile(run.results, 'video') };
 };

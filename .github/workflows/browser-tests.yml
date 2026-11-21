@@ -19,7 +19,7 @@ on:
         default: 5
         type: number
       time-limit:
-        description: Minutes the run may take
+        description: Minutes the run may take, planning included (at most 30)
         default: 20
         type: number
       model:
@@ -29,8 +29,16 @@ on:
 
 permissions: {}
 
+# A new run of a pull request cancels the one in progress. An event the test job skips (another label added, a push
+# without the label) gets a group of its own, so it never cancels a run that is testing.
 concurrency:
-  group: browser-tests-${{ github.event.pull_request.number || inputs.pull-request }}
+  group: >-
+    browser-tests-${{ github.event.pull_request.number || inputs.pull-request }}-${{
+      github.event_name == 'pull_request' && (
+        !contains(github.event.pull_request.labels.*.name, 'browser-test') ||
+        (github.event.action == 'labeled' && github.event.label.name != 'browser-test')
+      ) && github.run_id || 'test'
+    }}
   cancel-in-progress: true
 
 env:
@@ -54,6 +62,22 @@ jobs:
     outputs:
       artifact-url: ${{ steps.upload.outputs.artifact-url }}
     steps:
+      # A dispatch runs the pull request's code with the API key, so it accepts only pull requests of this repository (a
+      # fork's pull_request run gets no secrets in the first place), and only a time limit that fits the job's timeout.
+      - name: Check the dispatch inputs
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TIME_LIMIT: ${{ inputs.time-limit }}
+        run: |
+          if [ "$(gh pr view "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --json isCrossRepository --jq .isCrossRepository)" != "false" ]; then
+            echo "::error::Pull request #$PULL_REQUEST comes from a fork; browser tests run only pull requests of this repository."
+            exit 1
+          fi
+          if [ "$TIME_LIMIT" -gt 30 ]; then
+            echo "::error::The time limit is at most 30 minutes, so the run and its upload fit in the job's 45."
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/pull/{0}/head', inputs.pull-request) || '' }}
