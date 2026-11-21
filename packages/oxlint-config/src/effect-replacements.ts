@@ -2,8 +2,7 @@ import { Array } from 'effect';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
- * ECMAScript, Web and Node.js globals that an Effect module replaces, each with the replacement to use
- * (CONVENTIONS.md, "Effect modules replace ECMAScript built-ins, Web APIs and Node.js APIs").
+ * ECMAScript, Web and Node.js globals that an Effect module replaces, each with the replacement to use.
  */
 export const RESTRICTED_GLOBALS = [
   {
