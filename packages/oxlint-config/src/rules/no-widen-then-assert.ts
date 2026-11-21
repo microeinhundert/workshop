@@ -2,14 +2,10 @@ import { Array, Function, HashSet, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type Scope, type Variable } from 'vite-plus/lint/plugins';
 
 import { type BroadTypeKind, broadTypeKind, isDefinitelyNarrowerRecordType, isDefinitelyObjectType } from '../shared/broad-types.ts';
+import { enclosingBoundary } from '../shared/function-boundary.ts';
 import { unwrapParentheses } from '../shared/parentheses.ts';
 import { isTypeAssertion, type TypeAssertion } from '../shared/type-assertions.ts';
 import { typesHaveSameSyntax } from '../shared/type-syntax.ts';
-
-/**
- * Nodes that start a new function body, so bindings on either side of them belong to different flows.
- */
-const FUNCTION_BOUNDARY_TYPES = HashSet.make('ArrowFunctionExpression', 'FunctionDeclaration', 'FunctionExpression', 'TSDeclareFunction', 'TSEmptyBodyFunctionExpression');
 
 /**
  * Expressions whose value is established by their own syntax.
@@ -57,23 +53,6 @@ interface WidenedBinding {
   readonly declaredAt: number;
   readonly evidence: KnownValueEvidence;
 }
-
-/**
- * Nearest enclosing function of a node, or the program when the node sits outside every function.
- */
-const enclosingBoundary = (node: ESTree.Node): ESTree.Node => {
-  const { parent } = node;
-
-  if (parent === null) {
-    return node;
-  }
-
-  if (parent.type === 'Program' || HashSet.has(FUNCTION_BOUNDARY_TYPES, parent.type)) {
-    return parent;
-  }
-
-  return enclosingBoundary(parent);
-};
 
 /**
  * Variable an identifier resolves to, read from the reference the scope analysis recorded for its exact span.

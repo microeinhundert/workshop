@@ -142,6 +142,20 @@ const reloadStudioAssets = (server: ViteDevServer) => {
 };
 
 /**
+ * Creates the dev server hook that watches the sources: an edit that can change the next bundle reloads the virtual
+ * module.
+ */
+const watchBundleSources = (state: StudioAssetsState) => {
+  return (server: ViteDevServer) => {
+    server.watcher.on('change', (file) => {
+      if (isBundleSource(state, file)) {
+        reloadStudioAssets(server);
+      }
+    });
+  };
+};
+
+/**
  * Serves the compiled browser bundle and its stylesheet to the Worker as the virtual `studio:assets` module.
  * The Worker embeds them, so the deployment is the single `dist/server/index.js` module. In development, an edit
  * of any module the last bundle was built from, in the project or in a workspace package, reloads the module, which
@@ -157,13 +171,7 @@ export const studioAssets = ({ entries }: StudioAssetsOptions): Plugin => {
     configResolved: (config) => {
       MutableRef.set(state.root, config.root);
     },
-    configureServer: (server) => {
-      server.watcher.on('change', (file) => {
-        if (isBundleSource(state, file)) {
-          reloadStudioAssets(server);
-        }
-      });
-    },
+    configureServer: watchBundleSources(state),
     load: (id): null | Promise<string> => {
       if (id !== RESOLVED_STUDIO_ASSETS_MODULE) {
         return null;

@@ -1,5 +1,5 @@
 import { Array, HashSet, Option, String } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
  * Expression types that create a function value directly.
@@ -116,26 +116,31 @@ const isMultilineBlockComment = (comment: ESTree.Comment): boolean => {
 };
 
 /**
+ * Builds the check that reports a node whose directly preceding comment is missing or not a multiline block
+ * comment.
+ */
+const commentRequirement = (context: Context) => {
+  return (node: ESTree.Node) => {
+    const target = commentTarget(node);
+
+    if (Option.exists(Array.last(context.sourceCode.getCommentsBefore(target)), isMultilineBlockComment)) {
+      return;
+    }
+
+    context.report({
+      messageId: 'missing',
+      node: target,
+    });
+  };
+};
+
+/**
  * Requires a multiline `/** ... *\/` block comment on every function, class, method, interface, type alias, enum and
  * module-level constant.
  */
 export const requireBlockComments = defineRule({
   create: (context) => {
-    /**
-     * Reports a node whose directly preceding comment is missing or not a multiline block comment.
-     */
-    const requireComment = (node: ESTree.Node) => {
-      const target = commentTarget(node);
-
-      if (Option.exists(Array.last(context.sourceCode.getCommentsBefore(target)), isMultilineBlockComment)) {
-        return;
-      }
-
-      context.report({
-        messageId: 'missing',
-        node: target,
-      });
-    };
+    const requireComment = commentRequirement(context);
 
     return {
       ClassDeclaration: requireComment,

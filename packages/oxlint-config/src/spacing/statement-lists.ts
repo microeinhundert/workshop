@@ -112,6 +112,25 @@ const listListeners = (handlers: ListHandlers): Visitor => {
 };
 
 /**
+ * Opens a new, empty statement list as the innermost one.
+ */
+const openList = (openLists: OpenLists) => {
+  MutableRef.update(
+    openLists,
+    Array.append<StatementList>({
+      previous: Option.none(),
+    }),
+  );
+};
+
+/**
+ * Closes the innermost open statement list.
+ */
+const closeList = (openLists: OpenLists) => {
+  MutableRef.update(openLists, Array.dropRight(1));
+};
+
+/**
  * Visitor that collects every pair of adjacent statements in a program and hands them over when the program ends.
  */
 export const collectAdjacentStatements = (onProgramEnd: (adjacentStatements: readonly AdjacentStatements[]) => void): Visitor => {
@@ -122,19 +141,14 @@ export const collectAdjacentStatements = (onProgramEnd: (adjacentStatements: rea
    * Opens the statement list of a block-like node.
    */
   const enter = () => {
-    MutableRef.update(
-      openLists,
-      Array.append<StatementList>({
-        previous: Option.none(),
-      }),
-    );
+    openList(openLists);
   };
 
   /**
    * Closes the innermost statement list.
    */
   const exit = () => {
-    MutableRef.update(openLists, Array.dropRight(1));
+    closeList(openLists);
   };
 
   /**

@@ -211,6 +211,37 @@ const createPreviewRenderer = (): ScriptedPreviewRenderer => {
 };
 
 /**
+ * Chat image downloads that always deliver the given bytes as a PNG.
+ */
+const createChatImages = (bytes: Uint8Array): ChatImages => {
+  return {
+    download: () => {
+      return Effect.succeed({
+        data: bytes,
+        mime: PNG_MIME,
+      });
+    },
+  };
+};
+
+/**
+ * A credential vault holding the connected test key, whose writes a use case must not reach.
+ */
+const createCredentials = (): CredentialVault => {
+  return {
+    configured: Effect.succeed(true),
+    /**
+     * The connected test key.
+     */
+    get get() {
+      return Effect.succeedSome(Redacted.make('test-key'));
+    },
+    remove: unexpected(),
+    save: unexpected,
+  };
+};
+
+/**
  * In-memory ports around a scripted provider and preview renderer, whose operations a test scripts and reads back
  * through `@studio/test-kit/scripted-operation.ts`; time follows Effect's Clock, so `it.effect` drives it with
  * `TestClock`. Generations and results use the R2 adapters over one `ScriptedBucket`, so their claim, tombstone, listing
@@ -222,26 +253,9 @@ export const createPorts = (bytes: Uint8Array): Ports => {
 
   return {
     bucket,
-    chatImages: {
-      download: () => {
-        return Effect.succeed({
-          data: bytes,
-          mime: PNG_MIME,
-        });
-      },
-    },
+    chatImages: createChatImages(bytes),
     compositions: createCompositions(MutableHashMap.empty()),
-    credentials: {
-      configured: Effect.succeed(true),
-      /**
-       * The connected test key.
-       */
-      get get() {
-        return Effect.succeedSome(Redacted.make('test-key'));
-      },
-      remove: unexpected(),
-      save: unexpected,
-    },
+    credentials: createCredentials(),
     generations: new R2Generations(storage),
     generator: createGenerator(bytes),
     images: createImages(MutableHashMap.empty()),

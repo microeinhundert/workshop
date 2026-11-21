@@ -141,11 +141,29 @@ const confirmOwner = (generationAccess: (typeof GenerationAccess)['Service']) =>
 };
 
 /**
+ * Builds the operation that stores a derived file unless its generation was deleted meanwhile: the file is written
+ * first, then the generation is confirmed, and a deletion found by that check purges what was stored and fails as not
+ * found.
+ */
+const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) => {
+  const confirm = confirmOwner(generationAccess);
+
+  return Effect.fn('StoredResult.store')(function* (file: DerivedFile) {
+    const results = yield* Results;
+    yield* writeFile(results)(file);
+    yield* confirm(file).pipe(
+      Effect.tapErrorTag('NotFoundError', () => {
+        return results.remove(derivedFileRef(file));
+      }),
+    );
+  });
+};
+
+/**
  * Builds the stored result module on generation access.
  */
 const make = Effect.gen(function* () {
   const generationAccess = yield* GenerationAccess;
-  const confirm = confirmOwner(generationAccess);
 
   /**
    * An accessible generation with its stored result, absent while it is not ready or its original is not stored.
@@ -174,19 +192,7 @@ const make = Effect.gen(function* () {
     });
   });
 
-  /**
-   * Stores a derived file unless its generation was deleted meanwhile: the file is written first, then the
-   * generation is confirmed, and a deletion found by that check purges what was stored and fails as not found.
-   */
-  const store = Effect.fn('StoredResult.store')(function* (file: DerivedFile) {
-    const results = yield* Results;
-    yield* writeFile(results)(file);
-    yield* confirm(file).pipe(
-      Effect.tapErrorTag('NotFoundError', () => {
-        return results.remove(derivedFileRef(file));
-      }),
-    );
-  });
+  const store = storeOperation(generationAccess);
 
   return {
     lookup,

@@ -32,6 +32,13 @@ const isPollCursor = Schema.is(
 type Observe<Failure, Requirements> = (ref: GenerationRef, timeout: Duration.Duration) => Effect.Effect<unknown, Failure, Requirements>;
 
 /**
+ * A failure of one member check, reported to the caller by its message.
+ */
+interface MemberFailure {
+  readonly message: string;
+}
+
+/**
  * What decides the poll after a group poll: the member cursor it returned and whether to poll again.
  */
 interface PolledGroup {
@@ -74,12 +81,7 @@ const requirePollCursor = (cursor: number): Result.Result<number, ValidationErro
  * Checks one member, turning its failure into a per-member error so one bad member cannot fail the whole group
  * poll.
  */
-const pollMember = Effect.fn('Generations.pollMember')(function* <
-  Failure extends {
-    readonly message: string;
-  },
-  Requirements,
->(observe: Observe<Failure, Requirements>, member: GroupMember) {
+const pollMember = Effect.fn('Generations.pollMember')(function* <Failure extends MemberFailure, Requirements>(observe: Observe<Failure, Requirements>, member: GroupMember) {
   const outcome = yield* Effect.result(observe(member.ref, MEMBER_POLL_TIMEOUT));
 
   return Result.mapError(outcome, (failure) => {
@@ -91,18 +93,25 @@ const pollMember = Effect.fn('Generations.pollMember')(function* <
 });
 
 /**
+ * Checks the selected members one after another, collecting each member's outcome.
+ */
+const pollMembers = <Failure extends MemberFailure, Requirements>(observe: Observe<Failure, Requirements>, members: readonly GroupMember[]) => {
+  return Effect.forEach(
+    members,
+    (member) => {
+      return pollMember(observe, member);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+};
+
+/**
  * Builds the operation that checks the next slice of pending members, projects the group once and returns it with a
  * cursor for the following poll. Queued members are never submitted here.
  */
-export const pollGroupOperation = <
-  Failure extends {
-    readonly message: string;
-  },
-  Requirements,
->(
-  services: RecordServices,
-  observe: Observe<Failure, Requirements>,
-) => {
+export const pollGroupOperation = <Failure extends MemberFailure, Requirements>(services: RecordServices, observe: Observe<Failure, Requirements>) => {
   return Effect.fn('Generations.pollGroup')(function* (ref: GenerationRef, requestedCursor: number) {
     const cursor = yield* domain(() => {
       return requirePollCursor(requestedCursor);
@@ -112,15 +121,7 @@ export const pollGroupOperation = <
     const jobs = yield* loadMembers(group);
     const selected = pendingSlice(group, jobs, cursor);
 
-    const outcomes = yield* Effect.forEach(
-      selected,
-      (member) => {
-        return pollMember(observe, member);
-      },
-      {
-        concurrency: 1,
-      },
-    );
+    const outcomes = yield* pollMembers(observe, selected);
 
     const detail = yield* projectGroup(services.events, group);
 

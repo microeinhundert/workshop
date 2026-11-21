@@ -62,6 +62,17 @@ const installerSource = Effect.fnUntraced(function* (standInOrigin: string) {
 });
 
 /**
+ * Resolves the installer's name to its virtual module id, and leaves every other import to Vite.
+ */
+const resolveInstaller = (source: string) => {
+  if (source !== INSTALLER.name) {
+    return null;
+  }
+
+  return INSTALLER.id;
+};
+
+/**
  * A Vite plugin for the Site's dev server that sends the Worker's outbound requests to the stand-in at the given
  * origin: it prepends an import of the installer to the Worker entry, so the Site's source stays as it ships.
  */
@@ -81,13 +92,7 @@ export const outboundRedirectPlugin = Effect.fnUntraced(function* (standInOrigin
       return installer;
     },
     name: 'browser-tests:outbound-redirects',
-    resolveId: (source) => {
-      if (source !== INSTALLER.name) {
-        return null;
-      }
-
-      return INSTALLER.id;
-    },
+    resolveId: resolveInstaller,
     transform: (code, id) => {
       if (!String.endsWith(WORKER_ENTRY_SUFFIX)(id)) {
         return null;

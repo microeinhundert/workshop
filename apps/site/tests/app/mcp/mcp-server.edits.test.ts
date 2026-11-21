@@ -1,59 +1,15 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
-import type { WireArguments } from '@studio/test-kit/wire.ts';
 import { Array, Effect, MutableRef, Predicate } from 'effect';
 
-import { decodeRef, type WireRef } from '#tests/helpers/addresses.ts';
-import { submission } from '#tests/helpers/bfl-submissions.ts';
+import { decodeRef } from '#tests/helpers/addresses.ts';
 import { removeStored, storedEncoded } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
-import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
+import { CAPTION } from '#tests/helpers/draft-inputs.ts';
+import { editArguments, editedCompletion } from '#tests/helpers/follow-up-edits.ts';
 import { draftRecord, resultKey } from '#tests/helpers/storage-keys.ts';
-import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
-
-/**
- * Failure message of a generation whose prompt was not revised for the fresh version.
- */
-const REVISE_PROMPT = 'Save the complete revised composition prompt before generating this fresh version';
-
-/**
- * Tool arguments that start a follow-up edit of a generation.
- */
-const editArguments = (ref: WireRef, instruction = 'Extend the hair to the knees') => {
-  return {
-    ...ref,
-    instruction,
-  };
-};
-
-/**
- * Completes a generation and starts a follow-up draft from it.
- */
-const editedCompletion = Effect.gen(function* () {
-  const { draft, fixture, ref } = yield* completedGeneration;
-  const child = yield* fixture.tool('compose_edit', editArguments(ref));
-
-  return {
-    child,
-    draft,
-    fixture,
-    ref,
-  };
-});
-
-/**
- * Revises a follow-up draft and submits it as a fresh version.
- */
-const generateVersion = Effect.fn('generateVersion')(function* (fixture: Studio, childRef: WireRef, update: WireArguments) {
-  yield* fixture.tool('compose_update', {
-    draftId: childRef.draftId,
-    ...update,
-  });
-  yield* fixture.tool('compose_generate', childRef);
-
-  return childRef;
-});
+import { studio } from '#tests/helpers/studio-fixture.ts';
 
 describe('Follow-up editing', () => {
   it.effect('rejects edits of an unfinished generation', () => {
@@ -119,55 +75,6 @@ describe('Follow-up editing', () => {
     });
   });
 
-  it.effect('requires a revised prompt before generating a fresh version', () => {
-    return Effect.gen(function* () {
-      const { child, fixture } = yield* editedCompletion;
-
-      const failure = yield* fixture.toolError('compose_generate', {
-        draftId: child.id,
-        requestId: 'edit-1',
-      });
-
-      assert.strictEqual(failure.message, REVISE_PROMPT);
-    });
-  });
-
-  it.effect.each<{
-    readonly index: number;
-    readonly label: string;
-    readonly role: keyof Studio['images'];
-  }>([
-    {
-      index: 0,
-      label: 'scene',
-      role: 'scene',
-    },
-    {
-      index: 1,
-      label: 'identity',
-      role: 'person',
-    },
-  ])('sends the original $label to BFL for a fresh version', ({ index, role }) => {
-    return Effect.gen(function* () {
-      const { child, fixture } = yield* editedCompletion;
-
-      yield* generateVersion(
-        fixture,
-        {
-          draftId: child.id,
-          requestId: 'edit-1',
-        },
-        {
-          boxes: layout(),
-          prompt: CAPTION,
-        },
-      );
-
-      const sent = yield* submission(fixture, 'last');
-      assertSome(Array.get(sent.images, index), fixture.images[role]);
-    });
-  });
-
   it.effect('starts from the selected version’s saved prompt after draft changes', () => {
     return Effect.gen(function* () {
       const { draft, fixture, ref } = yield* completedGeneration;
@@ -190,64 +97,6 @@ describe('Follow-up editing', () => {
       const child = yield* fixture.tool('compose_edit', editArguments(ref));
 
       assert.deepStrictEqual(child.scene, draft.scene);
-    });
-  });
-
-  it.effect('sends the complete revised prompt for the fresh version', () => {
-    return Effect.gen(function* () {
-      const { child, fixture } = yield* editedCompletion;
-      const revised = `${CAPTION} Her straight hair reaches her knees.`;
-
-      yield* generateVersion(
-        fixture,
-        {
-          draftId: child.id,
-          requestId: 'fresh-1',
-        },
-        {
-          prompt: revised,
-        },
-      );
-
-      const sent = yield* submission(fixture, 'last');
-      assert.include(sent.prompt, revised);
-    });
-  });
-
-  it.effect('keeps original references across repeated prompt revisions', () => {
-    return Effect.gen(function* () {
-      const { child, draft, fixture } = yield* editedCompletion;
-
-      const childRef = yield* generateVersion(
-        fixture,
-        {
-          draftId: child.id,
-          requestId: 'fresh-1',
-        },
-        {
-          prompt: `${CAPTION} Her hair reaches her knees.`,
-        },
-      );
-
-      yield* fixture.tool('compose_poll', childRef);
-
-      const grandchild = yield* fixture.tool('compose_edit', editArguments(childRef));
-
-      assert.deepStrictEqual(grandchild.scene, draft.scene);
-    });
-  });
-
-  it.effect('does not submit a paid job before the revised prompt is saved', () => {
-    return Effect.gen(function* () {
-      const { child, fixture } = yield* editedCompletion;
-
-      yield* fixture.call('compose_generate', {
-        draftId: child.id,
-        requestId: 'blocked',
-      });
-
-      const submissions = yield* fixture.submissions;
-      assert.lengthOf(submissions, 1);
     });
   });
 

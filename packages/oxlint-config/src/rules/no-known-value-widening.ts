@@ -1,6 +1,7 @@
-import { Array, Function, Option } from 'effect';
+import { Array, Option } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
+import { enclosingFunctionName, functionName, sourceKeyName } from '../shared/function-names.ts';
 import { containsUnknownType, parameterBindingName, parameterTypeAnnotation } from '../shared/function-parameters.ts';
 import { type FunctionLike, localFunctionForCall, variableDeclarator } from '../shared/local-definitions.ts';
 import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
@@ -9,11 +10,6 @@ import { createTypeEnvironment, type TypeEnvironment } from '../shared/type-envi
 import { unwrapTypedExpression } from '../shared/typed-wrappers.ts';
 import { hasKnownCallArgumentEvidence, hasKnownEvidence } from '../shared/value-evidence.ts';
 import { classifyWideningTarget, type WideningTargetKind } from '../shared/widening-target.ts';
-
-/**
- * Name reported for a function that has no name of its own and is not bound to one.
- */
-const ANONYMOUS_FUNCTION = 'anonymous function';
 
 /**
  * File state every check shares: the rule context and the program's type environment.
@@ -42,59 +38,11 @@ interface PredicateArgument {
 }
 
 /**
- * Source text of a property key: its name, its literal value, or the computed expression.
- */
-const sourceKeyName = (sourceCode: SourceCode, key: ESTree.PropertyKey): string => {
-  if (key.type === 'Identifier' || key.type === 'PrivateIdentifier') {
-    return key.name;
-  }
-
-  if (key.type === 'Literal') {
-    return String(key.value);
-  }
-
-  return sourceCode.getText(key);
-};
-
-/**
- * Name of a function: its own, the binding it initializes, or the method it implements.
- */
-const functionName = (sourceCode: SourceCode, owner: FunctionLike): string => {
-  if (owner.id !== null) {
-    return owner.id.name;
-  }
-
-  const { parent } = owner;
-
-  if (parent.type === 'VariableDeclarator' && parent.id.type === 'Identifier') {
-    return parent.id.name;
-  }
-
-  if (parent.type === 'MethodDefinition') {
-    return sourceKeyName(sourceCode, parent.key);
-  }
-
-  return ANONYMOUS_FUNCTION;
-};
-
-/**
  * Innermost runtime function enclosing a node.
  */
 const enclosingFunction = (node: ESTree.Node): Option.Option<ESTree.ArrowFunctionExpression | ESTree.Function> => {
   return Array.findFirst(ancestorsBelowProgram(node), (ancestor): ancestor is ESTree.ArrowFunctionExpression | ESTree.Function => {
     return ancestor.type === 'ArrowFunctionExpression' || ancestor.type === 'FunctionDeclaration' || ancestor.type === 'FunctionExpression';
-  });
-};
-
-/**
- * Name of the function enclosing a statement, or the anonymous name at module level.
- */
-const enclosingFunctionName = (sourceCode: SourceCode, owner: Option.Option<FunctionLike>): string => {
-  return Option.match(owner, {
-    onNone: Function.constant(ANONYMOUS_FUNCTION),
-    onSome: (present) => {
-      return functionName(sourceCode, present);
-    },
   });
 };
 

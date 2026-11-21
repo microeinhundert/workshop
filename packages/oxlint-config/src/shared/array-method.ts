@@ -148,6 +148,34 @@ const callEvidence = (call: ESTree.CallExpression, visited: readonly Variable[])
 };
 
 /**
+ * Evidence of a resolved, unvisited and never-reassigned binding: its type annotation decides, otherwise its `const`
+ * initializer is derived from.
+ */
+const variableEvidence = (variable: Variable, visited: readonly Variable[]): ArrayEvidence => {
+  const annotation = bindingAnnotation(variable);
+
+  if (Option.isSome(annotation)) {
+    return Decided({
+      isArray: isArrayAnnotation(annotation.value),
+    });
+  }
+
+  return Option.match(constInitializer(variable), {
+    onNone: () => {
+      return Decided({
+        isArray: false,
+      });
+    },
+    onSome: (initializer) => {
+      return DerivedFrom({
+        source: initializer,
+        visited: [...visited, variable],
+      });
+    },
+  });
+};
+
+/**
  * Evidence of a binding: its type annotation decides, otherwise a never-reassigned `const` derives from its initializer.
  */
 const bindingEvidence = (sourceCode: SourceCode, identifier: ESTree.IdentifierReference, visited: readonly Variable[]): ArrayEvidence => {
@@ -165,27 +193,7 @@ const bindingEvidence = (sourceCode: SourceCode, identifier: ESTree.IdentifierRe
     });
   }
 
-  const annotation = bindingAnnotation(variable.value);
-
-  if (Option.isSome(annotation)) {
-    return Decided({
-      isArray: isArrayAnnotation(annotation.value),
-    });
-  }
-
-  return Option.match(constInitializer(variable.value), {
-    onNone: () => {
-      return Decided({
-        isArray: false,
-      });
-    },
-    onSome: (initializer) => {
-      return DerivedFrom({
-        source: initializer,
-        visited: [...visited, variable.value],
-      });
-    },
-  });
+  return variableEvidence(variable.value, visited);
 };
 
 /**
