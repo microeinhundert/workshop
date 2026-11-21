@@ -1,4 +1,4 @@
-import { type ComponentHandle, useState } from '@studio/ui/binding/component-atoms.ts';
+import { type ComponentHandle, useState } from '@studio/ui/lib/component-atoms.ts';
 import { Effect, Option, Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
 

@@ -2,7 +2,7 @@ import { Array, Function, MutableRef, Option, Schema } from 'effect';
 import { AsyncResult, Atom, Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
-import { pageRegistry } from '#src/binding/page-registry.ts';
+import { pageRegistry } from '#src/lib/page-registry.ts';
 
 /**
  * The parts of a component's handle the bindings use, so any component can bind atoms and programs, whatever context

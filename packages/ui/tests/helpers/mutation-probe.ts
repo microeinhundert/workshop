@@ -3,10 +3,10 @@ import { Array, Cause, Effect, Function, Option, Schema, String } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
 
-import { useState } from '#src/binding/component-atoms.ts';
-import { type ComponentProgram, onEvent } from '#src/binding/component-programs.ts';
-import { progressFailure } from '#src/binding/mutation-progress.ts';
-import { type TrackedMutation, useTrackedMutation } from '#src/binding/tracked-mutation.ts';
+import { useState } from '#src/lib/component-atoms.ts';
+import { type ComponentProgram, onEvent } from '#src/lib/component-programs.ts';
+import { progressFailure } from '#src/lib/mutation-progress.ts';
+import { type TrackedMutation, useTrackedMutation } from '#src/lib/tracked-mutation.ts';
 
 /**
  * The failure a probe mutation ends with.

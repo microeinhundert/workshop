@@ -5,8 +5,8 @@ import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
 import { render } from 'remix/component/test';
 
-import { type ComponentProgram, onEvent, onSubmit, preventDefault } from '#src/binding/component-programs.ts';
-import { pageRegistry } from '#src/binding/page-registry.ts';
+import { type ComponentProgram, onEvent, onSubmit, preventDefault } from '#src/lib/component-programs.ts';
+import { pageRegistry } from '#src/lib/page-registry.ts';
 
 /**
  * Props of {@link ButtonProbe}: the program it runs.

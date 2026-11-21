@@ -1,6 +1,6 @@
-import { useQuery } from '@studio/ui/binding/component-atoms.ts';
 import { ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { PageHeading } from '@studio/ui/components/page-heading/page-heading.tsx';
+import { useQuery } from '@studio/ui/lib/component-atoms.ts';
 import { Struct } from 'effect';
 import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';

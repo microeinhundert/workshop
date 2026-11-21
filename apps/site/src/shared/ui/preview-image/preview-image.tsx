@@ -1,4 +1,4 @@
-import { useLoadFailure } from '@studio/ui/binding/load-failure.ts';
+import { useLoadFailure } from '@studio/ui/lib/load-failure.ts';
 import type { Handle, Props, RemixNode } from 'remix/component';
 
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';

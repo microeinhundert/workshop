@@ -1,4 +1,4 @@
-import type { ComponentProgram } from '@studio/ui/binding/component-programs.ts';
+import type { ComponentProgram } from '@studio/ui/lib/component-programs.ts';
 import type { Handle } from 'remix/component';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';

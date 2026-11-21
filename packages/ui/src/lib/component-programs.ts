@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import { AtomRegistry } from 'effect/reactivity';
 import { type Handle, on } from 'remix/component';
 
-import { pageRegistry } from '#src/binding/page-registry.ts';
+import { pageRegistry } from '#src/lib/page-registry.ts';
 
 /**
  * A program a component runs in response to an event: it reads and writes the page's atoms and handles its own

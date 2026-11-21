@@ -1,5 +1,5 @@
-import type { ComponentHandle } from '@studio/ui/binding/component-atoms.ts';
-import { type TrackedMutation, useTrackedMutation } from '@studio/ui/binding/tracked-mutation.ts';
+import type { ComponentHandle } from '@studio/ui/lib/component-atoms.ts';
+import { type TrackedMutation, useTrackedMutation } from '@studio/ui/lib/tracked-mutation.ts';
 
 import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-failure.ts';
 

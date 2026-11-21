@@ -1,5 +1,5 @@
-import { type ComponentProgram, onSubmit } from '@studio/ui/binding/component-programs.ts';
 import { Button } from '@studio/ui/components/button/button.tsx';
+import { type ComponentProgram, onSubmit } from '@studio/ui/lib/component-programs.ts';
 import type { Handle } from 'remix/component';
 
 import { type ConnectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';

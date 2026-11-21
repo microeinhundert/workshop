@@ -90,7 +90,7 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
  * plain value the domain may describe, every other module of `@studio/ui` is presentation.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
-  [/^@studio\/ui\/binding\/mutation-progress\.ts$/u, 'domain'],
+  [/^@studio\/ui\/lib\/mutation-progress\.ts$/u, 'domain'],
   [/^@studio\/ui\//u, 'presentation'],
 ];
 
