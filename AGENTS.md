@@ -41,11 +41,21 @@ The agent harness lives here, at the repository root, for agents started anywher
 
 - **Rules**: the vendored Cloudflare Workers rule [`.agents/rules/cloudflare-workers.md`](.agents/rules/cloudflare-workers.md), pinned in `.agents/VENDORED.md`.
 
-- **Agents** in `.agents/agents/`, one Markdown file each (name, description and tools in its front matter, its instructions below): [`effect-auditor`](.agents/agents/effect-auditor.md) audits Effect usage in any workspace package, read-only, against the documentation and source of the installed Effect version and reports what does not hold, what holds partially and where the Effect playbook has drifted. Run it after larger Effect changes and before relying on the playbook for a new pattern.
+- **Agents** in `.agents/agents/`, one Markdown file each (name, description and tools in its front matter, its instructions below):
+  - [`explorer`](.agents/agents/explorer.md) maps the files, symbols and call sites a task touches, read-only, CodeGraph first.
+  - [`worker`](.agents/agents/worker.md) edits and patches code for a task the main session has scoped.
+  - [`verifier`](.agents/agents/verifier.md) runs the checks, read-only, and pastes their real output into its report.
+  - [`effect-auditor`](.agents/agents/effect-auditor.md) audits Effect usage in any workspace package, read-only, against the documentation and source of the installed Effect version and reports what does not hold, what holds partially and where the Effect playbook has drifted. Run it after larger Effect changes and before relying on the playbook for a new pattern.
+
+  `explorer`, `worker` and `verifier` run on Sonnet at medium effort (`model` and `effort` in their front matter, read by Claude Code).
 
 - **MCP servers**, configured in [`.codex/config.toml`](.codex/config.toml) (Codex and ChatGPT agents) and [`.mcp.json`](.mcp.json) (Claude Code); keep both in sync, since the formats differ and cannot be symlinked: `openai-docs` (ChatGPT Sites, plugins, Codex), `cloudflare-docs` (Workers, R2, Wrangler) and `effect-docs` (Effect) for current documentation, and `codegraph` for the code itself.
 
-- **CodeGraph** ([`@colbymchenry/codegraph`](https://github.com/colbymchenry/codegraph), a pinned root devDependency) indexes every package's symbols, calls and imports into `.codegraph/`, which stays local and updates itself on every file change. Build it once per checkout with `npx codegraph init --yes` from the repository root. For structural questions (how something works, what calls a function, what a change would break), ask CodeGraph before grepping and reading files: the `codegraph_explore` MCP tool, or `npx codegraph explore "<question>"` where MCP tools are not available, such as in subagents. `npx codegraph callers`, `impact` and `affected` answer narrower questions; `npx codegraph help` lists them all.
+- **CodeGraph** ([`@colbymchenry/codegraph`](https://github.com/colbymchenry/codegraph), a pinned root devDependency) indexes every package's symbols, calls and imports into `.codegraph/`, which stays local and updates itself on every file change. Build it once per checkout with `npx codegraph init --yes` from the repository root. For structural questions (how something works, what calls a function, what a change would break), ask CodeGraph before grepping and reading files: the `codegraph_explore` MCP tool, or `npx codegraph explore "<question>"` where the MCP tool is not available. `npx codegraph callers`, `impact` and `affected` answer narrower questions; `npx codegraph help` lists them all.
+
+- **Claude Code** settings in [`.claude/settings.json`](.claude/settings.json): the main session runs Opus 5.5 at high effort, and `/goal` is graded by Haiku 5.5. The `/goal` grader reads only the transcript, which is why the verifier pastes real output.
+
+  Run long tasks with `claude -p '/goal <criteria>, or stop after 20 turns'`.
 
 <!-- BEGIN:turborepo-agent-rules -->
 
