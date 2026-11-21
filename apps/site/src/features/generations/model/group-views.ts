@@ -1,23 +1,13 @@
 import { Schema, Struct } from 'effect';
 
+import { GroupRequestCountSchema } from '#src/features/drafts/model/group-request-count.ts';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { PollingGuidanceSchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupOriginSchema } from '#src/features/generations/model/group-membership.ts';
-import { MAX_GROUP_REQUEST_COUNT } from '#src/features/generations/model/group-request.ts';
 import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
 import { addressedInput, GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
-
-/**
- * How many images a group request adds: a whole number from one to the request limit.
- */
-export const GroupRequestCountSchema = Schema.Int.check(
-  Schema.isBetween({
-    maximum: MAX_GROUP_REQUEST_COUNT,
-    minimum: 1,
-  }),
-);
 
 /**
  * One member of a generation group as shown on its group page, in creation order: how it joined and, for a repeat, the

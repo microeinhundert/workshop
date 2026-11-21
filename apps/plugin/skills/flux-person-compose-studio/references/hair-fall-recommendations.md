@@ -1,6 +1,6 @@
 # Varied, scene-aware hair fall
 
-Read before offering hair_drape recommendations or a follow-up change to how hair hangs. This stage changes the arrangement of existing hair, not its haircut, length, texture, color, parting, tie/braid structure or the person's pose.
+Read before offering `hairDrape` recommendations or a follow-up change to how hair hangs. This stage changes the arrangement of existing hair, not its haircut, length, texture, color, parting, tie/braid structure or the person's pose.
 
 ## Start with the selected person and scene
 
@@ -47,8 +47,8 @@ Do not change the selected arm position to gather hair in a hand. Offer hand-hel
 
 Use descriptive stable IDs such as balanced_front_drape, front_back_asymmetric, shoulder_to_lap or mostly_back_side_section, selected for the actual scene rather than as a universal bank. Keep existing saved IDs such as over_one_shoulder, split_both_sides and down_back valid according to their original saved descriptions; never silently assign them a new side or route.
 
-Save compact ID/label/geometry definitions in choices.workflow.hairDrapeOptions and the relevant constraint in choices.workflow.hairDrapeContext, merging the existing choices object. Keep this menu/context block about 1,500 characters or less and replace older unconfirmed menus rather than accumulating them. After selection, save the explicit distribution, side, route, contact and visible endpoints in choices.workflow.confirmed.hair_drape.details. Preserve other confirmed choices; unchosen menu definitions can be omitted once the selected geometry is fully recorded.
+After selection, confirm the `hairDrape` answer with `compose_update` and save the explicit distribution, side, route, contact, visible endpoints and the relevant constraint in its `details`, so the prompt never has to guess what the label meant. Unchosen options are not saved.
 
-A request for more ideas stays at hair_drape and produces a fresh distinct shortlist within the same constraints. A changed pose, hairstyle, length or outfit may invalidate the drape: reassess only affected choices rather than restarting the full questionnaire.
+A request for more ideas stays at `hairDrape` and produces a fresh distinct shortlist within the same constraints. A changed pose, hairstyle, length or outfit may invalidate the drape: reassess only affected choices rather than restarting the full questionnaire.
 
 Carry the selected route into the complete final-image caption and relevant hair-region description/bounds. Keep the full person layout for fresh versions; prompts and boxes must agree on hair silhouette, occlusion and endpoint. Recommending or selecting hair fall never triggers a paid generation. Follow-ups revise the prompt and generate fresh from original saved references, retaining earlier versions.

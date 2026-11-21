@@ -1,7 +1,6 @@
 import { Schema } from 'effect';
 
-import { MAX_GROUP_REQUEST_COUNT } from '#src/features/generations/model/group-request.ts';
-import { GroupRequestCountSchema } from '#src/features/generations/model/group-views.ts';
+import { GroupRequestCountSchema, MAX_GROUP_REQUEST_COUNT } from '#src/features/drafts/model/group-request-count.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 
 /**

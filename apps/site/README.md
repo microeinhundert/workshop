@@ -157,13 +157,25 @@ HTML-escaped and remains behind the existing owner-only result access checks.
 
 Follow-up versions use prompt revision rather than the generated output as an image
 input. `compose_edit` copies the selected generation’s saved caption, layout and
-choices into a child draft, reusing the original uploaded scene and person.
+confirmed questionnaire answers into a child draft, reusing the original uploaded scene and person.
 Its `instruction` is saved as the draft's `revisionInstruction`; `revisionPending` blocks
 submission until `compose_update` saves the complete revised prompt. Update all
 relevant layout descriptions and bounds against the original scene as needed.
-Generation snapshots retain choices and reference provenance for later revisions.
+Generation snapshots retain the confirmed answers and reference provenance for later revisions.
 Preparing a revision never
 reads/copies result pixels or submits a paid generation.
+
+The questionnaire follows the stage catalog (`STAGE_CATALOG` in
+`src/features/drafts/model/stage-catalog.ts`), which `compose_stage_catalog` publishes: the scene and
+person uploads, the choice stages in order (`target` only after a `replace` operation, `placement` only after
+`add`, `hairDrape` only after a hairstyle with `hasLongVisibleHair`), the optional `lighting` and `groupCount`
+stages and the final `reviewAndGenerate`. `compose_update({draftId, answers})` confirms the selected option of a
+stage under its stage ID; each answer has the shape `{id, label, details?, crop?}` with the fields its stage adds
+(`STAGE_ANSWER_FIELDS` in `stage-answers.ts`). An unknown stage, a malformed option or a client-set `nextStage` is
+refused as invalid parameters; an answer before the stages that precede it, an answer to a stage whose condition
+does not hold or a crop of an unattached image fails with a `ValidationError`. Every draft view and overview entry
+reports `nextStage`, derived from the catalog, the attached images and the answers; answers to a stage that an
+earlier change made inapplicable are dropped.
 
 Optional user-requested images use the existing native `compose_attach_image`
 operation with `role:"reference"`, a stable `referenceKey` (such as `outfit`) and a
@@ -231,7 +243,7 @@ the full original, and never block the separate original download route.
 
 ## Generation groups
 
-Ask Studio for a specific number of images, for example “Generate 6 variations.” Counts from 1 to 50 are supported per request. After the existing images and creative choices are complete, the plugin submits the requested count without an extra confirmation. Every image uses the group's saved prompt, references and resolution and can incur a BFL charge. Separate model runs may produce different results; no fixed degree of variation is guaranteed.
+Ask Studio for a specific number of images, for example “Generate 6 variations.” Counts from 1 to 50 are supported per request. After the existing images and the questionnaire stages are complete, the plugin submits the requested count without an extra confirmation. Every image uses the group's saved prompt, references and resolution and can incur a BFL charge. Separate model runs may produce different results; no fixed degree of variation is guaranteed.
 
 A group grows. **Repeat** on a result page submits that image's saved input again as one new paid image, shows its progress inline and links to it once it is ready; the repeat joins the original's group, or forms a new group with a standalone original, and its page links back to the image it repeats and to its group. On a group page, **Add more…** asks how many images to add (1 by default) and submits them only after a dialog has stated the number of paid images.
 

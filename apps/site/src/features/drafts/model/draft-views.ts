@@ -2,13 +2,16 @@ import { Schema, Struct } from 'effect';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
+import { StageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { ImageReferenceSchema } from '#src/shared/model/images.ts';
 
 /**
- * Fields of a draft as the draft tools answer it: its stored fields plus its reference map.
+ * Fields of a draft as the draft tools answer it: its stored fields plus its reference map and the questionnaire
+ * stage it asks next, which the stage catalog derives and no client sets.
  */
 const DRAFT_FIELDS = {
   ...Composition.fields,
+  nextStage: StageIdSchema,
   referenceMap: Schema.Array(ReferenceMapEntrySchema),
 };
 
@@ -44,12 +47,13 @@ export const DraftReadSummarySchema = Schema.Struct({
 });
 
 /**
- * The stored fields of a draft as plain data together with its reference map, the view every draft operation
- * returns.
+ * The stored fields of a draft as plain data together with its reference map and next stage, the view every draft
+ * operation returns.
  */
 export const draftView = (composition: Composition) => {
   return {
     ...Struct.pick(composition, Struct.keys(Composition.fields)),
+    nextStage: composition.nextStage,
     referenceMap: composition.referenceImages.mapping(),
   };
 };

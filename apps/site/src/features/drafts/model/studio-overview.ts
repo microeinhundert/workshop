@@ -1,14 +1,16 @@
 import { Schema, Struct } from 'effect';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
+import { StageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 
 /**
- * Compact listing entry of a draft.
+ * Compact listing entry of a draft, with the questionnaire stage it asks next.
  */
 const DraftSummarySchema = Schema.Struct({
   ...Struct.pick(Composition.fields, ['id', 'updated']),
   hasPerson: Schema.Boolean,
   hasScene: Schema.Boolean,
+  nextStage: StageIdSchema,
 });
 
 /**

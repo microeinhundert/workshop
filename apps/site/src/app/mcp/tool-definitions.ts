@@ -5,10 +5,12 @@ import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import { attachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
 import { CompositionChangesSchema } from '#src/features/drafts/model/composition.ts';
 import { DraftReadSummarySchema, DraftViewSchema } from '#src/features/drafts/model/draft-views.ts';
+import { GroupRequestCountSchema } from '#src/features/drafts/model/group-request-count.ts';
+import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
 import { GalleryPageSchema, GalleryPositionSchema, HistoryPageSchema } from '#src/features/generations/model/gallery-views.ts';
 import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
-import { GroupDeletionSchema, GroupProgressSchema, GroupRequestCountSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
+import { GroupDeletionSchema, GroupProgressSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { MAX_POLL_WAIT_SECONDS } from '#src/features/generations/model/polling-policy.ts';
 import { ResultChunkSchema } from '#src/features/results/model/result-views.ts';
 import { addressedInput, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -165,11 +167,21 @@ export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
 }).annotateMerge(STUDIO_TOOL);
 
 /**
- * Saves creative choices, the output resolution and the final prompt of a draft.
+ * Reads the stage catalog that orders the questionnaire.
+ */
+export const ComposeStageCatalog = Tool.make('compose_stage_catalog', {
+  description:
+    'Read the stage catalog: every questionnaire stage in order (image uploads, choices, the final review and generation), which choice stages are optional, when a conditional stage applies and what each stage asks. Confirm a selected option with compose_update.answers under its stage ID; every draft reports the stage it asks next as nextStage. Option content is yours to write from the images.',
+  failure: ToolFailureSchema,
+  success: StageCatalogSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Saves confirmed questionnaire answers, the output resolution and the final prompt of a draft.
  */
 export const ComposeUpdate = Tool.make('compose_update', {
   description:
-    "Save creative choices, output resolution, a complete final-image prompt and the measured layout rows (boxes); does not generate. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
+    "Save confirmed questionnaire answers (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes); does not generate. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
   failure: ToolFailureSchema,
   parameters: CompositionChangesSchema.mapFields(
     Struct.assign({

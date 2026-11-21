@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validates the plugin deliverable (this package): parseable manifests, matching versions and names, a bound app, and well-formed skills.
+# Validates the plugin deliverable (this package): parseable manifests, matching versions and names, a bound app, well-formed skills and a Studio skill that defers to the stage catalog.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -30,5 +30,12 @@ for skill in skills/*/; do
   grep -qx "name: $name" "$skill/SKILL.md" || fail "$skill/SKILL.md must declare 'name: $name' in its frontmatter"
   grep -q '^description:' "$skill/SKILL.md" || fail "$skill/SKILL.md declares no description"
 done
+
+# The Studio's stage catalog (compose_stage_catalog) is the single source of truth for the questionnaire, so the skill defers to it and lists no stages of its own.
+studio_skill=skills/flux-person-compose-studio/SKILL.md
+grep -q 'compose_stage_catalog' "$studio_skill" || fail "$studio_skill must defer to the stage catalog (compose_stage_catalog)"
+if grep -qE '^[0-9]+\. \*\*' "$studio_skill"; then
+  fail "$studio_skill restates a numbered stage list; the stage catalog defines the stages"
+fi
 
 echo "plugin $root_name $root_version is valid (app $app_id)"

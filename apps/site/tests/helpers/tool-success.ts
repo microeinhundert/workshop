@@ -20,6 +20,7 @@ import {
   ComposeRepeat,
   ComposeResult,
   ComposeResultChunk,
+  ComposeStageCatalog,
   ComposeStatus,
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
@@ -46,6 +47,7 @@ const TOOLS = {
   compose_repeat: ComposeRepeat,
   compose_result: ComposeResult,
   compose_result_chunk: ComposeResultChunk,
+  compose_stage_catalog: ComposeStageCatalog,
   compose_status: ComposeStatus,
   compose_update: ComposeUpdate,
 };
@@ -104,6 +106,7 @@ const SUCCESS_DECODERS: SuccessDecoders = {
   compose_repeat: structuredContentOf(TOOLS.compose_repeat),
   compose_result: structuredContentOf(TOOLS.compose_result),
   compose_result_chunk: structuredContentOf(TOOLS.compose_result_chunk),
+  compose_stage_catalog: structuredContentOf(TOOLS.compose_stage_catalog),
   compose_status: structuredContentOf(TOOLS.compose_status),
   compose_update: structuredContentOf(TOOLS.compose_update),
 };
