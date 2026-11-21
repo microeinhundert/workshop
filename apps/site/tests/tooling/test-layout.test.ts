@@ -2,6 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
+import { Url } from 'effect/http';
 
 import { mirroredSources } from '#tooling/test-layout.ts';
 
@@ -84,7 +85,8 @@ const projectLayout = Effect.fn('projectLayout')(function* (site: string, projec
  */
 const testLayout = Effect.gen(function* () {
   const path = yield* Path.Path;
-  const site = yield* path.fromFileUrl(new URL('../..', import.meta.url));
+  const url = yield* Effect.fromResult(Url.fromString('../..', import.meta.url));
+  const site = yield* path.fromFileUrl(url);
 
   const layouts = yield* Effect.forEach(
     PROJECTS,

@@ -1,4 +1,5 @@
 import { Effect, FileSystem, Path } from 'effect';
+import { Url } from 'effect/http';
 
 /**
  * The canned PNG, relative to this module.
@@ -11,7 +12,8 @@ const CANNED_IMAGE_FILE = '../../assets/canned-result.png';
 export const cannedImage = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const file = yield* path.fromFileUrl(new URL(CANNED_IMAGE_FILE, import.meta.url));
+  const url = yield* Effect.fromResult(Url.fromString(CANNED_IMAGE_FILE, import.meta.url));
+  const file = yield* path.fromFileUrl(url);
 
   return yield* fileSystem.readFile(file);
 });

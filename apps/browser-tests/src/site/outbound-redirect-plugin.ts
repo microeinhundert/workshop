@@ -1,4 +1,5 @@
-import { Array, Effect, Schema, String } from 'effect';
+import { Array, Effect, Result, Schema, String } from 'effect';
+import { Url } from 'effect/http';
 import type { Plugin } from 'vite';
 
 import { CHAT_FILES_PREFIX } from '#src/chat/fake-chat-files-routes.ts';
@@ -21,7 +22,7 @@ const INSTALLER = { id: '\0virtual:browser-tests/outbound-redirects', name: 'vir
 /**
  * The module that builds the redirecting `fetch`, as the path Vite loads it from in this package.
  */
-const REDIRECTED_FETCH_MODULE = new URL('outbound-redirects.ts', import.meta.url).pathname;
+const REDIRECTED_FETCH_MODULE = Result.getOrThrow(Url.fromString('outbound-redirects.ts', import.meta.url)).pathname;
 
 /**
  * The hosts the Worker calls and where the stand-in answers them: BFL at the root, chat attachments below their

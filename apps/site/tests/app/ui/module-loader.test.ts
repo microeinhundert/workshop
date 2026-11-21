@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertExitFailure } from '@effect/vitest/utils';
-import { Array, Cause, Effect, MutableRef, Option, Predicate, Record } from 'effect';
+import { Array, Cause, Effect, MutableRef, Option, Predicate, Record, Result } from 'effect';
+import { Url, UrlParams } from 'effect/http';
 import type { LoadModule } from 'remix/component';
 
 import { createStudioModuleLoader } from '#src/app/ui/module-loader.ts';
@@ -34,7 +35,7 @@ const GALLERY_BUILDS: Record.ReadonlyRecord<string, () => string> = { 'build-1':
  * Module importer that serves the Gallery export of the build named by the module URL's version query.
  */
 const importGalleryBuild = (url: string) => {
-  const version = Option.fromNullOr(new URL(url).searchParams.get('v'));
+  const version = UrlParams.getFirst(Url.urlParams(Result.getOrThrow(Url.fromString(url))), 'v');
 
   const gallery = Option.flatMap(version, (name) => {
     return Record.get(GALLERY_BUILDS, name);

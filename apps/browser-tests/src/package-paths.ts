@@ -1,4 +1,5 @@
 import { Effect, Path } from 'effect';
+import { Url } from 'effect/http';
 
 /**
  * This package's root, relative to this module.
@@ -15,7 +16,8 @@ const SITE_DIRECTORY = '../site';
  */
 export const packagePath = Effect.fnUntraced(function* (relative: string) {
   const path = yield* Path.Path;
-  const root = yield* path.fromFileUrl(new URL(PACKAGE_ROOT, import.meta.url));
+  const url = yield* Effect.fromResult(Url.fromString(PACKAGE_ROOT, import.meta.url));
+  const root = yield* path.fromFileUrl(url);
 
   return path.resolve(root, relative);
 });
