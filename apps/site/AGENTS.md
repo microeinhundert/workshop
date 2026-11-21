@@ -1,6 +1,6 @@
 # Agent guide
 
-Standing requirements from the repository owner. They apply to every change. [CONVENTIONS.md](CONVENTIONS.md) specifies the code rules and the tooling that enforces them; [ARCHITECTURE.md](ARCHITECTURE.md) describes the system. Record every new requirement the owner states in this file.
+Standing requirements from the repository owner. They apply to every change. [CONVENTIONS.md](CONVENTIONS.md) specifies the code rules and the tooling that enforces them; [ARCHITECTURE.md](ARCHITECTURE.md) states the general architecture rules only; what a single module does belongs in its JSDoc, its tests and the package READMEs. Record every new requirement the owner states in this file.
 
 ## Project status
 
