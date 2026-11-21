@@ -1,4 +1,4 @@
-import { Array, Option, Record, String } from 'effect';
+import { Array, Match, Option, Record, String } from 'effect';
 import { Headers } from 'effect/http';
 
 import { CALLBACK_PATH, isAuthPath, SIGN_IN_PATH, SIGN_OUT_PATH } from '#src/auth-routes.ts';
@@ -52,18 +52,22 @@ const identityEdits = (cookies: RequestCookies): readonly HeaderEdit[] => {
  * with the local account's identity headers.
  */
 const loopbackOutcome = (request: SiteRequest, target: RequestTarget, server: SignInServer): SignInOutcome => {
-  const path = target.url.pathname;
-  const cookies = requestCookies(Headers.get(request.headers, 'cookie'));
+  return Match.value(target.url.pathname).pipe(
+    Match.when(CALLBACK_PATH, () => {
+      return bareAnswer(501);
+    }),
+    Match.when(SIGN_IN_PATH, () => {
+      return signInExchange(request, target.url, server.signIn);
+    }),
+    Match.when(SIGN_OUT_PATH, () => {
+      return signInExchange(request, target.url, server.signOut);
+    }),
+    Match.orElse(() => {
+      const cookies = requestCookies(Headers.get(request.headers, 'cookie'));
 
-  if (path === CALLBACK_PATH) {
-    return bareAnswer(501);
-  }
-
-  if (path === SIGN_IN_PATH || path === SIGN_OUT_PATH) {
-    return signInExchange(request, target.url, server);
-  }
-
-  return SIGN_IN_OUTCOME.Forward({ edits: [...identityRemovals(request), ...cookieEdits(cookies), ...identityEdits(cookies)] });
+      return SIGN_IN_OUTCOME.Forward({ edits: [...identityRemovals(request), ...cookieEdits(cookies), ...identityEdits(cookies)] });
+    }),
+  );
 };
 
 /**

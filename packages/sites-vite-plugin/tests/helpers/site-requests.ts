@@ -1,5 +1,5 @@
 import { Option } from 'effect';
-import { Headers } from 'effect/http';
+import { Headers, type HttpMethod } from 'effect/http';
 
 import type { SiteRequest } from '#src/site-request.ts';
 
@@ -8,7 +8,7 @@ import type { SiteRequest } from '#src/site-request.ts';
  */
 export interface RequestOptions {
   readonly headers?: Readonly<Record<string, string>>;
-  readonly method?: string;
+  readonly method?: HttpMethod.HttpMethod;
   readonly remoteAddress?: string;
 }
 
@@ -18,7 +18,7 @@ export interface RequestOptions {
 export const siteRequest = (url: string, options: RequestOptions = {}): SiteRequest => {
   return {
     headers: Headers.fromInput({ host: 'localhost:5173', ...options.headers }),
-    method: options.method ?? 'GET',
+    method: Option.some(options.method ?? 'GET'),
     remoteAddress: Option.some(options.remoteAddress ?? '127.0.0.1'),
     url,
   };

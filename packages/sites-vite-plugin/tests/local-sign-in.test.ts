@@ -116,6 +116,12 @@ describe('Local sign-in', () => {
     assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: { ...NO_STORE, allow: 'GET' }, status: 405 }));
   });
 
+  it('rejects a request to a sign-in path whose method is no known HTTP method', () => {
+    const outcome = localSignIn({ ...siteRequest('/signout-with-chatgpt'), method: Option.none() }, HTTP);
+
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: { ...NO_STORE, allow: 'GET, POST' }, status: 405 }));
+  });
+
   it('leaves the sign-in callback to the Sites platform', () => {
     const outcome = localSignIn(siteRequest('/callback?code=abc'), HTTP);
 

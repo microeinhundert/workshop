@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Result } from 'effect';
 import type { Connect, Plugin } from 'vite-plus';
 
 import { LOCAL_EMAIL } from '#src/local-account.ts';
@@ -34,7 +34,9 @@ export const localSignInPlugin = (): Plugin => {
   return {
     apply: 'serve',
     configureServer: (server) => {
-      const signIn = Effect.runSync(Effect.fromResult(signInServer(Boolean(server.config.server.https))));
+      // The sign-in cookies are written from constant names, values and options, so a failure is a programmer error,
+      // a defect that keeps the server from starting.
+      const signIn = Result.getOrThrow(signInServer(Boolean(server.config.server.https)));
 
       server.config.logger.info(`Sites local sign-in: ${LOCAL_EMAIL}`);
       server.middlewares.use(localSignInMiddleware(signIn));
