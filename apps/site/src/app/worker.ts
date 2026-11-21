@@ -20,14 +20,20 @@ const VAULT_CRYPTO = Effect.gen(function* () {
   const aead = yield* Aead.Aead;
   const random = yield* SecureRandom.SecureRandom;
 
-  return { aead, random };
+  return {
+    aead,
+    random,
+  };
 });
 
 /**
  * Closes a web handler; a disposal that rejects is a defect of the application.
  */
 const disposing = (dispose: () => Promise<void>) => {
-  return Effect.tryPromise({ catch: Cause.die, try: dispose }).pipe(Effect.catch(Effect.failCause));
+  return Effect.tryPromise({
+    catch: Cause.die,
+    try: dispose,
+  }).pipe(Effect.catch(Effect.failCause));
 };
 
 /**
@@ -40,12 +46,31 @@ const disposing = (dispose: () => Promise<void>) => {
 export const createApplication = (replacements?: Layer.Layer<never>) => {
   const memoMap = Layer.makeMemoMapUnsafe();
   const live = applicationLayer(replacements);
-  const runtime = ManagedRuntime.make(live, { memoMap });
+
+  const runtime = ManagedRuntime.make(live, {
+    memoMap,
+  });
+
   // Builds the application synchronously before the MCP and RPC handlers share it through the memo map.
   const crypto = runtime.runSync(VAULT_CRYPTO);
-  const mcp = HttpRouter.toWebHandler(mcpRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
-  const rpc = HttpRouter.toWebHandler(rpcRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
-  const assets = { boot: browserBoot, files: browserFiles, script: browserScript, stylesheet, version: assetVersion };
+
+  const mcp = HttpRouter.toWebHandler(mcpRoutes.pipe(Layer.provideMerge(live)), {
+    disableLogger: true,
+    memoMap,
+  });
+
+  const rpc = HttpRouter.toWebHandler(rpcRoutes.pipe(Layer.provideMerge(live)), {
+    disableLogger: true,
+    memoMap,
+  });
+
+  const assets = {
+    boot: browserBoot,
+    files: browserFiles,
+    script: browserScript,
+    stylesheet,
+    version: assetVersion,
+  };
 
   /**
    * Serves one request with its Worker bindings.
@@ -68,9 +93,15 @@ export const createApplication = (replacements?: Layer.Layer<never>) => {
     );
   };
 
-  const dispose = Effect.all([disposing(mcp.dispose), disposing(rpc.dispose)], { concurrency: 'unbounded', discard: true }).pipe(Effect.andThen(runtime.disposeEffect));
+  const dispose = Effect.all([disposing(mcp.dispose), disposing(rpc.dispose)], {
+    concurrency: 'unbounded',
+    discard: true,
+  }).pipe(Effect.andThen(runtime.disposeEffect));
 
-  return { dispose, fetch };
+  return {
+    dispose,
+    fetch,
+  };
 };
 
 /**

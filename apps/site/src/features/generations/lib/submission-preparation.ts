@@ -23,5 +23,9 @@ export const prepareSubmission = Effect.fn('Generations.prepareSubmission')(func
   const images = yield* drafts.loadReferences(composition.referenceImages);
   const key = yield* requireSavedBflKey(CONNECT_BFL);
 
-  return { images, input, key };
+  return {
+    images,
+    input,
+    key,
+  };
 });

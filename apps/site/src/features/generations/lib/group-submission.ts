@@ -67,7 +67,13 @@ const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requi
   const now = yield* DateTime.now;
 
   const candidate = yield* domain(() => {
-    return GenerationGroup.create({ composition, count, memberIds, now, ref });
+    return GenerationGroup.create({
+      composition,
+      count,
+      memberIds,
+      now,
+      ref,
+    });
   });
 
   const generations = yield* Generations;
@@ -86,7 +92,11 @@ const findOrClaim = Effect.fn('Generations.findOrClaim')(function* <Failure, Req
     return existing;
   }
 
-  yield* claimGroup(services, { composition, count, ref });
+  yield* claimGroup(services, {
+    composition,
+    count,
+    ref,
+  });
 
   return yield* generations.get(ref);
 });
@@ -105,9 +115,16 @@ const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* <
     unsubmittedSlice(group, jobs),
     Effect.fnUntraced(function* (member) {
       yield* loadGroup(services.draftAccess, group.ref);
-      yield* services.submitMember(member.ref, { batchId: group.ref.requestId, batchIndex: member.index + 1, composition });
+      yield* services.submitMember(member.ref, {
+        batchId: group.ref.requestId,
+        batchIndex: member.index + 1,
+        composition,
+      });
     }),
-    { concurrency: 1, discard: true },
+    {
+      concurrency: 1,
+      discard: true,
+    },
   );
 });
 

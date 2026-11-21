@@ -4,30 +4,92 @@ import { noReduceAccumulatorCopy } from '#src/rules/no-reduce-accumulator-copy.t
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'accumulatorCopy' };
+const ERROR = {
+  messageId: 'accumulatorCopy',
+};
 
 ruleTester.run('studio/no-reduce-accumulator-copy', noReduceAccumulatorCopy, {
   invalid: [
-    { code: 'items.reduce((acc, item) => Object.assign({}, acc, { [item.id]: item }), {});', errors: [ERROR] },
-    { code: 'items.reduceRight((acc, item) => Object.assign({}, acc, item), {});', errors: [ERROR] },
-    { code: 'items.reduce((acc, item, index, array) => Object.assign({}, acc, item), {});', errors: [ERROR] },
-    { code: 'items.reduce(acc => Object.assign({}, acc), {});', errors: [ERROR] },
-    { code: 'items.reduce(function (acc, item) { return Object.assign({}, item, acc); }, {});', errors: [ERROR] },
-    { code: "items['reduce'](((acc, item) => Object['assign']({}, acc, item)), {});", errors: [ERROR] },
-    { code: 'items.reduce((acc = {}, item) => Object.assign({}, acc, item), {});', errors: [ERROR] },
-    { code: 'items.reduce((acc, item) => { const alias = acc; return Object.assign({}, alias, item); }, {});', errors: [ERROR] },
-    { code: 'items.reduce((acc, item) => Object.assign({}, acc as State, item), {});', errors: [ERROR] },
-    { code: 'items.reduce((acc, item) => { const next = Object.assign({}, acc); next[item.id] = item; return next; }, {});', errors: [ERROR] },
-    { code: 'items.reduce((acc, item) => acc.concat([item]), []);', errors: [ERROR] },
-    { code: "items.reduceRight((acc, item, index) => acc['concat']([item]), [] as Item[]);", errors: [ERROR] },
-    { code: 'items.reduce((acc, item) => { const next = acc.slice(); next.push(item); return next; }, []);', errors: [ERROR] },
-    { code: 'items.reduce((acc, item) => { const alias = acc; return alias.concat(item); }, []);', errors: [ERROR] },
-    { code: 'const initial = []; items.reduce((acc, item) => acc.concat(item), initial);', errors: [ERROR] },
-    { code: 'items.reduce((acc, item) => { const next = Array.from(acc); next.push(item); return next; }, []);', errors: [ERROR] },
-    { code: 'items.reduce((acc, item) => acc.toSpliced(acc.length, 0, item), []);', errors: [ERROR] },
-    { code: 'items.reduce((acc, item) => acc.toSorted(), []);', errors: [ERROR] },
-    { code: 'items.reduce((acc, item) => acc.toReversed(), []);', errors: [ERROR] },
-    { code: 'items.reduce((acc, item) => acc.with(0, item), []);', errors: [ERROR] },
+    {
+      code: 'items.reduce((acc, item) => Object.assign({}, acc, { [item.id]: item }), {});',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduceRight((acc, item) => Object.assign({}, acc, item), {});',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item, index, array) => Object.assign({}, acc, item), {});',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce(acc => Object.assign({}, acc), {});',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce(function (acc, item) { return Object.assign({}, item, acc); }, {});',
+      errors: [ERROR],
+    },
+    {
+      code: "items['reduce'](((acc, item) => Object['assign']({}, acc, item)), {});",
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc = {}, item) => Object.assign({}, acc, item), {});',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item) => { const alias = acc; return Object.assign({}, alias, item); }, {});',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item) => Object.assign({}, acc as State, item), {});',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item) => { const next = Object.assign({}, acc); next[item.id] = item; return next; }, {});',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item) => acc.concat([item]), []);',
+      errors: [ERROR],
+    },
+    {
+      code: "items.reduceRight((acc, item, index) => acc['concat']([item]), [] as Item[]);",
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item) => { const next = acc.slice(); next.push(item); return next; }, []);',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item) => { const alias = acc; return alias.concat(item); }, []);',
+      errors: [ERROR],
+    },
+    {
+      code: 'const initial = []; items.reduce((acc, item) => acc.concat(item), initial);',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item) => { const next = Array.from(acc); next.push(item); return next; }, []);',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item) => acc.toSpliced(acc.length, 0, item), []);',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item) => acc.toSorted(), []);',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item) => acc.toReversed(), []);',
+      errors: [ERROR],
+    },
+    {
+      code: 'items.reduce((acc, item) => acc.with(0, item), []);',
+      errors: [ERROR],
+    },
   ],
   valid: [
     'items.reduce((acc, item) => { acc.push(item); return acc; }, []);',

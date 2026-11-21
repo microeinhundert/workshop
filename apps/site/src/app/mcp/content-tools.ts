@@ -27,10 +27,25 @@ export const contentTools = Layer.mergeAll(
     blocks: withoutBlocks,
     failure: attachmentFailureResult,
     tool: ComposeAttachImage,
-    view: { ...LINKED_VIEWS.attachImage, run: attachImage },
+    view: {
+      ...LINKED_VIEWS.attachImage,
+      run: attachImage,
+    },
   }),
-  contentTool({ ...outputs(ComposeRead.successSchema), blocks: referenceImages, failure: failureResult, tool: ComposeRead, view: LINKED_VIEWS.read }),
-  contentTool({ ...outputs(ComposeResult.successSchema), blocks: resultLink, failure: failureResult, tool: ComposeResult, view: LINKED_VIEWS.result }),
+  contentTool({
+    ...outputs(ComposeRead.successSchema),
+    blocks: referenceImages,
+    failure: failureResult,
+    tool: ComposeRead,
+    view: LINKED_VIEWS.read,
+  }),
+  contentTool({
+    ...outputs(ComposeResult.successSchema),
+    blocks: resultLink,
+    failure: failureResult,
+    tool: ComposeResult,
+    view: LINKED_VIEWS.result,
+  }),
   contentTool({
     blocks: withoutBlocks,
     failure: failureResult,
@@ -53,5 +68,11 @@ export const contentTools = Layer.mergeAll(
     tool: ComposeBulkStatus,
     view: LINKED_VIEWS.groupStatus,
   }),
-  contentTool({ ...outputs(ComposePollBulk.successSchema), blocks: groupLink, failure: failureResult, tool: ComposePollBulk, view: LINKED_VIEWS.pollGroup }),
+  contentTool({
+    ...outputs(ComposePollBulk.successSchema),
+    blocks: groupLink,
+    failure: failureResult,
+    tool: ComposePollBulk,
+    view: LINKED_VIEWS.pollGroup,
+  }),
 );

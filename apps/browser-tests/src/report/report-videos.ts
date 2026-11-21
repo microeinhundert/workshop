@@ -46,7 +46,12 @@ const placeCaseVideo = Effect.fnUntraced(function* (result: CaseResult, { artifa
   const file = path.join(folder, result.video.value);
   const info = yield* fileSystem.stat(file);
   const uploadedUrl = shouldUpload && isInlineSize(info.size) ? yield* uploadOrLeave(file) : Option.none<string>();
-  const placement = placeVideo({ artifactUrl, size: info.size, uploadedUrl });
+
+  const placement = placeVideo({
+    artifactUrl,
+    size: info.size,
+    uploadedUrl,
+  });
 
   return Option.map(placement, (placed) => {
     return [result.id, placed] as const;
@@ -69,12 +74,19 @@ export const placeVideos = Effect.fn('placeVideos')(
       (result) => {
         return placeCaseVideo(result, sources);
       },
-      { concurrency: 1 },
+      {
+        concurrency: 1,
+      },
     );
 
     return HashMap.fromIterable(Array.getSomes(placed));
   },
   Effect.catchTag('PlatformError', (cause) => {
-    return Effect.fail(ToolFailed.make({ message: `Could not read a recording of the results folder: ${cause.message}`, output: '' }));
+    return Effect.fail(
+      ToolFailed.make({
+        message: `Could not read a recording of the results folder: ${cause.message}`,
+        output: '',
+      }),
+    );
   }),
 );

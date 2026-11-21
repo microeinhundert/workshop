@@ -8,7 +8,9 @@ import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
 
-layer(handlersLayer, { buildPerTest: true })('Studio RPC handlers', (it) => {
+layer(handlersLayer, {
+  buildPerTest: true,
+})('Studio RPC handlers', (it) => {
   it.effect('reports a group’s saved status with its prompt', () => {
     return Effect.gen(function* () {
       const address = yield* requestedGroup(2);
@@ -39,7 +41,11 @@ layer(handlersLayer, { buildPerTest: true })('Studio RPC handlers', (it) => {
     return Effect.gen(function* () {
       const client = yield* RpcTest.makeClient(StudioRpcs);
 
-      const failure = yield* Effect.flip(client.Connect({ key: 'short' }));
+      const failure = yield* Effect.flip(
+        client.Connect({
+          key: 'short',
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'ValidationError');
     });

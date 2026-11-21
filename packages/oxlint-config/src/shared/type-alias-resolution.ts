@@ -63,7 +63,10 @@ export const createTypeAliasEnvironment = (program: ESTree.Program, visitorKeys:
     return cached;
   }
 
-  const environment = { bindingsByName: collectTypeBindings(program, visitorKeys), visitorKeys };
+  const environment = {
+    bindingsByName: collectTypeBindings(program, visitorKeys),
+    visitorKeys,
+  };
 
   ENVIRONMENTS_BY_PROGRAM.set(program, environment);
 
@@ -103,14 +106,23 @@ export const hasVisibleTypeBinding = (name: string, use: ESTree.Node, environmen
 const parameterSubstitution = (
   parameter: ESTree.TSTypeParameter,
   explicitArgument: Option.Option<ESTree.TSType>,
-  scopes: { readonly bound: Substitutions; readonly reference: Substitutions },
+  scopes: {
+    readonly bound: Substitutions;
+    readonly reference: Substitutions;
+  },
 ): Option.Option<Substitution> => {
   if (Option.isSome(explicitArgument)) {
-    return Option.some({ substitutions: scopes.reference, type: explicitArgument.value });
+    return Option.some({
+      substitutions: scopes.reference,
+      type: explicitArgument.value,
+    });
   }
 
   return Option.map(Option.fromNullishOr(parameter.default), (type) => {
-    return { substitutions: scopes.bound, type };
+    return {
+      substitutions: scopes.bound,
+      type,
+    };
   });
 };
 
@@ -122,9 +134,15 @@ const aliasSubstitutions = (alias: ESTree.TSTypeAliasDeclaration, reference: EST
 
   return Array.reduce(alias.typeParameters?.params ?? [], Option.some(base), (substitutions, parameter, index) => {
     return Option.flatMap(substitutions, (bound) => {
-      return Option.map(parameterSubstitution(parameter, Array.get(typeArguments, index), { bound, reference: base }), (substitution) => {
-        return HashMap.set(bound, parameter.name.name, substitution);
-      });
+      return Option.map(
+        parameterSubstitution(parameter, Array.get(typeArguments, index), {
+          bound,
+          reference: base,
+        }),
+        (substitution) => {
+          return HashMap.set(bound, parameter.name.name, substitution);
+        },
+      );
     });
   });
 };
@@ -138,14 +156,27 @@ const substitutedType = (name: string, reference: ESTree.TSTypeReference, frame:
   }
 
   return Option.map(HashMap.get(frame.substitutions, name), (substitution) => {
-    return { frame: { ...frame, substitutions: substitution.substitutions }, type: substitution.type };
+    return {
+      frame: {
+        ...frame,
+        substitutions: substitution.substitutions,
+      },
+      type: substitution.type,
+    };
   });
 };
 
 /**
  * The body of the alias a reference names, with the reference's arguments substituted, unless that alias is already being expanded.
  */
-const expandedAlias = (name: string, reference: ESTree.TSTypeReference, context: { readonly environment: TypeAliasEnvironment; readonly frame: ResolutionFrame }): Option.Option<ResolvedType> => {
+const expandedAlias = (
+  name: string,
+  reference: ESTree.TSTypeReference,
+  context: {
+    readonly environment: TypeAliasEnvironment;
+    readonly frame: ResolutionFrame;
+  },
+): Option.Option<ResolvedType> => {
   const { environment, frame } = context;
 
   const alias = Option.filter(visibleTypeAlias(name, reference, environment), (candidate) => {
@@ -156,7 +187,13 @@ const expandedAlias = (name: string, reference: ESTree.TSTypeReference, context:
 
   return Option.flatMap(alias, (declaration) => {
     return Option.map(aliasSubstitutions(declaration, reference, frame.substitutions), (substitutions) => {
-      return { frame: { resolvingAliases: Array.append(frame.resolvingAliases, declaration), substitutions }, type: declaration.typeAnnotation };
+      return {
+        frame: {
+          resolvingAliases: Array.append(frame.resolvingAliases, declaration),
+          substitutions,
+        },
+        type: declaration.typeAnnotation,
+      };
     });
   });
 };
@@ -172,7 +209,10 @@ const resolveReference = (type: ESTree.TSType, frame: ResolutionFrame, environme
   const { name } = type.typeName;
 
   return Option.orElse(substitutedType(name, type, frame), () => {
-    return expandedAlias(name, type, { environment, frame });
+    return expandedAlias(name, type, {
+      environment,
+      frame,
+    });
   });
 };
 
@@ -196,7 +236,10 @@ export const resolvedTypeMatches = (type: ESTree.TSType, environment: TypeAliasE
     });
   };
 
-  return matches(type, { resolvingAliases: [], substitutions: HashMap.empty() });
+  return matches(type, {
+    resolvingAliases: [],
+    substitutions: HashMap.empty(),
+  });
 };
 
 /**

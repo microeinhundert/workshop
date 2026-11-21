@@ -26,7 +26,12 @@ const plan = Effect.fn('plan')(
   function* ({ maxCases, model, pr }: PlanCommandOptions) {
     const pullRequests = yield* PullRequests;
     const pullRequest = yield* pullRequests.read(pr);
-    const planned = yield* planPullRequest(pullRequest, { maxCases, model });
+
+    const planned = yield* planPullRequest(pullRequest, {
+      maxCases,
+      model,
+    });
+
     const json = yield* Effect.orDie(encodePlan(planned));
 
     yield* Console.log(json);
@@ -37,6 +42,12 @@ const plan = Effect.fn('plan')(
 /**
  * `plan`: prints the test cases Claude would run for a pull request, as validated JSON, without running anything.
  */
-export const planCommand = Command.make('plan', { maxCases: maxCasesFlag, model: modelFlag, pr: pullRequestFlag }, plan).pipe(
-  Command.withDescription('Print the test cases Claude plans for a pull request, without running them'),
-);
+export const planCommand = Command.make(
+  'plan',
+  {
+    maxCases: maxCasesFlag,
+    model: modelFlag,
+    pr: pullRequestFlag,
+  },
+  plan,
+).pipe(Command.withDescription('Print the test cases Claude plans for a pull request, without running them'));

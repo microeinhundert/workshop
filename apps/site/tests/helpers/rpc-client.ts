@@ -33,11 +33,16 @@ const callerHeaders = ({ requestOrigin = ORIGIN, user = OWNER }: RpcCallerOption
   const signedIn = Option.match(Option.fromNullOr(user), {
     onNone: Function.constant({}),
     onSome: (id) => {
-      return { 'oai-authenticated-user-id': id };
+      return {
+        'oai-authenticated-user-id': id,
+      };
     },
   });
 
-  return { ...signedIn, origin: requestOrigin };
+  return {
+    ...signedIn,
+    origin: requestOrigin,
+  };
 };
 
 /**

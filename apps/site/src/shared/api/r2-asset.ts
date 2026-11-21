@@ -17,7 +17,10 @@ const DEFAULT_MIME_TYPE = 'application/octet-stream';
  * objects stored without a content type report {@link DEFAULT_MIME_TYPE}.
  */
 export const assetMetadata = (object: ObjectMetadata): AssetMetadata => {
-  return { mime: textOr(object.httpMetadata?.contentType, DEFAULT_MIME_TYPE), size: object.size };
+  return {
+    mime: textOr(object.httpMetadata?.contentType, DEFAULT_MIME_TYPE),
+    size: object.size,
+  };
 };
 
 /**
@@ -44,10 +47,17 @@ const storedAsset = Effect.fnUntraced(function* (object: ObjectBody) {
   const { body } = object;
 
   if (!isReadableStream(body)) {
-    return yield* OperationError.make({ message: 'Stored image body is not a readable stream' });
+    return yield* OperationError.make({
+      message: 'Stored image body is not a readable stream',
+    });
   }
 
-  return { ...assetMetadata(object), body, etag: object.etag, readBytes: readBytes(object) };
+  return {
+    ...assetMetadata(object),
+    body,
+    etag: object.etag,
+    readBytes: readBytes(object),
+  };
 });
 
 /**

@@ -56,8 +56,16 @@ interface ViewPolicy {
  * Supported widths, default width and JPEG quality of each preview view.
  */
 const VIEW_POLICIES: Record.ReadonlyRecord<PreviewView, ViewPolicy> = {
-  detail: { defaultWidth: DETAIL_PREVIEW_WIDTH, quality: 84, widths: PREVIEW_WIDTHS },
-  gallery: { defaultWidth: GALLERY_PREVIEW_WIDTH, quality: 78, widths: GALLERY_PREVIEW_WIDTHS },
+  detail: {
+    defaultWidth: DETAIL_PREVIEW_WIDTH,
+    quality: 84,
+    widths: PREVIEW_WIDTHS,
+  },
+  gallery: {
+    defaultWidth: GALLERY_PREVIEW_WIDTH,
+    quality: 78,
+    widths: GALLERY_PREVIEW_WIDTHS,
+  },
 };
 
 /**
@@ -68,8 +76,17 @@ export const previewSpec = ({ view, width = VIEW_POLICIES[view].defaultWidth }: 
   const policy = VIEW_POLICIES[view];
 
   if (!Array.contains(policy.widths, width)) {
-    return Result.fail(ValidationError.make({ message: 'Unsupported preview width' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Unsupported preview width',
+      }),
+    );
   }
 
-  return Result.succeed({ key: `${PREVIEW_VERSION}/${view}-${width}`, quality: policy.quality, view, width });
+  return Result.succeed({
+    key: `${PREVIEW_VERSION}/${view}-${width}`,
+    quality: policy.quality,
+    view,
+    width,
+  });
 };

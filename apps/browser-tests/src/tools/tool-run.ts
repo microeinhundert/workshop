@@ -34,15 +34,27 @@ export const runTool = Effect.fn('runTool')(
   function* (tool: string, command: ChildProcess.Command) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const handle = yield* spawner.spawn(command);
-    const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], { concurrency: 2 });
+
+    const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
+      concurrency: 2,
+    });
+
     const exitCode = yield* handle.exitCode;
 
-    return { exitCode, output: `${stdout}${stderr}`, stdout, tool };
+    return {
+      exitCode,
+      output: `${stdout}${stderr}`,
+      stdout,
+      tool,
+    };
   },
   Effect.scoped,
   (effect, tool) => {
     return Effect.mapError(effect, (cause) => {
-      return ToolFailed.make({ message: `Could not run ${tool}: ${cause.message}`, output: '' });
+      return ToolFailed.make({
+        message: `Could not run ${tool}: ${cause.message}`,
+        output: '',
+      });
     });
   },
 );
@@ -52,7 +64,12 @@ export const runTool = Effect.fn('runTool')(
  */
 export const requireSuccess = (run: ToolRun) => {
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return Effect.fail(ToolFailed.make({ message: `${run.tool} failed with exit code ${run.exitCode}.`, output: run.output }));
+    return Effect.fail(
+      ToolFailed.make({
+        message: `${run.tool} failed with exit code ${run.exitCode}.`,
+        output: run.output,
+      }),
+    );
   }
 
   return Effect.succeed(run);

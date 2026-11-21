@@ -12,9 +12,18 @@ const readKey = (bindings: Readonly<Record<string, string>>) => {
 };
 
 describe('Credential encryption key', () => {
-  it.effect.each([{ hex: String.repeat(16)('ab') }, { hex: String.repeat(32)('AB') }])('accepts the hex key $hex as a redacted value', ({ hex }) => {
+  it.effect.each([
+    {
+      hex: String.repeat(16)('ab'),
+    },
+    {
+      hex: String.repeat(32)('AB'),
+    },
+  ])('accepts the hex key $hex as a redacted value', ({ hex }) => {
     return Effect.gen(function* () {
-      const key = yield* readKey({ CREDENTIAL_ENCRYPTION_KEY: hex });
+      const key = yield* readKey({
+        CREDENTIAL_ENCRYPTION_KEY: hex,
+      });
 
       assertSome(Option.map(key, Redacted.value), hex);
     });
@@ -30,7 +39,11 @@ describe('Credential encryption key', () => {
 
   it.effect('rejects a malformed key without echoing its value', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(readKey({ CREDENTIAL_ENCRYPTION_KEY: 'not-a-secret-key' }));
+      const failure = yield* Effect.flip(
+        readKey({
+          CREDENTIAL_ENCRYPTION_KEY: 'not-a-secret-key',
+        }),
+      );
 
       assert.instanceOf(failure, Config.ConfigError);
       assert.notInclude(failure.message, 'not-a-secret-key');

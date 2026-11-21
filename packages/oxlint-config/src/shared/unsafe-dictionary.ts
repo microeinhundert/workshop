@@ -188,7 +188,10 @@ const unsafeDirectValue = (type: ESTree.TSType, resolution: TypeResolution): Opt
  * Value type a dictionary declares, read with its type parameter bindings.
  */
 const dictionaryValue = (substitutions: Substitutions, type: ESTree.TSType): DictionaryValue => {
-  return { substitutions, type };
+  return {
+    substitutions,
+    type,
+  };
 };
 
 /**

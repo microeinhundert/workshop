@@ -19,6 +19,9 @@ export const UI_ARCHITECTURE: Architecture<UiRole> = {
   packageRoles: [],
   pathRoles: [[/^src\//u, 'presentation']],
   roleRules: {
-    presentation: { packages: ['effect', 'remix'], roles: ['presentation'] },
+    presentation: {
+      packages: ['effect', 'remix'],
+      roles: ['presentation'],
+    },
   },
 };

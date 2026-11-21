@@ -12,5 +12,7 @@ export const mutate = Effect.fnUntraced(function* <Input, Success, Failure>(
   yield* Atom.mount(mutation);
   yield* Atom.set(mutation, input);
 
-  return yield* Atom.getResult(mutation, { suspendOnWaiting: true });
+  return yield* Atom.getResult(mutation, {
+    suspendOnWaiting: true,
+  });
 }, Effect.scoped);

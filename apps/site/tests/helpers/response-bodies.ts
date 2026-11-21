@@ -48,5 +48,8 @@ export const responseJson = Effect.fn('responseJson')(function* <Body, Encoded>(
  * Status and JSON error body of a failed Studio response, the body decoded through its wire schema.
  */
 export const errorAnswer = Effect.fn('errorAnswer')(function* (response: Response) {
-  return { body: yield* responseJson(response, ErrorBodySchema), status: response.status };
+  return {
+    body: yield* responseJson(response, ErrorBodySchema),
+    status: response.status,
+  };
 });

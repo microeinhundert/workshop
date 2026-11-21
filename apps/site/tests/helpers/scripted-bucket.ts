@@ -27,5 +27,15 @@ export const scriptedBucket = (): ScriptedBucket => {
   const puts = scriptedOperation(stored.put);
   const deletes = scriptedOperation(stored.delete);
 
-  return { delete: deletes.run, deletes, get: stored.get, head: stored.head, list: stored.list, objects: stored.objects, put: puts.run, puts, stored };
+  return {
+    delete: deletes.run,
+    deletes,
+    get: stored.get,
+    head: stored.head,
+    list: stored.list,
+    objects: stored.objects,
+    put: puts.run,
+    puts,
+    stored,
+  };
 };

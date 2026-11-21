@@ -129,7 +129,13 @@ export const noUnsafeDictionaryType = defineRule({
      * Reports a node whose dictionary value type is the given escape hatch.
      */
     const report = (node: ESTree.Node, value: UnsafeValue) => {
-      context.report({ data: { value }, messageId: 'unsafeDictionary', node });
+      context.report({
+        data: {
+          value,
+        },
+        messageId: 'unsafeDictionary',
+        node,
+      });
     };
 
     /**

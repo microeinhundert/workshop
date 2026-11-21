@@ -20,7 +20,11 @@ export const groupLink = (group: { readonly viewUrl: string }) => {
 /**
  * A resource link to the private detail page of a finished result.
  */
-export const resultLink = (stored: { readonly result: { readonly viewUrl: string } }) => {
+export const resultLink = (stored: {
+  readonly result: {
+    readonly viewUrl: string;
+  };
+}) => {
   return [
     McpSchema.ResourceLink.make({
       description: 'Open the private Studio detail page to preview and download the completed image.',
@@ -36,6 +40,9 @@ export const resultLink = (stored: { readonly result: { readonly viewUrl: string
  */
 export const referenceImages = (draft: typeof DraftReadSchema.Type) => {
   return Record.collect(draft.images, (_slot, image) => {
-    return McpSchema.ImageContent.make({ data: image.data, mimeType: image.mime });
+    return McpSchema.ImageContent.make({
+      data: image.data,
+      mimeType: image.mime,
+    });
   });
 };

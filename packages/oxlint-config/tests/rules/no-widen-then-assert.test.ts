@@ -4,7 +4,9 @@ import { noWidenThenAssert } from '#src/rules/no-widen-then-assert.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'widenThenAssert' };
+const ERROR = {
+  messageId: 'widenThenAssert',
+};
 
 ruleTester.run('studio/no-widen-then-assert', noWidenThenAssert, {
   invalid: [

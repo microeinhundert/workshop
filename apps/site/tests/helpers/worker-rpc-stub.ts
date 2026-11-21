@@ -17,12 +17,20 @@ type RpcAnswers = Record.ReadonlyRecord<string, RpcAnswer>;
 /**
  * A Studio RPC request as the page's client sends it, one per line of the request body.
  */
-const RpcRequestLine = Schema.fromJsonString(Schema.Struct({ id: Schema.Finite, tag: Schema.String }));
+const RpcRequestLine = Schema.fromJsonString(
+  Schema.Struct({
+    id: Schema.Finite,
+    tag: Schema.String,
+  }),
+);
 
 /**
  * The Worker's answer to one RPC request: the exit of the call with the request's id.
  */
-const RpcExit = Schema.TaggedStruct('Exit', { exit: Schema.Exit(Schema.Unknown, StudioFailureSchema, Schema.Unknown), requestId: Schema.Finite });
+const RpcExit = Schema.TaggedStruct('Exit', {
+  exit: Schema.Exit(Schema.Unknown, StudioFailureSchema, Schema.Unknown),
+  requestId: Schema.Finite,
+});
 
 /**
  * One line of the Worker's NDJSON answer, in the JSON form of the RPC protocol.
@@ -33,7 +41,11 @@ const RpcExitLine = Schema.fromJsonString(Schema.toCodecJson(RpcExit));
  * The answer to an RPC the test did not expect.
  */
 const unanswered = (tag: string): RpcAnswer => {
-  return Exit.fail(OperationError.make({ message: `The stub has no answer for ${tag}.` }));
+  return Exit.fail(
+    OperationError.make({
+      message: `The stub has no answer for ${tag}.`,
+    }),
+  );
 };
 
 /**
@@ -47,7 +59,12 @@ const answerLine = Effect.fnUntraced(function* (answers: RpcAnswers, called: Mut
     return unanswered(tag);
   });
 
-  return yield* Schema.encodeEffect(RpcExitLine)(RpcExit.make({ exit, requestId: id }));
+  return yield* Schema.encodeEffect(RpcExitLine)(
+    RpcExit.make({
+      exit,
+      requestId: id,
+    }),
+  );
 });
 
 /**
@@ -63,10 +80,16 @@ const answerRequest = Effect.fnUntraced(function* (answers: RpcAnswers, called: 
     (line) => {
       return answerLine(answers, called, line);
     },
-    { concurrency: 1 },
+    {
+      concurrency: 1,
+    },
   );
 
-  return new Response(`${Array.join(lines, '\n')}\n`, { headers: { 'content-type': 'application/ndjson' } });
+  return new Response(`${Array.join(lines, '\n')}\n`, {
+    headers: {
+      'content-type': 'application/ndjson',
+    },
+  });
 });
 
 /**

@@ -40,7 +40,14 @@ export type BrowserEntry = keyof BrowserEntries;
 /**
  * Vite failed to bundle the browser entries; `cause` carries its diagnostics or the unexpected build result.
  */
-class BrowserBundleError extends Schema.TaggedError<BrowserBundleError, { readonly brand: unique symbol }>()('BrowserBundleError', { cause: Schema.Defect() }) {}
+class BrowserBundleError extends Schema.TaggedError<
+  BrowserBundleError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('BrowserBundleError', {
+  cause: Schema.Defect(),
+}) {}
 
 /**
  * Runs one in-memory Vite build of the browser entries: minified ES modules, stable entry names that keep their
@@ -52,15 +59,23 @@ class BrowserBundleError extends Schema.TaggedError<BrowserBundleError, { readon
 const buildBrowserEntries = ({ entries, root }: BrowserBuild) => {
   return Effect.tryPromise({
     catch: (cause) => {
-      return BrowserBundleError.make({ cause });
+      return BrowserBundleError.make({
+        cause,
+      });
     },
     try: () => {
       return build({
         build: {
           cssCodeSplit: false,
           rolldownOptions: {
-            input: { ...entries },
-            output: { assetFileNames: STYLESHEET_FILE_NAMES, chunkFileNames: 'shared-[hash].js', entryFileNames: '[name].js' },
+            input: {
+              ...entries,
+            },
+            output: {
+              assetFileNames: STYLESHEET_FILE_NAMES,
+              chunkFileNames: 'shared-[hash].js',
+              entryFileNames: '[name].js',
+            },
             preserveEntrySignatures: 'exports-only',
           },
           target: 'es2022',
@@ -83,7 +98,9 @@ export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* 
   const result = yield* buildBrowserEntries(browserBuild);
 
   if (!Predicate.hasProperty(result, 'output') || Array.isArray(result)) {
-    return yield* BrowserBundleError.make({ cause: result });
+    return yield* BrowserBundleError.make({
+      cause: result,
+    });
   }
 
   return result.output;

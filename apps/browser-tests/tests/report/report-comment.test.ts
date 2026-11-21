@@ -14,8 +14,14 @@ const result = (id: string, verdict: CaseResult['verdict'], explanation: Option.
     screenshot: Option.none(),
     seededState: `State of ${id}.`,
     steps: [
-      { action: 'Open the gallery.', expected: 'It shows one generation.' },
-      { action: 'Open the generation.', expected: 'The result page shows the image.' },
+      {
+        action: 'Open the gallery.',
+        expected: 'It shows one generation.',
+      },
+      {
+        action: 'Open the generation.',
+        expected: 'The result page shows the image.',
+      },
     ],
     userStory: `Story of ${id}`,
     usesOneOffBuilder: false,
@@ -28,7 +34,11 @@ const result = (id: string, verdict: CaseResult['verdict'], explanation: Option.
  * A manifest with the given cases and no case left out.
  */
 const manifest = (...cases: readonly CaseResult[]): Manifest => {
-  return { cases, kind: 'cases', notTested: [] };
+  return {
+    cases,
+    kind: 'cases',
+    notTested: [],
+  };
 };
 
 /**
@@ -57,7 +67,19 @@ describe('Report comment', () => {
   });
 
   it('summarizes every case and every case left out in one table', () => {
-    const body = reportComment({ cases: [result('one', 'passed'), result('two', 'failed')], kind: 'cases', notTested: [{ reason: 'Over the limit of cases for one run.', userStory: 'Story of three' }] }, NO_VIDEOS);
+    const body = reportComment(
+      {
+        cases: [result('one', 'passed'), result('two', 'failed')],
+        kind: 'cases',
+        notTested: [
+          {
+            reason: 'Over the limit of cases for one run.',
+            userStory: 'Story of three',
+          },
+        ],
+      },
+      NO_VIDEOS,
+    );
 
     assert.include(body, '| Case | Verdict |\n| --- | --- |\n| Story of one | ✅ passed |\n| Story of two | ❌ failed |\n| Story of three | not tested: Over the limit of cases for one run. |');
   });
@@ -80,7 +102,13 @@ describe('Report comment', () => {
   });
 
   it('puts the URL of an inline recording alone in its own paragraph', () => {
-    const placements: VideoPlacements = HashMap.make(['one', { kind: 'inline' as const, url: 'https://github.com/user-attachments/assets/abc' }]);
+    const placements: VideoPlacements = HashMap.make([
+      'one',
+      {
+        kind: 'inline' as const,
+        url: 'https://github.com/user-attachments/assets/abc',
+      },
+    ]);
 
     const body = reportComment(manifest(result('one', 'passed')), placements);
 
@@ -89,8 +117,20 @@ describe('Report comment', () => {
 
   it('links a recording that is not inline to the workflow artifact, leaving the other cases as they are', () => {
     const placements: VideoPlacements = HashMap.make(
-      ['one', { kind: 'inline' as const, url: 'https://github.com/user-attachments/assets/abc' }],
-      ['two', { kind: 'artifact' as const, url: 'https://github.com/o/r/actions/runs/1/artifacts/2' }],
+      [
+        'one',
+        {
+          kind: 'inline' as const,
+          url: 'https://github.com/user-attachments/assets/abc',
+        },
+      ],
+      [
+        'two',
+        {
+          kind: 'artifact' as const,
+          url: 'https://github.com/o/r/actions/runs/1/artifacts/2',
+        },
+      ],
     );
 
     const body = reportComment(manifest(result('one', 'passed'), result('two', 'passed')), placements);
@@ -100,20 +140,41 @@ describe('Report comment', () => {
   });
 
   it('flags a case that used a one-off builder', () => {
-    const body = reportComment(manifest({ ...result('one', 'passed'), usesOneOffBuilder: true }, result('two', 'passed')), NO_VIDEOS);
+    const body = reportComment(
+      manifest(
+        {
+          ...result('one', 'passed'),
+          usesOneOffBuilder: true,
+        },
+        result('two', 'passed'),
+      ),
+      NO_VIDEOS,
+    );
 
     assert.include(sectionOf(body, 'Story of one'), '**Uses a one-off builder:**');
     assert.notInclude(sectionOf(body, 'Story of two'), 'one-off builder');
   });
 
   it('keeps a user story with a table separator or a line break in one table cell', () => {
-    const body = reportComment(manifest({ ...result('one', 'passed'), userStory: 'As a user | admin,\nI sign in' }), NO_VIDEOS);
+    const body = reportComment(
+      manifest({
+        ...result('one', 'passed'),
+        userStory: 'As a user | admin,\nI sign in',
+      }),
+      NO_VIDEOS,
+    );
 
     assert.include(body, '| As a user &#124; admin, I sign in | ✅ passed |');
   });
 
   it('is one line when there is nothing to test', () => {
-    const body = reportComment({ kind: 'nothing-to-test', reason: 'A pure refactor.' }, NO_VIDEOS);
+    const body = reportComment(
+      {
+        kind: 'nothing-to-test',
+        reason: 'A pure refactor.',
+      },
+      NO_VIDEOS,
+    );
 
     assert.strictEqual(body, `${REPORT_MARKER}\n**Browser tests:** nothing to test. A pure refactor.\n`);
   });

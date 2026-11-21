@@ -9,7 +9,9 @@ describe('Generation history preview links', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedGeneration;
 
-      const history = yield* fixture.tool('compose_history', { draftId: ref.draftId });
+      const history = yield* fixture.tool('compose_history', {
+        draftId: ref.draftId,
+      });
 
       const entry = yield* Effect.fromOption(Array.head(history.generations));
       assert.strictEqual(entry.viewUrl, viewUrl(ref));

@@ -19,7 +19,9 @@ const builtProject = Effect.gen(function* () {
 
   yield* fileSystem.makeDirectory(path.join(root, '.openai'));
   yield* fileSystem.writeFileString(path.join(root, '.openai', 'hosting.json'), MANIFEST);
-  yield* fileSystem.makeDirectory(path.join(root, 'dist', '.openai'), { recursive: true });
+  yield* fileSystem.makeDirectory(path.join(root, 'dist', '.openai'), {
+    recursive: true,
+  });
   yield* fileSystem.writeFileString(path.join(root, 'dist', '.openai', 'stale.json'), '{}');
 
   return root;

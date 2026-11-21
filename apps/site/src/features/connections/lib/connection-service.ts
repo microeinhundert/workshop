@@ -25,9 +25,15 @@ const make = Effect.gen(function* () {
     yield* verification.verify(validatedKey);
     const credentials = yield* Credentials;
     yield* credentials.save(validatedKey);
-    yield* events.publish(ConnectionEventSchema.cases.ConnectionChanged.make({ connected: true }));
+    yield* events.publish(
+      ConnectionEventSchema.cases.ConnectionChanged.make({
+        connected: true,
+      }),
+    );
 
-    return { connected: true };
+    return {
+      connected: true,
+    };
   });
 
   /**
@@ -36,17 +42,28 @@ const make = Effect.gen(function* () {
   const disconnect = Effect.fn('Connections.disconnect')(function* () {
     const credentials = yield* Credentials;
     yield* credentials.remove;
-    yield* events.publish(ConnectionEventSchema.cases.ConnectionChanged.make({ connected: false }));
+    yield* events.publish(
+      ConnectionEventSchema.cases.ConnectionChanged.make({
+        connected: false,
+      }),
+    );
 
-    return { connected: false };
+    return {
+      connected: false,
+    };
   });
 
-  return { connect, disconnect };
+  return {
+    connect,
+    disconnect,
+  };
 });
 
 /**
  * Application service for connecting and disconnecting the user's BFL account.
  */
-export class ConnectionService extends Context.Service<ConnectionService>()('@studio/site/features/connections/lib/connection-service/ConnectionService', { make }) {
+export class ConnectionService extends Context.Service<ConnectionService>()('@studio/site/features/connections/lib/connection-service/ConnectionService', {
+  make,
+}) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

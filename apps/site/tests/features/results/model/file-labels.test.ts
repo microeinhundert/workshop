@@ -16,7 +16,12 @@ const MEGABYTE = 1_048_576;
 /**
  * Download sizes below one megabyte.
  */
-const SmallSize = Schema.Int.check(Schema.isBetween({ maximum: MEGABYTE - 1, minimum: 0 }));
+const SmallSize = Schema.Int.check(
+  Schema.isBetween({
+    maximum: MEGABYTE - 1,
+    minimum: 0,
+  }),
+);
 
 /**
  * The number of whole kilobytes a size label states.
@@ -26,28 +31,55 @@ const labelledKilobytes = (label: string) => {
 };
 
 describe('File labels', () => {
-  it.prop('labels a download below one megabyte with the kilobytes it occupies, at least one', { size: SmallSize }, ({ size }) => {
-    return Option.exists(labelledKilobytes(formatSize(size)), (kilobytes) => {
-      return kilobytes >= 1 && kilobytes * KILOBYTE >= size && (kilobytes === 1 || (kilobytes - 1) * KILOBYTE < size);
-    });
-  });
+  it.prop(
+    'labels a download below one megabyte with the kilobytes it occupies, at least one',
+    {
+      size: SmallSize,
+    },
+    ({ size }) => {
+      return Option.exists(labelledKilobytes(formatSize(size)), (kilobytes) => {
+        return kilobytes >= 1 && kilobytes * KILOBYTE >= size && (kilobytes === 1 || (kilobytes - 1) * KILOBYTE < size);
+      });
+    },
+  );
 
   it.each([
-    { bytes: MEGABYTE, label: '1.0 MB' },
-    { bytes: 2_621_440, label: '2.5 MB' },
+    {
+      bytes: MEGABYTE,
+      label: '1.0 MB',
+    },
+    {
+      bytes: 2_621_440,
+      label: '2.5 MB',
+    },
   ])('labels a download of $bytes bytes in megabytes as $label', ({ bytes, label }) => {
     assert.strictEqual(formatSize(bytes), label);
   });
 
   it.each([
-    { mime: 'image/png', name: 'PNG' },
-    { mime: 'image/webp', name: 'WebP' },
-    { mime: 'image/gif', name: 'image' },
+    {
+      mime: 'image/png',
+      name: 'PNG',
+    },
+    {
+      mime: 'image/webp',
+      name: 'WebP',
+    },
+    {
+      mime: 'image/gif',
+      name: 'image',
+    },
   ])('names the $mime format as $name', ({ mime, name }) => {
     assert.strictEqual(formatName(mime), name);
   });
 
   it('labels an image of 1536 by 2048 pixels as 1536 × 2048 px', () => {
-    assert.strictEqual(formatDimensions({ height: 2048, width: 1536 }), '1536 × 2048 px');
+    assert.strictEqual(
+      formatDimensions({
+        height: 2048,
+        width: 1536,
+      }),
+      '1536 × 2048 px',
+    );
   });
 });

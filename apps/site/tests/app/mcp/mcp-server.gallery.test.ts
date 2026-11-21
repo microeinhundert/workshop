@@ -41,7 +41,20 @@ const distinctDraftIds = (items: readonly GalleryEntry[]) => {
 const storePendingJob = (fixture: Studio, index: number) => {
   const draftId = `draft-${index}`;
 
-  return storeJson(fixture.bucket, jobRecord({ draftId, requestId: 'request' }), { created: '2026-01-01T00:00:00.000Z', draftId, requestId: 'request', resolution: '2k', status: 'Pending' });
+  return storeJson(
+    fixture.bucket,
+    jobRecord({
+      draftId,
+      requestId: 'request',
+    }),
+    {
+      created: '2026-01-01T00:00:00.000Z',
+      draftId,
+      requestId: 'request',
+      resolution: '2k',
+      status: 'Pending',
+    },
+  );
 };
 
 describe('Generation gallery', () => {
@@ -75,12 +88,18 @@ describe('Generation gallery', () => {
         (index) => {
           return storePendingJob(fixture, index);
         },
-        { concurrency: 1, discard: true },
+        {
+          concurrency: 1,
+          discard: true,
+        },
       );
 
       const first = yield* fixture.tool('compose_generations');
       const cursor = yield* Effect.fromOption(first.nextCursor);
-      const second = yield* fixture.tool('compose_generations', { cursor });
+
+      const second = yield* fixture.tool('compose_generations', {
+        cursor,
+      });
 
       assert.lengthOf(distinctDraftIds(Array.appendAll(first.generations, second.generations)), PAGINATED_JOBS);
     });
@@ -114,7 +133,14 @@ describe('Generation gallery', () => {
 
       const page = yield* fixture.tool('compose_generations');
 
-      assert.deepStrictEqual(Array.map(page.generations, Struct.pick(['draftId', 'input', 'requestId'])), [{ ...source, input: { prompt: CAPTION } }]);
+      assert.deepStrictEqual(Array.map(page.generations, Struct.pick(['draftId', 'input', 'requestId'])), [
+        {
+          ...source,
+          input: {
+            prompt: CAPTION,
+          },
+        },
+      ]);
     });
   });
 

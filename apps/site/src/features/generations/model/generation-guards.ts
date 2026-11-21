@@ -8,7 +8,9 @@ import { NotFoundError } from '#src/shared/model/studio-failures.ts';
  */
 export const requireGeneration = (value: Option.Option<GenerationRecord>, message = 'Job not found'): Result.Result<GenerationRecord, NotFoundError> => {
   return Result.fromOption(value, () => {
-    return NotFoundError.make({ message });
+    return NotFoundError.make({
+      message,
+    });
   });
 };
 
@@ -24,7 +26,11 @@ export const requireStoredGeneration = (found: Option.Option<GenerationRecord>) 
  */
 export const requireVisibleGeneration = (value: GenerationRecord): Result.Result<GenerationRecord, NotFoundError> => {
   if (value.isDeleted) {
-    return Result.fail(NotFoundError.make({ message: 'Generation deleted' }));
+    return Result.fail(
+      NotFoundError.make({
+        message: 'Generation deleted',
+      }),
+    );
   }
 
   return Result.succeed(value);

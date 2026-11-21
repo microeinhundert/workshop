@@ -148,7 +148,14 @@ const reportFlow = (widening: WideningContext, flow: ValueFlow) => {
     return;
   }
 
-  context.report({ data: { subject: flow.subject, target: flow.target.value }, messageId: 'widening', node: flow.expression });
+  context.report({
+    data: {
+      subject: flow.subject,
+      target: flow.target.value,
+    },
+    messageId: 'widening',
+    node: flow.expression,
+  });
 };
 
 /**
@@ -183,7 +190,11 @@ const unknownPredicateArgument = (sourceCode: SourceCode, call: ESTree.CallExpre
       return yield* Option.none();
     }
 
-    return { argument, owner, parameter };
+    return {
+      argument,
+      owner,
+      parameter,
+    };
   });
 };
 
@@ -196,7 +207,11 @@ const checkDeclarator = (widening: WideningContext) => {
       return;
     }
 
-    reportFlow(widening, { expression: declarator.init, subject: `binding \`${declarator.id.name}\``, target: annotationTarget(widening, declarator.id.typeAnnotation) });
+    reportFlow(widening, {
+      expression: declarator.init,
+      subject: `binding \`${declarator.id.name}\``,
+      target: annotationTarget(widening, declarator.id.typeAnnotation),
+    });
   };
 };
 
@@ -211,7 +226,11 @@ const checkProperty = (widening: WideningContext) => {
 
     const subject = `property \`${sourceKeyName(widening.context.sourceCode, property.key)}\``;
 
-    reportFlow(widening, { expression: property.value, subject, target: annotationTarget(widening, property.typeAnnotation) });
+    reportFlow(widening, {
+      expression: property.value,
+      subject,
+      target: annotationTarget(widening, property.typeAnnotation),
+    });
   };
 };
 
@@ -232,7 +251,11 @@ const checkAssignment = (widening: WideningContext) => {
 
     const { id } = declarator.value;
 
-    reportFlow(widening, { expression: assignment.right, subject: `binding \`${id.name}\``, target: annotationTarget(widening, id.typeAnnotation) });
+    reportFlow(widening, {
+      expression: assignment.right,
+      subject: `binding \`${id.name}\``,
+      target: annotationTarget(widening, id.typeAnnotation),
+    });
   };
 };
 
@@ -244,14 +267,30 @@ const checkPredicateArgument = (widening: WideningContext) => {
     const { context, environment } = widening;
     const predicateArgument = unknownPredicateArgument(context.sourceCode, call);
 
-    if (Option.isNone(predicateArgument) || !hasKnownCallArgumentEvidence({ environment, sourceCode: context.sourceCode }, predicateArgument.value.argument)) {
+    if (
+      Option.isNone(predicateArgument) ||
+      !hasKnownCallArgumentEvidence(
+        {
+          environment,
+          sourceCode: context.sourceCode,
+        },
+        predicateArgument.value.argument,
+      )
+    ) {
       return;
     }
 
     const { argument, owner, parameter } = predicateArgument.value;
     const subject = `argument for parameter \`${parameterBindingName(parameter, context.sourceCode)}\` of \`${functionName(context.sourceCode, owner)}\``;
 
-    context.report({ data: { subject, target: 'unknown' }, messageId: 'widening', node: argument });
+    context.report({
+      data: {
+        subject,
+        target: 'unknown',
+      },
+      messageId: 'widening',
+      node: argument,
+    });
   };
 };
 
@@ -267,7 +306,11 @@ const checkReturn = (widening: WideningContext) => {
     const owner = enclosingFunction(statement);
     const subject = `return value of \`${enclosingFunctionName(widening.context.sourceCode, owner)}\``;
 
-    reportFlow(widening, { expression: statement.argument, subject, target: annotationTarget(widening, Option.getOrUndefined(owner)?.returnType) });
+    reportFlow(widening, {
+      expression: statement.argument,
+      subject,
+      target: annotationTarget(widening, Option.getOrUndefined(owner)?.returnType),
+    });
   };
 };
 
@@ -282,7 +325,11 @@ const checkArrowBody = (widening: WideningContext) => {
 
     const subject = `return value of \`${functionName(widening.context.sourceCode, arrow)}\``;
 
-    reportFlow(widening, { expression: arrow.body, subject, target: annotationTarget(widening, arrow.returnType) });
+    reportFlow(widening, {
+      expression: arrow.body,
+      subject,
+      target: annotationTarget(widening, arrow.returnType),
+    });
   };
 };
 
@@ -295,7 +342,11 @@ const checkAssertion = (widening: WideningContext) => {
       return;
     }
 
-    reportFlow(widening, { expression: assertion.expression, subject: 'assertion', target: classifyWideningTarget(assertion.typeAnnotation, widening.environment) });
+    reportFlow(widening, {
+      expression: assertion.expression,
+      subject: 'assertion',
+      target: classifyWideningTarget(assertion.typeAnnotation, widening.environment),
+    });
   };
 };
 
@@ -304,7 +355,10 @@ const checkAssertion = (widening: WideningContext) => {
  */
 export const noKnownValueWidening = defineRule({
   create: (context) => {
-    const widening = { context, environment: createTypeEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys) };
+    const widening = {
+      context,
+      environment: createTypeEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys),
+    };
 
     return {
       AccessorProperty: checkProperty(widening),

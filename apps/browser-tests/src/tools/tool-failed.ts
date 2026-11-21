@@ -5,7 +5,12 @@ import { CliError } from 'effect/cli';
  * A tool the CLI runs (the Site's dev server, the seeding, the browser, the encoder) could not do its work; `output`
  * holds what it last printed. `Command.run` prints the failure once to standard error, through its user message.
  */
-export class ToolFailed extends Schema.TaggedError<ToolFailed, { readonly brand: unique symbol }>()('ToolFailed', {
+export class ToolFailed extends Schema.TaggedError<
+  ToolFailed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ToolFailed', {
   message: Schema.String,
   output: Schema.String,
 }) {
@@ -27,6 +32,11 @@ export class ToolFailed extends Schema.TaggedError<ToolFailed, { readonly brand:
  */
 export const commandFailed = (command: string) => {
   return (cause: { readonly message: string }) => {
-    return Effect.fail(ToolFailed.make({ message: `${command} could not finish: ${cause.message}`, output: '' }));
+    return Effect.fail(
+      ToolFailed.make({
+        message: `${command} could not finish: ${cause.message}`,
+        output: '',
+      }),
+    );
   };
 };

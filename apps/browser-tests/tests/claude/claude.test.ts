@@ -8,12 +8,17 @@ import { answerTask } from '#src/claude/claude.ts';
 /**
  * The answer the scripted model gives.
  */
-const VerdictSchema = Schema.Struct({ verdict: Schema.Literals(['failed', 'passed']) });
+const VerdictSchema = Schema.Struct({
+  verdict: Schema.Literals(['failed', 'passed']),
+});
 
 /**
  * Token counts of a scripted round, which the conversation does not read.
  */
-const NO_USAGE = { inputTokens: {}, outputTokens: {} };
+const NO_USAGE = {
+  inputTokens: {},
+  outputTokens: {},
+};
 
 /**
  * Whether the conversation so far holds an answered tool call.
@@ -61,14 +66,37 @@ const toolResultTexts = (prompt: Prompt.Prompt) => {
 const scriptedModel = (seen: Ref.Ref<readonly string[]>) => {
   return LanguageModel.make({
     generateText: (options) => {
-      return Effect.as(Ref.set(seen, toolResultTexts(options.prompt)), [{ text: '{"verdict":"passed"}', type: 'text' as const }]);
+      return Effect.as(Ref.set(seen, toolResultTexts(options.prompt)), [
+        {
+          text: '{"verdict":"passed"}',
+          type: 'text' as const,
+        },
+      ]);
     },
     streamText: (options) => {
       if (hasToolResult(options.prompt)) {
-        return Stream.make({ reason: 'stop' as const, type: 'finish' as const, usage: NO_USAGE });
+        return Stream.make({
+          reason: 'stop' as const,
+          type: 'finish' as const,
+          usage: NO_USAGE,
+        });
       }
 
-      return Stream.make({ id: 'read-1', name: 'read_file', params: { path: 'site/gallery.tsx' }, type: 'tool-call' as const }, { reason: 'tool-calls' as const, type: 'finish' as const, usage: NO_USAGE });
+      return Stream.make(
+        {
+          id: 'read-1',
+          name: 'read_file',
+          params: {
+            path: 'site/gallery.tsx',
+          },
+          type: 'tool-call' as const,
+        },
+        {
+          reason: 'tool-calls' as const,
+          type: 'finish' as const,
+          usage: NO_USAGE,
+        },
+      );
     },
   });
 };
@@ -84,13 +112,25 @@ layer(NodeServices.layer)('Claude tasks', (it) => {
       yield* fileSystem.makeDirectory(path.join(checkout, 'site'));
       yield* fileSystem.writeFileString(path.join(checkout, 'site/gallery.tsx'), 'Your collection starts here.');
 
-      const task = { access: { checkout, scratch: checkout }, answer: VerdictSchema, instructions: 'Judge the case.', model: 'scripted', prompt: 'Did it pass?' };
+      const task = {
+        access: {
+          checkout,
+          scratch: checkout,
+        },
+        answer: VerdictSchema,
+        instructions: 'Judge the case.',
+        model: 'scripted',
+        prompt: 'Did it pass?',
+      };
+
       const model = yield* scriptedModel(seen);
       const answer = yield* Effect.provideService(answerTask(task), LanguageModel.LanguageModel, model);
 
       const shown = yield* Ref.get(seen);
 
-      assert.deepStrictEqual(answer, { verdict: 'passed' });
+      assert.deepStrictEqual(answer, {
+        verdict: 'passed',
+      });
       assert.deepStrictEqual(shown, ['Your collection starts here.']);
     });
   });

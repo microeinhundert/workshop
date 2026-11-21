@@ -19,27 +19,48 @@ export const STUDIO_RPC_PATH = '/rpc';
  * How a defect of a call travels to the browser: its name and message, without a stack and without the error it
  * wraps. The pages show every defect as the same unexpected-failure notice.
  */
-export const RPC_DEFECT = Schema.Defect({ excludeCause: true });
+export const RPC_DEFECT = Schema.Defect({
+  excludeCause: true,
+});
 
 /**
  * One page of the gallery, from the cursor of its payload or from the newest generation when the payload has none.
  */
-export const ListGenerations = Rpc.make('ListGenerations', { defect: RPC_DEFECT, error: StudioFailureSchema, payload: GalleryPositionSchema, success: GalleryPageSchema });
+export const ListGenerations = Rpc.make('ListGenerations', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: GalleryPositionSchema,
+  success: GalleryPageSchema,
+});
 
 /**
  * The saved state of a generation group.
  */
-export const GroupStatus = Rpc.make('GroupStatus', { defect: RPC_DEFECT, error: StudioFailureSchema, payload: GenerationRefSchema, success: GroupStateSchema });
+export const GroupStatus = Rpc.make('GroupStatus', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: GenerationRefSchema,
+  success: GroupStateSchema,
+});
 
 /**
  * The details of a finished generation its result page shows.
  */
-export const ResultInfo = Rpc.make('ResultInfo', { defect: RPC_DEFECT, error: StudioFailureSchema, payload: GenerationRefSchema, success: ResultInfoSchema });
+export const ResultInfo = Rpc.make('ResultInfo', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  payload: GenerationRefSchema,
+  success: ResultInfoSchema,
+});
 
 /**
  * Removes the signed-in user's saved key.
  */
-export const Disconnect = Rpc.make('Disconnect', { defect: RPC_DEFECT, error: StudioFailureSchema, success: ConnectionStateSchema });
+export const Disconnect = Rpc.make('Disconnect', {
+  defect: RPC_DEFECT,
+  error: StudioFailureSchema,
+  success: ConnectionStateSchema,
+});
 
 /**
  * The calls Studio pages make to the Worker, each answered for the signed-in user. Successes are the view
@@ -48,10 +69,31 @@ export const Disconnect = Rpc.make('Disconnect', { defect: RPC_DEFECT, error: St
 export class StudioRpcs extends RpcGroup.make(
   ListGenerations,
   GroupStatus,
-  Rpc.make('GroupProgress', { defect: RPC_DEFECT, error: StudioFailureSchema, payload: GenerationRefSchema, stream: true, success: GroupStateSchema }),
+  Rpc.make('GroupProgress', {
+    defect: RPC_DEFECT,
+    error: StudioFailureSchema,
+    payload: GenerationRefSchema,
+    stream: true,
+    success: GroupStateSchema,
+  }),
   ResultInfo,
-  Rpc.make('DeleteGeneration', { defect: RPC_DEFECT, error: StudioFailureSchema, payload: GenerationRefSchema, success: GenerationDeletionSchema }),
-  Rpc.make('DeleteGroup', { defect: RPC_DEFECT, error: StudioFailureSchema, payload: GenerationRefSchema, success: GroupDeletionSchema }),
-  Rpc.make('Connect', { defect: RPC_DEFECT, error: StudioFailureSchema, payload: ConnectionRequestSchema, success: ConnectionStateSchema }),
+  Rpc.make('DeleteGeneration', {
+    defect: RPC_DEFECT,
+    error: StudioFailureSchema,
+    payload: GenerationRefSchema,
+    success: GenerationDeletionSchema,
+  }),
+  Rpc.make('DeleteGroup', {
+    defect: RPC_DEFECT,
+    error: StudioFailureSchema,
+    payload: GenerationRefSchema,
+    success: GroupDeletionSchema,
+  }),
+  Rpc.make('Connect', {
+    defect: RPC_DEFECT,
+    error: StudioFailureSchema,
+    payload: ConnectionRequestSchema,
+    success: ConnectionStateSchema,
+  }),
   Disconnect,
 ) {}

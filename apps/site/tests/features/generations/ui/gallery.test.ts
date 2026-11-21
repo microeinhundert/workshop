@@ -30,7 +30,16 @@ type GalleryPage = typeof GalleryPageSchema.Type;
  * A saved single generation created on the given day.
  */
 const entry = (requestId: string, created: string, status: typeof GenerationStatusSchema.Type = 'Ready') => {
-  return { created: DateTime.makeUnsafe(created), draftId: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, requestId: IdentifierSchema.make(requestId), resolution: '2k', status } as const;
+  return {
+    created: DateTime.makeUnsafe(created),
+    draftId: IdentifierSchema.make('draft'),
+    input: {
+      prompt: 'A saved composition',
+    },
+    requestId: IdentifierSchema.make(requestId),
+    resolution: '2k',
+    status,
+  } as const;
 };
 
 /**
@@ -38,7 +47,13 @@ const entry = (requestId: string, created: string, status: typeof GenerationStat
  * assertion.
  */
 const renderGallery = (page: GalleryPage) => {
-  const view = render(createElement(Gallery, { hydration: galleryQuery.seed({}, page), position: {} }));
+  const view = render(
+    createElement(Gallery, {
+      hydration: galleryQuery.seed({}, page),
+      position: {},
+    }),
+  );
+
   onTestFinished(view.cleanup);
 
   return view;
@@ -55,7 +70,10 @@ const textsOf = (view: RenderResult, selector: string) => {
 
 describe('Gallery page', () => {
   it('shows one card per saved generation, newest first', () => {
-    const page = { generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')], nextCursor: Option.none() };
+    const page = {
+      generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')],
+      nextCursor: Option.none(),
+    };
 
     const view = renderGallery(page);
 
@@ -63,7 +81,10 @@ describe('Gallery page', () => {
   });
 
   it('shows the saved status of each generation', () => {
-    const page = { generations: [entry('job', '2026-11-18', 'Failed')], nextCursor: Option.none() };
+    const page = {
+      generations: [entry('job', '2026-11-18', 'Failed')],
+      nextCursor: Option.none(),
+    };
 
     const view = renderGallery(page);
 
@@ -71,7 +92,10 @@ describe('Gallery page', () => {
   });
 
   it('links to the next page through its cursor when more generations exist', () => {
-    const page = { generations: [entry('job', '2026-11-18')], nextCursor: Option.some('next') };
+    const page = {
+      generations: [entry('job', '2026-11-18')],
+      nextCursor: Option.some('next'),
+    };
 
     const view = renderGallery(page);
 
@@ -79,7 +103,10 @@ describe('Gallery page', () => {
   });
 
   it('invites a first composition when nothing is saved', () => {
-    const page = { generations: [], nextCursor: Option.none() };
+    const page = {
+      generations: [],
+      nextCursor: Option.none(),
+    };
 
     const view = renderGallery(page);
 
@@ -89,10 +116,19 @@ describe('Gallery page', () => {
 
   it.live('shows its seeded page without calling the Worker', () => {
     return Effect.gen(function* () {
-      const page = { generations: [entry('job', '2026-11-01T10:00:00.000Z')], nextCursor: Option.none() };
+      const page = {
+        generations: [entry('job', '2026-11-01T10:00:00.000Z')],
+        nextCursor: Option.none(),
+      };
+
       WORKER.serve({});
 
-      const view = yield* renderScoped(createElement(Gallery, { hydration: galleryQuery.seed({}, page), position: {} }));
+      const view = yield* renderScoped(
+        createElement(Gallery, {
+          hydration: galleryQuery.seed({}, page),
+          position: {},
+        }),
+      );
 
       yield* settled(() => {
         return view.$(`.${card.prompt}`) !== null;

@@ -22,16 +22,28 @@ import type { GenerationRef } from '#src/shared/model/identifiers.ts';
  * the record steps, the check of one generation and the submissions.
  */
 const STEPS = Effect.gen(function* () {
-  const records = { draftAccess: yield* DraftAccess, events: yield* GenerationEvents };
+  const records = {
+    draftAccess: yield* DraftAccess,
+    events: yield* GenerationEvents,
+  };
+
   const drafts = yield* DraftService;
   const generator = yield* Generator;
 
   return {
     drafts,
-    observe: observeOperation({ events: records.events, generator, storedResult: yield* StoredResult }),
+    observe: observeOperation({
+      events: records.events,
+      generator,
+      storedResult: yield* StoredResult,
+    }),
     random: yield* SecureRandom.SecureRandom,
     records,
-    submission: submitOperations({ ...records, drafts, generator }),
+    submission: submitOperations({
+      ...records,
+      drafts,
+      generator,
+    }),
   };
 });
 
@@ -77,7 +89,12 @@ const groupOperations = (steps: Steps) => {
     groupProgress: groupProgressOperation(pollGroup),
     groupStatus: groupStatusOperation(steps.records.draftAccess),
     pollGroup,
-    submitGroup: submitGroupOperation({ ...steps.records, drafts: steps.drafts, random: steps.random, submitMember: steps.submission.submitMember }),
+    submitGroup: submitGroupOperation({
+      ...steps.records,
+      drafts: steps.drafts,
+      random: steps.random,
+      submitMember: steps.submission.submitMember,
+    }),
   };
 };
 
@@ -87,7 +104,10 @@ const groupOperations = (steps: Steps) => {
 const make = Effect.gen(function* () {
   const steps = yield* STEPS;
 
-  return { ...generationOperations(steps), ...groupOperations(steps) };
+  return {
+    ...generationOperations(steps),
+    ...groupOperations(steps),
+  };
 });
 
 /**
@@ -95,6 +115,8 @@ const make = Effect.gen(function* () {
  * reference, and follows a group's progress as a stream. It keeps a group's saved summary current whenever one of its
  * members changes, so callers never maintain group projections themselves. The signed-in user's repositories come from each call's context.
  */
-export class GenerationService extends Context.Service<GenerationService>()('@studio/site/features/generations/lib/generation-service/GenerationService', { make }) {
+export class GenerationService extends Context.Service<GenerationService>()('@studio/site/features/generations/lib/generation-service/GenerationService', {
+  make,
+}) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

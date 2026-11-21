@@ -7,7 +7,9 @@ import { bashCall, hookStdio } from '#tests/helpers/hook-input.ts';
 /**
  * The hooks command line, run on the given arguments.
  */
-const claudeHooks = Command.runWith(claudeHooksCommand, { version: '0.0.0' });
+const claudeHooks = Command.runWith(claudeHooksCommand, {
+  version: '0.0.0',
+});
 
 /**
  * Runs the hooks command line on the given arguments while Claude Code asks about a Bash call of the given command.

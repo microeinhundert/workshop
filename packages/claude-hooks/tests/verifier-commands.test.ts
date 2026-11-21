@@ -6,15 +6,33 @@ import { admitVerifierCommand, VERIFIER_COMMANDS_TEXT } from '#src/verifier-comm
 
 describe('Verifier commands', () => {
   it.each([
-    { command: 'npm run check' },
-    { command: 'npm run lint' },
-    { command: 'npm run fmt:check' },
-    { command: 'npm run boundaries' },
-    { command: 'npm run test -- --filter=@studio/site' },
-    { command: 'git status' },
-    { command: 'git diff --stat HEAD~1' },
-    { command: 'git log --oneline -5' },
-    { command: 'node -v' },
+    {
+      command: 'npm run check',
+    },
+    {
+      command: 'npm run lint',
+    },
+    {
+      command: 'npm run fmt:check',
+    },
+    {
+      command: 'npm run boundaries',
+    },
+    {
+      command: 'npm run test -- --filter=@studio/site',
+    },
+    {
+      command: 'git status',
+    },
+    {
+      command: 'git diff --stat HEAD~1',
+    },
+    {
+      command: 'git log --oneline -5',
+    },
+    {
+      command: 'node -v',
+    },
   ])('admits $command', ({ command }) => {
     const admission = admitVerifierCommand(command);
 
@@ -28,20 +46,48 @@ describe('Verifier commands', () => {
   });
 
   it.each([
-    { command: 'npm run fmt' },
-    { command: 'npm install' },
-    { command: 'npm run check; rm -rf apps' },
-    { command: 'npm run check && git commit -am checked' },
-    { command: 'npm run check > checks.txt' },
-    { command: 'npm run test -- --filter=$(touch marker)' },
-    { command: 'git diff --output=changes.txt' },
-    { command: 'git checkout main' },
-    { command: 'git push' },
-    { command: 'rm -rf node_modules' },
-    { command: 'export PATH=/tmp/bin:$PATH && npm run check' },
+    {
+      command: 'npm run fmt',
+    },
+    {
+      command: 'npm install',
+    },
+    {
+      command: 'npm run check; rm -rf apps',
+    },
+    {
+      command: 'npm run check && git commit -am checked',
+    },
+    {
+      command: 'npm run check > checks.txt',
+    },
+    {
+      command: 'npm run test -- --filter=$(touch marker)',
+    },
+    {
+      command: 'git diff --output=changes.txt',
+    },
+    {
+      command: 'git checkout main',
+    },
+    {
+      command: 'git push',
+    },
+    {
+      command: 'rm -rf node_modules',
+    },
+    {
+      command: 'export PATH=/tmp/bin:$PATH && npm run check',
+    },
   ])('refuses $command', ({ command }) => {
     const admission = admitVerifierCommand(command);
 
-    assertFailure(admission, CommandRefused.make({ command, message: `${VERIFIER_COMMANDS_TEXT} Blocked: ${command}` }));
+    assertFailure(
+      admission,
+      CommandRefused.make({
+        command,
+        message: `${VERIFIER_COMMANDS_TEXT} Blocked: ${command}`,
+      }),
+    );
   });
 });

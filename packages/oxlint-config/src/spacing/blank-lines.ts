@@ -79,7 +79,9 @@ const statementEnd = (statement: ESTree.Node, sourceCode: SourceCode): Option.Op
  * Whether a blank line follows `token`, or any later token or comment, up to the start of `next`.
  */
 const hasBlankLineAfter = (token: TokenOrComment, next: ESTree.Node, sourceCode: SourceCode): boolean => {
-  const following = sourceCode.getTokenAfter(token, { includeComments: true });
+  const following = sourceCode.getTokenAfter(token, {
+    includeComments: true,
+  });
 
   if (following === null) {
     return false;
@@ -109,7 +111,9 @@ export const hasBlankLineBetween = (previous: ESTree.Node, next: ESTree.Node, so
  * Last token or comment on the line where `token` ends and before `next`, so a blank line goes after trailing comments.
  */
 const lineEnd = (token: TokenOrComment, next: ESTree.Node, sourceCode: SourceCode): TokenOrComment => {
-  const following = sourceCode.getTokenAfter(token, { includeComments: true });
+  const following = sourceCode.getTokenAfter(token, {
+    includeComments: true,
+  });
 
   if (following === null || following.range[0] >= next.range[0] || !isOnSameLine(token, following)) {
     return token;
@@ -122,7 +126,14 @@ const lineEnd = (token: TokenOrComment, next: ESTree.Node, sourceCode: SourceCod
  * Fix that inserts a blank line after the previous statement and its trailing comments,
  * breaking the line first when the next statement starts on the same line.
  */
-export const insertBlankLine = (fixer: Fixer, statements: { readonly next: ESTree.Node; readonly previous: ESTree.Node }, sourceCode: SourceCode): Fix | null => {
+export const insertBlankLine = (
+  fixer: Fixer,
+  statements: {
+    readonly next: ESTree.Node;
+    readonly previous: ESTree.Node;
+  },
+  sourceCode: SourceCode,
+): Fix | null => {
   const { next, previous } = statements;
 
   return Option.match(statementEnd(previous, sourceCode), {
@@ -152,7 +163,13 @@ export const firstLineLocation = (statement: ESTree.Node, sourceCode: SourceCode
   return Option.match(Array.get(sourceCode.lines, start.line - 1), {
     onNone: Function.constant(statement.loc),
     onSome: (firstLine) => {
-      return { end: { column: firstLine.length, line: start.line }, start };
+      return {
+        end: {
+          column: firstLine.length,
+          line: start.line,
+        },
+        start,
+      };
     },
   });
 };

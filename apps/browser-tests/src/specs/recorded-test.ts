@@ -39,7 +39,13 @@ export const test = base.extend<RecordedCase>({
 
       const response = await page.request.post('/mcp', {
         data: `{"id":1,"jsonrpc":"2.0","method":"tools/call","params":{"_meta":${meta},"arguments":${argumentsJson},"name":"${name}"}}`,
-        headers: { accept: 'application/json, text/event-stream', 'content-type': 'application/json', 'mcp-method': 'tools/call', 'mcp-name': name, 'mcp-protocol-version': MCP_PROTOCOL_VERSION },
+        headers: {
+          accept: 'application/json, text/event-stream',
+          'content-type': 'application/json',
+          'mcp-method': 'tools/call',
+          'mcp-name': name,
+          'mcp-protocol-version': MCP_PROTOCOL_VERSION,
+        },
       });
 
       return await response.text();

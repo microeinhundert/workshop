@@ -12,7 +12,10 @@ const isStudioFailure = Schema.is(StudioFailureSchema);
  */
 export const failure = (cause: unknown): StudioFailure => {
   if (!isStudioFailure(cause)) {
-    return OperationError.make({ cause, message: 'Studio could not complete this operation' });
+    return OperationError.make({
+      cause,
+      message: 'Studio could not complete this operation',
+    });
   }
 
   return cause;
@@ -23,5 +26,8 @@ export const failure = (cause: unknown): StudioFailure => {
  * The operation receives an AbortSignal that fires when the fiber is interrupted.
  */
 export const io = <Success>(operation: (signal: AbortSignal) => PromiseLike<Success>): Effect.Effect<Success, StudioFailure> => {
-  return Effect.tryPromise({ catch: failure, try: operation });
+  return Effect.tryPromise({
+    catch: failure,
+    try: operation,
+  });
 };

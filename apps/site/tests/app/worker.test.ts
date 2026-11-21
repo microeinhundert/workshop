@@ -13,7 +13,10 @@ const listWithKey = Effect.fn('listWithKey')(function* (key: string) {
   const bucket = new MemoryBucket();
 
   const client = yield* rpcClients((request) => {
-    return application.fetch(request, { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: key });
+    return application.fetch(request, {
+      BUCKET: bucket,
+      CREDENTIAL_ENCRYPTION_KEY: key,
+    });
   })();
 
   return yield* client.ListGenerations({});

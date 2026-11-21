@@ -14,7 +14,12 @@ type IncomingMessage = Connect.IncomingMessage;
  * The part of a Node response that answers without a body: the status line and headers, then the end.
  */
 interface BareResponse {
-  readonly writeHead: (status: number, headers: Readonly<Record<string, string>>) => { readonly end: () => void };
+  readonly writeHead: (
+    status: number,
+    headers: Readonly<Record<string, string>>,
+  ) => {
+    readonly end: () => void;
+  };
 }
 
 /**

@@ -4,12 +4,22 @@ import { noReflectGet } from '#src/rules/no-reflect-get.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'reflectGet' };
+const ERROR = {
+  messageId: 'reflectGet',
+};
 
 ruleTester.run('studio/no-reflect-get', noReflectGet, {
   invalid: [
-    { code: 'const value = Reflect.get(owner, key);', errors: [ERROR], name: 'static access' },
-    { code: "const value = Reflect['get'](owner, key);", errors: [ERROR], name: 'computed access' },
+    {
+      code: 'const value = Reflect.get(owner, key);',
+      errors: [ERROR],
+      name: 'static access',
+    },
+    {
+      code: "const value = Reflect['get'](owner, key);",
+      errors: [ERROR],
+      name: 'computed access',
+    },
   ],
   valid: [
     'const value = owner.property;',

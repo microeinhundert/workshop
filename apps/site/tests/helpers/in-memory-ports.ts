@@ -52,14 +52,26 @@ const storedAsset = (image: ImageBytes): StoredAsset => {
  * Accepts a submission with a pending provider job.
  */
 const pendingSubmission: ImageGenerator['submit'] = () => {
-  return Effect.succeed(AcceptedSubmissionSchema.make({ bflId: 'test-job', pollingUrl: 'test-poll' }));
+  return Effect.succeed(
+    AcceptedSubmissionSchema.make({
+      bflId: 'test-job',
+      pollingUrl: 'test-poll',
+    }),
+  );
 };
 
 /**
  * Reports a provider job as ready with a result to download.
  */
 const readyObservation: ImageGenerator['poll'] = () => {
-  return Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'test-result' }), status: 'Ready' }));
+  return Effect.succeed(
+    ProviderObservationSchema.make({
+      result: Option.some({
+        sample: 'test-result',
+      }),
+      status: 'Ready',
+    }),
+  );
 };
 
 /**
@@ -106,10 +118,17 @@ const createGenerator = (bytes: Uint8Array): ScriptedGenerator => {
    * Delivers the fixture's result image.
    */
   const delivery: ImageGenerator['download'] = () => {
-    return Effect.succeed({ data: bytes, mime: PNG_MIME });
+    return Effect.succeed({
+      data: bytes,
+      mime: PNG_MIME,
+    });
   };
 
-  return { download: scriptedOperation(delivery), poll: scriptedOperation(readyObservation), submit: scriptedOperation(pendingSubmission) };
+  return {
+    download: scriptedOperation(delivery),
+    poll: scriptedOperation(readyObservation),
+    submit: scriptedOperation(pendingSubmission),
+  };
 };
 
 /**
@@ -162,7 +181,10 @@ const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>)
  * Reports fixed dimensions for every inspected image.
  */
 const fixedDimensions: PreviewRenderer['inspect'] = () => {
-  return Effect.succeed({ height: 3, width: 4 });
+  return Effect.succeed({
+    height: 3,
+    width: 4,
+  });
 };
 
 /**
@@ -170,7 +192,10 @@ const fixedDimensions: PreviewRenderer['inspect'] = () => {
  */
 const leadingBytes: PreviewRenderer['render'] = (source) => {
   return Effect.map(source.read(0, PREVIEW_BYTES), (data) => {
-    return { data, mime: 'image/jpeg' };
+    return {
+      data,
+      mime: 'image/jpeg',
+    };
   });
 };
 
@@ -179,7 +204,10 @@ const leadingBytes: PreviewRenderer['render'] = (source) => {
  * first bytes of the original.
  */
 const createPreviewRenderer = (): ScriptedPreviewRenderer => {
-  return { inspect: scriptedOperation(fixedDimensions), render: scriptedOperation(leadingBytes) };
+  return {
+    inspect: scriptedOperation(fixedDimensions),
+    render: scriptedOperation(leadingBytes),
+  };
 };
 
 /**
@@ -196,7 +224,10 @@ export const createPorts = (bytes: Uint8Array): Ports => {
     bucket,
     chatImages: {
       download: () => {
-        return Effect.succeed({ data: bytes, mime: PNG_MIME });
+        return Effect.succeed({
+          data: bytes,
+          mime: PNG_MIME,
+        });
       },
     },
     compositions: createCompositions(MutableHashMap.empty()),
@@ -214,7 +245,9 @@ export const createPorts = (bytes: Uint8Array): Ports => {
     generations: new R2Generations(storage),
     generator: createGenerator(bytes),
     images: createImages(MutableHashMap.empty()),
-    keyVerifier: { verify: Function.constant(Effect.void) },
+    keyVerifier: {
+      verify: Function.constant(Effect.void),
+    },
     previewRenderer: createPreviewRenderer(),
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
     results: new R2Results(storage),

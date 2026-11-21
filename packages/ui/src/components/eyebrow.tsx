@@ -20,6 +20,18 @@ export const Eyebrow = (handle: Handle<EyebrowProps>) => {
   return () => {
     const { props } = handle;
 
-    return <p class={classNames(styles.eyebrow, { [styles.compact]: props.compact }, props.class)}>{props.text}</p>;
+    return (
+      <p
+        class={classNames(
+          styles.eyebrow,
+          {
+            [styles.compact]: props.compact,
+          },
+          props.class,
+        )}
+      >
+        {props.text}
+      </p>
+    );
   };
 };

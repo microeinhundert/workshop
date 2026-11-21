@@ -50,7 +50,9 @@ const requireDraftPath = (id: string) => {
  */
 const requireStoredDraft = <Stored>(stored: Option.Option<Stored>): Result.Result<Stored, NotFoundError> => {
   return Result.fromOption(stored, () => {
-    return NotFoundError.make({ message: 'Composition not found' });
+    return NotFoundError.make({
+      message: 'Composition not found',
+    });
   });
 };
 
@@ -59,7 +61,9 @@ const requireStoredDraft = <Stored>(stored: Option.Option<Stored>): Result.Resul
  */
 const requireConditionalWrite = <Written>(written: Option.Option<Written>): Result.Result<Written, StorageConflictError> => {
   return Result.fromOption(written, () => {
-    return StorageConflictError.make({ message: 'Draft changed concurrently; retry the same operation' });
+    return StorageConflictError.make({
+      message: 'Draft changed concurrently; retry the same operation',
+    });
   });
 };
 
@@ -72,34 +76,57 @@ export class R2Compositions implements CompositionRepository {
   /**
    * Loads a draft, or none when it does not exist.
    */
-  readonly get = Effect.fn('R2Compositions.get')({ self: this }, function* (id: string) {
-    const path = yield* requireDraftPath(id);
+  readonly get = Effect.fn('R2Compositions.get')(
+    {
+      self: this,
+    },
+    function* (id: string) {
+      const path = yield* requireDraftPath(id);
 
-    return yield* this.storage.read(path, COMPOSITION_RECORD);
-  });
+      return yield* this.storage.read(path, COMPOSITION_RECORD);
+    },
+  );
 
   /**
    * Records a submitted generation on the stored draft with a conditional read-modify-write that only succeeds when
    * the draft is unchanged since it was read, retrying when another request changed the draft at the same time.
    */
   readonly markSubmitted = Effect.fn('R2Compositions.markSubmitted')(
-    { self: this },
+    {
+      self: this,
+    },
     function* (id: string, requestId: string, now: DateTime.Utc) {
       const path = yield* requireDraftPath(id);
       const stored = yield* this.storage.blob(path);
       const object = yield* Effect.fromResult(requireStoredDraft(stored));
       const current = yield* this.storage.decode(object, COMPOSITION_RECORD);
-      const written = yield* this.storage.write({ onlyIf: { etagMatches: object.etag }, path, record: COMPOSITION_RECORD, value: current.markSubmitted(requestId, now) });
+
+      const written = yield* this.storage.write({
+        onlyIf: {
+          etagMatches: object.etag,
+        },
+        path,
+        record: COMPOSITION_RECORD,
+        value: current.markSubmitted(requestId, now),
+      });
+
       yield* Effect.fromResult(requireConditionalWrite(written));
     },
-    Effect.retry({ times: CONFLICT_RETRIES, while: Predicate.isTagged('StorageConflictError') }),
+    Effect.retry({
+      times: CONFLICT_RETRIES,
+      while: Predicate.isTagged('StorageConflictError'),
+    }),
   );
 
   /**
    * Lists the user's drafts up to the listing limit.
    */
   get list() {
-    return this.storage.list(DRAFTS_PREFIX, COMPOSITION_RECORD, { limit: LISTED_DRAFTS_LIMIT }).pipe(Effect.map(Struct.get('items')));
+    return this.storage
+      .list(DRAFTS_PREFIX, COMPOSITION_RECORD, {
+        limit: LISTED_DRAFTS_LIMIT,
+      })
+      .pipe(Effect.map(Struct.get('items')));
   }
 
   /**
@@ -113,6 +140,12 @@ export class R2Compositions implements CompositionRepository {
    * Writes the draft unconditionally.
    */
   save(composition: Composition) {
-    return this.storage.write({ path: draftPath(composition.id), record: COMPOSITION_RECORD, value: composition }).pipe(Effect.asVoid);
+    return this.storage
+      .write({
+        path: draftPath(composition.id),
+        record: COMPOSITION_RECORD,
+        value: composition,
+      })
+      .pipe(Effect.asVoid);
   }
 }

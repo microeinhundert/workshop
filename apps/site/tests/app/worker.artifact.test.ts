@@ -50,7 +50,11 @@ const decodeManifest = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.J
  * Shape of the deployed server module that hosting relies on: a default export with a fetch handler.
  */
 const DeployedModule = Schema.Struct({
-  default: Schema.optional(Schema.Struct({ fetch: Schema.optional(Schema.Unknown) })),
+  default: Schema.optional(
+    Schema.Struct({
+      fetch: Schema.optional(Schema.Unknown),
+    }),
+  ),
 });
 
 /**
@@ -84,7 +88,9 @@ const builtWorkerLayer = Layer.effect(
   BuiltWorker,
   Effect.tap(loadBuiltWorker, (bundle) => {
     return Effect.promise(() => {
-      return bundle.default.fetch(new Request(ORIGIN), { BUCKET: new MemoryBucket() });
+      return bundle.default.fetch(new Request(ORIGIN), {
+        BUCKET: new MemoryBucket(),
+      });
     });
   }),
 );
@@ -102,7 +108,9 @@ const fetchBuilt = Effect.fn('fetchBuilt')(function* (request: Request) {
   const bundle = yield* BuiltWorker;
 
   return yield* Effect.promise(() => {
-    return bundle.default.fetch(request, { BUCKET: new MemoryBucket() });
+    return bundle.default.fetch(request, {
+      BUCKET: new MemoryBucket(),
+    });
   });
 });
 
@@ -110,7 +118,13 @@ const fetchBuilt = Effect.fn('fetchBuilt')(function* (request: Request) {
  * Fetches a Studio page from the built Worker as its signed-in owner.
  */
 const fetchPage = (path: string) => {
-  return fetchBuilt(new Request(ORIGIN + path, { headers: { 'oai-authenticated-user-id': OWNER } }));
+  return fetchBuilt(
+    new Request(ORIGIN + path, {
+      headers: {
+        'oai-authenticated-user-id': OWNER,
+      },
+    }),
+  );
 };
 
 /**
@@ -128,12 +142,21 @@ const loadBrowserModule = Effect.fn('loadBrowserModule')(function* (url: string)
         return resolved.href;
       });
     },
-    { concurrency: 1 },
+    {
+      concurrency: 1,
+    },
   );
 
-  const module: BrowserModule = { contentType: response.headers.get('content-type'), status: response.status, url };
+  const module: BrowserModule = {
+    contentType: response.headers.get('content-type'),
+    status: response.status,
+    url,
+  };
 
-  return { imports, module };
+  return {
+    imports,
+    module,
+  };
 });
 
 /**
@@ -176,7 +199,9 @@ const isUnavailable = (module: BrowserModule) => {
   return module.status !== 200 || !isJavaScript;
 };
 
-layer(Layer.merge(NodeServices.layer, builtWorkerLayer), { timeout: WORKER_LOAD_TIMEOUT })('Worker deployment artifact', (it) => {
+layer(Layer.merge(NodeServices.layer, builtWorkerLayer), {
+  timeout: WORKER_LOAD_TIMEOUT,
+})('Worker deployment artifact', (it) => {
   describe('Deployment artifact', () => {
     it.effect('contains a valid hosting manifest', () => {
       return Effect.gen(function* () {
@@ -203,7 +228,14 @@ layer(Layer.merge(NodeServices.layer, builtWorkerLayer), { timeout: WORKER_LOAD_
   });
 
   describe('Compiled Studio pages', () => {
-    it.effect.each([{ path: '/connect' }, { path: '/generations' }])('renders the Remix page and compiled asset link for $path', ({ path }) => {
+    it.effect.each([
+      {
+        path: '/connect',
+      },
+      {
+        path: '/generations',
+      },
+    ])('renders the Remix page and compiled asset link for $path', ({ path }) => {
       return Effect.gen(function* () {
         const response = yield* fetchPage(path);
 
@@ -241,7 +273,20 @@ layer(Layer.merge(NodeServices.layer, builtWorkerLayer), { timeout: WORKER_LOAD_
   });
 
   describe('Compiled browser modules', () => {
-    it.effect.each([{ name: 'Connection' }, { name: 'Gallery' }, { name: 'Group' }, { name: 'Result' }])('exports the hydrated $name component from the Studio script', ({ name }) => {
+    it.effect.each([
+      {
+        name: 'Connection',
+      },
+      {
+        name: 'Gallery',
+      },
+      {
+        name: 'Group',
+      },
+      {
+        name: 'Result',
+      },
+    ])('exports the hydrated $name component from the Studio script', ({ name }) => {
       return Effect.gen(function* () {
         const response = yield* fetchBuilt(new Request(`${ORIGIN}/assets/studio.js`));
 

@@ -37,7 +37,10 @@ const CounterProbe = (handle: Handle) => {
 /**
  * Atoms a probe can select by name.
  */
-const NAMED = { first: Atom.make('first').pipe(Atom.keepAlive), second: Atom.make('second').pipe(Atom.keepAlive) };
+const NAMED = {
+  first: Atom.make('first').pipe(Atom.keepAlive),
+  second: Atom.make('second').pipe(Atom.keepAlive),
+};
 
 /**
  * Props of {@link SelectingProbe}: the name of the atom it shows.
@@ -112,7 +115,14 @@ const StateProbe = (handle: Handle) => {
   });
 
   return () => {
-    return createElement('button', { mix: click, type: 'button' }, String(read()));
+    return createElement(
+      'button',
+      {
+        mix: click,
+        type: 'button',
+      },
+      String(read()),
+    );
   };
 };
 
@@ -141,7 +151,11 @@ describe('Component atoms', () => {
   it.effect('renders the initial value on the server, before any subscription', () => {
     return Effect.gen(function* () {
       const html = yield* Effect.promise(() => {
-        return renderToString(createElement(SelectingProbe, { name: 'first' }));
+        return renderToString(
+          createElement(SelectingProbe, {
+            name: 'first',
+          }),
+        );
       });
 
       assert.strictEqual(html, '<output>initial</output>');
@@ -150,10 +164,18 @@ describe('Component atoms', () => {
 
   it.effect('switches to the atom new props select', () => {
     return Effect.gen(function* () {
-      const view = yield* renderScoped(createElement(SelectingProbe, { name: 'first' }));
+      const view = yield* renderScoped(
+        createElement(SelectingProbe, {
+          name: 'first',
+        }),
+      );
 
       yield* act(view, () => {
-        view.root.render(createElement(SelectingProbe, { name: 'second' }));
+        view.root.render(
+          createElement(SelectingProbe, {
+            name: 'second',
+          }),
+        );
       });
 
       assert.strictEqual(view.$('output')?.textContent, 'second');

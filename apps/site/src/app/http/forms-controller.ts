@@ -19,7 +19,15 @@ import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
  * Redirects a completed form submission so a reload does not submit it again.
  */
 const redirect = (location: string) => {
-  return createRedirectResponse(location, { headers: new SuperHeaders({ cacheControl: { noStore: true, private: true } }), status: 303 });
+  return createRedirectResponse(location, {
+    headers: new SuperHeaders({
+      cacheControl: {
+        noStore: true,
+        private: true,
+      },
+    }),
+    status: 303,
+  });
 };
 
 /**
@@ -44,7 +52,13 @@ const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
     return yield* connectionPage(page, outcome.failure.message, errorResponse(outcome.failure).status);
   }
 
-  return redirect(studioRoutes.pages.connection.href(null, { searchParams: { notice: 'connected' } }));
+  return redirect(
+    studioRoutes.pages.connection.href(null, {
+      searchParams: {
+        notice: 'connected',
+      },
+    }),
+  );
 });
 
 /**
@@ -54,7 +68,13 @@ const disconnectKey = Effect.fnUntraced(function* () {
   const studio = yield* StudioService;
   yield* studio.disconnect();
 
-  return redirect(studioRoutes.pages.connection.href(null, { searchParams: { notice: 'removed' } }));
+  return redirect(
+    studioRoutes.pages.connection.href(null, {
+      searchParams: {
+        notice: 'removed',
+      },
+    }),
+  );
 });
 
 /**
@@ -69,6 +89,11 @@ export const formsController = (options: FrontendOptions) => {
       connect: userAction(options, forms.connect, connectKey),
       disconnect: userAction(options, forms.disconnect, disconnectKey),
     },
-    middleware: [requireChatGptUser, formData({ suppressErrors: true })],
+    middleware: [
+      requireChatGptUser,
+      formData({
+        suppressErrors: true,
+      }),
+    ],
   });
 };

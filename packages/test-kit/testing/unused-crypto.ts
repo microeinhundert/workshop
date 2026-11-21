@@ -7,5 +7,8 @@ import { Aead, SecureRandom } from 'effect/crypto';
 export const unusedCrypto = Effect.gen(function* () {
   const services = yield* Layer.build(Aead.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto)));
 
-  return { aead: Context.get(services, Aead.Aead), random: Context.get(services, SecureRandom.SecureRandom) };
+  return {
+    aead: Context.get(services, Aead.Aead),
+    random: Context.get(services, SecureRandom.SecureRandom),
+  };
 });

@@ -11,7 +11,9 @@ import { NotFoundError } from '#src/shared/model/studio-failures.ts';
  */
 const requireComposition = (value: Option.Option<Composition>): Result.Result<Composition, NotFoundError> => {
   return Result.fromOption(value, () => {
-    return NotFoundError.make({ message: 'Composition not found' });
+    return NotFoundError.make({
+      message: 'Composition not found',
+    });
   });
 };
 
@@ -39,5 +41,10 @@ interface DraftLookup {
  * Application service that resolves draft ids to stored compositions.
  */
 export class DraftAccess extends Context.Service<DraftAccess, DraftLookup>()('@studio/site/features/drafts/lib/draft-access/DraftAccess') {
-  static readonly layer = Layer.succeed(DraftAccess, DraftAccess.of({ composition }));
+  static readonly layer = Layer.succeed(
+    DraftAccess,
+    DraftAccess.of({
+      composition,
+    }),
+  );
 }

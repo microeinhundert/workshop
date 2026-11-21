@@ -47,7 +47,12 @@ export const admitVerifierCommand = (command: string): Result.Result<string, Com
   const trimmed = String.trim(command);
 
   if (!isVerifierCommand(trimmed)) {
-    return Result.fail(CommandRefused.make({ command: trimmed, message: `${VERIFIER_COMMANDS_TEXT} Blocked: ${trimmed}` }));
+    return Result.fail(
+      CommandRefused.make({
+        command: trimmed,
+        message: `${VERIFIER_COMMANDS_TEXT} Blocked: ${trimmed}`,
+      }),
+    );
   }
 
   return Result.succeed(trimmed);

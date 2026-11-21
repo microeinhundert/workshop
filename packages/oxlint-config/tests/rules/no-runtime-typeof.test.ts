@@ -4,17 +4,29 @@ import { noRuntimeTypeof } from '#src/rules/no-runtime-typeof.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'runtimeTypeof' };
+const ERROR = {
+  messageId: 'runtimeTypeof',
+};
 
 /**
  * Options that permit `typeof` inside type guards.
  */
-const ALLOW_IN_TYPE_GUARDS = [{ allowInTypeGuards: true }];
+const ALLOW_IN_TYPE_GUARDS = [
+  {
+    allowInTypeGuards: true,
+  },
+];
 
 ruleTester.run('studio/no-runtime-typeof', noRuntimeTypeof, {
   invalid: [
-    { code: 'if (typeof input === "string") use(input);', errors: [ERROR] },
-    { code: 'if (typeof input === undefined) use(input);', errors: [ERROR] },
+    {
+      code: 'if (typeof input === "string") use(input);',
+      errors: [ERROR],
+    },
+    {
+      code: 'if (typeof input === undefined) use(input);',
+      errors: [ERROR],
+    },
     {
       code: 'function isString(value: unknown): value is string { return typeof value === "string"; }',
       errors: [ERROR],

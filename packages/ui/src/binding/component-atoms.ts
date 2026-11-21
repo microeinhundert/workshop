@@ -95,14 +95,24 @@ const subscriber = <Props, Value>(handle: ComponentHandle<Props>, source: AtomSo
     const unsubscribe = pageRegistry.subscribe(
       atom,
       (value) => {
-        MutableRef.set(received, Option.some({ atom, value }));
+        MutableRef.set(
+          received,
+          Option.some({
+            atom,
+            value,
+          }),
+        );
         void handle.update();
       },
-      { immediate: true },
+      {
+        immediate: true,
+      },
     );
 
     MutableRef.set(release, Option.some(unsubscribe));
-    handle.signal.addEventListener('abort', unsubscribe, { once: true });
+    handle.signal.addEventListener('abort', unsubscribe, {
+      once: true,
+    });
   };
 };
 
@@ -161,5 +171,8 @@ export const useState = <Props, Value>(handle: ComponentHandle<Props>, initial: 
     initial: Function.constant(initial),
   });
 
-  return { atom, read };
+  return {
+    atom,
+    read,
+  };
 };

@@ -32,7 +32,9 @@ export const newIdentifier = (random: SecureRandom.SecureRandom['Service']) => {
  * The failure for untrusted text that is not an identifier.
  */
 const invalidIdentifier = () => {
-  return ValidationError.make({ message: 'Invalid identifier' });
+  return ValidationError.make({
+    message: 'Invalid identifier',
+  });
 };
 
 /**
@@ -43,7 +45,10 @@ export const requireIdentifier: (value: string) => Result.Result<Identifier, Val
 /**
  * Identifies one generation request within a draft by the ids of both.
  */
-export const GenerationRefSchema = Schema.Struct({ draftId: IdentifierSchema, requestId: IdentifierSchema });
+export const GenerationRefSchema = Schema.Struct({
+  draftId: IdentifierSchema,
+  requestId: IdentifierSchema,
+});
 
 /**
  * Identifies one generation request within a draft by the ids of both.

@@ -64,7 +64,16 @@ const interceptPuts = <Failure>(bucket: ScriptedBucket, intercept: (call: PutCal
       return bucket.stored.put(key, value, options);
     });
 
-    return Effect.runPromise(intercept({ key, options, value }, write));
+    return Effect.runPromise(
+      intercept(
+        {
+          key,
+          options,
+          value,
+        },
+        write,
+      ),
+    );
   });
 };
 

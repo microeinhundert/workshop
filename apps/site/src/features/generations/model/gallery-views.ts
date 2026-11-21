@@ -41,7 +41,10 @@ export const GroupCardSchema = Schema.Struct({
 /**
  * Gallery card of a single generation; finished generations link to their result page.
  */
-export const SingleCardSchema = Schema.Struct({ ...CARD_FIELDS, kind: Schema.optionalKey(Schema.Literal('single')) });
+export const SingleCardSchema = Schema.Struct({
+  ...CARD_FIELDS,
+  kind: Schema.optionalKey(Schema.Literal('single')),
+});
 
 /**
  * Any gallery card: a group or a single generation.
@@ -57,7 +60,9 @@ const MAX_CURSOR_LENGTH = 4096;
  * Where the gallery or a draft's history starts: after the cursor it names, or at the newest generation when it names
  * none. A cursor is never empty nor longer than any cursor storage issues.
  */
-export const GalleryPositionSchema = Schema.Struct({ cursor: Schema.optionalKey(Schema.NonEmptyString.check(Schema.isMaxLength(MAX_CURSOR_LENGTH))) });
+export const GalleryPositionSchema = Schema.Struct({
+  cursor: Schema.optionalKey(Schema.NonEmptyString.check(Schema.isMaxLength(MAX_CURSOR_LENGTH))),
+});
 
 /**
  * One page of the gallery and the cursor of the next page.
@@ -70,7 +75,10 @@ export const GalleryPageSchema = Schema.Struct({
 /**
  * History entry of a single generation: the layout and parent it was generated from as well as its prompt.
  */
-const HistoryEntrySchema = Schema.Struct({ ...CARD_FIELDS, input: shownInput(['boxes', 'parent', 'prompt']) });
+const HistoryEntrySchema = Schema.Struct({
+  ...CARD_FIELDS,
+  input: shownInput(['boxes', 'parent', 'prompt']),
+});
 
 /**
  * One page of a draft's generation history, with the draft's own parent and the cursor of the next page.

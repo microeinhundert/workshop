@@ -40,11 +40,20 @@ const isResultHost = (hostname: string) => {
 const requireUrl = (value: string | undefined, message: string): Result.Result<URL, BflError> => {
   return Option.match(Option.fromUndefinedOr(value), {
     onNone: () => {
-      return Result.fail(BflError.make({ message, reason: BflResponseInvalid.make() }));
+      return Result.fail(
+        BflError.make({
+          message,
+          reason: BflResponseInvalid.make(),
+        }),
+      );
     },
     onSome: (text) => {
       return Result.mapError(Url.fromString(text), (cause) => {
-        return BflError.make({ cause, message, reason: BflResponseInvalid.make() });
+        return BflError.make({
+          cause,
+          message,
+          reason: BflResponseInvalid.make(),
+        });
       });
     },
   });
@@ -59,7 +68,12 @@ export const requirePollingUrl = (value: string) => {
     const url = yield* requireUrl(value, 'Invalid BFL polling host');
 
     if (url.protocol !== 'https:' || !isBflHost(url.hostname) || hasCredentials(url)) {
-      return yield* Result.fail(BflError.make({ message: 'Invalid BFL polling host', reason: BflResponseInvalid.make() }));
+      return yield* Result.fail(
+        BflError.make({
+          message: 'Invalid BFL polling host',
+          reason: BflResponseInvalid.make(),
+        }),
+      );
     }
 
     return url.href;
@@ -70,7 +84,10 @@ export const requirePollingUrl = (value: string) => {
  * The failure for a redirect, which stops the request before credentials could be forwarded.
  */
 export const unexpectedRedirect = () => {
-  return BflError.make({ message: 'BFL returned an unexpected redirect. The request was stopped without forwarding credentials.', reason: BflResponseInvalid.make() });
+  return BflError.make({
+    message: 'BFL returned an unexpected redirect. The request was stopped without forwarding credentials.',
+    reason: BflResponseInvalid.make(),
+  });
 };
 
 /**
@@ -81,11 +98,21 @@ export const requireResultUrl = (value: string | undefined) => {
     const url = yield* requireUrl(value, 'Invalid BFL result URL');
 
     if (url.protocol !== 'https:' || hasCredentials(url)) {
-      return yield* Result.fail(BflError.make({ message: 'Invalid BFL result URL', reason: BflResponseInvalid.make() }));
+      return yield* Result.fail(
+        BflError.make({
+          message: 'Invalid BFL result URL',
+          reason: BflResponseInvalid.make(),
+        }),
+      );
     }
 
     if (!isResultHost(url.hostname)) {
-      return yield* Result.fail(BflError.make({ message: 'Unrecognized BFL download host; result remains at BFL', reason: BflResponseInvalid.make() }));
+      return yield* Result.fail(
+        BflError.make({
+          message: 'Unrecognized BFL download host; result remains at BFL',
+          reason: BflResponseInvalid.make(),
+        }),
+      );
     }
 
     return url;

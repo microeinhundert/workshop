@@ -39,12 +39,16 @@ const make = Effect.gen(function* () {
     });
   });
 
-  return { generation };
+  return {
+    generation,
+  };
 });
 
 /**
  * Loads a visible individual generation after confirming its draft is accessible.
  */
-export class GenerationAccess extends Context.Service<GenerationAccess>()('@studio/site/features/generations/lib/generation-access/GenerationAccess', { make }) {
+export class GenerationAccess extends Context.Service<GenerationAccess>()('@studio/site/features/generations/lib/generation-access/GenerationAccess', {
+  make,
+}) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

@@ -10,10 +10,20 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
  * progressed. Each event carries ids, states and counts only.
  */
 export const GenerationEventSchema = Schema.TaggedUnion({
-  GenerationCompleted: { ref: GenerationRefSchema },
-  GenerationDeleted: { ref: GenerationRefSchema },
-  GenerationSubmitted: { ref: GenerationRefSchema, status: GenerationStatusSchema },
-  GroupProgressed: { counts: GroupCountsSchema, ref: GenerationRefSchema },
+  GenerationCompleted: {
+    ref: GenerationRefSchema,
+  },
+  GenerationDeleted: {
+    ref: GenerationRefSchema,
+  },
+  GenerationSubmitted: {
+    ref: GenerationRefSchema,
+    status: GenerationStatusSchema,
+  },
+  GroupProgressed: {
+    counts: GroupCountsSchema,
+    ref: GenerationRefSchema,
+  },
 });
 
 /**

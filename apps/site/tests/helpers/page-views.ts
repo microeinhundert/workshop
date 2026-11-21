@@ -11,14 +11,37 @@ export const finishedGroup = (address: GenerationRef): typeof GroupStateSchema.T
   return {
     ...address,
     count: 1,
-    counts: { active: 0, deleted: 0, failed: 0, queued: 0, ready: 1, unknown: 0 },
+    counts: {
+      active: 0,
+      deleted: 0,
+      failed: 0,
+      queued: 0,
+      ready: 1,
+      unknown: 0,
+    },
     coverRequestId: Option.some('member'),
     created: DateTime.makeUnsafe('2026-11-18'),
-    input: { prompt: 'A saved composition' },
-    items: [{ downloadUrl: `/download/${address.draftId}/member`, draftId: address.draftId, error: Option.none(), index: 1, requestId: IdentifierSchema.make('member'), status: 'Ready' }],
+    input: {
+      prompt: 'A saved composition',
+    },
+    items: [
+      {
+        downloadUrl: `/download/${address.draftId}/member`,
+        draftId: address.draftId,
+        error: Option.none(),
+        index: 1,
+        requestId: IdentifierSchema.make('member'),
+        status: 'Ready',
+      },
+    ],
     kind: 'bulk',
-    polling: { continuePolling: false },
-    promptDetails: { source: 'submitted', text: 'A saved composition' },
+    polling: {
+      continuePolling: false,
+    },
+    promptDetails: {
+      source: 'submitted',
+      text: 'A saved composition',
+    },
     resolution: '2k',
     status: 'Ready',
     submissionRemaining: false,
@@ -36,7 +59,10 @@ export const finishedResult = (address: GenerationRef): typeof ResultInfoSchema.
     height: 1024,
     mime: 'image/png',
     previewUrl: `https://studio.example/image/${address.draftId}/${address.requestId}?view=detail&width=960`,
-    prompt: { source: 'submitted', text: 'A saved composition' },
+    prompt: {
+      source: 'submitted',
+      text: 'A saved composition',
+    },
     size: 2_097_152,
     width: 768,
   };

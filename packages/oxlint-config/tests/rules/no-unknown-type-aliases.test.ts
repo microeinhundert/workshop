@@ -4,14 +4,28 @@ import { noUnknownTypeAliases } from '#src/rules/no-unknown-type-aliases.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'unknownAlias' };
+const ERROR = {
+  messageId: 'unknownAlias',
+};
 
 ruleTester.run('studio/no-unknown-type-aliases', noUnknownTypeAliases, {
   invalid: [
-    { code: 'type Alias = unknown;', errors: [ERROR] },
-    { code: 'type Current = unknown;', errors: [ERROR] },
-    { code: 'type UnknownValue = unknown; type Alias = UnknownValue;', errors: [ERROR, ERROR] },
-    { code: 'type Payload = string | unknown;', errors: [ERROR] },
+    {
+      code: 'type Alias = unknown;',
+      errors: [ERROR],
+    },
+    {
+      code: 'type Current = unknown;',
+      errors: [ERROR],
+    },
+    {
+      code: 'type UnknownValue = unknown; type Alias = UnknownValue;',
+      errors: [ERROR, ERROR],
+    },
+    {
+      code: 'type Payload = string | unknown;',
+      errors: [ERROR],
+    },
     {
       code: 'type Payload = string | unknown; type NestedPayload = number | Payload;',
       errors: [ERROR, ERROR],

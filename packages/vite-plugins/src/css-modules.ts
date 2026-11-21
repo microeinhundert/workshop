@@ -7,7 +7,9 @@ import type { CSSOptions, Plugin } from 'vite-plus';
  * and the hydrated components use.
  */
 export const STUDIO_CSS: CSSOptions = {
-  modules: { generateScopedName: '[local]_[hash:6]' },
+  modules: {
+    generateScopedName: '[local]_[hash:6]',
+  },
 };
 
 /**
@@ -15,5 +17,8 @@ export const STUDIO_CSS: CSSOptions = {
  * default export with exactly the classes the module declares.
  */
 export const studioCssModules = (): Plugin => {
-  return patchCssModules({ exportMode: 'default', generateSourceTypes: true });
+  return patchCssModules({
+    exportMode: 'default',
+    generateSourceTypes: true,
+  });
 };

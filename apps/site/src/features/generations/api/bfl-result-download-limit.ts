@@ -26,7 +26,11 @@ const contentMime = (contentType: string | undefined) => {
  * The failure for a result download that broke off or was refused; the job itself stays resumable.
  */
 export const downloadFailed = (cause?: unknown) => {
-  return BflError.make({ cause, message: 'Result download failed; resume this job', reason: BflRequestFailed.make() });
+  return BflError.make({
+    cause,
+    message: 'Result download failed; resume this job',
+    reason: BflRequestFailed.make(),
+  });
 };
 
 /**
@@ -46,10 +50,17 @@ export const requireResultMime = (contentType: string | undefined): Result.Resul
  * The failure for a result whose size cannot be accepted.
  */
 const resultTooLarge = () => {
-  return BflError.make({ message: 'Result too large', reason: BflResponseInvalid.make() });
+  return BflError.make({
+    message: 'Result too large',
+    reason: BflResponseInvalid.make(),
+  });
 };
 
 /**
  * How much a result download may hold and how it fails.
  */
-export const RESULT_LIMIT: DownloadLimit<BflError> = { failed: downloadFailed, maxBytes: MAX_RESULT_BYTES, tooLarge: resultTooLarge };
+export const RESULT_LIMIT: DownloadLimit<BflError> = {
+  failed: downloadFailed,
+  maxBytes: MAX_RESULT_BYTES,
+  tooLarge: resultTooLarge,
+};

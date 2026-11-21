@@ -41,7 +41,11 @@ const STILL_BROKEN = `The spec still failed after ${MAX_REPAIRS} repairs, so the
 /**
  * The outcome of a case whose spec never ran: no failure, screenshot or recording.
  */
-const NOT_RUN: SpecOutcome = { failure: Option.none(), screenshot: Option.none(), video: Option.none() };
+const NOT_RUN: SpecOutcome = {
+  failure: Option.none(),
+  screenshot: Option.none(),
+  video: Option.none(),
+};
 
 /**
  * Settles a case as inconclusive when its author could not do its part (Claude failed to answer, or a spec could not
@@ -49,7 +53,11 @@ const NOT_RUN: SpecOutcome = { failure: Option.none(), screenshot: Option.none()
  */
 const authorFailed = (context: string, outcome: SpecOutcome) => {
   return (failure: ToolFailed): Effect.Effect<Settlement> => {
-    return Effect.succeed({ explanation: Option.some(`${context}: ${failure.message}`), outcome, verdict: 'inconclusive' });
+    return Effect.succeed({
+      explanation: Option.some(`${context}: ${failure.message}`),
+      outcome,
+      verdict: 'inconclusive',
+    });
   };
 };
 
@@ -59,10 +67,18 @@ const authorFailed = (context: string, outcome: SpecOutcome) => {
  */
 const settledBy = (judgement: Judgement, outcome: SpecOutcome): Settlement => {
   if (judgement.fault === 'app') {
-    return { explanation: Option.some(judgement.explanation), outcome, verdict: 'failed' };
+    return {
+      explanation: Option.some(judgement.explanation),
+      outcome,
+      verdict: 'failed',
+    };
   }
 
-  return { explanation: Option.some(`${STILL_BROKEN} ${judgement.explanation}`), outcome, verdict: 'inconclusive' };
+  return {
+    explanation: Option.some(`${STILL_BROKEN} ${judgement.explanation}`),
+    outcome,
+    verdict: 'inconclusive',
+  };
 };
 
 /**
@@ -75,7 +91,11 @@ const attempt = <Failure, Requirements>(parties: Parties<Failure, Requirements>,
     const outcome = yield* parties.run(spec);
 
     if (Option.isNone(outcome.failure)) {
-      return { explanation: Option.none(), outcome, verdict: 'passed' };
+      return {
+        explanation: Option.none(),
+        outcome,
+        verdict: 'passed',
+      };
     }
 
     const judged = yield* Effect.result(parties.author.judge(spec, outcome, outcome.failure.value));
@@ -103,7 +123,14 @@ export const settleCase = <Failure, Requirements>(author: CaseAuthor, run: RunSp
   return Effect.matchEffect(author.firstSpec, {
     onFailure: authorFailed('The spec could not be written', NOT_RUN),
     onSuccess: (spec) => {
-      return attempt({ author, run }, spec, MAX_REPAIRS);
+      return attempt(
+        {
+          author,
+          run,
+        },
+        spec,
+        MAX_REPAIRS,
+      );
     },
   });
 };

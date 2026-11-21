@@ -6,7 +6,9 @@ import { RPC_DEFECT, StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
 describe('Studio RPCs', () => {
   it.effect('encode a defect without the error it wraps', () => {
     return Effect.gen(function* () {
-      const defect = new TypeError('Studio RPC failed', { cause: new Error('https://private.example/path?secret=key') });
+      const defect = new TypeError('Studio RPC failed', {
+        cause: new Error('https://private.example/path?secret=key'),
+      });
 
       const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(RPC_DEFECT)))(defect);
 

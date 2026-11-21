@@ -7,7 +7,13 @@ import { ToolFailed } from '#src/tools/tool-failed.ts';
 /**
  * A comment of a pull request, as far as the CLI reads it.
  */
-const CommentSchema = Schema.Struct({ body: Schema.String, id: Schema.Finite, user: Schema.Struct({ login: Schema.String }) });
+const CommentSchema = Schema.Struct({
+  body: Schema.String,
+  id: Schema.Finite,
+  user: Schema.Struct({
+    login: Schema.String,
+  }),
+});
 
 /**
  * The comments GitHub's CLI printed for a paginated listing: one JSON array per page, merged by `--slurp`.
@@ -26,7 +32,11 @@ const sendBody = Effect.fnUntraced(
   function* (method: string, endpoint: string, body: string) {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const folder = yield* fileSystem.makeTempDirectoryScoped({ prefix: 'browser-tests-comment-' });
+
+    const folder = yield* fileSystem.makeTempDirectoryScoped({
+      prefix: 'browser-tests-comment-',
+    });
+
     const file = path.join(folder, 'body.md');
 
     yield* fileSystem.writeFileString(file, body);
@@ -34,7 +44,12 @@ const sendBody = Effect.fnUntraced(
   },
   Effect.scoped,
   Effect.catchTag('PlatformError', (cause) => {
-    return Effect.fail(ToolFailed.make({ message: `Could not prepare the comment: ${cause.message}`, output: '' }));
+    return Effect.fail(
+      ToolFailed.make({
+        message: `Could not prepare the comment: ${cause.message}`,
+        output: '',
+      }),
+    );
   }),
 );
 
@@ -45,11 +60,18 @@ const listComments = Effect.fnUntraced(function* (pullRequest: number) {
   const output = yield* gh(['api', `repos/{owner}/{repo}/issues/${pullRequest}/comments`, '--paginate', '--slurp']);
 
   const pages = yield* Effect.mapError(decodePages(output), (cause) => {
-    return ToolFailed.make({ message: `gh returned an unreadable comment listing for pull request ${pullRequest}.`, output: cause.message });
+    return ToolFailed.make({
+      message: `gh returned an unreadable comment listing for pull request ${pullRequest}.`,
+      output: cause.message,
+    });
   });
 
   return Array.map(Array.flatten(pages), ({ body, id, user }) => {
-    return { author: user.login, body, id };
+    return {
+      author: user.login,
+      body,
+      id,
+    };
   });
 });
 
@@ -85,7 +107,9 @@ const make = Effect.gen(function* () {
 /**
  * The comments of a pull request, to read, add to and change.
  */
-export class PullRequestComments extends Context.Service<PullRequestComments>()('@studio/browser-tests/pull-request/pull-request-comments/PullRequestComments', { make }) {
+export class PullRequestComments extends Context.Service<PullRequestComments>()('@studio/browser-tests/pull-request/pull-request-comments/PullRequestComments', {
+  make,
+}) {
   /**
    * Comments through GitHub's CLI.
    */

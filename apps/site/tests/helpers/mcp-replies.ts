@@ -3,12 +3,18 @@ import { Effect, Schema } from 'effect';
 /**
  * A JSON-RPC error reply of the MCP endpoint.
  */
-const McpErrorReplySchema = Schema.Struct({ code: Schema.Finite, message: Schema.String });
+const McpErrorReplySchema = Schema.Struct({
+  code: Schema.Finite,
+  message: Schema.String,
+});
 
 /**
  * A JSON-RPC reply of the MCP endpoint: a result, whose shape depends on the method, or an error.
  */
-export const McpReplySchema = Schema.Struct({ error: Schema.optionalKey(McpErrorReplySchema), result: Schema.optionalKey(Schema.Json) });
+export const McpReplySchema = Schema.Struct({
+  error: Schema.optionalKey(McpErrorReplySchema),
+  result: Schema.optionalKey(Schema.Json),
+});
 
 /**
  * A JSON-RPC reply of the MCP endpoint.

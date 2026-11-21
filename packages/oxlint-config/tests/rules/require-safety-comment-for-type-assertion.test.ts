@@ -4,50 +4,93 @@ import { requireSafetyCommentForTypeAssertion } from '#src/rules/require-safety-
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'missingSafetyComment' };
+const ERROR = {
+  messageId: 'missingSafetyComment',
+};
 
 ruleTester.run('studio/require-safety-comment-for-type-assertion (custom markers)', requireSafetyCommentForTypeAssertion, {
   invalid: [
     {
       code: '// SAFETY: This marker is not configured.\nconst value = input as User;',
       errors: [ERROR],
-      options: [{ markers: ['INVARIANT'] }],
+      options: [
+        {
+          markers: ['INVARIANT'],
+        },
+      ],
     },
     {
       code: '// INVARIANT:   \nconst value = input as User;',
       errors: [ERROR],
-      options: [{ markers: ['INVARIANT'] }],
+      options: [
+        {
+          markers: ['INVARIANT'],
+        },
+      ],
     },
   ],
   valid: [
     {
       code: '// INVARIANT: The caller parsed this value.\nconst value = input as User;',
-      options: [{ markers: ['INVARIANT'] }],
+      options: [
+        {
+          markers: ['INVARIANT'],
+        },
+      ],
     },
     {
       code: '// SAFETY: The caller parsed this value.\nconst value = input as User;',
-      options: [{ markers: ['INVARIANT', 'SAFETY'] }],
+      options: [
+        {
+          markers: ['INVARIANT', 'SAFETY'],
+        },
+      ],
     },
     {
       code: '// SAFE+: The caller parsed this value.\nconst value = input as User;',
-      options: [{ markers: ['SAFE+'] }],
+      options: [
+        {
+          markers: ['SAFE+'],
+        },
+      ],
     },
   ],
 });
 
 ruleTester.run('studio/require-safety-comment-for-type-assertion', requireSafetyCommentForTypeAssertion, {
   invalid: [
-    { code: 'const id = value as UserId;', errors: [ERROR] },
-    { code: 'const id = <UserId>value;', errors: [ERROR] },
-    { code: 'const id = value as UserId; // SAFETY: Too late.', errors: [ERROR] },
+    {
+      code: 'const id = value as UserId;',
+      errors: [ERROR],
+    },
+    {
+      code: 'const id = <UserId>value;',
+      errors: [ERROR],
+    },
+    {
+      code: 'const id = value as UserId; // SAFETY: Too late.',
+      errors: [ERROR],
+    },
     {
       code: '// This cast seems fine.\nconst id = value as UserId;',
       errors: [ERROR],
     },
-    { code: '// SAFETY:\nconst id = value as UserId;', errors: [ERROR] },
-    { code: '// SAFETY:   \nconst id = value as UserId;', errors: [ERROR] },
-    { code: 'const id = /* SAFETY: */ value as UserId;', errors: [ERROR] },
-    { code: 'export const id = value as UserId;', errors: [ERROR] },
+    {
+      code: '// SAFETY:\nconst id = value as UserId;',
+      errors: [ERROR],
+    },
+    {
+      code: '// SAFETY:   \nconst id = value as UserId;',
+      errors: [ERROR],
+    },
+    {
+      code: 'const id = /* SAFETY: */ value as UserId;',
+      errors: [ERROR],
+    },
+    {
+      code: 'export const id = value as UserId;',
+      errors: [ERROR],
+    },
     {
       code: '// This is not a safety justification.\nexport const id = value as UserId;',
       errors: [ERROR],

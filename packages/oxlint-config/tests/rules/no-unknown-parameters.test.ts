@@ -4,23 +4,45 @@ import { noUnknownParameters } from '#src/rules/no-unknown-parameters.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'unknownParameter' };
+const ERROR = {
+  messageId: 'unknownParameter',
+};
 
 ruleTester.run('studio/no-unknown-parameters', noUnknownParameters, {
   invalid: [
-    { code: 'function parse(value: unknown): void {}', errors: [ERROR] },
-    { code: 'function parse(value: string | unknown): void {}', errors: [ERROR] },
+    {
+      code: 'function parse(value: unknown): void {}',
+      errors: [ERROR],
+    },
+    {
+      code: 'function parse(value: string | unknown): void {}',
+      errors: [ERROR],
+    },
     {
       code: 'function parse(value: string | (number | unknown)): void {}',
       errors: [ERROR],
     },
     {
       code: 'function isString(value: unknown, context: unknown): value is string { return true; }',
-      errors: [{ ...ERROR, data: { parameter: 'context' } }],
+      errors: [
+        {
+          ...ERROR,
+          data: {
+            parameter: 'context',
+          },
+        },
+      ],
     },
     {
       code: 'export function parse({ value }: unknown = {}): void {}',
-      errors: [{ ...ERROR, data: { parameter: '{ value }' } }],
+      errors: [
+        {
+          ...ERROR,
+          data: {
+            parameter: '{ value }',
+          },
+        },
+      ],
     },
   ],
   valid: [

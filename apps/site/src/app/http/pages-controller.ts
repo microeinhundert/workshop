@@ -35,9 +35,17 @@ const galleryPosition = decodeQuery(GalleryPositionSchema, 'Invalid generations 
 const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
   const position = yield* galleryPosition(page.url);
   const hydration = yield* PAGE_HYDRATION.gallery(position);
-  const node = createElement(Gallery, { hydration, position });
 
-  return yield* renderDocument(page, { active: 'library', node, title: 'Your generations' });
+  const node = createElement(Gallery, {
+    hydration,
+    position,
+  });
+
+  return yield* renderDocument(page, {
+    active: 'library',
+    node,
+    title: 'Your generations',
+  });
 });
 
 /**
@@ -46,9 +54,21 @@ const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
 export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, message: string, failureStatus?: number) {
   const studio = yield* StudioService;
   const state = yield* studio.status();
-  const node = createElement(Connection, { notice: { connected: state.connected, failed: failureStatus !== undefined, message } });
 
-  return yield* renderDocument(page, { active: 'connection', node, status: failureStatus ?? 200, title: 'Connection' });
+  const node = createElement(Connection, {
+    notice: {
+      connected: state.connected,
+      failed: failureStatus !== undefined,
+      message,
+    },
+  });
+
+  return yield* renderDocument(page, {
+    active: 'connection',
+    node,
+    status: failureStatus ?? 200,
+    title: 'Connection',
+  });
 });
 
 /**
@@ -57,9 +77,17 @@ export const connectionPage = Effect.fnUntraced(function* (page: PageRequest, me
 const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
   const address = yield* refFrom(params);
   const hydration = yield* PAGE_HYDRATION.group(address);
-  const node = createElement(Group, { address, hydration });
 
-  return yield* renderDocument(page, { active: 'library', node, title: 'Generation group' });
+  const node = createElement(Group, {
+    address,
+    hydration,
+  });
+
+  return yield* renderDocument(page, {
+    active: 'library',
+    node,
+    title: 'Generation group',
+  });
 });
 
 /**
@@ -68,9 +96,17 @@ const groupPage = Effect.fnUntraced(function* (page: PageRequest, params: RefPar
 const resultPage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
   const address = yield* refFrom(params);
   const hydration = yield* PAGE_HYDRATION.result(address);
-  const node = createElement(Result, { address, hydration });
 
-  return yield* renderDocument(page, { active: 'library', node, title: 'Your composition' });
+  const node = createElement(Result, {
+    address,
+    hydration,
+  });
+
+  return yield* renderDocument(page, {
+    active: 'library',
+    node,
+    title: 'Your composition',
+  });
 });
 
 /**

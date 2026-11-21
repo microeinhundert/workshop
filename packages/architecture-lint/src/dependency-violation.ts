@@ -49,7 +49,10 @@ export const classifySource = <Role extends string>(architecture: Architecture<R
   });
 
   return Option.zipWith(layer, roleOf(architecture, path), (index, role) => {
-    return { layer: index, role };
+    return {
+      layer: index,
+      role,
+    };
   });
 };
 
@@ -104,7 +107,10 @@ const packageViolation = <Role extends string>(architecture: Architecture<Role>,
   const role = workspaceRole(architecture, specifier);
 
   if (Option.isSome(role)) {
-    return roleViolation(architecture, source, { path: specifier, role: role.value });
+    return roleViolation(architecture, source, {
+      path: specifier,
+      role: role.value,
+    });
   }
 
   const allowed = architecture.roleRules[source.role].packages;
@@ -139,5 +145,8 @@ export const dependencyViolation = <Role extends string>(architecture: Architect
     return Option.some(`${specifier} is outside the source architecture.`);
   }
 
-  return internalViolation(architecture, source.value, { ...target.value, path: targetPath });
+  return internalViolation(architecture, source.value, {
+    ...target.value,
+    path: targetPath,
+  });
 };

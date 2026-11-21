@@ -15,9 +15,16 @@ const decodeLayoutLine = Schema.decodeUnknownOption(FluxPromptLayoutSchema);
  * The provider prompt of the default caption over the given layout rows.
  */
 const promptOf = (boxes: readonly LayoutRow[]) => {
-  return Result.map(requireReplacementLayout({ boxes, prompt: CAPTION, referenceImages: PRIMARY_IMAGES }), (replacement) => {
-    return replacement.toPrompt();
-  });
+  return Result.map(
+    requireReplacementLayout({
+      boxes,
+      prompt: CAPTION,
+      referenceImages: PRIMARY_IMAGES,
+    }),
+    (replacement) => {
+      return replacement.toPrompt();
+    },
+  );
 };
 
 /**
@@ -53,10 +60,34 @@ describe('Replacement layout', () => {
     assert.deepStrictEqual(Result.map(prompt, mentionsPreservation), Result.succeed(false));
   });
 
-  it.each<{ readonly instruction: string; readonly row: LayoutRow }>([
-    { instruction: 'Place <person_1> from <ref_image_1> in its target box', row: PERSON_ROW },
-    { instruction: 'Create <hair_1> in its target box', row: { desc: 'Hair to the knees', from: null, id: 'hair_1', srcBbox: null, tgtBbox: [150, 330, 850, 680] } },
-    { instruction: 'Remove <lamp_1> from <ref_image_0> and restore the scene behind it', row: { desc: 'A floor lamp', from: 'ref_image_0', id: 'lamp_1', srcBbox: [0, 0, 100, 400], tgtBbox: null } },
+  it.each<{
+    readonly instruction: string;
+    readonly row: LayoutRow;
+  }>([
+    {
+      instruction: 'Place <person_1> from <ref_image_1> in its target box',
+      row: PERSON_ROW,
+    },
+    {
+      instruction: 'Create <hair_1> in its target box',
+      row: {
+        desc: 'Hair to the knees',
+        from: null,
+        id: 'hair_1',
+        srcBbox: null,
+        tgtBbox: [150, 330, 850, 680],
+      },
+    },
+    {
+      instruction: 'Remove <lamp_1> from <ref_image_0> and restore the scene behind it',
+      row: {
+        desc: 'A floor lamp',
+        from: 'ref_image_0',
+        id: 'lamp_1',
+        srcBbox: [0, 0, 100, 400],
+        tgtBbox: null,
+      },
+    },
   ])('instructs the provider to $instruction', ({ instruction, row }) => {
     const prompt = promptOf([row]);
 

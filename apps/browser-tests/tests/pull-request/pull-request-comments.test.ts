@@ -23,14 +23,25 @@ const commentsLayer = (bodies: readonly string[]) => {
     Effect.gen(function* () {
       const comments = yield* Ref.make(
         Array.map(bodies, (body, index) => {
-          return { author: 'reviewer', body, id: index + 1 };
+          return {
+            author: 'reviewer',
+            body,
+            id: index + 1,
+          };
         }),
       );
 
       return PullRequestComments.of({
         create: (_pullRequest, body) => {
           return Ref.update(comments, (existing) => {
-            return [...existing, { author: REPORTER, body, id: existing.length + 1 }];
+            return [
+              ...existing,
+              {
+                author: REPORTER,
+                body,
+                id: existing.length + 1,
+              },
+            ];
           });
         },
         list: () => {
@@ -45,7 +56,10 @@ const commentsLayer = (bodies: readonly string[]) => {
                 return comment;
               }
 
-              return { ...comment, body };
+              return {
+                ...comment,
+                body,
+              };
             }),
           );
         },

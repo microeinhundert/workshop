@@ -96,16 +96,25 @@ const listingPage = (keys: readonly string[], limit: number): ObjectListing => {
   const selected = Array.take(keys, limit);
 
   const objects = Array.map(selected, (key) => {
-    return { key };
+    return {
+      key,
+    };
   });
 
   const cursor = Array.last(selected);
 
   if (keys.length === selected.length || Option.isNone(cursor)) {
-    return { objects, truncated: false };
+    return {
+      objects,
+      truncated: false,
+    };
   }
 
-  return { cursor: cursor.value, objects, truncated: true };
+  return {
+    cursor: cursor.value,
+    objects,
+    truncated: true,
+  };
 };
 
 /**
@@ -130,7 +139,10 @@ export class MemoryBucket implements ObjectBucket {
           MutableHashMap.remove(this.objects, key);
         });
       },
-      { concurrency: 1, discard: true },
+      {
+        concurrency: 1,
+        discard: true,
+      },
     );
   }, Effect.runPromise);
 
@@ -156,7 +168,10 @@ export class MemoryBucket implements ObjectBucket {
       return Option.match(MutableHashMap.get(this.objects, key), {
         onNone: Function.constNull,
         onSome: (stored): ObjectMetadata => {
-          return { httpMetadata: stored.httpMetadata, size: stored.data.length };
+          return {
+            httpMetadata: stored.httpMetadata,
+            size: stored.data.length,
+          };
         },
       });
     });
@@ -191,9 +206,15 @@ export class MemoryBucket implements ObjectBucket {
       }
 
       const etag = `${MutableRef.incrementAndGet(this.#sequence)}`;
-      MutableHashMap.set(this.objects, key, { data: toBytes(value), etag, httpMetadata: options.httpMetadata });
+      MutableHashMap.set(this.objects, key, {
+        data: toBytes(value),
+        etag,
+        httpMetadata: options.httpMetadata,
+      });
 
-      return { etag };
+      return {
+        etag,
+      };
     });
   }, Effect.runPromise);
 

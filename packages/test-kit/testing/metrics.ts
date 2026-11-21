@@ -8,7 +8,11 @@ const isSameAttributes = Record.makeEquivalence(String.Equivalence);
 /**
  * A metric state that counts: a counter's state with its running count.
  */
-const isCountedState = Schema.is(Schema.Struct({ count: Schema.Finite }));
+const isCountedState = Schema.is(
+  Schema.Struct({
+    count: Schema.Finite,
+  }),
+);
 
 /**
  * The state of the counter with the given name and attributes, read from the current metric registry.

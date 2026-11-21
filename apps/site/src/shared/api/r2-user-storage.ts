@@ -53,7 +53,10 @@ const nextCursor = (page: ObjectListing): Option.Option<string> => {
  */
 const nextPageOptions = (options: ObjectListOptions, page: ObjectListing): Option.Option<ObjectListOptions> => {
   return Option.map(nextCursor(page), (cursor) => {
-    return { ...options, cursor };
+    return {
+      ...options,
+      cursor,
+    };
   });
 };
 
@@ -88,7 +91,10 @@ const decodeRecord = Effect.fn('UserStorage.decodeRecord')(
     return yield* record.decode(json);
   },
   Effect.mapError((cause) => {
-    return OperationError.make({ cause, message: 'Saved Studio data is invalid' });
+    return OperationError.make({
+      cause,
+      message: 'Saved Studio data is invalid',
+    });
   }),
 );
 
@@ -126,10 +132,15 @@ const listRecords = Effect.fn('UserStorage.listRecords')(function* <Value>(bucke
     (entry) => {
       return readRecord(bucket, entry.key, record);
     },
-    { concurrency: STORAGE_CONCURRENCY },
+    {
+      concurrency: STORAGE_CONCURRENCY,
+    },
   );
 
-  return { items: Array.getSomes(items), nextCursor: nextCursor(page) };
+  return {
+    items: Array.getSomes(items),
+    nextCursor: nextCursor(page),
+  };
 });
 
 /**
@@ -143,12 +154,20 @@ const writeRecord = Effect.fn('UserStorage.writeRecord')(function* <Value>(
 ): Effect.fn.Return<Option.Option<ObjectVersion>, StudioFailure> {
   const text = yield* record.encode(value).pipe(
     Effect.mapError((cause) => {
-      return OperationError.make({ cause, message: 'Studio data could not be saved' });
+      return OperationError.make({
+        cause,
+        message: 'Studio data could not be saved',
+      });
     }),
   );
 
   const written = yield* io(() => {
-    return bucket.put(key, text, { httpMetadata: { contentType: 'application/json' }, onlyIf });
+    return bucket.put(key, text, {
+      httpMetadata: {
+        contentType: 'application/json',
+      },
+      onlyIf,
+    });
   });
 
   return Option.fromNullOr(written);
@@ -168,7 +187,10 @@ const deleteObjects = (bucket: ObjectBucket, keys: readonly string[] | string) =
  * R2 lists at most a page per call, so large prefixes take several listing calls.
  */
 const keysUnder = (bucket: ObjectBucket, prefix: string) => {
-  const firstPage: ObjectListOptions = { limit: REMOVE_PAGE_SIZE, prefix };
+  const firstPage: ObjectListOptions = {
+    limit: REMOVE_PAGE_SIZE,
+    prefix,
+  };
 
   return Stream.paginate(firstPage, (options) => {
     return Effect.map(listPage(bucket, options), (page) => {
@@ -225,7 +247,14 @@ export class UserStorage {
    * Reads one page of JSON records under a path, in key order; `cursor` is null on the last page.
    */
   list<Value>(path: string, record: StoredRecord<Value>, options: ListOptions = {}) {
-    return listRecords(this.#bucket, { ...options, prefix: this.key(path) }, record);
+    return listRecords(
+      this.#bucket,
+      {
+        ...options,
+        prefix: this.key(path),
+      },
+      record,
+    );
   }
 
   /**
@@ -242,7 +271,11 @@ export class UserStorage {
    */
   putBlob(path: string, image: ImageBytes) {
     return io(() => {
-      return this.#bucket.put(this.key(path), image.data, { httpMetadata: { contentType: image.mime } });
+      return this.#bucket.put(this.key(path), image.data, {
+        httpMetadata: {
+          contentType: image.mime,
+        },
+      });
     }).pipe(Effect.asVoid);
   }
 

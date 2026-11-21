@@ -15,7 +15,11 @@ import styles from '#src/features/connections/ui/connection.module.css';
  * The connection page where the user saves, replaces or removes their BFL key. With JavaScript the forms call the
  * Studio RPCs and update the page in place; without it they post to the server.
  */
-const ConnectionPage = (handle: Handle<{ readonly notice: ConnectionNotice }>) => {
+const ConnectionPage = (
+  handle: Handle<{
+    readonly notice: ConnectionNotice;
+  }>,
+) => {
   const connection = useConnectionChanges(handle, handle.props.notice);
 
   return () => {
@@ -23,7 +27,10 @@ const ConnectionPage = (handle: Handle<{ readonly notice: ConnectionNotice }>) =
       <PageFrameLayout
         heading={<PageHeading eyebrow="THE ENGINE BEHIND YOUR IMAGES" intro="Connect Black Forest Labs. Keep creating in chat." title="A direct connection" />}
         notice={Option.none()}
-        topline={PAGE_TOPLINE.Section({ privacy: 'Private setup', section: 'Connection' })}
+        topline={PAGE_TOPLINE.Section({
+          privacy: 'Private setup',
+          section: 'Connection',
+        })}
         width="connection"
       >
         <div class={styles.layout}>

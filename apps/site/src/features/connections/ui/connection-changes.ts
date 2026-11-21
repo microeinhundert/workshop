@@ -19,7 +19,11 @@ const decodeKeyForm = Schema.decodeUnknownEffect(ConnectionFormSchema);
  */
 const confirmed = (notice: Atom.Writable<ConnectionNotice>, confirmation: string) => {
   return (state: typeof ConnectionStateSchema.Type) => {
-    return Atom.set(notice, { connected: state.connected, failed: false, message: confirmation });
+    return Atom.set(notice, {
+      connected: state.connected,
+      failed: false,
+      message: confirmation,
+    });
   };
 };
 
@@ -33,14 +37,26 @@ const connectKey = Effect.fnUntraced(function* (change: StudioMutation, notice: 
     return yield* change.reject(INVALID_KEY_NOTICE);
   }
 
-  return yield* change.run(StudioClient.mutation('Connect'), { payload: form.value }, confirmed(notice, CONNECTED_NOTICE));
+  return yield* change.run(
+    StudioClient.mutation('Connect'),
+    {
+      payload: form.value,
+    },
+    confirmed(notice, CONNECTED_NOTICE),
+  );
 });
 
 /**
  * Removes the saved key.
  */
 const disconnectKey = (change: StudioMutation, notice: Atom.Writable<ConnectionNotice>) => {
-  return change.run(StudioClient.mutation('Disconnect'), { payload: undefined }, confirmed(notice, REMOVED_NOTICE));
+  return change.run(
+    StudioClient.mutation('Disconnect'),
+    {
+      payload: undefined,
+    },
+    confirmed(notice, REMOVED_NOTICE),
+  );
 };
 
 /**
@@ -65,5 +81,9 @@ export const useConnectionChanges = <Props>(handle: ComponentHandle<Props>, init
     return connectionView(notice.read(), change.read());
   };
 
-  return { connect, disconnect: disconnectKey(change, notice.atom), view };
+  return {
+    connect,
+    disconnect: disconnectKey(change, notice.atom),
+    view,
+  };
 };

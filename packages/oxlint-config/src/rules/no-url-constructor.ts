@@ -63,14 +63,20 @@ export const noUrlConstructor = defineRule({
           return;
         }
 
-        context.report({ messageId: 'urlConstructor', node });
+        context.report({
+          messageId: 'urlConstructor',
+          node,
+        });
       },
       NewExpression: (node) => {
         if (!isGlobalUrl(context.sourceCode, node.callee)) {
           return;
         }
 
-        context.report({ messageId: 'urlConstructor', node });
+        context.report({
+          messageId: 'urlConstructor',
+          node,
+        });
       },
     };
   },

@@ -55,13 +55,29 @@ const converse = <Answer>(task: ClaudeTask<Answer>) => {
     const tools = yield* FileTools;
 
     const chat = yield* Chat.fromPrompt([
-      { content: task.instructions, role: 'system' },
-      { content: task.prompt, role: 'user' },
+      {
+        content: task.instructions,
+        role: 'system',
+      },
+      {
+        content: task.prompt,
+        role: 'user',
+      },
     ]);
 
-    yield* Stream.runDrain(chat.streamText({ maxSteps: MAX_TURNS, prompt: [], toolkit: tools }));
+    yield* Stream.runDrain(
+      chat.streamText({
+        maxSteps: MAX_TURNS,
+        prompt: [],
+        toolkit: tools,
+      }),
+    );
 
-    const answer = yield* chat.generateObject({ objectName: 'answer', prompt: ANSWER_REQUEST, schema: task.answer });
+    const answer = yield* chat.generateObject({
+      objectName: 'answer',
+      prompt: ANSWER_REQUEST,
+      schema: task.answer,
+    });
 
     return answer.value;
   });
@@ -80,14 +96,22 @@ export const answerTask = <Answer>(task: ClaudeTask<Answer>) => {
  * The failure of a task Claude did not finish with a usable answer.
  */
 const claudeFailed = (error: AiError.AiError) => {
-  return Effect.fail(ToolFailed.make({ message: `Claude did not complete its task: ${error.message}`, output: '' }));
+  return Effect.fail(
+    ToolFailed.make({
+      message: `Claude did not complete its task: ${error.message}`,
+      output: '',
+    }),
+  );
 };
 
 /**
  * Fails before a task starts when the API key is missing, with what to do about it.
  */
 const requireApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), () => {
-  return ToolFailed.make({ message: `${API_KEY_VARIABLE} is not set; Claude plans and writes the test cases with an Anthropic API key.`, output: '' });
+  return ToolFailed.make({
+    message: `${API_KEY_VARIABLE} is not set; Claude plans and writes the test cases with an Anthropic API key.`,
+    output: '',
+  });
 });
 
 /**
@@ -128,7 +152,12 @@ const retryingClient = (client: HttpClient.HttpClient) => {
     HttpClient.filterStatus((status) => {
       return !Array.contains(RETRIED_STATUSES, status);
     }),
-    HttpClient.retryTransient({ retryOn: 'errors-only', schedule: RETRY_SCHEDULE, times: MAX_RETRIES, while: isOverloaded }),
+    HttpClient.retryTransient({
+      retryOn: 'errors-only',
+      schedule: RETRY_SCHEDULE,
+      times: MAX_RETRIES,
+      while: isOverloaded,
+    }),
   );
 };
 
@@ -136,9 +165,21 @@ const retryingClient = (client: HttpClient.HttpClient) => {
  * The task's model through the Anthropic API.
  */
 const anthropicModel = Effect.fnUntraced(function* (model: string, apiKey: Redacted.Redacted) {
-  const client = yield* AnthropicClient.make({ apiKey, transformClient: retryingClient });
+  const client = yield* AnthropicClient.make({
+    apiKey,
+    transformClient: retryingClient,
+  });
 
-  return yield* Effect.provideService(AnthropicLanguageModel.make({ config: { max_tokens: MAX_OUTPUT_TOKENS }, model }), AnthropicClient.AnthropicClient, client);
+  return yield* Effect.provideService(
+    AnthropicLanguageModel.make({
+      config: {
+        max_tokens: MAX_OUTPUT_TOKENS,
+      },
+      model,
+    }),
+    AnthropicClient.AnthropicClient,
+    client,
+  );
 });
 
 /**
@@ -162,14 +203,18 @@ const make = Effect.gen(function* () {
     return yield* answerTask(task).pipe(Effect.provideService(LanguageModel.LanguageModel, model), Effect.catchTag('AiError', claudeFailed), Effect.provideContext(services));
   });
 
-  return { runTask };
+  return {
+    runTask,
+  };
 });
 
 /**
  * Claude as the CLI uses it: it works on one task at a time, reads the checkout and a scratch folder through its
  * file tools, and answers in a given structure. The CLI authenticates with `ANTHROPIC_API_KEY`.
  */
-export class Claude extends Context.Service<Claude>()('@studio/browser-tests/claude/claude', { make }) {
+export class Claude extends Context.Service<Claude>()('@studio/browser-tests/claude/claude', {
+  make,
+}) {
   /**
    * Claude through the Anthropic API; needs the platform's file system, processes and HTTP client.
    */

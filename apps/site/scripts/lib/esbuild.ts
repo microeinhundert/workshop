@@ -4,7 +4,14 @@ import { build, type BuildOptions } from 'esbuild';
 /**
  * Esbuild rejected a build; `cause` carries its diagnostics.
  */
-class EsbuildError extends Schema.TaggedError<EsbuildError, { readonly brand: unique symbol }>()('EsbuildError', { cause: Schema.Defect() }) {}
+class EsbuildError extends Schema.TaggedError<
+  EsbuildError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('EsbuildError', {
+  cause: Schema.Defect(),
+}) {}
 
 /**
  * Runs one esbuild build as an Effect that fails with a typed {@link EsbuildError}.
@@ -13,7 +20,9 @@ class EsbuildError extends Schema.TaggedError<EsbuildError, { readonly brand: un
 export const esbuild = <Options extends BuildOptions>(options: Options & Readonly<Record<Exclude<keyof Options, keyof BuildOptions>, never>>) => {
   return Effect.tryPromise({
     catch: (cause) => {
-      return EsbuildError.make({ cause });
+      return EsbuildError.make({
+        cause,
+      });
     },
     try: () => {
       return build(options);

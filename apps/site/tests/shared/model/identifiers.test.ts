@@ -7,25 +7,43 @@ import { ValidationError } from '#src/shared/model/studio-failures.ts';
 /**
  * A generation address that adds a byte offset, as the result chunk tool takes it.
  */
-const OffsetInput = addressedInput({ offset: Schema.Natural });
+const OffsetInput = addressedInput({
+  offset: Schema.Natural,
+});
 
 /**
  * An address whose draft id escapes its directory.
  */
-const ESCAPING_ADDRESS = { draftId: '../other', requestId: 'request' };
+const ESCAPING_ADDRESS = {
+  draftId: '../other',
+  requestId: 'request',
+};
 
 describe('Identifiers', () => {
   it('rejects invalid identifiers as a typed Result without throwing', () => {
     const result = requireGenerationRef(ESCAPING_ADDRESS);
 
-    assert.deepStrictEqual(result, Result.fail(ValidationError.make({ message: 'Invalid identifier' })));
+    assert.deepStrictEqual(
+      result,
+      Result.fail(
+        ValidationError.make({
+          message: 'Invalid identifier',
+        }),
+      ),
+    );
   });
 
   it.effect('decodes an address into a generation reference', () => {
     return Effect.gen(function* () {
-      const ref = yield* Schema.decodeEffect(GenerationRefSchema)({ draftId: 'draft', requestId: 'request' });
+      const ref = yield* Schema.decodeEffect(GenerationRefSchema)({
+        draftId: 'draft',
+        requestId: 'request',
+      });
 
-      assert.deepStrictEqual(ref, { draftId: 'draft', requestId: 'request' });
+      assert.deepStrictEqual(ref, {
+        draftId: 'draft',
+        requestId: 'request',
+      });
     });
   });
 
@@ -39,9 +57,17 @@ describe('Identifiers', () => {
 
   it.effect('decodes an address with its own fields into a reference carrying them', () => {
     return Effect.gen(function* () {
-      const input = yield* Schema.decodeEffect(OffsetInput)({ draftId: 'draft', offset: 4, requestId: 'request' });
+      const input = yield* Schema.decodeEffect(OffsetInput)({
+        draftId: 'draft',
+        offset: 4,
+        requestId: 'request',
+      });
 
-      assert.deepStrictEqual(input, { draftId: 'draft', offset: 4, requestId: 'request' });
+      assert.deepStrictEqual(input, {
+        draftId: 'draft',
+        offset: 4,
+        requestId: 'request',
+      });
     });
   });
 });

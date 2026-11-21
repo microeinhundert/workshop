@@ -59,7 +59,22 @@ const scanlines = ({ alpha, color, height, width }: Pick<PngOptions, 'alpha'> & 
  * Real PNG bytes with controlled dimensions, color and compressed size.
  */
 export const png = ({ alpha, color = 96, compression = 6, height = 384, width = 512 }: PngOptions = {}): Uint8Array<ArrayBuffer> => {
-  const rows = scanlines({ alpha, color, height, width });
+  const rows = scanlines({
+    alpha,
+    color,
+    height,
+    width,
+  });
 
-  return Bytes.concat([PNG_SIGNATURE, chunk('IHDR', imageHeader(width, height, alpha !== undefined)), chunk('IDAT', deflateSync(rows, { level: compression })), chunk('IEND', new Uint8Array())]);
+  return Bytes.concat([
+    PNG_SIGNATURE,
+    chunk('IHDR', imageHeader(width, height, alpha !== undefined)),
+    chunk(
+      'IDAT',
+      deflateSync(rows, {
+        level: compression,
+      }),
+    ),
+    chunk('IEND', new Uint8Array()),
+  ]);
 };

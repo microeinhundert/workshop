@@ -12,7 +12,13 @@ const REQUEST_LOG_FORMAT = '{"durationMs":%duration,"method":"%method","status":
 /**
  * The fields of one request log line written in {@link REQUEST_LOG_FORMAT}.
  */
-const RequestLogLine = Schema.fromJsonString(Schema.Struct({ durationMs: Schema.Finite, method: Schema.String, status: Schema.Finite }));
+const RequestLogLine = Schema.fromJsonString(
+  Schema.Struct({
+    durationMs: Schema.Finite,
+    method: Schema.String,
+    status: Schema.Finite,
+  }),
+);
 
 /**
  * Decodes one request log line into its fields.

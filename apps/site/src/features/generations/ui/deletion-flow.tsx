@@ -40,7 +40,10 @@ const deletionRpc = DeletionTargetSchema.match({
  * what follows its deletion.
  */
 const deleteTarget = (deletion: StudioMutation, target: DeletionTarget, deleted: ComponentProgram) => {
-  const input = { payload: deletionRef(target), reactivityKeys: GENERATION_KEYS };
+  const input = {
+    payload: deletionRef(target),
+    reactivityKeys: GENERATION_KEYS,
+  };
 
   return deletion.run(StudioClient.mutation(deletionRpc(target)), input, Function.constant(deleted));
 };

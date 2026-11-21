@@ -18,7 +18,11 @@ export const MAX_IMAGE_PIXELS = 16_000_000;
  */
 const requireImageDimensions = ([width, height]: ImageSize): Result.Result<ImageSize, ValidationError> => {
   if (width < MIN_IMAGE_SIDE || height < MIN_IMAGE_SIDE || width * height > MAX_IMAGE_PIXELS) {
-    return Result.fail(ValidationError.make({ message: 'Images must be at least 256×256 and at most 16 megapixels' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Images must be at least 256×256 and at most 16 megapixels',
+      }),
+    );
   }
 
   return Result.succeed([width, height]);

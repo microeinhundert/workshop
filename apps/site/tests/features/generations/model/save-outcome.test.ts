@@ -20,26 +20,45 @@ const storedRecord = (status: typeof StoredStatus.Type) => {
 };
 
 describe('Record replacement', () => {
-  it.prop('refuses exactly the saves that would revive a tombstone', { candidate: GenerationStatusSchema, stored: StoredStatus }, ({ candidate, stored }) => {
-    const isRefused = Option.isSome(refusedSave(storedRecord(stored), generation(candidate)));
+  it.prop(
+    'refuses exactly the saves that would revive a tombstone',
+    {
+      candidate: GenerationStatusSchema,
+      stored: StoredStatus,
+    },
+    ({ candidate, stored }) => {
+      const isRefused = Option.isSome(refusedSave(storedRecord(stored), generation(candidate)));
 
-    return isRefused === (stored === 'Deleted' && candidate !== 'Deleted');
-  });
+      return isRefused === (stored === 'Deleted' && candidate !== 'Deleted');
+    },
+  );
 
   it('carries the tombstone that refused the save', () => {
     const tombstone = generation('Deleted');
 
     const refusal = refusedSave(Option.some(tombstone), generation('Ready'));
 
-    assertSome(refusal, SaveOutcomeSchema.cases.Deleted.make({ tombstone }));
+    assertSome(
+      refusal,
+      SaveOutcomeSchema.cases.Deleted.make({
+        tombstone,
+      }),
+    );
   });
 
   it('fails a refused save as not found', () => {
-    const outcome = SaveOutcomeSchema.cases.Deleted.make({ tombstone: generation('Deleted') });
+    const outcome = SaveOutcomeSchema.cases.Deleted.make({
+      tombstone: generation('Deleted'),
+    });
 
     const written = requireWritten(outcome);
 
-    assertFailure(written, NotFoundError.make({ message: 'Generation deleted' }));
+    assertFailure(
+      written,
+      NotFoundError.make({
+        message: 'Generation deleted',
+      }),
+    );
   });
 
   it('accepts a written save', () => {

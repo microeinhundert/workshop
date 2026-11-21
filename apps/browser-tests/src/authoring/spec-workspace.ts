@@ -32,11 +32,29 @@ export const specWorkspace = Effect.gen(function* () {
   const checkout = yield* repositoryPath;
   const packageRoot = yield* packagePath('.');
 
-  yield* Effect.acquireRelease(fileSystem.makeDirectory(folder, { recursive: true }), () => {
-    return Effect.ignore(fileSystem.remove(folder, { force: true, recursive: true }));
-  });
+  yield* Effect.acquireRelease(
+    fileSystem.makeDirectory(folder, {
+      recursive: true,
+    }),
+    () => {
+      return Effect.ignore(
+        fileSystem.remove(folder, {
+          force: true,
+          recursive: true,
+        }),
+      );
+    },
+  );
 
-  const workspace: SpecWorkspace = { access: { checkout, scratch: folder }, folder, packagePath: GENERATED_SPECS, packageRoot };
+  const workspace: SpecWorkspace = {
+    access: {
+      checkout,
+      scratch: folder,
+    },
+    folder,
+    packagePath: GENERATED_SPECS,
+    packageRoot,
+  };
 
   return workspace;
 });

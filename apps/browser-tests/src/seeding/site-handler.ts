@@ -39,7 +39,11 @@ export const siteHandler = (siteOrigin: string): Handler => {
         return Promise.reject(cause);
       },
       onSuccess: (url) => {
-        return fetch(new Request(new Request(url, incoming), { headers: forwardedHeaders(incoming, siteOrigin) }));
+        return fetch(
+          new Request(new Request(url, incoming), {
+            headers: forwardedHeaders(incoming, siteOrigin),
+          }),
+        );
       },
     });
   };

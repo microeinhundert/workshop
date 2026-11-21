@@ -92,12 +92,17 @@ export const consistentServiceDefinition = defineRule({
           return;
         }
 
-        context.report({ messageId: problem.value, node });
+        context.report({
+          messageId: problem.value,
+          node,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Require services to infer their shape from make or to name it with an interface.' },
+    docs: {
+      description: 'Require services to infer their shape from make or to name it with an interface.',
+    },
     messages: {
       inlineContract: 'Name the shape of this service with an interface (`Context.Service<Self, Port>()(id)`), or pass the `make` that implements it and let the shape be inferred.',
       missingMake: 'A service that names only itself must pass the `make` that implements it: `Context.Service<Self>()(id, { make })`.',

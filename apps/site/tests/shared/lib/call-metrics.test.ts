@@ -11,7 +11,10 @@ import { measureProviderCall, measureToolCall } from '#src/shared/lib/call-metri
 /**
  * The state of a counter incremented once.
  */
-const COUNTED_ONCE = { count: 1, incremental: true };
+const COUNTED_ONCE = {
+  count: 1,
+  incremental: true,
+};
 
 // The block shares one test console, so each logging case reads the line its own call wrote last.
 layer(structuredLogs)('Call metrics', (it) => {
@@ -20,8 +23,15 @@ layer(structuredLogs)('Call metrics', (it) => {
       yield* measureToolCall('compose_create', Effect.void);
       yield* Effect.flip(measureToolCall('compose_create', Effect.fail('rejected')));
 
-      const succeeded = yield* counted('studio_tool_calls', { outcome: 'success', tool: 'compose_create' });
-      const failed = yield* counted('studio_tool_calls', { outcome: 'failure', tool: 'compose_create' });
+      const succeeded = yield* counted('studio_tool_calls', {
+        outcome: 'success',
+        tool: 'compose_create',
+      });
+
+      const failed = yield* counted('studio_tool_calls', {
+        outcome: 'failure',
+        tool: 'compose_create',
+      });
 
       assertSome(succeeded, COUNTED_ONCE);
       assertSome(failed, COUNTED_ONCE);
@@ -35,7 +45,14 @@ layer(structuredLogs)('Call metrics', (it) => {
       yield* Fiber.join(call);
 
       const lines = yield* TestConsole.logLines;
-      assertSome(Array.last(lines), { annotations: { durationMs: 250, outcome: 'success', tool: 'compose_create' }, message: 'studio_tool_call' });
+      assertSome(Array.last(lines), {
+        annotations: {
+          durationMs: 250,
+          outcome: 'success',
+          tool: 'compose_create',
+        },
+        message: 'studio_tool_call',
+      });
     });
   });
 
@@ -44,7 +61,14 @@ layer(structuredLogs)('Call metrics', (it) => {
       yield* Effect.flip(measureProviderCall('submit', Effect.fail('rejected')));
 
       const lines = yield* TestConsole.logLines;
-      assertSome(Array.last(lines), { annotations: { durationMs: 0, operation: 'submit', outcome: 'failure' }, message: 'studio_provider_call' });
+      assertSome(Array.last(lines), {
+        annotations: {
+          durationMs: 0,
+          operation: 'submit',
+          outcome: 'failure',
+        },
+        message: 'studio_provider_call',
+      });
     });
   });
 
@@ -55,7 +79,14 @@ layer(structuredLogs)('Call metrics', (it) => {
       yield* Fiber.interrupt(call);
 
       const lines = yield* TestConsole.logLines;
-      assertSome(Array.last(lines), { annotations: { durationMs: 40, operation: 'poll', outcome: 'interrupted' }, message: 'studio_provider_call' });
+      assertSome(Array.last(lines), {
+        annotations: {
+          durationMs: 40,
+          operation: 'poll',
+          outcome: 'interrupted',
+        },
+        message: 'studio_provider_call',
+      });
     });
   });
 });

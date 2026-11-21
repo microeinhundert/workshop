@@ -25,13 +25,20 @@ export const bannedMembersRule = ({ description, members, message, messageId }: 
             return;
           }
 
-          context.report({ messageId, node });
+          context.report({
+            messageId,
+            node,
+          });
         },
       };
     },
     meta: {
-      docs: { description },
-      messages: { [messageId]: message },
+      docs: {
+        description,
+      },
+      messages: {
+        [messageId]: message,
+      },
       type: 'problem',
     },
   });

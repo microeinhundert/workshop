@@ -54,7 +54,11 @@ export type LayoutRow = typeof LayoutRowSchema.Type;
  * Fails with a ValidationError carrying the given message.
  */
 const invalid = (message: string) => {
-  return Result.fail(ValidationError.make({ message }));
+  return Result.fail(
+    ValidationError.make({
+      message,
+    }),
+  );
 };
 
 /**
@@ -71,7 +75,14 @@ const check = (isValid: boolean, message: string): Result.Result<void, Validatio
 /**
  * Whether a value is an integer coordinate on the layout grid.
  */
-const isGridCoordinate = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: GRID_SIZE, minimum: 0 })));
+const isGridCoordinate = Schema.is(
+  Schema.Int.check(
+    Schema.isBetween({
+      maximum: GRID_SIZE,
+      minimum: 0,
+    }),
+  ),
+);
 
 /**
  * Compares two optional boxes coordinate by coordinate; two missing boxes are equal.

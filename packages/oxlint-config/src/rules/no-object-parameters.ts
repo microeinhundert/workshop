@@ -29,7 +29,13 @@ export const noObjectParameters = defineRule({
         return;
       }
 
-      context.report({ data: { parameter: parameterBindingName(parameter, context.sourceCode) }, messageId: 'objectParameter', node: annotation.value.typeAnnotation });
+      context.report({
+        data: {
+          parameter: parameterBindingName(parameter, context.sourceCode),
+        },
+        messageId: 'objectParameter',
+        node: annotation.value.typeAnnotation,
+      });
     };
 
     return functionSignatureVisitor((signature) => {

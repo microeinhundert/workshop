@@ -46,7 +46,10 @@ const downloadImage = Effect.fnUntraced(function* (attachments: AttachmentServic
   const bytes = yield* attachments.download(request.file);
 
   return yield* domain(() => {
-    return ImageUpload.make({ role: request.role, ...bytes });
+    return ImageUpload.make({
+      role: request.role,
+      ...bytes,
+    });
   });
 });
 

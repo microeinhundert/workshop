@@ -39,18 +39,28 @@ const make = Effect.gen(function* () {
     const now = yield* DateTime.now;
 
     const child = yield* domain(() => {
-      return Composition.branch({ id, instruction, now, parent: generation.ref, source });
+      return Composition.branch({
+        id,
+        instruction,
+        now,
+        parent: generation.ref,
+        source,
+      });
     });
 
     return yield* drafts.save(child);
   });
 
-  return { edit };
+  return {
+    edit,
+  };
 });
 
 /**
  * Branches a new draft from a completed generation, starting from its saved input.
  */
-export class FollowUpService extends Context.Service<FollowUpService>()('@studio/site/features/generations/lib/follow-up-service/FollowUpService', { make }) {
+export class FollowUpService extends Context.Service<FollowUpService>()('@studio/site/features/generations/lib/follow-up-service/FollowUpService', {
+  make,
+}) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

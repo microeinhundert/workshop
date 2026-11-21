@@ -13,12 +13,17 @@ export const noReflectApply = defineRule({
           return;
         }
 
-        context.report({ messageId: 'reflectApply', node });
+        context.report({
+          messageId: 'reflectApply',
+          node,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow Reflect.apply; call typed functions directly or model dynamic dispatch behind an interface.' },
+    docs: {
+      description: 'Disallow Reflect.apply; call typed functions directly or model dynamic dispatch behind an interface.',
+    },
     messages: {
       reflectApply: 'Replace `Reflect.apply` with a typed function call. Model dynamic dispatch behind a named interface.',
     },

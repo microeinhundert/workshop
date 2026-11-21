@@ -11,7 +11,13 @@ describe('Draft overview', () => {
 
       const overview = yield* fixture.tool('compose_status');
 
-      assert.deepStrictEqual(Array.map(overview.drafts, Struct.pick(['hasPerson', 'hasScene', 'id'])), [{ hasPerson: false, hasScene: false, id: draft.id }]);
+      assert.deepStrictEqual(Array.map(overview.drafts, Struct.pick(['hasPerson', 'hasScene', 'id'])), [
+        {
+          hasPerson: false,
+          hasScene: false,
+          id: draft.id,
+        },
+      ]);
     });
   });
 });

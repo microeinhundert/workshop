@@ -30,11 +30,26 @@ interface StudioMiddlewareOptions {
  * cross-origin protection (nothing), the CSP nonce, the ChatGPT user's auth state and the component renderer.
  */
 type StudioMiddleware = readonly [
-  Middleware<{ readonly key: typeof Logger; readonly property: 'logger'; readonly value: LoggerFunction }>,
+  Middleware<{
+    readonly key: typeof Logger;
+    readonly property: 'logger';
+    readonly value: LoggerFunction;
+  }>,
   Middleware,
-  Middleware<{ readonly key: typeof CspNonce; readonly value: string }>,
-  Middleware<{ readonly key: typeof Auth; readonly property: 'auth'; readonly value: AuthState<Identifier> }>,
-  Middleware<{ readonly key: typeof Renderer; readonly property: 'render'; readonly value: RenderFunction }>,
+  Middleware<{
+    readonly key: typeof CspNonce;
+    readonly value: string;
+  }>,
+  Middleware<{
+    readonly key: typeof Auth;
+    readonly property: 'auth';
+    readonly value: AuthState<Identifier>;
+  }>,
+  Middleware<{
+    readonly key: typeof Renderer;
+    readonly property: 'render';
+    readonly value: RenderFunction;
+  }>,
 ];
 
 /**
@@ -50,12 +65,23 @@ export const studioMiddleware = (options: StudioMiddlewareOptions): StudioMiddle
         return failureResponse(ForbiddenError.make());
       },
     }),
-    csp({ policy: pagePolicy }),
-    auth({ schemes: [chatGptUserScheme] }),
+    csp({
+      policy: pagePolicy,
+    }),
+    auth({
+      schemes: [chatGptUserScheme],
+    }),
     render({
       assets: studioScripts(options.assets),
       onError: (error) => {
-        options.boundary.runSync(reportDefect(Cause.die(error)).pipe(Effect.asVoid, Effect.annotateLogs({ route: 'remix/render' })));
+        options.boundary.runSync(
+          reportDefect(Cause.die(error)).pipe(
+            Effect.asVoid,
+            Effect.annotateLogs({
+              route: 'remix/render',
+            }),
+          ),
+        );
       },
     }),
   );

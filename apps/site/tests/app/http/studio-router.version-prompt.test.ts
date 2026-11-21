@@ -68,7 +68,10 @@ const withoutSavedPrompt = (fixture: Studio, ref: WireRef) => {
  */
 const storePrompt = (fixture: Studio, ref: WireRef, prompt: string) => {
   return reviseJson(fixture.bucket, jobRecord(ref), (record) => {
-    return { ...record, submittedPrompt: prompt };
+    return {
+      ...record,
+      submittedPrompt: prompt,
+    };
   });
 };
 
@@ -111,7 +114,10 @@ describe('Version generation prompts', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
-      yield* fixture.tool('compose_update', { draftId: ref.draftId, prompt: 'An entirely different caption for a future generation in this same draft.' });
+      yield* fixture.tool('compose_update', {
+        draftId: ref.draftId,
+        prompt: 'An entirely different caption for a future generation in this same draft.',
+      });
 
       const displayed = yield* displayedPrompt(fixture, ref);
 
@@ -121,8 +127,14 @@ describe('Version generation prompts', () => {
   });
 
   it.effect.each([
-    { behavior: 'renders prompt markup as literal text', prompt: '<script>window.injected = true</script><img src=x onerror=alert(1)>' },
-    { behavior: 'preserves prompt strings that resemble template placeholders', prompt: 'Literal __SIZE__ and $& and __PROMPT_TEXT__ should remain readable.' },
+    {
+      behavior: 'renders prompt markup as literal text',
+      prompt: '<script>window.injected = true</script><img src=x onerror=alert(1)>',
+    },
+    {
+      behavior: 'preserves prompt strings that resemble template placeholders',
+      prompt: 'Literal __SIZE__ and $& and __PROMPT_TEXT__ should remain readable.',
+    },
   ])('$behavior', ({ prompt }) => {
     return Effect.gen(function* () {
       const fixture = yield* studio();

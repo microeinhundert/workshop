@@ -15,7 +15,12 @@ interface ResultFactsProps {
 /**
  * One fact about the image: its name and its value.
  */
-export const ResultFactsRow = (handle: Handle<{ readonly children: RemixNode; readonly term: string }>) => {
+export const ResultFactsRow = (
+  handle: Handle<{
+    readonly children: RemixNode;
+    readonly term: string;
+  }>,
+) => {
   return () => {
     return (
       <div class={styles.row}>

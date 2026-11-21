@@ -7,12 +7,30 @@ import { SITE_ARCHITECTURE } from '#tooling/architecture.ts';
 
 describe('Architecture dependency rules', () => {
   it.each([
-    { source: 'src/shared/rpc/studio-rpcs.ts', specifier: '#src/features/generations/model/gallery-views.ts' },
-    { source: 'src/shared/rpc/studio-rpcs.ts', specifier: '#src/shared/model/studio-failures.ts' },
-    { source: 'src/features/connections/ui/connection.tsx', specifier: '#src/shared/rpc/studio-rpcs.ts' },
-    { source: 'src/app/rpc/rpc-handlers.ts', specifier: '#src/shared/rpc/studio-rpcs.ts' },
-    { source: 'src/app/views/page-hydration.ts', specifier: '#src/shared/rpc/studio-queries.ts' },
-    { source: 'src/app/views/view-links.ts', specifier: '#src/shared/routes/studio-routes.ts' },
+    {
+      source: 'src/shared/rpc/studio-rpcs.ts',
+      specifier: '#src/features/generations/model/gallery-views.ts',
+    },
+    {
+      source: 'src/shared/rpc/studio-rpcs.ts',
+      specifier: '#src/shared/model/studio-failures.ts',
+    },
+    {
+      source: 'src/features/connections/ui/connection.tsx',
+      specifier: '#src/shared/rpc/studio-rpcs.ts',
+    },
+    {
+      source: 'src/app/rpc/rpc-handlers.ts',
+      specifier: '#src/shared/rpc/studio-rpcs.ts',
+    },
+    {
+      source: 'src/app/views/page-hydration.ts',
+      specifier: '#src/shared/rpc/studio-queries.ts',
+    },
+    {
+      source: 'src/app/views/view-links.ts',
+      specifier: '#src/shared/routes/studio-routes.ts',
+    },
   ])('lets $source import $specifier', ({ source, specifier }) => {
     const violation = dependencyViolation(SITE_ARCHITECTURE, source, specifier);
 
@@ -20,11 +38,26 @@ describe('Architecture dependency rules', () => {
   });
 
   it.each([
-    { source: 'src/shared/rpc/studio-rpcs.ts', specifier: '#src/features/generations/lib/generation-service.ts' },
-    { source: 'src/shared/rpc/studio-rpcs.ts', specifier: '#src/shared/routes/studio-routes.ts' },
-    { source: 'src/shared/rpc/studio-rpcs.ts', specifier: 'remix/component' },
-    { source: 'src/features/generations/model/gallery-views.ts', specifier: '#src/shared/api/r2-user-storage.ts' },
-    { source: 'src/features/generations/model/gallery-views.ts', specifier: '#src/shared/rpc/studio-rpcs.ts' },
+    {
+      source: 'src/shared/rpc/studio-rpcs.ts',
+      specifier: '#src/features/generations/lib/generation-service.ts',
+    },
+    {
+      source: 'src/shared/rpc/studio-rpcs.ts',
+      specifier: '#src/shared/routes/studio-routes.ts',
+    },
+    {
+      source: 'src/shared/rpc/studio-rpcs.ts',
+      specifier: 'remix/component',
+    },
+    {
+      source: 'src/features/generations/model/gallery-views.ts',
+      specifier: '#src/shared/api/r2-user-storage.ts',
+    },
+    {
+      source: 'src/features/generations/model/gallery-views.ts',
+      specifier: '#src/shared/rpc/studio-rpcs.ts',
+    },
   ])('keeps $source from importing $specifier', ({ source, specifier }) => {
     const violation = dependencyViolation(SITE_ARCHITECTURE, source, specifier);
 
@@ -35,7 +68,13 @@ describe('Architecture dependency rules', () => {
     const contract = classifySource(SITE_ARCHITECTURE, 'src/shared/rpc/studio-rpcs.ts');
     const server = classifySource(SITE_ARCHITECTURE, 'src/app/rpc/rpc-server.ts');
 
-    assertSome(contract, { layer: 0, role: 'contract' });
-    assertSome(server, { layer: 5, role: 'inbound' });
+    assertSome(contract, {
+      layer: 0,
+      role: 'contract',
+    });
+    assertSome(server, {
+      layer: 5,
+      role: 'inbound',
+    });
   });
 });

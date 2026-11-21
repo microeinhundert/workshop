@@ -27,7 +27,11 @@ export type ComponentView = RenderResult;
  * Looks at the page until the condition holds, at most the given number of times.
  */
 const pollUntil = (holds: () => boolean, attempts: number) => {
-  return Effect.repeat(Effect.sync(holds), { schedule: SETTLE_SCHEDULE, times: attempts, until: Function.identity<boolean> }).pipe(Effect.asVoid);
+  return Effect.repeat(Effect.sync(holds), {
+    schedule: SETTLE_SCHEDULE,
+    times: attempts,
+    until: Function.identity<boolean>,
+  }).pipe(Effect.asVoid);
 };
 
 /**

@@ -12,12 +12,17 @@ import { PAGE_TOPLINE, PageFrame, type PageTopline } from '#src/shared/ui/page-f
 /**
  * The top line of a page in the library section.
  */
-const LIBRARY = PAGE_TOPLINE.Section({ privacy: 'Only visible to you', section: 'Library' });
+const LIBRARY = PAGE_TOPLINE.Section({
+  privacy: 'Only visible to you',
+  section: 'Library',
+});
 
 /**
  * The Studio failure a page's query ended with.
  */
-const MISSING = NotFoundError.make({ message: 'This group no longer exists.' });
+const MISSING = NotFoundError.make({
+  message: 'This group no longer exists.',
+});
 
 /**
  * Renders a library page frame with a fixed heading around a query of text, which it shows as the page content, and
@@ -27,9 +32,24 @@ const renderFrame = (result: AsyncResult.AsyncResult<string, StreamFailure>, top
   const view = render(
     createElement(PageFrame, {
       content: (text: string) => {
-        return createElement('p', { id: 'content' }, text);
+        return createElement(
+          'p',
+          {
+            id: 'content',
+          },
+          text,
+        );
       },
-      empty: { placeholder: createElement('p', { id: 'placeholder' }, 'Nothing yet'), when: String.isEmpty },
+      empty: {
+        placeholder: createElement(
+          'p',
+          {
+            id: 'placeholder',
+          },
+          'Nothing yet',
+        ),
+        when: String.isEmpty,
+      },
       heading: createElement('h1', {}, 'Your generations'),
       result,
       topline,
@@ -60,19 +80,34 @@ describe('Page frame', () => {
   it('shows the content of a loaded query without a notice', () => {
     const view = renderFrame(AsyncResult.success('A saved group'));
 
-    assert.deepStrictEqual(shown(view), { content: Option.some('A saved group'), footer: true, notice: '', placeholder: false });
+    assert.deepStrictEqual(shown(view), {
+      content: Option.some('A saved group'),
+      footer: true,
+      notice: '',
+      placeholder: false,
+    });
   });
 
   it('says that the page is loading until its query has a value', () => {
     const view = renderFrame(AsyncResult.initial(true));
 
-    assert.deepStrictEqual(shown(view), { content: Option.none(), footer: true, notice: 'Loading…', placeholder: false });
+    assert.deepStrictEqual(shown(view), {
+      content: Option.none(),
+      footer: true,
+      notice: 'Loading…',
+      placeholder: false,
+    });
   });
 
   it('reports why the query failed inside the page chrome', () => {
     const view = renderFrame(AsyncResult.fail(MISSING));
 
-    assert.deepStrictEqual(shown(view), { content: Option.none(), footer: true, notice: MISSING.message, placeholder: false });
+    assert.deepStrictEqual(shown(view), {
+      content: Option.none(),
+      footer: true,
+      notice: MISSING.message,
+      placeholder: false,
+    });
     assert.strictEqual(view.$('main span')?.textContent, 'Studio / Library');
   });
 
@@ -83,19 +118,38 @@ describe('Page frame', () => {
   });
 
   it('reports a failed refresh above the content it last loaded', () => {
-    const view = renderFrame(AsyncResult.fail(MISSING, { previousSuccess: Option.some(AsyncResult.success('A saved group')) }));
+    const view = renderFrame(
+      AsyncResult.fail(MISSING, {
+        previousSuccess: Option.some(AsyncResult.success('A saved group')),
+      }),
+    );
 
-    assert.deepStrictEqual(shown(view), { content: Option.some('A saved group'), footer: true, notice: MISSING.message, placeholder: false });
+    assert.deepStrictEqual(shown(view), {
+      content: Option.some('A saved group'),
+      footer: true,
+      notice: MISSING.message,
+      placeholder: false,
+    });
   });
 
   it('shows the placeholder after the content of an empty value', () => {
     const view = renderFrame(AsyncResult.success(''));
 
-    assert.deepStrictEqual(shown(view), { content: Option.some(''), footer: true, notice: '', placeholder: true });
+    assert.deepStrictEqual(shown(view), {
+      content: Option.some(''),
+      footer: true,
+      notice: '',
+      placeholder: true,
+    });
   });
 
   it('links back to the generations from a detail page', () => {
-    const view = renderFrame(AsyncResult.success('A saved group'), PAGE_TOPLINE.Back({ privacy: 'Private composition' }));
+    const view = renderFrame(
+      AsyncResult.success('A saved group'),
+      PAGE_TOPLINE.Back({
+        privacy: 'Private composition',
+      }),
+    );
 
     assert.strictEqual(view.$('main a')?.getAttribute('href'), '/generations');
   });

@@ -22,7 +22,9 @@ export const selectBflBehaviour = (standInOrigin: string): SelectBflBehaviour =>
   const control = HttpClientRequest.put(`${standInOrigin}${BFL_BEHAVIOUR_PATH}`);
 
   return Effect.fn('selectBflBehaviour')(function* (behaviour: BflBehaviour) {
-    const selection = yield* withSelection(control, { behaviour });
+    const selection = yield* withSelection(control, {
+      behaviour,
+    });
 
     yield* Effect.flatMap(HttpClient.execute(selection), HttpClientResponse.filterStatusOk);
   }, Effect.orDie);

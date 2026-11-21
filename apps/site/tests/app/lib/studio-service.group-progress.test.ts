@@ -20,7 +20,12 @@ const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
   answerAlways(fixture.generator.submit, () => {
     const index = MutableRef.getAndIncrement(submissions);
 
-    return Effect.succeed(AcceptedSubmissionSchema.make({ bflId: `job-${index}`, pollingUrl: `poll-${index}` }));
+    return Effect.succeed(
+      AcceptedSubmissionSchema.make({
+        bflId: `job-${index}`,
+        pollingUrl: `poll-${index}`,
+      }),
+    );
   });
 });
 
@@ -47,7 +52,9 @@ const pendingSixMembers = Effect.gen(function* () {
   return started;
 });
 
-layer(applicationLayer, { buildPerTest: true })('Generation group progress', (it) => {
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Generation group progress', (it) => {
   describe('Group polls', () => {
     it.effect('lists one group instead of its individual members', () => {
       return Effect.gen(function* () {
@@ -120,7 +127,17 @@ layer(applicationLayer, { buildPerTest: true })('Generation group progress', (it
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
         const { app, ref } = yield* startedGroup(3);
-        answerNext(fixture.generator.poll, Function.constant(Effect.fail(BflError.make({ message: 'Rate limited', reason: BflRequestFailed.make() }))));
+        answerNext(
+          fixture.generator.poll,
+          Function.constant(
+            Effect.fail(
+              BflError.make({
+                message: 'Rate limited',
+                reason: BflRequestFailed.make(),
+              }),
+            ),
+          ),
+        );
 
         const polled = yield* app.pollGroup(ref, 0);
 

@@ -13,7 +13,9 @@ import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
 /**
  * A seeded query result as the page carries it: the encoded success, without the time it was loaded at.
  */
-const SeededSuccessSchema = Schema.TaggedStruct('Success', { value: Schema.Json });
+const SeededSuccessSchema = Schema.TaggedStruct('Success', {
+  value: Schema.Json,
+});
 
 /**
  * The keys and encoded successes a page's hydration carries.
@@ -24,7 +26,9 @@ const seededValues = (hydration: readonly Hydration.DehydratedAtom[]) => {
   });
 };
 
-layer(handlersLayer, { buildPerTest: true })('Page seeds', (it) => {
+layer(handlersLayer, {
+  buildPerTest: true,
+})('Page seeds', (it) => {
   it.effect('seeds the gallery page with the answer its RPC gives', () => {
     return Effect.gen(function* () {
       yield* completed;

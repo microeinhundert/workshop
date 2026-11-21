@@ -62,10 +62,21 @@ const recordStatement = (openLists: OpenLists, pairs: CollectedPairs, statement:
   const { previous } = Array.lastNonEmpty(lists);
 
   if (Option.isSome(previous)) {
-    MutableRef.update(pairs, Array.append({ next: statement, previous: previous.value }));
+    MutableRef.update(
+      pairs,
+      Array.append({
+        next: statement,
+        previous: previous.value,
+      }),
+    );
   }
 
-  MutableRef.set(openLists, Array.append(Array.initNonEmpty(lists), { previous: Option.some(statement) }));
+  MutableRef.set(
+    openLists,
+    Array.append(Array.initNonEmpty(lists), {
+      previous: Option.some(statement),
+    }),
+  );
 };
 
 /**
@@ -111,7 +122,12 @@ export const collectAdjacentStatements = (onProgramEnd: (adjacentStatements: rea
    * Opens the statement list of a block-like node.
    */
   const enter = () => {
-    MutableRef.update(openLists, Array.append<StatementList>({ previous: Option.none() }));
+    MutableRef.update(
+      openLists,
+      Array.append<StatementList>({
+        previous: Option.none(),
+      }),
+    );
   };
 
   /**

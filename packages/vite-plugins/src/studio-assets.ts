@@ -44,12 +44,18 @@ interface CompiledStudioAssets {
  * Compiles the browser entries and renders them as the JavaScript source of the `studio:assets` module.
  */
 const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (root: string, entries: BrowserEntries) {
-  const files = yield* bundleBrowserEntries({ entries, root });
+  const files = yield* bundleBrowserEntries({
+    entries,
+    root,
+  });
+
   const version = yield* hashFiles(files);
 
   const [assetVersion, browserBoot, browserFiles, browserScript, stylesheet] = yield* Effect.all(
     [encodeText(version), encodeText(entryCode(files, 'boot')), encodeFiles(servedFiles(files)), encodeText(entryCode(files, 'studio')), encodeText(stylesheetName(files))],
-    { concurrency: 'unbounded' },
+    {
+      concurrency: 'unbounded',
+    },
   );
 
   const source = Array.join(
@@ -63,7 +69,10 @@ const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (root: st
     '\n',
   );
 
-  const compiled: CompiledStudioAssets = { modules: bundledModules(files), source };
+  const compiled: CompiledStudioAssets = {
+    modules: bundledModules(files),
+    source,
+  };
 
   return compiled;
 });
@@ -139,7 +148,10 @@ const reloadStudioAssets = (server: ViteDevServer) => {
  * recompiles the bundle on its next import; after a failed compile, an edit of any script or stylesheet does.
  */
 export const studioAssets = ({ entries }: StudioAssetsOptions): Plugin => {
-  const state: StudioAssetsState = { bundled: MutableRef.make(Option.none()), root: MutableRef.make('') };
+  const state: StudioAssetsState = {
+    bundled: MutableRef.make(Option.none()),
+    root: MutableRef.make(''),
+  };
 
   return {
     configResolved: (config) => {

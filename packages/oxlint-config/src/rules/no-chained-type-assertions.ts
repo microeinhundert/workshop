@@ -60,7 +60,10 @@ export const noChainedTypeAssertions = defineRule({
         return;
       }
 
-      context.report({ messageId: 'chained', node });
+      context.report({
+        messageId: 'chained',
+        node,
+      });
     };
 
     return {

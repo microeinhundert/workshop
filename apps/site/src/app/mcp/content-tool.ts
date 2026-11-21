@@ -10,12 +10,24 @@ import { OperationError, type StudioFailure } from '#src/shared/model/studio-fai
  * Publishes every input schema closed and decodes inputs the same way, so hosts and Studio agree that a tool
  * accepts only the properties it declares.
  */
-const CLOSED: Schema.ToJsonSchemaOptions & { readonly onExcessProperty: 'error' } = { onExcessProperty: 'error' };
+const CLOSED: Schema.ToJsonSchemaOptions & {
+  readonly onExcessProperty: 'error';
+} = {
+  onExcessProperty: 'error',
+};
 
 /**
  * A tool definition whose results the server's tool API answers.
  */
-type ContentTool = Tool.Tool<string, { readonly failure: Schema.Top; readonly failureMode: Tool.FailureMode; readonly parameters: Schema.Top; readonly success: Schema.Top }>;
+type ContentTool = Tool.Tool<
+  string,
+  {
+    readonly failure: Schema.Top;
+    readonly failureMode: Tool.FailureMode;
+    readonly parameters: Schema.Top;
+    readonly success: Schema.Top;
+  }
+>;
 
 /**
  * A failure a tool reports to the model.
@@ -50,7 +62,10 @@ const decodeToolJson = Schema.decodeUnknownEffect(McpSchema.ToolJson);
  * Turns a schema encoding failure into the failure Studio reports for values it cannot present.
  */
 const presentationFailure = (cause: Schema.SchemaError) => {
-  return OperationError.make({ cause, message: 'Studio could not present the tool result' });
+  return OperationError.make({
+    cause,
+    message: 'Studio could not present the tool result',
+  });
 };
 
 /**
@@ -82,7 +97,10 @@ export const encodeJsonWith = <Type, Encoded>(schema: Schema.Codec<Type, Encoded
  * The structured content and text summary of a result sent alike to the model and to the host.
  */
 export const outputs = <Type, Encoded>(schema: Schema.Codec<Type, Encoded>) => {
-  return { structured: encodeWith(schema), summary: encodeJsonWith(schema) };
+  return {
+    structured: encodeWith(schema),
+    summary: encodeJsonWith(schema),
+  };
 };
 
 /**
@@ -94,7 +112,14 @@ export const withoutBlocks = Function.constant([]);
  * The error result of a failed call: its message, as the toolkit tools report failures.
  */
 export const failureResult = (error: ToolFailure) => {
-  return McpSchema.CallToolResult.make({ content: [McpSchema.TextContent.make({ text: error.message })], isError: true });
+  return McpSchema.CallToolResult.make({
+    content: [
+      McpSchema.TextContent.make({
+        text: error.message,
+      }),
+    ],
+    isError: true,
+  });
 };
 
 /**
@@ -126,7 +151,15 @@ const completeResult = Effect.fnUntraced(function* <Input, Value, Presented>(spe
   const structuredContent = yield* spec.structured(presented);
   const text = yield* spec.summary(presented);
 
-  return McpSchema.CallToolResult.make({ content: [McpSchema.TextContent.make({ text }), ...spec.blocks(presented)], structuredContent });
+  return McpSchema.CallToolResult.make({
+    content: [
+      McpSchema.TextContent.make({
+        text,
+      }),
+      ...spec.blocks(presented),
+    ],
+    structuredContent,
+  });
 });
 
 /**
@@ -137,10 +170,15 @@ const handleWith = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Pre
 
   return Effect.fnUntraced(function* (payload: Schema.Json) {
     const input = yield* Effect.mapError(decode(payload, CLOSED), (error) => {
-      return McpSchema.InvalidParams.make({ message: error.message });
+      return McpSchema.InvalidParams.make({
+        message: error.message,
+      });
     });
 
-    return yield* Effect.match(completeResult(spec, input), { onFailure: spec.failure, onSuccess: Function.identity });
+    return yield* Effect.match(completeResult(spec, input), {
+      onFailure: spec.failure,
+      onSuccess: Function.identity,
+    });
   });
 };
 
@@ -153,7 +191,11 @@ export const contentTool = <Input, Value, Presented>(spec: ContentSpec<Input, Va
       const server = yield* McpServer.McpServer;
       const tool = yield* describeTool(spec.tool);
 
-      yield* server.addTool({ annotations: spec.tool.annotations, handle: handleWith(spec), tool });
+      yield* server.addTool({
+        annotations: spec.tool.annotations,
+        handle: handleWith(spec),
+        tool,
+      });
     }),
   );
 };

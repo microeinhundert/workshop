@@ -34,7 +34,16 @@ const ECHO: Plugin = {
  */
 const devServer = Effect.acquireRelease(
   Effect.promise(() => {
-    return createServer({ configFile: false, logLevel: 'silent', plugins: [localSignInPlugin(), ECHO], server: { host: '127.0.0.1', port: 0, ws: false } });
+    return createServer({
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [localSignInPlugin(), ECHO],
+      server: {
+        host: '127.0.0.1',
+        port: 0,
+        ws: false,
+      },
+    });
   }).pipe(
     Effect.flatMap((server) => {
       return Effect.promise(() => {
@@ -56,19 +65,35 @@ const devServer = Effect.acquireRelease(
 /**
  * An HTTP client that hands redirects back instead of following them.
  */
-const MANUAL_REDIRECTS = FetchHttpClient.layer.pipe(Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, FetchHttpClient.RequestInit.of({ redirect: 'manual' }))));
+const MANUAL_REDIRECTS = FetchHttpClient.layer.pipe(
+  Layer.provide(
+    Layer.succeed(
+      FetchHttpClient.RequestInit,
+      FetchHttpClient.RequestInit.of({
+        redirect: 'manual',
+      }),
+    ),
+  ),
+);
 
 /**
  * Sends a request to the development server without following redirects.
  */
 const send = (url: string, headers: Readonly<Record<string, string>> = {}) => {
-  return HttpClient.get(url, { headers }).pipe(Effect.orDie);
+  return HttpClient.get(url, {
+    headers,
+  }).pipe(Effect.orDie);
 };
 
 /**
  * A header of a response, or the empty string when the response has none.
  */
-const headerOf = (response: { readonly headers: Headers.Headers }, name: string) => {
+const headerOf = (
+  response: {
+    readonly headers: Headers.Headers;
+  },
+  name: string,
+) => {
   return Option.getOrElse(Headers.get(response.headers, name), () => {
     return '';
   });
@@ -79,7 +104,9 @@ layer(MANUAL_REDIRECTS)('Local sign-in plugin', (it) => {
     return Effect.gen(function* () {
       const base = yield* devServer;
 
-      const response = yield* send(`${base}gallery`, { cookie: 'theme=dark; __sites_local_auth=1' });
+      const response = yield* send(`${base}gallery`, {
+        cookie: 'theme=dark; __sites_local_auth=1',
+      });
 
       assert.strictEqual(headerOf(response, 'x-seen-user'), 'local_seedy');
       assert.strictEqual(headerOf(response, 'x-seen-raw-user'), 'true');
@@ -91,7 +118,9 @@ layer(MANUAL_REDIRECTS)('Local sign-in plugin', (it) => {
     return Effect.gen(function* () {
       const base = yield* devServer;
 
-      const response = yield* send(`${base}gallery`, { 'oai-authenticated-user-id': 'someone-else' });
+      const response = yield* send(`${base}gallery`, {
+        'oai-authenticated-user-id': 'someone-else',
+      });
 
       assert.strictEqual(headerOf(response, 'x-seen-user'), '');
       assert.strictEqual(headerOf(response, 'x-seen-raw-user'), 'false');

@@ -25,7 +25,10 @@ const UI_LINT: OxlintConfig = {
   ignorePatterns: ['src/**/*.module.css.d.ts'],
   jsPlugins: [...(STUDIO_LINT.jsPlugins ?? []), './tooling/lint/ui-plugin.ts'],
   overrides: [...(STUDIO_LINT.overrides ?? []), ...UI_EXEMPTIONS],
-  rules: { ...STUDIO_LINT.rules, 'ui/hexagonal-architecture': 'error' },
+  rules: {
+    ...STUDIO_LINT.rules,
+    'ui/hexagonal-architecture': 'error',
+  },
 };
 
 export default defineConfig({
@@ -35,13 +38,20 @@ export default defineConfig({
     printWidth: 220,
     singleQuote: true,
     sortImports: true,
-    sortPackageJson: { sortScripts: true },
+    sortPackageJson: {
+      sortScripts: true,
+    },
   },
   lint: UI_LINT,
   plugins: [studioCssModules()],
   test: {
     // Components render with the scoped class names of the deployed build.
-    css: { include: [/\.module\.css$/u], modules: { classNameStrategy: 'scoped' } },
+    css: {
+      include: [/\.module\.css$/u],
+      modules: {
+        classNameStrategy: 'scoped',
+      },
+    },
     include: ['tests/**/*.test.ts'],
     // Test files of one worker share a module graph; a test keeps its state in its own scope or resets it.
     isolate: false,

@@ -27,9 +27,18 @@ const REVISE_PROMPT = 'Save the complete revised composition prompt before gener
  * Sizes in mebibytes of attachments that each pass alone but together exceed the 20 MiB image set limit.
  */
 const OVERSIZED_SET = [
-  { mebibytes: 9, role: 'scene' },
-  { mebibytes: 9, role: 'person' },
-  { mebibytes: 3, role: 'outfit' },
+  {
+    mebibytes: 9,
+    role: 'scene',
+  },
+  {
+    mebibytes: 9,
+    role: 'person',
+  },
+  {
+    mebibytes: 3,
+    role: 'outfit',
+  },
 ] as const;
 
 /**
@@ -41,9 +50,14 @@ const fullDraft = Effect.fn('fullDraft')(function* (fixture: Studio) {
   yield* Effect.forEach(
     Array.range(0, 7),
     (index) => {
-      return fixture.attachReference(draft.id, { key: `item_${index}` });
+      return fixture.attachReference(draft.id, {
+        key: `item_${index}`,
+      });
     },
-    { concurrency: 1, discard: true },
+    {
+      concurrency: 1,
+      discard: true,
+    },
   );
 
   return draft;
@@ -58,7 +72,12 @@ const outfitAttached = Effect.gen(function* () {
   const saved = yield* fixture.attachReference(draft.id);
   const outfit = yield* Effect.fromOption(Array.head(saved.references));
 
-  return { draft, fixture, outfit, saved };
+  return {
+    draft,
+    fixture,
+    outfit,
+    saved,
+  };
 });
 
 /**
@@ -99,7 +118,14 @@ describe('Optional reference image attachments', () => {
     return Effect.gen(function* () {
       const { outfit, saved } = yield* outfitAttached;
 
-      assertSome(Array.last(saved.referenceMap), { id: outfit.id, imageNumber: 3, key: 'outfit', purpose: 'Use the clothing cut and fabric', role: 'ref_image_2', tag: 'ref_image_2' });
+      assertSome(Array.last(saved.referenceMap), {
+        id: outfit.id,
+        imageNumber: 3,
+        key: 'outfit',
+        purpose: 'Use the clothing cut and fabric',
+        role: 'ref_image_2',
+        tag: 'ref_image_2',
+      });
     });
   });
 
@@ -117,7 +143,9 @@ describe('Optional reference image attachments', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
 
-      const result = yield* fixture.call('compose_read', { draftId: draft.id });
+      const result = yield* fixture.call('compose_read', {
+        draftId: draft.id,
+      });
 
       assert.lengthOf(blocksOf(result, McpSchema.ImageContent), 3);
     });
@@ -126,9 +154,17 @@ describe('Optional reference image attachments', () => {
   it.effect('replaces a named reference in its existing slot', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
-      yield* fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use these shoes' });
+      yield* fixture.attachReference(draft.id, {
+        fileRole: 'accessory',
+        key: 'shoes',
+        purpose: 'Use these shoes',
+      });
 
-      const replaced = yield* fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'outfit', purpose: 'Use this new coat' });
+      const replaced = yield* fixture.attachReference(draft.id, {
+        fileRole: 'accessory',
+        key: 'outfit',
+        purpose: 'Use this new coat',
+      });
 
       assert.deepStrictEqual(referenceKeys(replaced), ['outfit', 'shoes']);
     });
@@ -165,10 +201,28 @@ describe('Optional reference image attachments', () => {
     });
   });
 
-  it.effect.each<{ readonly changes: WireArguments; readonly label: string }>([
-    { changes: { referenceKey: undefined }, label: 'a missing key' },
-    { changes: { referenceKey: '../outfit' }, label: 'an unsafe key' },
-    { changes: { purpose: undefined }, label: 'a missing purpose' },
+  it.effect.each<{
+    readonly changes: WireArguments;
+    readonly label: string;
+  }>([
+    {
+      changes: {
+        referenceKey: undefined,
+      },
+      label: 'a missing key',
+    },
+    {
+      changes: {
+        referenceKey: '../outfit',
+      },
+      label: 'an unsafe key',
+    },
+    {
+      changes: {
+        purpose: undefined,
+      },
+      label: 'a missing purpose',
+    },
   ])('rejects $label before downloading', ({ changes }) => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
@@ -186,7 +240,12 @@ describe('Optional reference image attachments', () => {
       const draft = yield* fullDraft(fixture);
       forgetCalls(fixture.fetch);
 
-      yield* fixture.call('compose_attach_image', upload(draft.id, { referenceKey: 'ninth' }));
+      yield* fixture.call(
+        'compose_attach_image',
+        upload(draft.id, {
+          referenceKey: 'ninth',
+        }),
+      );
 
       assert.lengthOf(fixture.requests(''), 0);
     });
@@ -197,7 +256,9 @@ describe('Optional reference image attachments', () => {
       const fixture = yield* studio();
       const draft = yield* fullDraft(fixture);
 
-      const saved = yield* fixture.attachReference(draft.id, { key: 'item_0' });
+      const saved = yield* fixture.attachReference(draft.id, {
+        key: 'item_0',
+      });
 
       assert.lengthOf(saved.references, 8);
     });
@@ -222,7 +283,10 @@ describe('Optional reference image attachments', () => {
 
       yield* fixture.call('compose_attach_image', upload(draft.id));
 
-      const saved = yield* fixture.tool('compose_read', { draftId: draft.id });
+      const saved = yield* fixture.tool('compose_read', {
+        draftId: draft.id,
+      });
+
       assert.deepStrictEqual(referencePurposes(saved), [OUTFIT_PURPOSE]);
     });
   });

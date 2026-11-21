@@ -13,4 +13,14 @@ const VERSION = '0.0.0';
 /**
  * The hook a configuration names, run on Node's standard I/O; any outcome but success blocks the tool call.
  */
-NodeRuntime.runMain(Effect.provide(Command.run(claudeHooksCommand, { version: VERSION }), NodeServices.layer), { teardown: failClosedTeardown });
+NodeRuntime.runMain(
+  Effect.provide(
+    Command.run(claudeHooksCommand, {
+      version: VERSION,
+    }),
+    NodeServices.layer,
+  ),
+  {
+    teardown: failClosedTeardown,
+  },
+);

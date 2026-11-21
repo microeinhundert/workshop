@@ -27,12 +27,17 @@ export const noManualTaggedConstruction = defineRule({
           return;
         }
 
-        context.report({ messageId: 'manualConstruction', node: tag.value });
+        context.report({
+          messageId: 'manualConstruction',
+          node: tag.value,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Construct tagged values with their existing Effect constructor instead of writing `_tag` manually.' },
+    docs: {
+      description: 'Construct tagged values with their existing Effect constructor instead of writing `_tag` manually.',
+    },
     messages: {
       manualConstruction: 'Use the existing Schema tagged `.make`, tagged class/error constructor, or Data.taggedEnum variant constructor instead of writing a literal `_tag` object.',
     },

@@ -25,7 +25,13 @@ export const AcceptedSubmissionSchema = Schema.Struct({
  * The outcome of a submission: BFL accepted it and returned its polling URL, or rejected it before any paid
  * work started.
  */
-const ProviderSubmissionSchema = Schema.Union([AcceptedSubmissionSchema, Schema.Struct({ message: Schema.String, status: Schema.Literal('Rejected') })]);
+const ProviderSubmissionSchema = Schema.Union([
+  AcceptedSubmissionSchema,
+  Schema.Struct({
+    message: Schema.String,
+    status: Schema.Literal('Rejected'),
+  }),
+]);
 
 /**
  * The outcome of a submission: BFL accepted it or rejected it before any paid work started.
@@ -35,12 +41,16 @@ export type ProviderSubmission = typeof ProviderSubmissionSchema.Type;
 /**
  * The details the provider attaches to a failed job, which may carry its error.
  */
-export const ProviderFailureDetailsSchema = Schema.Struct({ error: Schema.optionalKey(Schema.Unknown) });
+export const ProviderFailureDetailsSchema = Schema.Struct({
+  error: Schema.optionalKey(Schema.Unknown),
+});
 
 /**
  * The provider's result of a finished job: the signed URL its image is delivered from.
  */
-export const ProviderResultSchema = Schema.Struct({ sample: Schema.optionalKey(Schema.String) });
+export const ProviderResultSchema = Schema.Struct({
+  sample: Schema.optionalKey(Schema.String),
+});
 
 /**
  * The job status the provider reported, with its progress, failure details and result each none until reported.

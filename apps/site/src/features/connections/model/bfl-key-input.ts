@@ -20,7 +20,11 @@ export const requireBflKey = (key: string): Result.Result<Redacted.Redacted, Val
   const trimmed = String.trim(key);
 
   if (String.length(trimmed) < MIN_KEY_LENGTH || String.length(key) > MAX_KEY_LENGTH) {
-    return Result.fail(ValidationError.make({ message: 'Enter a valid BFL key' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Enter a valid BFL key',
+      }),
+    );
   }
 
   return Result.succeed(Redacted.make(trimmed));

@@ -8,7 +8,10 @@ import type { Studio } from '#tests/helpers/studio-fixture.ts';
  * Removes the outfit reference from a draft.
  */
 const removeOutfit = (fixture: Studio, draftId: string) => {
-  return fixture.tool('compose_remove_reference', { draftId, referenceKey: 'outfit' });
+  return fixture.tool('compose_remove_reference', {
+    draftId,
+    referenceKey: 'outfit',
+  });
 };
 
 /**
@@ -16,7 +19,11 @@ const removeOutfit = (fixture: Studio, draftId: string) => {
  */
 const withShoes = Effect.gen(function* () {
   const context = yield* prepared;
-  yield* context.fixture.attachReference(context.draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use the shoes' });
+  yield* context.fixture.attachReference(context.draft.id, {
+    fileRole: 'accessory',
+    key: 'shoes',
+    purpose: 'Use the shoes',
+  });
 
   return context;
 });
@@ -38,7 +45,10 @@ describe('Removing an optional reference', () => {
 
       const remaining = yield* removeOutfit(fixture, draft.id);
 
-      assert.deepInclude(Array.map(remaining.referenceMap, Struct.pick(['key', 'tag'])), { key: 'shoes', tag: 'ref_image_2' });
+      assert.deepInclude(Array.map(remaining.referenceMap, Struct.pick(['key', 'tag'])), {
+        key: 'shoes',
+        tag: 'ref_image_2',
+      });
     });
   });
 
@@ -69,7 +79,14 @@ describe('Removing an optional reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
 
-      const failure = yield* fixture.toolError('compose_remove_reference', { draftId: draft.id, referenceKey: 'outfit' }, 'bob');
+      const failure = yield* fixture.toolError(
+        'compose_remove_reference',
+        {
+          draftId: draft.id,
+          referenceKey: 'outfit',
+        },
+        'bob',
+      );
 
       assert.strictEqual(failure.message, 'Composition not found');
     });
@@ -79,7 +96,10 @@ describe('Removing an optional reference', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
 
-      const failure = yield* fixture.toolError('compose_remove_reference', { draftId: draft.id, referenceKey: 'scene' });
+      const failure = yield* fixture.toolError('compose_remove_reference', {
+        draftId: draft.id,
+        referenceKey: 'scene',
+      });
 
       assert.strictEqual(failure.message, 'Use a short lowercase reference key, such as outfit or shoes');
     });

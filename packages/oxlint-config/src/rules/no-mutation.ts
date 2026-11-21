@@ -183,7 +183,10 @@ const writtenMembers = (target: ESTree.Node | null): readonly ESTree.MemberExpre
 const checkWrite = (context: Context, target: ESTree.Node) => {
   for (const member of writtenMembers(target)) {
     if (!isConstructorInitialization(member)) {
-      context.report({ messageId: 'memberWrite', node: member });
+      context.report({
+        messageId: 'memberWrite',
+        node: member,
+      });
     }
   }
 };
@@ -197,13 +200,22 @@ const checkCall = (context: Context, call: ESTree.CallExpression) => {
   }
 
   if (writesSharedArgument(context, call, call.callee)) {
-    context.report({ messageId: 'mutatingFunction', node: call });
+    context.report({
+      messageId: 'mutatingFunction',
+      node: call,
+    });
   }
 
   const method = mutatingMethodName(context, call.callee);
 
   if (Option.isSome(method)) {
-    context.report({ data: { method: method.value }, messageId: 'mutatingMethod', node: call });
+    context.report({
+      data: {
+        method: method.value,
+      },
+      messageId: 'mutatingMethod',
+      node: call,
+    });
   }
 };
 
@@ -232,7 +244,10 @@ export const noMutation = defineRule({
       },
       UnaryExpression: (node) => {
         if (node.operator === 'delete') {
-          context.report({ messageId: 'delete', node });
+          context.report({
+            messageId: 'delete',
+            node,
+          });
         }
       },
       UpdateExpression: (node) => {

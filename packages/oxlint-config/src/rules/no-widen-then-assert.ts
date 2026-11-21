@@ -115,7 +115,12 @@ const variableDeclarator = (variable: Variable): Option.Option<ESTree.VariableDe
 /**
  * Whether a declarator binds a `const` with an initializer that is never reassigned.
  */
-const isStableConst = (declarator: ESTree.VariableDeclarator, variable: Variable): declarator is ESTree.VariableDeclarator & { readonly init: ESTree.Expression } => {
+const isStableConst = (
+  declarator: ESTree.VariableDeclarator,
+  variable: Variable,
+): declarator is ESTree.VariableDeclarator & {
+  readonly init: ESTree.Expression;
+} => {
   return (
     declarator.parent.type === 'VariableDeclaration' &&
     declarator.parent.kind === 'const' &&
@@ -134,7 +139,9 @@ const statedTypeEvidence = (type: ESTree.TSType): Option.Option<KnownValueEviden
     return Option.none();
   }
 
-  return Option.some({ type: Option.some(type) });
+  return Option.some({
+    type: Option.some(type),
+  });
 };
 
 /**
@@ -146,7 +153,10 @@ const annotatedIdentifier = (variable: Variable): Option.Option<AnnotatedIdentif
       return Option.none();
     }
 
-    return Option.some({ annotation: identifier.typeAnnotation.typeAnnotation, identifier });
+    return Option.some({
+      annotation: identifier.typeAnnotation.typeAnnotation,
+      identifier,
+    });
   });
 };
 
@@ -186,7 +196,9 @@ const knownValueEvidence = (expression: ESTree.Expression, search: EvidenceSearc
   }
 
   if (HashSet.has(SELF_EVIDENT_EXPRESSION_TYPES, unwrapped.type)) {
-    return Option.some({ type: Option.none() });
+    return Option.some({
+      type: Option.none(),
+    });
   }
 
   if (unwrapped.type !== 'Identifier') {
@@ -205,7 +217,10 @@ const knownValueEvidence = (expression: ESTree.Expression, search: EvidenceSearc
     }
 
     return Option.flatMap(stableInitializer(variable, search.boundary), (initializer) => {
-      return knownValueEvidence(initializer, { ...search, visited: [...search.visited, variable] });
+      return knownValueEvidence(initializer, {
+        ...search,
+        visited: [...search.visited, variable],
+      });
     });
   });
 };
@@ -247,7 +262,10 @@ const declarationWidening = (binding: ESTree.BindingIdentifier, initializer: EST
   });
 
   return Option.map(broadKind, (kind) => {
-    return { broadKind: kind, widened };
+    return {
+      broadKind: kind,
+      widened,
+    };
   });
 };
 
@@ -263,9 +281,21 @@ const widenedBinding = (variable: Variable, scopes: readonly Scope[]): Option.Op
     const boundary = enclosingBoundary(declarator);
 
     return Option.flatMap(declarationWidening(declarator.id, declarator.init), ({ broadKind, widened }) => {
-      return Option.map(knownValueEvidence(widened, { boundary, scopes, visited: [variable] }), (evidence) => {
-        return { boundary, broadKind, declaredAt: declarator.end, evidence };
-      });
+      return Option.map(
+        knownValueEvidence(widened, {
+          boundary,
+          scopes,
+          visited: [variable],
+        }),
+        (evidence) => {
+          return {
+            boundary,
+            broadKind,
+            declaredAt: declarator.end,
+            evidence,
+          };
+        },
+      );
     });
   });
 };
@@ -334,7 +364,13 @@ export const noWidenThenAssert = defineRule({
         return;
       }
 
-      context.report({ data: { name: expression.name }, messageId: 'widenThenAssert', node: assertion });
+      context.report({
+        data: {
+          name: expression.name,
+        },
+        messageId: 'widenThenAssert',
+        node: assertion,
+      });
     };
 
     return {

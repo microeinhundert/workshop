@@ -18,10 +18,26 @@ const exitCodeOf = (exit: Exit.Exit<unknown, unknown>) => {
 
 describe('Fail-closed teardown', () => {
   it.each([
-    { exit: Exit.succeed('npm run check'), expected: 0, outcome: 'success' },
-    { exit: Exit.fail('refused'), expected: 2, outcome: 'failure' },
-    { exit: Exit.die('crashed'), expected: 2, outcome: 'defect' },
-    { exit: Exit.interrupt(1), expected: 2, outcome: 'interruption' },
+    {
+      exit: Exit.succeed('npm run check'),
+      expected: 0,
+      outcome: 'success',
+    },
+    {
+      exit: Exit.fail('refused'),
+      expected: 2,
+      outcome: 'failure',
+    },
+    {
+      exit: Exit.die('crashed'),
+      expected: 2,
+      outcome: 'defect',
+    },
+    {
+      exit: Exit.interrupt(1),
+      expected: 2,
+      outcome: 'interruption',
+    },
   ])('exits with $expected on $outcome', ({ exit, expected }) => {
     const code = exitCodeOf(exit);
 

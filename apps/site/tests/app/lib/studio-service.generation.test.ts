@@ -20,12 +20,16 @@ const loseStoredResult = Effect.fn('loseStoredResult')(function* (ref: Generatio
   return resultKey(wire);
 });
 
-layer(applicationLayer, { buildPerTest: true })('Generation submission and polling', (it) => {
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Generation submission and polling', (it) => {
   it.effect('claims concurrent requests with the same ID only once', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* prepared;
 
-      yield* Effect.all([app.generate(ref), app.generate(ref)], { concurrency: 'unbounded' });
+      yield* Effect.all([app.generate(ref), app.generate(ref)], {
+        concurrency: 'unbounded',
+      });
 
       yield* expectSubmissions(1);
     });

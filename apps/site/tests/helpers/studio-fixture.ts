@@ -50,7 +50,11 @@ const replacementLayer = (platform: TestPlatform, replacements: Layer.Layer<neve
  * disposed with the test's scope.
  */
 const createHandler = Effect.fn('createHandler')(function* (bucket: ScriptedBucket, platform: TestPlatform, replacements: Layer.Layer<never>) {
-  const environment: Environment = { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY };
+  const environment: Environment = {
+    BUCKET: bucket,
+    CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY,
+  };
+
   const application = yield* scopedApplication(replacementLayer(platform, replacements));
 
   /**
@@ -71,7 +75,9 @@ const createConnect = (rpc: RpcClients) => {
     Effect.gen(function* () {
       const client = yield* rpc();
 
-      return yield* client.Connect({ key: TEST_KEY });
+      return yield* client.Connect({
+        key: TEST_KEY,
+      });
     }),
   ).pipe(Effect.orDie, Effect.asVoid);
 };
@@ -81,10 +87,28 @@ const createConnect = (rpc: RpcClients) => {
  */
 export const studio = Effect.fn('studio')(function* ({ replacements = Layer.empty, result }: StudioOptions = {}) {
   const recorded = yield* recordedConsole;
-  const provider = stubProvider(result ?? png({ color: 32, width: 640 }));
+
+  const provider = stubProvider(
+    result ??
+      png({
+        color: 32,
+        width: 640,
+      }),
+  );
+
   const bucket = scriptedBucket();
   const metrics = freshMetricRegistry();
-  const handler = yield* createHandler(bucket, { console: recorded.console, fetch: provider.fetch, metrics }, replacements);
+
+  const handler = yield* createHandler(
+    bucket,
+    {
+      console: recorded.console,
+      fetch: provider.fetch,
+      metrics,
+    },
+    replacements,
+  );
+
   const request = createSend(handler);
   const rpc = rpcClients(handler);
   const connect = createConnect(rpc);
@@ -93,7 +117,11 @@ export const studio = Effect.fn('studio')(function* ({ replacements = Layer.empt
   return {
     ...provider,
     ...tools,
-    ...scenarios({ connect, state: provider.state, tool: tools.tool }),
+    ...scenarios({
+      connect,
+      state: provider.state,
+      tool: tools.tool,
+    }),
     bucket,
     connect,
     everyLoggedLine: recorded.everyLoggedLine,
@@ -109,7 +137,9 @@ export const studio = Effect.fn('studio')(function* ({ replacements = Layer.empt
  * The Studio fixture as a service whose shape is what {@link studio} builds; suites that pass the fixture to helpers
  * name it through {@link Studio}.
  */
-export class StudioFixture extends Context.Service<StudioFixture>()('@studio/site/tests/helpers/studio-fixture/StudioFixture', { make: studio }) {}
+export class StudioFixture extends Context.Service<StudioFixture>()('@studio/site/tests/helpers/studio-fixture/StudioFixture', {
+  make: studio,
+}) {}
 
 /**
  * The Studio fixture one test owns.

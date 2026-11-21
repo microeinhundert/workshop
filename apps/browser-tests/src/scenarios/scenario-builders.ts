@@ -39,6 +39,9 @@ export const buildScenario = (studio: SeededStudio, scenario: Scenario) => {
     (step) => {
       return buildStep(studio, step);
     },
-    { concurrency: 1, discard: true },
+    {
+      concurrency: 1,
+      discard: true,
+    },
   );
 };

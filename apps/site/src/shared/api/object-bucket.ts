@@ -74,12 +74,23 @@ export interface ObjectListOptions {
 /**
  * Keys of the objects on one listing page.
  */
-type ListedObjects = readonly { readonly key: string }[];
+type ListedObjects = readonly {
+  readonly key: string;
+}[];
 
 /**
  * One page of a listing: either complete, or truncated with the cursor that continues it.
  */
-export type ObjectListing = { readonly cursor: string; readonly objects: ListedObjects; readonly truncated: true } | { readonly objects: ListedObjects; readonly truncated: false };
+export type ObjectListing =
+  | {
+      readonly cursor: string;
+      readonly objects: ListedObjects;
+      readonly truncated: true;
+    }
+  | {
+      readonly objects: ListedObjects;
+      readonly truncated: false;
+    };
 
 /**
  * Values a write accepts: raw bytes or a string stored as UTF-8.

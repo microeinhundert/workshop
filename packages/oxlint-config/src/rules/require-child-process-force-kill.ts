@@ -38,12 +38,17 @@ export const requireChildProcessForceKill = defineRule({
           return;
         }
 
-        context.report({ messageId: 'missingForceKill', node });
+        context.report({
+          messageId: 'missingForceKill',
+          node,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Require forceKillAfter on ChildProcess.make, so stopping a process has a time limit.' },
+    docs: {
+      description: 'Require forceKillAfter on ChildProcess.make, so stopping a process has a time limit.',
+    },
     messages: {
       missingForceKill: 'Without `forceKillAfter`, stopping this process waits for it to exit with no time limit. Pass `{ forceKillAfter: Duration… }` in its options.',
     },

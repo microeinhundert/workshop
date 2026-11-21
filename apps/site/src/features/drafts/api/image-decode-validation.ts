@@ -33,13 +33,18 @@ const DECODE_LIMITS = {
 /**
  * Strict decoding, so truncated or corrupt images are rejected.
  */
-const DECODE_OPTIONS = { tolerantDecoding: false };
+const DECODE_OPTIONS = {
+  tolerantDecoding: false,
+};
 
 /**
  * Failure for an image that does not decode completely as a single still frame.
  */
 const invalidImage = () => {
-  return AttachmentError.make({ message: 'Use a complete, valid JPEG or PNG still photo.', reason: AttachmentImageInvalid.make() });
+  return AttachmentError.make({
+    message: 'Use a complete, valid JPEG or PNG still photo.',
+    reason: AttachmentImageInvalid.make(),
+  });
 };
 
 /**
@@ -84,7 +89,10 @@ const decodeEveryPixel = Effect.fnUntraced(function* (codec: ImageCodec, createD
   const metadata = yield* Effect.tryPromise({
     catch: invalidImage,
     try: (signal) => {
-      return codec.metadata(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
+      return codec.metadata(source, DECODE_LIMITS, {
+        ...DECODE_OPTIONS,
+        signal,
+      });
     },
   });
 
@@ -93,7 +101,10 @@ const decodeEveryPixel = Effect.fnUntraced(function* (codec: ImageCodec, createD
   const decoder = yield* Effect.tryPromise({
     catch: invalidImage,
     try: (signal) => {
-      return createDecoder(source, DECODE_LIMITS, { ...DECODE_OPTIONS, signal });
+      return createDecoder(source, DECODE_LIMITS, {
+        ...DECODE_OPTIONS,
+        signal,
+      });
     },
   });
 
@@ -104,7 +115,10 @@ const decodeEveryPixel = Effect.fnUntraced(function* (codec: ImageCodec, createD
  * The failure of an upload that waited too long for the codec work of other requests.
  */
 const codecBusy = () => {
-  return AttachmentError.make({ message: 'Studio is busy checking other images. Try again in a moment.', reason: AttachmentValidationBusy.make() });
+  return AttachmentError.make({
+    message: 'Studio is busy checking other images. Try again in a moment.',
+    reason: AttachmentValidationBusy.make(),
+  });
 };
 
 /**

@@ -9,7 +9,12 @@ const MAX_GENERATIONS = 6;
  * A whole number from a minimum up to the most generations one builder seeds.
  */
 const generationCount = (minimum: number) => {
-  return Schema.Int.check(Schema.isBetween({ maximum: MAX_GENERATIONS, minimum }));
+  return Schema.Int.check(
+    Schema.isBetween({
+      maximum: MAX_GENERATIONS,
+      minimum,
+    }),
+  );
 };
 
 /**
@@ -17,15 +22,33 @@ const generationCount = (minimum: number) => {
  * app's own tools, as the signed-in local user, so the state is one the app could really have produced.
  */
 const ScenarioStepSchema = Schema.Union([
-  Schema.Struct({ builder: Schema.Literal('connected-key') }).annotate({ description: 'The user has a connected BFL key and nothing else.' }),
-  Schema.Struct({ builder: Schema.Literal('empty-gallery') }).annotate({ description: 'The user has no generations: the gallery shows its empty state. Seeds nothing; names the state.' }),
-  Schema.Struct({ builder: Schema.Literal('completed-generations'), count: generationCount(1) }).annotate({
+  Schema.Struct({
+    builder: Schema.Literal('connected-key'),
+  }).annotate({
+    description: 'The user has a connected BFL key and nothing else.',
+  }),
+  Schema.Struct({
+    builder: Schema.Literal('empty-gallery'),
+  }).annotate({
+    description: 'The user has no generations: the gallery shows its empty state. Seeds nothing; names the state.',
+  }),
+  Schema.Struct({
+    builder: Schema.Literal('completed-generations'),
+    count: generationCount(1),
+  }).annotate({
     description: `The user has a connected key and "count" (1 to ${MAX_GENERATIONS}) completed generations, each a draft of its own with a stored result image.`,
   }),
-  Schema.Struct({ builder: Schema.Literal('batch-in-progress'), size: generationCount(2) }).annotate({
+  Schema.Struct({
+    builder: Schema.Literal('batch-in-progress'),
+    size: generationCount(2),
+  }).annotate({
     description: `The user has a connected key and one generation group of "size" (2 to ${MAX_GENERATIONS}) images whose members BFL has accepted and not finished.`,
   }),
-  Schema.Struct({ builder: Schema.Literal('failed-generation') }).annotate({ description: 'The user has a connected key and one generation that BFL accepted and then failed.' }),
+  Schema.Struct({
+    builder: Schema.Literal('failed-generation'),
+  }).annotate({
+    description: 'The user has a connected key and one generation that BFL accepted and then failed.',
+  }),
 ]);
 
 /**

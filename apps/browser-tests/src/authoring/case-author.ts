@@ -7,7 +7,16 @@ import type { ToolFailed } from '#src/tools/tool-failed.ts';
  * A judgement on a failed spec run: the app is at fault, or the spec is, in which case a repaired spec replaces it.
  * Either way the explanation says why.
  */
-export type Judgement = { readonly explanation: string; readonly fault: 'app' } | { readonly explanation: string; readonly fault: 'spec'; readonly repairedSpec: string };
+export type Judgement =
+  | {
+      readonly explanation: string;
+      readonly fault: 'app';
+    }
+  | {
+      readonly explanation: string;
+      readonly fault: 'spec';
+      readonly repairedSpec: string;
+    };
 
 /**
  * Whoever writes the spec of one case and stands behind it: it provides the first spec and judges every failed run

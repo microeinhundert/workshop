@@ -58,7 +58,11 @@ const waitOnAdvancingClock = Effect.fn('waitOnAdvancingClock')(function* (ref: G
   const sleeps = yield* Ref.make<readonly number[]>([]);
   const response = yield* app.waitForGeneration(ref, seconds).pipe(Effect.provideService(Clock.Clock, advancingClock(elapsed, sleeps)));
 
-  return { elapsed: yield* Ref.get(elapsed), response, sleeps: yield* Ref.get(sleeps) };
+  return {
+    elapsed: yield* Ref.get(elapsed),
+    response,
+    sleeps: yield* Ref.get(sleeps),
+  };
 });
 
 /**
@@ -76,7 +80,16 @@ const waitForSubmitted = Effect.fn('waitForSubmitted')(function* (seconds: numbe
 const reportStatuses = (statuses: readonly ('Generating' | 'Pending' | 'Reasoning')[]) => {
   return ApplicationFixture.useSync((fixture) => {
     for (const status of statuses) {
-      answerNext(fixture.generator.poll, Function.constant(Effect.succeed(ProviderObservationSchema.make({ status }))));
+      answerNext(
+        fixture.generator.poll,
+        Function.constant(
+          Effect.succeed(
+            ProviderObservationSchema.make({
+              status,
+            }),
+          ),
+        ),
+      );
     }
   });
 };
@@ -91,10 +104,24 @@ const deleteDuringStatusCheck = Effect.fn('deleteDuringStatusCheck')(function* (
     return app.deleteGeneration(ref);
   });
 
-  answerNext(fixture.generator.poll, Function.constant(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' })))));
+  answerNext(
+    fixture.generator.poll,
+    Function.constant(
+      Effect.andThen(
+        Effect.orDie(deletion),
+        Effect.succeed(
+          ProviderObservationSchema.make({
+            status: 'Pending',
+          }),
+        ),
+      ),
+    ),
+  );
 });
 
-layer(applicationLayer, { buildPerTest: true })('Generation polling window', (it) => {
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Generation polling window', (it) => {
   describe('Bounded polling waits', () => {
     it.effect('spaces status checks by two seconds', () => {
       return Effect.gen(function* () {
@@ -152,7 +179,17 @@ layer(applicationLayer, { buildPerTest: true })('Generation polling window', (it
     it.effect('does not wait for a generation without a polling URL', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        answerAlways(fixture.generator.submit, Function.constant(Effect.succeed(AcceptedSubmissionSchema.make({ bflId: 'test-job', pollingUrl: '' }))));
+        answerAlways(
+          fixture.generator.submit,
+          Function.constant(
+            Effect.succeed(
+              AcceptedSubmissionSchema.make({
+                bflId: 'test-job',
+                pollingUrl: '',
+              }),
+            ),
+          ),
+        );
 
         const { response, sleeps } = yield* waitForSubmitted(20);
 
@@ -161,27 +198,56 @@ layer(applicationLayer, { buildPerTest: true })('Generation polling window', (it
       });
     });
 
-    it.effect.prop('stops after the first check of a terminal status', { status: TerminalStatus }, ({ status }) => {
-      return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
-        forgetCalls(fixture.generator.poll);
-        answerAlways(fixture.generator.poll, Function.constant(Effect.succeed(ProviderObservationSchema.make({ status }))));
+    it.effect.prop(
+      'stops after the first check of a terminal status',
+      {
+        status: TerminalStatus,
+      },
+      ({ status }) => {
+        return Effect.gen(function* () {
+          const fixture = yield* ApplicationFixture;
+          forgetCalls(fixture.generator.poll);
+          answerAlways(
+            fixture.generator.poll,
+            Function.constant(
+              Effect.succeed(
+                ProviderObservationSchema.make({
+                  status,
+                }),
+              ),
+            ),
+          );
 
-        yield* waitForSubmitted(20);
+          yield* waitForSubmitted(20);
 
-        const checks = yield* statusChecks;
-        assert.strictEqual(checks, 1);
-      });
-    });
+          const checks = yield* statusChecks;
+          assert.strictEqual(checks, 1);
+        });
+      },
+    );
 
     it.effect('preserves the provider failure message', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
-        answerAlways(fixture.generator.poll, Function.constant(Effect.succeed(ProviderObservationSchema.make({ details: Option.some({ error: 'Provider task failed' }), status: 'Error' }))));
+        answerAlways(
+          fixture.generator.poll,
+          Function.constant(
+            Effect.succeed(
+              ProviderObservationSchema.make({
+                details: Option.some({
+                  error: 'Provider task failed',
+                }),
+                status: 'Error',
+              }),
+            ),
+          ),
+        );
 
         const { response } = yield* waitForSubmitted(20);
 
-        assert.deepInclude(response, { error: Option.some('Provider task failed') });
+        assert.deepInclude(response, {
+          error: Option.some('Provider task failed'),
+        });
       });
     });
 

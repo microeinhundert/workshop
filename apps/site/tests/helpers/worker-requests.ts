@@ -99,12 +99,19 @@ const studioRequest = Effect.fn('studioRequest')(function* (path: string, option
   const headers = requestHeaders(options);
 
   if (body === undefined) {
-    return new Request(ORIGIN + path, { headers, method });
+    return new Request(ORIGIN + path, {
+      headers,
+      method,
+    });
   }
 
   const encoded = yield* encodeBody(body);
 
-  return new Request(ORIGIN + path, { body: encoded, headers, method });
+  return new Request(ORIGIN + path, {
+    body: encoded,
+    headers,
+    method,
+  });
 });
 
 /**
@@ -130,6 +137,9 @@ export const createSend = (handler: Handler): Send => {
  */
 export const createGet = (send: Send) => {
   return (path: string, pageOptions: Omit<RequestOptions, 'body' | 'method'> = {}) => {
-    return send(path, { ...pageOptions, method: 'GET' });
+    return send(path, {
+      ...pageOptions,
+      method: 'GET',
+    });
   };
 };

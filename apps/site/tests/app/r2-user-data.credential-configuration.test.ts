@@ -13,7 +13,11 @@ import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
  * The credential vault a request opens for the owner on Worker bindings whose credential key is the given value.
  */
 const vaultWithKey = Effect.fn('vaultWithKey')(function* (key: string) {
-  const bindings = { BUCKET: new MemoryBucket(), CREDENTIAL_ENCRYPTION_KEY: key };
+  const bindings = {
+    BUCKET: new MemoryBucket(),
+    CREDENTIAL_ENCRYPTION_KEY: key,
+  };
+
   const crypto = yield* unusedCrypto;
 
   const ports = yield* r2UserData(crypto, bindings)

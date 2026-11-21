@@ -12,10 +12,21 @@ const UPLOAD_LIMIT = 9 * 1024 * 1024;
 /**
  * Attachment sizes up to twice the upload limit.
  */
-const AttachmentSize = Schema.Int.check(Schema.isBetween({ maximum: UPLOAD_LIMIT * 2, minimum: 0 }));
+const AttachmentSize = Schema.Int.check(
+  Schema.isBetween({
+    maximum: UPLOAD_LIMIT * 2,
+    minimum: 0,
+  }),
+);
 
 describe('Attachment download limit', () => {
-  it.prop('accepts exactly the attachments within the 9 MiB limit', { size: AttachmentSize }, ({ size }) => {
-    return Result.isSuccess(requireDownloadSize(ATTACHMENT_LIMIT, size)) === size <= UPLOAD_LIMIT;
-  });
+  it.prop(
+    'accepts exactly the attachments within the 9 MiB limit',
+    {
+      size: AttachmentSize,
+    },
+    ({ size }) => {
+      return Result.isSuccess(requireDownloadSize(ATTACHMENT_LIMIT, size)) === size <= UPLOAD_LIMIT;
+    },
+  );
 });

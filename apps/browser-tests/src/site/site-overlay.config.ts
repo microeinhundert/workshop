@@ -13,6 +13,9 @@ const STAND_IN_ORIGIN = Effect.runSync(Config.String(STAND_IN_ORIGIN_VARIABLE));
  * The Site's own Vite configuration plus the outbound redirect. The Site's `vp dev` loads this file with Node's
  * native loader, so it resolves nothing through Vite and adds no second Vite to the Site's.
  */
-const SITE_OVERLAY = { ...siteConfig, plugins: [...(siteConfig.plugins ?? []), Effect.runSync(outboundRedirectPlugin(STAND_IN_ORIGIN))] };
+const SITE_OVERLAY = {
+  ...siteConfig,
+  plugins: [...(siteConfig.plugins ?? []), Effect.runSync(outboundRedirectPlugin(STAND_IN_ORIGIN))],
+};
 
 export default SITE_OVERLAY;

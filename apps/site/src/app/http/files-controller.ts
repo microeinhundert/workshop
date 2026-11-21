@@ -14,12 +14,20 @@ import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 /**
  * Previews are revalidated on every view because they can be regenerated.
  */
-const PREVIEW_DELIVERY: FileDelivery = { baseName: 'flux-preview', cacheControl: 'private, no-cache', disposition: 'inline' };
+const PREVIEW_DELIVERY: FileDelivery = {
+  baseName: 'flux-preview',
+  cacheControl: 'private, no-cache',
+  disposition: 'inline',
+};
 
 /**
  * Originals are private downloads that no cache keeps.
  */
-const DOWNLOAD_DELIVERY: FileDelivery = { baseName: 'flux-composition', cacheControl: 'private, no-store', disposition: 'attachment' };
+const DOWNLOAD_DELIVERY: FileDelivery = {
+  baseName: 'flux-composition',
+  cacheControl: 'private, no-store',
+  disposition: 'attachment',
+};
 
 /**
  * Decodes the view and width a preview URL's query names.

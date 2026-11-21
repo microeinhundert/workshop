@@ -47,7 +47,10 @@ const GalleryPage = (handle: Handle<GalleryProps>) => {
           content={(page) => {
             return <GalleryContent page={page} position={handle.props.position} />;
           }}
-          empty={{ placeholder: <GalleryEmptyState />, when: isEmptyCollection }}
+          empty={{
+            placeholder: <GalleryEmptyState />,
+            when: isEmptyCollection,
+          }}
           heading={
             <PageHeading eyebrow="THE COLLECTION" intro="Compositions, versions, and the ideas behind them." title="Your generations">
               <ButtonLink href={PLUGIN_URL} rel="noopener" target="_blank" variant="primary">
@@ -56,7 +59,10 @@ const GalleryPage = (handle: Handle<GalleryProps>) => {
             </PageHeading>
           }
           result={generations()}
-          topline={PAGE_TOPLINE.Section({ privacy: 'Only visible to you', section: 'Library' })}
+          topline={PAGE_TOPLINE.Section({
+            privacy: 'Only visible to you',
+            section: 'Library',
+          })}
           width="library"
         />
       </DeletionFlow>

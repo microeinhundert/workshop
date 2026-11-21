@@ -43,7 +43,10 @@ const defectWebResponse = (cause: Cause.Cause<unknown>) => {
 /**
  * Answers a program's typed failure with its error response, the one exhaustive mapping of failures to HTTP.
  */
-const answerFailures = Effect.match({ onFailure: failureResponse, onSuccess: Function.identity<Response> });
+const answerFailures = Effect.match({
+  onFailure: failureResponse,
+  onSuccess: Function.identity<Response>,
+});
 
 /**
  * Runs a Studio program as the request's viewer at the Remix boundary, in its own span with the method and route on
@@ -54,7 +57,10 @@ export const runStudioProgram = (boundary: EffectBoundary, target: ProgramReques
     Effect.provideService(Viewer, target.viewer),
     answerFailures,
     Effect.catchCause(defectWebResponse),
-    Effect.annotateLogs({ method: target.request.method, route: target.route }),
+    Effect.annotateLogs({
+      method: target.request.method,
+      route: target.route,
+    }),
     Effect.withLogSpan('request'),
     Effect.withSpan('Studio.request'),
   );
@@ -72,7 +78,13 @@ export const answerSafely = (boundary: EffectBoundary, request: Request, answer:
     try: () => {
       return answer(request);
     },
-  }).pipe(Effect.catch(defectWebResponse), Effect.annotateLogs({ method: request.method, route: 'router' }));
+  }).pipe(
+    Effect.catch(defectWebResponse),
+    Effect.annotateLogs({
+      method: request.method,
+      route: 'router',
+    }),
+  );
 
   return boundary.run(response, request.signal);
 };

@@ -34,7 +34,14 @@ interface PageView {
 /**
  * Headers of every Studio page: private and uncached, because pages carry user data and a per-request nonce.
  */
-const PAGE_HEADERS: SuperHeadersInit = { cacheControl: { noStore: true, private: true }, referrerPolicy: 'no-referrer', xContentTypeOptions: 'nosniff' };
+const PAGE_HEADERS: SuperHeadersInit = {
+  cacheControl: {
+    noStore: true,
+    private: true,
+  },
+  referrerPolicy: 'no-referrer',
+  xContentTypeOptions: 'nosniff',
+};
 
 /**
  * Streams a page inside the Studio document, which links the deployed stylesheet and boot script; hydrated components
@@ -54,6 +61,9 @@ export const renderDocument = (page: PageRequest, view: PageView) => {
   );
 
   return Effect.sync(() => {
-    return page.render(document, { headers: new SuperHeaders(PAGE_HEADERS), status: view.status ?? 200 });
+    return page.render(document, {
+      headers: new SuperHeaders(PAGE_HEADERS),
+      status: view.status ?? 200,
+    });
   });
 };

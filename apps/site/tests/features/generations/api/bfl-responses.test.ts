@@ -12,31 +12,77 @@ const decodeObservation = Schema.decodeUnknownEffect(BflObservationSchema);
 
 describe('BFL status answer', () => {
   it.effect.each([
-    { answer: { details: null, id: 'bfl-test', preview: null, progress: null, result: null, status: 'Pending' }, case: 'as null' },
-    { answer: { status: 'Pending' }, case: 'left out' },
+    {
+      answer: {
+        details: null,
+        id: 'bfl-test',
+        preview: null,
+        progress: null,
+        result: null,
+        status: 'Pending',
+      },
+      case: 'as null',
+    },
+    {
+      answer: {
+        status: 'Pending',
+      },
+      case: 'left out',
+    },
   ] as const)('reads result, progress and details reported $case as none', ({ answer }) => {
     return Effect.gen(function* () {
       const observation = yield* decodeObservation(answer);
 
-      assert.deepStrictEqual(observation, ProviderObservationSchema.make({ status: 'Pending' }));
+      assert.deepStrictEqual(
+        observation,
+        ProviderObservationSchema.make({
+          status: 'Pending',
+        }),
+      );
     });
   });
 
   it.effect('reads the delivered sample of a finished job', () => {
     return Effect.gen(function* () {
-      const observation = yield* decodeObservation({ details: null, preview: null, progress: null, result: { sample: 'https://delivery.bfl.ai/result.png' }, status: 'Ready' });
+      const observation = yield* decodeObservation({
+        details: null,
+        preview: null,
+        progress: null,
+        result: {
+          sample: 'https://delivery.bfl.ai/result.png',
+        },
+        status: 'Ready',
+      });
 
-      assertSome(observation.result, { sample: 'https://delivery.bfl.ai/result.png' });
+      assertSome(observation.result, {
+        sample: 'https://delivery.bfl.ai/result.png',
+      });
     });
   });
 
   it.effect.each([
-    { case: 'a null error', details: { error: null } },
-    { case: 'no error', details: {} },
-    { case: 'an error', details: { error: 'Provider task failed' } },
+    {
+      case: 'a null error',
+      details: {
+        error: null,
+      },
+    },
+    {
+      case: 'no error',
+      details: {},
+    },
+    {
+      case: 'an error',
+      details: {
+        error: 'Provider task failed',
+      },
+    },
   ] as const)('reads failure details with $case unchanged', ({ details }) => {
     return Effect.gen(function* () {
-      const observation = yield* decodeObservation({ details, status: 'Error' });
+      const observation = yield* decodeObservation({
+        details,
+        status: 'Error',
+      });
 
       assertSome(observation.details, details);
     });

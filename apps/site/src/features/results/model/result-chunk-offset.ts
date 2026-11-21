@@ -17,7 +17,11 @@ const isChunkOffset = Schema.is(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0
  */
 export const requireChunkOffset = (offset: number): Result.Result<void, ValidationError> => {
   if (!isChunkOffset(offset)) {
-    return Result.fail(ValidationError.make({ message: 'Invalid download offset' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Invalid download offset',
+      }),
+    );
   }
 
   return Result.void;

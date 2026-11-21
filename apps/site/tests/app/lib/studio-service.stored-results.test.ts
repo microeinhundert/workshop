@@ -13,7 +13,10 @@ import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 /**
  * A request for the 320-pixel gallery preview.
  */
-const GALLERY_320: PreviewRequest = { view: 'gallery', width: 320 };
+const GALLERY_320: PreviewRequest = {
+  view: 'gallery',
+  width: 320,
+};
 
 /**
  * Deletes a generation just before the first write to a storage key under the given prefix lands.
@@ -46,7 +49,9 @@ const renders = ApplicationFixture.useSync((fixture) => {
   return recordedCalls(fixture.ports.previewRenderer.render).length;
 });
 
-layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Stored results', (it) => {
   it.effect('reassembles the original from successive chunks', () => {
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
@@ -123,7 +128,12 @@ layer(applicationLayer, { buildPerTest: true })('Stored results', (it) => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
-      const failure = yield* Effect.flip(app.image(ref, { view: 'detail', width: 999_999 }));
+      const failure = yield* Effect.flip(
+        app.image(ref, {
+          view: 'detail',
+          width: 999_999,
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'ValidationError');
       const rendered = yield* renders;

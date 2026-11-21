@@ -22,13 +22,62 @@ describe('studio/require-block-comments', () => {
   describe('reports undocumented functions, constants, classes, interfaces, type aliases and enums', () => {
     ruleTester.run('studio/require-block-comments', requireBlockComments, {
       invalid: [
-        { code: 'export const ANSWER = 42;', errors: [{ messageId: 'missing' }] },
-        { code: 'const double = (value: number) => {\n  return value * 2;\n};', errors: [{ messageId: 'missing' }] },
-        { code: 'export interface Point {\n  readonly x: number;\n}', errors: [{ messageId: 'missing' }] },
-        { code: 'type Pair = readonly [string, string];', errors: [{ messageId: 'missing' }] },
-        { code: 'export class Counter {}', errors: [{ messageId: 'missing' }] },
-        { code: 'enum Color {\n  Red,\n}', errors: [{ messageId: 'missing' }] },
-        { code: '/** A point. */\ninterface Point {\n  readonly x: number;\n}', errors: [{ messageId: 'missing' }] },
+        {
+          code: 'export const ANSWER = 42;',
+          errors: [
+            {
+              messageId: 'missing',
+            },
+          ],
+        },
+        {
+          code: 'const double = (value: number) => {\n  return value * 2;\n};',
+          errors: [
+            {
+              messageId: 'missing',
+            },
+          ],
+        },
+        {
+          code: 'export interface Point {\n  readonly x: number;\n}',
+          errors: [
+            {
+              messageId: 'missing',
+            },
+          ],
+        },
+        {
+          code: 'type Pair = readonly [string, string];',
+          errors: [
+            {
+              messageId: 'missing',
+            },
+          ],
+        },
+        {
+          code: 'export class Counter {}',
+          errors: [
+            {
+              messageId: 'missing',
+            },
+          ],
+        },
+        {
+          code: 'enum Color {\n  Red,\n}',
+          errors: [
+            {
+              messageId: 'missing',
+            },
+          ],
+        },
+        {
+          code: '/** A point. */\ninterface Point {\n  readonly x: number;\n}',
+          errors: [
+            {
+              messageId: 'missing',
+            },
+          ],
+        },
       ],
       valid: [],
     });

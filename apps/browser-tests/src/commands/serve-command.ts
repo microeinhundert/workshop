@@ -44,8 +44,19 @@ const serve = Effect.fn('serve')(
     const standIn = yield* standInOrigin;
 
     yield* preparingState(scenario);
-    const site = yield* siteDevServer({ port, standInOrigin: standIn });
-    yield* seedSite({ siteOrigin: site.origin, standInOrigin: standIn }, scenario);
+
+    const site = yield* siteDevServer({
+      port,
+      standInOrigin: standIn,
+    });
+
+    yield* seedSite(
+      {
+        siteOrigin: site.origin,
+        standInOrigin: standIn,
+      },
+      scenario,
+    );
     yield* script.select(bflBehaviour);
 
     yield* Console.log(`Studio is running with a fake BFL (${bflBehaviour}). Sign in at ${site.origin}${SIGN_IN_PATH} and connect any key.`);

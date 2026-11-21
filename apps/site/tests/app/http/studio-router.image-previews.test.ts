@@ -30,7 +30,11 @@ const GALLERY_THUMBNAIL = '?view=gallery&width=320';
 /**
  * A large uncompressed result, for tests about resizing and the bytes a preview saves.
  */
-const LARGE_RESULT = png({ compression: 0, height: 1200, width: 1600 });
+const LARGE_RESULT = png({
+  compression: 0,
+  height: 1200,
+  width: 1600,
+});
 
 /**
  * Bytes that no image decoder accepts.
@@ -44,7 +48,10 @@ const completed = Effect.fn('completed')(function* (options: StudioOptions = {})
   const fixture = yield* studio(options);
   const { ref } = yield* fixture.completed;
 
-  return { fixture, ref };
+  return {
+    fixture,
+    ref,
+  };
 });
 
 /**
@@ -55,13 +62,20 @@ const revalidatedPreview = Effect.fn('revalidatedPreview')(function* (user?: str
   const first = yield* fixture.get(previewPath(ref, NARROW_PREVIEW));
   const etag = yield* Effect.fromOption(Option.fromNullishOr(first.headers.get('etag')));
 
-  return yield* fixture.get(previewPath(ref, NARROW_PREVIEW), { headers: { 'if-none-match': etag }, user });
+  return yield* fixture.get(previewPath(ref, NARROW_PREVIEW), {
+    headers: {
+      'if-none-match': etag,
+    },
+    user,
+  });
 });
 
 describe('Resized private image previews', () => {
   it.effect('serves a genuinely resized gallery thumbnail', () => {
     return Effect.gen(function* () {
-      const { fixture, ref } = yield* completed({ result: LARGE_RESULT });
+      const { fixture, ref } = yield* completed({
+        result: LARGE_RESULT,
+      });
 
       const response = yield* fixture.get(previewPath(ref, GALLERY_THUMBNAIL));
 
@@ -72,7 +86,9 @@ describe('Resized private image previews', () => {
 
   it.effect('preserves the complete image aspect ratio in detail previews', () => {
     return Effect.gen(function* () {
-      const { fixture, ref } = yield* completed({ result: LARGE_RESULT });
+      const { fixture, ref } = yield* completed({
+        result: LARGE_RESULT,
+      });
 
       const response = yield* fixture.get(previewPath(ref, '?view=detail&width=640'));
 
@@ -83,7 +99,9 @@ describe('Resized private image previews', () => {
 
   it.effect('transfers fewer preview bytes than a large original', () => {
     return Effect.gen(function* () {
-      const { fixture, ref } = yield* completed({ result: LARGE_RESULT });
+      const { fixture, ref } = yield* completed({
+        result: LARGE_RESULT,
+      });
 
       const response = yield* fixture.get(previewPath(ref, GALLERY_THUMBNAIL));
 
@@ -116,7 +134,12 @@ describe('Resized private image previews', () => {
 
   it.effect('does not upscale a small source', () => {
     return Effect.gen(function* () {
-      const { fixture, ref } = yield* completed({ result: png({ height: 400, width: 300 }) });
+      const { fixture, ref } = yield* completed({
+        result: png({
+          height: 400,
+          width: 300,
+        }),
+      });
 
       const response = yield* fixture.get(previewPath(ref, '?view=detail&width=2048'));
 
@@ -128,8 +151,14 @@ describe('Resized private image previews', () => {
 
   it.effect('keeps an already-small original when re-encoding would increase bytes', () => {
     return Effect.gen(function* () {
-      const data = png({ height: 400, width: 300 });
-      const { fixture, ref } = yield* completed({ result: data });
+      const data = png({
+        height: 400,
+        width: 300,
+      });
+
+      const { fixture, ref } = yield* completed({
+        result: data,
+      });
 
       const response = yield* fixture.get(previewPath(ref, '?view=detail&width=640'));
 
@@ -152,11 +181,26 @@ describe('Resized private image previews', () => {
   });
 
   it.effect.each([
-    { message: 'Use gallery or detail preview with a numeric width', query: '?width=' },
-    { message: 'Use gallery or detail preview with a numeric width', query: '?width=0x1E0' },
-    { message: 'Use gallery or detail preview with a numeric width', query: '?width=320px' },
-    { message: 'Use gallery or detail preview with a numeric width', query: '?view=untrusted' },
-    { message: 'Unsupported preview width', query: '?view=gallery&width=1536' },
+    {
+      message: 'Use gallery or detail preview with a numeric width',
+      query: '?width=',
+    },
+    {
+      message: 'Use gallery or detail preview with a numeric width',
+      query: '?width=0x1E0',
+    },
+    {
+      message: 'Use gallery or detail preview with a numeric width',
+      query: '?width=320px',
+    },
+    {
+      message: 'Use gallery or detail preview with a numeric width',
+      query: '?view=untrusted',
+    },
+    {
+      message: 'Unsupported preview width',
+      query: '?view=gallery&width=1536',
+    },
   ])('answers the preview query $query with a 400 and its JSON error body', ({ message, query }) => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completed();
@@ -164,7 +208,12 @@ describe('Resized private image previews', () => {
       const response = yield* fixture.get(previewPath(ref, query));
 
       const answer = yield* errorAnswer(response);
-      assert.deepStrictEqual(answer, { body: { error: message }, status: 400 });
+      assert.deepStrictEqual(answer, {
+        body: {
+          error: message,
+        },
+        status: 400,
+      });
     });
   });
 
@@ -228,7 +277,10 @@ describe('Resized private image previews', () => {
 
   it.effect('leaves originals downloadable if the image cannot be decoded for preview', () => {
     return Effect.gen(function* () {
-      const { fixture, ref } = yield* completed({ result: UNDECODABLE_RESULT });
+      const { fixture, ref } = yield* completed({
+        result: UNDECODABLE_RESULT,
+      });
+
       yield* fixture.get(previewPath(ref, NARROW_PREVIEW));
 
       const response = yield* fixture.get(generationPath('download', ref));
@@ -240,7 +292,9 @@ describe('Resized private image previews', () => {
 
   it.effect('does not silently transfer the full original when preview decoding fails', () => {
     return Effect.gen(function* () {
-      const { fixture, ref } = yield* completed({ result: UNDECODABLE_RESULT });
+      const { fixture, ref } = yield* completed({
+        result: UNDECODABLE_RESULT,
+      });
 
       const response = yield* fixture.get(previewPath(ref, NARROW_PREVIEW));
 

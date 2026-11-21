@@ -53,4 +53,6 @@ export const [PERSON_ROW] = layout();
 /**
  * The images of a draft with a scene and person but no optional references.
  */
-export const PRIMARY_IMAGES = referenceImagesOf({ references: [] });
+export const PRIMARY_IMAGES = referenceImagesOf({
+  references: [],
+});

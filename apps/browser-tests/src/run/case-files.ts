@@ -23,7 +23,10 @@ const saveVideo = Effect.fnUntraced(function* ({ caseId, folder }: CaseFolder, r
     return Option.none<string>();
   }
 
-  yield* encodeMp4({ source: recording.value, target: path.join(folder, name) });
+  yield* encodeMp4({
+    source: recording.value,
+    target: path.join(folder, name),
+  });
 
   return Option.some(name);
 });
@@ -61,5 +64,8 @@ export const saveCaseFiles = Effect.fn('saveCaseFiles')(function* (caseFolder: C
   const video = yield* saveVideo(caseFolder, outcome.video);
   const screenshot = yield* saveScreenshot(caseFolder, outcome.screenshot);
 
-  return { screenshot, video };
+  return {
+    screenshot,
+    video,
+  };
 });

@@ -24,7 +24,9 @@ const GroupPage = (handle: Handle<GroupProps>) => {
             return <GroupContent busy={live.waiting} group={group} onRefresh={refresh} />;
           }}
           result={latestGroupResult(saved(), live)}
-          topline={PAGE_TOPLINE.Back({ privacy: 'Private generation group' })}
+          topline={PAGE_TOPLINE.Back({
+            privacy: 'Private generation group',
+          })}
           width="library"
         />
       </DeletionFlow>

@@ -10,12 +10,20 @@ import { ToolFailed } from '#src/tools/tool-failed.ts';
 /**
  * The outcome of a spec run that passed.
  */
-const PASSED: SpecOutcome = { failure: Option.none(), screenshot: Option.none(), video: Option.some('/artifacts/video.webm') };
+const PASSED: SpecOutcome = {
+  failure: Option.none(),
+  screenshot: Option.none(),
+  video: Option.some('/artifacts/video.webm'),
+};
 
 /**
  * The outcome of a spec run that failed.
  */
-const FAILED: SpecOutcome = { failure: Option.some('locator not found'), screenshot: Option.some('/artifacts/failed.png'), video: Option.some('/artifacts/video.webm') };
+const FAILED: SpecOutcome = {
+  failure: Option.some('locator not found'),
+  screenshot: Option.some('/artifacts/failed.png'),
+  video: Option.some('/artifacts/video.webm'),
+};
 
 /**
  * A browser in which exactly the given specs pass, recording every spec it ran.
@@ -35,7 +43,10 @@ const browser = Effect.fnUntraced(function* (passing: readonly string[]) {
     );
   };
 
-  return { ran: Ref.get(ran), run };
+  return {
+    ran: Ref.get(ran),
+    run,
+  };
 });
 
 /**
@@ -47,10 +58,17 @@ const author = (fault: Judgement['fault']): CaseAuthor => {
     firstSpec: Effect.succeed('spec'),
     judge: (spec) => {
       if (fault === 'app') {
-        return Effect.succeed({ explanation: 'The gallery is empty although a generation exists.', fault });
+        return Effect.succeed({
+          explanation: 'The gallery is empty although a generation exists.',
+          fault,
+        });
       }
 
-      return Effect.succeed({ explanation: `The selector in ${spec} was wrong.`, fault, repairedSpec: `${spec}+` });
+      return Effect.succeed({
+        explanation: `The selector in ${spec} was wrong.`,
+        fault,
+        repairedSpec: `${spec}+`,
+      });
     },
   };
 };
@@ -58,7 +76,10 @@ const author = (fault: Judgement['fault']): CaseAuthor => {
 /**
  * Claude's failure to answer, as the author reports it.
  */
-const CLAUDE_FAILED = ToolFailed.make({ message: 'Claude did not complete its task: overloaded', output: '' });
+const CLAUDE_FAILED = ToolFailed.make({
+  message: 'Claude did not complete its task: overloaded',
+  output: '',
+});
 
 describe('Case settlement', () => {
   it.effect('passes a case whose first spec passes, without judging anything', () => {
@@ -88,8 +109,16 @@ describe('Case settlement', () => {
   });
 
   it.effect.each([
-    { passing: 'spec+', ran: ['spec', 'spec+'], repairs: 'one repair' },
-    { passing: 'spec++', ran: ['spec', 'spec+', 'spec++'], repairs: 'two repairs' },
+    {
+      passing: 'spec+',
+      ran: ['spec', 'spec+'],
+      repairs: 'one repair',
+    },
+    {
+      passing: 'spec++',
+      ran: ['spec', 'spec+', 'spec++'],
+      repairs: 'two repairs',
+    },
   ])('passes a case whose spec works after $repairs', ({ passing, ran: expected }) => {
     return Effect.gen(function* () {
       const { ran, run } = yield* browser([passing]);
@@ -128,7 +157,13 @@ describe('Case settlement', () => {
     return Effect.gen(function* () {
       const { ran, run } = yield* browser([]);
 
-      const settlement = yield* settleCase({ ...author('app'), firstSpec: Effect.fail(CLAUDE_FAILED) }, run);
+      const settlement = yield* settleCase(
+        {
+          ...author('app'),
+          firstSpec: Effect.fail(CLAUDE_FAILED),
+        },
+        run,
+      );
 
       assert.strictEqual(settlement.verdict, 'inconclusive');
       assertSome(settlement.explanation, 'The spec could not be written: Claude did not complete its task: overloaded');

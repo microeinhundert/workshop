@@ -29,7 +29,9 @@ type ProgramHandle = Pick<Handle<unknown>, 'signal'>;
  * Runs a component program on the page registry, interrupted when the component is removed.
  */
 const runFor = (handle: ProgramHandle, program: ComponentProgram) => {
-  Effect.runFork(program.pipe(Effect.provideService(AtomRegistry.AtomRegistry, pageRegistry)), { signal: handle.signal });
+  Effect.runFork(program.pipe(Effect.provideService(AtomRegistry.AtomRegistry, pageRegistry)), {
+    signal: handle.signal,
+  });
 };
 
 /**

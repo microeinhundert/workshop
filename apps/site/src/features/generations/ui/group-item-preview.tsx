@@ -10,7 +10,11 @@ import styles from '#src/features/generations/ui/group-item-preview.module.css';
 /**
  * The member's preview image, or explanatory text when it has none or the preview failed to load.
  */
-export const GroupItemPreview = (handle: Handle<{ readonly item: typeof GroupItemSchema.Type }>) => {
+export const GroupItemPreview = (
+  handle: Handle<{
+    readonly item: typeof GroupItemSchema.Type;
+  }>,
+) => {
   return () => {
     const { item } = handle.props;
 

@@ -101,7 +101,9 @@ describe('Generation group tools and pages', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* setup(4);
 
-      const response = yield* fixture.get(generationPath('batches', ref), { user: 'bob' });
+      const response = yield* fixture.get(generationPath('batches', ref), {
+        user: 'bob',
+      });
 
       assert.strictEqual(response.status, 404);
     });

@@ -21,12 +21,17 @@ const makeFolders = Effect.fnUntraced(function* () {
   const checkout = yield* fileSystem.makeTempDirectoryScoped();
   const scratch = yield* fileSystem.makeTempDirectoryScoped();
 
-  yield* fileSystem.makeDirectory(path.join(checkout, 'site/src'), { recursive: true });
+  yield* fileSystem.makeDirectory(path.join(checkout, 'site/src'), {
+    recursive: true,
+  });
   yield* fileSystem.writeFileString(path.join(checkout, 'site/src/gallery.tsx'), 'export const title = "Your collection starts here.";\n');
   yield* fileSystem.writeFile(path.join(scratch, 'failure.png'), PNG_SIGNATURE);
   yield* fileSystem.writeFileString(path.join(scratch, 'pull-request.md'), '# Show the gallery\n');
 
-  return { checkout, scratch };
+  return {
+    checkout,
+    scratch,
+  };
 });
 
 /**
@@ -36,7 +41,16 @@ const ignoredFile = Effect.fnUntraced(function* (checkout: string, name: string)
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  yield* Effect.flatMap(runTool('git init', ChildProcess.make('git', ['init', '--quiet'], { cwd: checkout, forceKillAfter: TOOL_SHUTDOWN_GRACE })), requireSuccess);
+  yield* Effect.flatMap(
+    runTool(
+      'git init',
+      ChildProcess.make('git', ['init', '--quiet'], {
+        cwd: checkout,
+        forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      }),
+    ),
+    requireSuccess,
+  );
   yield* fileSystem.writeFileString(path.join(checkout, '.gitignore'), `${name}\n`);
   yield* fileSystem.writeFileString(path.join(checkout, name), 'ANTHROPIC_API_KEY=sk-ant-secret\n');
 });
@@ -44,7 +58,14 @@ const ignoredFile = Effect.fnUntraced(function* (checkout: string, name: string)
 /**
  * Calls one file tool as Claude would, with the handlers of a task over the given folders, and returns its result.
  */
-const callTool = Effect.fnUntraced(function* (folders: { readonly checkout: string; readonly scratch: string }, name: keyof typeof FileTools.tools, params: Schema.Json) {
+const callTool = Effect.fnUntraced(function* (
+  folders: {
+    readonly checkout: string;
+    readonly scratch: string;
+  },
+  name: keyof typeof FileTools.tools,
+  params: Schema.Json,
+) {
   const handlers = yield* fileToolHandlers(folders);
   const toolkit = yield* Effect.provide(FileTools, handlers);
   const results = yield* Effect.flatMap(toolkit.handle(name, params), Stream.runCollect);
@@ -56,9 +77,17 @@ layer(NodeServices.layer)('File tools', (it) => {
   it.effect('reads a text file of the checkout by its path relative to the checkout', () => {
     return Effect.gen(function* () {
       const folders = yield* makeFolders();
-      const read = yield* callTool(folders, 'read_file', { path: 'site/src/gallery.tsx' });
 
-      assert.deepStrictEqual(read.result, FileContentSchema.cases.Text.make({ text: 'export const title = "Your collection starts here.";\n' }));
+      const read = yield* callTool(folders, 'read_file', {
+        path: 'site/src/gallery.tsx',
+      });
+
+      assert.deepStrictEqual(
+        read.result,
+        FileContentSchema.cases.Text.make({
+          text: 'export const title = "Your collection starts here.";\n',
+        }),
+      );
     });
   });
 
@@ -66,7 +95,10 @@ layer(NodeServices.layer)('File tools', (it) => {
     return Effect.gen(function* () {
       const folders = yield* makeFolders();
       const path = yield* Path.Path;
-      const read = yield* callTool(folders, 'read_file', { path: path.join(folders.scratch, 'failure.png') });
+
+      const read = yield* callTool(folders, 'read_file', {
+        path: path.join(folders.scratch, 'failure.png'),
+      });
 
       assert.deepStrictEqual(
         Array.map(read.modelOutput ?? [], (part) => {
@@ -80,10 +112,18 @@ layer(NodeServices.layer)('File tools', (it) => {
   it.effect('refuses to read a file outside the checkout and the scratch folder', () => {
     return Effect.gen(function* () {
       const folders = yield* makeFolders();
-      const read = yield* callTool(folders, 'read_file', { path: '/etc/hosts' });
+
+      const read = yield* callTool(folders, 'read_file', {
+        path: '/etc/hosts',
+      });
 
       assert.isTrue(read.isFailure);
-      assert.deepStrictEqual(read.result, FileToolRefused.make({ message: '/etc/hosts lies outside the checkout and the scratch folder.' }));
+      assert.deepStrictEqual(
+        read.result,
+        FileToolRefused.make({
+          message: '/etc/hosts lies outside the checkout and the scratch folder.',
+        }),
+      );
     });
   });
 
@@ -94,9 +134,16 @@ layer(NodeServices.layer)('File tools', (it) => {
       const path = yield* Path.Path;
       yield* fileSystem.symlink('/etc/hosts', path.join(folders.checkout, 'hosts'));
 
-      const read = yield* callTool(folders, 'read_file', { path: 'hosts' });
+      const read = yield* callTool(folders, 'read_file', {
+        path: 'hosts',
+      });
 
-      assert.deepStrictEqual(read.result, FileToolRefused.make({ message: 'hosts lies outside the checkout and the scratch folder.' }));
+      assert.deepStrictEqual(
+        read.result,
+        FileToolRefused.make({
+          message: 'hosts lies outside the checkout and the scratch folder.',
+        }),
+      );
     });
   });
 
@@ -105,16 +152,26 @@ layer(NodeServices.layer)('File tools', (it) => {
       const folders = yield* makeFolders();
       yield* ignoredFile(folders.checkout, '.env');
 
-      const read = yield* callTool(folders, 'read_file', { path: '.env' });
+      const read = yield* callTool(folders, 'read_file', {
+        path: '.env',
+      });
 
-      assert.deepStrictEqual(read.result, FileToolRefused.make({ message: '.env is ignored by Git, like local secrets and build output; read the files Git tracks.' }));
+      assert.deepStrictEqual(
+        read.result,
+        FileToolRefused.make({
+          message: '.env is ignored by Git, like local secrets and build output; read the files Git tracks.',
+        }),
+      );
     });
   });
 
   it.effect('lists a folder sorted, marking folders with a trailing slash', () => {
     return Effect.gen(function* () {
       const folders = yield* makeFolders();
-      const listed = yield* callTool(folders, 'list_files', { path: 'site' });
+
+      const listed = yield* callTool(folders, 'list_files', {
+        path: 'site',
+      });
 
       assert.deepStrictEqual(listed.result, ['src/']);
     });
@@ -123,7 +180,11 @@ layer(NodeServices.layer)('File tools', (it) => {
   it.effect('finds the lines that match a pattern, each naming its file relative to the checkout', () => {
     return Effect.gen(function* () {
       const folders = yield* makeFolders();
-      const found = yield* callTool(folders, 'search_files', { path: 'site', pattern: 'collection starts' });
+
+      const found = yield* callTool(folders, 'search_files', {
+        path: 'site',
+        pattern: 'collection starts',
+      });
 
       assert.strictEqual(found.result, 'site/src/gallery.tsx:1:export const title = "Your collection starts here.";');
     });
@@ -133,7 +194,11 @@ layer(NodeServices.layer)('File tools', (it) => {
     return Effect.gen(function* () {
       const folders = yield* makeFolders();
       const path = yield* Path.Path;
-      const found = yield* callTool(folders, 'search_files', { path: folders.scratch, pattern: 'gallery' });
+
+      const found = yield* callTool(folders, 'search_files', {
+        path: folders.scratch,
+        pattern: 'gallery',
+      });
 
       assert.strictEqual(found.result, `${path.join(folders.scratch, 'pull-request.md')}:1:# Show the gallery`);
     });
@@ -142,7 +207,11 @@ layer(NodeServices.layer)('File tools', (it) => {
   it.effect('answers a search without matches', () => {
     return Effect.gen(function* () {
       const folders = yield* makeFolders();
-      const found = yield* callTool(folders, 'search_files', { path: '.', pattern: 'never written anywhere' });
+
+      const found = yield* callTool(folders, 'search_files', {
+        path: '.',
+        pattern: 'never written anywhere',
+      });
 
       assert.strictEqual(found.result, 'No matches.');
     });

@@ -155,7 +155,9 @@ export const latestGroupResult = <Failure>(saved: AsyncResult.AsyncResult<GroupS
   const failing = Array.findFirst([progress, saved], AsyncResult.isFailure);
 
   if (Option.isSome(failing)) {
-    return AsyncResult.failure(failing.value.cause, { previousSuccess: Option.map(latest, AsyncResult.success) });
+    return AsyncResult.failure(failing.value.cause, {
+      previousSuccess: Option.map(latest, AsyncResult.success),
+    });
   }
 
   return Option.match(latest, {

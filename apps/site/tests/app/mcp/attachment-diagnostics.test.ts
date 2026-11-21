@@ -12,12 +12,25 @@ import { attachmentFailureOf, summaryText } from '#tests/helpers/tool-content.ts
 /**
  * Parses JSON log lines into their messages and annotations.
  */
-const decodeLogs = Schema.decodeUnknownEffect(Schema.Array(Schema.fromJsonString(Schema.Struct({ annotations: Schema.Record(Schema.String, Schema.Json), message: Schema.String }))));
+const decodeLogs = Schema.decodeUnknownEffect(
+  Schema.Array(
+    Schema.fromJsonString(
+      Schema.Struct({
+        annotations: Schema.Record(Schema.String, Schema.Json),
+        message: Schema.String,
+      }),
+    ),
+  ),
+);
 
 /**
  * Decodes the host a rejected-URL log annotation names.
  */
-const decodeRejectedHost = Schema.decodeUnknownEffect(Schema.Struct({ host: Schema.String }));
+const decodeRejectedHost = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    host: Schema.String,
+  }),
+);
 
 /**
  * First structured warning the Worker logged.
@@ -35,10 +48,20 @@ const firstWarning = Effect.fn('firstWarning')(function* (fixture: Studio) {
 const attachThroughMcp = Effect.fn('attachThroughMcp')(function* (file?: WireArguments) {
   const fixture = yield* studio();
   const draft = yield* fixture.tool('compose_create');
-  const response = yield* fixture.call('compose_attach_image', { draftId: draft.id, file, role: 'scene' });
+
+  const response = yield* fixture.call('compose_attach_image', {
+    draftId: draft.id,
+    file,
+    role: 'scene',
+  });
+
   const failure = yield* attachmentFailureOf(response);
 
-  return { failure, fixture, response };
+  return {
+    failure,
+    fixture,
+    response,
+  };
 });
 
 /**
@@ -47,8 +70,21 @@ const attachThroughMcp = Effect.fn('attachThroughMcp')(function* (file?: WireArg
 const forbiddenAttachment = Effect.gen(function* () {
   const fixture = yield* studio();
   const draft = yield* fixture.tool('compose_create');
-  answerAlways(fixture.fetch, Function.constant(Promise.resolve(new Response(null, { status: 403 }))));
-  yield* fixture.call('compose_attach_image', { draftId: draft.id, file: imageFile(), role: 'scene' });
+  answerAlways(
+    fixture.fetch,
+    Function.constant(
+      Promise.resolve(
+        new Response(null, {
+          status: 403,
+        }),
+      ),
+    ),
+  );
+  yield* fixture.call('compose_attach_image', {
+    draftId: draft.id,
+    file: imageFile(),
+    role: 'scene',
+  });
 
   return fixture;
 });
@@ -57,10 +93,17 @@ const forbiddenAttachment = Effect.gen(function* () {
  * Attaches a file from a URL the Studio must reject, returning the response and its warning log.
  */
 const rejectedUrl = Effect.fn('rejectedUrl')(function* (downloadUrl: string) {
-  const attempt = yield* attachThroughMcp({ ...imageFile(), download_url: downloadUrl });
+  const attempt = yield* attachThroughMcp({
+    ...imageFile(),
+    download_url: downloadUrl,
+  });
+
   const warning = yield* firstWarning(attempt.fixture);
 
-  return { ...attempt, log: warning.annotations };
+  return {
+    ...attempt,
+    log: warning.annotations,
+  };
 });
 
 describe('Attachment diagnostics', () => {
@@ -83,11 +126,18 @@ describe('Attachment diagnostics', () => {
 
     it.effect('recommends retrying an upload that waited too long for other image checks', () => {
       return Effect.gen(function* () {
-        const busy = AttachmentError.make({ message: 'Studio is busy checking other images. Try again in a moment.', reason: AttachmentValidationBusy.make() });
+        const busy = AttachmentError.make({
+          message: 'Studio is busy checking other images. Try again in a moment.',
+          reason: AttachmentValidationBusy.make(),
+        });
 
         const content = yield* Schema.decodeUnknownEffect(AttachmentFailureContentSchema)(attachmentFailureResult(busy).structuredContent);
 
-        assert.deepStrictEqual(content.error, { code: 'ATTACHMENT_VALIDATION_BUSY', message: busy.message, retryable: true });
+        assert.deepStrictEqual(content.error, {
+          code: 'ATTACHMENT_VALIDATION_BUSY',
+          message: busy.message,
+          retryable: true,
+        });
       });
     });
 
@@ -98,7 +148,12 @@ describe('Attachment diagnostics', () => {
         const warning = yield* firstWarning(fixture);
 
         assert.strictEqual(warning.message, 'compose_attachment_failed');
-        assert.deepInclude(warning.annotations, { code: 'ATTACHMENT_HTTP_ERROR', httpStatus: 403, stage: 'download', tool: 'compose_attach_image' });
+        assert.deepInclude(warning.annotations, {
+          code: 'ATTACHMENT_HTTP_ERROR',
+          httpStatus: 403,
+          stage: 'download',
+          tool: 'compose_attach_image',
+        });
       });
     });
 
@@ -130,7 +185,19 @@ describe('Attachment diagnostics', () => {
 
         assert.deepStrictEqual(
           [log, failure.rejectedUrl],
-          [{ code: 'ATTACHMENT_URL_UNSUPPORTED', rejectedUrl: { rejection: failure.rejectedUrl?.rejection }, stage: 'file_binding', tool: 'compose_attach_image' }, { rejection: failure.rejectedUrl?.rejection }],
+          [
+            {
+              code: 'ATTACHMENT_URL_UNSUPPORTED',
+              rejectedUrl: {
+                rejection: failure.rejectedUrl?.rejection,
+              },
+              stage: 'file_binding',
+              tool: 'compose_attach_image',
+            },
+            {
+              rejection: failure.rejectedUrl?.rejection,
+            },
+          ],
         );
       });
     });
@@ -148,7 +215,12 @@ describe('Attachment diagnostics', () => {
         const { log, response } = yield* rejectedUrl('https://private:password@unknown.example/private-photo?signature=secret#fragment');
 
         const summary = yield* summaryText(response);
-        const captured = yield* encodeJson({ log, structured: response.structuredContent, summary });
+
+        const captured = yield* encodeJson({
+          log,
+          structured: response.structuredContent,
+          summary,
+        });
 
         assert.notMatch(captured, /password|private-photo|signature|secret|fragment/u);
       });

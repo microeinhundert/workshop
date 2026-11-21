@@ -17,7 +17,10 @@ const MODULE_MOCK_METHODS = HashSet.make('doMock', 'mock', 'unstable_mockModule'
 /**
  * Framework object each test framework module exports.
  */
-const TEST_FRAMEWORK_EXPORTS: Record.ReadonlyRecord<string, string> = { '@jest/globals': 'jest', vitest: 'vi' };
+const TEST_FRAMEWORK_EXPORTS: Record.ReadonlyRecord<string, string> = {
+  '@jest/globals': 'jest',
+  vitest: 'vi',
+};
 
 /**
  * Name an import specifier imports, or none for default and namespace imports.
@@ -98,12 +101,17 @@ export const noModuleMocking = defineRule({
           return;
         }
 
-        context.report({ messageId: 'moduleMock', node });
+        context.report({
+          messageId: 'moduleMock',
+          node,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow Vitest and Jest module mocking; tests must replace dependencies through real interfaces.' },
+    docs: {
+      description: 'Disallow Vitest and Jest module mocking; tests must replace dependencies through real interfaces.',
+    },
     messages: {
       moduleMock: 'Replace module mocking with dependency injection through a real interface, service layer, or faithful test implementation.',
     },

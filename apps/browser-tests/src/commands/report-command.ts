@@ -31,7 +31,12 @@ const writeLocally = Effect.fnUntraced(
     yield* Console.log(`Report written to ${file}`);
   },
   Effect.catchTag('PlatformError', (cause) => {
-    return Effect.fail(ToolFailed.make({ message: `Could not write the report: ${cause.message}`, output: '' }));
+    return Effect.fail(
+      ToolFailed.make({
+        message: `Could not write the report: ${cause.message}`,
+        output: '',
+      }),
+    );
   }),
 );
 
@@ -40,7 +45,10 @@ const writeLocally = Effect.fnUntraced(
  */
 const postToPullRequest = Effect.fnUntraced(function* (pullRequest: Option.Option<number>, body: string) {
   if (Option.isNone(pullRequest)) {
-    return yield* ToolFailed.make({ message: 'Name the pull request to comment on with --pr, or a local file to render to with --out.', output: '' });
+    return yield* ToolFailed.make({
+      message: 'Name the pull request to comment on with --pr, or a local file to render to with --out.',
+      output: '',
+    });
   }
 
   yield* upsertComment(pullRequest.value, REPORT_MARKER, body);
@@ -56,7 +64,13 @@ const report = Effect.fn('report')(function* ({ artifactUrl, out, pr, results }:
   const path = yield* Path.Path;
   const folder = path.resolve(results);
   const manifest = yield* readManifest(folder);
-  const placements = yield* placeVideos(manifest, { artifactUrl, folder, shouldUpload: Option.isNone(out) });
+
+  const placements = yield* placeVideos(manifest, {
+    artifactUrl,
+    folder,
+    shouldUpload: Option.isNone(out),
+  });
+
   const body = reportComment(manifest, placements);
 
   if (Option.isSome(out)) {

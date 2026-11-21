@@ -46,7 +46,10 @@ const canContinue = (state: PollState) => {
  * Provider timeout for one check, capped by both the per-request limit and the time left in the wait.
  */
 const requestTimeout = (remaining: Duration.Duration) => {
-  return Duration.clamp(remaining, { maximum: POLL_REQUEST_TIMEOUT, minimum: Duration.millis(1) });
+  return Duration.clamp(remaining, {
+    maximum: POLL_REQUEST_TIMEOUT,
+    minimum: Duration.millis(1),
+  });
 };
 
 /**
@@ -65,7 +68,10 @@ const pollSummary = (state: PollState) => {
  * Adds polling guidance to a state, telling clients whether and when to check again.
  */
 const pollingResponse = (state: PollState): UnlinkedPollOutcome => {
-  return { ...pollSummary(state), polling: pollingGuidance(canContinue(state)) };
+  return {
+    ...pollSummary(state),
+    polling: pollingGuidance(canContinue(state)),
+  };
 };
 
 /**
@@ -134,7 +140,15 @@ export const waitForGeneration = Effect.fn('Generations.waitForGeneration')(func
 
   const now = yield* DateTime.now;
   const first = yield* check(ref, requestTimeout(wait));
-  const state = yield* checkUntilDeadline({ check, deadline: DateTime.addDuration(now, wait), ref }, first);
+
+  const state = yield* checkUntilDeadline(
+    {
+      check,
+      deadline: DateTime.addDuration(now, wait),
+      ref,
+    },
+    first,
+  );
 
   return pollingResponse(state);
 });

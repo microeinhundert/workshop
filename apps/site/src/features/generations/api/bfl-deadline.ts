@@ -20,7 +20,12 @@ export const withDeadline = ({ duration, message }: Deadline) => {
       Effect.timeoutOrElse({
         duration,
         orElse: () => {
-          return Effect.fail(BflError.make({ message, reason: BflTimedOut.make() }));
+          return Effect.fail(
+            BflError.make({
+              message,
+              reason: BflTimedOut.make(),
+            }),
+          );
         },
       }),
     );

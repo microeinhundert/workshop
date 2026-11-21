@@ -33,7 +33,10 @@ export const recordedConsole = Effect.gen(function* () {
   const record = (level: LogLevel) => {
     return (...parameters: readonly string[]) => {
       MutableRef.update(calls, (recorded) => {
-        return Array.append(recorded, { level, line: Array.join(parameters, ' ') });
+        return Array.append(recorded, {
+          level,
+          line: Array.join(parameters, ' '),
+        });
       });
     };
   };
@@ -41,7 +44,12 @@ export const recordedConsole = Effect.gen(function* () {
   /**
    * The console the Worker logs to.
    */
-  const console: Console.Console = { ...testConsole, error: record('error'), info: record('info'), warn: record('warn') };
+  const console: Console.Console = {
+    ...testConsole,
+    error: record('error'),
+    info: record('info'),
+    warn: record('warn'),
+  };
 
   /**
    * Every line the Worker logged at a console level so far, oldest first.
@@ -58,5 +66,14 @@ export const recordedConsole = Effect.gen(function* () {
     });
   };
 
-  return { console, everyLoggedLine: Effect.map(Effect.forEach(LOG_LEVELS, loggedLines, { concurrency: 1 }), Array.flatten), loggedLines };
+  return {
+    console,
+    everyLoggedLine: Effect.map(
+      Effect.forEach(LOG_LEVELS, loggedLines, {
+        concurrency: 1,
+      }),
+      Array.flatten,
+    ),
+    loggedLines,
+  };
 });

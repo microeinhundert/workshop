@@ -37,7 +37,9 @@ const ResultPage = (handle: Handle<ResultProps>) => {
           return <ResultContent info={loaded} />;
         }}
         result={info()}
-        topline={PAGE_TOPLINE.Back({ privacy: 'Private composition' })}
+        topline={PAGE_TOPLINE.Back({
+          privacy: 'Private composition',
+        })}
         width="detail"
       />
     );

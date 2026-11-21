@@ -9,7 +9,17 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
 /**
  * Routes that expose a generation's image privately.
  */
-const PRIVATE_ROUTES = [{ route: 'results' }, { route: 'image' }, { route: 'download' }];
+const PRIVATE_ROUTES = [
+  {
+    route: 'results',
+  },
+  {
+    route: 'image',
+  },
+  {
+    route: 'download',
+  },
+];
 
 /**
  * Completes a generation and opens one of its pages as the given user.
@@ -18,7 +28,9 @@ const completedPage = Effect.fn('completedPage')(function* (route: string, user?
   const fixture = yield* studio();
   const { ref } = yield* fixture.completed;
 
-  return yield* fixture.get(generationPath(route, ref), { user });
+  return yield* fixture.get(generationPath(route, ref), {
+    user,
+  });
 });
 
 /**
@@ -29,7 +41,10 @@ const completedResultPage = Effect.gen(function* () {
   const { ref } = yield* fixture.completed;
   const response = yield* fixture.get(generationPath('results', ref));
 
-  return { html: yield* responseText(response), ref };
+  return {
+    html: yield* responseText(response),
+    ref,
+  };
 });
 
 describe('Result pages and files', () => {
@@ -145,7 +160,11 @@ describe('Result pages and files', () => {
       const fixture = yield* studio();
       const { ref } = yield* fixture.completed;
 
-      const response = yield* fixture.get(generationPath('download', ref), { headers: { range: 'bytes=0-9' } });
+      const response = yield* fixture.get(generationPath('download', ref), {
+        headers: {
+          range: 'bytes=0-9',
+        },
+      });
 
       const bytes = yield* responseBytes(response);
       assert.deepStrictEqual([response.status, bytes.byteLength], [206, 10]);

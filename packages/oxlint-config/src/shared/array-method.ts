@@ -23,8 +23,13 @@ export interface ArrayMethodTarget {
  * Bindings visited on the way to a source end the search, which breaks cycles between aliases.
  */
 type ArrayEvidence = Data.TaggedEnum<{
-  readonly Decided: { readonly isArray: boolean };
-  readonly DerivedFrom: { readonly source: ESTree.Argument; readonly visited: readonly Variable[] };
+  readonly Decided: {
+    readonly isArray: boolean;
+  };
+  readonly DerivedFrom: {
+    readonly source: ESTree.Argument;
+    readonly visited: readonly Variable[];
+  };
 }>;
 
 /**
@@ -89,7 +94,10 @@ export const arrayMethodTarget = (node: ESTree.Argument): Option.Option<ArrayMet
   }
 
   return Option.map(memberName(expression), (name) => {
-    return { name, object: expression.object };
+    return {
+      name,
+      object: expression.object,
+    };
   });
 };
 
@@ -128,10 +136,15 @@ const callEvidence = (call: ESTree.CallExpression, visited: readonly Variable[])
   });
 
   if (Option.isNone(method)) {
-    return Decided({ isArray: false });
+    return Decided({
+      isArray: false,
+    });
   }
 
-  return DerivedFrom({ source: method.value.object, visited });
+  return DerivedFrom({
+    source: method.value.object,
+    visited,
+  });
 };
 
 /**
@@ -147,21 +160,30 @@ const bindingEvidence = (sourceCode: SourceCode, identifier: ESTree.IdentifierRe
   });
 
   if (Option.isNone(variable)) {
-    return Decided({ isArray: false });
+    return Decided({
+      isArray: false,
+    });
   }
 
   const annotation = bindingAnnotation(variable.value);
 
   if (Option.isSome(annotation)) {
-    return Decided({ isArray: isArrayAnnotation(annotation.value) });
+    return Decided({
+      isArray: isArrayAnnotation(annotation.value),
+    });
   }
 
   return Option.match(constInitializer(variable.value), {
     onNone: () => {
-      return Decided({ isArray: false });
+      return Decided({
+        isArray: false,
+      });
     },
     onSome: (initializer) => {
-      return DerivedFrom({ source: initializer, visited: [...visited, variable.value] });
+      return DerivedFrom({
+        source: initializer,
+        visited: [...visited, variable.value],
+      });
     },
   });
 };
@@ -173,7 +195,9 @@ const arrayEvidence = (sourceCode: SourceCode, node: ESTree.Argument, visited: r
   const expression = unwrapArrayExpression(node);
 
   if (expression.type === 'ArrayExpression') {
-    return Decided({ isArray: true });
+    return Decided({
+      isArray: true,
+    });
   }
 
   if (expression.type === 'CallExpression') {
@@ -184,7 +208,9 @@ const arrayEvidence = (sourceCode: SourceCode, node: ESTree.Argument, visited: r
     return bindingEvidence(sourceCode, expression, visited);
   }
 
-  return Decided({ isArray: false });
+  return Decided({
+    isArray: false,
+  });
 };
 
 /**

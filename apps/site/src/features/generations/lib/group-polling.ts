@@ -17,7 +17,14 @@ const MEMBER_POLL_TIMEOUT = Duration.seconds(5);
 /**
  * Whether a poll cursor names a valid member position.
  */
-const isPollCursor = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_GROUP_COUNT - 1, minimum: 0 })));
+const isPollCursor = Schema.is(
+  Schema.Int.check(
+    Schema.isBetween({
+      maximum: MAX_GROUP_COUNT - 1,
+      minimum: 0,
+    }),
+  ),
+);
 
 /**
  * Checks one generation without touching its group, giving up on the provider after a timeout.
@@ -43,14 +50,21 @@ interface ProgressPoll {
 /**
  * The first poll of a group's progress: from the first member, right away.
  */
-const FIRST_PROGRESS_POLL: ProgressPoll = { cursor: 0, delay: Duration.zero };
+const FIRST_PROGRESS_POLL: ProgressPoll = {
+  cursor: 0,
+  delay: Duration.zero,
+};
 
 /**
  * Fails unless the poll cursor names a valid member position.
  */
 const requirePollCursor = (cursor: number): Result.Result<number, ValidationError> => {
   if (!isPollCursor(cursor)) {
-    return Result.fail(ValidationError.make({ message: `Bulk poll cursor must be an integer from 0 to ${MAX_GROUP_COUNT - 1}` }));
+    return Result.fail(
+      ValidationError.make({
+        message: `Bulk poll cursor must be an integer from 0 to ${MAX_GROUP_COUNT - 1}`,
+      }),
+    );
   }
 
   return Result.succeed(cursor);
@@ -60,11 +74,19 @@ const requirePollCursor = (cursor: number): Result.Result<number, ValidationErro
  * Checks one member, turning its failure into a per-member error so one bad member cannot fail the whole group
  * poll.
  */
-const pollMember = Effect.fn('Generations.pollMember')(function* <Failure extends { readonly message: string }, Requirements>(observe: Observe<Failure, Requirements>, member: GroupMember) {
+const pollMember = Effect.fn('Generations.pollMember')(function* <
+  Failure extends {
+    readonly message: string;
+  },
+  Requirements,
+>(observe: Observe<Failure, Requirements>, member: GroupMember) {
   const outcome = yield* Effect.result(observe(member.ref, MEMBER_POLL_TIMEOUT));
 
   return Result.mapError(outcome, (failure) => {
-    return { index: member.index + 1, message: failure.message };
+    return {
+      index: member.index + 1,
+      message: failure.message,
+    };
   });
 });
 
@@ -72,7 +94,15 @@ const pollMember = Effect.fn('Generations.pollMember')(function* <Failure extend
  * Builds the operation that checks the next slice of pending members, projects the group once and returns it with a
  * cursor for the following poll. Queued members are never submitted here.
  */
-export const pollGroupOperation = <Failure extends { readonly message: string }, Requirements>(services: RecordServices, observe: Observe<Failure, Requirements>) => {
+export const pollGroupOperation = <
+  Failure extends {
+    readonly message: string;
+  },
+  Requirements,
+>(
+  services: RecordServices,
+  observe: Observe<Failure, Requirements>,
+) => {
   return Effect.fn('Generations.pollGroup')(function* (ref: GenerationRef, requestedCursor: number) {
     const cursor = yield* domain(() => {
       return requirePollCursor(requestedCursor);
@@ -87,12 +117,18 @@ export const pollGroupOperation = <Failure extends { readonly message: string },
       (member) => {
         return pollMember(observe, member);
       },
-      { concurrency: 1 },
+      {
+        concurrency: 1,
+      },
     );
 
     const detail = yield* projectGroup(services.events, group);
 
-    return { ...detail, nextPollCursor: nextPollCursor(selected, group.count), pollErrors: Array.getFailures(outcomes) };
+    return {
+      ...detail,
+      nextPollCursor: nextPollCursor(selected, group.count),
+      pollErrors: Array.getFailures(outcomes),
+    };
   });
 };
 
@@ -105,7 +141,10 @@ const followingPoll = (group: PolledGroup) => {
     return Option.none<ProgressPoll>();
   }
 
-  return Option.some({ cursor: group.nextPollCursor, delay: POLL_CHECK_INTERVAL });
+  return Option.some({
+    cursor: group.nextPollCursor,
+    delay: POLL_CHECK_INTERVAL,
+  });
 };
 
 /**

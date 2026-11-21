@@ -44,7 +44,10 @@ export const noUnknownReturns = defineRule({
         return;
       }
 
-      context.report({ messageId: 'unknownReturn', node: returnType.typeAnnotation });
+      context.report({
+        messageId: 'unknownReturn',
+        node: returnType.typeAnnotation,
+      });
     };
 
     return functionSignatureVisitor(checkReturnType);

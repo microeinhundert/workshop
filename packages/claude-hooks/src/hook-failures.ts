@@ -5,7 +5,12 @@ import { CliError } from 'effect/cli';
  * The verifier asked to run a command outside its checks; `message` tells the agent which commands it may run. The
  * command line prints it to standard error, where Claude Code shows it to the agent.
  */
-export class CommandRefused extends Schema.TaggedError<CommandRefused, { readonly brand: unique symbol }>()('CommandRefused', {
+export class CommandRefused extends Schema.TaggedError<
+  CommandRefused,
+  {
+    readonly brand: unique symbol;
+  }
+>()('CommandRefused', {
   command: Schema.String,
   message: Schema.String,
 }) {
@@ -22,7 +27,12 @@ export class CommandRefused extends Schema.TaggedError<CommandRefused, { readonl
  * text that is not JSON, or another tool's call. The command line prints it to standard error, where Claude Code
  * shows it to the agent.
  */
-export class HookInputInvalid extends Schema.TaggedError<HookInputInvalid, { readonly brand: unique symbol }>()('HookInputInvalid', {
+export class HookInputInvalid extends Schema.TaggedError<
+  HookInputInvalid,
+  {
+    readonly brand: unique symbol;
+  }
+>()('HookInputInvalid', {
   message: Schema.String,
 }) {
   /**

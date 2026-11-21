@@ -38,8 +38,14 @@ export interface SignInServer {
 const signInActions = (secure: boolean, cookies: SignInCookies): SignInServer => {
   return {
     secure,
-    signIn: { cookie: cookies.signIn, methods: SIGN_IN_METHODS },
-    signOut: { cookie: cookies.signOut, methods: SIGN_OUT_METHODS },
+    signIn: {
+      cookie: cookies.signIn,
+      methods: SIGN_IN_METHODS,
+    },
+    signOut: {
+      cookie: cookies.signOut,
+      methods: SIGN_OUT_METHODS,
+    },
   };
 };
 

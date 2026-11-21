@@ -4,14 +4,28 @@ import { noForbiddenTermInSymbolNames } from '#src/rules/no-shape-in-symbol-name
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'forbiddenSymbolName' };
+const ERROR = {
+  messageId: 'forbiddenSymbolName',
+};
 
 ruleTester.run('studio/no-shape-in-symbol-names', noForbiddenTermInSymbolNames, {
   invalid: [
-    { code: 'const shape = 1;', errors: [ERROR] },
-    { code: 'function shapeOf() {}', errors: [ERROR] },
-    { code: 'type PayloadShape = { id: string };', errors: [ERROR] },
-    { code: 'type Payload = { shape: string };', errors: [ERROR] },
+    {
+      code: 'const shape = 1;',
+      errors: [ERROR],
+    },
+    {
+      code: 'function shapeOf() {}',
+      errors: [ERROR],
+    },
+    {
+      code: 'type PayloadShape = { id: string };',
+      errors: [ERROR],
+    },
+    {
+      code: 'type Payload = { shape: string };',
+      errors: [ERROR],
+    },
     {
       code: "declare const owner: External; const shape = 'field'; const value = owner[shape];",
       errors: 2,

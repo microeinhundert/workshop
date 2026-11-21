@@ -33,7 +33,13 @@ const imageInfo = Effect.fn('Previews.imageInfo')(function* ({ renderer, results
   }
 
   const dimensions = yield* renderer.inspect(ready.bytes);
-  yield* storedResult.store(DerivedFileSchema.cases.PreviewInfo.make({ dimensions, ref, version: PREVIEW_VERSION }));
+  yield* storedResult.store(
+    DerivedFileSchema.cases.PreviewInfo.make({
+      dimensions,
+      ref,
+      version: PREVIEW_VERSION,
+    }),
+  );
 
   return dimensions;
 });
@@ -43,7 +49,13 @@ const imageInfo = Effect.fn('Previews.imageInfo')(function* ({ renderer, results
  */
 const renderAndCachePreview = Effect.fnUntraced(function* ({ renderer, storedResult }: PreviewDependencies, ready: ReadyResult, spec: PreviewSpec) {
   const image = yield* renderer.render(ready.bytes, spec);
-  yield* storedResult.store(DerivedFileSchema.cases.Preview.make({ image, key: spec.key, ref: ready.generation.ref }));
+  yield* storedResult.store(
+    DerivedFileSchema.cases.Preview.make({
+      image,
+      key: spec.key,
+      ref: ready.generation.ref,
+    }),
+  );
 });
 
 /**
@@ -55,7 +67,12 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
     const ready = yield* dependencies.storedResult.ready(ref);
     const dimensions = yield* imageInfo(dependencies, ready);
 
-    return { ...ref, ...Struct.pick(ready.asset, ASSET_TYPE_AND_SIZE_KEYS), ...dimensions, prompt: ready.generation.promptDetails() };
+    return {
+      ...ref,
+      ...Struct.pick(ready.asset, ASSET_TYPE_AND_SIZE_KEYS),
+      ...dimensions,
+      prompt: ready.generation.promptDetails(),
+    };
   });
 };
 
@@ -93,15 +110,24 @@ const make = Effect.gen(function* () {
   const storedResult = yield* StoredResult;
 
   const dependencies = Effect.map(Effect.service(Results), (results): PreviewDependencies => {
-    return { renderer, results, storedResult };
+    return {
+      renderer,
+      results,
+      storedResult,
+    };
   });
 
-  return { image: perCall(dependencies, imageOperation), resultInfo: perCall(dependencies, resultInfoOperation) };
+  return {
+    image: perCall(dependencies, imageOperation),
+    resultInfo: perCall(dependencies, resultInfoOperation),
+  };
 });
 
 /**
  * Selects, renders and caches the private preview variants of finished generations.
  */
-export class PreviewService extends Context.Service<PreviewService>()('@studio/site/features/results/lib/preview-service/PreviewService', { make }) {
+export class PreviewService extends Context.Service<PreviewService>()('@studio/site/features/results/lib/preview-service/PreviewService', {
+  make,
+}) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

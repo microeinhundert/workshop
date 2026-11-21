@@ -48,5 +48,8 @@ export const SITE_LINT: OxlintConfig = {
   ignorePatterns: GENERATED_PATHS,
   jsPlugins: [...(STUDIO_LINT.jsPlugins ?? []), './tooling/lint/site-plugin.ts'],
   overrides: [...(STUDIO_LINT.overrides ?? []), ...SITE_EXEMPTIONS],
-  rules: { ...STUDIO_LINT.rules, 'site/hexagonal-architecture': 'error' },
+  rules: {
+    ...STUDIO_LINT.rules,
+    'site/hexagonal-architecture': 'error',
+  },
 };

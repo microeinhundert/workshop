@@ -16,7 +16,9 @@ const publishedTags = Effect.fn('publishedTags')(function* (subscription: PubSub
   });
 });
 
-layer(applicationLayer, { buildPerTest: true })('Domain events of the use cases', (it) => {
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Domain events of the use cases', (it) => {
   it.effect('announces a generation through submission, completion and deletion', () => {
     return Effect.gen(function* () {
       const events = yield* GenerationEvents;

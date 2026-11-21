@@ -19,7 +19,9 @@ const DIMENSIONS_RECORD = storedRecord(DimensionsSchema);
 const rangeOptions = (range: ByteRange | undefined) => {
   return Option.getOrUndefined(
     Option.map(Option.fromUndefinedOr(range), (bytes) => {
-      return { range: bytes };
+      return {
+        range: bytes,
+      };
     }),
   );
 };
@@ -33,28 +35,43 @@ export class R2Results implements ResultStore {
   /**
    * Reads the original, or a byte range of it.
    */
-  readonly get = Effect.fn('R2Results.get')({ self: this }, function* (ref: GenerationRef, range?: ByteRange) {
-    const found = yield* this.storage.blob(this.path(ref), rangeOptions(range));
+  readonly get = Effect.fn('R2Results.get')(
+    {
+      self: this,
+    },
+    function* (ref: GenerationRef, range?: ByteRange) {
+      const found = yield* this.storage.blob(this.path(ref), rangeOptions(range));
 
-    return yield* asset(found);
-  });
+      return yield* asset(found);
+    },
+  );
 
   /**
    * Reads a cached preview by its versioned key.
    */
-  readonly getPreview = Effect.fn('R2Results.getPreview')({ self: this }, function* (ref: GenerationRef, key: string) {
-    const found = yield* this.storage.blob(`${this.previewPrefix(ref)}${key}`);
+  readonly getPreview = Effect.fn('R2Results.getPreview')(
+    {
+      self: this,
+    },
+    function* (ref: GenerationRef, key: string) {
+      const found = yield* this.storage.blob(`${this.previewPrefix(ref)}${key}`);
 
-    return yield* asset(found);
-  });
+      return yield* asset(found);
+    },
+  );
 
   /**
    * Deletes the original and its previews.
    */
-  readonly remove = Effect.fn('R2Results.remove')({ self: this }, function* (ref: GenerationRef) {
-    yield* this.removePreviews(ref);
-    yield* this.storage.remove(this.path(ref));
-  });
+  readonly remove = Effect.fn('R2Results.remove')(
+    {
+      self: this,
+    },
+    function* (ref: GenerationRef) {
+      yield* this.removePreviews(ref);
+      yield* this.storage.remove(this.path(ref));
+    },
+  );
 
   /**
    * Binds the store to one user's storage namespace.
@@ -116,6 +133,12 @@ export class R2Results implements ResultStore {
    * Caches the dimensions of an original for one preview version.
    */
   savePreviewInfo(ref: GenerationRef, version: string, value: Dimensions) {
-    return this.storage.write({ path: `${this.previewPrefix(ref)}${version}/info`, record: DIMENSIONS_RECORD, value }).pipe(Effect.asVoid);
+    return this.storage
+      .write({
+        path: `${this.previewPrefix(ref)}${version}/info`,
+        record: DIMENSIONS_RECORD,
+        value,
+      })
+      .pipe(Effect.asVoid);
   }
 }

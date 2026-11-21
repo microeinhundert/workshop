@@ -22,5 +22,7 @@ export const cannedImage = Effect.gen(function* () {
  * The canned image as a PNG response, which every stand-in route that delivers an image answers with.
  */
 export const cannedImageResponse = Effect.map(cannedImage, (image) => {
-  return HttpServerResponse.uint8Array(image, { contentType: 'image/png' });
+  return HttpServerResponse.uint8Array(image, {
+    contentType: 'image/png',
+  });
 });

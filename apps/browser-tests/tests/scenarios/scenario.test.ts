@@ -13,7 +13,19 @@ describe('Scenario', () => {
     return Effect.gen(function* () {
       const scenario = yield* decodeScenario('[{"builder":"completed-generations","count":2},{"builder":"batch-in-progress","size":3},{"builder":"failed-generation"}]');
 
-      assert.deepStrictEqual(scenario, [{ builder: 'completed-generations', count: 2 }, { builder: 'batch-in-progress', size: 3 }, { builder: 'failed-generation' }]);
+      assert.deepStrictEqual(scenario, [
+        {
+          builder: 'completed-generations',
+          count: 2,
+        },
+        {
+          builder: 'batch-in-progress',
+          size: 3,
+        },
+        {
+          builder: 'failed-generation',
+        },
+      ]);
     });
   });
 
@@ -26,13 +38,34 @@ describe('Scenario', () => {
   });
 
   it.effect.each([
-    { json: '[{"builder":"teleported-user"}]', name: 'an unknown builder' },
-    { json: '[{"builder":"completed-generations"}]', name: 'a builder without its parameter' },
-    { json: '[{"builder":"completed-generations","count":0}]', name: 'a count below the minimum' },
-    { json: '[{"builder":"completed-generations","count":7}]', name: 'a count above the maximum' },
-    { json: '[{"builder":"completed-generations","count":1.5}]', name: 'a fractional count' },
-    { json: '[{"builder":"batch-in-progress","size":1}]', name: 'a batch of one' },
-    { json: '{"builder":"connected-key"}', name: 'a single step outside a list' },
+    {
+      json: '[{"builder":"teleported-user"}]',
+      name: 'an unknown builder',
+    },
+    {
+      json: '[{"builder":"completed-generations"}]',
+      name: 'a builder without its parameter',
+    },
+    {
+      json: '[{"builder":"completed-generations","count":0}]',
+      name: 'a count below the minimum',
+    },
+    {
+      json: '[{"builder":"completed-generations","count":7}]',
+      name: 'a count above the maximum',
+    },
+    {
+      json: '[{"builder":"completed-generations","count":1.5}]',
+      name: 'a fractional count',
+    },
+    {
+      json: '[{"builder":"batch-in-progress","size":1}]',
+      name: 'a batch of one',
+    },
+    {
+      json: '{"builder":"connected-key"}',
+      name: 'a single step outside a list',
+    },
   ])('rejects $name', ({ json }) => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(decodeScenario(json));

@@ -8,18 +8,36 @@ describe('Sign-in cookie', () => {
   it('separates the sign-in cookie from the application cookies, which keep their pairs verbatim', () => {
     const cookies = requestCookies(Option.some(' theme=dark ;__sites_local_auth=1; session=a%20b;;'));
 
-    assert.deepStrictEqual(cookies, { application: ['theme=dark', 'session=a%20b'], signIn: ['1'] });
+    assert.deepStrictEqual(cookies, {
+      application: ['theme=dark', 'session=a%20b'],
+      signIn: ['1'],
+    });
   });
 
   it('reads no cookies from a request without a Cookie header', () => {
-    assert.deepStrictEqual(requestCookies(Option.none()), { application: [], signIn: [] });
+    assert.deepStrictEqual(requestCookies(Option.none()), {
+      application: [],
+      signIn: [],
+    });
   });
 
   it.each([
-    { header: '__sites_local_auth=1', signedIn: true },
-    { header: '__sites_local_auth=', signedIn: false },
-    { header: '__sites_local_auth=1; __sites_local_auth=1', signedIn: false },
-    { header: 'theme=dark', signedIn: false },
+    {
+      header: '__sites_local_auth=1',
+      signedIn: true,
+    },
+    {
+      header: '__sites_local_auth=',
+      signedIn: false,
+    },
+    {
+      header: '__sites_local_auth=1; __sites_local_auth=1',
+      signedIn: false,
+    },
+    {
+      header: 'theme=dark',
+      signedIn: false,
+    },
   ])('treats $header as signed in: $signedIn', ({ header, signedIn }) => {
     assert.strictEqual(Option.some(header).pipe(requestCookies, isSignedIn), signedIn);
   });

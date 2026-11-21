@@ -16,19 +16,30 @@ const PROMPT_SECTION_SEPARATOR = '\n\n';
 /**
  * The complete source of a spec file.
  */
-const SpecSourceSchema = Schema.NonEmptyString.annotate({ description: 'The complete source of the spec file.' });
+const SpecSourceSchema = Schema.NonEmptyString.annotate({
+  description: 'The complete source of the spec file.',
+});
 
 /**
  * Claude's answer when it writes the first spec of a case.
  */
-const FirstSpecAnswerSchema = Schema.Struct({ spec: SpecSourceSchema });
+const FirstSpecAnswerSchema = Schema.Struct({
+  spec: SpecSourceSchema,
+});
 
 /**
  * Claude's answer when it judges a failed run: the app is at fault, or the spec, which it then repairs.
  */
 const JudgementAnswerSchema = Schema.Union([
-  Schema.Struct({ explanation: Schema.NonEmptyString, fault: Schema.Literal('app') }),
-  Schema.Struct({ explanation: Schema.NonEmptyString, fault: Schema.Literal('spec'), spec: SpecSourceSchema }),
+  Schema.Struct({
+    explanation: Schema.NonEmptyString,
+    fault: Schema.Literal('app'),
+  }),
+  Schema.Struct({
+    explanation: Schema.NonEmptyString,
+    fault: Schema.Literal('spec'),
+    spec: SpecSourceSchema,
+  }),
 ]);
 
 /**
@@ -87,7 +98,10 @@ const judgePrompt = ({ caseJson, failure, outcome, specFile }: FailedRun) => {
  */
 const saveFailed = (caseId: string) => {
   return (cause: PlatformError.PlatformError) => {
-    return ToolFailed.make({ message: `Could not save the spec of case ${caseId}: ${cause.message}`, output: '' });
+    return ToolFailed.make({
+      message: `Could not save the spec of case ${caseId}: ${cause.message}`,
+      output: '',
+    });
   };
 };
 
@@ -101,7 +115,12 @@ export const claudeAuthor = Effect.fnUntraced(function* ({ model, planned, works
   const files = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
   const attempts = yield* Ref.make(0);
   const caseJson = yield* Effect.orDie(encodeCase(planned));
-  const task = { access: workspace.access, instructions: AUTHORING_INSTRUCTIONS, model };
+
+  const task = {
+    access: workspace.access,
+    instructions: AUTHORING_INSTRUCTIONS,
+    model,
+  };
 
   /**
    * Saves a spec as the next attempt of the case and returns its path inside this package.
@@ -118,7 +137,11 @@ export const claudeAuthor = Effect.fnUntraced(function* ({ model, planned, works
    * Has Claude write the first spec of the case and saves it.
    */
   const firstSpec = Effect.gen(function* () {
-    const answer = yield* claude.runTask({ ...task, answer: FirstSpecAnswerSchema, prompt: firstSpecPrompt(caseJson) });
+    const answer = yield* claude.runTask({
+      ...task,
+      answer: FirstSpecAnswerSchema,
+      prompt: firstSpecPrompt(caseJson),
+    });
 
     return yield* save(answer.spec);
   });
@@ -127,21 +150,41 @@ export const claudeAuthor = Effect.fnUntraced(function* ({ model, planned, works
    * Has Claude judge a failed run of a spec and saves the repaired spec when the spec was at fault.
    */
   const judge = Effect.fnUntraced(function* (spec: string, outcome: SpecOutcome, failure: string) {
-    const answer = yield* claude.runTask({ ...task, answer: JudgementAnswerSchema, prompt: judgePrompt({ caseJson, failure, outcome, specFile: `${workspace.packageRoot}/${spec}` }) });
+    const answer = yield* claude.runTask({
+      ...task,
+      answer: JudgementAnswerSchema,
+      prompt: judgePrompt({
+        caseJson,
+        failure,
+        outcome,
+        specFile: `${workspace.packageRoot}/${spec}`,
+      }),
+    });
 
     if (answer.fault === 'app') {
-      const blamed: Judgement = { explanation: answer.explanation, fault: 'app' };
+      const blamed: Judgement = {
+        explanation: answer.explanation,
+        fault: 'app',
+      };
 
       return blamed;
     }
 
     const repairedSpec = yield* save(answer.spec);
-    const repaired: Judgement = { explanation: answer.explanation, fault: 'spec', repairedSpec };
+
+    const repaired: Judgement = {
+      explanation: answer.explanation,
+      fault: 'spec',
+      repairedSpec,
+    };
 
     return repaired;
   });
 
-  const author: CaseAuthor = { firstSpec, judge };
+  const author: CaseAuthor = {
+    firstSpec,
+    judge,
+  };
 
   return author;
 });

@@ -41,7 +41,14 @@ export const effectFnSpanName = defineRule({
         return;
       }
 
-      context.report({ data: { name: name.name, span: span.value.value }, messageId: 'spanName', node: span.value });
+      context.report({
+        data: {
+          name: name.name,
+          span: span.value.value,
+        },
+        messageId: 'spanName',
+        node: span.value,
+      });
     };
 
     return {
@@ -57,7 +64,9 @@ export const effectFnSpanName = defineRule({
     };
   },
   meta: {
-    docs: { description: 'Require the span name of Effect.fn to end in the name of the function it defines.' },
+    docs: {
+      description: 'Require the span name of Effect.fn to end in the name of the function it defines.',
+    },
     messages: {
       spanName: 'The span `{{span}}` does not name `{{name}}`. End the span name in the function name, as in `Owner.{{name}}`.',
     },

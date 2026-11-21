@@ -8,7 +8,9 @@ import { NotFoundError } from '#src/shared/model/studio-failures.ts';
  * tombstone, which the outcome carries so callers need not read it again.
  */
 export const SaveOutcomeSchema = Schema.TaggedUnion({
-  Deleted: { tombstone: GenerationRecordSchema },
+  Deleted: {
+    tombstone: GenerationRecordSchema,
+  },
   Written: {},
 });
 
@@ -32,7 +34,11 @@ export const refusedSave = (stored: Option.Option<GenerationRecord>, candidate: 
       return Option.none();
     }
 
-    return Option.some(SaveOutcomeSchema.cases.Deleted.make({ tombstone: current }));
+    return Option.some(
+      SaveOutcomeSchema.cases.Deleted.make({
+        tombstone: current,
+      }),
+    );
   });
 };
 
@@ -41,7 +47,11 @@ export const refusedSave = (stored: Option.Option<GenerationRecord>, candidate: 
  */
 export const requireWritten = SaveOutcomeSchema.match({
   Deleted: (): Result.Result<void, NotFoundError> => {
-    return Result.fail(NotFoundError.make({ message: 'Generation deleted' }));
+    return Result.fail(
+      NotFoundError.make({
+        message: 'Generation deleted',
+      }),
+    );
   },
   Written: (): Result.Result<void, NotFoundError> => {
     return Result.void;

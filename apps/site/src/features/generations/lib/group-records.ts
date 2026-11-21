@@ -72,7 +72,9 @@ export const loadMembers = (group: GenerationGroup) => {
     (ref) => {
       return loadMember(ref);
     },
-    { concurrency: MEMBER_LOOKUP_CONCURRENCY },
+    {
+      concurrency: MEMBER_LOOKUP_CONCURRENCY,
+    },
   );
 };
 
@@ -85,7 +87,12 @@ export const projectGroup = Effect.fn('Generations.projectGroup')(function* (eve
   yield* saveLiveRecord(observed);
 
   const detail = observed.detail(jobs);
-  yield* events.publish(GenerationEventSchema.cases.GroupProgressed.make({ counts: detail.counts, ref: group.ref }));
+  yield* events.publish(
+    GenerationEventSchema.cases.GroupProgressed.make({
+      counts: detail.counts,
+      ref: group.ref,
+    }),
+  );
 
   return detail;
 });
@@ -103,7 +110,14 @@ export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* 
     return;
   }
 
-  const group = yield* loadGroup(services.draftAccess, GenerationRefSchema.make({ draftId: ref.draftId, requestId: groupId.value }), true);
+  const group = yield* loadGroup(
+    services.draftAccess,
+    GenerationRefSchema.make({
+      draftId: ref.draftId,
+      requestId: groupId.value,
+    }),
+    true,
+  );
 
   if (group.isDeleted) {
     return;

@@ -3,4 +3,8 @@
  * or Claude's specs (the dev server, the seeding, Playwright): a spec steered by the pull request could otherwise read
  * the API key or a GitHub token.
  */
-export const WITHHELD_SECRETS = { ANTHROPIC_API_KEY: undefined, GH_TOKEN: undefined, GITHUB_TOKEN: undefined };
+export const WITHHELD_SECRETS = {
+  ANTHROPIC_API_KEY: undefined,
+  GH_TOKEN: undefined,
+  GITHUB_TOKEN: undefined,
+};

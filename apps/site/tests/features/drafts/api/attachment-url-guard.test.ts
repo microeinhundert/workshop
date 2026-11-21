@@ -8,9 +8,17 @@ import { AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
  * The diagnostic of a download URL Studio refuses to fetch, or nothing when it may fetch it.
  */
 const rejectionOf = (downloadUrl: string) => {
-  const reason = Option.map(Result.getFailure(requireAttachmentUrl({ download_url: downloadUrl, file_id: 'file-scene' })), (failure) => {
-    return failure.reason;
-  });
+  const reason = Option.map(
+    Result.getFailure(
+      requireAttachmentUrl({
+        download_url: downloadUrl,
+        file_id: 'file-scene',
+      }),
+    ),
+    (failure) => {
+      return failure.reason;
+    },
+  );
 
   return Option.filter(reason, Schema.is(AttachmentUrlRejected));
 };
@@ -36,35 +44,93 @@ const rejectedHostOf = (downloadUrl: string) => {
 /**
  * Ports a URL can name that differ from the HTTPS default.
  */
-const NonstandardPort = Schema.Int.check(Schema.isBetween({ maximum: 65_535, minimum: 444 }));
+const NonstandardPort = Schema.Int.check(
+  Schema.isBetween({
+    maximum: 65_535,
+    minimum: 444,
+  }),
+);
 
 describe('Attachment download URLs', () => {
   it.each([
-    { reason: 'untrusted_host', url: 'https://unknown.example/photo?signature=secret' },
-    { reason: 'untrusted_host', url: 'https://127.0.0.1/image' },
-    { reason: 'untrusted_host', url: 'https://files.oaiusercontent.com.evil.test/image' },
-    { reason: 'untrusted_host', url: 'https://blob.core.windows.net/photo' },
-    { reason: 'untrusted_host', url: 'https://evilblob.core.windows.net/photo' },
-    { reason: 'untrusted_host', url: 'https://oaisdmntprdenmarkeast.blob.core.windows.net.evil.test/photo' },
-    { reason: 'non_https_url', url: 'http://files.oaiusercontent.com/photo?signature=secret' },
-    { reason: 'non_https_url', url: 'http://oaisdmntprdenmarkeast.blob.core.windows.net/photo' },
-    { reason: 'non_https_url', url: 'file:///tmp/photo.png' },
-    { reason: 'embedded_credentials', url: 'https://private:secret@files.oaiusercontent.com/photo' },
-    { reason: 'embedded_credentials', url: 'https://user:pass@oaisdmntprdenmarkeast.blob.core.windows.net/photo' },
-    { reason: 'nonstandard_port', url: 'https://files.oaiusercontent.com:444/photo' },
-    { reason: 'nonstandard_port', url: 'https://oaisdmntprdenmarkeast.blob.core.windows.net:444/photo' },
-    { reason: 'url_fragment', url: 'https://files.oaiusercontent.com/photo#secret' },
+    {
+      reason: 'untrusted_host',
+      url: 'https://unknown.example/photo?signature=secret',
+    },
+    {
+      reason: 'untrusted_host',
+      url: 'https://127.0.0.1/image',
+    },
+    {
+      reason: 'untrusted_host',
+      url: 'https://files.oaiusercontent.com.evil.test/image',
+    },
+    {
+      reason: 'untrusted_host',
+      url: 'https://blob.core.windows.net/photo',
+    },
+    {
+      reason: 'untrusted_host',
+      url: 'https://evilblob.core.windows.net/photo',
+    },
+    {
+      reason: 'untrusted_host',
+      url: 'https://oaisdmntprdenmarkeast.blob.core.windows.net.evil.test/photo',
+    },
+    {
+      reason: 'non_https_url',
+      url: 'http://files.oaiusercontent.com/photo?signature=secret',
+    },
+    {
+      reason: 'non_https_url',
+      url: 'http://oaisdmntprdenmarkeast.blob.core.windows.net/photo',
+    },
+    {
+      reason: 'non_https_url',
+      url: 'file:///tmp/photo.png',
+    },
+    {
+      reason: 'embedded_credentials',
+      url: 'https://private:secret@files.oaiusercontent.com/photo',
+    },
+    {
+      reason: 'embedded_credentials',
+      url: 'https://user:pass@oaisdmntprdenmarkeast.blob.core.windows.net/photo',
+    },
+    {
+      reason: 'nonstandard_port',
+      url: 'https://files.oaiusercontent.com:444/photo',
+    },
+    {
+      reason: 'nonstandard_port',
+      url: 'https://oaisdmntprdenmarkeast.blob.core.windows.net:444/photo',
+    },
+    {
+      reason: 'url_fragment',
+      url: 'https://files.oaiusercontent.com/photo#secret',
+    },
   ])('rejects a URL for the $reason reason: $url', ({ reason, url }) => {
     assert.deepStrictEqual(rejectionReasonOf(url), Option.some(reason));
   });
 
   it.each([
-    { url: 'https://files.oaiusercontent.com/photo?sig=test' },
-    { url: 'https://oaisdmntprcentralus.blob.core.windows.net/photo?sig=test' },
-    { url: 'https://another-account.blob.core.windows.net/photo?sig=test' },
-    { url: 'https://nested.account.blob.core.windows.net/photo?sig=test' },
+    {
+      url: 'https://files.oaiusercontent.com/photo?sig=test',
+    },
+    {
+      url: 'https://oaisdmntprcentralus.blob.core.windows.net/photo?sig=test',
+    },
+    {
+      url: 'https://another-account.blob.core.windows.net/photo?sig=test',
+    },
+    {
+      url: 'https://nested.account.blob.core.windows.net/photo?sig=test',
+    },
   ])('accepts the attachment host URL $url unchanged', ({ url }) => {
-    const accepted = requireAttachmentUrl({ download_url: url, file_id: 'file-scene' });
+    const accepted = requireAttachmentUrl({
+      download_url: url,
+      file_id: 'file-scene',
+    });
 
     assert.deepStrictEqual(accepted, Result.succeed(url));
   });
@@ -79,7 +145,13 @@ describe('Attachment download URLs', () => {
     assert.deepStrictEqual(Option.map(rejection, Predicate.hasProperty('host')), Option.some(false));
   });
 
-  it.prop('rejects every port other than the HTTPS default', { port: NonstandardPort }, ({ port }) => {
-    return Equal.equals(rejectionReasonOf(`https://files.oaiusercontent.com:${port}/photo`), Option.some('nonstandard_port'));
-  });
+  it.prop(
+    'rejects every port other than the HTTPS default',
+    {
+      port: NonstandardPort,
+    },
+    ({ port }) => {
+      return Equal.equals(rejectionReasonOf(`https://files.oaiusercontent.com:${port}/photo`), Option.some('nonstandard_port'));
+    },
+  );
 });

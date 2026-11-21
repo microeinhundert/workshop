@@ -21,7 +21,10 @@ const REVISE_PROMPT = 'Save the complete revised composition prompt before gener
  * Tool arguments that start a follow-up edit of a generation.
  */
 const editArguments = (ref: WireRef, instruction = 'Extend the hair to the knees') => {
-  return { ...ref, instruction };
+  return {
+    ...ref,
+    instruction,
+  };
 };
 
 /**
@@ -31,14 +34,22 @@ const editedCompletion = Effect.gen(function* () {
   const { draft, fixture, ref } = yield* completedGeneration;
   const child = yield* fixture.tool('compose_edit', editArguments(ref));
 
-  return { child, draft, fixture, ref };
+  return {
+    child,
+    draft,
+    fixture,
+    ref,
+  };
 });
 
 /**
  * Revises a follow-up draft and submits it as a fresh version.
  */
 const generateVersion = Effect.fn('generateVersion')(function* (fixture: Studio, childRef: WireRef, update: WireArguments) {
-  yield* fixture.tool('compose_update', { draftId: childRef.draftId, ...update });
+  yield* fixture.tool('compose_update', {
+    draftId: childRef.draftId,
+    ...update,
+  });
   yield* fixture.tool('compose_generate', childRef);
 
   return childRef;
@@ -112,20 +123,45 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
 
-      const failure = yield* fixture.toolError('compose_generate', { draftId: child.id, requestId: 'edit-1' });
+      const failure = yield* fixture.toolError('compose_generate', {
+        draftId: child.id,
+        requestId: 'edit-1',
+      });
 
       assert.strictEqual(failure.message, REVISE_PROMPT);
     });
   });
 
-  it.effect.each<{ readonly index: number; readonly label: string; readonly role: keyof Studio['images'] }>([
-    { index: 0, label: 'scene', role: 'scene' },
-    { index: 1, label: 'identity', role: 'person' },
+  it.effect.each<{
+    readonly index: number;
+    readonly label: string;
+    readonly role: keyof Studio['images'];
+  }>([
+    {
+      index: 0,
+      label: 'scene',
+      role: 'scene',
+    },
+    {
+      index: 1,
+      label: 'identity',
+      role: 'person',
+    },
   ])('sends the original $label to BFL for a fresh version', ({ index, role }) => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
 
-      yield* generateVersion(fixture, { draftId: child.id, requestId: 'edit-1' }, { boxes: layout(), prompt: CAPTION });
+      yield* generateVersion(
+        fixture,
+        {
+          draftId: child.id,
+          requestId: 'edit-1',
+        },
+        {
+          boxes: layout(),
+          prompt: CAPTION,
+        },
+      );
 
       const sent = yield* submission(fixture, 'last');
       assertSome(Array.get(sent.images, index), fixture.images[role]);
@@ -135,7 +171,10 @@ describe('Follow-up editing', () => {
   it.effect('starts from the selected version’s saved prompt after draft changes', () => {
     return Effect.gen(function* () {
       const { draft, fixture, ref } = yield* completedGeneration;
-      yield* fixture.tool('compose_update', { draftId: draft.id, prompt: 'An unrelated later prompt with different clothing and pose.' });
+      yield* fixture.tool('compose_update', {
+        draftId: draft.id,
+        prompt: 'An unrelated later prompt with different clothing and pose.',
+      });
 
       const child = yield* fixture.tool('compose_edit', editArguments(ref));
 
@@ -159,7 +198,16 @@ describe('Follow-up editing', () => {
       const { child, fixture } = yield* editedCompletion;
       const revised = `${CAPTION} Her straight hair reaches her knees.`;
 
-      yield* generateVersion(fixture, { draftId: child.id, requestId: 'fresh-1' }, { prompt: revised });
+      yield* generateVersion(
+        fixture,
+        {
+          draftId: child.id,
+          requestId: 'fresh-1',
+        },
+        {
+          prompt: revised,
+        },
+      );
 
       const sent = yield* submission(fixture, 'last');
       assert.include(sent.prompt, revised);
@@ -169,7 +217,18 @@ describe('Follow-up editing', () => {
   it.effect('keeps original references across repeated prompt revisions', () => {
     return Effect.gen(function* () {
       const { child, draft, fixture } = yield* editedCompletion;
-      const childRef = yield* generateVersion(fixture, { draftId: child.id, requestId: 'fresh-1' }, { prompt: `${CAPTION} Her hair reaches her knees.` });
+
+      const childRef = yield* generateVersion(
+        fixture,
+        {
+          draftId: child.id,
+          requestId: 'fresh-1',
+        },
+        {
+          prompt: `${CAPTION} Her hair reaches her knees.`,
+        },
+      );
+
       yield* fixture.tool('compose_poll', childRef);
 
       const grandchild = yield* fixture.tool('compose_edit', editArguments(childRef));
@@ -182,7 +241,10 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const { child, fixture } = yield* editedCompletion;
 
-      yield* fixture.call('compose_generate', { draftId: child.id, requestId: 'blocked' });
+      yield* fixture.call('compose_generate', {
+        draftId: child.id,
+        requestId: 'blocked',
+      });
 
       const submissions = yield* fixture.submissions;
       assert.lengthOf(submissions, 1);
@@ -193,12 +255,26 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const { draft, ref } = yield* fixture.prepared;
-      const choices = { clothing: 'linen', mode: 'replace', pose: 'seated' };
-      yield* fixture.tool('compose_update', { choices, draftId: draft.id });
+
+      const choices = {
+        clothing: 'linen',
+        mode: 'replace',
+        pose: 'seated',
+      };
+
+      yield* fixture.tool('compose_update', {
+        choices,
+        draftId: draft.id,
+      });
       yield* fixture.tool('compose_generate', ref);
       MutableRef.set(fixture.state.ready, true);
       yield* fixture.tool('compose_poll', ref);
-      yield* fixture.tool('compose_update', { choices: { pose: 'standing' }, draftId: draft.id });
+      yield* fixture.tool('compose_update', {
+        choices: {
+          pose: 'standing',
+        },
+        draftId: draft.id,
+      });
 
       const child = yield* fixture.tool('compose_edit', editArguments(ref));
 
@@ -232,7 +308,9 @@ describe('Follow-up editing', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* editedCompletion;
 
-      const history = yield* fixture.tool('compose_history', { draftId: ref.draftId });
+      const history = yield* fixture.tool('compose_history', {
+        draftId: ref.draftId,
+      });
 
       const entry = yield* Effect.fromOption(Array.head(history.generations));
       assert.strictEqual(entry.requestId, ref.requestId);
@@ -242,11 +320,17 @@ describe('Follow-up editing', () => {
   it.effect('preserves the parent draft when an edit is created', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedGeneration;
-      const before = yield* fixture.tool('compose_read', { draftId: ref.draftId });
+
+      const before = yield* fixture.tool('compose_read', {
+        draftId: ref.draftId,
+      });
 
       yield* fixture.tool('compose_edit', editArguments(ref));
 
-      const after = yield* fixture.tool('compose_read', { draftId: ref.draftId });
+      const after = yield* fixture.tool('compose_read', {
+        draftId: ref.draftId,
+      });
+
       assert.deepStrictEqual(after, before);
     });
   });

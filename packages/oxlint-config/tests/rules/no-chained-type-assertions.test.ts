@@ -4,11 +4,17 @@ import { noChainedTypeAssertions } from '#src/rules/no-chained-type-assertions.t
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'chained' };
+const ERROR = {
+  messageId: 'chained',
+};
 
 ruleTester.run('studio/no-chained-type-assertions', noChainedTypeAssertions, {
   invalid: [
-    { code: 'const value = input as unknown as User;', errors: [ERROR], name: 'as chain' },
+    {
+      code: 'const value = input as unknown as User;',
+      errors: [ERROR],
+      name: 'as chain',
+    },
     {
       code: 'const value = (input as unknown) as User;',
       errors: [ERROR],

@@ -17,7 +17,13 @@ const FAILURE = 'The fake BFL failed this generation.';
  * The status of a finished job, with its image at BFL's delivery host.
  */
 const readyStatus = (id: string): StatusAnswer => {
-  return { id, result: { sample: `${BFL_DELIVERY_ORIGIN}/results/${id}.png` }, status: 'Ready' };
+  return {
+    id,
+    result: {
+      sample: `${BFL_DELIVERY_ORIGIN}/results/${id}.png`,
+    },
+    status: 'Ready',
+  };
 };
 
 /**
@@ -26,7 +32,13 @@ const readyStatus = (id: string): StatusAnswer => {
  */
 const STATUS_BY_BEHAVIOUR = {
   failed: (id) => {
-    return { details: { error: FAILURE }, id, status: 'Error' };
+    return {
+      details: {
+        error: FAILURE,
+      },
+      id,
+      status: 'Error',
+    };
   },
   'insufficient-credits': (id) => {
     return readyStatus(id);
@@ -35,10 +47,16 @@ const STATUS_BY_BEHAVIOUR = {
     return readyStatus(id);
   },
   moderated: (id) => {
-    return { id, status: 'Content Moderated' };
+    return {
+      id,
+      status: 'Content Moderated',
+    };
   },
   pending: (id) => {
-    return { id, status: 'Pending' };
+    return {
+      id,
+      status: 'Pending',
+    };
   },
   success: (id) => {
     return readyStatus(id);
@@ -52,7 +70,10 @@ const STATUS_BY_BEHAVIOUR = {
 export const jobStatus = (id: string, behaviour: Option.Option<BflBehaviour>): StatusAnswer => {
   return Option.match(behaviour, {
     onNone: () => {
-      return { id, status: 'Task not found' };
+      return {
+        id,
+        status: 'Task not found',
+      };
     },
     onSome: (known) => {
       return STATUS_BY_BEHAVIOUR[known](id);

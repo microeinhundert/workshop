@@ -58,7 +58,9 @@ const referenceSection = (images: ReferenceImages) => {
  */
 const requireLayoutJson = (rows: readonly LayoutRow[]) => {
   return Result.mapError(encodeFluxPromptLayout(rows), () => {
-    return ValidationError.make({ message: 'Save 1–64 measured bounding-box rows before generating' });
+    return ValidationError.make({
+      message: 'Save 1–64 measured bounding-box rows before generating',
+    });
   });
 };
 
@@ -82,7 +84,12 @@ const regionInstruction = ({ desc, from, id, tgtBbox: targetBox }: LayoutRow) =>
 /**
  * A validated prompt and layout that render into the final provider prompt.
  */
-class ReplacementLayout extends Schema.Class<ReplacementLayout, { readonly brand: unique symbol }>('ReplacementLayout')({
+class ReplacementLayout extends Schema.Class<
+  ReplacementLayout,
+  {
+    readonly brand: unique symbol;
+  }
+>('ReplacementLayout')({
   caption: Schema.String,
   images: ReferenceImages,
   layoutJson: Schema.String,
@@ -124,6 +131,11 @@ export const requireReplacementLayout = ({ boxes, prompt, referenceImages: image
     const rows = yield* requireLayoutRows(boxes, images);
     const layoutJson = yield* requireLayoutJson(rows);
 
-    return ReplacementLayout.make({ caption, images, layoutJson, rows });
+    return ReplacementLayout.make({
+      caption,
+      images,
+      layoutJson,
+      rows,
+    });
   });
 };

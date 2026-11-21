@@ -105,11 +105,27 @@ export const requireSafetyCommentForTypeAssertion = defineRule({
      * Reports a non-const assertion that no safety comment justifies.
      */
     const checkAssertion = (assertion: TypeAssertion) => {
-      if (isConstAssertion(assertion) || hasSafetyCommentFrom({ assertion, pattern, sourceCode: context.sourceCode }, assertion)) {
+      if (
+        isConstAssertion(assertion) ||
+        hasSafetyCommentFrom(
+          {
+            assertion,
+            pattern,
+            sourceCode: context.sourceCode,
+          },
+          assertion,
+        )
+      ) {
         return;
       }
 
-      context.report({ data: { marker: Array.headNonEmpty(markers) }, messageId: 'missingSafetyComment', node: assertion });
+      context.report({
+        data: {
+          marker: Array.headNonEmpty(markers),
+        },
+        messageId: 'missingSafetyComment',
+        node: assertion,
+      });
     };
 
     return {
@@ -118,7 +134,11 @@ export const requireSafetyCommentForTypeAssertion = defineRule({
     };
   },
   meta: {
-    defaultOptions: [{ markers: ['SAFETY'] }],
+    defaultOptions: [
+      {
+        markers: ['SAFETY'],
+      },
+    ],
     docs: {
       description: 'Require a nearby SAFETY comment for every TypeScript type assertion except const assertions.',
     },
@@ -130,7 +150,10 @@ export const requireSafetyCommentForTypeAssertion = defineRule({
         additionalProperties: false,
         properties: {
           markers: {
-            items: { minLength: 1, type: 'string' },
+            items: {
+              minLength: 1,
+              type: 'string',
+            },
             minItems: 1,
             type: 'array',
             uniqueItems: true,

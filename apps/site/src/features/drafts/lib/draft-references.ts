@@ -17,7 +17,9 @@ type ImageStore = Images['Service'];
  */
 const requireStoredReference = <Asset>(asset: Option.Option<Asset>): Result.Result<Asset, MissingReferenceError> => {
   return Result.fromOption(asset, () => {
-    return MissingReferenceError.make({ message: 'A saved reference image is unavailable; attach it again before generating' });
+    return MissingReferenceError.make({
+      message: 'A saved reference image is unavailable; attach it again before generating',
+    });
   });
 };
 
@@ -41,7 +43,9 @@ export const storedSize = Effect.fnUntraced(function* (images: ImageStore, entri
     ([, reference]) => {
       return Effect.map(loadStoredAsset(images, reference), Struct.get('size'));
     },
-    { concurrency: 1 },
+    {
+      concurrency: 1,
+    },
   );
 
   return Number.sumAll([initialSize, ...sizes]);
@@ -60,7 +64,13 @@ const loadBudgetedReference = Effect.fnUntraced(function* (images: ImageStore, t
 
   yield* Effect.fromResult(requireReferenceBudget(loadedSize));
 
-  return [role, { ...reference, asset }] as const;
+  return [
+    role,
+    {
+      ...reference,
+      asset,
+    },
+  ] as const;
 });
 
 /**
@@ -76,7 +86,9 @@ export const loadDraftReferences = (services: { readonly images: ImageStore }) =
       (entry) => {
         return loadBudgetedReference(services.images, totalSize, entry);
       },
-      { concurrency: 1 },
+      {
+        concurrency: 1,
+      },
     );
 
     return Record.fromEntries(loadedEntries);

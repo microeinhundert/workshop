@@ -24,7 +24,9 @@ export const createSubmissions = (requests: RequestsMatching): Submissions => {
       (captured) => {
         return decodeSubmission(bodyText(captured.init?.body));
       },
-      { concurrency: 1 },
+      {
+        concurrency: 1,
+      },
     );
   });
 };
@@ -33,7 +35,12 @@ export const createSubmissions = (requests: RequestsMatching): Submissions => {
  * The parsed body of the first or the most recent paid BFL submission; the fixture dies loudly when nothing was
  * submitted.
  */
-export const submission = Effect.fn('submission')(function* (fixture: { readonly submissions: Submissions }, position: 'first' | 'last') {
+export const submission = Effect.fn('submission')(function* (
+  fixture: {
+    readonly submissions: Submissions;
+  },
+  position: 'first' | 'last',
+) {
   const submissions = yield* fixture.submissions;
   const selected = position === 'first' ? Array.head(submissions) : Array.last(submissions);
 

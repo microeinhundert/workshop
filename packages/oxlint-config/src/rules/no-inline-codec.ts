@@ -28,12 +28,20 @@ export const noInlineCodec = defineRule({
           return;
         }
 
-        context.report({ data: { constructor: constructor.value }, messageId: 'inlineCodec', node: node.callee });
+        context.report({
+          data: {
+            constructor: constructor.value,
+          },
+          messageId: 'inlineCodec',
+          node: node.callee,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow building a Schema codec and applying it in the same expression.' },
+    docs: {
+      description: 'Disallow building a Schema codec and applying it in the same expression.',
+    },
     messages: {
       inlineCodec: '`{{constructor}}(…)(value)` rebuilds the codec on every call. Build it once, as a module-scope constant or in a factory that runs once per schema, and call that.',
     },

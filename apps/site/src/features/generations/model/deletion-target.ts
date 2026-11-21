@@ -8,7 +8,10 @@ import { GENERATION_REF_KEYS, GenerationRefSchema } from '#src/shared/model/iden
  */
 export const DeletionTargetSchema = Schema.TaggedUnion({
   Generation: GenerationRefSchema.fields,
-  Group: { ...GenerationRefSchema.fields, count: Schema.Int },
+  Group: {
+    ...GenerationRefSchema.fields,
+    count: Schema.Int,
+  },
 });
 
 /**

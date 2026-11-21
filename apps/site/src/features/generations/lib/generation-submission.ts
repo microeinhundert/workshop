@@ -71,9 +71,25 @@ const prepare = Effect.fn('Generations.prepare')(function* (drafts: SubmissionSe
 
   const { images, input, key } = yield* prepareSubmission(drafts, composition);
   const now = yield* DateTime.now;
-  const generation = Generation.start({ group: member, input: input.snapshot, now, ref, submittedPrompt: input.prompt });
 
-  return { generation, key, member, submission: { images, prompt: input.prompt, resolution: input.snapshot.resolution } };
+  const generation = Generation.start({
+    group: member,
+    input: input.snapshot,
+    now,
+    ref,
+    submittedPrompt: input.prompt,
+  });
+
+  return {
+    generation,
+    key,
+    member,
+    submission: {
+      images,
+      prompt: input.prompt,
+      resolution: input.snapshot.resolution,
+    },
+  };
 });
 
 /**
@@ -104,7 +120,12 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (ev
     yield* markDraftSubmitted(ref);
   }
 
-  yield* events.publish(GenerationEventSchema.cases.GenerationSubmitted.make({ ref, status: generation.status }));
+  yield* events.publish(
+    GenerationEventSchema.cases.GenerationSubmitted.make({
+      ref,
+      status: generation.status,
+    }),
+  );
 
   return generation;
 });
@@ -115,7 +136,14 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (ev
  */
 const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (ref: GenerationRef, member: MemberSubmission) {
   const generations = yield* Generations;
-  const parent = yield* generations.get(GenerationRefSchema.make({ draftId: ref.draftId, requestId: member.batchId }));
+
+  const parent = yield* generations.get(
+    GenerationRefSchema.make({
+      draftId: ref.draftId,
+      requestId: member.batchId,
+    }),
+  );
+
   yield* domain(() => {
     return Result.flatMap(requireGeneration(parent), requireVisibleGeneration);
   });
@@ -184,10 +212,18 @@ export const submitOperations = (services: SubmissionServices) => {
     submit: Effect.fn('Generations.submit')(function* (ref: GenerationRef) {
       const composition = yield* services.draftAccess.composition(ref.draftId);
 
-      return yield* submitOnce(services, { composition, member: undefined, ref });
+      return yield* submitOnce(services, {
+        composition,
+        member: undefined,
+        ref,
+      });
     }),
     submitMember: (ref: GenerationRef, member: MemberSubmission) => {
-      return submitOnce(services, { composition: member.composition, member, ref });
+      return submitOnce(services, {
+        composition: member.composition,
+        member,
+        ref,
+      });
     },
   };
 };

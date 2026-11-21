@@ -36,11 +36,26 @@ const runOnFreshSite = (planned: PlannedCase, { port, workspace }: RunOptions) =
     const standIn = yield* standInOrigin;
 
     yield* emptySiteState;
-    const site = yield* siteDevServer({ port, standInOrigin: standIn });
-    yield* seedSite({ siteOrigin: site.origin, standInOrigin: standIn }, planned.scenario);
+
+    const site = yield* siteDevServer({
+      port,
+      standInOrigin: standIn,
+    });
+
+    yield* seedSite(
+      {
+        siteOrigin: site.origin,
+        standInOrigin: standIn,
+      },
+      planned.scenario,
+    );
     yield* script.select(planned.bflBehaviour);
 
-    return yield* runSpec({ output: path.join(workspace.folder, 'output', path.basename(spec, '.spec.ts')), siteOrigin: site.origin, spec });
+    return yield* runSpec({
+      output: path.join(workspace.folder, 'output', path.basename(spec, '.spec.ts')),
+      siteOrigin: site.origin,
+      spec,
+    });
   }, Effect.scoped);
 };
 
@@ -50,7 +65,14 @@ const runOnFreshSite = (planned: PlannedCase, { port, workspace }: RunOptions) =
  */
 export const runCase = Effect.fn('runCase')(function* (planned: PlannedCase, author: CaseAuthor, options: RunOptions) {
   const settlement = yield* settleCase(author, runOnFreshSite(planned, options));
-  const files = yield* saveCaseFiles({ caseId: planned.id, folder: options.results }, settlement.outcome);
+
+  const files = yield* saveCaseFiles(
+    {
+      caseId: planned.id,
+      folder: options.results,
+    },
+    settlement.outcome,
+  );
 
   return caseResult(planned, settlement, files);
 });

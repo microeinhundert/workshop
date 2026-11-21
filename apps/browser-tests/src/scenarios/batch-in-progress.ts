@@ -15,5 +15,9 @@ export const batchInProgress = Effect.fnUntraced(function* (studio: SeededStudio
   yield* studio.selectBflBehaviour('pending');
   const { ref } = yield* studio.prepared;
 
-  yield* studio.tool('compose_generate_bulk', { count: size, draftId: ref.draftId, requestId: GROUP_REQUEST });
+  yield* studio.tool('compose_generate_bulk', {
+    count: size,
+    draftId: ref.draftId,
+    requestId: GROUP_REQUEST,
+  });
 }, Effect.orDie);

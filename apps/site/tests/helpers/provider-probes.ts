@@ -25,5 +25,14 @@ export const statusChecks = ApplicationFixture.useSync((fixture) => {
  * Makes the provider report every status check as still pending.
  */
 export const keepPending = ApplicationFixture.useSync((fixture) => {
-  answerAlways(fixture.generator.poll, Function.constant(Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' }))));
+  answerAlways(
+    fixture.generator.poll,
+    Function.constant(
+      Effect.succeed(
+        ProviderObservationSchema.make({
+          status: 'Pending',
+        }),
+      ),
+    ),
+  );
 });

@@ -22,7 +22,10 @@ export const GroupItemSchema = Schema.Struct({
 /**
  * An error that occurred while polling one group member, identified by the member's index.
  */
-const PollErrorSchema = Schema.Struct({ index: Schema.Int, message: Schema.String });
+const PollErrorSchema = Schema.Struct({
+  index: Schema.Int,
+  message: Schema.String,
+});
 
 /**
  * State of a generation group's page, including how the browser should keep polling; a poll adds the

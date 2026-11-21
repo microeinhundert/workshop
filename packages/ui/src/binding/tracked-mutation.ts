@@ -67,5 +67,11 @@ export const useTrackedMutation = <Props, Failure>(handle: ComponentHandle<Props
     return Effect.when(program, Effect.map(Atom.get(progress.atom), Predicate.not(isBusy)));
   };
 
-  return { clearFailure, read: progress.read, reject, run, unlessBusy };
+  return {
+    clearFailure,
+    read: progress.read,
+    reject,
+    run,
+    unlessBusy,
+  };
 };

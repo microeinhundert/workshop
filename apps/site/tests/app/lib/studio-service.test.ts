@@ -12,7 +12,9 @@ import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
  */
 const EDIT_INSTRUCTION = 'Extend the hair to the knees';
 
-layer(applicationLayer, { buildPerTest: true })('Composition application use cases', (it) => {
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Composition application use cases', (it) => {
   it.effect('submits a repeated request ID only once', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* prepared;
@@ -28,7 +30,9 @@ layer(applicationLayer, { buildPerTest: true })('Composition application use cas
     return Effect.gen(function* () {
       const { app, draft } = yield* prepared;
 
-      const overview = yield* app.status({ draftId: draft.id });
+      const overview = yield* app.status({
+        draftId: draft.id,
+      });
 
       assert.strictEqual(overview.draftId, draft.id);
     });

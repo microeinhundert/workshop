@@ -8,7 +8,11 @@ import type { ToolName } from '#tests/helpers/tool-success.ts';
 /**
  * Decodes the published JSON schema of a property that only accepts listed strings.
  */
-const decodeEnumProperty = Schema.decodeUnknownEffect(Schema.Struct({ enum: Schema.Array(Schema.String) }));
+const decodeEnumProperty = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    enum: Schema.Array(Schema.String),
+  }),
+);
 
 /**
  * Names of the tools the Studio publishes, in alphabetical order.
@@ -66,10 +70,18 @@ describe('Public tool contracts', () => {
       assert.deepStrictEqual(attachment.inputSchema.properties?.file, {
         additionalProperties: false,
         properties: {
-          download_url: { type: 'string' },
-          file_id: { type: 'string' },
-          file_name: { type: 'string' },
-          mime_type: { type: 'string' },
+          download_url: {
+            type: 'string',
+          },
+          file_id: {
+            type: 'string',
+          },
+          file_name: {
+            type: 'string',
+          },
+          mime_type: {
+            type: 'string',
+          },
         },
         required: ['download_url', 'file_id'],
         type: 'object',

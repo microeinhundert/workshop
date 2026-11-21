@@ -19,5 +19,9 @@ export const REPORT_FILE = 'report.json';
  * The environment a Playwright run reads its task from, on top of the caller's without its secrets.
  */
 export const specEnvironment = (siteOrigin: string, output: string) => {
-  return { ...WITHHELD_SECRETS, [SITE_ORIGIN_VARIABLE]: siteOrigin, [SPEC_OUTPUT_VARIABLE]: output };
+  return {
+    ...WITHHELD_SECRETS,
+    [SITE_ORIGIN_VARIABLE]: siteOrigin,
+    [SPEC_OUTPUT_VARIABLE]: output,
+  };
 };

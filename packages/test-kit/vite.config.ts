@@ -23,7 +23,14 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // Test PNGs need synchronous deflate and CRC-32, which neither Effect nor purejsimage exposes.
     files: ['testing/png-images.ts'],
-    rules: { 'import/no-nodejs-modules': ['error', { allow: ['node:zlib'] }] },
+    rules: {
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:zlib'],
+        },
+      ],
+    },
   },
 ];
 
@@ -32,7 +39,9 @@ export default defineConfig({
     printWidth: 220,
     singleQuote: true,
     sortImports: true,
-    sortPackageJson: { sortScripts: true },
+    sortPackageJson: {
+      sortScripts: true,
+    },
   },
   lint: {
     ...STUDIO_LINT,

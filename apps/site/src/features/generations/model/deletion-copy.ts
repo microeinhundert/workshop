@@ -34,6 +34,12 @@ export const deletionDescription = DeletionTargetSchema.match({
  * The labels of the buttons that keep or delete the target.
  */
 export const deletionChoices = DeletionTargetSchema.match({
-  Generation: Function.constant({ confirm: 'Delete generation', keep: 'Keep generation' }),
-  Group: Function.constant({ confirm: 'Delete group', keep: 'Keep group' }),
+  Generation: Function.constant({
+    confirm: 'Delete generation',
+    keep: 'Keep generation',
+  }),
+  Group: Function.constant({
+    confirm: 'Delete group',
+    keep: 'Keep group',
+  }),
 });

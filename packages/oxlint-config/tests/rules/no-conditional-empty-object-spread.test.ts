@@ -7,7 +7,9 @@ import { noConditionalEmptyObjectSpread } from '#src/rules/no-conditional-empty-
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'avoid' };
+const ERROR = {
+  messageId: 'avoid',
+};
 
 describe('studio/no-conditional-empty-object-spread metadata', () => {
   it('offers no fix, since dropping the spread changes which properties exist', () => {
@@ -27,11 +29,19 @@ ruleTester.run('studio/no-conditional-empty-object-spread', noConditionalEmptyOb
     },
     {
       code: 'const result = { ...(value !== undefined && { value }) };',
-      errors: [{ messageId: 'logical' }],
+      errors: [
+        {
+          messageId: 'logical',
+        },
+      ],
     },
     {
       code: 'const result = { ...((condition) && ({ value })) };',
-      errors: [{ messageId: 'logical' }],
+      errors: [
+        {
+          messageId: 'logical',
+        },
+      ],
     },
   ],
   valid: ['const result = { value };', 'const result = { ...values };', 'const result = condition ? { value } : {};', 'const result = { ...(overrides ?? {}) };', 'const result = { ...(enabled && overrides) };'],

@@ -56,7 +56,10 @@ export const noConditionalEmptyObjectSpread = defineRule({
           return;
         }
 
-        context.report({ messageId: messageId.value, node });
+        context.report({
+          messageId: messageId.value,
+          node,
+        });
       },
     };
   },

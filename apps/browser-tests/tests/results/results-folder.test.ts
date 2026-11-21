@@ -18,7 +18,9 @@ const folderWith = Effect.fnUntraced(function* (names: readonly string[]) {
     (name) => {
       return fileSystem.writeFileString(path.join(folder, name), 'content');
     },
-    { concurrency: 1 },
+    {
+      concurrency: 1,
+    },
   );
 
   return folder;

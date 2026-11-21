@@ -216,7 +216,10 @@ const parsedSource = (project: AnalyzedProject, file: string) => {
     return `${String.slice(0, comment.start)(text)}${String.repeat(comment.end - comment.start)(' ')}${String.slice(comment.end)(text)}`;
   });
 
-  return { code, comments };
+  return {
+    code,
+    comments,
+  };
 };
 
 /**
@@ -239,7 +242,9 @@ const modulesWithCheckerDirectives = (project: AnalyzedProject) => {
   });
 };
 
-layer(projectLayer, { timeout: PROJECT_LOAD_TIMEOUT })('Architectural boundaries', (it) => {
+layer(projectLayer, {
+  timeout: PROJECT_LOAD_TIMEOUT,
+})('Architectural boundaries', (it) => {
   it.effect('gives every production module a place in the application graph and a hexagonal role', () => {
     return Effect.gen(function* () {
       const project = yield* Project;

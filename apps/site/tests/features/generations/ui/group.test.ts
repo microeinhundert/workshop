@@ -20,7 +20,9 @@ const WORKER = stubStudioWorker();
 /**
  * The Studio failure the Worker answers with when the group no longer exists.
  */
-const GONE = NotFoundError.make({ message: 'This group no longer exists.' });
+const GONE = NotFoundError.make({
+  message: 'This group no longer exists.',
+});
 
 describe('Group page', () => {
   it.live('shows the saved group with the way back to the generations', () => {
@@ -28,7 +30,13 @@ describe('Group page', () => {
       WORKER.serve({});
       const address = generationRef('draft', 'saved-group');
 
-      const view = yield* renderScoped(createElement(Group, { address, hydration: groupStatusQuery.seed(address, finishedGroup(address)) }));
+      const view = yield* renderScoped(
+        createElement(Group, {
+          address,
+          hydration: groupStatusQuery.seed(address, finishedGroup(address)),
+        }),
+      );
+
       yield* settled(() => {
         return view.$('#group-summary') !== null;
       });
@@ -45,10 +53,18 @@ describe('Group page', () => {
 
   it.live('reports why the group could not be loaded inside the page', () => {
     return Effect.gen(function* () {
-      WORKER.serve({ GroupStatus: Exit.fail(GONE) });
+      WORKER.serve({
+        GroupStatus: Exit.fail(GONE),
+      });
       const address = generationRef('draft', 'missing-group');
 
-      const view = yield* renderScoped(createElement(Group, { address, hydration: [] }));
+      const view = yield* renderScoped(
+        createElement(Group, {
+          address,
+          hydration: [],
+        }),
+      );
+
       yield* settled(() => {
         return view.$('#page-notice')?.textContent === GONE.message;
       });

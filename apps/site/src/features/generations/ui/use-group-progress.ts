@@ -68,8 +68,15 @@ export const useGroupProgress = (handle: Handle<GroupProps>) => {
   });
 
   const refresh = Effect.suspend(() => {
-    return Effect.all([Atom.set(requested.atom, true), Atom.refresh(statusQuery(handle.props)), Atom.refresh(groupProgressQuery(handle.props.address))], { concurrency: 1, discard: true });
+    return Effect.all([Atom.set(requested.atom, true), Atom.refresh(statusQuery(handle.props)), Atom.refresh(groupProgressQuery(handle.props.address))], {
+      concurrency: 1,
+      discard: true,
+    });
   });
 
-  return { progress, refresh, saved };
+  return {
+    progress,
+    refresh,
+    saved,
+  };
 };

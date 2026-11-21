@@ -10,7 +10,11 @@ import styles from '#src/features/generations/ui/generation-card-preview.module.
 /**
  * The card's preview with the image count of a group, linking to the composition when the card has a view page.
  */
-export const GenerationCardPreview = (handle: Handle<{ readonly card: typeof GenerationCardSchema.Type }>) => {
+export const GenerationCardPreview = (
+  handle: Handle<{
+    readonly card: typeof GenerationCardSchema.Type;
+  }>,
+) => {
   return () => {
     const { card } = handle.props;
 

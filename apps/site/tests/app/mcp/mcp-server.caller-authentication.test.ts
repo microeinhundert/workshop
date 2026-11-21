@@ -19,7 +19,13 @@ describe('MCP caller authentication', () => {
       const fixture = yield* studio();
       const draft = yield* fixture.tool('compose_create');
 
-      const failure = yield* fixture.toolError('compose_read', { draftId: draft.id }, 'bob');
+      const failure = yield* fixture.toolError(
+        'compose_read',
+        {
+          draftId: draft.id,
+        },
+        'bob',
+      );
 
       assert.strictEqual(failure.message, 'Composition not found');
     });

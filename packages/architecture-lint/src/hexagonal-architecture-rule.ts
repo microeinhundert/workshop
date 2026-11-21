@@ -38,7 +38,13 @@ export const hexagonalArchitectureRule = <Role extends string>(architecture: Arc
           return;
         }
 
-        context.report({ data: { violation: violation.value }, messageId: 'violation', node: source });
+        context.report({
+          data: {
+            violation: violation.value,
+          },
+          messageId: 'violation',
+          node: source,
+        });
       };
 
       return {

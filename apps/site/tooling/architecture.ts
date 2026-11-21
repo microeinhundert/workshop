@@ -17,14 +17,38 @@ export type SourceRole = 'application' | 'composition' | 'contract' | 'domain' |
  * Domain and application code stay free of infrastructure; adapters depend inward only.
  */
 const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule<SourceRole>> = {
-  application: { packages: ['effect'], roles: ['application', 'domain', 'kernel'] },
-  composition: { packages: ['*'], roles: ['application', 'composition', 'contract', 'domain', 'inbound', 'kernel', 'outbound', 'presentation'] },
-  contract: { packages: ['effect'], roles: ['contract', 'domain', 'kernel'] },
-  domain: { packages: ['effect'], roles: ['domain', 'kernel'] },
-  inbound: { packages: ['effect', 'remix'], roles: ['application', 'contract', 'domain', 'inbound', 'kernel', 'presentation'] },
-  kernel: { packages: ['effect'], roles: ['domain', 'kernel'] },
-  outbound: { packages: ['@cloudflare/workers-types', 'effect', 'purejsimage'], roles: ['domain', 'kernel', 'outbound'] },
-  presentation: { packages: ['effect', 'remix'], roles: ['contract', 'domain', 'kernel', 'presentation'] },
+  application: {
+    packages: ['effect'],
+    roles: ['application', 'domain', 'kernel'],
+  },
+  composition: {
+    packages: ['*'],
+    roles: ['application', 'composition', 'contract', 'domain', 'inbound', 'kernel', 'outbound', 'presentation'],
+  },
+  contract: {
+    packages: ['effect'],
+    roles: ['contract', 'domain', 'kernel'],
+  },
+  domain: {
+    packages: ['effect'],
+    roles: ['domain', 'kernel'],
+  },
+  inbound: {
+    packages: ['effect', 'remix'],
+    roles: ['application', 'contract', 'domain', 'inbound', 'kernel', 'presentation'],
+  },
+  kernel: {
+    packages: ['effect'],
+    roles: ['domain', 'kernel'],
+  },
+  outbound: {
+    packages: ['@cloudflare/workers-types', 'effect', 'purejsimage'],
+    roles: ['domain', 'kernel', 'outbound'],
+  },
+  presentation: {
+    packages: ['effect', 'remix'],
+    roles: ['contract', 'domain', 'kernel', 'presentation'],
+  },
 };
 
 /**

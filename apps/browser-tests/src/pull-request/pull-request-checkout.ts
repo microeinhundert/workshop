@@ -40,7 +40,15 @@ export const mergedCommit = (rawCommit: string) => {
  * What a git command printed, trimmed; a failing command fails.
  */
 const git = Effect.fnUntraced(function* (args: readonly string[]) {
-  const run = yield* Effect.flatMap(runTool('git', ChildProcess.make('git', args, { forceKillAfter: TOOL_SHUTDOWN_GRACE })), requireSuccess);
+  const run = yield* Effect.flatMap(
+    runTool(
+      'git',
+      ChildProcess.make('git', args, {
+        forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      }),
+    ),
+    requireSuccess,
+  );
 
   return String.trim(run.stdout);
 });
@@ -54,7 +62,15 @@ export const requireCheckoutOf = Effect.fn('requireCheckoutOf')(function* (pullR
   const rawHead = yield* git(['cat-file', '-p', head]);
   const mergedHead = mergedCommit(rawHead);
 
-  if (!isCheckoutOf({ head, mergedHead }, pullRequest.headCommit)) {
+  if (
+    !isCheckoutOf(
+      {
+        head,
+        mergedHead,
+      },
+      pullRequest.headCommit,
+    )
+  ) {
     return yield* ToolFailed.make({
       message: `The checkout is at ${head}, not at pull request #${pullRequest.number}'s head ${pullRequest.headCommit}; check it out first (gh pr checkout ${pullRequest.number}).`,
       output: '',

@@ -6,16 +6,46 @@ import { LAYERED_ARCHITECTURE } from '#tests/helpers/layered-architecture.ts';
 
 describe('Dependency violations', () => {
   it.each([
-    { source: 'src/features/drafts/lib/save-draft.ts', specifier: '#src/features/drafts/model/draft.ts' },
-    { source: 'src/features/drafts/lib/save-draft.ts', specifier: '#src/shared/model/identifier.ts' },
-    { source: 'src/features/drafts/lib/save-draft.ts', specifier: 'effect' },
-    { source: 'src/features/drafts/ui/draft-form.tsx', specifier: 'remix/component' },
-    { source: 'src/features/drafts/model/draft.ts', specifier: '@studio/kernel/model/identifier.ts' },
-    { source: 'src/shared/rpc/contract.ts', specifier: '#src/features/drafts/model/draft-view.ts' },
-    { source: 'src/app/main.ts', specifier: '#src/features/drafts/api/r2-drafts.ts' },
-    { source: 'src/app/main.ts', specifier: 'any-package' },
-    { source: 'src/features/drafts/lib/save-draft.ts', specifier: './neighbour.ts' },
-    { source: 'scripts/build.ts', specifier: '#src/app/main.ts' },
+    {
+      source: 'src/features/drafts/lib/save-draft.ts',
+      specifier: '#src/features/drafts/model/draft.ts',
+    },
+    {
+      source: 'src/features/drafts/lib/save-draft.ts',
+      specifier: '#src/shared/model/identifier.ts',
+    },
+    {
+      source: 'src/features/drafts/lib/save-draft.ts',
+      specifier: 'effect',
+    },
+    {
+      source: 'src/features/drafts/ui/draft-form.tsx',
+      specifier: 'remix/component',
+    },
+    {
+      source: 'src/features/drafts/model/draft.ts',
+      specifier: '@studio/kernel/model/identifier.ts',
+    },
+    {
+      source: 'src/shared/rpc/contract.ts',
+      specifier: '#src/features/drafts/model/draft-view.ts',
+    },
+    {
+      source: 'src/app/main.ts',
+      specifier: '#src/features/drafts/api/r2-drafts.ts',
+    },
+    {
+      source: 'src/app/main.ts',
+      specifier: 'any-package',
+    },
+    {
+      source: 'src/features/drafts/lib/save-draft.ts',
+      specifier: './neighbour.ts',
+    },
+    {
+      source: 'scripts/build.ts',
+      specifier: '#src/app/main.ts',
+    },
   ])('lets $source import $specifier', ({ source, specifier }) => {
     const violation = dependencyViolation(LAYERED_ARCHITECTURE, source, specifier);
 
@@ -60,9 +90,27 @@ describe('Dependency violations', () => {
   });
 
   it.each([
-    { expected: { layer: 0, role: 'contract' }, path: 'src/shared/rpc/contract.ts' },
-    { expected: { layer: 1, role: 'presentation' }, path: 'src/features/drafts/ui/draft-form.tsx' },
-    { expected: { layer: 2, role: 'composition' }, path: 'src/app/main.ts' },
+    {
+      expected: {
+        layer: 0,
+        role: 'contract',
+      },
+      path: 'src/shared/rpc/contract.ts',
+    },
+    {
+      expected: {
+        layer: 1,
+        role: 'presentation',
+      },
+      path: 'src/features/drafts/ui/draft-form.tsx',
+    },
+    {
+      expected: {
+        layer: 2,
+        role: 'composition',
+      },
+      path: 'src/app/main.ts',
+    },
   ])('classifies $path', ({ expected, path }) => {
     const source = classifySource(LAYERED_ARCHITECTURE, path);
 

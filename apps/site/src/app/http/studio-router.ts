@@ -26,7 +26,10 @@ interface StudioRouterOptions extends FrontendOptions {
  * plain-text 404 for every other path.
  */
 const createStudioRouter = (options: StudioRouterOptions) => {
-  const router = createRouter({ defaultHandler: notFoundResponse, middleware: studioMiddleware(options) });
+  const router = createRouter({
+    defaultHandler: notFoundResponse,
+    middleware: studioMiddleware(options),
+  });
 
   router.map(studioRoutes.assets, assetsController(options.assets));
   router.map(studioRoutes.data, dataController(options.rpc));

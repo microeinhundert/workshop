@@ -7,10 +7,29 @@ import { AttachmentHttpFailure } from '#src/shared/model/attachment-errors.ts';
 /**
  * HTTP statuses a file host can answer a download with that are not a success.
  */
-const FailureStatus = Schema.Int.check(Schema.isBetween({ maximum: 599, minimum: 300 }));
+const FailureStatus = Schema.Int.check(
+  Schema.isBetween({
+    maximum: 599,
+    minimum: 300,
+  }),
+);
 
 describe('Attachment download failures', () => {
-  it.prop('marks every failed status except a redirect as retryable', { status: FailureStatus }, ({ status }) => {
-    return Equal.equals(attachmentHttpFailure({ status }).reason, AttachmentHttpFailure.make({ isRetryable: status >= 400, status }));
-  });
+  it.prop(
+    'marks every failed status except a redirect as retryable',
+    {
+      status: FailureStatus,
+    },
+    ({ status }) => {
+      return Equal.equals(
+        attachmentHttpFailure({
+          status,
+        }).reason,
+        AttachmentHttpFailure.make({
+          isRetryable: status >= 400,
+          status,
+        }),
+      );
+    },
+  );
 });

@@ -4,7 +4,9 @@ import { noKnownValueWidening } from '#src/rules/no-known-value-widening.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'widening' };
+const ERROR = {
+  messageId: 'widening',
+};
 
 /**
  * Declarations the cases build on: a command type and a command value.
@@ -13,10 +15,22 @@ const PRELUDE = 'type Command = () => void; const startCommand = () => {};';
 
 ruleTester.run('studio/no-known-value-widening', noKnownValueWidening, {
   invalid: [
-    { code: 'const value: unknown = {};', errors: [ERROR] },
-    { code: 'const value: object = {};', errors: [ERROR] },
-    { code: 'let value: unknown; value = {};', errors: [ERROR] },
-    { code: 'function create(): unknown { return {}; }', errors: [ERROR] },
+    {
+      code: 'const value: unknown = {};',
+      errors: [ERROR],
+    },
+    {
+      code: 'const value: object = {};',
+      errors: [ERROR],
+    },
+    {
+      code: 'let value: unknown; value = {};',
+      errors: [ERROR],
+    },
+    {
+      code: 'function create(): unknown { return {}; }',
+      errors: [ERROR],
+    },
     {
       code: `${PRELUDE} const commands: Record<string, Command> = { start: startCommand };`,
       errors: [ERROR],
@@ -109,8 +123,14 @@ ruleTester.run('studio/no-known-value-widening', noKnownValueWidening, {
       code: `${PRELUDE} const commands: Record<string | 'start', Command> = { start: startCommand };`,
       errors: [ERROR],
     },
-    { code: 'const value: unknown = 1;', errors: [ERROR] },
-    { code: 'const value: object = [];', errors: [ERROR] },
+    {
+      code: 'const value: unknown = 1;',
+      errors: [ERROR],
+    },
+    {
+      code: 'const value: object = [];',
+      errors: [ERROR],
+    },
     {
       code: "function isString(value: unknown): value is string { return true; } isString('known');",
       errors: [ERROR],

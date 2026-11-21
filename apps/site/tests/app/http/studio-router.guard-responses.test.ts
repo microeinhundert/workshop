@@ -14,7 +14,9 @@ describe('HTTP guard responses', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.get('/mcp', { requestOrigin: null });
+      const response = yield* fixture.get('/mcp', {
+        requestOrigin: null,
+      });
 
       assert.deepStrictEqual([response.status, response.headers.get('allow')], [405, 'POST']);
     });
@@ -54,7 +56,16 @@ describe('HTTP guard responses', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.request('/mcp', { body: { id: 1, jsonrpc: '2.0', method: 'tools/list' }, headers: { 'sec-fetch-site': 'cross-site' } });
+      const response = yield* fixture.request('/mcp', {
+        body: {
+          id: 1,
+          jsonrpc: '2.0',
+          method: 'tools/list',
+        },
+        headers: {
+          'sec-fetch-site': 'cross-site',
+        },
+      });
 
       assert.strictEqual(response.status, 403);
     });
@@ -64,7 +75,12 @@ describe('HTTP guard responses', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: TEST_KEY }), requestOrigin: UNTRUSTED_ORIGIN });
+      const response = yield* fixture.request('/actions/connection', {
+        body: new URLSearchParams({
+          key: TEST_KEY,
+        }),
+        requestOrigin: UNTRUSTED_ORIGIN,
+      });
 
       assert.strictEqual(response.status, 403);
     });

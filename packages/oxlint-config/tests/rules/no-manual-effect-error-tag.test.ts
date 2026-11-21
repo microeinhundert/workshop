@@ -5,23 +5,43 @@ scriptRuleTester.run('no-manual-effect-error-tag', noManualEffectErrorTag, {
   invalid: [
     {
       code: 'Effect.catch((error) => error._tag === "NotFound" ? recover : fail);',
-      errors: [{ messageId: 'tag' }],
+      errors: [
+        {
+          messageId: 'tag',
+        },
+      ],
     },
     {
       code: 'Effect.catchEager(function (error) { return error.reason._tag === "Timeout" ? retry : fail; });',
-      errors: [{ messageId: 'reason' }],
+      errors: [
+        {
+          messageId: 'reason',
+        },
+      ],
     },
     {
       code: 'Effect.catchFilter(filter, (error) => error?._tag === "NotFound" ? recover : fail);',
-      errors: [{ messageId: 'tag' }],
+      errors: [
+        {
+          messageId: 'tag',
+        },
+      ],
     },
     {
       code: 'Effect.catch((error) => { switch (error.reason?._tag) { case "Timeout": return retry; } });',
-      errors: [{ messageId: 'reason' }],
+      errors: [
+        {
+          messageId: 'reason',
+        },
+      ],
     },
     {
       code: 'Effect.catchIf(predicate, (error) => { switch (error._tag) { case "NotFound": return recover; } });',
-      errors: [{ messageId: 'tag' }],
+      errors: [
+        {
+          messageId: 'tag',
+        },
+      ],
     },
   ],
   valid: ['error._tag === "NotFound";', 'Effect.catchTag("NotFound", recover);', 'Effect.catchTag("Wrapper", (error) => error.reason._tag === "Timeout" ? retry : fail);'],

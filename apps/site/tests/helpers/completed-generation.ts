@@ -9,5 +9,9 @@ export const completedGeneration = Effect.gen(function* () {
   const fixture = yield* studio();
   const { draft, ref } = yield* fixture.completed;
 
-  return { draft, fixture, ref };
+  return {
+    draft,
+    fixture,
+    ref,
+  };
 });

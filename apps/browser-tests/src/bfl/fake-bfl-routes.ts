@@ -20,12 +20,16 @@ const CREDITS = 1000;
 /**
  * The query of a status poll: the job it asks about.
  */
-const JobQuerySchema = Schema.Struct({ id: Schema.String });
+const JobQuerySchema = Schema.Struct({
+  id: Schema.String,
+});
 
 /**
  * The header a BFL request carries its key in.
  */
-const KeyHeaderSchema = Schema.Struct({ 'x-key': Schema.String });
+const KeyHeaderSchema = Schema.Struct({
+  'x-key': Schema.String,
+});
 
 /**
  * Answers a credits read.
@@ -50,13 +54,24 @@ const statusAnswer = HttpServerResponse.schemaJson(StatusAnswerSchema);
 /**
  * The answer to a request the fake cannot read.
  */
-const badRequest = HttpServerResponse.empty({ status: 400 });
+const badRequest = HttpServerResponse.empty({
+  status: 400,
+});
 
 /**
  * Refuses a request with an HTTP status and a reason, as BFL does.
  */
 const refuse = (status: number, detail: string) => {
-  return Effect.orDie(refusalAnswer({ detail }, { status }));
+  return Effect.orDie(
+    refusalAnswer(
+      {
+        detail,
+      },
+      {
+        status,
+      },
+    ),
+  );
 };
 
 /**
@@ -77,7 +92,13 @@ const withAcceptedKey = <Requirements>(handler: Effect.Effect<HttpServerResponse
 /**
  * The credits read the Site verifies a key with.
  */
-const readCredits = withAcceptedKey(Effect.orDie(creditsAnswer({ credits: CREDITS })));
+const readCredits = withAcceptedKey(
+  Effect.orDie(
+    creditsAnswer({
+      credits: CREDITS,
+    }),
+  ),
+);
 
 /**
  * Accepts a submission as a new job, polled at BFL's API host, or refuses it when the script says the account has no
@@ -93,7 +114,12 @@ const acceptSubmission = withAcceptedKey(
 
     const id = yield* script.submit;
 
-    return yield* Effect.orDie(submissionAnswer({ id, pollingUrl: `${BFL_API_ORIGIN}/v1/get_result?id=${id}` }));
+    return yield* Effect.orDie(
+      submissionAnswer({
+        id,
+        pollingUrl: `${BFL_API_ORIGIN}/v1/get_result?id=${id}`,
+      }),
+    );
   }),
 );
 

@@ -4,7 +4,9 @@ import { requireReadableSpacing } from '#src/rules/require-readable-spacing.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'expectedBlankLine' };
+const ERROR = {
+  messageId: 'expectedBlankLine',
+};
 
 ruleTester.run('studio/require-readable-spacing', requireReadableSpacing, {
   invalid: [
@@ -23,7 +25,11 @@ ruleTester.run('studio/require-readable-spacing', requireReadableSpacing, {
       errors: [ERROR, ERROR],
       output: 'const a = 1;\n\nconst b = {\n};\n\nconst c = 3;',
     },
-    { code: 'const a = 1;\nfoo(a);', errors: [ERROR], output: 'const a = 1;\n\nfoo(a);' },
+    {
+      code: 'const a = 1;\nfoo(a);',
+      errors: [ERROR],
+      output: 'const a = 1;\n\nfoo(a);',
+    },
     {
       code: 'export const a = 1;\n/** B docs. */\nexport type B = number;',
       errors: [ERROR],
@@ -34,7 +40,11 @@ ruleTester.run('studio/require-readable-spacing', requireReadableSpacing, {
       errors: [ERROR],
       output: 'const a = 1; // trailing\n\n// leading\nconst b = 2;',
     },
-    { code: 'const a = 1; foo(a);', errors: [ERROR], output: 'const a = 1;\n\n foo(a);' },
+    {
+      code: 'const a = 1; foo(a);',
+      errors: [ERROR],
+      output: 'const a = 1;\n\n foo(a);',
+    },
     {
       code: "import { a } from 'a';\nconst b = a;",
       errors: [ERROR],

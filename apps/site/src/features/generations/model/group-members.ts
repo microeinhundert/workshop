@@ -24,7 +24,11 @@ export interface GroupMember {
  */
 const groupMembers = (group: GenerationGroup, jobs: GroupMemberJobs): readonly GroupMember[] => {
   return Array.map(group.memberRefs, (ref, index) => {
-    return { index, job: Option.flatten(Array.get(jobs, index)), ref };
+    return {
+      index,
+      job: Option.flatten(Array.get(jobs, index)),
+      ref,
+    };
   });
 };
 

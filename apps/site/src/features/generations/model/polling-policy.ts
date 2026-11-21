@@ -22,8 +22,13 @@ export const POLL_REQUEST_TIMEOUT = Duration.seconds(15);
  */
 export const pollingGuidance = (continuePolling: boolean) => {
   if (!continuePolling) {
-    return { continuePolling: false };
+    return {
+      continuePolling: false,
+    };
   }
 
-  return { continuePolling: true, retryAfterSeconds: Duration.toSeconds(POLL_CHECK_INTERVAL) };
+  return {
+    continuePolling: true,
+    retryAfterSeconds: Duration.toSeconds(POLL_CHECK_INTERVAL),
+  };
 };

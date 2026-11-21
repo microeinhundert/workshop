@@ -53,7 +53,22 @@ const deleteGroupDuringStatusCheck = Effect.fn('deleteGroupDuringStatusCheck')(f
     return app.deleteGroup(ref);
   });
 
-  answerAlways(fixture.generator.poll, Function.constant(Effect.andThen(Effect.orDie(deletion), Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'late-result' }), status: 'Ready' })))));
+  answerAlways(
+    fixture.generator.poll,
+    Function.constant(
+      Effect.andThen(
+        Effect.orDie(deletion),
+        Effect.succeed(
+          ProviderObservationSchema.make({
+            result: Option.some({
+              sample: 'late-result',
+            }),
+            status: 'Ready',
+          }),
+        ),
+      ),
+    ),
+  );
 });
 
 /**
@@ -75,7 +90,9 @@ const storedResultKeys = ApplicationFixture.useSync((fixture) => {
   return keysUnder(fixture.ports.bucket, RESULTS_PREFIX);
 });
 
-layer(applicationLayer, { buildPerTest: true })('Generation group deletion', (it) => {
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Generation group deletion', (it) => {
   it.effect('removes a whole group from the library', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(4);

@@ -9,7 +9,12 @@ import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 /**
  * The reference images of a submission by role, each with its stored asset handle to upload.
  */
-export type GenerationImages = Record<string, ImageReference & { readonly asset: StoredAsset }>;
+export type GenerationImages = Record<
+  string,
+  ImageReference & {
+    readonly asset: StoredAsset;
+  }
+>;
 
 /**
  * The prompt, reference images and resolution of one BFL submission. The images are live asset handles, so this

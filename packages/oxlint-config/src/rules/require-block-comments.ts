@@ -131,7 +131,10 @@ export const requireBlockComments = defineRule({
         return;
       }
 
-      context.report({ messageId: 'missing', node: target });
+      context.report({
+        messageId: 'missing',
+        node: target,
+      });
     };
 
     return {

@@ -14,12 +14,17 @@ export const noReturnTernary = defineRule({
           return;
         }
 
-        context.report({ messageId: 'noReturnTernary', node: node.argument });
+        context.report({
+          messageId: 'noReturnTernary',
+          node: node.argument,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow returning a conditional expression; return the exceptional branch early and the happy path last.' },
+    docs: {
+      description: 'Disallow returning a conditional expression; return the exceptional branch early and the happy path last.',
+    },
     messages: {
       noReturnTernary: 'Return the exceptional branch early and the happy path last instead of returning a ternary.',
     },

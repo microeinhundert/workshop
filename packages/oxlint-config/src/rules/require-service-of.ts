@@ -82,12 +82,17 @@ export const requireServiceOf = defineRule({
           return;
         }
 
-        context.report({ messageId: 'serviceOf', node: literal.value });
+        context.report({
+          messageId: 'serviceOf',
+          node: literal.value,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Require Service.of around a service value written as an object literal.' },
+    docs: {
+      description: 'Require Service.of around a service value written as an object literal.',
+    },
     messages: {
       serviceOf: 'Wrap this service value in `Service.of({ … })`, so it is checked against the shape of the service it implements.',
     },
