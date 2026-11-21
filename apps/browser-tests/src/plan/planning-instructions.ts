@@ -12,7 +12,7 @@ Your task:
 1. Read the pull request (title, body and diff are in the files the prompt names) and as much of the code as you need to understand what it changes for a user of the website.
 2. If the body has a "## Test plan" section, every list item of it is a case you must plan. Set "testPlanItem" to that item, copied character for character.
 3. Add the cases you find worth running for this change, the most important first. Derive them from what the diff changes for a user; do not test what the pull request leaves untouched.
-4. If the pull request changes nothing a user can see or do in the browser (a refactor, tooling, tests, documentation, the plugin, the MCP tools alone) and has no test plan items, answer "nothing-to-test" with the reason.
+4. If the pull request changes nothing a user can see or do in the browser (a refactor, tooling, tests, documentation, the plugin, the MCP tools alone) and has no test plan items, answer "nothingToTest" with the reason.
 
 For every case:
 - "scenario" lists catalogue builders, run in order on the empty Site. Use the smallest scenario that gives the case its starting state.
