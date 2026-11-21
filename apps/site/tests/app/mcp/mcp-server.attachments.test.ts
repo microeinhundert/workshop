@@ -2,12 +2,14 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { png } from '@studio/test-kit/png-images.ts';
 import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
+import { encodeJson } from '@studio/test-kit/wire.ts';
 import { Effect, Function } from 'effect';
 
-import { storedBytes, storedText } from '#tests/helpers/bucket.ts';
+import { storedBytes } from '#tests/helpers/bucket.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { storedFormOf } from '#tests/helpers/image-inspection.ts';
-import { draftKey, imageKey } from '#tests/helpers/storage-keys.ts';
+import { imageKey } from '#tests/helpers/storage-keys.ts';
+import { storedDraftEncoded } from '#tests/helpers/stored-records.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -136,7 +138,10 @@ describe('Draft image attachments', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* draftWithImages;
 
-      assert.notInclude(storedText(fixture.bucket, draftKey(draft.id)), 'test-private');
+      const stored = yield* storedDraftEncoded(fixture, draft.id);
+      const json = yield* encodeJson(stored);
+
+      assert.notInclude(json, 'test-private');
     });
   });
 
@@ -144,7 +149,10 @@ describe('Draft image attachments', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* draftWithImages;
 
-      assert.notInclude(storedText(fixture.bucket, draftKey(draft.id)), imageFile().file_id);
+      const stored = yield* storedDraftEncoded(fixture, draft.id);
+      const json = yield* encodeJson(stored);
+
+      assert.notInclude(json, imageFile().file_id);
     });
   });
 

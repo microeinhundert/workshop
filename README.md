@@ -2,10 +2,10 @@
 
 FLUX Person Compose Studio composes a person into a scene with BFL's FLUX 3 Image model, driven conversationally from ChatGPT. It consists of two deliverables that are released separately:
 
-| Directory                      | Deliverable           | What it is                                                                                                                                                                     |
-| ------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`apps/site/`](apps/site/)     | ChatGPT Site (Studio) | A Cloudflare Worker hosted by ChatGPT Sites: the private web pages (connection, gallery, groups, results), the BFL integration, R2 storage, and the MCP server at `POST /mcp`. |
-| [`apps/plugin/`](apps/plugin/) | ChatGPT plugin        | The app-backed plugin that ChatGPT uses in conversation: a manifest, the reference to the Site's app, and the `flux-person-compose-studio` skill that guides the workflow.     |
+| Directory                      | Deliverable           | What it is                                                                                                                                                                                          |
+| ------------------------------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`apps/site/`](apps/site/)     | ChatGPT Site (Studio) | A Cloudflare Worker hosted by ChatGPT Sites: the private web pages (connection, gallery, groups, results), the BFL integration, D1 records and R2 image storage, and the MCP server at `POST /mcp`. |
+| [`apps/plugin/`](apps/plugin/) | ChatGPT plugin        | The app-backed plugin that ChatGPT uses in conversation: a manifest, the reference to the Site's app, and the `flux-person-compose-studio` skill that guides the workflow.                          |
 
 The rest of the repository is development tooling that is never published: [`apps/browser-tests/`](apps/browser-tests/), a CLI that runs the Site locally against a fake BFL (see its [README](apps/browser-tests/README.md)), and the workspace packages in [`packages/`](packages/) (see [Development](#development)). One of those, `@studio/ui`, a reusable Effect binding for Remix and design system that depends on nothing but Effect and Remix, reaches users bundled into the Site's Worker.
 

@@ -95,6 +95,26 @@ export class CredentialConfigurationError extends Schema.TaggedError<
 >()('CredentialConfigurationError', FAILURE_FIELDS) {}
 
 /**
+ * The migration token is configured but unusable, such as one with surrounding whitespace.
+ */
+export class MigrationConfigurationError extends Schema.TaggedError<
+  MigrationConfigurationError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('MigrationConfigurationError', FAILURE_FIELDS) {}
+
+/**
+ * The database schema is behind the code: Studio serves no user data until the pending migrations are applied.
+ */
+export class SchemaUpdatingError extends Schema.TaggedError<
+  SchemaUpdatingError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SchemaUpdatingError', FAILURE_FIELDS) {}
+
+/**
  * A foreign operation failed in a way Studio does not classify further.
  */
 export class OperationError extends Schema.TaggedError<
@@ -113,11 +133,13 @@ export const StudioFailureSchema = Schema.Union([
   ConnectionRequiredError,
   CredentialConfigurationError,
   GenerationNotReadyError,
+  MigrationConfigurationError,
   MissingReferenceError,
   NotFoundError,
   OperationError,
   PreviewUnavailableError,
   ResultUnavailableError,
+  SchemaUpdatingError,
   StorageConflictError,
   ValidationError,
 ]).pipe(Schema.toTaggedUnion('_tag'));

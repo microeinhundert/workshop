@@ -1,16 +1,15 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
-import { Effect, Exit, Function, Option, String } from 'effect';
+import { Effect, Exit, Function, Option } from 'effect';
 
-import { GenerationRecordSchema } from '#src/features/generations/model/generation-record.ts';
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { keysUnder } from '#tests/helpers/bucket.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
-import { afterFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
+import { afterFirstWrite } from '#tests/helpers/write-hooks.ts';
 
 /**
  * Storage prefix of the fixture user's result images.
@@ -27,16 +26,13 @@ const deleteGroupAfterClaim = Effect.fn('deleteGroupAfterClaim')(function* (ref:
     return app.deleteGroup(ref);
   });
 
-  afterFirstPut(
-    fixture.ports.bucket,
-    (write) => {
-      if (!String.endsWith(`/${member.requestId}`)(write.key)) {
-        return Effect.succeed(false);
-      }
-
-      return Effect.map(writtenJson(write, GenerationRecordSchema), (record) => {
-        return record.status === 'Submitting';
-      });
+  afterFirstWrite(
+    {
+      operation: fixture.ports.generations.claims,
+      write: fixture.ports.generations.repository.claim,
+    },
+    (record) => {
+      return record.requestId === member.requestId && record.status === 'Submitting';
     },
     deletion,
   );

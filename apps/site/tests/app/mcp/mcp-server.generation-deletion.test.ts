@@ -1,15 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 import { answerNext, forgetCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, MutableRef, Record, String, Struct } from 'effect';
+import { Array, Effect, Record, String, Struct } from 'effect';
 
-import { GenerationRecordSchema } from '#src/features/generations/model/generation-record.ts';
 import { StorageConflictError } from '#src/shared/model/studio-failures.ts';
-import { generationPath, type WireRef } from '#tests/helpers/addresses.ts';
-import { isStored, storedEncoded, storedJson } from '#tests/helpers/bucket.ts';
+import { generationPath } from '#tests/helpers/addresses.ts';
+import { isStored } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
-import { beforeFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
-import { jobKey, jobRecord, resultKey } from '#tests/helpers/storage-keys.ts';
-import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
+import { resultKey } from '#tests/helpers/storage-keys.ts';
+import { storedGenerationEncoded } from '#tests/helpers/stored-records.ts';
+import type { Studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
  * Completes a generation and deletes it.
@@ -37,25 +36,6 @@ const failFirstDeletion = (fixture: Studio) => {
   });
 };
 
-/**
- * Deletes the generation just before the poll writes its Ready job record.
- */
-const deleteBeforeReadySave = (fixture: Studio, ref: WireRef) => {
-  beforeFirstPut(
-    fixture.bucket,
-    (write) => {
-      if (write.key !== jobKey(ref)) {
-        return Effect.succeed(false);
-      }
-
-      return Effect.map(writtenJson(write, GenerationRecordSchema), (record) => {
-        return record.status === 'Ready';
-      });
-    },
-    fixture.tool('compose_delete_generation', ref),
-  );
-};
-
 describe('Individual generation deletion', () => {
   it.effect('removes stored image bytes', () => {
     return Effect.gen(function* () {
@@ -69,7 +49,7 @@ describe('Individual generation deletion', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
 
-      const marker = yield* storedEncoded(fixture.bucket, jobRecord(ref));
+      const marker = yield* storedGenerationEncoded(fixture, ref);
 
       assert.deepStrictEqual(Array.sort(Struct.keys(marker), String.Order), ['created', 'deletedAt', 'draftId', 'requestId', 'resolution', 'status']);
     });
@@ -195,20 +175,6 @@ describe('Individual generation deletion', () => {
       const response = yield* fixture.get(generationPath(route, ref));
 
       assert.strictEqual(response.status, 404);
-    });
-  });
-
-  it.effect('prevents a concurrent conditional save from overwriting deletion', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.submitted;
-      deleteBeforeReadySave(fixture, ref);
-      MutableRef.set(fixture.state.ready, true);
-
-      yield* fixture.call('compose_poll', ref);
-
-      const record = yield* storedJson(fixture.bucket, jobRecord(ref));
-      assert.strictEqual(record.status, 'Deleted');
     });
   });
 

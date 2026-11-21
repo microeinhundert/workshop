@@ -4,9 +4,8 @@ import { Array, Effect, MutableRef } from 'effect';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
-import { storedJson } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
-import { jobRecord } from '#tests/helpers/storage-keys.ts';
+import { storedGeneration } from '#tests/helpers/stored-records.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -168,7 +167,7 @@ describe('Resolution overrides', () => {
         resolution: '1k',
       });
 
-      const record = yield* storedJson(fixture.bucket, jobRecord(ref));
+      const record = yield* storedGeneration(fixture, ref);
       assert.strictEqual(record.input?.resolution, '4k');
     });
   });

@@ -1,7 +1,8 @@
-import type { SecureRandom } from 'effect/crypto';
+import type { Digest, SecureRandom } from 'effect/crypto';
 
 import type { StudioService } from '#src/app/lib/studio-service.ts';
 import type { UserData, UserPorts } from '#src/app/lib/user-data.ts';
+import type { SchemaMigrations } from '#src/shared/model/schema-migrations.ts';
 
 /**
  * What a program on the Studio facade needs: the facade itself and the repositories of the signed-in user.
@@ -9,7 +10,7 @@ import type { UserData, UserPorts } from '#src/app/lib/user-data.ts';
 export type StudioRequirements = StudioService | UserPorts;
 
 /**
- * The application services an inbound request runs on: the global facade, the request's repository opener and the
- * randomness that names a reported defect.
+ * The application services an inbound request runs on: the global facade, the request's repository opener, the
+ * randomness that names a reported defect and the digests the operator endpoints compare migration tokens by.
  */
-export type RequestServices = SecureRandom.SecureRandom | StudioService | UserData;
+export type RequestServices = Digest.Digest | SchemaMigrations | SecureRandom.SecureRandom | StudioService | UserData;

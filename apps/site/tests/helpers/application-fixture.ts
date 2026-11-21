@@ -23,6 +23,7 @@ import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { createPorts, type Ports } from '#tests/helpers/in-memory-ports.ts';
+import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 
 /**
  * The fixture user's repositories, as the request context of the Worker would provide them.
@@ -118,14 +119,15 @@ interface FixtureControls {
 export class ApplicationFixture extends Context.Service<ApplicationFixture, FixtureControls>()('@studio/site/tests/helpers/application-fixture/ApplicationFixture') {}
 
 /**
- * Application-level fixture: the composition use cases wired to fresh in-memory ports, with the fixture user's
+ * Application-level fixture: the composition use cases wired to fresh in-memory ports and a fresh migrated database, with the fixture user's
  * repositories and viewer provided as the Worker provides them per request. Suites build it per test with
  * `layer(applicationLayer, { buildPerTest: true })`; a test scripts the provider through `generator.submit`.
  */
 export const applicationLayer = Layer.unwrap(
-  Effect.sync(() => {
+  Effect.gen(function* () {
     const bytes = png();
-    const ports = createPorts(bytes);
+    const database = yield* migratedDatabase;
+    const ports = createPorts(bytes, database.sql);
 
     return Layer.mergeAll(
       fixtureLayer(ports),
