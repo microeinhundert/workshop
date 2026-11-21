@@ -1,0 +1,91 @@
+# Deploying the Studio to ChatGPT Sites
+
+The Studio's GitHub repository and its Sites source repository are separate.
+Publish from a prepared standalone checkout of `apps/site/`, with its workspace
+packages vendored. A GitHub commit or release alone does not update the Site.
+
+## Confirm the destination
+
+Read `apps/site/.openai/hosting.json` and resolve its `project_id` with Sites
+`get_site`. The current production URL is
+<https://flux-compose-studio.freecoast8.chatgpt.site>.
+
+If Sites returns `project_not_found`, check the selected account/workspace. If
+necessary, discover the existing Site and call `get_site` with
+`include_mcp_connection: true`; verify that its returned plugin ID matches the
+intended plugin. During the November 21, 2026 deployment, the repository still
+pointed to an older Site even though the current Site was available to its owner.
+Do not create another Site or guess a replacement ID to recover an update.
+Copy identifiers exactly from Sites and Plugin Creator responses.
+
+Keep the hosting project ID, the plugin's `.app.json` binding, both plugin
+manifests and the documented URL consistent. The plugin's app ID and plugin name
+come from Plugin Creator; the Site project ID comes from Sites. They are distinct
+identifiers. Sync the published plugin version when reconciling its manifests.
+Updating the Site refreshes its MCP tools; updating authored plugin skills is a
+separate release.
+
+## Prepare the source
+
+1. Fetch the intended GitHub revision and record its full SHA.
+2. Use the Sites source helper with the existing project's write credential to
+   open its source repository in a separate checkout. Keep the returned source
+   result for packaging. Pass credentials through the helper's hidden stdin;
+   never save them to a file or place them in a command argument.
+3. Replace the checkout's application files with `git archive <revision>:apps/site`
+   from GitHub. Remove obsolete application files from the previous version, but
+   preserve the checkout's `.git`, Sites helper state and existing hosting manifest.
+   Retain the destination's project ID and storage/capability declarations when
+   reconciling the incoming manifest. Do not copy the monorepo's `.git` directory.
+4. From the **monorepo root**, run:
+
+   ```sh
+   bash scripts/prepare-sites-checkout.sh /absolute/path/to/sites-checkout
+   ```
+
+   This copies the transitive workspace packages into `vendor/`, rewrites their
+   local dependencies and creates the standalone lockfile. It resolves transitive
+   dependencies; inspect failures before proceeding. Do not commit the prepared
+   package manifest, lockfile or `vendor/` directory back into `apps/site/`.
+5. From the **Sites checkout**, run the Sites `install-dependencies.mjs` helper.
+   The install's prepare hook patches TypeScript and generates the Site's CSS
+   typings. The build also generates typings for the vendored UI package.
+
+Use the repository's `.node-version` and npm version allowed by `devEngines`.
+Run Sites helpers from the standalone checkout: running the identity helper from
+the monorepo root can create an unrelated root `.openai/hosting.json`. An identity
+helper rejection that the manifest belongs to another Site requires reconciling
+the verified destination, rather than generating another project.
+
+In a network-restricted Codex session, `Could not resolve host` for GitHub, the
+Sites Git endpoint or npm can be a sandbox network restriction. Use the normal
+network approval path for the same operation. This does not require changing the
+application, its dependency versions or its hosting configuration.
+
+## Validate and publish
+
+Use the Sites source helper to run these ordered commands in the prepared checkout:
+
+1. `node <sites-plugin-root>/scripts/build-site.mjs`
+2. `npm run test:artifact`
+
+The first runs the project's `vp build`; the second checks the built Worker,
+including production manifest/runtime behavior. Package only after these pass.
+For changes to application code, also run the checks appropriate to that change.
+
+Pass the source helper's returned `project_id`, pushed `commit_sha` and unchanged
+archive path directly to the Sites publication tool. The pushed source commit is
+in the Sites repository and can differ from the original GitHub SHA. Preserve the
+existing audience, storage bindings and runtime secrets; do not replace an
+existing `CREDENTIAL_ENCRYPTION_KEY` during an update.
+
+For verified owner-only access, use `save_version_and_deploy_private`; otherwise
+use the publication operation appropriate to the returned access policy. Poll
+`get_deployment_status` while pending, building or publishing, and report success
+only after a terminal successful result with the production URL. Open the result
+in Codex when available. A queued browser handoff is not a browser verification.
+
+The November 21, 2026 deployment of GitHub revision
+`3e0552fafccdd754b0b755c8a4f9d0a0f86f6fe7` built successfully, passed all ten
+artifact tests and reached a successful Sites deployment. Browser interactions
+and paid BFL generation were not exercised as part of that deployment.
