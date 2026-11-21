@@ -1,0 +1,34 @@
+import { assert, describe, it } from '@effect/vitest';
+import { DateTime, Option, Result } from 'effect';
+
+import { Generation } from '#src/features/generations/model/generation.ts';
+import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
+import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { draft } from '#tests/helpers/complete-draft.ts';
+
+/**
+ * Generation submitted from the complete draft.
+ */
+const generation = () => {
+  const { snapshot } = Result.getOrThrow(draft().generationInput());
+
+  return Generation.make({
+    created: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),
+    draftId: IdentifierSchema.make('draft'),
+    input: snapshot,
+    requestId: IdentifierSchema.make('request'),
+    resolution: '2k',
+    status: 'Pending',
+  });
+};
+
+describe('Generation observations', () => {
+  it('leaves the original generation unchanged when the provider answers', () => {
+    const original = generation();
+
+    const observed = original.observe(ProviderObservationSchema.make({ progress: Option.some(0.5), status: 'Ready' }));
+
+    assert.strictEqual(original.status, 'Pending');
+    assert.strictEqual(observed.status, 'Ready');
+  });
+});

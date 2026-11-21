@@ -1,0 +1,222 @@
+import { Array, Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
+import { SecureRandom } from 'effect/crypto';
+
+import type { CredentialVault } from '#src/features/connections/model/credential-vault.ts';
+import type { KeyVerifier } from '#src/features/connections/model/key-verification.ts';
+import type { ChatImages } from '#src/features/drafts/model/chat-images.ts';
+import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
+import type { Composition } from '#src/features/drafts/model/composition.ts';
+import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
+import { R2Generations } from '#src/features/generations/api/r2-generations.ts';
+import type { ImageGenerator } from '#src/features/generations/model/image-generator.ts';
+import { AcceptedSubmissionSchema, type ProviderObservation, ProviderObservationSchema, type ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
+import { R2Results } from '#src/features/results/api/r2-results.ts';
+import type { PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
+import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
+import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
+import type { Operation } from '#src/shared/model/operation.ts';
+import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
+import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
+import { type ScriptedOperation, scriptedOperation } from '#tests/helpers/scripted-operation.ts';
+
+/**
+ * MIME type of every fixture image.
+ */
+const PNG_MIME = 'image/png';
+
+/**
+ * Number of original bytes the fixture renderer copies into a preview.
+ */
+const PREVIEW_BYTES = 16;
+
+/**
+ * Port operation a use case must not reach in these tests.
+ */
+const unexpected = () => {
+  return Effect.die('Unexpected test port operation');
+};
+
+/**
+ * Stored asset view of in-memory image bytes.
+ */
+const storedAsset = (image: ImageBytes): StoredAsset => {
+  return {
+    body: image.data,
+    mime: image.mime,
+    readBytes: Effect.succeed(image.data),
+    size: image.data.length,
+  };
+};
+
+/**
+ * Accepts a submission with a pending provider job.
+ */
+const pendingSubmission: ImageGenerator['submit'] = () => {
+  return Effect.succeed(AcceptedSubmissionSchema.make({ bflId: 'test-job', pollingUrl: 'test-poll' }));
+};
+
+/**
+ * Reports a provider job as ready with a result to download.
+ */
+const readyObservation: ImageGenerator['poll'] = () => {
+  return Effect.succeed(ProviderObservationSchema.make({ result: Option.some({ sample: 'test-result' }), status: 'Ready' }));
+};
+
+/**
+ * The image provider as a test scripts it: every operation of the port, recorded and answered from a script.
+ */
+interface ScriptedGenerator {
+  readonly download: ScriptedOperation<Parameters<ImageGenerator['download']>, Operation<ImageBytes>>;
+  readonly poll: ScriptedOperation<Parameters<ImageGenerator['poll']>, Operation<ProviderObservation>>;
+  readonly submit: ScriptedOperation<Parameters<ImageGenerator['submit']>, Operation<ProviderSubmission>>;
+}
+
+/**
+ * The preview renderer as a test scripts it.
+ */
+interface ScriptedPreviewRenderer {
+  readonly inspect: ScriptedOperation<Parameters<PreviewRenderer['inspect']>, Operation<Dimensions>>;
+  readonly render: ScriptedOperation<Parameters<PreviewRenderer['render']>, Operation<ImageBytes>>;
+}
+
+/**
+ * The fixture ports: the in-memory repositories, the R2 adapters over one scripted bucket and the scripted provider
+ * and preview renderer.
+ */
+export interface Ports {
+  readonly bucket: ScriptedBucket;
+  readonly chatImages: ChatImages;
+  readonly compositions: CompositionRepository;
+  readonly credentials: CredentialVault;
+  readonly generations: R2Generations;
+  readonly generator: ScriptedGenerator;
+  readonly images: ImageStore;
+  readonly keyVerifier: KeyVerifier;
+  readonly previewRenderer: ScriptedPreviewRenderer;
+  readonly random: SecureRandom.SecureRandom['Service'];
+  readonly results: R2Results;
+}
+
+/**
+ * Scripted provider operations: by default a submission is accepted as a pending job, a status check reports it ready
+ * and a download delivers the given bytes.
+ */
+const createGenerator = (bytes: Uint8Array): ScriptedGenerator => {
+  /**
+   * Delivers the fixture's result image.
+   */
+  const delivery: ImageGenerator['download'] = () => {
+    return Effect.succeed({ data: bytes, mime: PNG_MIME });
+  };
+
+  return { download: scriptedOperation(delivery), poll: scriptedOperation(readyObservation), submit: scriptedOperation(pendingSubmission) };
+};
+
+/**
+ * In-memory draft repository.
+ */
+const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Composition>): CompositionRepository => {
+  return {
+    get: (id) => {
+      return Effect.sync(() => {
+        return MutableHashMap.get(drafts, id);
+      });
+    },
+    list: Effect.sync(() => {
+      return Array.fromIterable(MutableHashMap.values(drafts));
+    }),
+    markSubmitted: (id, requestId, now) => {
+      return Effect.sync(() => {
+        MutableHashMap.modify(drafts, id, (draft) => {
+          return draft.markSubmitted(requestId, now);
+        });
+      });
+    },
+    save: (draft) => {
+      return Effect.sync(() => {
+        MutableHashMap.set(drafts, draft.id, draft);
+      });
+    },
+  };
+};
+
+/**
+ * In-memory reference image store.
+ */
+const createImages = (images: MutableHashMap.MutableHashMap<string, ImageBytes>): ImageStore => {
+  return {
+    get: (id) => {
+      return Effect.sync(() => {
+        return Option.map(MutableHashMap.get(images, id), storedAsset);
+      });
+    },
+    put: (id, image) => {
+      return Effect.sync(() => {
+        MutableHashMap.set(images, id, image);
+      });
+    },
+  };
+};
+
+/**
+ * Reports fixed dimensions for every inspected image.
+ */
+const fixedDimensions: PreviewRenderer['inspect'] = () => {
+  return Effect.succeed({ height: 3, width: 4 });
+};
+
+/**
+ * Renders a preview as the first bytes of the original, read through its ranged source.
+ */
+const leadingBytes: PreviewRenderer['render'] = (source) => {
+  return Effect.map(source.read(0, PREVIEW_BYTES), (data) => {
+    return { data, mime: 'image/jpeg' };
+  });
+};
+
+/**
+ * Scripted preview renderer operations: by default inspection reports fixed dimensions and a rendered preview is the
+ * first bytes of the original.
+ */
+const createPreviewRenderer = (): ScriptedPreviewRenderer => {
+  return { inspect: scriptedOperation(fixedDimensions), render: scriptedOperation(leadingBytes) };
+};
+
+/**
+ * In-memory ports around a scripted provider and preview renderer, whose operations a test scripts and reads back
+ * through `#tests/helpers/scripted-operation.ts`; time follows Effect's Clock, so `it.effect` drives it with
+ * `TestClock`. Generations and results use the R2 adapters over one `ScriptedBucket`, so their claim, tombstone, listing
+ * and range rules are the production ones.
+ */
+export const createPorts = (bytes: Uint8Array): Ports => {
+  const bucket = scriptedBucket();
+  const storage = new UserStorage(bucket, 'alice');
+
+  return {
+    bucket,
+    chatImages: {
+      download: () => {
+        return Effect.succeed({ data: bytes, mime: PNG_MIME });
+      },
+    },
+    compositions: createCompositions(MutableHashMap.empty()),
+    credentials: {
+      configured: Effect.succeed(true),
+      /**
+       * The connected test key.
+       */
+      get get() {
+        return Effect.succeedSome(Redacted.make('test-key'));
+      },
+      remove: unexpected(),
+      save: unexpected,
+    },
+    generations: new R2Generations(storage),
+    generator: createGenerator(bytes),
+    images: createImages(MutableHashMap.empty()),
+    keyVerifier: { verify: Function.constant(Effect.void) },
+    previewRenderer: createPreviewRenderer(),
+    random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
+    results: new R2Results(storage),
+  };
+};

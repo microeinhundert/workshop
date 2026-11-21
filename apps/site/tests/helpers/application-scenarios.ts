@@ -1,0 +1,91 @@
+import { Array, Effect, Option, Struct } from 'effect';
+
+import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
+import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
+
+/**
+ * Creates a draft with both references and a layout, ready to generate.
+ */
+export const prepared = Effect.gen(function* () {
+  const app = yield* StudioService;
+  const draft = yield* app.create();
+
+  yield* Effect.forEach(
+    ['scene', 'person'] as const,
+    (role) => {
+      return app.attachImage({ draftId: draft.id, file: {}, purpose: '', referenceKey: '', role });
+    },
+    { concurrency: 1, discard: true },
+  );
+
+  yield* app.update(draft.id, { boxes: layout(), prompt: CAPTION });
+
+  return { app, draft, ref: generationRef(draft.id, 'request-1') };
+});
+
+/**
+ * Prepares a draft and submits its first generation, which the provider accepts as pending.
+ */
+export const submitted = Effect.gen(function* () {
+  const setup = yield* prepared;
+  yield* setup.app.generate(setup.ref);
+
+  return setup;
+});
+
+/**
+ * Prepares a draft and polls its first generation to a stored result.
+ */
+export const completed = Effect.gen(function* () {
+  const setup = yield* submitted;
+  yield* setup.app.poll(setup.ref);
+
+  return setup;
+});
+
+/**
+ * Prepares a draft and starts a generation group of the given size, submitting its first slice of members.
+ */
+export const startedGroup = Effect.fn('startedGroup')(function* (count: number) {
+  const setup = yield* prepared;
+  const ref = generationRef(setup.draft.id, 'group-request');
+  const group = yield* setup.app.submitGroup(ref, count);
+
+  return { ...setup, group, ref };
+});
+
+/**
+ * Prepares a draft and requests a group of the given size from it, returning the group's reference.
+ */
+export const requestedGroup = Effect.fnUntraced(function* (count: number) {
+  const { app, ref } = yield* prepared;
+  yield* app.submitGroup(ref, count);
+
+  return ref;
+});
+
+/**
+ * The reference of the group member at the given position, starting at zero; a missing member fails the test.
+ */
+export const memberRef = <Member>(group: { readonly items: readonly Member[] }, index: number) => {
+  return Effect.fromOption(Array.get(group.items, index));
+};
+
+/**
+ * The cover member of the first group in the gallery, read from the group's saved summary without touching its
+ * members.
+ */
+export const listedCover = Effect.fn('listedCover')(function* (app: Studio) {
+  const { generations } = yield* app.listGenerations();
+
+  const group = Array.findFirst(generations, (card) => {
+    if (!('coverRequestId' in card)) {
+      return Option.none();
+    }
+
+    return Option.some(card);
+  });
+
+  return Option.flatMap(group, Struct.get('coverRequestId'));
+});

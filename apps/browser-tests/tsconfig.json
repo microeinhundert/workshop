@@ -1,0 +1,7 @@
+{
+  "extends": "@studio/typescript-config/node.json",
+  "compilerOptions": {
+    "types": ["node", "@studio/site/studio-assets"]
+  },
+  "include": ["src/**/*.ts", "tests/**/*.ts", "vite.config.ts"]
+}

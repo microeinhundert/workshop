@@ -1,0 +1,49 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Option, Schema, String } from 'effect';
+
+import { formatName, formatSize } from '#src/features/results/model/file-labels.ts';
+
+/**
+ * Bytes in a kilobyte.
+ */
+const KILOBYTE = 1024;
+
+/**
+ * Bytes in a megabyte.
+ */
+const MEGABYTE = 1_048_576;
+
+/**
+ * Download sizes below one megabyte.
+ */
+const SmallSize = Schema.Int.check(Schema.isBetween({ maximum: MEGABYTE - 1, minimum: 0 }));
+
+/**
+ * The number of whole kilobytes a size label states.
+ */
+const labelledKilobytes = (label: string) => {
+  return Option.map(Option.flatMap(String.match(/^(\d+) KB$/u)(label), Array.get(1)), Number);
+};
+
+describe('File labels', () => {
+  it.prop('labels a download below one megabyte with the kilobytes it occupies, at least one', { size: SmallSize }, ({ size }) => {
+    return Option.exists(labelledKilobytes(formatSize(size)), (kilobytes) => {
+      return kilobytes >= 1 && kilobytes * KILOBYTE >= size && (kilobytes === 1 || (kilobytes - 1) * KILOBYTE < size);
+    });
+  });
+
+  it.each([
+    { bytes: MEGABYTE, label: '1.0 MB' },
+    { bytes: 2_621_440, label: '2.5 MB' },
+  ])('labels a download of $bytes bytes in megabytes as $label', ({ bytes, label }) => {
+    assert.strictEqual(formatSize(bytes), label);
+  });
+
+  it.each([
+    { mime: 'image/png', name: 'PNG' },
+    { mime: 'image/webp', name: 'WebP' },
+    { mime: 'image/gif', name: 'image' },
+  ])('names the $mime format as $name', ({ mime, name }) => {
+    assert.strictEqual(formatName(mime), name);
+  });
+});

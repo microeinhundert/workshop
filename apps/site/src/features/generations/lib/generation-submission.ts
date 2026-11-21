@@ -1,0 +1,193 @@
+import { DateTime, Effect, Function, Option, Predicate, type Redacted, Result } from 'effect';
+
+import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
+import type { DraftService } from '#src/features/drafts/lib/draft-service.ts';
+import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
+import type { Composition } from '#src/features/drafts/model/composition.ts';
+import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
+import { type GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
+import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
+import { isSingleGeneration, requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
+import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import { type BatchMembership, Generation } from '#src/features/generations/model/generation.ts';
+import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import type { Generator, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
+import { SaveOutcomeSchema } from '#src/features/generations/model/save-outcome.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
+import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+
+/**
+ * The collaborators a submission uses: draft access and references for its input, the provider it pays, and domain
+ * events to announce it.
+ */
+export interface SubmissionServices {
+  readonly draftAccess: (typeof DraftAccess)['Service'];
+  readonly drafts: (typeof DraftService)['Service'];
+  readonly events: (typeof GenerationEvents)['Service'];
+  readonly generator: (typeof Generator)['Service'];
+}
+
+/**
+ * Group context for a member submission: the group's composition snapshot and the member's position.
+ */
+export interface MemberSubmission extends BatchMembership {
+  readonly composition: Composition;
+}
+
+/**
+ * A generation to submit: its reference, the composition it renders and, for a group member, its group context.
+ */
+interface SubmissionRequest {
+  readonly composition: Composition;
+  readonly member: MemberSubmission | undefined;
+  readonly ref: GenerationRef;
+}
+
+/**
+ * A validated generation ready to be claimed and sent to BFL.
+ */
+interface PreparedSubmission {
+  readonly generation: Generation;
+  readonly key: Redacted.Redacted;
+  readonly member: MemberSubmission | undefined;
+  readonly submission: SubmissionInput;
+}
+
+/**
+ * Restores the caller's interruptibility for one effect inside an uninterruptible region.
+ */
+type Restore = <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => Effect.Effect<Success, Failure, Requirements>;
+
+/**
+ * Validates a new submission and creates its generation record. An individual request may not use an ID reserved for
+ * group members.
+ */
+const prepare = Effect.fn('Generations.prepare')(function* (drafts: SubmissionServices['drafts'], { composition, member, ref }: SubmissionRequest) {
+  if (Predicate.isUndefined(member)) {
+    yield* domain(() => {
+      return requireUnreservedRequestId(ref);
+    });
+  }
+
+  const { images, input, key } = yield* prepareSubmission(drafts, composition);
+  const now = yield* DateTime.now;
+  const generation = Generation.start({ group: member, input: input.snapshot, now, ref, submittedPrompt: input.prompt });
+
+  return { generation, key, member, submission: { images, prompt: input.prompt, resolution: input.snapshot.resolution } };
+});
+
+/**
+ * Records on an individual generation's draft that the request was submitted.
+ */
+const markDraftSubmitted = Effect.fn('Generations.markDraftSubmitted')(function* (ref: GenerationRef) {
+  const compositions = yield* Compositions;
+  const now = yield* DateTime.now;
+  yield* compositions.markSubmitted(ref.draftId, ref.requestId, now);
+});
+
+/**
+ * Saves the submitted generation and announces it, or returns the tombstone when the generation was deleted while it
+ * was being submitted. Individual submissions also mark their draft as submitted.
+ */
+const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (events: SubmissionServices['events'], generation: Generation, member: MemberSubmission | undefined) {
+  const { ref } = generation;
+  const generations = yield* Generations;
+  const outcome = yield* generations.save(generation);
+
+  if (SaveOutcomeSchema.guards.Deleted(outcome)) {
+    return yield* domain(() => {
+      return requireSingleGeneration(outcome.tombstone);
+    });
+  }
+
+  if (Predicate.isUndefined(member)) {
+    yield* markDraftSubmitted(ref);
+  }
+
+  yield* events.publish(GenerationEventSchema.cases.GenerationSubmitted.make({ ref, status: generation.status }));
+
+  return generation;
+});
+
+/**
+ * Fails when a member's group was deleted after the member was claimed, so no paid submission is sent for a removed
+ * group.
+ */
+const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (ref: GenerationRef, member: MemberSubmission) {
+  const generations = yield* Generations;
+  const parent = yield* generations.get(GenerationRefSchema.make({ draftId: ref.draftId, requestId: member.batchId }));
+  yield* domain(() => {
+    return Result.flatMap(requireGeneration(parent), requireVisibleGeneration);
+  });
+});
+
+/**
+ * Claims the generation and submits it to BFL. Only the BFL call is interruptible; any submission failure marks the
+ * outcome uncertain instead of retrying, because a retry could be charged twice. A lost claim returns the winner's
+ * record.
+ */
+const submitClaimed = Effect.fn('Generations.submitClaimed')(function* (services: SubmissionServices, { generation, key, member, submission }: PreparedSubmission, restore: Restore) {
+  const generations = yield* Generations;
+  const isClaimed = yield* generations.claim(generation);
+
+  if (!isClaimed) {
+    const stored = yield* generations.get(generation.ref);
+
+    return Option.getOrElse(Option.filter(stored, isSingleGeneration), Function.constant(generation));
+  }
+
+  if (Predicate.isNotUndefined(member)) {
+    yield* requireLiveGroup(generation.ref, member);
+  }
+
+  const outcome = yield* restore(services.generator.submit(submission, key)).pipe(
+    Effect.matchCause({
+      onFailure: () => {
+        return generation.uncertain();
+      },
+      onSuccess: (result) => {
+        return generation.submitted(result);
+      },
+    }),
+  );
+
+  return yield* recordSubmission(services.events, outcome, member);
+});
+
+/**
+ * Submits a generation once per request ID; repeated calls return the existing record instead of paying for a second
+ * submission. A claimed paid submission is never automatically retried, including after interruption.
+ */
+const submitOnce = Effect.fn('Generations.submitOnce')(function* (services: SubmissionServices, request: SubmissionRequest) {
+  const generations = yield* Generations;
+  const existing = yield* generations.get(request.ref);
+
+  if (Option.isSome(existing)) {
+    return yield* domain(() => {
+      return requireSingleGeneration(existing.value);
+    });
+  }
+
+  const prepared = yield* prepare(services.drafts, request);
+
+  return yield* Effect.uninterruptibleMask((restore) => {
+    return submitClaimed(services, prepared, restore);
+  });
+});
+
+/**
+ * Builds the submissions: an individual generation from its draft's current composition, and a group member from its
+ * group's snapshot.
+ */
+export const submitOperations = (services: SubmissionServices) => {
+  return {
+    submit: Effect.fn('Generations.submit')(function* (ref: GenerationRef) {
+      const composition = yield* services.draftAccess.composition(ref.draftId);
+
+      return yield* submitOnce(services, { composition, member: undefined, ref });
+    }),
+    submitMember: (ref: GenerationRef, member: MemberSubmission) => {
+      return submitOnce(services, { composition: member.composition, member, ref });
+    },
+  };
+};

@@ -1,0 +1,113 @@
+import { Context, Effect, Layer } from 'effect';
+import { SecureRandom } from 'effect/crypto';
+
+import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
+import { UserData, type UserPorts } from '#src/app/lib/user-data.ts';
+import { studioLayer } from '#src/app/studio-layer.ts';
+import { Viewer } from '#src/app/views/viewer.ts';
+import { ConnectionEvents } from '#src/features/connections/model/connection-events.ts';
+import { Credentials } from '#src/features/connections/model/credential-vault.ts';
+import { KeyVerification } from '#src/features/connections/model/key-verification.ts';
+import { Attachments } from '#src/features/drafts/model/chat-images.ts';
+import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
+import { Images } from '#src/features/drafts/model/image-store.ts';
+import { GenerationEvents } from '#src/features/generations/model/generation-events.ts';
+import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import { Generator } from '#src/features/generations/model/image-generator.ts';
+import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
+import { domainEventBus } from '#src/shared/lib/domain-event-bus.ts';
+import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { Results } from '#src/shared/model/result-store.ts';
+import { ORIGIN } from '#tests/helpers/addresses.ts';
+import { createPorts, type Ports } from '#tests/helpers/in-memory-ports.ts';
+import { png } from '#tests/helpers/png-images.ts';
+
+/**
+ * The fixture user's repositories, as the request context of the Worker would provide them.
+ */
+const userContext = (ports: Ports) => {
+  return Context.make(Compositions, ports.compositions).pipe(
+    Context.add(Generations, ports.generations),
+    Context.add(Images, ports.images),
+    Context.add(Results, ports.results),
+    Context.add(Credentials, ports.credentials),
+  );
+};
+
+/**
+ * The request services of the fixture user: their repositories, opened for whichever user a request names, and the
+ * viewer every inbound adapter derives from the signed-in request.
+ */
+const requestLayer = (ports: Ports) => {
+  return Layer.mergeAll(
+    Layer.succeedContext(userContext(ports)),
+    Layer.succeed(
+      UserData,
+      UserData.of({
+        open: () => {
+          return Effect.succeed(userContext(ports));
+        },
+      }),
+    ),
+    Layer.succeed(Viewer, Viewer.of({ origin: ORIGIN, userId: IdentifierSchema.make('alice') })),
+  );
+};
+
+/**
+ * The Studio layer on the fixture's global adapters, with the domain event buses a test may subscribe to.
+ */
+const fixtureLayer = (ports: Ports) => {
+  return studioLayer.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        Layer.succeed(Generator, Generator.of({ download: ports.generator.download.run, poll: ports.generator.poll.run, submit: ports.generator.submit.run })),
+        Layer.succeed(KeyVerification, ports.keyVerifier),
+        Layer.succeed(Attachments, ports.chatImages),
+        Layer.succeed(PreviewImages, PreviewImages.of({ inspect: ports.previewRenderer.inspect.run, render: ports.previewRenderer.render.run })),
+        Layer.succeed(SecureRandom.SecureRandom, ports.random),
+      ),
+    ),
+    Layer.provideMerge(Layer.mergeAll(domainEventBus(ConnectionEvents), domainEventBus(GenerationEvents))),
+  );
+};
+
+/**
+ * The result bytes, the scripted provider and the in-memory ports of one fixture.
+ */
+interface FixtureControls {
+  readonly bytes: Uint8Array;
+  readonly generator: Ports['generator'];
+  readonly ports: Ports;
+}
+
+/**
+ * What a test inspects and steers besides the facade: the result bytes the provider delivers, the provider's scripted
+ * operations and the in-memory ports.
+ */
+export class ApplicationFixture extends Context.Service<ApplicationFixture, FixtureControls>()('@studio/site/tests/helpers/application-fixture/ApplicationFixture') {}
+
+/**
+ * Application-level fixture: the composition use cases wired to fresh in-memory ports, with the fixture user's
+ * repositories and viewer provided as the Worker provides them per request. Suites build it per test with
+ * `layer(applicationLayer, { buildPerTest: true })`; a test scripts the provider through `generator.submit`.
+ */
+export const applicationLayer = Layer.unwrap(
+  Effect.sync(() => {
+    const bytes = png();
+    const ports = createPorts(bytes);
+
+    return Layer.mergeAll(fixtureLayer(ports), requestLayer(ports), Layer.succeed(ApplicationFixture, ApplicationFixture.of({ bytes, generator: ports.generator, ports })));
+  }),
+);
+
+/**
+ * A use case bound to the calling test's facade and repositories, so a storage hook or provider stub can run it
+ * outside the test's context.
+ */
+export const detached = <Value, Failure>(run: (app: Studio) => Effect.Effect<Value, Failure, UserPorts>) => {
+  return StudioService.use((app) => {
+    return Effect.map(Effect.context<UserPorts>(), (context) => {
+      return run(app).pipe(Effect.provideContext(context));
+    });
+  });
+};

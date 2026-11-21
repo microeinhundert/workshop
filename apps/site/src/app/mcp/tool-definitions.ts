@@ -1,0 +1,269 @@
+import { Context, Effect, Schema, Struct } from 'effect';
+import { Tool } from 'effect/ai';
+
+import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
+import { attachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
+import { CompositionChangesSchema } from '#src/features/drafts/model/composition.ts';
+import { DraftReadSummarySchema, DraftViewSchema } from '#src/features/drafts/model/draft-views.ts';
+import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
+import { GalleryPageSchema, GalleryPositionSchema, HistoryPageSchema } from '#src/features/generations/model/gallery-views.ts';
+import { GenerationDeletionSchema, PollOutcomeSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
+import { MAX_GROUP_COUNT } from '#src/features/generations/model/group-request.ts';
+import { GroupDeletionSchema, GroupProgressSchema } from '#src/features/generations/model/group-views.ts';
+import { MAX_POLL_WAIT_SECONDS } from '#src/features/generations/model/polling-policy.ts';
+import { ResultChunkSchema } from '#src/features/results/model/result-views.ts';
+import { addressedInput, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
+
+/**
+ * Shorthand for an optional struct key, which keeps the parameter schemas below readable.
+ */
+const optional = Schema.optionalKey;
+
+/**
+ * Every failure a tool reports to the model: the Studio's own failures and a missing sign-in.
+ */
+const ToolFailureSchema = Schema.Union([StudioFailureSchema, AuthenticationError]);
+
+/**
+ * Hints shared by every Studio tool: it works on the user's own Studio, never on the open world, adds rather
+ * than destroys, and publishes a closed input schema whose extra properties fail decoding.
+ */
+const STUDIO_TOOL = Context.make(Tool.Destructive, false).pipe(Context.add(Tool.OpenWorld, false), Context.add(Tool.Strict, true));
+
+/**
+ * Hints of a tool that only reads the user's Studio.
+ */
+const READING_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.Readonly, true));
+
+/**
+ * Hints of a tool that deletes saved data; repeating the call deletes nothing more.
+ */
+const DELETING_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.Destructive, true), Context.add(Tool.Idempotent, true));
+
+/**
+ * Hints of a tool that submits paid work to the external image provider.
+ */
+const PROVIDER_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.OpenWorld, true));
+
+/**
+ * An integer schema limited to an inclusive range.
+ */
+const boundedInteger = (minimum: number, maximum: number) => {
+  return Schema.Int.check(Schema.isBetween({ maximum, minimum }));
+};
+
+/**
+ * An integer schema limited to an inclusive range that decodes a missing key as its minimum.
+ */
+const boundedIntegerFromMinimum = (minimum: number, maximum: number) => {
+  return boundedInteger(minimum, maximum).pipe(Schema.withDecodingDefaultKey(Effect.succeed(minimum)));
+};
+
+/**
+ * The native file reference the ChatGPT host passes for an uploaded image.
+ */
+const NativeFileSchema = Schema.Struct({
+  download_url: Schema.String,
+  file_id: Schema.String,
+  file_name: optional(Schema.String),
+  mime_type: optional(Schema.String),
+});
+
+/**
+ * Reads connection and composition status, optionally focused on one draft.
+ */
+export const ComposeOpen = Tool.make('compose_open', {
+  description: 'Read connection and composition status for the conversational workflow',
+  failure: ToolFailureSchema,
+  parameters: StudioFocusSchema,
+  success: StudioOverviewSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Reads the BFL connection status and the saved compositions.
+ */
+export const ComposeStatus = Tool.make('compose_status', {
+  description: 'Read BFL connection status and saved compositions',
+  failure: ToolFailureSchema,
+  success: StudioOverviewSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Creates an empty draft.
+ */
+export const ComposeCreate = Tool.make('compose_create', {
+  description: 'Create an empty composition draft',
+  failure: ToolFailureSchema,
+  success: DraftViewSchema,
+}).annotateMerge(STUDIO_TOOL);
+
+/**
+ * Lists the saved generations of every draft.
+ */
+export const ComposeGenerations = Tool.make('compose_generations', {
+  description: 'List saved generations across all of the signed-in user’s drafts, with pagination and private preview links. Does not generate or charge.',
+  failure: ToolFailureSchema,
+  parameters: GalleryPositionSchema,
+  success: GalleryPageSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Deletes one generation's saved image and history entry.
+ */
+export const ComposeDeleteGeneration = Tool.make('compose_delete_generation', {
+  description:
+    'Delete one generation’s saved image and history entry. Preserves drafts and reference images. Keeps a minimal deletion marker to prevent request-ID reuse. Does not cancel BFL jobs or refund charges. Use only when the user requests deletion of the selected generation.',
+  failure: ToolFailureSchema,
+  parameters: GenerationRefSchema,
+  success: GenerationDeletionSchema,
+}).annotateMerge(DELETING_TOOL);
+
+/**
+ * Reads a draft with its reference images, which reach the model as image content.
+ */
+export const ComposeRead = Tool.make('compose_read', {
+  description: 'Read a composition including all saved reference images and referenceMap, mapping each key/purpose to its exact prompt tag and image number',
+  failure: ToolFailureSchema,
+  parameters: Schema.Struct({ draftId: Schema.String }),
+  success: DraftReadSummarySchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Attaches a chat photo through the host's native file input.
+ */
+export const ComposeAttachImage = Tool.make('compose_attach_image', {
+  description:
+    'Attach a user-uploaded chat photo to an existing draft as scene, person or an optional named reference (role reference, referenceKey and purpose) using the native file input. Downloads and stores JPEG/PNG bytes, returns saved image ID and dimensions. Never generates or charges.',
+  failure: ToolFailureSchema,
+  parameters: attachmentRequest(NativeFileSchema),
+  success: DraftViewSchema,
+})
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, { 'openai/fileParams': ['file'] });
+
+/**
+ * Detaches one optional named reference from a draft.
+ */
+export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
+  description:
+    'Detach one optional named reference from the current draft. Preserves scene/person, old versions and shared image assets. Rebuild the complete prompt and boxes using the returned referenceMap before generation. Does not generate or charge.',
+  failure: ToolFailureSchema,
+  parameters: Schema.Struct({ draftId: Schema.String, referenceKey: Schema.String }),
+  success: DraftViewSchema,
+}).annotateMerge(STUDIO_TOOL);
+
+/**
+ * Saves creative choices, the output resolution and the final prompt of a draft.
+ */
+export const ComposeUpdate = Tool.make('compose_update', {
+  description: 'Save creative choices, output resolution and a complete final-image prompt; does not generate',
+  failure: ToolFailureSchema,
+  parameters: CompositionChangesSchema.mapFields(Struct.assign({ draftId: Schema.String })),
+  success: DraftViewSchema,
+}).annotateMerge(STUDIO_TOOL);
+
+/**
+ * Lists the saved generations of one draft.
+ */
+export const ComposeHistory = Tool.make('compose_history', {
+  description: 'List saved generations of a draft with request IDs and lineage; use these IDs to select any version for prompt revision',
+  failure: ToolFailureSchema,
+  parameters: GalleryPositionSchema.mapFields(Struct.assign({ draftId: Schema.String })),
+  success: HistoryPageSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Prepares a fresh-version draft from a completed version.
+ */
+export const ComposeEdit = Tool.make('compose_edit', {
+  description:
+    'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. Does not generate or charge.',
+  failure: ToolFailureSchema,
+  parameters: addressedInput({ instruction: Schema.String }),
+  success: DraftViewSchema,
+}).annotateMerge(STUDIO_TOOL);
+
+/**
+ * Submits one paid generation.
+ */
+export const ComposeGenerate = Tool.make('compose_generate', {
+  description: 'Submit one paid FLUX 3 Image generation for this draft. Never retry with a different requestId after an uncertain response.',
+  failure: ToolFailureSchema,
+  parameters: GenerationRefSchema,
+  success: SubmittedGenerationSummarySchema,
+}).annotateMerge(PROVIDER_TOOL);
+
+/**
+ * Links the private preview page of a finished generation.
+ */
+export const ComposeResult = Tool.make('compose_result', {
+  description: 'Get the private Studio image preview page (result.viewUrl) and download link for a completed image; return the viewUrl to the user. No new generation',
+  failure: ToolFailureSchema,
+  parameters: GenerationRefSchema,
+  success: StoredResultSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Recovers a stored image in bounded chunks.
+ */
+export const ComposeResultChunk = Tool.make('compose_result_chunk', {
+  description: 'Recover a stored image in bounded 48 KiB chunks when direct download is unavailable. Reassemble locally; do not print the data.',
+  failure: ToolFailureSchema,
+  parameters: addressedInput({ offset: Schema.Natural }),
+  success: ResultChunkSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Polls one submitted generation, optionally waiting for it to settle.
+ */
+export const ComposePoll = Tool.make('compose_poll', {
+  description:
+    'Poll an existing generation without submitting a new one. Set waitSeconds:20 to check periodically for up to 20 seconds. When polling.continuePolling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result and deliver its viewUrl.',
+  failure: ToolFailureSchema,
+  parameters: addressedInput({ waitSeconds: boundedIntegerFromMinimum(0, MAX_POLL_WAIT_SECONDS) }),
+  success: PollOutcomeSchema,
+}).annotateMerge(STUDIO_TOOL);
+
+/**
+ * Submits the next members of a paid generation group.
+ */
+export const ComposeGenerateBulk = Tool.make('compose_generate_bulk', {
+  description:
+    'Submit a user-requested group of 1–50 paid BFL images using one frozen draft snapshot. Starts at most three unsubmitted members per call. When submissionRemaining is true, call again with the SAME draftId, requestId and count. Each member has a stable ID; never replace a group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
+  failure: ToolFailureSchema,
+  parameters: addressedInput({ count: boundedInteger(1, MAX_GROUP_COUNT) }),
+  success: GroupProgressSchema,
+}).annotateMerge(PROVIDER_TOOL);
+
+/**
+ * Reads a saved generation group without contacting the provider.
+ */
+export const ComposeBulkStatus = Tool.make('compose_bulk_status', {
+  description: 'Read one saved generation group, progress counts and ordered member IDs without contacting BFL or submitting anything. Returns its single Studio group detail URL.',
+  failure: ToolFailureSchema,
+  parameters: GenerationRefSchema,
+  success: GroupProgressSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Deletes a generation group with all its members.
+ */
+export const ComposeDeleteBulk = Tool.make('compose_delete_bulk', {
+  description:
+    'Delete a user-selected generation group and all its saved member images/history. Reserves all member IDs, including unsubmitted slots, to prevent future submission on retry. Does not cancel or refund provider jobs. Preserves drafts/references.',
+  failure: ToolFailureSchema,
+  parameters: GenerationRefSchema,
+  success: GroupDeletionSchema,
+}).annotateMerge(DELETING_TOOL);
+
+/**
+ * Checks the submitted members of a generation group.
+ */
+export const ComposePollBulk = Tool.make('compose_poll_bulk', {
+  description:
+    'Check up to three already-submitted members of a group. Never submits or charges. Continue with nextPollCursor while polling.continuePolling is true. Queued slots require compose_generate_bulk with the original count and IDs. Deliver the group viewUrl.',
+  failure: ToolFailureSchema,
+  parameters: addressedInput({ pollCursor: boundedIntegerFromMinimum(0, MAX_GROUP_COUNT - 1) }),
+  success: GroupProgressSchema,
+}).annotateMerge(STUDIO_TOOL);

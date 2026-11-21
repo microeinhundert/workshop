@@ -1,0 +1,44 @@
+# @studio/oxlint-config
+
+The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) and the shared preset that every TypeScript package of the workspace lints with. The Site extends the preset in `apps/site/scripts/vite/oxlint.ts` (`SITE_LINT`), the browser tests package in `apps/browser-tests/vite.config.ts`. The package carries the Turborepo tag `config`.
+
+## Exports
+
+| Export                                      | Module                       | What it is                                                                                                                                                                                        |
+| ------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@studio/oxlint-config/plugin`              | `src/studio-plugin.ts`       | The `studio` Oxlint plugin, which registers every rule of `src/rules/`.                                                                                                                           |
+| `@studio/oxlint-config/preset`              | `src/studio-lint.ts`         | `STUDIO_LINT`: every Oxlint category as an error, Effect's strict preset, the Perfectionist sorting rules, the house rules and the Effect replacements, with the exemptions every package shares. |
+| `@studio/oxlint-config/effect-replacements` | `src/effect-replacements.ts` | `RESTRICTED_GLOBALS`, `RESTRICTED_PROPERTIES` and `EFFECT_REPLACEMENT_RULES`: the built-ins, Web APIs and Node.js modules each Effect module replaces, with the replacement in the message.       |
+| `@studio/oxlint-config/rule-tester`         | `src/rule-tester.ts`         | `ruleTester` (cases parsed as TypeScript modules) and `scriptRuleTester` (cases parsed as JavaScript), Oxlint's `RuleTester` for the rule suites.                                                 |
+
+`src/house-rules.ts` enables every house rule as an error (`HOUSE_RULES`) and lists the generic exemptions, each with its reason (`HOUSE_RULE_EXEMPTIONS`: `scripts/**`, `tooling/**`, `vite.config.ts` and `tests/**` of the linted package). A package's own exemptions live in its own configuration, for the Site in `SITE_EXEMPTIONS` of `apps/site/scripts/vite/oxlint.ts`.
+
+## Layout
+
+- `src/rules/`: one house rule per file.
+- `src/shared/`: the AST and type helpers the rules share.
+- `src/spacing/`: the blank-line policy of `studio/require-readable-spacing`.
+- `tests/rules/`: one `RuleTester` suite per rule (`<rule>.test.ts`); `require-readable-spacing.cli.test.ts` also runs the rule through the Oxlint CLI.
+
+## Adding a rule
+
+1. Write the rule in `src/rules/<rule-name>.ts`.
+2. Register it in `src/studio-plugin.ts`.
+3. Enable it as an error in `HOUSE_RULES` of `src/house-rules.ts`; exempt files where it legitimately does not apply, with the reason, in `HOUSE_RULE_EXEMPTIONS` or in the configuration of the package the files belong to.
+4. Test it in `tests/rules/<rule-name>.test.ts` with `ruleTester` from `#src/rule-tester.ts`.
+5. Fix what it reports across the workspace in the same change.
+
+## Licenses
+
+`src/rules/LICENSE` and `src/spacing/LICENSE` keep the MIT notices of the upstream code some rules and the spacing policy derive from. `vite.config.ts` leaves both files out of formatting.
+
+## Development
+
+The package follows the code rules of `apps/site/CONVENTIONS.md` and lints itself with its own preset: `vite.config.ts` extends `STUDIO_LINT` with `TOOLING_EXEMPTIONS` for `src/**`. Every module there is lint tooling, which Oxlint loads before any subpath import resolves, so the modules import their neighbours relatively (`eslint/no-restricted-imports` off), the plugin is a default export (`import/no-default-export` off), and the rules that assume an application runtime (`studio/no-detached-effect-run`, `studio/no-effect-promise`, `studio/no-encoded-failure-cause`) and `eslint/no-console` are off. Tests import the package's modules through `#src/*`. Vitest runs with `globals: true`, because `RuleTester` reports its cases through the global `describe` and `it`.
+
+```sh
+npm run fmt          # format
+npm run fmt:check    # format check
+npm run lint         # house rules, the Effect language service and the type check
+npm test             # every rule suite
+```

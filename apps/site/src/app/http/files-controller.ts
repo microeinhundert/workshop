@@ -1,0 +1,65 @@
+import { Effect } from 'effect';
+import { createController } from 'remix/router';
+
+import { requireChatGptUser } from '#src/app/http/chatgpt-identity.ts';
+import { type FileDelivery, storedFileResponse } from '#src/app/http/file-responses.ts';
+import { refFrom, type RefParams } from '#src/app/http/generation-route-params.ts';
+import type { PageRequest } from '#src/app/http/page-render.ts';
+import { decodeQuery } from '#src/app/http/search-params.ts';
+import { type FrontendOptions, userAction } from '#src/app/http/user-action.ts';
+import { StudioService } from '#src/app/lib/studio-service.ts';
+import { PreviewRequestSchema } from '#src/features/results/model/preview-spec.ts';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+
+/**
+ * Previews are revalidated on every view because they can be regenerated.
+ */
+const PREVIEW_DELIVERY: FileDelivery = { baseName: 'flux-preview', cacheControl: 'private, no-cache', disposition: 'inline' };
+
+/**
+ * Originals are private downloads that no cache keeps.
+ */
+const DOWNLOAD_DELIVERY: FileDelivery = { baseName: 'flux-composition', cacheControl: 'private, no-store', disposition: 'attachment' };
+
+/**
+ * Decodes the view and width a preview URL's query names.
+ */
+const previewRequest = decodeQuery(PreviewRequestSchema, 'Use gallery or detail preview with a numeric width');
+
+/**
+ * Serves a cached or freshly rendered preview of a finished generation.
+ */
+const previewImage = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
+  const ref = yield* refFrom(params);
+  const request = yield* previewRequest(page.url);
+  const studio = yield* StudioService;
+  const asset = yield* studio.image(ref, request);
+
+  return yield* storedFileResponse(asset, page.request, PREVIEW_DELIVERY);
+});
+
+/**
+ * Streams the original image of a finished generation as a download.
+ */
+const originalDownload = Effect.fnUntraced(function* (page: PageRequest, params: RefParams) {
+  const ref = yield* refFrom(params);
+  const studio = yield* StudioService;
+  const asset = yield* studio.download(ref);
+
+  return yield* storedFileResponse(asset, page.request, DOWNLOAD_DELIVERY);
+});
+
+/**
+ * The controller of the private image files of finished generations, served only to their signed-in owner.
+ */
+export const filesController = (options: FrontendOptions) => {
+  const { files } = studioRoutes;
+
+  return createController(files, {
+    actions: {
+      download: userAction(options, files.download, originalDownload),
+      image: userAction(options, files.image, previewImage),
+    },
+    middleware: [requireChatGptUser],
+  });
+};

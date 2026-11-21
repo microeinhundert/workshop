@@ -1,0 +1,36 @@
+{
+  "name": "@studio/oxlint-config",
+  "private": true,
+  "description": "The Studio's Oxlint configuration: the house rules (the `studio` plugin) and the shared preset every package lints with.",
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
+  "exports": {
+    "./plugin": "./src/studio-plugin.ts",
+    "./preset": "./src/studio-lint.ts",
+    "./effect-replacements": "./src/effect-replacements.ts",
+    "./rule-tester": "./src/rule-tester.ts"
+  },
+  "scripts": {
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "test": "vp test"
+  },
+  "dependencies": {
+    "@effect/tsgo": "0.73.2",
+    "effect": "4.1.5",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "vite-plus": "1.7.0"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "4.1.5",
+    "@effect/vitest": "4.1.5",
+    "@studio/typescript-config": "*",
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"
+  }
+}

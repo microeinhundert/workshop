@@ -1,0 +1,39 @@
+import { Schema, Struct } from 'effect';
+
+import { Composition } from '#src/features/drafts/model/composition.ts';
+import { ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
+import { ImageReferenceSchema } from '#src/shared/model/images.ts';
+
+/**
+ * Fields of a draft as the draft tools answer it: its stored fields plus its reference map.
+ */
+const DRAFT_FIELDS = { ...Composition.fields, referenceMap: Schema.Array(ReferenceMapEntrySchema) };
+
+/**
+ * A saved draft with its reference map.
+ */
+export const DraftViewSchema = Schema.Struct(DRAFT_FIELDS);
+
+/**
+ * A reference image of a read draft together with its bytes, which travel as base64.
+ */
+const DraftImageSchema = Schema.Struct({ ...ImageReferenceSchema.fields, data: Schema.Uint8ArrayFromBase64, mime: Schema.String });
+
+/**
+ * A read draft with every reference image and its bytes, keyed by slot.
+ */
+export const DraftReadSchema = Schema.Struct({ ...DRAFT_FIELDS, images: Schema.Record(Schema.String, DraftImageSchema) });
+
+/**
+ * A read draft as the model sees it in text: the reference images without their bytes, which travel as image
+ * content instead.
+ */
+export const DraftReadSummarySchema = Schema.Struct({ ...DRAFT_FIELDS, images: Schema.Record(Schema.String, ImageReferenceSchema) });
+
+/**
+ * The stored fields of a draft as plain data together with its reference map, the view every draft operation
+ * returns.
+ */
+export const draftView = (composition: Composition) => {
+  return { ...Struct.pick(composition, Struct.keys(Composition.fields)), referenceMap: composition.referenceImages.mapping() };
+};

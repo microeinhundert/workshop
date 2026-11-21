@@ -1,0 +1,155 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Result, Schema, String } from 'effect';
+
+import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
+
+/**
+ * Numbers of optional references a draft may carry next to the scene and person.
+ */
+const OptionalCount = Schema.Int.check(Schema.isBetween({ maximum: 8, minimum: 0 }));
+
+/**
+ * Zero-based image positions a tag may cite, inside and beyond the numbered images.
+ */
+const CitedPosition = Schema.Int.check(Schema.isBetween({ maximum: 20, minimum: 0 }));
+
+/**
+ * Short lowercase keys that match the reference key pattern, reserved or not.
+ */
+const ReferenceKeyCandidate = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_-]{0,39}$/u));
+
+/**
+ * Purposes within the length limit, blank or not.
+ */
+const BoundedPurpose = Schema.String.check(Schema.isMaxLength(500));
+
+/**
+ * The images of a draft without optional references, which has room for a new one.
+ */
+const WITHOUT_REFERENCES = referenceImagesOf({ references: [] });
+
+/**
+ * Validates a new optional reference under the given key with a valid purpose.
+ */
+const newReferenceKey = (key: string) => {
+  return WITHOUT_REFERENCES.requireNewReference(key, 'The jacket');
+};
+
+/**
+ * Validates a new optional reference with the given purpose under a valid key.
+ */
+const newReferencePurpose = (purpose: string) => {
+  return WITHOUT_REFERENCES.requireNewReference('outfit', purpose);
+};
+
+/**
+ * Whether a key names a slot that is not an optional reference: a primary image or a generated image tag.
+ */
+const isReservedKey = (key: string) => {
+  return key === 'scene' || key === 'person' || String.startsWith('ref_image_')(key);
+};
+
+/**
+ * The zero-based positions of the given number of optional references; `Array.makeBy` would round zero up to one.
+ */
+const positionsOf = (optionalCount: number) => {
+  return Array.take(Array.range(0, 7), optionalCount);
+};
+
+/**
+ * Metadata of a stored image.
+ */
+const image = (id: string) => {
+  return { id, mime: 'image/png' };
+};
+
+/**
+ * A complete reference collection with the given number of optional references.
+ */
+const collectionWith = (optionalCount: number) => {
+  const references = Array.map(positionsOf(optionalCount), (position) => {
+    return { ...image(`reference-${position}`), key: `key-${position}`, purpose: `purpose ${position}` };
+  });
+
+  return referenceImagesOf({ person: image('person'), references, scene: image('scene') });
+};
+
+describe('Reference images', () => {
+  it.prop('numbers the scene, the person and every optional reference consecutively', { optionalCount: OptionalCount }, ({ optionalCount }) => {
+    const collection = collectionWith(optionalCount);
+
+    const numbering = Array.map(collection.mapping(), ({ imageNumber, role, tag }) => {
+      return [role, tag, imageNumber];
+    });
+
+    const optional = Array.map(positionsOf(optionalCount), (position) => {
+      return [`ref_image_${position + 2}`, `ref_image_${position + 2}`, position + 3];
+    });
+
+    assert.deepStrictEqual(numbering, [['scene', 'ref_image_0', 1], ['person', 'ref_image_1', 2], ...optional]);
+  });
+
+  it('keeps the person as image 2 before a scene is attached', () => {
+    const collection = referenceImagesOf({ person: image('person'), references: [] });
+
+    const [person] = collection.mapping();
+
+    assert.strictEqual(person?.tag, 'ref_image_1');
+    assert.strictEqual(person?.imageNumber, 2);
+  });
+
+  it.prop('gives each optional reference the tag and number its reference map entry shows', { optionalCount: OptionalCount }, ({ optionalCount }) => {
+    const collection = collectionWith(optionalCount);
+
+    const slots = Array.map(collection.optionalSlots(), ({ imageNumber, reference, tag }) => {
+      return { imageNumber, key: reference.key, tag };
+    });
+
+    const mapped = Array.map(Array.drop(collection.mapping(), 2), ({ imageNumber, key, tag }) => {
+      return { imageNumber, key, tag };
+    });
+
+    assert.deepStrictEqual(slots, mapped);
+  });
+
+  it.prop('accepts exactly the tags of the numbered images', { optionalCount: OptionalCount, position: CitedPosition }, ({ optionalCount, position }) => {
+    return collectionWith(optionalCount).isImageTag(`ref_image_${position}`) === position < optionalCount + 2;
+  });
+
+  it.prop('accepts text citing exactly the numbered images', { optionalCount: OptionalCount, position: CitedPosition }, ({ optionalCount, position }) => {
+    return Result.isSuccess(collectionWith(optionalCount).requireCitations(`Use <ref_image_${position}>.`)) === position < optionalCount + 2;
+  });
+
+  it.each([{ tag: 'ref_image_02' }, { tag: 'ref_image_007' }, { tag: 'ref_image_00' }, { tag: 'ref_image_' }, { tag: 'image_1' }, { tag: 'ref_image_1 ' }])(
+    'rejects the non-canonical tag $tag as an image tag',
+    ({ tag }) => {
+      assert.isFalse(collectionWith(8).isImageTag(tag));
+    },
+  );
+
+  it.each([{ tag: 'ref_image_02' }, { tag: 'ref_image_007' }, { tag: 'ref_image_00' }])('rejects text citing the non-canonical tag $tag', ({ tag }) => {
+    const citations = collectionWith(8).requireCitations(`Use <${tag}>.`);
+
+    assert.isTrue(Result.isFailure(citations));
+  });
+
+  it.prop('treats only the first tag as the scene', { position: CitedPosition }, ({ position }) => {
+    return collectionWith(0).isSceneTag(`ref_image_${position}`) === (position === 0);
+  });
+
+  it.each([{ key: 'scene' }, { key: 'person' }, { key: 'ref_image_2' }, { key: '../outfit' }, { key: 'Outfit' }, { key: '' }, { key: String.repeat(41)('x') }])('rejects the optional reference key $key', ({ key }) => {
+    assert.isTrue(Result.isFailure(newReferenceKey(key)));
+  });
+
+  it.prop('accepts every short lowercase optional reference key that names no reserved slot', { key: ReferenceKeyCandidate }, ({ key }) => {
+    return Result.isSuccess(newReferenceKey(key)) === !isReservedKey(key);
+  });
+
+  it.each([{ purpose: ' ' }, { purpose: '' }, { purpose: String.repeat(501)('x') }])('rejects the optional reference purpose $purpose', ({ purpose }) => {
+    assert.isTrue(Result.isFailure(newReferencePurpose(purpose)));
+  });
+
+  it.prop('accepts exactly the optional reference purposes with visible text', { purpose: BoundedPurpose }, ({ purpose }) => {
+    return Result.isSuccess(newReferencePurpose(purpose)) === String.isNonEmpty(String.trim(purpose));
+  });
+});

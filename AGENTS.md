@@ -1,6 +1,6 @@
 # Agent instructions
 
-This repository holds the Studio Site (`site/`), its ChatGPT plugin (`plugin/`) and the browser-testing CLI (`browser-tests/`). Work inside `site/` follows `site/AGENTS.md`; `browser-tests/` follows the same code rules (`site/CONVENTIONS.md`), with the differences its `README.md` lists.
+This repository is a Turborepo monorepo. `apps/` holds the Studio Site (`apps/site/`), its ChatGPT plugin (`apps/plugin/`) and the browser-testing CLI (`apps/browser-tests/`); `packages/` holds the shared TypeScript configurations (`packages/typescript-config/`) and the Studio's Oxlint configuration with its house rules (`packages/oxlint-config/`). Work inside `apps/site/` follows `apps/site/AGENTS.md`; `apps/browser-tests/` and `packages/oxlint-config/` follow the same code rules (`apps/site/CONVENTIONS.md`), with the differences their `README.md` lists.
 
 ## Agent skills
 

@@ -1,0 +1,48 @@
+import { Stream } from 'effect';
+import { Atom } from 'effect/reactivity';
+
+import type { GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { pageQuery } from '#src/shared/rpc/page-query.ts';
+import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
+import { GroupStatus, ListGenerations, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';
+
+/**
+ * Where the gallery starts: after the cursor it names, or at the newest generation when it names none.
+ */
+export type GalleryPosition = typeof GalleryPositionSchema.Type;
+
+/**
+ * The gallery page at a position; deletions refresh it.
+ */
+export const galleryQuery = pageQuery(ListGenerations, (position) => {
+  return StudioClient.query(ListGenerations._tag, position, { reactivityKeys: GENERATION_KEYS });
+});
+
+/**
+ * A group's saved state; deletions refresh it.
+ */
+export const groupStatusQuery = pageQuery(GroupStatus, (address) => {
+  return StudioClient.query(GroupStatus._tag, address, { reactivityKeys: GENERATION_KEYS });
+});
+
+/**
+ * The details of one finished generation.
+ */
+export const resultInfoQuery = pageQuery(ResultInfo, (address) => {
+  return StudioClient.query(ResultInfo._tag, address);
+});
+
+/**
+ * The live progress of a group while its members generate: the latest state of each poll the Worker streams until
+ * the group settles. Deletions and refreshes restart it from a fresh poll.
+ */
+export const groupProgressQuery = Atom.family((address: GenerationRef) => {
+  const progress = Stream.unwrap(
+    StudioClient.useSync((client) => {
+      return client('GroupProgress', address);
+    }),
+  );
+
+  return StudioClient.runtime.atom(progress).pipe(Atom.withReactivity(GENERATION_KEYS));
+});

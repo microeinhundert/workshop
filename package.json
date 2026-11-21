@@ -1,20 +1,19 @@
 {
-  "name": "flux-person-compose-studio-workspace",
+  "name": "flux-person-compose-studio",
   "private": true,
   "type": "module",
   "workspaces": [
-    "site",
-    "browser-tests"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
     "boundaries": "turbo boundaries",
     "build": "turbo run build",
-    "check": "turbo run fmt:check lint test plugin:validate && turbo boundaries",
-    "dev": "turbo run dev --filter=./site",
+    "check": "turbo run fmt:check lint test && turbo boundaries",
+    "dev": "turbo run dev --filter=@studio/site",
     "fmt": "turbo run fmt",
     "fmt:check": "turbo run fmt:check",
     "lint": "turbo run lint",
-    "plugin:validate": ".github/scripts/validate-plugin.sh",
     "test": "turbo run test",
     "watch": "turbo watch fmt:check lint test"
   },

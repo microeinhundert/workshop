@@ -1,0 +1,39 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Option, Schema } from 'effect';
+
+import { connectionNotice, ConnectionNoticeSchema, connectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';
+import { failedFor, isBusy, MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
+
+describe('Connection view', () => {
+  it.prop('shows the failure of the last change instead of the notice, keeping whether a key is saved', { notice: ConnectionNoticeSchema, reason: Schema.String }, ({ notice, reason }) => {
+    const view = connectionView(notice, failedFor(reason));
+
+    return !view.busy && view.connected === notice.connected && view.failed && view.message === reason;
+  });
+
+  it.prop(
+    'shows the notice while no change failed, busy while one runs',
+    { notice: ConnectionNoticeSchema, progress: Schema.Union([MutationProgressSchema.cases.Busy, MutationProgressSchema.cases.Idle]) },
+    ({ notice, progress }) => {
+      const view = connectionView(notice, progress);
+
+      return view.busy === isBusy(progress) && view.connected === notice.connected && view.failed === notice.failed && view.message === notice.message;
+    },
+  );
+
+  it.each([
+    { label: 'Verifying…', state: { busy: true, connected: true } },
+    { label: 'Update connection', state: { busy: false, connected: true } },
+    { label: 'Connect BFL', state: { busy: false, connected: false } },
+  ])('labels the key form $label for the state $state', ({ label, state }) => {
+    assert.strictEqual(submitLabel({ ...state, failed: false, message: '' }), label);
+  });
+
+  it.each([{ notice: 'connected' }, { notice: 'removed' }])('names the known confirmation $notice from the notice parameter', ({ notice }) => {
+    assert.isTrue(Option.isSome(connectionNotice(notice)));
+  });
+
+  it('names no confirmation for an unknown notice parameter', () => {
+    assert.deepStrictEqual(connectionNotice('toString'), Option.none());
+  });
+});
