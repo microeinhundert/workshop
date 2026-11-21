@@ -5,7 +5,7 @@ description: Playbook for writing, reviewing or refactoring Studio code that use
 
 # Effect 4 playbook (Studio)
 
-Installed version: `effect@4.1.5`, `@effect/vitest@4.1.5`, `@effect/platform-node@4.1.5` (tooling only). Every API name in this skill is an export of `node_modules/effect` 4.1.5; anything not checked is marked _(unverified)_. A note "verified in 4.1.4" names the version its behaviour was probed on.
+Installed version: `effect@4.1.5`, `@effect/vitest@4.1.5`, `@effect/platform-node@4.1.5` (tooling only). The playbook covers the Site and every workspace package that uses Effect; a path without a package prefix (`src/…`, `tests/…`, `scripts/…`, `tooling/…`, `CONVENTIONS.md`) is the Site's, under `apps/site/`, and `node_modules/` is the repository root's. Every API name in this skill is an export of `node_modules/effect` 4.1.5; anything not checked is marked _(unverified)_. A note "verified in 4.1.4" names the version its behaviour was probed on.
 
 Authority order when sources disagree:
 

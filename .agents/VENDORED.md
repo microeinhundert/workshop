@@ -2,12 +2,12 @@
 
 ## Skills
 
-Third-party skills are installed from [skills.sh](https://skills.sh) with the skills CLI, never copied in by hand. `skills-lock.json` (next to `package.json`) records each skill's source, path, content hash and, where pinned, its ref. Do not edit an installed skill; change what the lock file pins instead.
+Third-party skills are installed from [skills.sh](https://skills.sh) with the skills CLI, never copied in by hand. `skills-lock.json` (in the repository root, next to `package.json`) records each skill's source, path, content hash and, where pinned, its ref. Do not edit an installed skill; change what the lock file pins instead.
 
-- Add a skill: `npx skills add <owner/repo> --skill <name> --agent claude-code -y`, run from `apps/site/`. The skill lands in `.agents/skills/<name>/`.
+- Add a skill: `npx skills add <owner/repo> --skill <name> --agent claude-code -y`, run from the repository root. The skill lands in `.agents/skills/<name>/`, which Claude Code reads through the symlink `.claude/skills`.
 - Pin a skill to a release: pass the tree URL of the tag, e.g. `npx skills add https://github.com/remix-run/remix/tree/remix@3.3.0/.agents/skills/remix --agent claude-code -y`.
 - Restore all skills from the lock file: `npx skills experimental_install`. Refresh unpinned skills: `npx skills update -p -y`.
-- Remove a skill: `npx skills remove <name> -y`, then drop its row below and from the skills table in `AGENTS.md`.
+- Remove a skill: `npx skills remove <name> -y`, then drop its row below and from the skills table in the repository root's `AGENTS.md`.
 
 | Skill                    | Source                                                                                         | Pinned to           | License    |
 | ------------------------ | ---------------------------------------------------------------------------------------------- | ------------------- | ---------- |

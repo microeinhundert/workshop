@@ -5,7 +5,7 @@ description: Studio's playbook for writing, reviewing or refactoring the Remix 3
 
 # Remix 3 playbook (Studio)
 
-Installed version: `remix@3.3.0`. Read the vendored [`remix`](../remix/SKILL.md) skill first, then `node_modules/remix/INDEX.md`, the guides in `node_modules/remix/guides/` and the package `.d.ts` files under `node_modules/@remix-run/*/dist/lib/`. Everything below was verified against those files; the `.d.ts` files win when a README disagrees. [ARCHITECTURE.md](../../../ARCHITECTURE.md) ("Web layer") describes how Studio composes these pieces.
+Installed version: `remix@3.3.0`. A path without a package prefix (`src/…`, `tests/…`, `#src/…`) is the Site's, under `apps/site/`, and `node_modules/` is the repository root's. Read the vendored [`remix`](../remix/SKILL.md) skill first, then `node_modules/remix/INDEX.md`, the guides in `node_modules/remix/guides/` and the package `.d.ts` files under `node_modules/@remix-run/*/dist/lib/`. Everything below was verified against those files; the `.d.ts` files win when a README disagrees. [ARCHITECTURE.md](../../../apps/site/ARCHITECTURE.md) ("Web layer") describes how Studio composes these pieces.
 
 ## Routing
 
