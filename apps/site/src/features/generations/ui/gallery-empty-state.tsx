@@ -1,7 +1,7 @@
 import styles from '#src/features/generations/ui/gallery-empty-state.module.css';
 
 /**
- * The placeholder shown while the collection is empty.
+ * Placeholder for a collection without generations.
  */
 export const GalleryEmptyState = () => {
   return () => {
