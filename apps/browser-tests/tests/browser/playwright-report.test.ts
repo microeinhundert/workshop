@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Schema, Struct } from 'effect';
 
-import { PlaywrightReportSchema, reportResults } from '#src/browser/playwright-report.ts';
+import { PlaywrightReportSchema, reportedRun } from '#src/browser/playwright-report.ts';
 
 /**
  * Reads a report file.
@@ -34,7 +34,7 @@ describe('Playwright report', () => {
 
       const report = yield* decodeReport(text);
 
-      assert.deepStrictEqual(Array.map(reportResults(report), Struct.get('status')), ['passed']);
+      assert.deepStrictEqual(Array.map(reportedRun(report).results, Struct.get('status')), ['passed']);
     });
   });
 
@@ -44,7 +44,17 @@ describe('Playwright report', () => {
 
       const report = yield* decodeReport(text);
 
-      assert.deepStrictEqual(Array.map(reportResults(report), Struct.get('status')), ['passed', 'failed', 'timedOut']);
+      assert.deepStrictEqual(Array.map(reportedRun(report).results, Struct.get('status')), ['passed', 'failed', 'timedOut']);
+    });
+  });
+
+  it.effect('lists the errors Playwright reported outside any test', () => {
+    return Effect.gen(function* () {
+      const text = yield* encodeJson({ errors: [{ message: 'SyntaxError: Unexpected token' }, { stack: 'no message' }], suites: [] });
+
+      const report = yield* decodeReport(text);
+
+      assert.deepStrictEqual(reportedRun(report), { errors: ['SyntaxError: Unexpected token'], results: [] });
     });
   });
 

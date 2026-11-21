@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { PlaywrightReportSchema, reportResults } from '#src/browser/playwright-report.ts';
+import { PlaywrightReportSchema, reportedRun } from '#src/browser/playwright-report.ts';
 import { REPORT_FILE, specEnvironment } from '#src/browser/spec-environment.ts';
 import { specOutcome } from '#src/browser/spec-outcome.ts';
 import { packagePath } from '#src/package-paths.ts';
@@ -66,5 +66,5 @@ export const runSpec = Effect.fn('runSpec')(function* ({ output, siteOrigin, spe
   const run = yield* runTool(`Playwright (${spec})`, command);
   const report = yield* readReport(run, output);
 
-  return specOutcome(reportResults(report));
+  return specOutcome(reportedRun(report));
 });

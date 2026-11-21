@@ -5,6 +5,7 @@ import { Array, Effect, Option, Ref } from 'effect';
 import type { CaseAuthor, Judgement } from '#src/authoring/case-author.ts';
 import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
 import { settleCase } from '#src/run/case-settlement.ts';
+import { ToolFailed } from '#src/tools/tool-failed.ts';
 
 /**
  * The outcome of a spec run that passed.
@@ -53,6 +54,11 @@ const author = (fault: Judgement['fault']): CaseAuthor => {
     },
   };
 };
+
+/**
+ * Claude's failure to answer, as the author reports it.
+ */
+const CLAUDE_FAILED = ToolFailed.make({ message: 'Claude did not complete its task: overloaded', output: '' });
 
 describe('Case settlement', () => {
   it.effect('passes a case whose first spec passes, without judging anything', () => {
@@ -115,6 +121,38 @@ describe('Case settlement', () => {
 
       const settlement = yield* settleCase(author('app'), run);
 
+      assert.deepStrictEqual(settlement.outcome, FAILED);
+    });
+  });
+  it.effect('leaves a case inconclusive, running nothing, when its author cannot write the first spec', () => {
+    return Effect.gen(function* () {
+      const { ran, run } = yield* browser([]);
+
+      const settlement = yield* settleCase({ ...author('app'), firstSpec: Effect.fail(CLAUDE_FAILED) }, run);
+
+      assert.strictEqual(settlement.verdict, 'inconclusive');
+      assertSome(settlement.explanation, 'The spec could not be written: Claude did not complete its task: overloaded');
+      const specs = yield* ran;
+      assert.deepStrictEqual(specs, []);
+    });
+  });
+
+  it.effect('leaves a case inconclusive, keeping its recording, when its author cannot judge a failed run', () => {
+    return Effect.gen(function* () {
+      const { run } = yield* browser([]);
+
+      const settlement = yield* settleCase(
+        {
+          ...author('app'),
+          judge: () => {
+            return Effect.fail(CLAUDE_FAILED);
+          },
+        },
+        run,
+      );
+
+      assert.strictEqual(settlement.verdict, 'inconclusive');
+      assertSome(settlement.explanation, 'The failed run could not be judged: Claude did not complete its task: overloaded');
       assert.deepStrictEqual(settlement.outcome, FAILED);
     });
   });
