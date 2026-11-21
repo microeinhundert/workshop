@@ -1,21 +1,13 @@
 version: 2
 
 updates:
+  # One npm workspace: the root lockfile covers the Site, the browser tests package and Turborepo.
   - package-ecosystem: npm
-    directory: /site
+    directory: /
     schedule:
       interval: weekly
     groups:
-      site-dependencies:
-        patterns: ['*']
-    open-pull-requests-limit: 5
-
-  - package-ecosystem: npm
-    directory: /browser-tests
-    schedule:
-      interval: weekly
-    groups:
-      browser-tests-dependencies:
+      npm-dependencies:
         patterns: ['*']
     open-pull-requests-limit: 5
 

@@ -1,4 +1,4 @@
-import type { Handler } from '../../../site/tests/helpers/worker-requests.ts';
+import type { Handler } from 'flux-person-compose-studio/tests/helpers/worker-requests.ts';
 
 /**
  * The cookie of the dev server's mock sign-in; a request that carries it acts as the local user.

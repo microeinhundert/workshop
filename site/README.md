@@ -21,34 +21,37 @@ Layers depend only downward: `shared` → `connections` → `drafts` → `genera
 
 `dist/` is generated build output; `src/app/worker.ts` is the Worker entry. Remix, Effect, the image codecs and the compiled browser assets are bundled into `dist/server/index.js`, so deployment needs no runtime package installation.
 
-The runtime uses Effect 4.1.5, first-party `effect/http`, `effect/rpc`, `effect/reactivity`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.2.0 owns server rendering, page routing, native actions and selective hydration.
+The runtime uses Effect 4.1.5, first-party `effect/http`, `effect/rpc`, `effect/reactivity`, `Schema`, `Result`, `Context.Service` and `Layer`, with strict TypeScript 7. Remix 3.3.0 owns server rendering, page routing, native actions and selective hydration.
 
 ## Development
 
-The toolchain is [Vite+](https://viteplus.dev) (`vp`): Oxfmt formats, type-aware Oxlint lints and type checks, and Vitest runs the tests. It requires Node.js `^22.18`, `^24.11` or `>=26` (see `.node-version`).
+The toolchain is [Vite+](https://viteplus.dev) (`vp`): Oxfmt formats, type-aware Oxlint lints and type checks, and Vitest runs the tests. It requires Node.js `^22.18`, `^24.11` or `>=26`; the repository root's `.node-version` pins the version CI and Turborepo use.
+
+The Site is a package of the repository's npm workspace: `npm install` runs in the repository root, which holds the one `package-lock.json` and `node_modules/`. [Turborepo](../turbo.json) runs the tasks with their dependencies and caches their results; this package's own tasks are in [`turbo.json`](turbo.json). Run them from this directory, where `turbo` scopes itself to the Site:
 
 ```sh
-npm install
-npm run check        # format check, lint, type check, then the full test suite
-npm run fmt          # format everything
-npm run lint         # lint and type check
-npm run build        # vp build: dist/server/index.js and dist/.openai/hosting.json
-npm test             # build, then run every suite
-npm run test:artifact
-npm run dev          # vp dev: the Worker in workerd with local R2 and emulated sign-in
+npm run check                     # turbo: format check, lint and type check, build, then the full test suite
+npx turbo run lint                # css:types, then lint and type check
+npx turbo run test                # css:types and build, then every suite
+npx turbo run test:artifact       # css:types and build, then only the artifact suite
+npx turbo run build               # css:types, then vp build: dist/server/index.js and dist/.openai/hosting.json
+npm run fmt                       # format everything
+npm run dev                       # vp dev: the Worker in workerd with local R2 and emulated sign-in
 ```
+
+A task whose inputs did not change replays its logs and outputs from the cache in `.turbo/cache` of the repository root. The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` reads whatever `dist/` holds.
 
 `tsconfig.app.json` checks the Worker and browser sources without Node types; `tsconfig.node.json` covers tests, scripts and configuration.
 
 ## Tests
 
-`npm test` rebuilds the Worker and runs every suite with `vp test`. Most suites import the Worker from source; a Vite plugin supplies the compiled browser assets through the `studio:assets` module. The artifact suite checks the built `dist/` output. Each test creates fresh storage and provider fixtures, mocks restore automatically, and no test contacts BFL or production storage.
+`npx turbo run test` rebuilds the Worker when its inputs changed and runs every suite with `vp test`. Most suites import the Worker from source; a Vite plugin supplies the compiled browser assets through the `studio:assets` module. The artifact suite checks the built `dist/` output. Each test creates fresh storage and provider fixtures, mocks restore automatically, and no test contacts BFL or production storage.
 
 `npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket persisted in the untracked `.wrangler/` directory; it cannot access production images or saved credentials. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user. Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` go in an untracked `.env` copied from `.env.example`. Follow the hosting workflow for production publication; it checks and pushes the source commit before packaging the matching build output.
 
 ## Remix frontend
 
-The complete frontend uses Remix 3.2.0, its own component runtime rather than
+The complete frontend uses Remix 3.3.0, its own component runtime rather than
 React or React Router. `src/shared/routes/studio-routes.ts` is the typed URL contract;
 `src/app/http/studio-router.ts` maps it to Remix controllers backed directly by
 Effect use cases. Gallery, group, connection and result pages arrive with their

@@ -1,11 +1,11 @@
 ---
 name: remix-playbook
-description: Studio's playbook for writing, reviewing or refactoring the Remix 3.2.0 web layer (remix/router, remix/routes, remix/middleware/*, remix/response/*, remix/headers) on Cloudflare Workers together with Effect 4.
+description: Studio's playbook for writing, reviewing or refactoring the Remix 3.3.0 web layer (remix/router, remix/routes, remix/middleware/*, remix/response/*, remix/headers) on Cloudflare Workers together with Effect 4.
 ---
 
 # Remix 3 playbook (Studio)
 
-Installed version: `remix@3.2.0`. Read the vendored [`remix`](../remix/SKILL.md) skill first, then `node_modules/remix/INDEX.md`, the guides in `node_modules/remix/guides/` and the package `.d.ts` files under `node_modules/@remix-run/*/dist/lib/`. Everything below was verified against those files; the `.d.ts` files win when a README disagrees. [ARCHITECTURE.md](../../../ARCHITECTURE.md) ("Web layer") describes how Studio composes these pieces.
+Installed version: `remix@3.3.0`. Read the vendored [`remix`](../remix/SKILL.md) skill first, then `node_modules/remix/INDEX.md`, the guides in `node_modules/remix/guides/` and the package `.d.ts` files under `node_modules/@remix-run/*/dist/lib/`. Everything below was verified against those files; the `.d.ts` files win when a README disagrees. [ARCHITECTURE.md](../../../ARCHITECTURE.md) ("Web layer") describes how Studio composes these pieces.
 
 ## Routing
 

@@ -1,14 +1,13 @@
 import { Effect, MutableRef } from 'effect';
+import { rpcClients } from 'flux-person-compose-studio/tests/helpers/rpc-client.ts';
+import { TEST_KEY } from 'flux-person-compose-studio/tests/helpers/studio-network.ts';
+import { toolCalls } from 'flux-person-compose-studio/tests/helpers/tool-calls.ts';
+import { scenarios } from 'flux-person-compose-studio/tests/helpers/tool-scenarios.ts';
+import { createSend } from 'flux-person-compose-studio/tests/helpers/worker-requests.ts';
 
 import { selectBflBehaviour } from '#src/seeding/bfl-behaviour-selection.ts';
 import type { SeedTarget } from '#src/seeding/seed-environment.ts';
 import { siteHandler } from '#src/seeding/site-handler.ts';
-
-import { rpcClients } from '../../../site/tests/helpers/rpc-client.ts';
-import { TEST_KEY } from '../../../site/tests/helpers/studio-network.ts';
-import { toolCalls } from '../../../site/tests/helpers/tool-calls.ts';
-import { scenarios } from '../../../site/tests/helpers/tool-scenarios.ts';
-import { createSend } from '../../../site/tests/helpers/worker-requests.ts';
 
 /**
  * Saves the fixture's BFL key for the local user, as the connection page does.

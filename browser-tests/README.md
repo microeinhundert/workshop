@@ -4,11 +4,10 @@ A CLI that tests the Studio Site in a browser: it runs the Site's dev server wit
 
 ## Usage
 
-The CLI runs TypeScript directly on Node.js 26 (see `site/.node-version`) and needs the Site's dependencies installed, because it starts the Site's own `vp dev`.
+The CLI runs TypeScript directly on Node.js 26 (see `.node-version` in the repository root). It is a package of the repository's npm workspace and depends on the Site package, whose own `vp dev` it starts; `npm ci` in the repository root installs both. It spawns `vp` and `playwright` by name from the `PATH` npm gives its scripts, so run it through `npm run browser-tests`.
 
 ```sh
-npm ci --prefix ../site
-npm ci
+npm ci --prefix ..
 npx playwright install --only-shell chromium   # once, for `run`
 npm run browser-tests -- serve                 # the Site on http://localhost:5173
 npm run browser-tests -- serve --port 5199 --bfl-behaviour failed
@@ -21,7 +20,7 @@ npm run browser-tests -- plan --pr 42            # needs ANTHROPIC_API_KEY and a
 npm run browser-tests -- report --out report.md  # render ./results to a file, no GitHub calls
 npm run browser-tests -- report --pr 42 --artifact-url https://github.com/…/artifacts/1
 npm run browser-tests -- plan --pr 42 --max-cases 3 --model claude-opus-5-5
-npm run check                                  # format check, house lint rules, type check, tests
+npm run check                                  # turbo: format check, house lint rules, type check, tests
 ```
 
 | Command  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -153,9 +152,9 @@ A job the fake never accepted polls as `Task not found`.
 
 ## Code rules
 
-The package follows `site/CONVENTIONS.md` and lints with the Site's configuration and house rules, loaded from `../site` by `vite.config.ts`. The differences:
+The package follows `site/CONVENTIONS.md` and lints with the Site's configuration and house rules, which `vite.config.ts` imports from the Site package (`flux-person-compose-studio/scripts/vite/…`, `flux-person-compose-studio/tooling/lint/studio-plugin.ts`). Turborepo reruns this package's `lint` and `test` when the Site's files change (`^transit` in `turbo.json`) and runs the Site's `css:types` first, because the type check reaches the Site's typed CSS modules. The differences:
 
-- Modules import each other through the package's subpath imports `#src/*` and `#tests/*` with the `.ts` extension, which Node resolves without a build step; there is no `@/` alias. The seeding modules reach the Site's test helpers by their path.
+- Modules import each other through the package's subpath imports `#src/*` and `#tests/*` with the `.ts` extension, which Node resolves without a build step; there is no `@/` alias. The seeding modules import the Site's test helpers through the Site package's `exports` (`flux-person-compose-studio/tests/helpers/*`); `turbo boundaries` rejects imports that leave the package by a relative path.
 - Specs (`src/specs/`) use Playwright's Promise-based API with `async` functions.
 - `src/` is local tooling like the Site's `scripts/`: the CLI entry runs its own effects, and failures cross no wire.
 - `tests/` mirrors `src/`: `tests/<path>/<module>.test.ts` tests `src/<path>/<module>.ts`.

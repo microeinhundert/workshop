@@ -12,9 +12,9 @@ import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-ru
 const SEED_CONFIG = 'src/seeding/seed.vitest.config.ts';
 
 /**
- * The Site's Vite+ executable, in the Site package.
+ * Vite+'s executable, which npm puts on the `PATH` of every script from the workspace's `node_modules/.bin`.
  */
-const SITE_VP = 'node_modules/.bin/vp';
+const VP = 'vp';
 
 /**
  * Writes a scenario as the JSON the seeding run reads.
@@ -31,12 +31,11 @@ export const seedSite = Effect.fn('seedSite')(function* (target: SeedTarget, sce
     return;
   }
 
-  const vp = yield* sitePath(SITE_VP);
   const config = yield* packagePath(SEED_CONFIG);
   const cwd = yield* sitePath('.');
   const scenarioJson = yield* Effect.orDie(encodeScenario(scenario));
 
-  const command = ChildProcess.make(vp, ['test', '--config', config], {
+  const command = ChildProcess.make(VP, ['test', '--config', config], {
     cwd,
     env: seedEnvironment(target, scenarioJson),
     extendEnv: true,

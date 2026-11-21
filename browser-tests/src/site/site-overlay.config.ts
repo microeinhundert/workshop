@@ -1,6 +1,6 @@
 import { Config, Effect } from 'effect';
+import siteConfig from 'flux-person-compose-studio/vite.config.ts';
 
-import siteConfig from '../../../site/vite.config.ts';
 import { outboundRedirectPlugin } from './outbound-redirect-plugin.ts';
 import { STAND_IN_ORIGIN_VARIABLE } from './site-environment.ts';
 
