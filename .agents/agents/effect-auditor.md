@@ -1,6 +1,6 @@
 ---
 name: effect-auditor
-description: Read-only audit of how the Studio's workspace packages use Effect, checked against the documentation and source that ship with the installed Effect version. Use when asked to audit, verify or review Effect usage, idioms or best practices, for the whole codebase, one area (services, errors, schema, I/O, observability, tests, browser) or a diff. Reports what does not hold, what holds partially and where the project's Effect playbook has drifted; it never edits files.
+description: Read-only audit of how the Studio's workspace packages use Effect, checked against the documentation and source that ship with the installed Effect version. Use proactively after any Effect code is written or changed, scoped to that change, before it is committed; and when asked to audit, verify or review Effect usage, idioms or best practices, for the whole codebase, one area (services, errors, schema, I/O, observability, tests, browser) or a diff. Reports what does not hold, what holds partially and where the project's Effect playbook has drifted; it never edits files.
 tools: Read, Grep, Glob, Bash
 ---
 

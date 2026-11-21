@@ -1,4 +1,4 @@
-import { Console, Effect, Stdio, Stream } from 'effect';
+import { Effect, Stdio, Stream } from 'effect';
 
 import { decodeBashToolCall } from '#src/bash-tool-call.ts';
 import { HookInputInvalid } from '#src/hook-failures.ts';
@@ -20,7 +20,7 @@ const hookInput = Effect.gen(function* () {
 
 /**
  * Decides the verifier's next shell command from the PreToolUse input on standard input: succeeds for one of its
- * checks and fails otherwise, after printing the reason to standard error, where Claude Code shows it to the agent.
+ * checks and fails otherwise, with a failure whose message the command line prints for the agent.
  */
 export const guardVerifierCommand = Effect.gen(function* () {
   const call = yield* Effect.flatMap(hookInput, decodeBashToolCall).pipe(
@@ -30,8 +30,4 @@ export const guardVerifierCommand = Effect.gen(function* () {
   );
 
   yield* Effect.fromResult(admitVerifierCommand(call.tool_input.command));
-}).pipe(
-  Effect.tapError((failure) => {
-    return Console.error(failure.message);
-  }),
-);
+});

@@ -1,5 +1,5 @@
 import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Console, Effect, Layer } from 'effect';
+import { Effect, Layer } from 'effect';
 import { Command } from 'effect/cli';
 
 import { Claude } from '#src/claude/claude.ts';
@@ -10,7 +10,6 @@ import { serveCommand } from '#src/commands/serve-command.ts';
 import { PullRequestComments } from '#src/pull-request/pull-request-comments.ts';
 import { PullRequests } from '#src/pull-request/pull-requests.ts';
 import { VideoUploads } from '#src/report/video-uploads.ts';
-import { toolFailureText } from '#src/tools/tool-failed.ts';
 
 /**
  * Version the CLI reports; the package is private and unversioned.
@@ -38,11 +37,4 @@ const applicationLayer = Layer.mergeAll(Claude.layerNoDeps, PullRequests.layerNo
  */
 const commandLine = Command.run(browserTests, { version: VERSION });
 
-/**
- * The CLI, printing a tool failure to the error stream before the command fails with it.
- */
-const main = Effect.tapErrorTag(commandLine, 'ToolFailed', (failure) => {
-  return Console.error(toolFailureText(failure));
-});
-
-NodeRuntime.runMain(Effect.provide(main, applicationLayer));
+NodeRuntime.runMain(Effect.provide(commandLine, applicationLayer));

@@ -13,15 +13,15 @@ The repository's Claude Code hooks, written with Effect. The hooks form one comm
 - `src/claude-hooks-command.ts`: `claudeHooksCommand`, the `claude-hooks` command with one subcommand per hook; `src/commands/` holds the subcommands (`verifierBashGuardCommand`).
 - `src/bash-tool-call.ts`: `BashToolCallSchema`, the part of the PreToolUse input a Bash guard reads (`tool_name` `Bash`, `tool_input.command`), and `decodeBashToolCall`, which decodes standard input through it.
 - `src/verifier-commands.ts`: `admitVerifierCommand(command)`, a `Result` of the trimmed command or a `CommandRefused` that names the commands the verifier may run.
-- `src/verifier-command-guard.ts`: `guardVerifierCommand`, the hook's program on the `Stdio` service: read standard input, decode, admit, and print the reason of a refusal to standard error, where Claude Code shows it to the agent.
-- `src/hook-failures.ts`: `CommandRefused` and `HookInputInvalid` (unreadable input, text that is not JSON, or another tool's call).
+- `src/verifier-command-guard.ts`: `guardVerifierCommand`, the hook's program on the `Stdio` service: read standard input, decode and admit; a refusal fails with a message that the command line prints to standard error, where Claude Code shows it to the agent.
+- `src/hook-failures.ts`: `CommandRefused` and `HookInputInvalid` (unreadable input, text that is not JSON, or another tool's call). Each exposes its message as `[CliError.userMessage]`, so `Command.run` prints it once to standard error with the CLI's formatter and fails with the same tagged error.
 - `src/fail-closed-teardown.ts`: `failClosedTeardown`, which ends the process with exit code 0 on success and 2, the code that blocks the call, on every other outcome.
 
 A guard fails closed. Claude Code lets a tool call run after any exit code other than 0 and 2, so the hook's process never ends with another code: `failClosedTeardown` covers the program's failures, defects and interruptions, and the hook command appends `|| exit 2` for a crash before the program starts, such as a Node.js too old to load TypeScript. A missing or unknown subcommand fails with the command's help, so it blocks too. Only the built-in `--help`, `--version` and `--wizard` flags end successfully without running a hook, so a hook's configuration never passes them.
 
 ## Development
 
-The package follows the code rules of `apps/site/CONVENTIONS.md`, and its `tests/` mirror its `src/`, which the Site's `tests/tooling/test-layout.test.ts` checks. `src/cli.ts` is the only entry point; it starts the runtime and has no tests of its own. `tests/claude-hooks-command.test.ts` runs the command tree with `Command.runWith`.
+The package follows the code rules of `apps/site/CONVENTIONS.md`, and its `tests/` mirror its `src/`, which the Site's `tests/tooling/test-layout.test.ts` checks. `src/cli.ts` is the only entry point; it starts the runtime and has no tests of its own. `tests/claude-hooks-command.test.ts` runs the command tree with `Command.runWith`, and `tests/claude-hooks-command.output.test.ts` checks what it prints in a suite of its own, because the cases of one `layer(…)` suite share a `TestConsole`. `tests/helpers/` holds the hook's standard input (`hook-input.ts`) and the command-line run (`claude-hooks-run.ts`).
 
 ```sh
 npm run fmt          # format
