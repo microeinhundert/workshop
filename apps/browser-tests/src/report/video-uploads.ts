@@ -1,4 +1,5 @@
 import { Context, Duration, Effect, Exit, Layer, Path, Schema } from 'effect';
+import { UrlParams } from 'effect/http';
 import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
 
 import { ToolFailed } from '#src/tools/tool-failed.ts';
@@ -58,13 +59,16 @@ const repositoryId = Effect.gen(function* () {
  */
 const uploadFile = Effect.fnUntraced(function* (repository: number, file: string) {
   const path = yield* Path.Path;
-  const endpoint = new URL(UPLOAD_ENDPOINT);
 
-  endpoint.searchParams.set('name', path.basename(file));
-  endpoint.searchParams.set('content_type', 'video/mp4');
-  endpoint.searchParams.set('repository_id', `${repository}`);
+  const query = UrlParams.fromInput([
+    ['name', path.basename(file)],
+    ['content_type', 'video/mp4'],
+    ['repository_id', `${repository}`],
+  ]);
 
-  const output = yield* Effect.mapError(ghApi(['--method', 'POST', endpoint.href, '--header', 'Content-Type: application/octet-stream', '--header', 'Accept: application/vnd.github+json', '--input', file]), (failure) => {
+  const endpoint = `${UPLOAD_ENDPOINT}?${UrlParams.toString(query)}`;
+
+  const output = yield* Effect.mapError(ghApi(['--method', 'POST', endpoint, '--header', 'Content-Type: application/octet-stream', '--header', 'Accept: application/vnd.github+json', '--input', file]), (failure) => {
     return ToolFailed.make({ message: `Could not upload ${file}.`, output: `${failure.message}\n${failure.output}` });
   });
 
