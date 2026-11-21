@@ -10,9 +10,9 @@ export const GalleryEmptyState = () => {
         <span aria-hidden="true" class={styles.symbol}>
           ✳
         </span>
-        <h2 class={styles.title}>Your collection starts here.</h2>
+        <h2 class={styles.title}>Your gallery starts here.</h2>
         <p class={styles.text}>Your saved compositions will appear here. Start with a scene and a person in your ChatGPT conversation.</p>
-        <span class={styles.note}>Create in chat. Collect here.</span>
+        <span class={styles.note}>Create in chat. Keep it here.</span>
       </section>
     );
   };
