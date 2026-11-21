@@ -21,7 +21,7 @@ export const GenerationGrid = (handle: Handle<GenerationGridProps>) => {
   return () => {
     return (
       <div aria-busy="false" aria-label="Saved generations" class={styles.grid} id="grid">
-        {Array.map(newestFirst(handle.props.cards), (card) => {
+        {Array.map(Array.take(newestFirst(handle.props.cards), 1), (card) => {
           return <GenerationCard card={card} key={`${card.draftId}/${card.requestId}`} />;
         })}
       </div>
