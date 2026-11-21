@@ -1,7 +1,7 @@
 {
   "name": "@studio/claude-hooks",
   "private": true,
-  "description": "The repository's Claude Code hooks on Effect: the guard that limits the verifier subagent's shell to the checks and read-only git commands.",
+  "description": "The repository's Claude Code hooks on Effect: the session start that syncs CodeGraph and the guard that limits the verifier subagent's shell to the checks and read-only git commands.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",

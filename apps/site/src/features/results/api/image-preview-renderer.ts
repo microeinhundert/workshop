@@ -1,24 +1,15 @@
-import { Cause, Effect, ErrorReporter, HashSet, Layer, Number, Struct } from 'effect';
-import { createImageLibrary, type Image, type ImageMetadata } from 'purejsimage/browser';
-import { jpegCodec } from 'purejsimage/codecs/jpeg';
-import { pngCodec } from 'purejsimage/codecs/png';
-import { webpCodec } from 'purejsimage/codecs/webp';
+import { Cause, Effect, ErrorReporter, Layer, Number, Struct } from 'effect';
+import type { Image, ImageMetadata } from 'purejsimage/browser';
 
 import { MAX_RESULT_BYTES } from '#src/features/generations/api/bfl-result-download-limit.ts';
 import { bufferedSource } from '#src/features/results/api/buffered-range-source.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
+import { openImage } from '#src/shared/api/opened-image.ts';
 import type { Dimensions } from '#src/shared/model/images.ts';
 import type { RangeImageSource } from '#src/shared/model/stored-asset.ts';
 import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
-
-/**
- * The codec library, limited to the formats the generator and uploads produce.
- */
-const IMAGES = createImageLibrary({
-  codecs: [jpegCodec, pngCodec, webpCodec],
-});
 
 /**
  * Decoding limits that keep a hostile or oversized original from exhausting Worker memory.
@@ -36,11 +27,6 @@ const LIMITS = {
  * Originals up to this size are served unchanged when they fit and are no larger than the rendered preview.
  */
 const MAX_PASSTHROUGH_BYTES = 256 * 1024;
-
-/**
- * EXIF orientations that rotate the image by 90 degrees and so swap width and height.
- */
-const SWAPPED_ORIENTATIONS = HashSet.make(5, 6, 7, 8);
 
 /**
  * The typed failure for any decode or encode problem; the original stays downloadable.
@@ -69,49 +55,18 @@ const previewBusy = () => {
 };
 
 /**
- * The displayed dimensions of an image, after applying its EXIF orientation.
+ * Opens a stored original through a buffered reader and reads its metadata and displayed size.
  */
-const orientedDimensions = (metadata: ImageMetadata): Dimensions => {
-  if (!HashSet.has(SWAPPED_ORIENTATIONS, metadata.orientation ?? 1)) {
-    return {
-      height: metadata.height,
-      width: metadata.width,
-    };
-  }
-
-  return {
-    height: metadata.width,
-    width: metadata.height,
-  };
-};
-
-/**
- * Opens an original and reads its metadata and displayed size.
- */
-const openImage = Effect.fnUntraced(function* (source: RangeImageSource) {
+const openOriginal = Effect.fnUntraced(function* (source: RangeImageSource) {
   const reader = yield* bufferedSource(source);
 
-  const image = yield* Effect.tryPromise({
-    catch: previewUnavailable,
-    try: () => {
-      return IMAGES.open(reader, {
-        limits: LIMITS,
-      });
+  return yield* openImage(
+    reader,
+    {
+      limits: LIMITS,
     },
-  });
-
-  const metadata = yield* Effect.tryPromise({
-    catch: previewUnavailable,
-    try: () => {
-      return image.metadata();
-    },
-  });
-
-  return {
-    image,
-    metadata,
-    size: orientedDimensions(metadata),
-  };
+    previewUnavailable,
+  );
 });
 
 /**
@@ -183,7 +138,7 @@ const fitsWithoutResize = (size: Dimensions, spec: PreviewSpec) => {
  * Renders a preview, serving a small original unchanged when that is no larger than the preview.
  */
 const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spec: PreviewSpec) {
-  const { image, metadata, size } = yield* openImage(source);
+  const { image, metadata, size } = yield* openOriginal(source);
   const { availableWidth, framed } = framePreview(image.autoOrient(), size, spec);
 
   const resized = framed.resize({
@@ -231,7 +186,7 @@ export class ImagePreviewRenderer implements PreviewRenderer {
    * Reads the displayed dimensions of an original.
    */
   inspect(source: RangeImageSource) {
-    return Effect.map(openImage(source), Struct.get('size'));
+    return Effect.map(openOriginal(source), Struct.get('size'));
   }
 
   /**

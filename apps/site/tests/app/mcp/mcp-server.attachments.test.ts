@@ -6,6 +6,7 @@ import { Effect, Function } from 'effect';
 
 import { storedBytes, storedText } from '#tests/helpers/bucket.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
+import { storedFormOf } from '#tests/helpers/image-inspection.ts';
 import { draftKey, imageKey } from '#tests/helpers/storage-keys.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -97,7 +98,9 @@ describe('Draft image attachments', () => {
     return Effect.gen(function* () {
       const { fixture, image } = yield* attachedTo(role);
 
-      assertSome(storedBytes(fixture.bucket, imageKey(image.id)), fixture.images[role]);
+      const stored = yield* storedFormOf(fixture.images[role]);
+
+      assertSome(storedBytes(fixture.bucket, imageKey(image.id)), stored);
     });
   });
 
@@ -117,7 +120,7 @@ describe('Draft image attachments', () => {
     return Effect.gen(function* () {
       const { image } = yield* attachedTo(role);
 
-      assert.deepStrictEqual([image.height, image.mime, image.width], [height, 'image/png', 512]);
+      assert.deepStrictEqual([image.height, image.mime, image.width], [height, 'image/jpeg', 512]);
     });
   });
 

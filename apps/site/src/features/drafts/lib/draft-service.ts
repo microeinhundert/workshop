@@ -6,10 +6,12 @@ import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { attachDraftImage } from '#src/features/drafts/lib/draft-attachment.ts';
 import { loadDraftReferences } from '#src/features/drafts/lib/draft-references.ts';
 import { saveDraft } from '#src/features/drafts/lib/draft-save.ts';
+import { loadSubmissionReferences } from '#src/features/drafts/lib/submission-references.ts';
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { Composition, type CompositionChanges } from '#src/features/drafts/model/composition.ts';
 import { draftView } from '#src/features/drafts/model/draft-views.ts';
+import { ImageNormalizer } from '#src/features/drafts/model/image-normalizer.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import type { StudioFocus } from '#src/features/drafts/model/studio-overview.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
@@ -23,6 +25,7 @@ const DRAFT_SERVICES = Effect.gen(function* () {
   return {
     access: yield* DraftAccess,
     attachments: yield* Attachments,
+    normalizer: yield* ImageNormalizer,
     random: yield* SecureRandom.SecureRandom,
   };
 });
@@ -146,6 +149,7 @@ const make = Effect.gen(function* () {
     attachImage: perCall(dependencies, attachDraftImage),
     create: perCall(dependencies, createDraft),
     loadReferences: perCall(dependencies, loadDraftReferences),
+    loadSubmissionReferences: perCall(dependencies, loadSubmissionReferences),
     read: perCall(dependencies, readDraft),
     removeReference: perCall(dependencies, removeDraftReference),
     save: perCall(dependencies, saveDraft),

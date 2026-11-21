@@ -1,9 +1,10 @@
-import { Effect, Result } from 'effect';
-import { createImageLibrary } from 'purejsimage/browser';
+import { Array, Bytes, Effect, Function, Option, Result, Stream } from 'effect';
+import { createImageLibrary, MemorySource } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 import { pngCodec } from 'purejsimage/codecs/png';
 import { webpCodec } from 'purejsimage/codecs/webp';
 
+import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-normalizer.ts';
 import { imageDimensions } from '#src/features/drafts/model/image-header.ts';
 
 /**
@@ -12,6 +13,43 @@ import { imageDimensions } from '#src/features/drafts/model/image-header.ts';
 const CODECS = createImageLibrary({
   codecs: [pngCodec, jpegCodec, webpCodec],
 });
+
+/**
+ * Generous decoder limits for the small images tests inspect.
+ */
+const INSPECTION_LIMITS = {
+  maxDecodedBytes: 256 * 1024 * 1024,
+  maxFrames: 1,
+  maxHeight: 16_384,
+  maxInputBytes: 64 * 1024 * 1024,
+  maxPixels: 64_000_000,
+  maxWidth: 16_384,
+};
+
+/**
+ * The JPEG codec's optional operations, which the bundled codec implements; a missing one fails the test loudly.
+ */
+const JPEG_OPERATIONS = Effect.orDie(
+  Effect.all(
+    {
+      createDecoder: Effect.fromOption(Option.fromUndefinedOr(jpegCodec.createDecoder?.bind(jpegCodec))),
+      preservedMetadata: Effect.fromOption(Option.fromUndefinedOr(jpegCodec.preservedMetadata?.bind(jpegCodec))),
+    },
+    {
+      concurrency: 1,
+    },
+  ),
+);
+
+/**
+ * The decoded samples of an image: its size, its interleaved 8-bit channels and how many channels a pixel has.
+ */
+export interface DecodedPixels {
+  readonly channels: number;
+  readonly data: Uint8Array;
+  readonly height: number;
+  readonly width: number;
+}
 
 /**
  * Width and height of an encoded JPEG or PNG.
@@ -39,3 +77,81 @@ export const metadataOf = Effect.fn('metadataOf')(function* (bytes: Uint8Array) 
     return image.metadata();
   });
 });
+
+/**
+ * The image re-encoded as a plain JPEG with the given quality and no metadata.
+ */
+export const jpegOf = Effect.fn('jpegOf')(function* (bytes: Uint8Array, quality: number) {
+  const image = yield* openImage(bytes);
+
+  return yield* Effect.promise(() => {
+    return image
+      .jpeg({
+        quality,
+      })
+      .toBuffer();
+  });
+});
+
+/**
+ * The ICC profile a JPEG embeds, reassembled from its APP2 segments, or none.
+ */
+export const iccProfileOf = Effect.fn('iccProfileOf')(function* (jpeg: Uint8Array) {
+  const { preservedMetadata } = yield* JPEG_OPERATIONS;
+
+  const preserved = yield* Effect.promise(() => {
+    return preservedMetadata(new MemorySource(jpeg), INSPECTION_LIMITS, {
+      exif: false,
+      icc: true,
+    });
+  });
+
+  return Option.fromUndefinedOr(preserved.icc);
+});
+
+/**
+ * Decodes every pixel of a JPEG without applying its ICC profile, so the samples are those the file stores.
+ */
+export const pixelsOf = Effect.fn('pixelsOf')(function* (jpeg: Uint8Array) {
+  const { createDecoder } = yield* JPEG_OPERATIONS;
+
+  const decoder = yield* Effect.promise(() => {
+    return createDecoder(new MemorySource(jpeg), INSPECTION_LIMITS, {
+      preserveIcc: true,
+    });
+  });
+
+  const blocks = yield* Stream.fromAsyncIterable(decoder.decode(), Function.identity).pipe(Stream.runCollect, Effect.orDie);
+
+  const decoded: DecodedPixels = {
+    channels: decoder.pixelFormat === 'gray8' ? 1 : 3,
+    data: Bytes.concat(
+      Array.map(Array.fromIterable(blocks), (block) => {
+        return block.data.slice(0, block.stride * block.height);
+      }),
+    ),
+    height: decoder.height,
+    width: decoder.width,
+  };
+
+  return decoded;
+});
+
+/**
+ * The samples of the pixel at the given column and row.
+ */
+export const pixelAt = ({ channels, data, width }: DecodedPixels, x: number, y: number) => {
+  const start = (y * width + x) * channels;
+
+  return Array.fromIterable(data.subarray(start, start + channels));
+};
+
+/**
+ * The upright JPEG Studio stores and sends for an uploaded fixture PNG.
+ */
+export const storedFormOf = (png: Uint8Array) => {
+  return new UprightJpegNormalizer().normalize({
+    data: png,
+    mime: 'image/png',
+  });
+};

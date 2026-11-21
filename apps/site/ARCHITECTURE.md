@@ -62,6 +62,7 @@ Controller actions run their programs on the shared runtime through the request'
 ## Paid work, results and deletion
 
 - Submission resolves every input and claims a request ID before calling the provider, so missing or excessive inputs never reserve or submit a paid job. Repeating a request reuses its job, including after an uncertain outcome. Paid requests are never retried automatically, and polling never enters the paid submission path.
+- Work that only improves a submission (the scene face blur) falls back to the input as stored on any failure or crash and never blocks the paid request; the reference budget is checked on the bytes actually sent.
 - Waits are bounded and awaited, never detached background work. No hidden server process continues work after a response.
 - Deletion writes a tombstone before removing bytes. A tombstone is never replaced by a live record, and ETag-conditional writes keep that rule under concurrent writers and late polling or preview work.
 - Every read of a stored result checks access first, and every live record save goes through one helper that respects tombstones. Original files are never overwritten or re-encoded for download.
@@ -83,7 +84,7 @@ The page CSP authorizes only same-origin assets, connections and forms, and nonc
 
 ## Boundary validation and diagnostics
 
-- Images are decoded completely and strictly before storage, so header dimensions alone never establish decodability; truncated, corrupt, animated or oversized images fail before attachment.
+- Images are decoded completely and strictly before storage, so header dimensions alone never establish decodability; truncated, corrupt, animated or oversized images fail before attachment. Every upload is stored as an upright JPEG that keeps its ICC profile and drops EXIF, XMP and IPTC.
 - HTTP failures are matched exhaustively by tag: authentication 401, cross-origin unsafe request 403, lookup 404, conflict 409, validation 400, upstream 502, unavailable storage 503, credential configuration 500.
 - Defects are reported through `ErrorReporter` with a generated request id, the route and method and the allowlisted error class. Raw messages, stacks, URLs, payloads and credentials are excluded, and the safe 500 carries only the correlation id. Pure interruption is propagated, not reported as a defect.
 

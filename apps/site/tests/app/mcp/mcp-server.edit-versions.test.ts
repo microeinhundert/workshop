@@ -7,6 +7,7 @@ import type { WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { editArguments, editedCompletion } from '#tests/helpers/follow-up-edits.ts';
+import { storedFormOf } from '#tests/helpers/image-inspection.ts';
 import type { Studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -73,7 +74,9 @@ describe('Follow-up versions', () => {
       );
 
       const sent = yield* submission(fixture, 'last');
-      assertSome(Array.get(sent.images, index), fixture.images[role]);
+      const stored = yield* storedFormOf(fixture.images[role]);
+
+      assertSome(Array.get(sent.images, index), stored);
     });
   });
 

@@ -3,12 +3,10 @@ import { respondWith } from '@studio/test-kit/fetch-stub.ts';
 import { stubClient } from '@studio/test-kit/http-client-stub.ts';
 import { png } from '@studio/test-kit/png-images.ts';
 import { Effect, Option, String } from 'effect';
-import { createImageLibrary } from 'purejsimage/browser';
-import { jpegCodec } from 'purejsimage/codecs/jpeg';
-import { pngCodec } from 'purejsimage/codecs/png';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
+import { jpegOf } from '#tests/helpers/image-inspection.ts';
 
 /**
  * Downloads a chat attachment whose file host serves a copy of the given bytes.
@@ -59,21 +57,6 @@ const headerOnlyJpeg = () => {
   return bytes;
 };
 
-/**
- * The bundled PNG re-encoded as a decodable JPEG.
- */
-const decodableJpeg = Effect.gen(function* () {
-  const image = yield* Effect.promise(() => {
-    return createImageLibrary({
-      codecs: [pngCodec, jpegCodec],
-    }).open(png());
-  });
-
-  return yield* Effect.promise(() => {
-    return image.jpeg().toBuffer();
-  });
-});
-
 describe('Chat image source decoding', () => {
   it.effect.each([
     {
@@ -92,23 +75,21 @@ describe('Chat image source decoding', () => {
     });
   });
 
-  it.effect('returns a decodable PNG as its uploaded bytes', () => {
+  it.effect('accepts a decodable PNG', () => {
     return Effect.gen(function* () {
-      const bytes = png();
+      const download = yield* downloadServing(png());
 
-      const download = yield* downloadServing(bytes);
-
-      assert.deepStrictEqual(download.data, bytes);
+      assert.strictEqual(download.mime, 'image/jpeg');
     });
   });
 
-  it.effect('returns a decodable JPEG as its uploaded bytes', () => {
+  it.effect('accepts a decodable JPEG', () => {
     return Effect.gen(function* () {
-      const bytes = yield* decodableJpeg;
+      const jpeg = yield* jpegOf(png(), 90);
 
-      const download = yield* downloadServing(bytes);
+      const download = yield* downloadServing(jpeg);
 
-      assert.deepStrictEqual(download.data, bytes);
+      assert.strictEqual(download.mime, 'image/jpeg');
     });
   });
 

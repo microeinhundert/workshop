@@ -1,13 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { png } from '@studio/test-kit/png-images.ts';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import type { WireArguments } from '@studio/test-kit/wire.ts';
-import { Array, Bytes, Effect } from 'effect';
+import { Array, Effect } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import { storedBytes } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
+import { storedFormOf } from '#tests/helpers/image-inspection.ts';
+import { NOISY_PHOTO } from '#tests/helpers/noisy-photo.ts';
 import { prepared, referenceKeys, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
 import { imageKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
@@ -24,22 +25,9 @@ const OUTFIT_PURPOSE = ['outfit', 'Use the clothing cut and fabric'];
 const REVISE_PROMPT = 'Save the complete revised composition prompt before generating this fresh version';
 
 /**
- * Sizes in mebibytes of attachments that each pass alone but together exceed the 20 MiB image set limit.
+ * Attachment roles the fixture serves the noisy photo for: the scene, the person and every optional reference.
  */
-const OVERSIZED_SET = [
-  {
-    mebibytes: 9,
-    role: 'scene',
-  },
-  {
-    mebibytes: 9,
-    role: 'person',
-  },
-  {
-    mebibytes: 3,
-    role: 'outfit',
-  },
-] as const;
+const NOISY_ROLES = ['outfit', 'person', 'scene'] as const;
 
 /**
  * Draft with both required images and every optional reference slot filled.
@@ -80,15 +68,6 @@ const outfitAttached = Effect.gen(function* () {
   };
 });
 
-/**
- * A PNG of the given size in mebibytes.
- */
-const pngOfMebibytes = (mebibytes: number) => {
-  const header = png();
-
-  return Bytes.concat([header, new Uint8Array(mebibytes * 1024 * 1024 - header.length)]);
-};
-
 describe('Optional reference image attachments', () => {
   it.effect('saves an outfit image with its key and purpose', () => {
     return Effect.gen(function* () {
@@ -102,7 +81,9 @@ describe('Optional reference image attachments', () => {
     return Effect.gen(function* () {
       const { fixture, outfit } = yield* outfitAttached;
 
-      assertSome(storedBytes(fixture.bucket, imageKey(outfit.id)), fixture.images.outfit);
+      const stored = yield* storedFormOf(fixture.images.outfit);
+
+      assertSome(storedBytes(fixture.bucket, imageKey(outfit.id)), stored);
     });
   });
 
@@ -135,7 +116,9 @@ describe('Optional reference image attachments', () => {
 
       const images = yield* fixture.readImages(draft.id);
 
-      assert.deepInclude(images, fixture.images.outfit);
+      const outfit = yield* storedFormOf(fixture.images.outfit);
+
+      assert.deepInclude(images, outfit);
     });
   });
 
@@ -291,17 +274,38 @@ describe('Optional reference image attachments', () => {
     });
   });
 
-  it.effect('rejects a combined image set over 20 MiB', () => {
+  it.effect('rejects the attachment that brings the stored image set over 20 MiB', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      for (const { mebibytes, role } of OVERSIZED_SET) {
-        fixture.replaceImage(role, pngOfMebibytes(mebibytes));
+      for (const role of NOISY_ROLES) {
+        fixture.replaceImage(role, NOISY_PHOTO);
       }
 
       const draft = yield* fixture.draftWithImages;
 
-      const failure = yield* fixture.toolError('compose_attach_image', upload(draft.id));
+      yield* Effect.forEach(
+        Array.range(1, 4),
+        (index) => {
+          return fixture.tool(
+            'compose_attach_image',
+            upload(draft.id, {
+              referenceKey: `outfit_${index}`,
+            }),
+          );
+        },
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+
+      const failure = yield* fixture.toolError(
+        'compose_attach_image',
+        upload(draft.id, {
+          referenceKey: 'outfit_5',
+        }),
+      );
 
       assert.match(failure.message, /20 MiB/u);
     });

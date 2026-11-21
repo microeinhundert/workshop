@@ -6,7 +6,7 @@ import { decodeFileBinding } from '#src/features/drafts/api/attachment-file-bind
 import { attachmentHttpFailure } from '#src/features/drafts/api/attachment-http-failure.ts';
 import { requireAttachmentMime } from '#src/features/drafts/api/attachment-mime-guard.ts';
 import { requireAttachmentUrl } from '#src/features/drafts/api/attachment-url-guard.ts';
-import { validateUpload } from '#src/features/drafts/api/image-decode-validation.ts';
+import { normalizeImage } from '#src/features/drafts/api/upload-normalization.ts';
 import { Attachments, type ChatImages } from '#src/features/drafts/model/chat-images.ts';
 import { checkDownload, readDownload } from '#src/shared/api/bounded-download.ts';
 import { isSuccessfulStatus } from '#src/shared/api/http-status.ts';
@@ -34,7 +34,7 @@ const attachmentClient = (client: HttpClient.HttpClient) => {
 };
 
 /**
- * Downloads ChatGPT attachments and validates them as complete JPEG or PNG images.
+ * Downloads ChatGPT attachments, validates them as complete JPEG or PNG images and normalizes them to upright JPEGs.
  */
 export class ChatImageSource implements ChatImages {
   /**
@@ -50,11 +50,10 @@ export class ChatImageSource implements ChatImages {
   readonly client: HttpClient.HttpClient.With<AttachmentError, Scope.Scope>;
 
   /**
-   * Downloads a native file input from a trusted host within the size limit and timeout
-   * and verifies the bytes decode as a valid image. The file input arrives unparsed from
-   * the tool call, so it is decoded here, where its precise diagnostics belong.
+   * Downloads a native file input from a trusted host within the size limit and timeout. The file input arrives
+   * unparsed from the tool call, so it is decoded here, where its precise diagnostics belong.
    */
-  readonly download = Effect.fn('ChatImageSource.download')(
+  readonly fetchImage = Effect.fn('ChatImageSource.fetchImage')(
     {
       self: this,
     },
@@ -65,18 +64,8 @@ export class ChatImageSource implements ChatImages {
 
       const response = yield* this.client.get(url);
       yield* checkDownload(response, ATTACHMENT_LIMIT);
-      const data = yield* readDownload(response, ATTACHMENT_LIMIT);
 
-      const mime = yield* domain(() => {
-        return requireAttachmentMime(data);
-      });
-
-      yield* validateUpload(data, mime);
-
-      return {
-        data,
-        mime,
-      };
+      return yield* readDownload(response, ATTACHMENT_LIMIT);
     },
     // The scope releases the response stream even when a check fails before the body is read.
     Effect.scoped,
@@ -84,6 +73,25 @@ export class ChatImageSource implements ChatImages {
       duration: DOWNLOAD_TIMEOUT,
       orElse: flow(downloadFailed, Effect.fail),
     }),
+  );
+
+  /**
+   * Downloads a native file input, verifies the bytes decode as a valid JPEG or PNG and returns them normalized to an
+   * upright JPEG. The normalization runs after the download's timeout, under the codec permit's own bounded wait.
+   */
+  readonly download = Effect.fn('ChatImageSource.download')(
+    {
+      self: this,
+    },
+    function* (file: AttachmentFileInput) {
+      const data = yield* this.fetchImage(file);
+
+      const mime = yield* domain(() => {
+        return requireAttachmentMime(data);
+      });
+
+      return yield* normalizeImage(data, mime);
+    },
   );
 
   /**

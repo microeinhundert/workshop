@@ -2,6 +2,8 @@ import { crc32, deflateSync } from 'node:zlib';
 
 import { Array, Bytes } from 'effect';
 
+import { uint32 } from '#testing/big-endian.ts';
+
 /**
  * Bytes every PNG file starts with.
  */
@@ -15,18 +17,10 @@ interface PngOptions {
   readonly color?: number;
   readonly compression?: number;
   readonly height?: number;
+  readonly icc?: Uint8Array | undefined;
+  readonly noise?: boolean;
   readonly width?: number;
 }
-
-/**
- * Big-endian 32-bit unsigned integer, the PNG encoding of lengths, dimensions and checksums.
- */
-const uint32 = (value: number) => {
-  const bytes = new Uint8Array(4);
-  new DataView(bytes.buffer).setUint32(0, value);
-
-  return bytes;
-};
 
 /**
  * Encodes one PNG chunk with its length prefix and CRC suffix.
@@ -45,10 +39,22 @@ const imageHeader = (width: number, height: number, hasAlpha: boolean) => {
 };
 
 /**
+ * The chunks that tag the image with an embedded ICC profile, or none for an untagged image.
+ */
+const colorProfileChunks = (icc: Uint8Array | undefined) => {
+  if (icc === undefined) {
+    return [];
+  }
+
+  // A profile name, its terminator and compression method 0 (deflate) precede the compressed profile.
+  return [chunk('iCCP', Bytes.concat([new TextEncoder().encode('icc'), Uint8Array.of(0, 0), deflateSync(icc)]))];
+};
+
+/**
  * Unfiltered scanlines of a single-color image, with an optional uniform alpha channel.
  * Every row starts with filter byte 0 followed by the pixels.
  */
-const scanlines = ({ alpha, color, height, width }: Pick<PngOptions, 'alpha'> & Required<Omit<PngOptions, 'alpha' | 'compression'>>) => {
+const scanlines = ({ alpha, color, height, width }: Pick<PngOptions, 'alpha'> & Required<Omit<PngOptions, 'alpha' | 'compression' | 'icc' | 'noise'>>) => {
   const pixel = alpha === undefined ? [color, color, color] : [color, color, color, alpha];
   const row = Uint8Array.of(0, ...Array.flatten(Array.replicate(pixel, width)));
 
@@ -56,19 +62,50 @@ const scanlines = ({ alpha, color, height, width }: Pick<PngOptions, 'alpha'> & 
 };
 
 /**
- * Real PNG bytes with controlled dimensions, color and compressed size.
+ * A reproducible pseudo-random sample for a sample index (an integer hash), so noisy images are the same every run.
  */
-export const png = ({ alpha, color = 96, compression = 6, height = 384, width = 512 }: PngOptions = {}): Uint8Array<ArrayBuffer> => {
-  const rows = scanlines({
-    alpha,
-    color,
-    height,
-    width,
-  });
+const noiseSample = (index: number) => {
+  const mixed = Math.imul(index ^ (index >>> 16), 0x04_5d_9f_3b);
+  const remixed = Math.imul(mixed ^ (mixed >>> 16), 0x04_5d_9f_3b);
+
+  return (remixed ^ (remixed >>> 16)) & 255;
+};
+
+/**
+ * Unfiltered scanlines of opaque RGB noise, which no image codec can compress much.
+ */
+const noisyScanlines = (width: number, height: number) => {
+  const rowBytes = width * 3;
+
+  return Bytes.concat(
+    Array.makeBy(height, (row) => {
+      const samples = Array.makeBy(rowBytes, (column) => {
+        return noiseSample(row * rowBytes + column);
+      });
+
+      return Uint8Array.of(0, ...samples);
+    }),
+  );
+};
+
+/**
+ * Real PNG bytes with controlled dimensions, color or RGB noise, compressed size and, optionally, an embedded ICC
+ * profile.
+ */
+export const png = ({ alpha, color = 96, compression = 6, height = 384, icc, noise = false, width = 512 }: PngOptions = {}): Uint8Array<ArrayBuffer> => {
+  const rows = noise
+    ? noisyScanlines(width, height)
+    : scanlines({
+        alpha,
+        color,
+        height,
+        width,
+      });
 
   return Bytes.concat([
     PNG_SIGNATURE,
     chunk('IHDR', imageHeader(width, height, alpha !== undefined)),
+    ...colorProfileChunks(icc),
     chunk(
       'IDAT',
       deflateSync(rows, {

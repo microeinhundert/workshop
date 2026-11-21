@@ -27,7 +27,7 @@ const requireStoredReference = <Asset>(asset: Option.Option<Asset>): Result.Resu
  * Loads the stored metadata of a referenced image and fails when the image has vanished,
  * so a draft never points at missing bytes.
  */
-const loadStoredAsset = Effect.fnUntraced(function* (images: ImageStore, reference: ImageReference) {
+export const loadStoredAsset = Effect.fnUntraced(function* (images: ImageStore, reference: ImageReference) {
   const found = yield* images.get(reference.id);
 
   return yield* Effect.fromResult(requireStoredReference(found));

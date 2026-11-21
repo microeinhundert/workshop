@@ -141,7 +141,7 @@ export const ComposeRead = Tool.make('compose_read', {
  */
 export const ComposeAttachImage = Tool.make('compose_attach_image', {
   description:
-    'Attach a user-uploaded chat photo to an existing draft as scene, person or an optional named reference (role reference, referenceKey and purpose) using the native file input. Downloads and stores JPEG/PNG bytes, returns saved image ID and dimensions. Never generates or charges.',
+    'Attach a user-uploaded chat photo to an existing draft as scene, person or an optional named reference (role reference, referenceKey and purpose) using the native file input. Downloads a JPEG or PNG and stores it as an upright JPEG (EXIF orientation applied, metadata other than the color profile removed), returns saved image ID and dimensions. Never generates or charges.',
   failure: ToolFailureSchema,
   parameters: attachmentRequest(NativeFileSchema),
   success: DraftViewSchema,
@@ -169,7 +169,8 @@ export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
  * Saves creative choices, the output resolution and the final prompt of a draft.
  */
 export const ComposeUpdate = Tool.make('compose_update', {
-  description: 'Save creative choices, output resolution and a complete final-image prompt; does not generate',
+  description:
+    "Save creative choices, output resolution, a complete final-image prompt and the measured layout rows (boxes); does not generate. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
   failure: ToolFailureSchema,
   parameters: CompositionChangesSchema.mapFields(
     Struct.assign({

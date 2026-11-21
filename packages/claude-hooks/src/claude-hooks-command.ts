@@ -1,5 +1,6 @@
 import { Command } from 'effect/cli';
 
+import { codeGraphSessionStartCommand } from '#src/commands/codegraph-session-start-command.ts';
 import { verifierBashGuardCommand } from '#src/commands/verifier-bash-guard-command.ts';
 
 /**
@@ -7,5 +8,5 @@ import { verifierBashGuardCommand } from '#src/commands/verifier-bash-guard-comm
  */
 export const claudeHooksCommand = Command.make('claude-hooks').pipe(
   Command.withDescription("The repository's Claude Code hooks; a hook's configuration names its subcommand"),
-  Command.withSubcommands([verifierBashGuardCommand]),
+  Command.withSubcommands([codeGraphSessionStartCommand, verifierBashGuardCommand]),
 );

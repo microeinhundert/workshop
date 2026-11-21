@@ -9,12 +9,14 @@ import { Viewer } from '#src/app/views/viewer.ts';
 import { ConnectionEvents } from '#src/features/connections/model/connection-events.ts';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { KeyVerification } from '#src/features/connections/model/key-verification.ts';
+import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-normalizer.ts';
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import { GenerationEvents } from '#src/features/generations/model/generation-events.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
+import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
 import { domainEventBus } from '#src/shared/lib/domain-event-bus.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
@@ -60,32 +62,42 @@ const requestLayer = (ports: Ports) => {
 };
 
 /**
+ * The fixture's scripted provider and image adapters, as the deployed application wires its real ones.
+ */
+const imageAdapters = (ports: Ports) => {
+  return Layer.mergeAll(
+    Layer.succeed(
+      Generator,
+      Generator.of({
+        download: ports.generator.download.run,
+        poll: ports.generator.poll.run,
+        submit: ports.generator.submit.run,
+      }),
+    ),
+    Layer.succeed(Attachments, ports.chatImages),
+    UprightJpegNormalizer.layer,
+    Layer.succeed(
+      SceneFaceMask,
+      SceneFaceMask.of({
+        blur: ports.faceMask.blur.run,
+      }),
+    ),
+    Layer.succeed(
+      PreviewImages,
+      PreviewImages.of({
+        inspect: ports.previewRenderer.inspect.run,
+        render: ports.previewRenderer.render.run,
+      }),
+    ),
+  );
+};
+
+/**
  * The Studio layer on the fixture's global adapters, with the domain event buses a test may subscribe to.
  */
 const fixtureLayer = (ports: Ports) => {
   return studioLayer.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        Layer.succeed(
-          Generator,
-          Generator.of({
-            download: ports.generator.download.run,
-            poll: ports.generator.poll.run,
-            submit: ports.generator.submit.run,
-          }),
-        ),
-        Layer.succeed(KeyVerification, ports.keyVerifier),
-        Layer.succeed(Attachments, ports.chatImages),
-        Layer.succeed(
-          PreviewImages,
-          PreviewImages.of({
-            inspect: ports.previewRenderer.inspect.run,
-            render: ports.previewRenderer.render.run,
-          }),
-        ),
-        Layer.succeed(SecureRandom.SecureRandom, ports.random),
-      ),
-    ),
+    Layer.provide(Layer.mergeAll(imageAdapters(ports), Layer.succeed(KeyVerification, ports.keyVerifier), Layer.succeed(SecureRandom.SecureRandom, ports.random))),
     Layer.provideMerge(Layer.mergeAll(domainEventBus(ConnectionEvents), domainEventBus(GenerationEvents))),
   );
 };
