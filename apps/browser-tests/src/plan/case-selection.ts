@@ -1,4 +1,4 @@
-import { Array, Option, Predicate, Result } from 'effect';
+import { Array, Number, Option, Predicate, Result } from 'effect';
 
 import type { CandidatePlan, Plan, PlannedCase } from '#src/plan/plan.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
@@ -75,7 +75,7 @@ const duplicateId = (cases: readonly PlannedCase[]) => {
 const applyCap = (cases: readonly PlannedCase[], { maxCases, testPlanItems }: SelectionRules): Plan => {
   const required = Array.filter(cases, isFromTestPlan(testPlanItems));
   const added = Array.filter(cases, Predicate.not(isFromTestPlan(testPlanItems)));
-  const [run, left] = Array.splitAt(added, Math.max(maxCases - required.length, 0));
+  const [run, left] = Array.splitAt(added, Number.max(maxCases - required.length, 0));
 
   const notTested = Array.map(left, (planned) => {
     return {
