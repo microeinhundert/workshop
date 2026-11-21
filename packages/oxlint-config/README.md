@@ -1,6 +1,6 @@
 # @studio/oxlint-config
 
-The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) and the shared preset that every TypeScript package of the workspace lints with. The Site extends the preset in `apps/site/scripts/vite/oxlint.ts` (`SITE_LINT`); the browser tests package and the packages `@studio/shared`, `@studio/ui`, `@studio/test-kit`, `@studio/vite-plugins` and `@studio/architecture-lint` in their `vite.config.ts`. The package carries the Turborepo tag `config`.
+The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) and the shared preset that every TypeScript package of the workspace lints with. The Site extends the preset in `apps/site/scripts/vite/oxlint.ts` (`SITE_LINT`); the browser tests package and the packages `@studio/shared`, `@studio/ui`, `@studio/test-kit`, `@studio/vite-plugins`, `@studio/sites-vite-plugin` and `@studio/architecture-lint` in their `vite.config.ts`. The package carries the Turborepo tag `config`.
 
 ## Exports
 

@@ -1,22 +1,38 @@
 # @studio/sites-vite-plugin
 
-The official ChatGPT Sites Vite plugin, vendored verbatim. The package carries the Turborepo tag `config`.
+The ChatGPT Sites Vite plugin, rebuilt on Effect. The package carries the Turborepo tag `config`.
 
-| Export                       | Module                     | What it is                                                                                                                                                                                                             |
-| ---------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@studio/sites-vite-plugin` | `src/sites-vite-plugin.ts` | `sites()`: emulates ChatGPT sign-in for loopback requests during `vp dev` (`/signin-with-chatgpt`, `/signout-with-chatgpt`, the `oai-authenticated-user-*` headers) and copies `.openai/hosting.json` into `dist/.openai/` after `vp build`. |
+| Export                      | Module         | What it is                                                                                                                                                                      |
+| --------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@studio/sites-vite-plugin` | `src/sites.ts` | `sites()`: two Vite plugins, `sites-local-sign-in` for `vp dev` (`src/local-sign-in-plugin.ts`) and `sites-hosting-manifest` for `vp build` (`src/hosting-manifest-plugin.ts`). |
 
-The Site registers it in `apps/site/vite.config.ts`. `vite` is a peer dependency, pinned to the workspace's Vite+ core (`npm:@voidzero-dev/vite-plus-core@8.3.8000`): the plugin uses the Vite of the project that loads it.
+The Site registers it in `apps/site/vite.config.ts`.
+
+## Local sign-in
+
+In `vp dev`, a middleware emulates the sign-in the Sites platform provides in production. `src/local-sign-in.ts` decides, for every request, whether the server forwards it to the application with edited headers or answers it itself (`SignInOutcome` in `src/sign-in-outcome.ts`); `src/node-request.ts` applies that outcome to Vite's Node request.
+
+- Identity headers a client sends (`oai-authenticated-user-*`) are always dropped.
+- Only a request from this machine (`127.0.0.1`, `::1`) to a loopback host (`localhost`, `127.0.0.1`, `::1`) and the same origin may sign in; any other request to a sign-in path gets `403`, and any other request reaches the application signed out (`src/site-request.ts`).
+- `GET /signin-with-chatgpt` sets the `__sites_local_auth` cookie and `GET` or `POST /signout-with-chatgpt` expires it (`src/sign-in-exchange.ts`, `src/sign-in-cookie.ts`). Both redirect to `return_to` when it stays on this origin and names no sign-in path, to `/` otherwise (`src/return-path.ts`). Requests from another origin or site get `403`, prefetches `204`, other methods `405` with `Allow`.
+- `/callback` gets `501`: only the Sites platform completes a real sign-in.
+- While the browser holds exactly one sign-in cookie with the value `1`, the application receives the local account's identity headers (`local_seedy`, `seedy@sites.test`, `Seedy`; `src/local-account.ts`) and its other cookies without the sign-in cookie.
+
+## Hosting manifest
+
+After `vp build`, `copyHostingManifest` replaces `dist/.openai/` with a copy of `.openai/hosting.json`, where the Sites platform reads it.
 
 ## Provenance
 
-- Source: the official ChatGPT Sites plugin `openai-curated-remote/sites` version `1.1.7`, file `skills/sites/templates/vinext-starter/scripts/vite/sites-vite-plugin.ts` with its `sites-vite-plugin.LICENSE`. That file is itself vendored from `@openai/sites-vite-plugin` 0.2.0 (openai/sites#9).
-- License: MIT (OpenAI). Keep `src/sites-vite-plugin.LICENSE` next to the source in every copy.
+The behaviour follows the official ChatGPT Sites plugin `openai-curated-remote/sites` version `1.1.7` (`skills/sites/templates/vinext-starter/scripts/vite/sites-vite-plugin.ts`, itself from `@openai/sites-vite-plugin` 0.2.0, openai/sites#9), MIT-licensed by OpenAI; `LICENSE` keeps that notice. It differs from the original in two places: it has no `mockAuth` option (the Site always emulates sign-in in development) and it does not copy a `drizzle/` folder (the Site has none). When a newer release changes the sign-in contract, update the modules above and their tests in `tests/`.
 
-## Intentional deviations
+## Development
 
-One. `src/sites-vite-plugin.ts` adds `?? "/"` to the request path read in the dev-server auth middleware (`(request.url ?? "/").split("?")[0] ?? "/"`), because the Site type-checks it with `noUncheckedIndexedAccess`; `split` always yields a first element, so behavior is unchanged. Otherwise both files are byte-identical to the source above. They keep upstream formatting, so the package has no format or lint task; the Site's type check covers the module through `vite.config.ts`.
+The package follows the code rules of `apps/site/CONVENTIONS.md`. `vite.config.ts` lifts the rules that assume an application runtime for `src/**` (a Vite plugin runs its own effects), and the mutation rules for `src/node-request.ts`, which must edit the Node request Vite hands to the next middleware. Tests mirror `src/` in `tests/`, which the Site's `tests/tooling/test-layout.test.ts` checks; `tests/local-sign-in-plugin.test.ts` drives a real Vite development server.
 
-## Updating
-
-Copy both files from a newer Sites plugin release into `src/`, compare the diff, and update the version recorded here.
+```sh
+npm run fmt          # format
+npm run fmt:check    # format check
+npm run lint         # house rules, the Effect language service and the type check
+npm test             # every suite
+```

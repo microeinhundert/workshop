@@ -1,0 +1,48 @@
+import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { defineConfig } from 'vite-plus';
+import type { OxlintConfig } from 'vite-plus/lint';
+
+/**
+ * Where the preset's application rules do not fit this package: every module is build tooling that Vite runs, with no
+ * application runtime, so a plugin runs its own effects and its failures cross no wire.
+ */
+const BUILD_TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/**'],
+  rules: {
+    'studio/no-detached-effect-run': 'off',
+    'studio/no-effect-promise': 'off',
+    'studio/no-encoded-failure-cause': 'off',
+  },
+};
+
+/**
+ * Where data must change in place: Vite hands its Node request to the next middleware by reference, so forwarding
+ * edited headers means editing that request's `headers` and `rawHeaders`.
+ */
+const NODE_REQUEST_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/node-request.ts'],
+  rules: {
+    'eslint/no-param-reassign': 'off',
+    'studio/no-mutation': 'off',
+    'typescript/no-dynamic-delete': 'off',
+  },
+};
+
+export default defineConfig({
+  fmt: {
+    printWidth: 220,
+    singleQuote: true,
+    sortImports: true,
+    sortPackageJson: { sortScripts: true },
+  },
+  lint: {
+    ...STUDIO_LINT,
+    overrides: [...(STUDIO_LINT.overrides ?? []), BUILD_TOOLING_EXEMPTIONS, NODE_REQUEST_EXEMPTIONS],
+  },
+  test: {
+    include: ['tests/**/*.test.ts'],
+    isolate: false,
+    restoreMocks: true,
+    unstubGlobals: true,
+  },
+});

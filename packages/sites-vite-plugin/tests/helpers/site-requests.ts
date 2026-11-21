@@ -1,0 +1,25 @@
+import { Option } from 'effect';
+import { Headers } from 'effect/http';
+
+import type { SiteRequest } from '#src/site-request.ts';
+
+/**
+ * Headers, method and client address of a test request; each defaults to a `GET` from this machine to `localhost`.
+ */
+export interface RequestOptions {
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly method?: string;
+  readonly remoteAddress?: string;
+}
+
+/**
+ * A request to the development server on `localhost:5173` for the given path and query.
+ */
+export const siteRequest = (url: string, options: RequestOptions = {}): SiteRequest => {
+  return {
+    headers: Headers.fromInput({ host: 'localhost:5173', ...options.headers }),
+    method: options.method ?? 'GET',
+    remoteAddress: Option.some(options.remoteAddress ?? '127.0.0.1'),
+    url,
+  };
+};
