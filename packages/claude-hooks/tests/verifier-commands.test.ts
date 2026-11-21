@@ -1,0 +1,47 @@
+import { describe, it } from '@effect/vitest';
+import { assertFailure, assertSuccess } from '@effect/vitest/utils';
+
+import { CommandRefused } from '#src/hook-failures.ts';
+import { admitVerifierCommand, VERIFIER_COMMANDS_TEXT } from '#src/verifier-commands.ts';
+
+describe('Verifier commands', () => {
+  it.each([
+    { command: 'npm run check' },
+    { command: 'npm run lint' },
+    { command: 'npm run fmt:check' },
+    { command: 'npm run boundaries' },
+    { command: 'npm run test -- --filter=@studio/site' },
+    { command: 'export PATH=/opt/homebrew/bin:$PATH && npm run check' },
+    { command: 'git status' },
+    { command: 'git diff --stat HEAD~1' },
+    { command: 'git log --oneline -5' },
+    { command: 'node -v' },
+  ])('admits $command', ({ command }) => {
+    const admission = admitVerifierCommand(command);
+
+    assertSuccess(admission, command);
+  });
+
+  it('admits a check surrounded by whitespace as the trimmed command', () => {
+    const admission = admitVerifierCommand('  npm run check\n');
+
+    assertSuccess(admission, 'npm run check');
+  });
+
+  it.each([
+    { command: 'npm run fmt' },
+    { command: 'npm install' },
+    { command: 'npm run check; rm -rf apps' },
+    { command: 'npm run check && git commit -am checked' },
+    { command: 'npm run check > checks.txt' },
+    { command: 'npm run test -- --filter=$(touch marker)' },
+    { command: 'git diff --output=changes.txt' },
+    { command: 'git checkout main' },
+    { command: 'git push' },
+    { command: 'rm -rf node_modules' },
+  ])('refuses $command', ({ command }) => {
+    const admission = admitVerifierCommand(command);
+
+    assertFailure(admission, CommandRefused.make({ command, message: `${VERIFIER_COMMANDS_TEXT} Blocked: ${command}` }));
+  });
+});

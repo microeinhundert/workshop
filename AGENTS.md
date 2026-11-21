@@ -1,6 +1,6 @@
 # Agent instructions
 
-This repository is a Turborepo monorepo. `apps/` holds the Studio Site (`apps/site/`), its ChatGPT plugin (`apps/plugin/`) and the browser-testing CLI (`apps/browser-tests/`); `packages/` holds the UI kit, a reusable Effect binding for Remix and design system the Site builds on (`packages/ui/`), the test support every package uses (`packages/test-kit/`), the Studio's Vite plugins (`packages/vite-plugins/`, and the ChatGPT Sites plugin `packages/sites-vite-plugin/`), the architecture lint rule (`packages/architecture-lint/`), the shared TypeScript configurations (`packages/typescript-config/`) and the Studio's Oxlint configuration with its house rules (`packages/oxlint-config/`). Work inside `apps/site/` follows `apps/site/AGENTS.md`, and so does work on `packages/ui/`; `apps/browser-tests/` and the other TypeScript packages follow the same code rules (`apps/site/CONVENTIONS.md`), with the differences their `README.md` lists.
+This repository is a Turborepo monorepo. `apps/` holds the Studio Site (`apps/site/`), its ChatGPT plugin (`apps/plugin/`) and the browser-testing CLI (`apps/browser-tests/`); `packages/` holds the UI kit, a reusable Effect binding for Remix and design system the Site builds on (`packages/ui/`), the test support every package uses (`packages/test-kit/`), the Studio's Vite plugins (`packages/vite-plugins/`, and the ChatGPT Sites plugin `packages/sites-vite-plugin/`), the architecture lint rule (`packages/architecture-lint/`), the Claude Code hooks (`packages/claude-hooks/`), the shared TypeScript configurations (`packages/typescript-config/`) and the Studio's Oxlint configuration with its house rules (`packages/oxlint-config/`). Work inside `apps/site/` follows `apps/site/AGENTS.md`, and so does work on `packages/ui/`; `apps/browser-tests/` and the other TypeScript packages follow the same code rules (`apps/site/CONVENTIONS.md`), with the differences their `README.md` lists.
 
 ## Agent skills
 
@@ -44,7 +44,7 @@ The agent harness lives here, at the repository root, for agents started anywher
 - **Agents** in `.agents/agents/`, one Markdown file each (name, description and tools in its front matter, its instructions below):
   - [`explorer`](.agents/agents/explorer.md) maps the files, symbols and call sites a task touches, read-only, CodeGraph first.
   - [`worker`](.agents/agents/worker.md) edits and patches code for a task the main session has scoped.
-  - [`verifier`](.agents/agents/verifier.md) runs the checks, read-only, and pastes their real output into its report.
+  - [`verifier`](.agents/agents/verifier.md) runs the checks, read-only, and pastes their real output into its report; its `PreToolUse` hook (`packages/claude-hooks/src/hooks/verifier-bash-guard.ts`) blocks every other shell command.
   - [`effect-auditor`](.agents/agents/effect-auditor.md) audits Effect usage in any workspace package, read-only, against the documentation and source of the installed Effect version and reports what does not hold, what holds partially and where the Effect playbook has drifted. Run it after larger Effect changes and before relying on the playbook for a new pattern.
 
   `explorer`, `worker` and `verifier` run on Sonnet at medium effort (`model` and `effort` in their front matter, read by Claude Code).
