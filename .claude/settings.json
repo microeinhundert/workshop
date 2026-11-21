@@ -1,6 +1,21 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "effortLevel": "high",
-  "env": { "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5" },
-  "model": "claude-opus-5-5"
+  "env": {
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5"
+  },
+  "model": "claude-opus-5-5",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude-hooks/src/cli.ts\" codegraph-session-start \"$CLAUDE_PROJECT_DIR\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
 }

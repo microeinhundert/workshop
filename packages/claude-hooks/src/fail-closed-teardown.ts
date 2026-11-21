@@ -7,8 +7,9 @@ import { Exit, type Runtime } from 'effect';
 const BLOCK = 2;
 
 /**
- * Ends a guard hook's process: exit code 0 lets the tool call run, and every other outcome (a refusal, a defect, an
- * interruption) blocks it, because Claude Code would let the call run after any exit code other than 2.
+ * Ends a hook's process: for a guard, exit code 0 lets the tool call run, and every other outcome (a refusal, a
+ * defect, an interruption) blocks it, because Claude Code would let the call run after any exit code other than 2.
+ * A hook that guards nothing, such as `codegraph-session-start`, recovers from its own failures and ends with 0.
  */
 export const failClosedTeardown: Runtime.Teardown = (exit, onExit) => {
   if (Exit.isSuccess(exit)) {
