@@ -1,7 +1,7 @@
 {
   "name": "@studio/test-kit",
   "private": true,
-  "description": "Test support every Studio package can use: scripted operations, fetch and HTTP client stubs, a recording console, metric and log helpers, PNG fixtures and component interaction helpers.",
+  "description": "Test support every Studio package can use: scripted operations, fetch and HTTP client stubs, a recording console, metric and log helpers, image fixtures and component interaction helpers.",
   "type": "module",
   "imports": {
     "#testing/*": "./testing/*"

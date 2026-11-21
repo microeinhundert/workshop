@@ -8,6 +8,7 @@ import { generationPath } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
 import { isStored, removeStored } from '#tests/helpers/bucket.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
+import { storedFormOf } from '#tests/helpers/image-inspection.ts';
 import { completed, freshVersion, prepared, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { imageKey, jobKey } from '#tests/helpers/storage-keys.ts';
@@ -35,7 +36,12 @@ describe('Optional references in generation and versioning', () => {
       yield* fixture.tool('compose_generate', ref);
 
       const sent = yield* submission(fixture, 'last');
-      assert.deepStrictEqual(sent.images, [fixture.images.scene, fixture.images.person, fixture.images.outfit, fixture.images.accessory]);
+
+      const stored = yield* Effect.forEach([fixture.images.scene, fixture.images.person, fixture.images.outfit, fixture.images.accessory], storedFormOf, {
+        concurrency: 1,
+      });
+
+      assert.deepStrictEqual(sent.images, stored);
     });
   });
 
@@ -150,7 +156,9 @@ describe('Optional references in generation and versioning', () => {
       });
 
       const sent = yield* submission(context.fixture, 'last');
-      assertSome(Array.get(sent.images, 2), context.fixture.images.outfit);
+      const outfit = yield* storedFormOf(context.fixture.images.outfit);
+
+      assertSome(Array.get(sent.images, 2), outfit);
     });
   });
 

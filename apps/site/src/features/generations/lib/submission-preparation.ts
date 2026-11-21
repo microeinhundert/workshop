@@ -12,7 +12,7 @@ const CONNECT_BFL = 'Connect BFL on the private setup page first';
 
 /**
  * Checks everything a paid submission needs before anything is claimed: a complete input, every stored reference
- * and the BFL connection. Single generations and groups both pass through it, so neither can reserve a request ID
+ * normalized as it is sent and within the combined budget, and the BFL connection. Single generations and groups both pass through it, so neither can reserve a request ID
  * it could not submit; it returns what the provider is sent.
  */
 export const prepareSubmission = Effect.fn('Generations.prepareSubmission')(function* (drafts: (typeof DraftService)['Service'], composition: Composition) {
@@ -20,7 +20,8 @@ export const prepareSubmission = Effect.fn('Generations.prepareSubmission')(func
     return composition.generationInput();
   });
 
-  const images = yield* drafts.loadReferences(composition.referenceImages);
+  const images = yield* drafts.loadSubmissionReferences(composition.referenceImages);
+
   const key = yield* requireSavedBflKey(CONNECT_BFL);
 
   return {

@@ -1,6 +1,8 @@
-import { Array, Function, Result, Schema } from 'effect';
+import { Array, Function, type Option, Result, Schema } from 'effect';
 
+import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
 import { requirePrompt } from '#src/features/drafts/model/composition-prompt.ts';
+import { replacementFaceBox } from '#src/features/drafts/model/face-box.ts';
 import { encodeFluxPromptLayout } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { type LayoutRow, LayoutRowSchema, requireLayoutRows } from '#src/features/drafts/model/layout-rows.ts';
 import { type ImageSlot, ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
@@ -36,6 +38,44 @@ const PRIMARY_IMAGE_USES = Array.map(ReferenceImages.primarySlots(), (slot) => {
  * Opening of every provider prompt, naming the scene as the image to edit and the person as the identity reference.
  */
 const PREAMBLE = `${Array.join(PRIMARY_IMAGE_USES, ' ')}\n\n`;
+
+/**
+ * What the model learns about each primary image when the scene person's face was blurred before submission.
+ */
+const BLURRED_FACE_NOTES = {
+  person: (citation: string) => {
+    return `their face and identity come from ${citation}.`;
+  },
+  scene: (citation: string) => {
+    return `The blurred face in ${citation} belongs to the person being replaced;`;
+  },
+};
+
+/**
+ * The line that follows the preamble when the scene was sent with the replaced person's face blurred.
+ */
+const BLURRED_FACE_LINE = `${Array.join(
+  Array.map(ReferenceImages.primarySlots(), (slot) => {
+    return BLURRED_FACE_NOTES[slot.role](cite(slot));
+  }),
+  ' ',
+)}\n\n`;
+
+/**
+ * Whether the scene reaches the provider with the replaced person's face blurred or as stored.
+ */
+export type SceneFace = 'blurred' | 'visible';
+
+/**
+ * The prompt lines that describe the scene's face: the blurred-face line, or nothing for a scene sent as stored.
+ */
+const sceneFaceSection = (sceneFace: SceneFace) => {
+  if (sceneFace === 'visible') {
+    return '';
+  }
+
+  return BLURRED_FACE_LINE;
+};
 
 /**
  * Prompt lines that tell the model what to use from each optional reference, or nothing when the draft has none.
@@ -84,7 +124,7 @@ const regionInstruction = ({ desc, from, id, tgtBbox: targetBox }: LayoutRow) =>
 /**
  * A validated prompt and layout that render into the final provider prompt.
  */
-class ReplacementLayout extends Schema.Class<
+export class ReplacementLayout extends Schema.Class<
   ReplacementLayout,
   {
     readonly brand: unique symbol;
@@ -96,13 +136,20 @@ class ReplacementLayout extends Schema.Class<
   rows: Schema.Array(LayoutRowSchema),
 }) {
   /**
-   * Renders the provider prompt: preamble, reference uses, caption, edit instructions and the layout rows as
-   * JSON.
+   * The face box of the scene person the layout replaces, when its replacement row records one.
    */
-  toPrompt() {
+  get faceBox(): Option.Option<BoundingBox> {
+    return replacementFaceBox(this.rows);
+  }
+
+  /**
+   * Renders the provider prompt: preamble, the blurred-face line when the scene face was blurred, reference uses,
+   * caption, edit instructions and the layout rows as JSON.
+   */
+  toPrompt(sceneFace: SceneFace) {
     const actions = Array.map(this.rows, regionInstruction);
 
-    return `${PREAMBLE}${referenceSection(this.images)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
+    return `${PREAMBLE}${sceneFaceSection(sceneFace)}${referenceSection(this.images)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
   }
 }
 

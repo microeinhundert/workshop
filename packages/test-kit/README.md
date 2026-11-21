@@ -1,6 +1,6 @@
 # @studio/test-kit
 
-Test support that knows nothing of the Site, for every package's tests: scripted operations, fetch and HTTP client stubs, a recording console, metric and log helpers, PNG fixtures and component interaction helpers. It has no runtime `@studio/*` dependency (only the shared configurations as devDependencies), so any `app`, `library` or `tooling` package can use it in its tests; Turborepo's boundaries keep `config` packages from depending on it. The package carries the Turborepo tag `library`.
+Test support that knows nothing of the Site, for every package's tests: scripted operations, fetch and HTTP client stubs, a recording console, metric and log helpers, image fixtures and component interaction helpers. It has no runtime `@studio/*` dependency (only the shared configurations as devDependencies), so any `app`, `library` or `tooling` package can use it in its tests; Turborepo's boundaries keep `config` packages from depending on it. The package carries the Turborepo tag `library`.
 
 ## Modules
 
@@ -15,7 +15,10 @@ Modules are imported by path with their extension: `@studio/test-kit/<module>.ts
 | `structured-logs.ts`    | `structuredLogs`: the logger layer that writes message and annotations to `TestConsole`.                                                     |
 | `metric-registry.ts`    | `freshMetricRegistry`, `withFreshMetrics`: runs a case with its own `Metric.MetricRegistry`.                                                 |
 | `metrics.ts`            | `counted`, `countOf`: read counters by name and attributes.                                                                                  |
-| `png-images.ts`         | `png`: encodes test PNGs of a given size, color and alpha.                                                                                   |
+| `png-images.ts`         | `png`: encodes test PNGs of a given size, color or noise, alpha and ICC profile.                                                             |
+| `jpeg-segments.ts`      | `withJpegSegments`, `jpegSegments`, `exifOrientation`, `iccSegments`, `XMP_WITH_GPS`, `IPTC_RECORD`: add and read JPEG marker segments.      |
+| `icc-profiles.ts`       | `iccProfile`: a valid ICC v2 RGB display profile of a given gamma, optionally padded past one JPEG APP2 segment.                             |
+| `big-endian.ts`         | `uint16`, `uint32`, `int32`: big-endian integer bytes for the image fixtures.                                                                |
 | `component-views.ts`    | `renderScoped`, `settled`, `quiet`, `interact`, `click`: render Remix components and wait for observable outcomes.                           |
 | `wire.ts`               | `WireValue`, `encodeJson`, `decodeJson`: untyped wire values for protocol tests.                                                             |
 | `unused-crypto.ts`      | `unusedCrypto`: real Web Crypto `Aead` and `SecureRandom` services for a test that never reaches encryption.                                 |

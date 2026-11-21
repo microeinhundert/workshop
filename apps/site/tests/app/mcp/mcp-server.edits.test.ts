@@ -8,6 +8,7 @@ import { removeStored, storedEncoded } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { editArguments, editedCompletion } from '#tests/helpers/follow-up-edits.ts';
+import { storedFormOf } from '#tests/helpers/image-inspection.ts';
 import { draftRecord, resultKey } from '#tests/helpers/storage-keys.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -50,7 +51,9 @@ describe('Follow-up editing', () => {
 
       const images = yield* fixture.readImages(child.id);
 
-      assert.deepInclude(images, fixture.images.scene);
+      const scene = yield* storedFormOf(fixture.images.scene);
+
+      assert.deepInclude(images, scene);
     });
   });
 
@@ -71,7 +74,9 @@ describe('Follow-up editing', () => {
 
       const images = yield* fixture.readImages(child.id);
 
-      assert.deepInclude(images, fixture.images.person);
+      const person = yield* storedFormOf(fixture.images.person);
+
+      assert.deepInclude(images, person);
     });
   });
 

@@ -51,6 +51,23 @@ export const layout = (): readonly [person: LayoutWireRow, hair: LayoutWireRow] 
 export const [PERSON_ROW] = layout();
 
 /**
+ * The measured face of the scene person the default replacement row replaces.
+ */
+export const REPLACEMENT_FACE_BOX = [150, 420, 330, 580] as const;
+
+/**
+ * Synthesized replacement row with the measured face of the scene person it replaces.
+ */
+export const REPLACEMENT_ROW: LayoutWireRow = {
+  desc: 'The person from <ref_image_1> standing in the replaced person’s place',
+  faceBbox: REPLACEMENT_FACE_BOX,
+  from: null,
+  id: 'person_1',
+  srcBbox: null,
+  tgtBbox: [100, 300, 900, 700],
+};
+
+/**
  * The images of a draft with a scene and person but no optional references.
  */
 export const PRIMARY_IMAGES = referenceImagesOf({

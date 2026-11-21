@@ -62,7 +62,7 @@ const submissionAt = Effect.fn('submissionAt')(function* (resolution: Resolution
             references: [],
           }),
         }),
-      ).toPrompt(),
+      ).toPrompt('visible'),
       resolution,
     },
     TEST_KEY,

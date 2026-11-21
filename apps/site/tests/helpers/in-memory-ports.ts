@@ -11,6 +11,7 @@ import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { R2Generations } from '#src/features/generations/api/r2-generations.ts';
 import type { ImageGenerator } from '#src/features/generations/model/image-generator.ts';
 import { AcceptedSubmissionSchema, type ProviderObservation, ProviderObservationSchema, type ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
+import type { SceneFaceMasking } from '#src/features/generations/model/scene-face-mask.ts';
 import { R2Results } from '#src/features/results/api/r2-results.ts';
 import type { PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
@@ -92,6 +93,13 @@ interface ScriptedPreviewRenderer {
 }
 
 /**
+ * The scene face mask as a test scripts it.
+ */
+interface ScriptedFaceMask {
+  readonly blur: ScriptedOperation<Parameters<SceneFaceMasking['blur']>, Operation<Uint8Array>>;
+}
+
+/**
  * The fixture ports: the in-memory repositories, the R2 adapters over one scripted bucket and the scripted provider
  * and preview renderer.
  */
@@ -100,6 +108,7 @@ export interface Ports {
   readonly chatImages: ChatImages;
   readonly compositions: CompositionRepository;
   readonly credentials: CredentialVault;
+  readonly faceMask: ScriptedFaceMask;
   readonly generations: R2Generations;
   readonly generator: ScriptedGenerator;
   readonly images: ImageStore;
@@ -211,6 +220,17 @@ const createPreviewRenderer = (): ScriptedPreviewRenderer => {
 };
 
 /**
+ * A scripted scene face mask: by default it returns the scene unchanged; its calls record the face boxes it was given.
+ */
+const createFaceMask = (): ScriptedFaceMask => {
+  return {
+    blur: scriptedOperation<Parameters<SceneFaceMasking['blur']>, Operation<Uint8Array>>((scene) => {
+      return Effect.succeed(scene);
+    }),
+  };
+};
+
+/**
  * Chat image downloads that always deliver the given bytes as a PNG.
  */
 const createChatImages = (bytes: Uint8Array): ChatImages => {
@@ -256,6 +276,7 @@ export const createPorts = (bytes: Uint8Array): Ports => {
     chatImages: createChatImages(bytes),
     compositions: createCompositions(MutableHashMap.empty()),
     credentials: createCredentials(),
+    faceMask: createFaceMask(),
     generations: new R2Generations(storage),
     generator: createGenerator(bytes),
     images: createImages(MutableHashMap.empty()),

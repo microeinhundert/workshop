@@ -136,7 +136,8 @@ export class GenerationGroup extends Schema.Class<
   static create({ composition, count, memberIds, now, ref }: GroupCreation) {
     return Result.gen(function* () {
       yield* requireGroupCount(count);
-      const { prompt } = yield* composition.generationInput();
+      const { layout } = yield* composition.generationInput();
+      const prompt = layout.toPrompt('visible');
 
       const memberRefs = yield* Result.all(
         Array.map(memberIds, (memberId) => {

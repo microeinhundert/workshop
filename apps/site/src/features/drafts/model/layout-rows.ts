@@ -1,5 +1,7 @@
 import { Array, HashSet, Number, Option, Predicate, Result, Schema, String } from 'effect';
 
+import { type BoundingBox, BoundingBoxSchema, isValidBox } from '#src/features/drafts/model/bounding-box.ts';
+import { requireFaceBox } from '#src/features/drafts/model/face-box.ts';
 import { ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -14,31 +16,17 @@ const MAX_ROWS = 64;
 const MAX_DESCRIPTION_LENGTH = 4000;
 
 /**
- * Box coordinates are integers on a square grid of this size, independent of the image
- * resolution.
- */
-const GRID_SIZE = 1000;
-
-/**
  * Element ids are lowercase words ending in a numeric suffix such as `jacket_1`.
  */
 const ELEMENT_ID_PATTERN = /^[a-z][a-z0-9_]*_[0-9]+$/u;
 
 /**
- * Bounding box of a layout row as a tuple of four numbers.
- */
-const BoundingBoxSchema = Schema.Tuple([Schema.Finite, Schema.Finite, Schema.Finite, Schema.Finite]);
-
-/**
- * Bounding box of a layout row as a tuple of four numbers.
- */
-type BoundingBox = typeof BoundingBoxSchema.Type;
-
-/**
- * One row of a composition's layout: what to place, from which image and where.
+ * One row of a composition's layout: what to place, from which image and where. The replacement row may also say
+ * where the face of the scene person it replaces is (`faceBbox`), which never reaches the provider's layout line.
  */
 export const LayoutRowSchema = Schema.Struct({
   desc: Schema.String,
+  faceBbox: Schema.optionalKey(BoundingBoxSchema),
   from: Schema.NullOr(Schema.String),
   id: Schema.String,
   srcBbox: Schema.NullOr(BoundingBoxSchema),
@@ -73,30 +61,9 @@ const check = (isValid: boolean, message: string): Result.Result<void, Validatio
 };
 
 /**
- * Whether a value is an integer coordinate on the layout grid.
- */
-const isGridCoordinate = Schema.is(
-  Schema.Int.check(
-    Schema.isBetween({
-      maximum: GRID_SIZE,
-      minimum: 0,
-    }),
-  ),
-);
-
-/**
  * Compares two optional boxes coordinate by coordinate; two missing boxes are equal.
  */
 const OPTIONAL_BOX_EQUIVALENCE = Option.makeEquivalence(Array.makeEquivalence(Number.Equivalence));
-
-/**
- * Whether a box is `[top, left, bottom, right]` on the grid with a positive area.
- */
-const isValidBox = (box: BoundingBox) => {
-  const [top, left, bottom, right] = box;
-
-  return Array.every(box, isGridCoordinate) && top < bottom && left < right;
-};
 
 /**
  * Whether a row id is well formed, not an image tag and not used by an earlier row.
@@ -169,6 +136,7 @@ const requireRow = (row: LayoutRow, images: ReferenceImages, seenIds: HashSet.Ha
     yield* requireOptionalBox(row.srcBbox);
     yield* requireOptionalBox(row.tgtBbox);
     yield* requireChangedRegion(row, images);
+    yield* requireFaceBox(row);
   });
 };
 

@@ -275,8 +275,8 @@ export class Composition extends Schema.Class<
   }
 
   /**
-   * Validates the draft as ready to generate and returns the provider prompt together with the snapshot of
-   * inputs stored on the generation.
+   * Validates the draft as ready to generate and returns its replacement layout, which renders the provider prompt,
+   * together with the snapshot of inputs stored on the generation.
    */
   generationInput() {
     return Result.gen(this, function* () {
@@ -291,7 +291,7 @@ export class Composition extends Schema.Class<
       };
 
       return {
-        prompt: layout.toPrompt(),
+        layout,
         snapshot,
       };
     });

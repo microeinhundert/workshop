@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Result } from 'effect';
+import { Option, Result } from 'effect';
 
 import { type LayoutRow, requireLayoutRows } from '#src/features/drafts/model/layout-rows.ts';
-import { PERSON_ROW, PRIMARY_IMAGES } from '#tests/helpers/draft-inputs.ts';
+import { PERSON_ROW, PRIMARY_IMAGES, REPLACEMENT_ROW } from '#tests/helpers/draft-inputs.ts';
 
 describe('Bounding-box validation', () => {
   it.each<{
@@ -96,5 +96,82 @@ describe('Bounding-box validation', () => {
     const rows = requireLayoutRows(invalid, PRIMARY_IMAGES);
 
     assert.isTrue(Result.isFailure(rows));
+  });
+
+  it('keeps the face box of the replacement row', () => {
+    const rows = requireLayoutRows([REPLACEMENT_ROW], PRIMARY_IMAGES);
+
+    assert.deepStrictEqual(rows, Result.succeed([REPLACEMENT_ROW]));
+  });
+
+  it('accepts a face box that reaches just past the target box', () => {
+    const rows = requireLayoutRows(
+      [
+        {
+          ...REPLACEMENT_ROW,
+          faceBbox: [90, 400, 260, 560],
+        },
+      ],
+      PRIMARY_IMAGES,
+    );
+
+    assert.isTrue(Result.isSuccess(rows));
+  });
+
+  it.each<{
+    readonly invalid: LayoutRow;
+    readonly message: RegExp;
+    readonly name: string;
+  }>([
+    {
+      invalid: {
+        ...PERSON_ROW,
+        faceBbox: [150, 420, 330, 580],
+      },
+      message: /only on the person_1 replacement row/u,
+      name: 'a face box on a row taken from a reference',
+    },
+    {
+      invalid: {
+        ...REPLACEMENT_ROW,
+        id: 'hair_1',
+      },
+      message: /only on the person_1 replacement row/u,
+      name: 'a face box on another synthesized row',
+    },
+    {
+      invalid: {
+        ...REPLACEMENT_ROW,
+        faceBbox: [20, 420, 200, 580],
+      },
+      message: /inside the tgtBbox/u,
+      name: 'a face box outside the target box',
+    },
+    {
+      invalid: {
+        ...REPLACEMENT_ROW,
+        faceBbox: [150, 420, 200, 480],
+      },
+      message: /too small/u,
+      name: 'a face box under 1% of the image',
+    },
+    {
+      invalid: {
+        ...REPLACEMENT_ROW,
+        faceBbox: [330, 420, 150, 580],
+      },
+      message: /positive area/u,
+      name: 'an inverted face box',
+    },
+  ])('rejects $name', ({ invalid, message }) => {
+    const rows = requireLayoutRows([invalid], PRIMARY_IMAGES);
+
+    const failure = Result.getFailure(rows);
+
+    assert.isTrue(
+      Option.exists(failure, ({ message: text }) => {
+        return message.test(text);
+      }),
+    );
   });
 });

@@ -3,8 +3,8 @@ import { Array, Option, Result, Schema, String } from 'effect';
 
 import { FluxPromptLayoutSchema } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import type { LayoutRow } from '#src/features/drafts/model/layout-rows.ts';
-import { requireReplacementLayout } from '#src/features/drafts/model/replacement-layout.ts';
-import { CAPTION, layout, PERSON_ROW, PRIMARY_IMAGES } from '#tests/helpers/draft-inputs.ts';
+import { requireReplacementLayout, type SceneFace } from '#src/features/drafts/model/replacement-layout.ts';
+import { CAPTION, layout, PERSON_ROW, PRIMARY_IMAGES, REPLACEMENT_ROW } from '#tests/helpers/draft-inputs.ts';
 
 /**
  * Decodes the layout rows the last line of a provider prompt carries, in the FLUX layout format.
@@ -12,9 +12,10 @@ import { CAPTION, layout, PERSON_ROW, PRIMARY_IMAGES } from '#tests/helpers/draf
 const decodeLayoutLine = Schema.decodeUnknownOption(FluxPromptLayoutSchema);
 
 /**
- * The provider prompt of the default caption over the given layout rows.
+ * The provider prompt of the default caption over the given layout rows, for a scene sent with or without a blurred
+ * face.
  */
-const promptOf = (boxes: readonly LayoutRow[]) => {
+const promptOf = (boxes: readonly LayoutRow[], sceneFace: SceneFace = 'visible') => {
   return Result.map(
     requireReplacementLayout({
       boxes,
@@ -22,7 +23,7 @@ const promptOf = (boxes: readonly LayoutRow[]) => {
       referenceImages: PRIMARY_IMAGES,
     }),
     (replacement) => {
-      return replacement.toPrompt();
+      return replacement.toPrompt(sceneFace);
     },
   );
 };
@@ -92,5 +93,17 @@ describe('Replacement layout', () => {
     const prompt = promptOf([row]);
 
     assert.deepStrictEqual(Result.map(prompt, String.includes(instruction)), Result.succeed(true));
+  });
+
+  it('tells the model whose face is blurred when the scene face was blurred', () => {
+    const prompt = Result.getOrThrow(promptOf([REPLACEMENT_ROW], 'blurred'));
+
+    assert.include(prompt, 'The blurred face in <ref_image_0> (image 1) belongs to the person being replaced; their face and identity come from <ref_image_1> (image 2).');
+  });
+
+  it('says nothing about a blurred face for a scene sent as stored', () => {
+    const prompt = Result.getOrThrow(promptOf([REPLACEMENT_ROW]));
+
+    assert.notInclude(prompt, 'blurred face');
   });
 });

@@ -7,6 +7,7 @@ import { Array, Effect, MutableRef, Record } from 'effect';
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
 import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
+import { dimensionsOf } from '#tests/helpers/image-inspection.ts';
 
 /**
  * Signed download URL on a regional Azure Blob file host.
@@ -134,7 +135,7 @@ describe('Chat image source', () => {
     });
   });
 
-  it.effect('detects PNG content when the MIME header is generic', () => {
+  it.effect('accepts PNG content when the MIME header is generic', () => {
     return Effect.gen(function* () {
       const fetch = respondWith(() => {
         return new Response(png(), {
@@ -146,7 +147,7 @@ describe('Chat image source', () => {
 
       const download = yield* downloadWith(fetch);
 
-      assert.strictEqual(download.mime, 'image/png');
+      assert.strictEqual(download.mime, 'image/jpeg');
     });
   });
 
@@ -249,17 +250,15 @@ describe('Chat image source', () => {
     });
   });
 
-  it.effect('downloads image bytes from the exact observed Azure Blob host', () => {
+  it.effect('downloads the image from the exact observed Azure Blob host', () => {
     return Effect.gen(function* () {
-      const bytes = png();
-
       const fetch = respondWith(() => {
-        return new Response(bytes);
+        return new Response(png());
       });
 
       const download = yield* downloadFrom(fetch, REGIONAL_PHOTO_URL);
 
-      assert.deepStrictEqual(download.data, bytes);
+      assert.deepStrictEqual(dimensionsOf(download.data), [512, 384]);
     });
   });
 

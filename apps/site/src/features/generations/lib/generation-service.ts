@@ -15,6 +15,7 @@ import { submitGroupOperation } from '#src/features/generations/lib/group-submis
 import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { GenerationEvents } from '#src/features/generations/model/generation-events.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
+import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -28,6 +29,7 @@ const STEPS = Effect.gen(function* () {
   };
 
   const drafts = yield* DraftService;
+  const faceMask = yield* SceneFaceMask;
   const generator = yield* Generator;
 
   return {
@@ -42,6 +44,7 @@ const STEPS = Effect.gen(function* () {
     submission: submitOperations({
       ...records,
       drafts,
+      faceMask,
       generator,
     }),
   };

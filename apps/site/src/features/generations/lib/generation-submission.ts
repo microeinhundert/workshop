@@ -4,6 +4,7 @@ import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import type { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
+import { maskedSubmission } from '#src/features/generations/lib/scene-face-masking.ts';
 import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
 import { type GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
@@ -13,6 +14,7 @@ import { type BatchMembership, Generation } from '#src/features/generations/mode
 import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { Generator, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
 import { SaveOutcomeSchema } from '#src/features/generations/model/save-outcome.ts';
+import type { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
@@ -24,6 +26,7 @@ export interface SubmissionServices {
   readonly draftAccess: (typeof DraftAccess)['Service'];
   readonly drafts: (typeof DraftService)['Service'];
   readonly events: (typeof GenerationEvents)['Service'];
+  readonly faceMask: SceneFaceMask['Service'];
   readonly generator: (typeof Generator)['Service'];
 }
 
@@ -59,17 +62,18 @@ interface PreparedSubmission {
 type Restore = <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => Effect.Effect<Success, Failure, Requirements>;
 
 /**
- * Validates a new submission and creates its generation record. An individual request may not use an ID reserved for
- * group members.
+ * Validates a new submission, blurs the replaced face in its scene when the layout records it and creates its
+ * generation record. An individual request may not use an ID reserved for group members.
  */
-const prepare = Effect.fn('Generations.prepare')(function* (drafts: SubmissionServices['drafts'], { composition, member, ref }: SubmissionRequest) {
+const prepare = Effect.fn('Generations.prepare')(function* (services: SubmissionServices, { composition, member, ref }: SubmissionRequest) {
   if (Predicate.isUndefined(member)) {
     yield* domain(() => {
       return requireUnreservedRequestId(ref);
     });
   }
 
-  const { images, input, key } = yield* prepareSubmission(drafts, composition);
+  const { images, input, key } = yield* prepareSubmission(services.drafts, composition);
+  const sent = yield* maskedSubmission(services.faceMask, images, input.layout);
   const now = yield* DateTime.now;
 
   const generation = Generation.start({
@@ -77,7 +81,7 @@ const prepare = Effect.fn('Generations.prepare')(function* (drafts: SubmissionSe
     input: input.snapshot,
     now,
     ref,
-    submittedPrompt: input.prompt,
+    submittedPrompt: sent.prompt,
   });
 
   return {
@@ -85,8 +89,8 @@ const prepare = Effect.fn('Generations.prepare')(function* (drafts: SubmissionSe
     key,
     member,
     submission: {
-      images,
-      prompt: input.prompt,
+      images: sent.images,
+      prompt: sent.prompt,
       resolution: input.snapshot.resolution,
     },
   };
@@ -196,7 +200,7 @@ const submitOnce = Effect.fn('Generations.submitOnce')(function* (services: Subm
     });
   }
 
-  const prepared = yield* prepare(services.drafts, request);
+  const prepared = yield* prepare(services, request);
 
   return yield* Effect.uninterruptibleMask((restore) => {
     return submitClaimed(services, prepared, restore);

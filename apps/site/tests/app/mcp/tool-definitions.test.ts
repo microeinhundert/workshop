@@ -15,6 +15,25 @@ const decodeEnumProperty = Schema.decodeUnknownEffect(
 );
 
 /**
+ * Decodes the published JSON schema of an array property down to its item schema.
+ */
+const decodeArrayItems = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    items: Schema.Unknown,
+  }),
+);
+
+/**
+ * Decodes the published JSON schema of an object down to its properties and required keys.
+ */
+const decodeObjectProperties = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    properties: Schema.Record(Schema.String, Schema.Unknown),
+    required: Schema.Array(Schema.String),
+  }),
+);
+
+/**
  * Names of the tools the Studio publishes, in alphabetical order.
  */
 const STUDIO_TOOLS = [
@@ -120,6 +139,18 @@ describe('Public tool contracts', () => {
       const update = yield* contractOf('compose_update');
 
       assert.notInclude(update.inputSchema.required ?? [], 'resolution');
+    });
+  });
+
+  it.effect('publishes the optional face box of a layout row on the update tool', () => {
+    return Effect.gen(function* () {
+      const update = yield* contractOf('compose_update');
+
+      const rows = yield* decodeArrayItems(update.inputSchema.properties?.boxes);
+      const row = yield* decodeObjectProperties(rows.items);
+
+      assert.property(row.properties, 'faceBbox');
+      assert.notInclude(row.required, 'faceBbox');
     });
   });
 

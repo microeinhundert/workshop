@@ -1,4 +1,4 @@
-import { Schema, Struct } from 'effect';
+import { Effect, Schema, Struct } from 'effect';
 
 import type { Operation } from '#src/shared/model/operation.ts';
 
@@ -34,6 +34,18 @@ export interface StoredAsset extends AssetMetadata {
   readonly body: ReadableStream<Uint8Array> | Uint8Array;
   readonly readBytes: Operation<Uint8Array>;
 }
+
+/**
+ * A file held in memory as a stored asset, such as an image prepared for the provider that is never written back.
+ */
+export const assetOfBytes = (data: Uint8Array, mime: string): StoredAsset => {
+  return {
+    body: data,
+    mime,
+    readBytes: Effect.succeed(data),
+    size: data.length,
+  };
+};
 
 /**
  * A byte range of a stored file: its start offset and length.
