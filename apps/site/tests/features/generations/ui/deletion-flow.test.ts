@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { IdentifierSchema } from '@studio/shared/model/identifiers.ts';
+import { NotFoundError } from '@studio/shared/model/studio-failures.ts';
+import { click, type ComponentView, renderScoped } from '@studio/test-kit/component-views.ts';
+import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, DateTime, Effect, Exit, MutableRef, Option, Predicate } from 'effect';
 import { createElement } from 'remix/component';
 
@@ -8,14 +12,10 @@ import type { GalleryPageSchema } from '#src/features/generations/model/gallery-
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
 import { GroupHeader } from '#src/features/generations/ui/group-header.tsx';
 import { Group } from '#src/features/generations/ui/group.tsx';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
-import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { galleryQuery, groupStatusQuery } from '#src/shared/rpc/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
-import { click, type ComponentView, renderScoped } from '#tests/helpers/component-views.ts';
 import { stubPageNavigation } from '#tests/helpers/page-navigation-stub.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
-import { recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
 /**

@@ -1,13 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { type Fetcher, stubClient } from '@studio/test-kit/http-client-stub.ts';
+import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
 import { Deferred, Effect, Fiber, Option, Redacted, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared } from '#tests/helpers/application-scenarios.ts';
-import { type Fetcher, stubClient } from '#tests/helpers/http-client-stub.ts';
-import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 
 /**
  * Provider request whose headers never arrive; it counts the call, signals it and rejects only when aborted.

@@ -1,3 +1,6 @@
+import { domain } from '@studio/shared/lib/domain-effect.ts';
+import { newIdentifier } from '@studio/shared/model/identifiers.ts';
+import type { ImageReference } from '@studio/shared/model/images.ts';
 import { Effect, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
@@ -11,9 +14,6 @@ import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { Images } from '#src/features/drafts/model/image-store.ts';
 import { ImageUpload } from '#src/features/drafts/model/image-upload.ts';
 import { requireReferenceBudget } from '#src/features/drafts/model/reference-budget.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
-import { newIdentifier } from '#src/shared/model/identifiers.ts';
-import type { ImageReference } from '#src/shared/model/images.ts';
 
 /**
  * The collaborators attaching an image needs: draft access, the chat attachments, the user's repositories and

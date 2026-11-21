@@ -1,3 +1,4 @@
+import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
 import { Option, Record } from 'effect';
 import { detectMimeType } from 'remix/mime';
 import { createFileResponse } from 'remix/response/file';
@@ -6,7 +7,6 @@ import { createController } from 'remix/router';
 import { notFoundResponse } from '#src/app/http/error-responses.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import { nonEmptySearchParam } from '#src/app/http/search-params.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * Cache policy of versioned scripts and content-hashed files, whose URL changes whenever their content does.

@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["library"],
+  "tasks": {
+    "lint": {
+      "dependsOn": ["$TURBO_EXTENDS$", "css:types"]
+    },
+    "test": {
+      "dependsOn": ["$TURBO_EXTENDS$", "css:types"]
+    }
+  }
+}

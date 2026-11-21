@@ -1,7 +1,6 @@
+import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '@studio/shared/lib/preview-images.ts';
+import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Array, Effect, type Record, Result, Schema, SchemaTransformation } from 'effect';
-
-import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
-import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The views a preview is rendered for.

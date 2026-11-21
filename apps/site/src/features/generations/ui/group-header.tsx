@@ -1,11 +1,11 @@
+import { Button } from '@studio/ui/button.tsx';
+import { PageHeading } from '@studio/ui/page-heading.tsx';
 import type { Handle } from 'remix/component';
 
 import { groupDeletion } from '#src/features/generations/model/deletion-target.ts';
 import { groupSummary } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { deletionRequest } from '#src/features/generations/ui/deletion-flow.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
-import { PageHeading } from '#src/shared/ui/page-heading.tsx';
 
 /**
  * Props of {@link GroupHeader}: the group it heads.

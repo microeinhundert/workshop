@@ -1,8 +1,8 @@
+import { textOr } from '@studio/shared/lib/present-text.ts';
 import type { Handle } from 'remix/component';
 
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
 import { PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
-import { textOr } from '#src/shared/lib/present-text.ts';
 
 import styles from '#src/features/results/ui/result-prompt.module.css';
 

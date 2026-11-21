@@ -1,8 +1,8 @@
+import { Eyebrow } from '@studio/ui/eyebrow.tsx';
 import type { Handle } from 'remix/component';
 
 import { collectionNotice } from '#src/features/generations/model/gallery-display.ts';
 import type { GalleryPageSchema } from '#src/features/generations/model/gallery-views.ts';
-import { Eyebrow } from '#src/shared/ui/eyebrow.tsx';
 
 import styles from '#src/features/generations/ui/collection-toolbar.module.css';
 

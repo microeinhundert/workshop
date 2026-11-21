@@ -1,3 +1,5 @@
+import { domain } from '@studio/shared/lib/domain-effect.ts';
+import { type GenerationRef, newIdentifier } from '@studio/shared/model/identifiers.ts';
 import { DateTime, Effect, Option, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
@@ -11,8 +13,6 @@ import { type GenerationRecord, requireGenerationGroup } from '#src/features/gen
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { unsubmittedSlice } from '#src/features/generations/model/group-members.ts';
 import { requireGroupCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
-import { type GenerationRef, newIdentifier } from '#src/shared/model/identifiers.ts';
 
 /**
  * The collaborators a group submission uses: the record steps, draft references for the pre-claim checks, secure

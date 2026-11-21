@@ -1,8 +1,7 @@
+import { textOr } from '@studio/shared/lib/present-text.ts';
+import type { ImageReference } from '@studio/shared/model/images.ts';
+import type { StoredAsset } from '@studio/shared/model/stored-asset.ts';
 import { Effect, Record } from 'effect';
-
-import { textOr } from '#src/shared/lib/present-text.ts';
-import type { ImageReference } from '#src/shared/model/images.ts';
-import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 
 /**
  * A reference image of a read draft, still in storage.

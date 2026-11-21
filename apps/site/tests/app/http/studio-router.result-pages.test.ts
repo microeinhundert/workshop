@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect } from 'effect';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
 import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
-import { forgetCalls, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 /**

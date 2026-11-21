@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Predicate } from 'effect';
 
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
-import { forgetCalls } from '#tests/helpers/scripted-operation.ts';
 
 /**
  * The instruction of a follow-up edit.

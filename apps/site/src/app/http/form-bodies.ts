@@ -1,6 +1,5 @@
+import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Effect, Schema } from 'effect';
-
-import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The decoder of one kind of submitted form, built once for its schema; any mismatch is reported as one validation

@@ -1,3 +1,9 @@
+import { domain } from '@studio/shared/lib/domain-effect.ts';
+import { perCall } from '@studio/shared/lib/per-call.ts';
+import { PREVIEW_VERSION } from '@studio/shared/lib/preview-images.ts';
+import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
+import { Results, type ResultStore } from '@studio/shared/model/result-store.ts';
+import { ASSET_TYPE_AND_SIZE_KEYS } from '@studio/shared/model/stored-asset.ts';
 import { Context, Effect, Layer, Option, Struct } from 'effect';
 
 import { type ReadyResult, StoredResult } from '#src/features/generations/lib/stored-result.ts';
@@ -5,12 +11,6 @@ import { DerivedFileSchema } from '#src/features/generations/model/derived-file.
 import { requireStoredResult } from '#src/features/generations/model/stored-result-guard.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import { type PreviewRequest, type PreviewSpec, previewSpec } from '#src/features/results/model/preview-spec.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
-import { perCall } from '#src/shared/lib/per-call.ts';
-import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
-import { Results, type ResultStore } from '#src/shared/model/result-store.ts';
-import { ASSET_TYPE_AND_SIZE_KEYS } from '#src/shared/model/stored-asset.ts';
 
 /**
  * The services the preview use cases work with.

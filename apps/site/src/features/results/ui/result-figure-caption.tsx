@@ -1,6 +1,5 @@
+import { PrivacyDot } from '@studio/ui/privacy-dot.tsx';
 import type { Handle } from 'remix/component';
-
-import { PrivacyDot } from '#src/shared/ui/privacy-dot.tsx';
 
 import styles from '#src/features/results/ui/result-figure-caption.module.css';
 

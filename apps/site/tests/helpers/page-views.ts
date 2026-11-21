@@ -1,8 +1,8 @@
+import { type GenerationRef, IdentifierSchema } from '@studio/shared/model/identifiers.ts';
 import { DateTime, Option } from 'effect';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { type GenerationRef, IdentifierSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * A finished group of one ready image at the address, as the server saved it.

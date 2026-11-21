@@ -1,6 +1,5 @@
+import type { Operation } from '@studio/shared/model/operation.ts';
 import { Context, type Redacted } from 'effect';
-
-import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
  * Port that checks a BFL API key with the provider before it is saved.

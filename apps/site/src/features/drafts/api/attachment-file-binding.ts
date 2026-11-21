@@ -1,6 +1,5 @@
+import { AttachmentError, AttachmentFileInputMissing } from '@studio/shared/model/attachment-errors.ts';
 import { flow, Result, Schema } from 'effect';
-
-import { AttachmentError, AttachmentFileInputMissing } from '#src/shared/model/attachment-errors.ts';
 
 /**
  * Longest download URL accepted from a file binding.

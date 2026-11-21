@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
+import { storedKeys, storeObject } from '@studio/shared/testing/bucket.ts';
+import { scriptedBucket, type StoredBucket } from '@studio/shared/testing/scripted-bucket.ts';
+import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect } from 'effect';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
-import { storedKeys, storeObject } from '#tests/helpers/bucket.ts';
 import { ownerAdapters } from '#tests/helpers/owner-storage.ts';
-import { scriptedBucket, type StoredBucket } from '#tests/helpers/scripted-bucket.ts';
-import { recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 
 /**

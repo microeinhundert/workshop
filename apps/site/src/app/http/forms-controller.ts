@@ -1,3 +1,4 @@
+import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
 import { Effect, Result } from 'effect';
 import { SuperHeaders } from 'remix/headers';
 import { formData } from 'remix/middleware/form-data';
@@ -13,7 +14,6 @@ import { type FrontendOptions, userAction } from '#src/app/http/user-action.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { ConnectionFormSchema } from '#src/features/connections/model/connection-request.ts';
 import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * Redirects a completed form submission so a reload does not submit it again.

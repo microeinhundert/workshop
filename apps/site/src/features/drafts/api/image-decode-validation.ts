@@ -1,3 +1,5 @@
+import { withCodecPermit } from '@studio/shared/api/image-codec-permit.ts';
+import { AttachmentError, AttachmentImageInvalid, AttachmentValidationBusy } from '@studio/shared/model/attachment-errors.ts';
 import { Effect, Option, Result, Stream } from 'effect';
 import { MemorySource } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
@@ -5,8 +7,6 @@ import { pngCodec } from 'purejsimage/codecs/png';
 
 import { ATTACHMENT_LIMIT } from '#src/features/drafts/api/attachment-download-limit.ts';
 import { MAX_IMAGE_PIXELS, requireImageSize } from '#src/features/drafts/model/image-size-limits.ts';
-import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
-import { AttachmentError, AttachmentImageInvalid, AttachmentValidationBusy } from '#src/shared/model/attachment-errors.ts';
 
 /**
  * The image codec interface shared by the PNG and JPEG decoders.

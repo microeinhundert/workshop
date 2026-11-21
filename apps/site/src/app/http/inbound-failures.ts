@@ -1,6 +1,5 @@
+import { FAILURE_FIELDS } from '@studio/shared/model/failure-fields.ts';
 import { Effect, Schema } from 'effect';
-
-import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';
 
 /**
  * Failure fields whose message defaults to a fixed text, for errors raised without a specific message.

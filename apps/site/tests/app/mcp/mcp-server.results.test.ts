@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
+import { png } from '@studio/test-kit/png-images.ts';
 import { Bytes, Effect, Schema, String, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import { viewUrl, type WireRef } from '#tests/helpers/addresses.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
-import { png } from '#tests/helpers/png-images.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { blocksOf, summaryText } from '#tests/helpers/tool-content.ts';
 

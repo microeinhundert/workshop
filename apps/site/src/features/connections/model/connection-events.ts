@@ -1,6 +1,5 @@
+import type { EventBus } from '@studio/shared/model/domain-events.ts';
 import { Context, Schema } from 'effect';
-
-import type { EventBus } from '#src/shared/model/domain-events.ts';
 
 /**
  * What the connection use cases announce: the provider connection changed.

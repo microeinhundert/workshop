@@ -1,8 +1,8 @@
+import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
 import { createController } from 'remix/router';
 
 import { requireChatGptUser } from '#src/app/http/chatgpt-identity.ts';
 import type { Viewer } from '#src/app/views/viewer.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * The Effect HTTP handler of the pages' RPCs, run as the given viewer.

@@ -1,3 +1,4 @@
+import type { Identifier } from '@studio/shared/model/identifiers.ts';
 import { Cause, Effect } from 'effect';
 import { type Auth, auth, type AuthState } from 'remix/middleware/auth';
 import { cop } from 'remix/middleware/cop';
@@ -15,7 +16,6 @@ import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import { ForbiddenError } from '#src/app/http/inbound-failures.ts';
 import { pagePolicy } from '#src/app/http/page-csp-policy.ts';
 import { requestLog } from '#src/app/http/request-log.ts';
-import type { Identifier } from '#src/shared/model/identifiers.ts';
 
 /**
  * What the router-wide middleware needs: the browser bundle and the request's Effect boundary.

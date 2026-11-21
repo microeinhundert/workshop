@@ -1,0 +1,4 @@
+{
+  "extends": "@studio/typescript-config/node.json",
+  "include": ["tests/**/*.ts", "tooling/**/*.ts", "vite.config.ts"]
+}

@@ -1,10 +1,10 @@
+import { createRequests, scriptedFetch } from '@studio/test-kit/fetch-stub.ts';
+import { png } from '@studio/test-kit/png-images.ts';
 import { Array, Effect, MutableRef, Option, Record } from 'effect';
 
 import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from '#tests/helpers/bfl-api.ts';
 import { createSubmissions } from '#tests/helpers/bfl-submissions.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
-import { createRequests, scriptedFetch } from '#tests/helpers/fetch-stub.ts';
-import { png } from '#tests/helpers/png-images.ts';
 
 /**
  * BFL key the fixture connects with; the stubbed provider accepts it.

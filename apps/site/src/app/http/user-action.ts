@@ -1,3 +1,4 @@
+import type { Identifier } from '@studio/shared/model/identifiers.ts';
 import type { GoodAuth } from 'remix/middleware/auth';
 import { CspNonce } from 'remix/middleware/csp';
 import type { RenderFunction } from 'remix/middleware/render';
@@ -6,7 +7,6 @@ import type { RoutePattern } from 'remix/route-pattern';
 import { type EffectBoundary, runStudioProgram, type StudioProgram } from '#src/app/http/effect-boundary.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import type { PageRequest } from '#src/app/http/page-render.ts';
-import type { Identifier } from '#src/shared/model/identifiers.ts';
 
 /**
  * What the Studio actions need besides their request: the browser bundle and the request's Effect boundary.

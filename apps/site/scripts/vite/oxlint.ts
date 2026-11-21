@@ -1,6 +1,4 @@
-import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
-import { Array } from 'effect';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { GENERATED_PATHS, VENDORED_PATHS } from './project-paths.ts';
@@ -20,7 +18,7 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The browser has no application runtime: these entry points start the page's effects.
-    files: ['src/app/ui/entry.ts', 'src/app/ui/module-loader.ts', 'src/shared/ui/component-programs.ts'],
+    files: ['src/app/ui/entry.ts', 'src/app/ui/module-loader.ts'],
     rules: {
       'studio/no-detached-effect-run': 'off',
     },
@@ -31,23 +29,6 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     rules: {
       'studio/no-catch-cause': 'off',
     },
-  },
-  {
-    // Effect defines `Metric.MetricRegistry` as a native `Map`, so a test's fresh registry is constructed as one.
-    files: ['tests/helpers/metric-registry.ts'],
-    rules: {
-      'eslint/no-restricted-globals': [
-        'error',
-        ...Array.filter(RESTRICTED_GLOBALS, ({ name }) => {
-          return name !== 'Map';
-        }),
-      ],
-    },
-  },
-  {
-    // Test PNGs need synchronous deflate and CRC-32, which neither Effect nor purejsimage exposes.
-    files: ['tests/helpers/png-images.ts'],
-    rules: { 'import/no-nodejs-modules': ['error', { allow: ['node:zlib'] }] },
   },
   {
     // The Workers runtime loads the Worker as the module's default export.

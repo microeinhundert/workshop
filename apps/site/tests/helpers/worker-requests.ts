@@ -1,7 +1,7 @@
+import { encodeJson, type WireValue } from '@studio/test-kit/wire.ts';
 import { Effect, Option, Record, Schema } from 'effect';
 
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
-import { encodeJson, type WireValue } from '#tests/helpers/wire.ts';
 
 /**
  * Whether a request body is a multipart form.

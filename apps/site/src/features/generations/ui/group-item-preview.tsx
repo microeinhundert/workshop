@@ -1,9 +1,9 @@
+import { PreviewImage } from '@studio/ui/preview-image.tsx';
 import { Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { itemStatusNote, previewUrl } from '#src/features/generations/model/group-display.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
-import { PreviewImage } from '#src/shared/ui/preview-image.tsx';
 
 import styles from '#src/features/generations/ui/group-item-preview.module.css';
 

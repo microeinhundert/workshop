@@ -1,5 +1,6 @@
+import { measureProviderCall } from '@studio/shared/lib/call-metrics.ts';
+
 import type { ImageGenerator } from '#src/features/generations/model/image-generator.ts';
-import { measureProviderCall } from '#src/shared/lib/call-metrics.ts';
 
 /**
  * The image provider with every generation call measured on the provider metrics.

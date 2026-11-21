@@ -3,11 +3,6 @@
   "extends": ["//"],
   "tags": ["app"],
   "tasks": {
-    "css:types": {
-      "description": "Generates the git-ignored class-name typings of the CSS modules.",
-      "inputs": ["src/**/*.module.css"],
-      "outputs": ["src/**/*.module.css.d.ts"]
-    },
     "build": {
       "description": "Builds the Worker into dist/server and the hosting manifest into dist/.openai.",
       "dependsOn": ["$TURBO_EXTENDS$", "css:types"]

@@ -1,8 +1,8 @@
+import { IdentifierSchema } from '@studio/shared/model/identifiers.ts';
 import { DateTime } from 'effect';
 
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * When every record under test was created.

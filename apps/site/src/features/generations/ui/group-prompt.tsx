@@ -1,7 +1,7 @@
+import { textOr } from '@studio/shared/lib/present-text.ts';
 import type { Handle } from 'remix/component';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
-import { textOr } from '#src/shared/lib/present-text.ts';
 
 import styles from '#src/features/generations/ui/group-prompt.module.css';
 

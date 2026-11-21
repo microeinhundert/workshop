@@ -1,17 +1,17 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { storedBytes } from '@studio/shared/testing/bucket.ts';
+import { png } from '@studio/test-kit/png-images.ts';
+import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
+import type { WireArguments } from '@studio/test-kit/wire.ts';
 import { Array, Bytes, Effect } from 'effect';
 import { McpSchema } from 'effect/ai';
 
-import { storedBytes } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
-import { png } from '#tests/helpers/png-images.ts';
 import { prepared, referenceKeys, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
-import { forgetCalls } from '#tests/helpers/scripted-operation.ts';
 import { imageKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { blocksOf } from '#tests/helpers/tool-content.ts';
-import type { WireArguments } from '#tests/helpers/wire.ts';
 
 /**
  * Key and purpose the fixture's outfit reference is saved with.

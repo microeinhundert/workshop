@@ -1,6 +1,5 @@
+import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
 import { createController } from 'remix/router';
-
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * The Effect HTTP handler of the MCP endpoint.

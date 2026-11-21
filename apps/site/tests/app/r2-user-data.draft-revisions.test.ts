@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
+import { reviseJson } from '@studio/shared/testing/bucket.ts';
+import { beforeFirstPut, type PutCall } from '@studio/shared/testing/put-hooks.ts';
+import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
 import { DateTime, Deferred, Effect, Fiber } from 'effect';
 
 import type { Composition } from '#src/features/drafts/model/composition.ts';
-import { reviseJson } from '#tests/helpers/bucket.ts';
 import { ownerAdapters } from '#tests/helpers/owner-storage.ts';
-import { beforeFirstPut, type PutCall } from '#tests/helpers/put-hooks.ts';
-import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 import { draftKey, draftRecord } from '#tests/helpers/storage-keys.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 

@@ -1,10 +1,10 @@
+import type { ImageBytes, ImageReference } from '@studio/shared/model/images.ts';
+import type { Operation } from '@studio/shared/model/operation.ts';
+import type { StoredAsset } from '@studio/shared/model/stored-asset.ts';
 import { Context, type Duration, type Redacted } from 'effect';
 
 import type { Resolution } from '#src/features/drafts/model/resolution.ts';
 import type { ProviderObservation, ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
-import type { ImageBytes, ImageReference } from '#src/shared/model/images.ts';
-import type { Operation } from '#src/shared/model/operation.ts';
-import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 
 /**
  * The reference images of a submission by role, each with its stored asset handle to upload.

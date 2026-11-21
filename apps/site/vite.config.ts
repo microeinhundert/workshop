@@ -1,13 +1,13 @@
 import { cloudflare } from '@cloudflare/vite-plugin';
+import { sites } from '@studio/sites-vite-plugin';
+import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
+import { studioAssets } from '@studio/vite-plugins/studio-assets';
 import { Config, Effect, Option } from 'effect';
 import { defineConfig } from 'vite-plus';
 
 import hosting from './.openai/hosting.json' with { type: 'json' };
-import { STUDIO_CSS, studioCssModules } from './scripts/vite/css-modules.ts';
 import { SITE_LINT } from './scripts/vite/oxlint.ts';
 import { GENERATED_PATHS, VENDORED_PATHS } from './scripts/vite/project-paths.ts';
-import { studioAssets } from './scripts/vite/studio-assets.ts';
-import { sites } from './tooling/vite/sites/sites-vite-plugin.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
@@ -19,6 +19,12 @@ const WORKER = {
   name: 'studio',
   r2_buckets: [{ binding: hosting.r2, bucket_name: 'studio-local' }],
 };
+
+/**
+ * The browser entries the Worker embeds: the boot loader, the hydrated components and the server-rendered document
+ * shell, whose entry brings the styles of the components only the server renders into the page stylesheet.
+ */
+const BROWSER_ENTRIES = { boot: 'src/app/ui/entry.ts', document: '@studio/ui/studio-document.tsx', studio: 'src/app/ui/client-components.ts' };
 
 /**
  * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.
@@ -44,7 +50,7 @@ export default defineConfig({
     sortPackageJson: { sortScripts: true },
   },
   lint: SITE_LINT,
-  plugins: [studioCssModules(), studioAssets(), ...SITE_PLUGINS],
+  plugins: [studioCssModules(), studioAssets({ entries: BROWSER_ENTRIES }), ...SITE_PLUGINS],
   test: {
     // Components render with the scoped class names of the deployed build.
     css: { include: [/\.module\.css$/u], modules: { classNameStrategy: 'scoped' } },

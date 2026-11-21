@@ -1,10 +1,10 @@
+import { Button, ButtonLink } from '@studio/ui/button.tsx';
 import type { Handle } from 'remix/component';
 
 import { generationDeletion } from '#src/features/generations/model/deletion-target.ts';
 import { isDeletable } from '#src/features/generations/model/group-display.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import { deletionRequest } from '#src/features/generations/ui/deletion-flow.tsx';
-import { Button, ButtonLink } from '#src/shared/ui/button.tsx';
 
 import styles from '#src/features/generations/ui/group-item-actions.module.css';
 

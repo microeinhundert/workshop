@@ -1,10 +1,10 @@
+import type { ComponentProgram } from '@studio/ui/component-programs.ts';
+import { StatePill } from '@studio/ui/state-pill.tsx';
 import type { Handle } from 'remix/component';
 
 import { connectionLabel, connectionTone, type ConnectionView, noticeTone } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form.tsx';
 import { DisconnectRow } from '#src/features/connections/ui/disconnect-row.tsx';
-import type { ComponentProgram } from '#src/shared/ui/component-programs.ts';
-import { StatePill } from '#src/shared/ui/state-pill.tsx';
 
 import styles from '#src/features/connections/ui/connection-card.module.css';
 

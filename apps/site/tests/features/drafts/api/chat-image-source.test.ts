@@ -1,12 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
+import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '@studio/shared/model/attachment-errors.ts';
+import { createRequests, type FetchStub, firstRequest, respondWith, scriptedFetch } from '@studio/test-kit/fetch-stub.ts';
+import { stubClient } from '@studio/test-kit/http-client-stub.ts';
+import { png } from '@studio/test-kit/png-images.ts';
 import { Array, Effect, MutableRef, Record } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
-import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
-import { createRequests, type FetchStub, firstRequest, respondWith, scriptedFetch } from '#tests/helpers/fetch-stub.ts';
-import { stubClient } from '#tests/helpers/http-client-stub.ts';
-import { png } from '#tests/helpers/png-images.ts';
 
 /**
  * Signed download URL on a regional Azure Blob file host.

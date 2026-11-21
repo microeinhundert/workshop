@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
+import { UserStorage } from '@studio/shared/api/r2-user-storage.ts';
+import { CredentialConfigurationError } from '@studio/shared/model/studio-failures.ts';
+import { MemoryBucket } from '@studio/shared/testing/memory-bucket.ts';
+import { unusedCrypto } from '@studio/test-kit/unused-crypto.ts';
 import { Effect } from 'effect';
 
-import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { EncryptedCredentialVault } from '#src/features/connections/api/encrypted-credential-vault.ts';
-import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
-import { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
-import { unusedCrypto } from '#tests/helpers/unused-crypto.ts';
 
 describe('Encrypted credential vault', () => {
   it.effect('identifies a missing encryption key as a configuration failure', () => {

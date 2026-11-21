@@ -1,9 +1,9 @@
+import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
+import { ButtonLink } from '@studio/ui/button.tsx';
 import { Option, Predicate } from 'effect';
 import type { Handle } from 'remix/component';
 
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import type { GalleryPosition } from '#src/shared/rpc/studio-queries.ts';
-import { ButtonLink } from '#src/shared/ui/button.tsx';
 
 import styles from '#src/features/generations/ui/gallery-pagination.module.css';
 

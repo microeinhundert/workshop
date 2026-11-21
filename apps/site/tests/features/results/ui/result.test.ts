@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { NotFoundError } from '@studio/shared/model/studio-failures.ts';
+import { type ComponentView, quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
 import { Array, Effect, Exit, Option, String } from 'effect';
 import { createElement } from 'remix/component';
 
 import { Result } from '#src/features/results/ui/result.tsx';
-import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
-import { type ComponentView, quiet, renderScoped, settled } from '#tests/helpers/component-views.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 

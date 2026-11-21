@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { storedEncoded, storeJson } from '@studio/shared/testing/bucket.ts';
 import { Array, Effect, String } from 'effect';
 
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
-import { storedEncoded, storeJson } from '#tests/helpers/bucket.ts';
 import { errorAnswer, html } from '#tests/helpers/response-bodies.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';

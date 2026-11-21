@@ -1,10 +1,10 @@
+import { OperationError, type StudioFailure } from '@studio/shared/model/studio-failures.ts';
 import { Context, Effect, Function, Layer, Schema } from 'effect';
 import { McpSchema, McpServer, Tool } from 'effect/ai';
 
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import { respond } from '#src/app/mcp/mcp-caller.ts';
 import type { LinkedView } from '#src/app/views/linked-views.ts';
-import { OperationError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Publishes every input schema closed and decodes inputs the same way, so hosts and Studio agree that a tool

@@ -1,8 +1,8 @@
+import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Predicate, Result, Schema } from 'effect';
 
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Any stored job: a generation group or an individual generation, told apart by the group's `kind`.

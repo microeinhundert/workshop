@@ -1,8 +1,8 @@
+import { pageRegistry } from '@studio/ui/page-registry.ts';
 import { Console, Effect } from 'effect';
 import { run } from 'remix/component';
 
 import { createStudioModuleLoader } from '#src/app/ui/module-loader.ts';
-import { pageRegistry } from '#src/shared/ui/page-registry.ts';
 
 /**
  * Logged when a hydrated component fails to update, so the console tells the user how to recover.

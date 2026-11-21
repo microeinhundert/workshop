@@ -1,6 +1,5 @@
+import { ResultUnavailableError } from '@studio/shared/model/studio-failures.ts';
 import { type Option, Result } from 'effect';
-
-import { ResultUnavailableError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Fails with a result-unavailable error until the generation's image has been stored.

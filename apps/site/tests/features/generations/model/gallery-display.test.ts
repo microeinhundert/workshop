@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
+import { IdentifierSchema } from '@studio/shared/model/identifiers.ts';
 import { Array, DateTime, Equal, Option, Order, Schema, String } from 'effect';
 
 import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '#src/features/generations/model/gallery-display.ts';
 import type { GenerationCardSchema, GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Longest prompt excerpt a card shows.

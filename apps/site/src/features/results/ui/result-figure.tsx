@@ -1,7 +1,7 @@
+import { PreviewImage } from '@studio/ui/preview-image.tsx';
 import type { Handle } from 'remix/component';
 
 import { ResultFigureCaption } from '#src/features/results/ui/result-figure-caption.tsx';
-import { PreviewImage } from '#src/shared/ui/preview-image.tsx';
 
 import styles from '#src/features/results/ui/result-figure.module.css';
 

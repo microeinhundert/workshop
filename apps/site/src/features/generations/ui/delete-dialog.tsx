@@ -1,14 +1,14 @@
+import { isBusy, type MutationProgress, progressFailure } from '@studio/shared/model/mutation-progress.ts';
+import { Button } from '@studio/ui/button.tsx';
+import { classNames } from '@studio/ui/class-names.ts';
+import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/component-programs.ts';
+import { Eyebrow } from '@studio/ui/eyebrow.tsx';
+import { modal } from '@studio/ui/modal.ts';
 import { Effect, Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { deletionChoices, deletionDescription, deletionTitle } from '#src/features/generations/model/deletion-copy.ts';
 import type { DeletionTarget } from '#src/features/generations/model/deletion-target.ts';
-import { isBusy, type MutationProgress, progressFailure } from '#src/shared/model/mutation-progress.ts';
-import { Button } from '#src/shared/ui/button.tsx';
-import { classNames } from '#src/shared/ui/class-names.ts';
-import { type ComponentProgram, onEvent, preventDefault } from '#src/shared/ui/component-programs.ts';
-import { Eyebrow } from '#src/shared/ui/eyebrow.tsx';
-import { modal } from '#src/shared/ui/modal.ts';
 
 import styles from '#src/features/generations/ui/delete-dialog.module.css';
 

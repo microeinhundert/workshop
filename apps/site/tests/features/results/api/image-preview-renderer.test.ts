@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
+import { png } from '@studio/test-kit/png-images.ts';
 import { Bytes, Effect, Match, Ref } from 'effect';
 import type { Image } from 'purejsimage/browser';
 
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { dimensionsOf, metadataOf, openImage } from '#tests/helpers/image-inspection.ts';
-import { png } from '#tests/helpers/png-images.ts';
 
 /**
  * EXIF APP1 segment that rotates a JPEG by 90 degrees (orientation 6).

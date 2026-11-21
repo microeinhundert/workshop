@@ -1,3 +1,4 @@
+import { StatePill } from '@studio/ui/state-pill.tsx';
 import { DateTime, Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
@@ -5,7 +6,6 @@ import { cardState, cardTitle, createdDate, groupProgress, promptPreview } from 
 import type { GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { GenerationCardActions } from '#src/features/generations/ui/generation-card-actions.tsx';
 import { GenerationCardPreview } from '#src/features/generations/ui/generation-card-preview.tsx';
-import { StatePill } from '#src/shared/ui/state-pill.tsx';
 
 import styles from '#src/features/generations/ui/generation-card.module.css';
 

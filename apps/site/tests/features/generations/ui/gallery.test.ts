@@ -1,18 +1,25 @@
 // @vitest-environment happy-dom
 import { assert, describe, it, onTestFinished } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Array, DateTime, Option } from 'effect';
+import { IdentifierSchema } from '@studio/shared/model/identifiers.ts';
+import { quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
+import { Array, DateTime, Effect, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
 import type { GalleryPageSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { galleryQuery } from '#src/shared/rpc/studio-queries.ts';
+import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
 import card from '#src/features/generations/ui/generation-card.module.css';
-import pill from '#src/shared/ui/state-pill.module.css';
+import pill from '@studio/ui/state-pill.module.css';
+
+/**
+ * The Worker behind the gallery's Studio RPCs.
+ */
+const WORKER = stubStudioWorker();
 
 /**
  * One page of the gallery.
@@ -78,5 +85,24 @@ describe('Gallery page', () => {
 
     assert.isNotNull(view.$('#empty-state'));
     assert.lengthOf(view.$$('article'), 0);
+  });
+
+  it.live('shows its seeded page without calling the Worker', () => {
+    return Effect.gen(function* () {
+      const page = { generations: [entry('job', '2026-11-01T10:00:00.000Z')], nextCursor: Option.none() };
+      WORKER.serve({});
+
+      const view = yield* renderScoped(createElement(Gallery, { hydration: galleryQuery.seed({}, page), position: {} }));
+
+      yield* settled(() => {
+        return view.$(`.${card.prompt}`) !== null;
+      });
+      yield* quiet(() => {
+        return Array.isReadonlyArrayNonEmpty(WORKER.called());
+      });
+
+      assert.strictEqual(view.$(`.${card.prompt}`)?.textContent, 'A saved composition');
+      assert.deepStrictEqual(WORKER.called(), []);
+    });
   });
 });

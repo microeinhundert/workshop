@@ -1,12 +1,12 @@
 import { assert, layer } from '@effect/vitest';
+import { type GenerationRef, GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
+import { isStored, removeStored } from '@studio/shared/testing/bucket.ts';
+import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Schema } from 'effect';
 
-import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
-import { isStored, removeStored } from '#tests/helpers/bucket.ts';
 import { expectSubmissions, keepPending } from '#tests/helpers/provider-probes.ts';
-import { recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { resultKey } from '#tests/helpers/storage-keys.ts';
 
 /**

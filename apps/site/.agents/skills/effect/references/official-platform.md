@@ -111,7 +111,7 @@ const saveDraft = StudioClient.mutation('UpdateDraft'); // registry.set(saveDraf
 - Mutations as Effects: `Atom.mount(m)` (scoped), `Atom.set(m, { payload, reactivityKeys })`, `Atom.getResult(m, { suspendOnWaiting: true })` waits for the call and its invalidations; `Atom.set(m, Atom.Reset)` clears it. `Atom.set`/`update`/`refresh`/`get` are Effects requiring `AtomRegistry`.
 - Streams: `client.query` of a stream RPC is a pull atom (each write pulls the next chunk). For "latest value of a server stream" use `Client.runtime.atom(Stream.unwrap(Effect.map(Client.asEffect(), (client) => client('Tag', payload))))`; add `Atom.withReactivity(keys)` to restart it on invalidation. Its error channel adds `Cause.NoSuchElementError`.
 - Reactivity keys: an array registers each string; a record `{ k: [id] }` registers `k` and `k:id`.
-- Remix binding (Studio: `src/shared/ui/component-atoms.ts`): subscribe in `handle.queueTask` (runs only in the browser, after commit), `handle.update()` on every value, release on `handle.signal` abort, and re-select the atom from `handle.props` on every render because a client entry keeps its instance across client navigation.
+- Remix binding (Studio: `@studio/ui/component-atoms.ts`): subscribe in `handle.queueTask` (runs only in the browser, after commit), `handle.update()` on every value, release on `handle.signal` abort, and re-select the atom from `handle.props` on every render because a client entry keeps its instance across client navigation.
 
 ## effect/ai: MCP server, Tool, Toolkit
 
