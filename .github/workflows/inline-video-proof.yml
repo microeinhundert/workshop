@@ -43,13 +43,15 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: workflow token, $(stat -c %s small.mp4) bytes" --attach small.mp4
+        run: |
+          gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: workflow token, $(stat -c %s small.mp4) bytes" --attach small.mp4
       - name: Workflow token, video over 10 MB
         id: app-big
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: workflow token, $(stat -c %s big.mp4) bytes" --attach big.mp4
+        run: |
+          gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: workflow token, $(stat -c %s big.mp4) bytes" --attach big.mp4
 
       - name: Personal access token, small video
         id: pat-small
@@ -57,14 +59,16 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ env.PAT }}
-        run: gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: personal access token, $(stat -c %s small.mp4) bytes" --attach small.mp4
+        run: |
+          gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: personal access token, $(stat -c %s small.mp4) bytes" --attach small.mp4
       - name: Personal access token, video over 10 MB
         id: pat-big
         if: env.PAT != ''
         continue-on-error: true
         env:
           GH_TOKEN: ${{ env.PAT }}
-        run: gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: personal access token, $(stat -c %s big.mp4) bytes" --attach big.mp4
+        run: |
+          gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: personal access token, $(stat -c %s big.mp4) bytes" --attach big.mp4
 
       - name: Check who can fetch the videos
         env:
