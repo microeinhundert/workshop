@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { IdentifierSchema } from '@studio/shared/model/identifiers.ts';
 import { DateTime, Option, Result } from 'effect';
 
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
+import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { draft } from '#tests/helpers/complete-draft.ts';
 
 /**

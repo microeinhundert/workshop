@@ -1,6 +1,7 @@
-import { GenerationRefSchema, IdentifierSchema } from '@studio/shared/model/identifiers.ts';
 import type { WireArguments } from '@studio/test-kit/wire.ts';
 import { Schema } from 'effect';
+
+import { GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Signed-in user every fixture request acts as unless a test names another.

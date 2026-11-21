@@ -82,7 +82,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // Tests, and the test support a package publishes for other packages' tests (its `testing/` modules).
-    files: ['tests/**', 'testing/**', 'src/testing/**'],
+    files: ['tests/**', 'testing/**'],
     rules: {
       // A test runs foreign callbacks of its stubs itself and awaits the Worker's Promises; a rejection fails the test.
       'studio/no-detached-effect-run': 'off',

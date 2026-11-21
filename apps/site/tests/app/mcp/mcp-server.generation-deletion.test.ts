@@ -1,13 +1,13 @@
 import { assert, describe, it } from '@effect/vitest';
 import { StorageConflictError } from '@studio/shared/model/studio-failures.ts';
-import { isStored, storedEncoded, storedJson } from '@studio/shared/testing/bucket.ts';
-import { beforeFirstPut, writtenJson } from '@studio/shared/testing/put-hooks.ts';
 import { answerNext, forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, MutableRef, Record, String, Struct } from 'effect';
 
 import { GenerationRecordSchema } from '#src/features/generations/model/generation-record.ts';
 import { generationPath, type WireRef } from '#tests/helpers/addresses.ts';
+import { isStored, storedEncoded, storedJson } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
+import { beforeFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
 import { jobKey, jobRecord, resultKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 

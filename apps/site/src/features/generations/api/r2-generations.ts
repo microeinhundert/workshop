@@ -1,15 +1,15 @@
-import type { ObjectBody, ObjectVersion, ObjectWriteCondition } from '@studio/shared/api/object-bucket.ts';
-import type { UserStorage } from '@studio/shared/api/r2-user-storage.ts';
-import { storedRecord } from '@studio/shared/api/stored-record.ts';
-import { domain } from '@studio/shared/lib/domain-effect.ts';
-import { presentText } from '@studio/shared/lib/present-text.ts';
-import { type GenerationRef, requireIdentifier } from '@studio/shared/model/identifiers.ts';
 import { StorageConflictError } from '@studio/shared/model/studio-failures.ts';
 import { Array, Effect, Option, Predicate, Result } from 'effect';
 
 import { type GenerationRecord, GenerationRecordSchema, isListedRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
 import { refusedSave, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
+import type { ObjectBody, ObjectVersion, ObjectWriteCondition } from '#src/shared/api/object-bucket.ts';
+import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
+import { storedRecord } from '#src/shared/api/stored-record.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
+import { presentText } from '#src/shared/lib/present-text.ts';
+import { type GenerationRef, requireIdentifier } from '#src/shared/model/identifiers.ts';
 
 /**
  * A generation as its stored JSON record.

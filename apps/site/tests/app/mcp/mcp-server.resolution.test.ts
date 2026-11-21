@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { storedJson } from '@studio/shared/testing/bucket.ts';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, MutableRef } from 'effect';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
+import { storedJson } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';

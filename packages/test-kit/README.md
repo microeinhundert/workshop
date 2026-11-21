@@ -1,6 +1,6 @@
 # @studio/test-kit
 
-Test support that knows nothing of the Site, for every package's tests. The package carries the Turborepo tag `library` and has no `@studio/*` dependency, so any package can use it in its tests, `@studio/shared` included.
+Test support that knows nothing of the Site, for every package's tests. The package carries the Turborepo tag `library` and has no `@studio/*` dependency, so any package can use it in its tests.
 
 Modules are imported by path with their extension: `@studio/test-kit/<module>.ts`.
 
@@ -18,7 +18,7 @@ Modules are imported by path with their extension: `@studio/test-kit/<module>.ts
 | `wire.ts`               | `WireValue`, `encodeJson`, `decodeJson`: untyped wire values for protocol tests.                                                    |
 | `unused-crypto.ts`      | `unusedCrypto`: `Aead` and `SecureRandom` services a test does not expect to be used.                                               |
 
-A helper that knows the Site stays in `apps/site/tests/helpers/`; a double of a port another package owns lives in that package's `testing/` (the R2 bucket doubles in `@studio/shared/testing/`).
+A helper that knows the Site stays in `apps/site/tests/helpers/`, the R2 bucket doubles among them.
 
 ## Development
 

@@ -1,10 +1,10 @@
-import { isRedirectStatus } from '@studio/shared/api/http-status.ts';
-import { outboundClient } from '@studio/shared/api/outbound-http-client.ts';
 import { BflError, BflRequestFailed } from '@studio/shared/model/bfl-errors.ts';
 import { Effect, Schedule } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { unexpectedRedirect } from '#src/features/generations/api/bfl-url-guard.ts';
+import { isRedirectStatus } from '#src/shared/api/http-status.ts';
+import { outboundClient } from '#src/shared/api/outbound-http-client.ts';
 
 /**
  * Retries of an idempotent read (key verification, result download) after a transient failure or response

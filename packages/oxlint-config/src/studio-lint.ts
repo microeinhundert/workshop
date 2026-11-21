@@ -52,7 +52,7 @@ export const STUDIO_LINT: OxlintConfig = {
     },
     {
       // Tests and published test support (`testing/` modules) take their test APIs from @effect/vitest.
-      files: ['tests/**', 'testing/**', 'src/testing/**'],
+      files: ['tests/**', 'testing/**'],
       rules: {
         'eslint/no-restricted-imports': [
           'error',

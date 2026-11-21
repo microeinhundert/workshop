@@ -31,7 +31,7 @@ from it (`asUser` in `app/lib/user-data.ts`, which every adapter reaches through
 `SecureRandom`.
 
 Configuration is read through `Config` against the request's provider
-(`@studio/shared/lib/credential-encryption-key.ts`): `CREDENTIAL_ENCRYPTION_KEY` is a `Schema.Redacted`
+(`#src/shared/lib/credential-encryption-key.ts`): `CREDENTIAL_ENCRYPTION_KEY` is a `Schema.Redacted`
 hex key of 32 or 64 digits. The credential vault receives the key read as an effect
 bound to the request's provider and evaluates it only when it seals or opens a
 credential, so the key stays `Redacted` until it is imported for AES-GCM and requests
@@ -50,7 +50,7 @@ annotate their logs with method and route pattern and run in a `request` log spa
 (`Effect.annotateLogs`, `Effect.withLogSpan`, `Effect.withSpan`); the RPC route annotates method and route, and
 MCP tool calls the tool name. Defects go to
 `ErrorReporter`; its reporter logs `studio_request_defect` with the request id and the
-allowlisted error type. `Metric` counters and timers (`@studio/shared/lib/call-metrics.ts`)
+allowlisted error type. `Metric` counters and timers (`#src/shared/lib/call-metrics.ts`)
 measure tool calls by tool and outcome, and BFL provider calls by operation and outcome,
 the latter by wrapping the provider ports at the composition root (`measuredGenerator` in
 `features/generations/lib/measured-generator.ts` for the `Generator` port, `measuredKeyVerifier` in
@@ -66,8 +66,8 @@ Domain events are a `Schema.TaggedUnion` per slice, carrying ids, statuses and c
 `ConnectionEvents` (`features/connections/model/connection-events.ts`: `ConnectionChanged`)
 and `GenerationEvents` (`features/generations/model/generation-events.ts`: `GenerationSubmitted`,
 `GenerationCompleted`, `GenerationDeleted`, `GroupProgressed`). Use cases publish them on their
-slice's bus, an `EventBus` (`@studio/shared/model/domain-events.ts`) backed by an unbounded `PubSub` per
-application runtime (`domainEventBus` in `@studio/shared/lib/domain-event-bus.ts`). The application's
+slice's bus, an `EventBus` (`#src/shared/model/domain-events.ts`) backed by an unbounded `PubSub` per
+application runtime (`domainEventBus` in `#src/shared/lib/domain-event-bus.ts`). The application's
 buses also log every event (`loggedDomainEvents`): the bus writes the log line when the event is
 published, in the publishing request and with that request's log annotations, so the runtime
 keeps no subscriber fiber alive between requests.
@@ -156,7 +156,7 @@ the Studio RPCs.
 `shared/rpc/studio-rpcs.ts` defines `StudioRpcs`, the `RpcGroup` Studio pages call. It is the `contract` role: it
 lives in the Site's lowest layer, `src/shared`, so every slice's components can call it, yet describes its calls with the view schemas of every
 slice (the one role allowed to span layers). Successes are the same view schemas the MCP tools present, and every
-call fails with `StudioFailureSchema`. `GenerationRefSchema` (`@studio/shared/model/identifiers.ts`) is also the MCP tools'
+call fails with `StudioFailureSchema`. `GenerationRefSchema` (`#src/shared/model/identifiers.ts`) is also the MCP tools'
 address parameter: it decodes `{draftId, requestId}` straight into a validated `GenerationRef`, so an id that is
 not an identifier fails decoding (invalid parameters), and tools that add fields take `addressedInput({ … })`, a
 `GenerationRef` carrying them. Records and views that name a generation spread the same `draftId`/`requestId`
@@ -337,16 +337,16 @@ Studio uses the official toolchain through Vite+ (`vite.config.ts`):
 
 - `@cloudflare/vite-plugin` runs `src/app/worker.ts` in its `server` environment with the bindings from `.openai/hosting.json` (`r2_buckets` for `BUCKET`). `nodejs_compat` is not enabled because `src/` never imports Node.js modules. `vp build` writes the Worker to `dist/server/index.js` (plus the generated `wrangler.json`, source map, `.vite/license.md` with the bundled packages' licenses, and under `assets/` the stylesheet Vite emits for the Worker environment's own CSS module imports, which no response references because pages link the embedded browser stylesheet); `vp dev` serves the same Worker in workerd with a local R2 bucket persisted under the untracked `.wrangler/`.
 - `sites()` comes from the workspace package `@studio/sites-vite-plugin` (`packages/sites-vite-plugin/`), the official Sites plugin's behaviour rebuilt on Effect (provenance in its `README.md`). In `vp dev` it emulates ChatGPT sign-in on loopback: `/signin-with-chatgpt?return_to=/` signs in as `local_seedy` and the identity headers are injected on later requests. After `vp build` it copies the manifest to `dist/.openai/hosting.json`.
-- Vitest loads neither plugin: unit tests import the Worker from source in Node with `MemoryBucket` (`@studio/shared/testing/memory-bucket.ts`) as the R2 stand-in.
+- Vitest loads neither plugin: unit tests import the Worker from source in Node with `MemoryBucket` (`#tests/helpers/memory-bucket.ts`) as the R2 stand-in.
 
 **Browser assets are embedded in the Worker.** `studioAssets({ entries: BROWSER_ENTRIES })` of the workspace package `@studio/vite-plugins` (`packages/vite-plugins/src/studio-assets.ts`) serves the virtual `studio:assets` module: an in-memory Vite build (`browser-bundle.ts` of that package, its output selected and hashed by `bundle-output.ts`) of the browser entries `BROWSER_ENTRIES` in `vite.config.ts` (`src/app/ui/entry.ts`, `src/app/ui/client-components.ts`, and `@studio/ui/components/studio-document.tsx` so that server-only components' styles are included) with `cssCodeSplit: false` and `preserveEntrySignatures: 'exports-only'` (the boot script imports the hydrated components from the Studio entry's exports). It emits one content-hashed stylesheet (`studio-<hash>.css`) of every CSS module the entries import, and the Worker serves it and the shared chunks below `/assets/`. The deploy is therefore the single `dist/server/index.js` module. The Sites documentation states the server-backed contract only as that module and the manifest, and the official Worker ESM starter tells Sites to embed assets in the Worker rather than ship standalone files. The official Vinext starter additionally emits `dist/client` with a `wrangler.json` `assets` directory, but no Sites reference documents that this configuration is honored for custom Worker builds, so Studio does not rely on it.
 
 ## Dependency boundaries
 
-Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Below every layer sit the workspace packages the Worker bundles: [`@studio/shared`](../../packages/shared/README.md) (what no single slice owns: its `model/`, the kernel in `lib/`, the storage and HTTP adapters in `api/` and the route map in `routes/`) and [`@studio/ui`](../../packages/ui/README.md) (the component binding and the design system). The Site's `src/shared` keeps only the RPC contract (`src/shared/rpc/`), which names the slices' views. Within a slice:
+Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Below every layer sit the workspace packages the Worker bundles: [`@studio/shared`](../../packages/shared/README.md) (the part of the shared code the UI kit imports: the failure catalog, call-failure messages, mutation progress, preview image URLs and the route map) and [`@studio/ui`](../../packages/ui/README.md) (the component binding and the design system). The Site's `src/shared` holds what no single slice owns: identity and image schemas in `model/`, the kernel in `lib/`, the storage and HTTP adapters in `api/`, and the RPC contract in `rpc/`, which names the slices' views. Within a slice:
 
-- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect, lower models and the shared kernel (`@studio/shared/lib/`) only. Pure functions (guards, `Result` validations, projections) are domain code and live here even when only `lib/` calls them. A port belongs to the lowest slice that uses it (`Credentials` to connections, `Images` and `Attachments` to drafts), since higher slices may import it. `@studio/shared/model/` keeps only what no single slice owns: identity, the failure catalog (`studio-failures.ts` with `failure-fields.ts`, `attachment-errors.ts` and `bfl-errors.ts`, which the `StudioFailure` union needs), the domain event bus contract, the result store port shared by generations and results and the image and asset schemas the ports speak (`images.ts`, `stored-asset.ts`). Provider statuses and responses belong to generations (`features/generations/model/provider-outcome.ts`), output resolutions to drafts (`features/drafts/model/resolution.ts`).
-- `lib/` holds Effect services and use cases; it depends on ports, never on adapters. `@studio/shared/lib/` is the kernel: small Effect helpers every layer may use (`domain`, `io`, the domain event bus, call metrics). `src/app/lib/` holds the application facade (`StudioService`) and the per-user port opener (`UserData`, `asUser`).
+- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect, lower models and the shared kernel (`src/shared/lib/`) only. Pure functions (guards, `Result` validations, projections) are domain code and live here even when only `lib/` calls them. A port belongs to the lowest slice that uses it (`Credentials` to connections, `Images` and `Attachments` to drafts), since higher slices may import it. `@studio/shared/model/` keeps only what no single slice owns: identity, the failure catalog (`studio-failures.ts` with `failure-fields.ts`, `attachment-errors.ts` and `bfl-errors.ts`, which the `StudioFailure` union needs), the domain event bus contract, the result store port shared by generations and results and the image and asset schemas the ports speak (`images.ts`, `stored-asset.ts`). Provider statuses and responses belong to generations (`features/generations/model/provider-outcome.ts`), output resolutions to drafts (`features/drafts/model/resolution.ts`).
+- `lib/` holds Effect services and use cases; it depends on ports, never on adapters. `src/shared/lib/` is the kernel: small Effect helpers every layer may use (`domain`, `io`, the domain event bus, call metrics). `src/app/lib/` holds the application facade (`StudioService`) and the per-user port opener (`UserData`, `asUser`).
 - `api/` holds outbound adapters and owns R2 paths, encryption, external requests and provider limits.
 - `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.
 - `src/app/http`, `src/app/mcp` and `src/app/rpc` own inbound parsing, authorization, cross-origin protection and serialization; `src/app/worker.ts` is the composition root.
@@ -367,7 +367,7 @@ Lint enforces the layer order and the roles (`SITE_ARCHITECTURE` in `tooling/arc
 | Drafts             | `features/drafts/`                                                                     | Draft revisions, reference ordering, image invariants, layouts and uploads              |
 | Generations        | `features/generations/`                                                                | Submission, polling, generation groups, follow-up drafts, history and the gallery       |
 | Results            | `features/results/`                                                                    | Original downloads, chunk recovery, previews and the result page                        |
-| Shared             | `@studio/shared`                                                                       | Identity, image schemas, storage ports and adapters, errors, kernel and the route map   |
+| Shared             | `src/shared/`, `@studio/shared`                                                        | Identity, image schemas, storage ports and adapters, errors, kernel and the route map   |
 | UI kit             | `@studio/ui`                                                                           | Component binding to Effect, design tokens, page frame and shared components            |
 | Build              | `vite.config.ts`, `scripts/vite/`, `@studio/vite-plugins`, `@studio/sites-vite-plugin` | Worker build, embedded browser assets, lint configuration and the local workerd runtime |
 

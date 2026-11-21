@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { OperationError } from '@studio/shared/model/studio-failures.ts';
 import { Array, Effect, Result, Stream } from 'effect';
 
-import { readBounded } from '#src/api/byte-stream.ts';
-import { OperationError } from '#src/model/studio-failures.ts';
+import { readBounded } from '#src/shared/api/byte-stream.ts';
 
 /**
  * Maps a stream failure to the transport error the reader reports.

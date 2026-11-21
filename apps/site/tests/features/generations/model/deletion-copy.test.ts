@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { IdentifierSchema } from '@studio/shared/model/identifiers.ts';
 
 import { deletionChoices, deletionDescription, deletionTitle } from '#src/features/generations/model/deletion-copy.ts';
 import { generationDeletion, groupDeletion } from '#src/features/generations/model/deletion-target.ts';
+import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 
 describe('Deletion copy', () => {
   it('names the group size and explains what deleting a group leaves alone', () => {

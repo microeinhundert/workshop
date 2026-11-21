@@ -1,9 +1,4 @@
-import { checkDownload, readDownload } from '@studio/shared/api/bounded-download.ts';
-import { isSuccessfulStatus } from '@studio/shared/api/http-status.ts';
-import { outboundClient } from '@studio/shared/api/outbound-http-client.ts';
-import { domain } from '@studio/shared/lib/domain-effect.ts';
 import type { AttachmentError } from '@studio/shared/model/attachment-errors.ts';
-import type { AttachmentFileInput } from '@studio/shared/model/images.ts';
 import { Effect, flow, Layer, Result, type Scope } from 'effect';
 import { HttpClient } from 'effect/http';
 
@@ -14,6 +9,11 @@ import { requireAttachmentMime } from '#src/features/drafts/api/attachment-mime-
 import { requireAttachmentUrl } from '#src/features/drafts/api/attachment-url-guard.ts';
 import { validateUpload } from '#src/features/drafts/api/image-decode-validation.ts';
 import { Attachments, type ChatImages } from '#src/features/drafts/model/chat-images.ts';
+import { checkDownload, readDownload } from '#src/shared/api/bounded-download.ts';
+import { isSuccessfulStatus } from '#src/shared/api/http-status.ts';
+import { outboundClient } from '#src/shared/api/outbound-http-client.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
+import type { AttachmentFileInput } from '#src/shared/model/images.ts';
 
 /**
  * Longest time an attachment download may take before it counts as failed.

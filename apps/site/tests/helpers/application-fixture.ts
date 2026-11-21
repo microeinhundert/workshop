@@ -1,6 +1,3 @@
-import { domainEventBus } from '@studio/shared/lib/domain-event-bus.ts';
-import { IdentifierSchema } from '@studio/shared/model/identifiers.ts';
-import { Results } from '@studio/shared/model/result-store.ts';
 import { png } from '@studio/test-kit/png-images.ts';
 import { Context, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
@@ -19,6 +16,9 @@ import { GenerationEvents } from '#src/features/generations/model/generation-eve
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
+import { domainEventBus } from '#src/shared/lib/domain-event-bus.ts';
+import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { Results } from '#src/shared/model/result-store.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { createPorts, type Ports } from '#tests/helpers/in-memory-ports.ts';
 

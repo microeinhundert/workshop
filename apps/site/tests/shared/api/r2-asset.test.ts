@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
+import { OperationError } from '@studio/shared/model/studio-failures.ts';
 import { Effect, Option } from 'effect';
 
-import { asset } from '#src/api/r2-asset.ts';
-import { OperationError } from '#src/model/studio-failures.ts';
-import { storeObject } from '#src/testing/bucket.ts';
-import { MemoryBucket } from '#src/testing/memory-bucket.ts';
+import { asset } from '#src/shared/api/r2-asset.ts';
+import { storeObject } from '#tests/helpers/bucket.ts';
+import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
 
 /**
  * Stores the bytes as an image in a fresh bucket and reads the object back as the platform R2 binding returns it; a

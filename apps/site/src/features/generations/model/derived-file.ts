@@ -1,8 +1,8 @@
-import { GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
-import { DimensionsSchema, ImageBytesSchema } from '@studio/shared/model/images.ts';
 import { Schema } from 'effect';
 
 import { Generation } from '#src/features/generations/model/generation.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { DimensionsSchema, ImageBytesSchema } from '#src/shared/model/images.ts';
 
 /**
  * A file stored for a generation that is only valid while the generation exists: its original, delivered with the

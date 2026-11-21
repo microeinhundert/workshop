@@ -6,7 +6,7 @@ import { structuredLogs } from '@studio/test-kit/structured-logs.ts';
 import { Array, Effect, Fiber } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
-import { measureProviderCall, measureToolCall } from '#src/lib/call-metrics.ts';
+import { measureProviderCall, measureToolCall } from '#src/shared/lib/call-metrics.ts';
 
 /**
  * The state of a counter incremented once.

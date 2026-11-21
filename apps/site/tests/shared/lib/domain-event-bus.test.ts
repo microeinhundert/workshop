@@ -3,9 +3,9 @@ import { structuredLogs } from '@studio/test-kit/structured-logs.ts';
 import { Context, Effect, Layer, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { loggedDomainEvents } from '#src/lib/domain-event-bus.ts';
-import type { EventBus } from '#src/model/domain-events.ts';
-import { GenerationRefSchema, IdentifierSchema } from '#src/model/identifiers.ts';
+import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
+import type { EventBus } from '#src/shared/model/domain-events.ts';
+import { GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * The events of a slice under test: a generation completed or was deleted.
@@ -18,7 +18,7 @@ const SliceEventSchema = Schema.TaggedUnion({
 /**
  * The bus the slice under test publishes its events on.
  */
-class SliceEvents extends Context.Service<SliceEvents, EventBus<typeof SliceEventSchema.Type>>()('@studio/shared/tests/lib/domain-event-bus.test/SliceEvents') {}
+class SliceEvents extends Context.Service<SliceEvents, EventBus<typeof SliceEventSchema.Type>>()('@studio/site/tests/shared/lib/domain-event-bus.test/SliceEvents') {}
 
 /**
  * The logging bus, with message and annotations of every log line written to the test console.

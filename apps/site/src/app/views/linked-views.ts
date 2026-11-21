@@ -1,4 +1,3 @@
-import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
 import type { StudioFailure } from '@studio/shared/model/studio-failures.ts';
 import { Effect, flow, type Schema, Stream } from 'effect';
 
@@ -28,6 +27,7 @@ import { linkGallery, linkGroup, linkGroupDeletion, linkHistory, linkOverview, l
 import { Viewer } from '#src/app/views/viewer.ts';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { AttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Disconnect, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';
 
 /**

@@ -1,6 +1,5 @@
-import { measureProviderCall } from '@studio/shared/lib/call-metrics.ts';
-
 import type { KeyVerifier } from '#src/features/connections/model/key-verification.ts';
+import { measureProviderCall } from '#src/shared/lib/call-metrics.ts';
 
 /**
  * The image provider's key check, measured on the provider metrics.

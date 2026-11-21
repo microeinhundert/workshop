@@ -1,8 +1,8 @@
-import { isPresentText } from '@studio/shared/lib/present-text.ts';
 import { Array, DateTime, Option, Order, String } from 'effect';
 
 import type { GalleryPageSchema, GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
+import { isPresentText } from '#src/shared/lib/present-text.ts';
 
 /**
  * A gallery card: one generation, or a group of them.

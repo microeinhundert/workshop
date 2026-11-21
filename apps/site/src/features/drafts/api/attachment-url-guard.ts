@@ -1,9 +1,9 @@
-import { hasCredentials, hasHostSuffix } from '@studio/shared/api/url-checks.ts';
 import { AttachmentError, AttachmentUrlInvalid, AttachmentUrlRejected } from '@studio/shared/model/attachment-errors.ts';
 import { Array, Function, HashSet, Option, Result, Tuple } from 'effect';
 import { Url } from 'effect/http';
 
 import type { FileBinding } from '#src/features/drafts/api/attachment-file-binding.ts';
+import { hasCredentials, hasHostSuffix } from '#src/shared/api/url-checks.ts';
 
 /**
  * Exact hosts ChatGPT serves attachment downloads from.

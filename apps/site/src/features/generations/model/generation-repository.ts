@@ -1,9 +1,9 @@
-import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
-import type { Operation, Page } from '@studio/shared/model/operation.ts';
 import { Context, type Option } from 'effect';
 
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { SaveOutcome } from '#src/features/generations/model/save-outcome.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import type { Operation, Page } from '#src/shared/model/operation.ts';
 
 /**
  * Port that stores the signed-in user's generation and group records: claims, reads, saves and lists them page by page.

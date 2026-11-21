@@ -214,7 +214,7 @@ export const PromptText = Schema.NonEmptyString.check(Schema.isTrimmed(), Schema
 
 - opencode attaches `statics(schema => ({ create: () => schema.make('ses_' + ...) }))` for id creation ⚠️. `statics` is a house helper, not Effect.
 
-**Fit for Studio?** Yes, for ids, prompt text and storage keys in `@studio/shared/model/identifiers.ts` and the owning slice's `model/`.
+**Fit for Studio?** Yes, for ids, prompt text and storage keys in `#src/shared/model/identifiers.ts` and the owning slice's `model/`.
 
 ### 3.2 Records, variants and tagged unions
 
@@ -313,7 +313,7 @@ export const layerFromBucket = (bucket: R2Bucket) => {
 };
 ```
 
-**Fit for Studio?** Yes. This is `@studio/shared/api/object-bucket.ts` + `r2-*.ts`. Keep the Workers-type import confined to the outbound role, as the lint rule already does.
+**Fit for Studio?** Yes. This is `#src/shared/api/object-bucket.ts` + `r2-*.ts`. Keep the Workers-type import confined to the outbound role, as the lint rule already does.
 
 ### 4.3 env → config: decode strings once, keep secrets `Redacted`
 

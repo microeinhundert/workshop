@@ -55,18 +55,18 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^src\/shared\/rpc\//u, 'contract'],
   [/^src\/(?:.+\/)?ui\//u, 'presentation'],
   [/^src\/(?:.+\/)?model\//u, 'domain'],
+  [/^src\/shared\/lib\//u, 'kernel'],
   [/^src\/(?:.+\/)?lib\//u, 'application'],
   [/^src\/(?:.+\/)?api\//u, 'outbound'],
 ];
 
 /**
- * Modules of the workspace packages with their role: the domain, kernel, outbound adapters and route map of
- * `@studio/shared` and the presentation modules of `@studio/ui` sit below every layer of the Site.
+ * Modules of the workspace packages with their role: the failure catalog and page messages, preview image URLs and
+ * route map of `@studio/shared` and the presentation modules of `@studio/ui` sit below every layer of the Site.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^@studio\/shared\/model\//u, 'domain'],
   [/^@studio\/shared\/lib\//u, 'kernel'],
-  [/^@studio\/shared\/api\//u, 'outbound'],
   [/^@studio\/shared\/routes\//u, 'presentation'],
   [/^@studio\/ui\//u, 'presentation'],
 ];

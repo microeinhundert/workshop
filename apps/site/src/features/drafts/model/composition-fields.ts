@@ -1,4 +1,3 @@
-import { GenerationRefSchema, IdentifierSchema } from '@studio/shared/model/identifiers.ts';
 import { Effect, Schema } from 'effect';
 
 import { ChoicesSchema } from '#src/features/drafts/model/composition-choices.ts';
@@ -6,6 +5,7 @@ import { OutfitSchema } from '#src/features/drafts/model/composition-outfits.ts'
 import { LayoutRowSchema } from '#src/features/drafts/model/layout-rows.ts';
 import { ReferenceSetSchema } from '#src/features/drafts/model/reference-images.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
+import { GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * The fields of a draft, as stored: its attached images, its prompt, layout and settings, the generation it was

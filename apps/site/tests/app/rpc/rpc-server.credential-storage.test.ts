@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { isStored, storedText } from '@studio/shared/testing/bucket.ts';
 import { respondWith } from '@studio/test-kit/fetch-stub.ts';
 import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
 import { Effect } from 'effect';
 
 import { untrustedRedirect } from '#tests/helpers/bfl-api.ts';
+import { isStored, storedText } from '#tests/helpers/bucket.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 

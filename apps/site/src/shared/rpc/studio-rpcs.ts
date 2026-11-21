@@ -1,4 +1,3 @@
-import { GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '@studio/shared/model/studio-failures.ts';
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
@@ -9,6 +8,7 @@ import { GalleryPageSchema, GalleryPositionSchema } from '#src/features/generati
 import { GenerationDeletionSchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupDeletionSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Path of the Worker endpoint that answers the calls; the browser client posts to it with a trailing slash.

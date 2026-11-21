@@ -1,4 +1,3 @@
-import { type ScriptedBucket, scriptedBucket } from '@studio/shared/testing/scripted-bucket.ts';
 import type { FetchStub } from '@studio/test-kit/fetch-stub.ts';
 import { freshMetricRegistry } from '@studio/test-kit/metric-registry.ts';
 import { png } from '@studio/test-kit/png-images.ts';
@@ -9,6 +8,7 @@ import { FetchHttpClient } from 'effect/http';
 import type { Environment } from '#src/app/worker-environment.ts';
 import { type RpcClients, rpcClients } from '#tests/helpers/rpc-client.ts';
 import { scopedApplication } from '#tests/helpers/scoped-application.ts';
+import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { stubProvider, TEST_KEY } from '#tests/helpers/studio-network.ts';
 import { toolCalls } from '#tests/helpers/tool-calls.ts';
 import { scenarios } from '#tests/helpers/tool-scenarios.ts';

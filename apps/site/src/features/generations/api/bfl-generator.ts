@@ -1,4 +1,3 @@
-import { domain } from '@studio/shared/lib/domain-effect.ts';
 import type { BflError } from '@studio/shared/model/bfl-errors.ts';
 import { Duration, Effect, Layer, type Redacted, type Scope } from 'effect';
 import { HttpClient } from 'effect/http';
@@ -11,6 +10,7 @@ import { submissionRequest } from '#src/features/generations/api/bfl-requests.ts
 import { downloadOutcome, pollOutcome, submissionOutcome, verificationOutcome } from '#src/features/generations/api/bfl-responses.ts';
 import { requirePollingUrl, requireResultUrl } from '#src/features/generations/api/bfl-url-guard.ts';
 import { Generator, type ImageGenerator, type SubmissionInput } from '#src/features/generations/model/image-generator.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
  * BFL endpoint used to verify a key without spending credits.

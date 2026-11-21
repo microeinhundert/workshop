@@ -1,9 +1,9 @@
-import { domain } from '@studio/shared/lib/domain-effect.ts';
 import { NotFoundError } from '@studio/shared/model/studio-failures.ts';
 import { Context, Effect, Layer, type Option, Result } from 'effect';
 
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
  * Turns a repository lookup into a Result that fails with NotFoundError when the draft

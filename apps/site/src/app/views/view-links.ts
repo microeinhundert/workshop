@@ -1,4 +1,3 @@
-import { presentText } from '@studio/shared/lib/present-text.ts';
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, previewImageUrl } from '@studio/shared/lib/preview-images.ts';
 import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
 import { Array, Function, Option, Predicate } from 'effect';
@@ -10,6 +9,7 @@ import type { PollOutcomeSchema, StoredResultSchema, UnlinkedPollOutcome, Unlink
 import type { GroupDeletionSchema, GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import type { PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { presentText } from '#src/shared/lib/present-text.ts';
 
 /**
  * A view as a facade operation returns it: its wire shape without the links this module adds to it.

@@ -1,9 +1,9 @@
 import { Context, type Option } from 'effect';
 
-import type { GenerationRef } from '#src/model/identifiers.ts';
-import type { Dimensions, ImageBytes } from '#src/model/images.ts';
-import type { Operation } from '#src/model/operation.ts';
-import type { AssetMetadata, ByteRange, StoredAsset } from '#src/model/stored-asset.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
+import type { Operation } from '#src/shared/model/operation.ts';
+import type { AssetMetadata, ByteRange, StoredAsset } from '#src/shared/model/stored-asset.ts';
 
 /**
  * Port that stores generated images and their cached previews: full and ranged reads, metadata, writes and removal.
@@ -26,4 +26,4 @@ export interface ResultStore {
  *
  * @effect-leakable-service
  */
-export class Results extends Context.Service<Results, ResultStore>()('@studio/shared/model/result-store/Results') {}
+export class Results extends Context.Service<Results, ResultStore>()('@studio/site/shared/model/result-store/Results') {}

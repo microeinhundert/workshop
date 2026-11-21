@@ -12,7 +12,7 @@ import type {
   ObjectValue,
   ObjectWriteCondition,
   ObjectWriteOptions,
-} from '#src/api/object-bucket.ts';
+} from '#src/shared/api/object-bucket.ts';
 
 /**
  * One stored object: its bytes, the etag assigned on write and its HTTP metadata.

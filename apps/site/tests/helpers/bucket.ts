@@ -1,6 +1,6 @@
 import { Array, Effect, Function, MutableHashMap, Option, Schema, String } from 'effect';
 
-import type { StoredBucket } from '#src/testing/scripted-bucket.ts';
+import type { StoredBucket } from '#tests/helpers/scripted-bucket.ts';
 
 /**
  * A stored JSON record: its key and the schema it is persisted with.

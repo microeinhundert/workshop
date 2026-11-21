@@ -1,7 +1,7 @@
 import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/scripted-operation.ts';
 
-import type { ObjectBucket, ObjectVersion } from '#src/api/object-bucket.ts';
-import { MemoryBucket } from '#src/testing/memory-bucket.ts';
+import type { ObjectBucket, ObjectVersion } from '#src/shared/api/object-bucket.ts';
+import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
 
 /**
  * A bucket whose stored objects a test can read: the R2 operations Studio uses, plus the in-memory object map.

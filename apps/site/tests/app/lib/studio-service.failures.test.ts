@@ -1,13 +1,13 @@
 import { assert, layer } from '@effect/vitest';
-import { GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
-import { removeStored } from '@studio/shared/testing/bucket.ts';
 import { Effect, Schema } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
+import { removeStored } from '#tests/helpers/bucket.ts';
 import { resultKey } from '#tests/helpers/storage-keys.ts';
 
 /**

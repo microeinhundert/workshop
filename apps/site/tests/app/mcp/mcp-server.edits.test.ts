@@ -1,12 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { removeStored, storedEncoded } from '@studio/shared/testing/bucket.ts';
 import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import type { WireArguments } from '@studio/test-kit/wire.ts';
 import { Array, Effect, MutableRef, Predicate } from 'effect';
 
 import { decodeRef, type WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
+import { removeStored, storedEncoded } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { draftRecord, resultKey } from '#tests/helpers/storage-keys.ts';

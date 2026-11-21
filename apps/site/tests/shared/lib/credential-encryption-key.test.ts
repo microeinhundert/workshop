@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Config, ConfigProvider, Effect, Option, Redacted, String } from 'effect';
 
-import { credentialEncryptionKey } from '#src/lib/credential-encryption-key.ts';
+import { credentialEncryptionKey } from '#src/shared/lib/credential-encryption-key.ts';
 
 /**
  * Reads the credential encryption key from the given Worker bindings.

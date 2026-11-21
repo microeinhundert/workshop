@@ -1,6 +1,6 @@
 import { Schema, Struct } from 'effect';
 
-import type { Operation } from '#src/model/operation.ts';
+import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
  * What storage reports about a stored file without reading it: its media type, its size in bytes and, when known,

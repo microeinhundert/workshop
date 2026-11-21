@@ -1,9 +1,9 @@
 import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, MutableRef, Predicate, Schema } from 'effect';
 
-import type { ObjectValue, ObjectVersion } from '#src/api/object-bucket.ts';
-import type { MemoryBucket } from '#src/testing/memory-bucket.ts';
-import type { ScriptedBucket } from '#src/testing/scripted-bucket.ts';
+import type { ObjectValue, ObjectVersion } from '#src/shared/api/object-bucket.ts';
+import type { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
+import type { ScriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 
 /**
  * Arguments of one `MemoryBucket.put` call.

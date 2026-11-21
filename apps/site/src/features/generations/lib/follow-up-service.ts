@@ -1,5 +1,3 @@
-import { domain } from '@studio/shared/lib/domain-effect.ts';
-import { type GenerationRef, newIdentifier } from '@studio/shared/model/identifiers.ts';
 import { Context, DateTime, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
@@ -7,6 +5,8 @@ import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
+import { type GenerationRef, newIdentifier } from '#src/shared/model/identifiers.ts';
 
 /**
  * Shown when a follow-up edit targets a generation that is missing or not finished.

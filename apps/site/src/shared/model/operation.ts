@@ -1,6 +1,5 @@
+import type { StudioFailure } from '@studio/shared/model/studio-failures.ts';
 import type { Effect, Option } from 'effect';
-
-import type { StudioFailure } from '#src/model/studio-failures.ts';
 
 /**
  * An effect of the Studio that fails only with a typed Studio failure.

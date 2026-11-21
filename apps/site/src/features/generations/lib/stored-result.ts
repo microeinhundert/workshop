@@ -1,7 +1,3 @@
-import { domain } from '@studio/shared/lib/domain-effect.ts';
-import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
-import { Results, type ResultStore } from '@studio/shared/model/result-store.ts';
-import { ASSET_TYPE_AND_SIZE_KEYS, type AssetMetadata, type RangeImageSource, type StoredAsset } from '@studio/shared/model/stored-asset.ts';
 import type { StudioFailure } from '@studio/shared/model/studio-failures.ts';
 import { Context, Effect, Layer, Number, Option, Struct } from 'effect';
 
@@ -11,6 +7,10 @@ import { type DerivedFile, derivedFileRef, DerivedFileSchema } from '#src/featur
 import type { UnlinkedStoredResult } from '#src/features/generations/model/generation-views.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import { requireStoredResult } from '#src/features/generations/model/stored-result-guard.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { Results, type ResultStore } from '#src/shared/model/result-store.ts';
+import { ASSET_TYPE_AND_SIZE_KEYS, type AssetMetadata, type RangeImageSource, type StoredAsset } from '#src/shared/model/stored-asset.ts';
 
 /**
  * Exposes a stored original as a ranged byte source: each read is clamped to the end of the original, and a read at

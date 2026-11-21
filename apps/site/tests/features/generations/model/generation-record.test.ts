@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { IdentifierSchema } from '@studio/shared/model/identifiers.ts';
 
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { isListedRecord } from '#src/features/generations/model/generation-record.ts';
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
+import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { CREATED, generation } from '#tests/helpers/generation-records.ts';
 
 /**

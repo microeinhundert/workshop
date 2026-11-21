@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Fiber, Function } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { withCodecPermit } from '#src/api/image-codec-permit.ts';
+import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
 
 /**
  * Runs codec work under the permit, failing with `busy` when the permit stays taken.

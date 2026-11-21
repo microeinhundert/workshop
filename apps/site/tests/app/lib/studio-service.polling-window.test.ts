@@ -1,11 +1,11 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
 import { answerAlways, answerNext, forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Clock, Duration, Effect, Function, Number, Option, Ref, Schema } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { AcceptedSubmissionSchema, ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, submitted } from '#tests/helpers/application-scenarios.ts';
 import { controlledClock } from '#tests/helpers/controlled-clock.ts';

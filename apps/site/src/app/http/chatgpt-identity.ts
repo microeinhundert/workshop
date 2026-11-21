@@ -1,4 +1,3 @@
-import type { Identifier } from '@studio/shared/model/identifiers.ts';
 import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Function, Match, Result } from 'effect';
 import { Headers } from 'effect/http';
@@ -7,6 +6,7 @@ import { type AuthScheme, type AuthSchemeFailure, type BadAuth, requireAuth } fr
 import { requireAuthenticatedUser } from '#src/app/http/authenticated-user.ts';
 import { failureResponse } from '#src/app/http/error-responses.ts';
 import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
+import type { Identifier } from '#src/shared/model/identifiers.ts';
 
 /**
  * Message of the 401 answered to a request without a signed-in ChatGPT user.

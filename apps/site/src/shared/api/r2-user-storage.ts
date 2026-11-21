@@ -1,11 +1,11 @@
+import { OperationError, type StudioFailure } from '@studio/shared/model/studio-failures.ts';
 import { Array, Effect, Option, type Schema, Stream } from 'effect';
 
-import type { ObjectBody, ObjectBucket, ObjectListing, ObjectListOptions, ObjectReadOptions, ObjectVersion, ObjectWriteCondition } from '#src/api/object-bucket.ts';
-import type { StoredRecord } from '#src/api/stored-record.ts';
-import { io } from '#src/lib/studio-io.ts';
-import type { ImageBytes } from '#src/model/images.ts';
-import type { Page } from '#src/model/operation.ts';
-import { OperationError, type StudioFailure } from '#src/model/studio-failures.ts';
+import type { ObjectBody, ObjectBucket, ObjectListing, ObjectListOptions, ObjectReadOptions, ObjectVersion, ObjectWriteCondition } from '#src/shared/api/object-bucket.ts';
+import type { StoredRecord } from '#src/shared/api/stored-record.ts';
+import { io } from '#src/shared/lib/studio-io.ts';
+import type { ImageBytes } from '#src/shared/model/images.ts';
+import type { Page } from '#src/shared/model/operation.ts';
 
 /**
  * Keys listed per page while removing a prefix, and deleted per batched R2 call (R2 accepts up to 1000).

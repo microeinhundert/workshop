@@ -1,7 +1,6 @@
+import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Effect, flow, Result, Schema, Struct } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
-
-import { ValidationError } from '#src/model/studio-failures.ts';
 
 /**
  * Short URL-safe identifier: 1 to 80 letters, digits, underscores or hyphens.

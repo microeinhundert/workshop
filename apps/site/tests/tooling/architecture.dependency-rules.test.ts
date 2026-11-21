@@ -23,7 +23,7 @@ describe('Architecture dependency rules', () => {
     { source: 'src/shared/rpc/studio-rpcs.ts', specifier: '#src/features/generations/lib/generation-service.ts' },
     { source: 'src/shared/rpc/studio-rpcs.ts', specifier: '@studio/shared/routes/studio-routes.ts' },
     { source: 'src/shared/rpc/studio-rpcs.ts', specifier: 'remix/component' },
-    { source: 'src/features/generations/model/gallery-views.ts', specifier: '@studio/shared/api/r2-user-storage.ts' },
+    { source: 'src/features/generations/model/gallery-views.ts', specifier: '#src/shared/api/r2-user-storage.ts' },
     { source: 'src/features/generations/model/gallery-views.ts', specifier: '#src/shared/rpc/studio-rpcs.ts' },
   ])('keeps $source from importing $specifier', ({ source, specifier }) => {
     const violation = dependencyViolation(SITE_ARCHITECTURE, source, specifier);

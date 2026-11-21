@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { reviseJson, storedJson } from '@studio/shared/testing/bucket.ts';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Option, Predicate, String, Struct } from 'effect';
 
 import { generationPath, type WireRef } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
+import { reviseJson, storedJson } from '#tests/helpers/bucket.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';

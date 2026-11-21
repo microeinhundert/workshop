@@ -1,6 +1,6 @@
 import { type Context, Effect, Layer, PubSub, Schema } from 'effect';
 
-import type { DomainEvent, EventBus } from '#src/model/domain-events.ts';
+import type { DomainEvent, EventBus } from '#src/shared/model/domain-events.ts';
 
 /**
  * Logs one domain event of the given schema: its tag is the message and its encoded fields are the annotations.
