@@ -42,14 +42,6 @@ const PACKAGE_LINT: OxlintConfig = {
 };
 
 export default defineConfig({
-  fmt: {
-    printWidth: 220,
-    singleQuote: true,
-    sortImports: true,
-    sortPackageJson: {
-      sortScripts: true,
-    },
-  },
   lint: PACKAGE_LINT,
   test: {
     include: ['tests/**/*.test.ts'],

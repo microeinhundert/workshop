@@ -33,15 +33,6 @@ const UI_LINT: OxlintConfig = {
 
 export default defineConfig({
   css: STUDIO_CSS,
-  fmt: {
-    ignorePatterns: ['src/**/*.module.css.d.ts'],
-    printWidth: 220,
-    singleQuote: true,
-    sortImports: true,
-    sortPackageJson: {
-      sortScripts: true,
-    },
-  },
   lint: UI_LINT,
   plugins: [studioCssModules()],
   test: {
