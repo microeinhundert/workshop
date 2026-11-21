@@ -1,4 +1,4 @@
-import { Array, Result, String } from 'effect';
+import { Array, RegExp, Result, String } from 'effect';
 
 import { CommandRefused } from '#src/hook-failures.ts';
 
@@ -12,9 +12,9 @@ const ARGUMENT = globalThis.String.raw`[\w@/.:=*~^-]+`;
  * The commands the verifier may run: the repository's checks, read-only git commands and the Node.js version.
  */
 const VERIFIER_COMMANDS: readonly RegExp[] = [
-  new RegExp(`^npm run (?:check|lint|test|fmt:check|boundaries)(?: -- ${ARGUMENT}(?: ${ARGUMENT})*)?$`, 'u'),
-  new RegExp(`^git (?:status|diff|log|show)(?: ${ARGUMENT})*$`, 'u'),
-  /^node -v$/u,
+  new RegExp.RegExp(`^npm run (?:check|lint|test|fmt:check|boundaries)(?: -- ${ARGUMENT}(?: ${ARGUMENT})*)?$`, 'u'),
+  new RegExp.RegExp(`^git (?:status|diff|log|show)(?: ${ARGUMENT})*$`, 'u'),
+  new RegExp.RegExp('^node -v$', 'u'),
 ];
 
 /**
