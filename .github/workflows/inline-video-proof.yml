@@ -1,0 +1,79 @@
+name: Inline video proof
+
+# Throwaway proof for issue #10: can a job post a pull request comment with an inline video?
+# Tries the workflow's own token first, then a personal access token from INLINE_VIDEO_TOKEN if that secret exists.
+# Delete this file, its pull request and its comments once the issue records the outcome.
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  attach:
+    name: Attach
+    if: github.head_ref == 'inline-video-proof'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      PULL_REQUEST: ${{ github.event.pull_request.number }}
+      PAT: ${{ secrets.INLINE_VIDEO_TOKEN }}
+    steps:
+      - name: Install gh 2.105.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.105.0 --repo cli/cli --pattern 'gh_2.105.0_linux_amd64.tar.gz' --dir "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/gh_2.105.0_linux_amd64.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gh_2.105.0_linux_amd64/bin" >> "$GITHUB_PATH"
+      - name: Make the videos
+        run: |
+          gh --version
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -yq ffmpeg; }
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -t 4 -c:v libx264 -pix_fmt yuv420p -movflags +faststart small.mp4
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 -vf noise=alls=100:allf=t -t 8 \
+            -c:v libx264 -b:v 16M -maxrate 16M -bufsize 32M -pix_fmt yuv420p -movflags +faststart big.mp4
+          ls -l small.mp4 big.mp4
+
+      - name: Workflow token, small video
+        id: app-small
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: workflow token, $(stat -c %s small.mp4) bytes" --attach small.mp4
+      - name: Workflow token, video over 10 MB
+        id: app-big
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: workflow token, $(stat -c %s big.mp4) bytes" --attach big.mp4
+
+      - name: Personal access token, small video
+        id: pat-small
+        if: env.PAT != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ env.PAT }}
+        run: gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: personal access token, $(stat -c %s small.mp4) bytes" --attach small.mp4
+      - name: Personal access token, video over 10 MB
+        id: pat-big
+        if: env.PAT != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ env.PAT }}
+        run: gh pr comment "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --body "Proof: personal access token, $(stat -c %s big.mp4) bytes" --attach big.mp4
+
+      - name: Check who can fetch the videos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Outcomes: app-small=${{ steps.app-small.outcome }} app-big=${{ steps.app-big.outcome }} pat-small=${{ steps.pat-small.outcome }} pat-big=${{ steps.pat-big.outcome }}"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PULL_REQUEST/comments" --jq '.[].body' | tee bodies.txt
+          grep -oE 'https://github\.com/user-attachments/assets/[A-Za-z0-9-]+' bodies.txt | sort -u | while read -r url; do
+            echo "== $url"
+            echo "-- anonymous:"; curl -sS -o /dev/null -w '%{http_code} -> %{redirect_url}\n' "$url"
+            echo "-- with the workflow token:"; curl -sS -o /dev/null -w '%{http_code} -> %{redirect_url}\n' -H "Authorization: Bearer $GH_TOKEN" "$url"
+          done
