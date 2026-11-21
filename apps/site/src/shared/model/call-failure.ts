@@ -42,7 +42,10 @@ const UNEXPECTED_FAILURE_MESSAGE = 'Studio ran into an unexpected problem. Reloa
  * or the unexpected-failure message when the call was interrupted or hit a defect.
  */
 export const causeFailureMessage = (cause: Cause.Cause<StreamFailure>) => {
-  return Option.match(Cause.findErrorOption(cause), { onNone: Function.constant(UNEXPECTED_FAILURE_MESSAGE), onSome: callFailureMessage });
+  return Option.match(Cause.findErrorOption(cause), {
+    onNone: Function.constant(UNEXPECTED_FAILURE_MESSAGE),
+    onSome: callFailureMessage,
+  });
 };
 
 /**
@@ -56,11 +59,17 @@ const LOADING_MESSAGE = 'Loading…';
  */
 export const queryNotice = <Value>(result: AsyncResult.AsyncResult<Value, StreamFailure>): Option.Option<PageNotice> => {
   if (AsyncResult.isFailure(result)) {
-    return Option.some({ failed: true, message: causeFailureMessage(result.cause) });
+    return Option.some({
+      failed: true,
+      message: causeFailureMessage(result.cause),
+    });
   }
 
   if (Option.isNone(AsyncResult.value(result))) {
-    return Option.some({ failed: false, message: LOADING_MESSAGE });
+    return Option.some({
+      failed: false,
+      message: LOADING_MESSAGE,
+    });
   }
 
   return Option.none();

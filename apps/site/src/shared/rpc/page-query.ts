@@ -32,7 +32,10 @@ type SuccessCodec = ResultCodec & Schema.Top;
  * The codec of a query's result in the page: its success, or a call failure.
  */
 const queryResultSchema = <Success extends Schema.Top>(success: Success) => {
-  return AsyncResult.Schema({ error: CallFailureSchema, success });
+  return AsyncResult.Schema({
+    error: CallFailureSchema,
+    success,
+  });
 };
 
 /**
@@ -40,7 +43,10 @@ const queryResultSchema = <Success extends Schema.Top>(success: Success) => {
  * from that result instead of calling the Worker again.
  */
 const seeded = <Result extends ResultCodec>(query: Atom.Atom<Result['Type']>, seed: QuerySeed<Result>) => {
-  return Atom.serializable(query, { ...seed, skipInitialRun: true });
+  return Atom.serializable(query, {
+    ...seed,
+    skipInitialRun: true,
+  });
 };
 
 /**
@@ -84,7 +90,10 @@ export const pageQuery = <Tag extends string, Payload extends PayloadCodec, Succ
    * Where the result for a payload is seeded.
    */
   const seedOf = (payload: Payload['Type']) => {
-    return { key: keyOf(payload), schema: queryResultSchema(rpc.successSchema) };
+    return {
+      key: keyOf(payload),
+      schema: queryResultSchema(rpc.successSchema),
+    };
   };
 
   return {

@@ -4,7 +4,7 @@ import { AUTHORING_INSTRUCTIONS } from '#src/authoring/authoring-instructions.ts
 import type { CaseAuthor, Judgement } from '#src/authoring/case-author.ts';
 import { type SpecWorkspace, writeSpec } from '#src/authoring/spec-workspace.ts';
 import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
-import { Claude } from '#src/claude/claude.ts';
+import { Claude, type ClaudeTask } from '#src/claude/claude.ts';
 import { type PlannedCase, PlannedCaseSchema } from '#src/plan/plan.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
 
@@ -16,19 +16,30 @@ const PROMPT_SECTION_SEPARATOR = '\n\n';
 /**
  * The complete source of a spec file.
  */
-const SpecSourceSchema = Schema.NonEmptyString.annotate({ description: 'The complete source of the spec file.' });
+const SpecSourceSchema = Schema.NonEmptyString.annotate({
+  description: 'The complete source of the spec file.',
+});
 
 /**
  * Claude's answer when it writes the first spec of a case.
  */
-const FirstSpecAnswerSchema = Schema.Struct({ spec: SpecSourceSchema });
+const FirstSpecAnswerSchema = Schema.Struct({
+  spec: SpecSourceSchema,
+});
 
 /**
  * Claude's answer when it judges a failed run: the app is at fault, or the spec, which it then repairs.
  */
 const JudgementAnswerSchema = Schema.Union([
-  Schema.Struct({ explanation: Schema.NonEmptyString, fault: Schema.Literal('app') }),
-  Schema.Struct({ explanation: Schema.NonEmptyString, fault: Schema.Literal('spec'), spec: SpecSourceSchema }),
+  Schema.Struct({
+    explanation: Schema.NonEmptyString,
+    fault: Schema.Literal('app'),
+  }),
+  Schema.Struct({
+    explanation: Schema.NonEmptyString,
+    fault: Schema.Literal('spec'),
+    spec: SpecSourceSchema,
+  }),
 ]);
 
 /**
@@ -87,26 +98,29 @@ const judgePrompt = ({ caseJson, failure, outcome, specFile }: FailedRun) => {
  */
 const saveFailed = (caseId: string) => {
   return (cause: PlatformError.PlatformError) => {
-    return ToolFailed.make({ message: `Could not save the spec of case ${caseId}: ${cause.message}`, output: '' });
+    return ToolFailed.make({
+      message: `Could not save the spec of case ${caseId}: ${cause.message}`,
+      output: '',
+    });
   };
 };
 
 /**
- * Claude as the author of one case's spec: it writes the first spec from the planned case and, after a failed run,
- * judges whether the app or the spec is at fault and repairs a faulty spec. Each spec is saved in the workspace
- * under the case's id and the number of the attempt.
+ * Saves a spec as the next attempt of the case and returns its path inside this package.
  */
-export const claudeAuthor = Effect.fnUntraced(function* ({ model, planned, workspace }: AuthoringOptions) {
-  const claude = yield* Claude;
+type SaveSpec = (source: string) => Effect.Effect<string, ToolFailed>;
+
+/**
+ * Creates the saver of a case's specs, which numbers each spec it saves in the workspace as the next attempt.
+ */
+const specSaver = Effect.fnUntraced(function* ({ planned, workspace }: AuthoringOptions) {
   const files = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
   const attempts = yield* Ref.make(0);
-  const caseJson = yield* Effect.orDie(encodeCase(planned));
-  const task = { access: workspace.access, instructions: AUTHORING_INSTRUCTIONS, model };
 
   /**
-   * Saves a spec as the next attempt of the case and returns its path inside this package.
+   * Saves a spec as the next attempt of the case.
    */
-  const save = Effect.fnUntraced(function* (source: string) {
+  const save: SaveSpec = Effect.fnUntraced(function* (source: string) {
     const attempt = yield* Ref.updateAndGet(attempts, (count) => {
       return count + 1;
     });
@@ -114,34 +128,108 @@ export const claudeAuthor = Effect.fnUntraced(function* ({ model, planned, works
     return yield* writeSpec(workspace, `${planned.id}.${attempt}.spec.ts`, source).pipe(Effect.mapError(saveFailed(planned.id)), Effect.provideContext(files));
   });
 
-  /**
-   * Has Claude write the first spec of the case and saves it.
-   */
-  const firstSpec = Effect.gen(function* () {
-    const answer = yield* claude.runTask({ ...task, answer: FirstSpecAnswerSchema, prompt: firstSpecPrompt(caseJson) });
+  return save;
+});
 
-    return yield* save(answer.spec);
+/**
+ * What the steps of one case's author share: Claude, the authoring options, the case as JSON and the saver of its
+ * specs.
+ */
+interface AuthoringSession {
+  readonly caseJson: string;
+  readonly claude: (typeof Claude)['Service'];
+  readonly options: AuthoringOptions;
+  readonly save: SaveSpec;
+}
+
+/**
+ * Has Claude answer a prompt about the case under the authoring instructions, in the given structure.
+ */
+const askClaude = <Answer>({ claude, options }: AuthoringSession, answer: ClaudeTask<Answer>['answer'], prompt: string) => {
+  return claude.runTask({
+    access: options.workspace.access,
+    answer,
+    instructions: AUTHORING_INSTRUCTIONS,
+    model: options.model,
+    prompt,
   });
+};
 
-  /**
-   * Has Claude judge a failed run of a spec and saves the repaired spec when the spec was at fault.
-   */
-  const judge = Effect.fnUntraced(function* (spec: string, outcome: SpecOutcome, failure: string) {
-    const answer = yield* claude.runTask({ ...task, answer: JudgementAnswerSchema, prompt: judgePrompt({ caseJson, failure, outcome, specFile: `${workspace.packageRoot}/${spec}` }) });
+/**
+ * Has Claude write the first spec of the case and saves it.
+ */
+const writeFirstSpec = Effect.fnUntraced(function* (session: AuthoringSession) {
+  const answer = yield* askClaude(session, FirstSpecAnswerSchema, firstSpecPrompt(session.caseJson));
 
-    if (answer.fault === 'app') {
-      const blamed: Judgement = { explanation: answer.explanation, fault: 'app' };
+  return yield* session.save(answer.spec);
+});
 
-      return blamed;
-    }
+/**
+ * Turns Claude's judgement of a failed run into the author's, saving the repaired spec when the spec was at fault.
+ */
+const judgementOf = Effect.fnUntraced(function* (answer: typeof JudgementAnswerSchema.Type, save: SaveSpec) {
+  if (answer.fault === 'app') {
+    const blamed: Judgement = {
+      explanation: answer.explanation,
+      fault: 'app',
+    };
 
-    const repairedSpec = yield* save(answer.spec);
-    const repaired: Judgement = { explanation: answer.explanation, fault: 'spec', repairedSpec };
+    return blamed;
+  }
 
-    return repaired;
+  const repairedSpec = yield* save(answer.spec);
+
+  const repaired: Judgement = {
+    explanation: answer.explanation,
+    fault: 'spec',
+    repairedSpec,
+  };
+
+  return repaired;
+});
+
+/**
+ * Creates the judge of the case's failed runs: Claude judges a failed run of a spec, and the repaired spec is saved
+ * when the spec was at fault.
+ */
+const failedRunJudge = (session: AuthoringSession): CaseAuthor['judge'] => {
+  return Effect.fnUntraced(function* (spec: string, outcome: SpecOutcome, failure: string) {
+    const answer = yield* askClaude(
+      session,
+      JudgementAnswerSchema,
+      judgePrompt({
+        caseJson: session.caseJson,
+        failure,
+        outcome,
+        specFile: `${session.options.workspace.packageRoot}/${spec}`,
+      }),
+    );
+
+    return yield* judgementOf(answer, session.save);
   });
+};
 
-  const author: CaseAuthor = { firstSpec, judge };
+/**
+ * Claude as the author of one case's spec: it writes the first spec from the planned case and, after a failed run,
+ * judges whether the app or the spec is at fault and repairs a faulty spec. Each spec is saved in the workspace
+ * under the case's id and the number of the attempt.
+ */
+export const claudeAuthor = Effect.fnUntraced(function* (options: AuthoringOptions) {
+  const claude = yield* Claude;
+  const save = yield* specSaver(options);
+  const caseJson = yield* Effect.orDie(encodeCase(options.planned));
+
+  const session: AuthoringSession = {
+    caseJson,
+    claude,
+    options,
+    save,
+  };
+
+  const author: CaseAuthor = {
+    firstSpec: writeFirstSpec(session),
+    judge: failedRunJudge(session),
+  };
 
   return author;
 });

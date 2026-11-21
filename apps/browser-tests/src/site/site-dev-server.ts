@@ -80,7 +80,10 @@ const recordOutput = (handle: ChildProcessSpawner.ChildProcessHandle, output: Re
 const startFailed = Effect.fnUntraced(function* (output: Ref.Ref<readonly string[]>, reason: string) {
   const lines = yield* Ref.get(output);
 
-  return yield* ToolFailed.make({ message: `The Site's dev server did not start: ${reason}.`, output: Array.join(lines, '\n') });
+  return yield* ToolFailed.make({
+    message: `The Site's dev server did not start: ${reason}.`,
+    output: Array.join(lines, '\n'),
+  });
 });
 
 /**
@@ -143,5 +146,7 @@ export const siteDevServer = Effect.fn('siteDevServer')(function* (options: Site
   yield* Effect.forkScoped(recordOutput(handle, output));
   yield* awaitStart(handle, output, origin);
 
-  return { origin };
+  return {
+    origin,
+  };
 });

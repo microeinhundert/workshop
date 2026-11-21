@@ -29,7 +29,11 @@ const seedingLayer = standInServerLayer.pipe(Layer.provideMerge(Layer.mergeAll(N
  * The text of a page of the app, loaded as the signed-in local user.
  */
 const pageText = Effect.fnUntraced(function* (siteOrigin: string, path: string) {
-  const response = yield* HttpClient.get(`${siteOrigin}${path}`, { headers: { cookie: SIGN_IN_COOKIE } });
+  const response = yield* HttpClient.get(`${siteOrigin}${path}`, {
+    headers: {
+      cookie: SIGN_IN_COOKIE,
+    },
+  });
 
   assert.strictEqual(response.status, 200);
 
@@ -42,19 +46,38 @@ const pageText = Effect.fnUntraced(function* (siteOrigin: string, path: string) 
 const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
   const standIn = yield* standInOrigin;
   yield* emptySiteState;
-  const site = yield* siteDevServer({ port: PORT, standInOrigin: standIn });
 
-  yield* seedSite({ siteOrigin: site.origin, standInOrigin: standIn }, scenario);
+  const site = yield* siteDevServer({
+    port: PORT,
+    standInOrigin: standIn,
+  });
 
-  return { connection: yield* pageText(site.origin, '/connect'), gallery: yield* pageText(site.origin, '/generations') };
+  yield* seedSite(
+    {
+      siteOrigin: site.origin,
+      standInOrigin: standIn,
+    },
+    scenario,
+  );
+
+  return {
+    connection: yield* pageText(site.origin, '/connect'),
+    gallery: yield* pageText(site.origin, '/generations'),
+  };
 }, Effect.scoped);
 
-layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
+layer(seedingLayer, {
+  excludeTestServices: true,
+})('Seeding a site', (it) => {
   it.effect(
     'leaves an empty gallery and no key for an empty scenario',
     () => {
       return Effect.gen(function* () {
-        const pages = yield* seeded([{ builder: 'empty-gallery' }]);
+        const pages = yield* seeded([
+          {
+            builder: 'empty-gallery',
+          },
+        ]);
 
         assert.include(pages.gallery, 'Your collection starts here.');
         assert.include(pages.connection, 'Not connected');
@@ -67,7 +90,11 @@ layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
     'connects a key without creating a generation',
     () => {
       return Effect.gen(function* () {
-        const pages = yield* seeded([{ builder: 'connected-key' }]);
+        const pages = yield* seeded([
+          {
+            builder: 'connected-key',
+          },
+        ]);
 
         assert.notInclude(pages.connection, 'Not connected');
         assert.include(pages.gallery, 'Your collection starts here.');
@@ -80,7 +107,12 @@ layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
     'shows as many ready generations as were completed',
     () => {
       return Effect.gen(function* () {
-        const pages = yield* seeded([{ builder: 'completed-generations', count: 2 }]);
+        const pages = yield* seeded([
+          {
+            builder: 'completed-generations',
+            count: 2,
+          },
+        ]);
 
         assert.include(pages.gallery, '2 generations shown');
         assert.lengthOf(String.split(pages.gallery, 'data-state="ready"'), 3);
@@ -93,7 +125,12 @@ layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
     'shows a generation group of the batch size that is still generating',
     () => {
       return Effect.gen(function* () {
-        const pages = yield* seeded([{ builder: 'batch-in-progress', size: 3 }]);
+        const pages = yield* seeded([
+          {
+            builder: 'batch-in-progress',
+            size: 3,
+          },
+        ]);
 
         assert.include(pages.gallery, 'Generation group');
         assert.include(pages.gallery, '3 images');
@@ -107,7 +144,11 @@ layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
     'shows the failed generation as an error',
     () => {
       return Effect.gen(function* () {
-        const pages = yield* seeded([{ builder: 'failed-generation' }]);
+        const pages = yield* seeded([
+          {
+            builder: 'failed-generation',
+          },
+        ]);
 
         assert.include(pages.gallery, '1 generation shown');
         assert.include(pages.gallery, 'data-state="error"');
@@ -120,7 +161,19 @@ layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
     'builds every step of a combined scenario',
     () => {
       return Effect.gen(function* () {
-        const pages = yield* seeded([{ builder: 'completed-generations', count: 1 }, { builder: 'failed-generation' }, { builder: 'batch-in-progress', size: 2 }]);
+        const pages = yield* seeded([
+          {
+            builder: 'completed-generations',
+            count: 1,
+          },
+          {
+            builder: 'failed-generation',
+          },
+          {
+            builder: 'batch-in-progress',
+            size: 2,
+          },
+        ]);
 
         assert.include(pages.gallery, '3 generations shown');
         assert.include(pages.gallery, 'data-state="ready"');

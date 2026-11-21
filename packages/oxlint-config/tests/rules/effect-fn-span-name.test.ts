@@ -5,19 +5,51 @@ ruleTester.run('studio/effect-fn-span-name', effectFnSpanName, {
   invalid: [
     {
       code: "const writeRecord = Effect.fn('UserStorage.write')(function* () {});",
-      errors: [{ data: { name: 'writeRecord', span: 'UserStorage.write' }, messageId: 'spanName' }],
+      errors: [
+        {
+          data: {
+            name: 'writeRecord',
+            span: 'UserStorage.write',
+          },
+          messageId: 'spanName',
+        },
+      ],
     },
     {
       code: "const loadComponent = Effect.fn('load')(function* () {});",
-      errors: [{ data: { name: 'loadComponent', span: 'load' }, messageId: 'spanName' }],
+      errors: [
+        {
+          data: {
+            name: 'loadComponent',
+            span: 'load',
+          },
+          messageId: 'spanName',
+        },
+      ],
     },
     {
       code: "const bus = { publish: Effect.fn('DomainEvents.send')(function* () {}) };",
-      errors: [{ data: { name: 'publish', span: 'DomainEvents.send' }, messageId: 'spanName' }],
+      errors: [
+        {
+          data: {
+            name: 'publish',
+            span: 'DomainEvents.send',
+          },
+          messageId: 'spanName',
+        },
+      ],
     },
     {
       code: "class Images { readonly download = Effect.fn('Images.fetch')({ self: this }, function* () {}); }",
-      errors: [{ data: { name: 'download', span: 'Images.fetch' }, messageId: 'spanName' }],
+      errors: [
+        {
+          data: {
+            name: 'download',
+            span: 'Images.fetch',
+          },
+          messageId: 'spanName',
+        },
+      ],
     },
   ],
   valid: [

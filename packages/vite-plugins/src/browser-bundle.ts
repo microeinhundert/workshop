@@ -1,5 +1,5 @@
 import { Array, Effect, Predicate, Schema } from 'effect';
-import { build, type Rolldown } from 'vite-plus';
+import { build, type InlineConfig, type Rolldown } from 'vite-plus';
 
 import { STUDIO_CSS, studioCssModules } from '#src/css-modules.ts';
 
@@ -40,38 +40,61 @@ export type BrowserEntry = keyof BrowserEntries;
 /**
  * Vite failed to bundle the browser entries; `cause` carries its diagnostics or the unexpected build result.
  */
-class BrowserBundleError extends Schema.TaggedError<BrowserBundleError, { readonly brand: unique symbol }>()('BrowserBundleError', { cause: Schema.Defect() }) {}
+class BrowserBundleError extends Schema.TaggedError<
+  BrowserBundleError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('BrowserBundleError', {
+  cause: Schema.Defect(),
+}) {}
 
 /**
- * Runs one in-memory Vite build of the browser entries: minified ES modules, stable entry names that keep their
- * exports (an application build would drop them, yet the boot script imports the hydrated components from the
- * Studio entry), content-hashed shared chunks and one content-hashed stylesheet of every CSS module the entries
- * import, scoped like the Worker's.
- * The build ignores the project config, so the Worker's plugins never apply to browser code.
+ * The Vite config of one browser build: minified ES modules, stable entry names that keep their exports (an
+ * application build would drop them, yet the boot script imports the hydrated components from the Studio entry),
+ * content-hashed shared chunks and one content-hashed stylesheet of every CSS module the entries import, scoped like
+ * the Worker's. The build ignores the project config, so the Worker's plugins never apply to browser code.
  */
-const buildBrowserEntries = ({ entries, root }: BrowserBuild) => {
+const browserBuildConfig = ({ entries, root }: BrowserBuild) => {
+  const config: InlineConfig = {
+    build: {
+      cssCodeSplit: false,
+      rolldownOptions: {
+        input: {
+          ...entries,
+        },
+        output: {
+          assetFileNames: STYLESHEET_FILE_NAMES,
+          chunkFileNames: 'shared-[hash].js',
+          entryFileNames: '[name].js',
+        },
+        preserveEntrySignatures: 'exports-only',
+      },
+      target: 'es2022',
+      write: false,
+    },
+    configFile: false,
+    css: STUDIO_CSS,
+    logLevel: 'warn',
+    plugins: [studioCssModules()],
+    root,
+  };
+
+  return config;
+};
+
+/**
+ * Runs one in-memory Vite build of the browser entries with {@link browserBuildConfig}.
+ */
+const buildBrowserEntries = (browserBuild: BrowserBuild) => {
   return Effect.tryPromise({
     catch: (cause) => {
-      return BrowserBundleError.make({ cause });
+      return BrowserBundleError.make({
+        cause,
+      });
     },
     try: () => {
-      return build({
-        build: {
-          cssCodeSplit: false,
-          rolldownOptions: {
-            input: { ...entries },
-            output: { assetFileNames: STYLESHEET_FILE_NAMES, chunkFileNames: 'shared-[hash].js', entryFileNames: '[name].js' },
-            preserveEntrySignatures: 'exports-only',
-          },
-          target: 'es2022',
-          write: false,
-        },
-        configFile: false,
-        css: STUDIO_CSS,
-        logLevel: 'warn',
-        plugins: [studioCssModules()],
-        root,
-      });
+      return build(browserBuildConfig(browserBuild));
     },
   });
 };
@@ -83,7 +106,9 @@ export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* 
   const result = yield* buildBrowserEntries(browserBuild);
 
   if (!Predicate.hasProperty(result, 'output') || Array.isArray(result)) {
-    return yield* BrowserBundleError.make({ cause: result });
+    return yield* BrowserBundleError.make({
+      cause: result,
+    });
   }
 
   return result.output;

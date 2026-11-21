@@ -9,7 +9,9 @@ import { imageDimensions } from '#src/features/drafts/model/image-header.ts';
 /**
  * Image codecs that decode every format the renderer accepts.
  */
-const CODECS = createImageLibrary({ codecs: [pngCodec, jpegCodec, webpCodec] });
+const CODECS = createImageLibrary({
+  codecs: [pngCodec, jpegCodec, webpCodec],
+});
 
 /**
  * Width and height of an encoded JPEG or PNG.

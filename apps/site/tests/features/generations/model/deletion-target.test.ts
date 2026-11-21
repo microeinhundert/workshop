@@ -6,18 +6,37 @@ import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 /**
  * Deleting a two-image group.
  */
-const GROUP = groupDeletion({ count: 2, draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('group') });
+const GROUP = groupDeletion({
+  count: 2,
+  draftId: IdentifierSchema.make('draft'),
+  requestId: IdentifierSchema.make('group'),
+});
 
 /**
  * Deleting a single generation.
  */
-const GENERATION = generationDeletion({ draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('job') });
+const GENERATION = generationDeletion({
+  draftId: IdentifierSchema.make('draft'),
+  requestId: IdentifierSchema.make('job'),
+});
 
 describe('Deletion targets', () => {
   it.each([
-    { leaves: false, page: 'gallery', target: GROUP },
-    { leaves: true, page: 'group', target: GROUP },
-    { leaves: false, page: 'group', target: GENERATION },
+    {
+      leaves: false,
+      page: 'gallery',
+      target: GROUP,
+    },
+    {
+      leaves: true,
+      page: 'group',
+      target: GROUP,
+    },
+    {
+      leaves: false,
+      page: 'group',
+      target: GENERATION,
+    },
   ] as const)('leaves the $page page after deleting a $target._tag: $leaves', ({ leaves, page, target }) => {
     assert.strictEqual(leavesPage(target, page), leaves);
   });

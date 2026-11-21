@@ -38,11 +38,25 @@ const groupOf = (statuses: typeof MemberStatuses.Type) => {
 
   const jobs = Array.map(statuses, (status, index) => {
     return Option.map(Option.fromNullOr(status), (submitted) => {
-      return Generation.make({ ...generationRef('draft', memberId(index)), created: CREATED, resolution: '2k', status: submitted });
+      return Generation.make({
+        ...generationRef('draft', memberId(index)),
+        created: CREATED,
+        resolution: '2k',
+        status: submitted,
+      });
     });
   });
 
-  return { group: GenerationGroup.make({ ...GROUP, created: CREATED, members, resolution: '2k', status: 'Queued' }), jobs };
+  return {
+    group: GenerationGroup.make({
+      ...GROUP,
+      created: CREATED,
+      members,
+      resolution: '2k',
+      status: 'Queued',
+    }),
+    jobs,
+  };
 };
 
 /**
@@ -55,31 +69,67 @@ const summaryOf = (statuses: typeof MemberStatuses.Type) => {
 };
 
 describe('Group summaries', () => {
-  it.prop('counts every member exactly once', { statuses: MemberStatuses }, ({ statuses }) => {
-    const { counts } = summaryOf(statuses);
+  it.prop(
+    'counts every member exactly once',
+    {
+      statuses: MemberStatuses,
+    },
+    ({ statuses }) => {
+      const { counts } = summaryOf(statuses);
 
-    return counts.active + counts.deleted + counts.failed + counts.queued + counts.ready + counts.unknown === statuses.length;
-  });
+      return counts.active + counts.deleted + counts.failed + counts.queued + counts.ready + counts.unknown === statuses.length;
+    },
+  );
 
-  it.prop('covers the group with its first ready member', { statuses: MemberStatuses }, ({ statuses }) => {
-    const firstReady = Array.findFirstIndex(statuses, (status) => {
-      return status === 'Ready';
-    });
+  it.prop(
+    'covers the group with its first ready member',
+    {
+      statuses: MemberStatuses,
+    },
+    ({ statuses }) => {
+      const firstReady = Array.findFirstIndex(statuses, (status) => {
+        return status === 'Ready';
+      });
 
-    return Equal.equals(summaryOf(statuses).coverRequestId, Option.map(firstReady, memberId));
-  });
+      return Equal.equals(summaryOf(statuses).coverRequestId, Option.map(firstReady, memberId));
+    },
+  );
 
-  it.prop('reports a group with a generating member as generating', { statuses: MemberStatuses }, ({ statuses }) => {
-    return summaryOf(['Generating', ...statuses]).status === 'Generating';
-  });
+  it.prop(
+    'reports a group with a generating member as generating',
+    {
+      statuses: MemberStatuses,
+    },
+    ({ statuses }) => {
+      return summaryOf(['Generating', ...statuses]).status === 'Generating';
+    },
+  );
 
   it.each([
-    { status: 'Queued', statuses: [null, 'Unknown', 'Ready'] },
-    { status: 'Needs attention', statuses: ['Submitting', 'Failed', 'Ready'] },
-    { status: 'Partial', statuses: ['Failed', 'Ready', 'Deleted'] },
-    { status: 'Failed', statuses: ['Content Moderated', 'Deleted'] },
-    { status: 'Ready', statuses: ['Ready', 'Deleted'] },
-    { status: 'Empty', statuses: ['Deleted'] },
+    {
+      status: 'Queued',
+      statuses: [null, 'Unknown', 'Ready'],
+    },
+    {
+      status: 'Needs attention',
+      statuses: ['Submitting', 'Failed', 'Ready'],
+    },
+    {
+      status: 'Partial',
+      statuses: ['Failed', 'Ready', 'Deleted'],
+    },
+    {
+      status: 'Failed',
+      statuses: ['Content Moderated', 'Deleted'],
+    },
+    {
+      status: 'Ready',
+      statuses: ['Ready', 'Deleted'],
+    },
+    {
+      status: 'Empty',
+      statuses: ['Deleted'],
+    },
   ] as const)('reports a group as $status', ({ status, statuses }) => {
     const summary = summaryOf(statuses);
 
@@ -91,12 +141,17 @@ describe('Group polling guidance', () => {
   it('asks a client to check a group with an active member again after the check interval', () => {
     const { group, jobs } = groupOf(['Generating', 'Ready']);
 
-    assert.deepStrictEqual(group.detail(jobs).polling, { continuePolling: true, retryAfterSeconds: 2 });
+    assert.deepStrictEqual(group.detail(jobs).polling, {
+      continuePolling: true,
+      retryAfterSeconds: 2,
+    });
   });
 
   it('gives a client no retry delay for a group it should stop checking', () => {
     const { group, jobs } = groupOf(['Ready', 'Failed']);
 
-    assert.deepStrictEqual(group.detail(jobs).polling, { continuePolling: false });
+    assert.deepStrictEqual(group.detail(jobs).polling, {
+      continuePolling: false,
+    });
   });
 });

@@ -9,8 +9,14 @@ describe('Preview images', () => {
   });
 
   it.each([
-    { view: 'detail', widths: PREVIEW_WIDTHS },
-    { view: 'gallery', widths: GALLERY_PREVIEW_WIDTHS },
+    {
+      view: 'detail',
+      widths: PREVIEW_WIDTHS,
+    },
+    {
+      view: 'gallery',
+      widths: GALLERY_PREVIEW_WIDTHS,
+    },
   ])('offers every $view width in its source set', ({ view, widths }) => {
     const candidates = Array.map(widths, (width) => {
       return `${previewImageUrl('/image', width, view)} ${width}w`;

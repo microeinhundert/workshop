@@ -19,7 +19,9 @@ import { OperationError, ValidationError } from '#src/shared/model/studio-failur
  */
 const requireRequestUrl = (href: string) => {
   return Result.mapError(Url.fromString(href), () => {
-    return ValidationError.make({ message: 'Invalid request URL' });
+    return ValidationError.make({
+      message: 'Invalid request URL',
+    });
   });
 };
 
@@ -50,7 +52,9 @@ const failingDefectsWith = <Reported>(failure: (message: string) => Reported) =>
  * theirs; the toolkit would otherwise log the raw cause before any middleware sees it.
  */
 const reportingDefects = failingDefectsWith((message) => {
-  return OperationError.make({ message });
+  return OperationError.make({
+    message,
+  });
 });
 
 /**
@@ -58,7 +62,9 @@ const reportingDefects = failingDefectsWith((message) => {
  * the MCP server answers without logging the raw cause.
  */
 const rejectingDefects = failingDefectsWith((message) => {
-  return McpSchema.InternalError.make({ message });
+  return McpSchema.InternalError.make({
+    message,
+  });
 });
 
 /**
@@ -78,7 +84,9 @@ class McpCaller extends Context.Service<McpCaller, RequestRunner>()('@studio/sit
 /**
  * The failure of an MCP request whose URL cannot be parsed; the Workers runtime only hands over absolute URLs.
  */
-const INVALID_REQUEST_URL = McpSchema.InvalidRequest.make({ message: 'Invalid request URL' });
+const INVALID_REQUEST_URL = McpSchema.InvalidRequest.make({
+  message: 'Invalid request URL',
+});
 
 /**
  * The caller of one HTTP request: its user's programs run as the viewer of the request's origin, on the request's
@@ -96,7 +104,14 @@ const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpSer
   return McpCaller.of({
     provide: (effect) => {
       const program = Effect.flatMap(Effect.fromResult(identity), (userId) => {
-        return Effect.provideService(asViewer(effect), Viewer, Viewer.of({ origin: url.origin, userId }));
+        return Effect.provideService(
+          asViewer(effect),
+          Viewer,
+          Viewer.of({
+            origin: url.origin,
+            userId,
+          }),
+        );
       });
 
       return Effect.provideContext(reportingDefects(program), services);
@@ -142,9 +157,17 @@ const callAsRequester = Effect.fnUntraced(function* (call: Effect.Effect<McpServ
  * Runs every tool call as the caller of its HTTP request, measured and logged as `studio_tool_call` and with the tool name on
  * its logs.
  */
-export const callerMiddleware = McpServer.middleware<{ readonly provides: McpCaller }>()(
+export const callerMiddleware = McpServer.middleware<{
+  readonly provides: McpCaller;
+}>()(
   (call, options) => {
-    return measureToolCall(options.target, callAsRequester(call)).pipe(Effect.annotateLogs({ tool: options.target }));
+    return measureToolCall(options.target, callAsRequester(call)).pipe(
+      Effect.annotateLogs({
+        tool: options.target,
+      }),
+    );
   },
-  { global: true },
+  {
+    global: true,
+  },
 );

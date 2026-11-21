@@ -5,7 +5,15 @@ import { navigate } from 'remix/component';
 /**
  * A navigation the browser did not complete, with the cause it rejected with.
  */
-export class NavigationError extends Schema.TaggedError<NavigationError, { readonly brand: unique symbol }>()('NavigationError', { cause: Schema.Unknown, message: Schema.String }) {}
+export class NavigationError extends Schema.TaggedError<
+  NavigationError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('NavigationError', {
+  cause: Schema.Unknown,
+  message: Schema.String,
+}) {}
 
 /**
  * How the page moves to another location: the Remix runtime's `navigate`, which a test replaces with its own through
@@ -33,7 +41,10 @@ export const navigateTo = navigationRuntime.fn((href: string) => {
 
     yield* Effect.tryPromise({
       catch: (cause) => {
-        return NavigationError.make({ cause, message: `Could not open ${href}` });
+        return NavigationError.make({
+          cause,
+          message: `Could not open ${href}`,
+        });
       },
       try: () => {
         return go(href);

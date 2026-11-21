@@ -14,7 +14,10 @@ export type Verdict = typeof VerdictSchema.Type;
 /**
  * One step of a case: what the user does and what the app is expected to show.
  */
-const StepSchema = Schema.Struct({ action: Schema.NonEmptyString, expected: Schema.NonEmptyString });
+const StepSchema = Schema.Struct({
+  action: Schema.NonEmptyString,
+  expected: Schema.NonEmptyString,
+});
 
 /**
  * The steps of a case: at least one.
@@ -24,7 +27,11 @@ export const StepsSchema = Schema.Array(StepSchema).check(Schema.isMinLength(1))
 /**
  * A file of the results folder, by its name inside the folder.
  */
-const ResultFileSchema = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9.-]*$/u, { message: 'Expected a file name inside the results folder' }));
+const ResultFileSchema = Schema.String.check(
+  Schema.isPattern(/^[a-z0-9][a-z0-9.-]*$/u, {
+    message: 'Expected a file name inside the results folder',
+  }),
+);
 
 /**
  * The outcome of one case: the user story it covers, the state it was seeded with, its steps and its verdict, with
@@ -52,7 +59,10 @@ export type CaseResult = typeof CaseResultSchema.Type;
 /**
  * A case that was planned and did not run, with the reason.
  */
-export const NotTestedSchema = Schema.Struct({ reason: Schema.NonEmptyString, userStory: Schema.NonEmptyString });
+export const NotTestedSchema = Schema.Struct({
+  reason: Schema.NonEmptyString,
+  userStory: Schema.NonEmptyString,
+});
 
 /**
  * A case that was planned and did not run.
@@ -64,7 +74,9 @@ export type NotTested = typeof NotTestedSchema.Type;
  */
 export const NothingToTestSchema = Schema.Struct({
   kind: Schema.Literal('nothing-to-test'),
-  reason: Schema.NonEmptyString.annotate({ description: 'Why the pull request changes nothing a user can see in the browser.' }),
+  reason: Schema.NonEmptyString.annotate({
+    description: 'Why the pull request changes nothing a user can see in the browser.',
+  }),
 });
 
 /**
@@ -72,7 +84,14 @@ export const NothingToTestSchema = Schema.Struct({
  * run, or the finding that the pull request has nothing to test. It is the only contract between the `run` command,
  * which writes it, and the `report` command, which reads it.
  */
-const ManifestSchema = Schema.Union([NothingToTestSchema, Schema.Struct({ cases: Schema.Array(CaseResultSchema), kind: Schema.Literal('cases'), notTested: Schema.Array(NotTestedSchema) })]);
+const ManifestSchema = Schema.Union([
+  NothingToTestSchema,
+  Schema.Struct({
+    cases: Schema.Array(CaseResultSchema),
+    kind: Schema.Literal('cases'),
+    notTested: Schema.Array(NotTestedSchema),
+  }),
+]);
 
 /**
  * The manifest of a results folder.

@@ -40,7 +40,14 @@ const buttonClass = (look: ButtonLook) => {
     return classNames(styles.text, look.class);
   }
 
-  return classNames(styles.button, styles[look.variant], { [styles.wide]: look.wide }, look.class);
+  return classNames(
+    styles.button,
+    styles[look.variant],
+    {
+      [styles.wide]: look.wide,
+    },
+    look.class,
+  );
 };
 
 /**
@@ -50,7 +57,16 @@ export const Button = (handle: Handle<ButtonLook & Omit<Props<'button'>, 'class'
   return () => {
     const { class: placement, variant, wide, ...attributes } = handle.props;
 
-    return <button {...attributes} class={buttonClass({ class: placement, variant, wide })} />;
+    return (
+      <button
+        {...attributes}
+        class={buttonClass({
+          class: placement,
+          variant,
+          wide,
+        })}
+      />
+    );
   };
 };
 
@@ -62,7 +78,14 @@ export const ButtonLink = (handle: Handle<ButtonLinkProps>) => {
     const { children, class: placement, variant, wide, ...attributes } = handle.props;
 
     return (
-      <a {...attributes} class={buttonClass({ class: placement, variant, wide })}>
+      <a
+        {...attributes}
+        class={buttonClass({
+          class: placement,
+          variant,
+          wide,
+        })}
+      >
         {children}
       </a>
     );

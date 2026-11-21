@@ -1,6 +1,7 @@
-import { Array, Function, Option } from 'effect';
+import { Array, Option } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
+import { enclosingFunctionName, functionName, sourceKeyName } from '../shared/function-names.ts';
 import { containsUnknownType, parameterBindingName, parameterTypeAnnotation } from '../shared/function-parameters.ts';
 import { type FunctionLike, localFunctionForCall, variableDeclarator } from '../shared/local-definitions.ts';
 import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
@@ -9,11 +10,6 @@ import { createTypeEnvironment, type TypeEnvironment } from '../shared/type-envi
 import { unwrapTypedExpression } from '../shared/typed-wrappers.ts';
 import { hasKnownCallArgumentEvidence, hasKnownEvidence } from '../shared/value-evidence.ts';
 import { classifyWideningTarget, type WideningTargetKind } from '../shared/widening-target.ts';
-
-/**
- * Name reported for a function that has no name of its own and is not bound to one.
- */
-const ANONYMOUS_FUNCTION = 'anonymous function';
 
 /**
  * File state every check shares: the rule context and the program's type environment.
@@ -42,59 +38,11 @@ interface PredicateArgument {
 }
 
 /**
- * Source text of a property key: its name, its literal value, or the computed expression.
- */
-const sourceKeyName = (sourceCode: SourceCode, key: ESTree.PropertyKey): string => {
-  if (key.type === 'Identifier' || key.type === 'PrivateIdentifier') {
-    return key.name;
-  }
-
-  if (key.type === 'Literal') {
-    return String(key.value);
-  }
-
-  return sourceCode.getText(key);
-};
-
-/**
- * Name of a function: its own, the binding it initializes, or the method it implements.
- */
-const functionName = (sourceCode: SourceCode, owner: FunctionLike): string => {
-  if (owner.id !== null) {
-    return owner.id.name;
-  }
-
-  const { parent } = owner;
-
-  if (parent.type === 'VariableDeclarator' && parent.id.type === 'Identifier') {
-    return parent.id.name;
-  }
-
-  if (parent.type === 'MethodDefinition') {
-    return sourceKeyName(sourceCode, parent.key);
-  }
-
-  return ANONYMOUS_FUNCTION;
-};
-
-/**
  * Innermost runtime function enclosing a node.
  */
 const enclosingFunction = (node: ESTree.Node): Option.Option<ESTree.ArrowFunctionExpression | ESTree.Function> => {
   return Array.findFirst(ancestorsBelowProgram(node), (ancestor): ancestor is ESTree.ArrowFunctionExpression | ESTree.Function => {
     return ancestor.type === 'ArrowFunctionExpression' || ancestor.type === 'FunctionDeclaration' || ancestor.type === 'FunctionExpression';
-  });
-};
-
-/**
- * Name of the function enclosing a statement, or the anonymous name at module level.
- */
-const enclosingFunctionName = (sourceCode: SourceCode, owner: Option.Option<FunctionLike>): string => {
-  return Option.match(owner, {
-    onNone: Function.constant(ANONYMOUS_FUNCTION),
-    onSome: (present) => {
-      return functionName(sourceCode, present);
-    },
   });
 };
 
@@ -148,7 +96,14 @@ const reportFlow = (widening: WideningContext, flow: ValueFlow) => {
     return;
   }
 
-  context.report({ data: { subject: flow.subject, target: flow.target.value }, messageId: 'widening', node: flow.expression });
+  context.report({
+    data: {
+      subject: flow.subject,
+      target: flow.target.value,
+    },
+    messageId: 'widening',
+    node: flow.expression,
+  });
 };
 
 /**
@@ -183,7 +138,11 @@ const unknownPredicateArgument = (sourceCode: SourceCode, call: ESTree.CallExpre
       return yield* Option.none();
     }
 
-    return { argument, owner, parameter };
+    return {
+      argument,
+      owner,
+      parameter,
+    };
   });
 };
 
@@ -196,7 +155,11 @@ const checkDeclarator = (widening: WideningContext) => {
       return;
     }
 
-    reportFlow(widening, { expression: declarator.init, subject: `binding \`${declarator.id.name}\``, target: annotationTarget(widening, declarator.id.typeAnnotation) });
+    reportFlow(widening, {
+      expression: declarator.init,
+      subject: `binding \`${declarator.id.name}\``,
+      target: annotationTarget(widening, declarator.id.typeAnnotation),
+    });
   };
 };
 
@@ -211,7 +174,11 @@ const checkProperty = (widening: WideningContext) => {
 
     const subject = `property \`${sourceKeyName(widening.context.sourceCode, property.key)}\``;
 
-    reportFlow(widening, { expression: property.value, subject, target: annotationTarget(widening, property.typeAnnotation) });
+    reportFlow(widening, {
+      expression: property.value,
+      subject,
+      target: annotationTarget(widening, property.typeAnnotation),
+    });
   };
 };
 
@@ -232,7 +199,11 @@ const checkAssignment = (widening: WideningContext) => {
 
     const { id } = declarator.value;
 
-    reportFlow(widening, { expression: assignment.right, subject: `binding \`${id.name}\``, target: annotationTarget(widening, id.typeAnnotation) });
+    reportFlow(widening, {
+      expression: assignment.right,
+      subject: `binding \`${id.name}\``,
+      target: annotationTarget(widening, id.typeAnnotation),
+    });
   };
 };
 
@@ -244,14 +215,30 @@ const checkPredicateArgument = (widening: WideningContext) => {
     const { context, environment } = widening;
     const predicateArgument = unknownPredicateArgument(context.sourceCode, call);
 
-    if (Option.isNone(predicateArgument) || !hasKnownCallArgumentEvidence({ environment, sourceCode: context.sourceCode }, predicateArgument.value.argument)) {
+    if (
+      Option.isNone(predicateArgument) ||
+      !hasKnownCallArgumentEvidence(
+        {
+          environment,
+          sourceCode: context.sourceCode,
+        },
+        predicateArgument.value.argument,
+      )
+    ) {
       return;
     }
 
     const { argument, owner, parameter } = predicateArgument.value;
     const subject = `argument for parameter \`${parameterBindingName(parameter, context.sourceCode)}\` of \`${functionName(context.sourceCode, owner)}\``;
 
-    context.report({ data: { subject, target: 'unknown' }, messageId: 'widening', node: argument });
+    context.report({
+      data: {
+        subject,
+        target: 'unknown',
+      },
+      messageId: 'widening',
+      node: argument,
+    });
   };
 };
 
@@ -267,7 +254,11 @@ const checkReturn = (widening: WideningContext) => {
     const owner = enclosingFunction(statement);
     const subject = `return value of \`${enclosingFunctionName(widening.context.sourceCode, owner)}\``;
 
-    reportFlow(widening, { expression: statement.argument, subject, target: annotationTarget(widening, Option.getOrUndefined(owner)?.returnType) });
+    reportFlow(widening, {
+      expression: statement.argument,
+      subject,
+      target: annotationTarget(widening, Option.getOrUndefined(owner)?.returnType),
+    });
   };
 };
 
@@ -282,7 +273,11 @@ const checkArrowBody = (widening: WideningContext) => {
 
     const subject = `return value of \`${functionName(widening.context.sourceCode, arrow)}\``;
 
-    reportFlow(widening, { expression: arrow.body, subject, target: annotationTarget(widening, arrow.returnType) });
+    reportFlow(widening, {
+      expression: arrow.body,
+      subject,
+      target: annotationTarget(widening, arrow.returnType),
+    });
   };
 };
 
@@ -295,7 +290,11 @@ const checkAssertion = (widening: WideningContext) => {
       return;
     }
 
-    reportFlow(widening, { expression: assertion.expression, subject: 'assertion', target: classifyWideningTarget(assertion.typeAnnotation, widening.environment) });
+    reportFlow(widening, {
+      expression: assertion.expression,
+      subject: 'assertion',
+      target: classifyWideningTarget(assertion.typeAnnotation, widening.environment),
+    });
   };
 };
 
@@ -304,7 +303,10 @@ const checkAssertion = (widening: WideningContext) => {
  */
 export const noKnownValueWidening = defineRule({
   create: (context) => {
-    const widening = { context, environment: createTypeEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys) };
+    const widening = {
+      context,
+      environment: createTypeEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys),
+    };
 
     return {
       AccessorProperty: checkProperty(widening),

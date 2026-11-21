@@ -13,8 +13,16 @@ import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '
  * `bflId` and its `polling_url` the `pollingUrl`, a cost BFL leaves out or reports as `null` is none, and the
  * `Pending` status BFL does not send is filled in.
  */
-export const BflAcceptedSubmissionSchema = AcceptedSubmissionSchema.mapFields(Struct.assign({ cost: Schema.OptionFromOptionalNullOr(Schema.Unknown), status: Schema.tagDefaultOmit('Pending') })).pipe(
-  Schema.encodeKeys({ bflId: 'id', pollingUrl: 'polling_url' }),
+export const BflAcceptedSubmissionSchema = AcceptedSubmissionSchema.mapFields(
+  Struct.assign({
+    cost: Schema.OptionFromOptionalNullOr(Schema.Unknown),
+    status: Schema.tagDefaultOmit('Pending'),
+  }),
+).pipe(
+  Schema.encodeKeys({
+    bflId: 'id',
+    pollingUrl: 'polling_url',
+  }),
 );
 
 /**
@@ -37,7 +45,11 @@ export const BflObservationSchema = ProviderObservationSchema.mapFields(
 const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
   const accepted = yield* HttpIncomingMessage.schemaBodyJson(BflAcceptedSubmissionSchema)(response).pipe(
     Effect.mapError((cause) => {
-      return BflError.make({ cause, message: 'Invalid BFL submission response', reason: BflResponseInvalid.make() });
+      return BflError.make({
+        cause,
+        message: 'Invalid BFL submission response',
+        reason: BflResponseInvalid.make(),
+      });
     }),
   );
 
@@ -45,7 +57,10 @@ const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResp
     return requirePollingUrl(accepted.pollingUrl);
   });
 
-  return { ...accepted, pollingUrl };
+  return {
+    ...accepted,
+    pollingUrl,
+  };
 });
 
 /**
@@ -64,7 +79,11 @@ const rejectedSubmission = (response: HttpClientResponse.HttpClientResponse) => 
 const observation = (response: HttpClientResponse.HttpClientResponse) => {
   return HttpIncomingMessage.schemaBodyJson(BflObservationSchema)(response).pipe(
     Effect.mapError((cause) => {
-      return BflError.make({ cause, message: 'Invalid BFL status response', reason: BflResponseInvalid.make() });
+      return BflError.make({
+        cause,
+        message: 'Invalid BFL status response',
+        reason: BflResponseInvalid.make(),
+      });
     }),
   );
 };
@@ -73,7 +92,12 @@ const observation = (response: HttpClientResponse.HttpClientResponse) => {
  * The failure for a status poll BFL refused.
  */
 const pollFailed = () => {
-  return Effect.fail(BflError.make({ message: 'Polling failed; resume the same job later', reason: BflRequestFailed.make() }));
+  return Effect.fail(
+    BflError.make({
+      message: 'Polling failed; resume the same job later',
+      reason: BflRequestFailed.make(),
+    }),
+  );
 };
 
 /**
@@ -85,7 +109,12 @@ const acceptedKey = Function.constant(Effect.void);
  * The failure for a key BFL did not accept.
  */
 const keyRejected = (response: HttpClientResponse.HttpClientResponse) => {
-  return Effect.fail(BflError.make({ message: `BFL did not accept the key (HTTP ${response.status}).`, reason: BflKeyRejected.make() }));
+  return Effect.fail(
+    BflError.make({
+      message: `BFL did not accept the key (HTTP ${response.status}).`,
+      reason: BflKeyRejected.make(),
+    }),
+  );
 };
 
 /**
@@ -107,25 +136,40 @@ const resultImage = Effect.fnUntraced(function* (response: HttpClientResponse.Ht
 
   const data = yield* readDownload(response, RESULT_LIMIT);
 
-  return { data, mime };
+  return {
+    data,
+    mime,
+  };
 });
 
 /**
  * The outcome of a submission: accepted with its polling URL, or rejected by an HTTP refusal.
  */
-export const submissionOutcome = HttpClientResponse.matchStatus({ '2xx': acceptedSubmission, orElse: rejectedSubmission });
+export const submissionOutcome = HttpClientResponse.matchStatus({
+  '2xx': acceptedSubmission,
+  orElse: rejectedSubmission,
+});
 
 /**
  * The job status a poll reported, failing when BFL refused the poll.
  */
-export const pollOutcome = HttpClientResponse.matchStatus({ '2xx': observation, orElse: pollFailed });
+export const pollOutcome = HttpClientResponse.matchStatus({
+  '2xx': observation,
+  orElse: pollFailed,
+});
 
 /**
  * Succeeds when BFL accepted the key, failing with the refusal otherwise.
  */
-export const verificationOutcome = HttpClientResponse.matchStatus({ '2xx': acceptedKey, orElse: keyRejected });
+export const verificationOutcome = HttpClientResponse.matchStatus({
+  '2xx': acceptedKey,
+  orElse: keyRejected,
+});
 
 /**
  * The delivered result image, failing when the delivery host refused the download.
  */
-export const downloadOutcome = HttpClientResponse.matchStatus({ '2xx': resultImage, orElse: refusedDownload });
+export const downloadOutcome = HttpClientResponse.matchStatus({
+  '2xx': resultImage,
+  orElse: refusedDownload,
+});

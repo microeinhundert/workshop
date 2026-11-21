@@ -8,7 +8,10 @@ import { OperationError } from '#src/shared/model/studio-failures.ts';
  * Maps a stream failure to the transport error the reader reports.
  */
 const transportFailure = (cause: unknown) => {
-  return OperationError.make({ cause, message: 'Transfer failed' });
+  return OperationError.make({
+    cause,
+    message: 'Transfer failed',
+  });
 };
 
 /**
@@ -44,7 +47,9 @@ describe('Bounded byte streams', () => {
   });
 
   it.effect('retains the typed size failure rather than rewriting it as a transport failure', () => {
-    const tooLarge = OperationError.make({ message: 'Too large' });
+    const tooLarge = OperationError.make({
+      message: 'Too large',
+    });
 
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(

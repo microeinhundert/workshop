@@ -9,11 +9,30 @@ import { RESOLUTIONS, ResolutionSchema } from '#src/features/drafts/model/resolu
 const isResolution = Schema.is(ResolutionSchema);
 
 describe('Resolution classes', () => {
-  it.each([{ resolution: '8k' }, { resolution: '' }, { resolution: '4K' }, { resolution: '2048x2048' }])('rejects the unsupported class $resolution', ({ resolution }) => {
+  it.each([
+    {
+      resolution: '8k',
+    },
+    {
+      resolution: '',
+    },
+    {
+      resolution: '4K',
+    },
+    {
+      resolution: '2048x2048',
+    },
+  ])('rejects the unsupported class $resolution', ({ resolution }) => {
     assert.isFalse(isResolution(resolution));
   });
 
-  it.prop('accepts no value outside the provider classes', { value: Schema.Union([Schema.String, Schema.Finite, Schema.Boolean, Schema.Null]) }, ({ value }) => {
-    return isResolution(value) === Array.contains(RESOLUTIONS, value);
-  });
+  it.prop(
+    'accepts no value outside the provider classes',
+    {
+      value: Schema.Union([Schema.String, Schema.Finite, Schema.Boolean, Schema.Null]),
+    },
+    ({ value }) => {
+      return isResolution(value) === Array.contains(RESOLUTIONS, value);
+    },
+  );
 });

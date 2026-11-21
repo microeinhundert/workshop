@@ -17,13 +17,23 @@ const WORKER = stubStudioWorker();
 /**
  * The Studio failure the Worker answers a connection with when BFL could not check the key.
  */
-const UNVERIFIED = OperationError.make({ message: 'BFL could not verify the key.' });
+const UNVERIFIED = OperationError.make({
+  message: 'BFL could not verify the key.',
+});
 
 /**
  * Renders the connection page without a saved key, for the rest of the test.
  */
 const renderConnection = () => {
-  return renderScoped(createElement(Connection, { notice: { connected: false, failed: false, message: '' } }));
+  return renderScoped(
+    createElement(Connection, {
+      notice: {
+        connected: false,
+        failed: false,
+        message: '',
+      },
+    }),
+  );
 };
 
 /**
@@ -40,7 +50,11 @@ const submitKeyForm = (view: ComponentView) => {
   return interact(
     view,
     (current) => {
-      current.$('#connection-form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+      current.$('#connection-form')?.dispatchEvent(
+        new Event('submit', {
+          cancelable: true,
+        }),
+      );
     },
     (current) => {
       return current.$('#status')?.dataset.state === 'error';
@@ -64,7 +78,9 @@ describe('Connection page', () => {
 
   it.live('shows why the change failed and keeps the page usable', () => {
     return Effect.gen(function* () {
-      WORKER.serve({ Connect: Exit.fail(UNVERIFIED) });
+      WORKER.serve({
+        Connect: Exit.fail(UNVERIFIED),
+      });
       const view = yield* renderConnection();
 
       yield* submitKeyForm(view);

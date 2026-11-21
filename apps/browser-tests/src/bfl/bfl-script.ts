@@ -13,7 +13,10 @@ interface BflScriptState {
 /**
  * The script of a fake BFL that treats every generation as a success.
  */
-const SUCCESS_SCRIPT: BflScriptState = { current: 'success', jobs: HashMap.empty() };
+const SUCCESS_SCRIPT: BflScriptState = {
+  current: 'success',
+  jobs: HashMap.empty(),
+};
 
 /**
  * The script with one more job, which keeps the behaviour that is current now.
@@ -21,7 +24,13 @@ const SUCCESS_SCRIPT: BflScriptState = { current: 'success', jobs: HashMap.empty
 const withNextJob = (script: BflScriptState): readonly [string, BflScriptState] => {
   const id = `fake-job-${HashMap.size(script.jobs) + 1}`;
 
-  return [id, { ...script, jobs: HashMap.set(script.jobs, id, script.current) }];
+  return [
+    id,
+    {
+      ...script,
+      jobs: HashMap.set(script.jobs, id, script.current),
+    },
+  ];
 };
 
 /**
@@ -50,7 +59,10 @@ const makeBflScript = Effect.gen(function* () {
      */
     select: (behaviour: BflBehaviour) => {
       return Ref.update(state, (script) => {
-        return { ...script, current: behaviour };
+        return {
+          ...script,
+          current: behaviour,
+        };
       });
     },
     /**
@@ -64,7 +76,9 @@ const makeBflScript = Effect.gen(function* () {
  * Scripts the fake BFL: a test case selects a behaviour, and each job keeps the behaviour it was submitted under, so
  * a state seeded under one behaviour stays as it is when the next is selected.
  */
-export class BflScript extends Context.Service<BflScript>()('@studio/browser-tests/bfl/bfl-script/BflScript', { make: makeBflScript }) {
+export class BflScript extends Context.Service<BflScript>()('@studio/browser-tests/bfl/bfl-script/BflScript', {
+  make: makeBflScript,
+}) {
   /**
    * A script that starts with the `success` behaviour and no jobs.
    */

@@ -16,7 +16,11 @@ const GROUP_REQUEST = 'group-request';
 /**
  * Request IDs of every member of a group, in group order.
  */
-const memberIds = (group: { readonly items: readonly { readonly requestId: string }[] }) => {
+const memberIds = (group: {
+  readonly items: readonly {
+    readonly requestId: string;
+  }[];
+}) => {
   return Array.map(group.items, (item) => {
     return item.requestId;
   });
@@ -31,7 +35,9 @@ const submittedResolutions = ApplicationFixture.useSync((fixture) => {
   });
 });
 
-layer(applicationLayer, { buildPerTest: true })('Generation group submission', (it) => {
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Generation group submission', (it) => {
   it.effect('creates exactly the requested number of distinct members', () => {
     return Effect.gen(function* () {
       const { group } = yield* startedGroup(7);
@@ -128,7 +134,9 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('submits later members with the resolution the group started with', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* startedGroup(4);
-      yield* app.update(draft.id, { resolution: '4k' });
+      yield* app.update(draft.id, {
+        resolution: '4k',
+      });
 
       yield* app.submitGroup(ref, 4);
 
@@ -140,7 +148,9 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
   it.effect('leaves later draft edits in place when a group resumes', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* startedGroup(4);
-      yield* app.update(draft.id, { resolution: '4k' });
+      yield* app.update(draft.id, {
+        resolution: '4k',
+      });
 
       yield* app.submitGroup(ref, 4);
 
@@ -154,7 +164,9 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
       const { app, draft } = yield* prepared;
       const submit = app.submitGroup(generationRef(draft.id, GROUP_REQUEST), 3);
 
-      yield* Effect.all([submit, submit], { concurrency: 'unbounded' });
+      yield* Effect.all([submit, submit], {
+        concurrency: 'unbounded',
+      });
 
       yield* expectSubmissions(3);
     });
@@ -164,7 +176,17 @@ layer(applicationLayer, { buildPerTest: true })('Generation group submission', (
     return Effect.gen(function* () {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* startedGroup(4);
-      answerAlways(fixture.generator.submit, Function.constant(Effect.fail(BflError.make({ message: 'Lost submission response', reason: BflRequestFailed.make() }))));
+      answerAlways(
+        fixture.generator.submit,
+        Function.constant(
+          Effect.fail(
+            BflError.make({
+              message: 'Lost submission response',
+              reason: BflRequestFailed.make(),
+            }),
+          ),
+        ),
+      );
       yield* app.submitGroup(ref, 4);
       forgetCalls(fixture.generator.submit);
 

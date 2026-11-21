@@ -13,7 +13,10 @@ export const draftKey = (draftId: string, owner = OWNER) => {
  * The stored record of a saved draft.
  */
 export const draftRecord = (draftId: string, owner = OWNER) => {
-  return { key: draftKey(draftId, owner), schema: Composition };
+  return {
+    key: draftKey(draftId, owner),
+    schema: Composition,
+  };
 };
 
 /**
@@ -34,7 +37,10 @@ export const jobKey = (ref: WireRef, owner = OWNER) => {
  * The stored record of an individual generation.
  */
 export const jobRecord = (ref: WireRef, owner = OWNER) => {
-  return { key: jobKey(ref, owner), schema: Generation };
+  return {
+    key: jobKey(ref, owner),
+    schema: Generation,
+  };
 };
 
 /**

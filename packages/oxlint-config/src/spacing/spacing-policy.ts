@@ -19,18 +19,66 @@ interface SpacingEntry {
  * consecutive imports, undocumented single-line bindings and overload groups may stay together.
  */
 const SPACING_POLICY: readonly SpacingEntry[] = [
-  { above: IMPORT, below: ANY_STATEMENT, blankLine: 'always' },
-  { above: ANY_STATEMENT, below: isModuleStatement, blankLine: 'always' },
-  { above: isModuleStatement, below: ANY_STATEMENT, blankLine: 'always' },
-  { above: ANY_STATEMENT, below: DECLARATION, blankLine: 'always' },
-  { above: DECLARATION, below: ANY_STATEMENT, blankLine: 'always' },
-  { above: ANY_STATEMENT, below: MULTILINE_BINDING, blankLine: 'always' },
-  { above: MULTILINE_BINDING, below: ANY_STATEMENT, blankLine: 'always' },
-  { above: ANY_STATEMENT, below: CONTROL_FLOW, blankLine: 'always' },
-  { above: BLOCK_LIKE, below: ANY_STATEMENT, blankLine: 'always' },
-  { above: IMPORT, below: IMPORT, blankLine: 'any' },
-  { above: isSinglelineBinding, below: isUndocumentedSinglelineBinding, blankLine: 'any' },
-  { above: isOverloadSignature, below: isOverloadOrImplementation, blankLine: 'any' },
+  {
+    above: IMPORT,
+    below: ANY_STATEMENT,
+    blankLine: 'always',
+  },
+  {
+    above: ANY_STATEMENT,
+    below: isModuleStatement,
+    blankLine: 'always',
+  },
+  {
+    above: isModuleStatement,
+    below: ANY_STATEMENT,
+    blankLine: 'always',
+  },
+  {
+    above: ANY_STATEMENT,
+    below: DECLARATION,
+    blankLine: 'always',
+  },
+  {
+    above: DECLARATION,
+    below: ANY_STATEMENT,
+    blankLine: 'always',
+  },
+  {
+    above: ANY_STATEMENT,
+    below: MULTILINE_BINDING,
+    blankLine: 'always',
+  },
+  {
+    above: MULTILINE_BINDING,
+    below: ANY_STATEMENT,
+    blankLine: 'always',
+  },
+  {
+    above: ANY_STATEMENT,
+    below: CONTROL_FLOW,
+    blankLine: 'always',
+  },
+  {
+    above: BLOCK_LIKE,
+    below: ANY_STATEMENT,
+    blankLine: 'always',
+  },
+  {
+    above: IMPORT,
+    below: IMPORT,
+    blankLine: 'any',
+  },
+  {
+    above: isSinglelineBinding,
+    below: isUndocumentedSinglelineBinding,
+    blankLine: 'any',
+  },
+  {
+    above: isOverloadSignature,
+    below: isOverloadOrImplementation,
+    blankLine: 'any',
+  },
 ];
 
 /**
@@ -47,7 +95,13 @@ const unlabeled = (statement: ESTree.Node): ESTree.Node => {
 /**
  * Whether the policy requires a blank line between two adjacent statements.
  */
-export const requiresBlankLine = (statements: { readonly next: ESTree.Node; readonly previous: ESTree.Node }, sourceCode: SourceCode): boolean => {
+export const requiresBlankLine = (
+  statements: {
+    readonly next: ESTree.Node;
+    readonly previous: ESTree.Node;
+  },
+  sourceCode: SourceCode,
+): boolean => {
   const above = unlabeled(statements.previous);
   const below = unlabeled(statements.next);
 

@@ -18,7 +18,10 @@ const deletedCompletion = Effect.gen(function* () {
   const { fixture, ref } = yield* completedGeneration;
   yield* fixture.tool('compose_delete_generation', ref);
 
-  return { fixture, ref };
+  return {
+    fixture,
+    ref,
+  };
 });
 
 /**
@@ -26,7 +29,11 @@ const deletedCompletion = Effect.gen(function* () {
  */
 const failFirstDeletion = (fixture: Studio) => {
   answerNext(fixture.bucket.deletes, () => {
-    return Promise.reject(StorageConflictError.make({ message: 'Temporary storage failure' }));
+    return Promise.reject(
+      StorageConflictError.make({
+        message: 'Temporary storage failure',
+      }),
+    );
   });
 };
 
@@ -82,7 +89,9 @@ describe('Individual generation deletion', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
 
-      const history = yield* fixture.tool('compose_history', { draftId: ref.draftId });
+      const history = yield* fixture.tool('compose_history', {
+        draftId: ref.draftId,
+      });
 
       assert.deepStrictEqual(history.generations, []);
     });
@@ -102,11 +111,17 @@ describe('Individual generation deletion', () => {
   it.effect('preserves draft reference images', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedGeneration;
-      const before = yield* fixture.tool('compose_read', { draftId: ref.draftId });
+
+      const before = yield* fixture.tool('compose_read', {
+        draftId: ref.draftId,
+      });
 
       yield* fixture.tool('compose_delete_generation', ref);
 
-      const after = yield* fixture.tool('compose_read', { draftId: ref.draftId });
+      const after = yield* fixture.tool('compose_read', {
+        draftId: ref.draftId,
+      });
+
       assert.deepStrictEqual(after.images, before.images);
     });
   });
@@ -114,11 +129,18 @@ describe('Individual generation deletion', () => {
   it.effect('preserves an existing follow-up draft', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedGeneration;
-      const child = yield* fixture.tool('compose_edit', { ...ref, instruction: 'Extend the hair' });
+
+      const child = yield* fixture.tool('compose_edit', {
+        ...ref,
+        instruction: 'Extend the hair',
+      });
 
       yield* fixture.tool('compose_delete_generation', ref);
 
-      const read = yield* fixture.tool('compose_read', { draftId: child.id });
+      const read = yield* fixture.tool('compose_read', {
+        draftId: child.id,
+      });
+
       const scene = yield* Effect.fromOption(Record.get(read.images, 'scene'));
       assert.match(scene.id, /./u);
     });
@@ -156,7 +178,17 @@ describe('Individual generation deletion', () => {
     });
   });
 
-  it.effect.each([{ route: 'results' }, { route: 'image' }, { route: 'download' }])('blocks the deleted generation’s /$route URL', ({ route }) => {
+  it.effect.each([
+    {
+      route: 'results',
+    },
+    {
+      route: 'image',
+    },
+    {
+      route: 'download',
+    },
+  ])('blocks the deleted generation’s /$route URL', ({ route }) => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
 

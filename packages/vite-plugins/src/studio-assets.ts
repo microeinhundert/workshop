@@ -44,12 +44,18 @@ interface CompiledStudioAssets {
  * Compiles the browser entries and renders them as the JavaScript source of the `studio:assets` module.
  */
 const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (root: string, entries: BrowserEntries) {
-  const files = yield* bundleBrowserEntries({ entries, root });
+  const files = yield* bundleBrowserEntries({
+    entries,
+    root,
+  });
+
   const version = yield* hashFiles(files);
 
   const [assetVersion, browserBoot, browserFiles, browserScript, stylesheet] = yield* Effect.all(
     [encodeText(version), encodeText(entryCode(files, 'boot')), encodeFiles(servedFiles(files)), encodeText(entryCode(files, 'studio')), encodeText(stylesheetName(files))],
-    { concurrency: 'unbounded' },
+    {
+      concurrency: 'unbounded',
+    },
   );
 
   const source = Array.join(
@@ -63,7 +69,10 @@ const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (root: st
     '\n',
   );
 
-  const compiled: CompiledStudioAssets = { modules: bundledModules(files), source };
+  const compiled: CompiledStudioAssets = {
+    modules: bundledModules(files),
+    source,
+  };
 
   return compiled;
 });
@@ -133,25 +142,36 @@ const reloadStudioAssets = (server: ViteDevServer) => {
 };
 
 /**
+ * Creates the dev server hook that watches the sources: an edit that can change the next bundle reloads the virtual
+ * module.
+ */
+const watchBundleSources = (state: StudioAssetsState) => {
+  return (server: ViteDevServer) => {
+    server.watcher.on('change', (file) => {
+      if (isBundleSource(state, file)) {
+        reloadStudioAssets(server);
+      }
+    });
+  };
+};
+
+/**
  * Serves the compiled browser bundle and its stylesheet to the Worker as the virtual `studio:assets` module.
  * The Worker embeds them, so the deployment is the single `dist/server/index.js` module. In development, an edit
  * of any module the last bundle was built from, in the project or in a workspace package, reloads the module, which
  * recompiles the bundle on its next import; after a failed compile, an edit of any script or stylesheet does.
  */
 export const studioAssets = ({ entries }: StudioAssetsOptions): Plugin => {
-  const state: StudioAssetsState = { bundled: MutableRef.make(Option.none()), root: MutableRef.make('') };
+  const state: StudioAssetsState = {
+    bundled: MutableRef.make(Option.none()),
+    root: MutableRef.make(''),
+  };
 
   return {
     configResolved: (config) => {
       MutableRef.set(state.root, config.root);
     },
-    configureServer: (server) => {
-      server.watcher.on('change', (file) => {
-        if (isBundleSource(state, file)) {
-          reloadStudioAssets(server);
-        }
-      });
-    },
+    configureServer: watchBundleSources(state),
     load: (id): null | Promise<string> => {
       if (id !== RESOLVED_STUDIO_ASSETS_MODULE) {
         return null;

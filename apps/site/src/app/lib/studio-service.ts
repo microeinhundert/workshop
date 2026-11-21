@@ -80,7 +80,9 @@ const make = Effect.gen(function* () {
 /**
  * The application facade as a service: the inbound adapters resolve it to reach every use case.
  */
-export class StudioService extends Context.Service<StudioService>()('@studio/site/app/lib/studio-service/StudioService', { make }) {
+export class StudioService extends Context.Service<StudioService>()('@studio/site/app/lib/studio-service/StudioService', {
+  make,
+}) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }
 

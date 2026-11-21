@@ -16,10 +16,20 @@ import { resultKey } from '#tests/helpers/storage-keys.ts';
 const withoutBflConnection = Effect.fn('withoutBflConnection')(function* <Value, Failure, Requirements>(useCase: Effect.Effect<Value, Failure, Requirements>) {
   const fixture = yield* ApplicationFixture;
 
-  return yield* useCase.pipe(Effect.provideService(Credentials, Credentials.of({ ...fixture.ports.credentials, get: Effect.succeedNone })));
+  return yield* useCase.pipe(
+    Effect.provideService(
+      Credentials,
+      Credentials.of({
+        ...fixture.ports.credentials,
+        get: Effect.succeedNone,
+      }),
+    ),
+  );
 });
 
-layer(applicationLayer, { buildPerTest: true })('Typed use case failures', (it) => {
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Typed use case failures', (it) => {
   it.effect('identifies a missing draft as a resource lookup failure', () => {
     return Effect.gen(function* () {
       const app = yield* StudioService;

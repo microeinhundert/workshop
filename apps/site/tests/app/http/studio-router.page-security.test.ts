@@ -37,7 +37,9 @@ describe('Private page response security', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.get('/', { user: null });
+      const response = yield* fixture.get('/', {
+        user: null,
+      });
 
       assert.strictEqual(response.status, 401);
     });
@@ -70,7 +72,9 @@ describe('Private page response security', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      const response = yield* fixture.get('/generations', { user: null });
+      const response = yield* fixture.get('/generations', {
+        user: null,
+      });
 
       assert.strictEqual(response.status, 401);
     });

@@ -33,11 +33,19 @@ const hasPromptLength = (value: string) => {
 export const requirePrompt = (value: string | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
     if (Predicate.isUndefined(value) || !hasPromptLength(value)) {
-      return yield* Result.fail(ValidationError.make({ message: 'Provide a complete composition prompt' }));
+      return yield* Result.fail(
+        ValidationError.make({
+          message: 'Provide a complete composition prompt',
+        }),
+      );
     }
 
     if (MENTION_PATTERN.test(value)) {
-      return yield* Result.fail(ValidationError.make({ message: 'Use image 1 for the scene and image 2 for the person' }));
+      return yield* Result.fail(
+        ValidationError.make({
+          message: 'Use image 1 for the scene and image 2 for the person',
+        }),
+      );
     }
 
     yield* images.requireCitations(value);

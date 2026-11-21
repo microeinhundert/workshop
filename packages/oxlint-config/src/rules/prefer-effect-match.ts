@@ -71,12 +71,17 @@ export const preferEffectMatch = defineRule({
           return;
         }
 
-        context.report({ messageId: 'preferMatch', node });
+        context.report({
+          messageId: 'preferMatch',
+          node,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Use Match from Effect for chained literal ternaries over the same value.' },
+    docs: {
+      description: 'Use Match from Effect for chained literal ternaries over the same value.',
+    },
     messages: {
       preferMatch: 'Use Match from Effect instead of a chained literal ternary.',
     },

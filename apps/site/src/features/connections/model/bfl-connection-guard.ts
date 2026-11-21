@@ -13,6 +13,8 @@ export const requireBflConnection = (key: Option.Option<Redacted.Redacted>, mess
   });
 
   return Result.fromOption(connected, () => {
-    return ConnectionRequiredError.make({ message });
+    return ConnectionRequiredError.make({
+      message,
+    });
   });
 };

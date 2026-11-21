@@ -77,12 +77,19 @@ export const noRuntimeTypeof = defineRule({
           return;
         }
 
-        context.report({ messageId: 'runtimeTypeof', node });
+        context.report({
+          messageId: 'runtimeTypeof',
+          node,
+        });
       },
     };
   },
   meta: {
-    defaultOptions: [{ allowInTypeGuards: false }],
+    defaultOptions: [
+      {
+        allowInTypeGuards: false,
+      },
+    ],
     docs: {
       description: 'Disallow runtime typeof checks; external values must be decoded into meaningful types at their I/O boundary.',
     },
@@ -93,7 +100,9 @@ export const noRuntimeTypeof = defineRule({
       {
         additionalProperties: false,
         properties: {
-          allowInTypeGuards: { type: 'boolean' },
+          allowInTypeGuards: {
+            type: 'boolean',
+          },
         },
         type: 'object',
       },

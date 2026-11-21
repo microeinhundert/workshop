@@ -20,8 +20,13 @@ type PageWidth = 'connection' | 'detail' | 'library';
  * detail page was opened from, and who can see the page.
  */
 export type PageTopline = Data.TaggedEnum<{
-  readonly Back: { readonly privacy: string };
-  readonly Section: { readonly privacy: string; readonly section: string };
+  readonly Back: {
+    readonly privacy: string;
+  };
+  readonly Section: {
+    readonly privacy: string;
+    readonly section: string;
+  };
 }>;
 
 /**
@@ -95,7 +100,11 @@ export const PageFrameTopline = (handle: Handle<PageFrameToplineProps>) => {
     const { compact, topline } = handle.props;
 
     return (
-      <div class={classNames(styles.topline, { [styles.compact]: compact })}>
+      <div
+        class={classNames(styles.topline, {
+          [styles.compact]: compact,
+        })}
+      >
         {Match.valueTags(topline, {
           Back: () => {
             return (
@@ -121,14 +130,26 @@ export const PageFrameTopline = (handle: Handle<PageFrameToplineProps>) => {
  * The live notice about a page's query, empty while there is nothing to report. The status region stays rendered
  * while empty, so screen readers announce the text that later appears in it.
  */
-export const PageFrameNotice = (handle: Handle<{ readonly notice: Option.Option<PageNotice> }>) => {
+export const PageFrameNotice = (
+  handle: Handle<{
+    readonly notice: Option.Option<PageNotice>;
+  }>,
+) => {
   return () => {
     const { notice } = handle.props;
     const isFailure = Option.exists(notice, Struct.get('failed'));
 
     return (
-      <output class={classNames(styles.notice, { [styles.failed]: isFailure })} id="page-notice">
-        {Option.match(notice, { onNone: Function.constNull, onSome: Struct.get('message') })}
+      <output
+        class={classNames(styles.notice, {
+          [styles.failed]: isFailure,
+        })}
+        id="page-notice"
+      >
+        {Option.match(notice, {
+          onNone: Function.constNull,
+          onSome: Struct.get('message'),
+        })}
       </output>
     );
   };

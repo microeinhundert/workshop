@@ -15,5 +15,8 @@ export const emptySiteState = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const state = yield* sitePath(SITE_STATE_DIRECTORY);
 
-  yield* fileSystem.remove(state, { force: true, recursive: true });
+  yield* fileSystem.remove(state, {
+    force: true,
+    recursive: true,
+  });
 });

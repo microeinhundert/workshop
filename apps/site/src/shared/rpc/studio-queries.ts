@@ -16,14 +16,18 @@ export type GalleryPosition = typeof GalleryPositionSchema.Type;
  * The gallery page at a position; deletions refresh it.
  */
 export const galleryQuery = pageQuery(ListGenerations, (position) => {
-  return StudioClient.query(ListGenerations._tag, position, { reactivityKeys: GENERATION_KEYS });
+  return StudioClient.query(ListGenerations._tag, position, {
+    reactivityKeys: GENERATION_KEYS,
+  });
 });
 
 /**
  * A group's saved state; deletions refresh it.
  */
 export const groupStatusQuery = pageQuery(GroupStatus, (address) => {
-  return StudioClient.query(GroupStatus._tag, address, { reactivityKeys: GENERATION_KEYS });
+  return StudioClient.query(GroupStatus._tag, address, {
+    reactivityKeys: GENERATION_KEYS,
+  });
 });
 
 /**

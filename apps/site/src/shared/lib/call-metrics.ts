@@ -3,22 +3,32 @@ import { Cause, Clock, Duration, Effect, Exit, Metric } from 'effect';
 /**
  * Counts tool calls by tool and outcome.
  */
-const toolCalls = Metric.counter('studio_tool_calls', { description: 'Tool calls by tool and outcome', incremental: true });
+const toolCalls = Metric.counter('studio_tool_calls', {
+  description: 'Tool calls by tool and outcome',
+  incremental: true,
+});
 
 /**
  * Times tool calls by tool.
  */
-const toolDuration = Metric.timer('studio_tool_duration', { description: 'Tool call duration by tool' });
+const toolDuration = Metric.timer('studio_tool_duration', {
+  description: 'Tool call duration by tool',
+});
 
 /**
  * Counts BFL provider calls by operation and outcome.
  */
-const providerCalls = Metric.counter('studio_provider_calls', { description: 'BFL provider calls by operation and outcome', incremental: true });
+const providerCalls = Metric.counter('studio_provider_calls', {
+  description: 'BFL provider calls by operation and outcome',
+  incremental: true,
+});
 
 /**
  * Times BFL provider calls by operation.
  */
-const providerDuration = Metric.timer('studio_provider_call_duration', { description: 'BFL provider call duration by operation' });
+const providerDuration = Metric.timer('studio_provider_call_duration', {
+  description: 'BFL provider call duration by operation',
+});
 
 /**
  * The outcome label of a finished call: it succeeded, failed or was only interrupted.
@@ -62,8 +72,20 @@ const recordCall = Effect.fnUntraced(function* (measurement: Measurement, call: 
   const outcome = outcomeOf(exit);
 
   yield* Metric.update(Metric.withAttributes(measurement.duration, call.attributes), Duration.millis(durationMs));
-  yield* Metric.update(Metric.withAttributes(measurement.calls, { ...call.attributes, outcome }), 1);
-  yield* Effect.logInfo(measurement.event).pipe(Effect.annotateLogs({ ...call.attributes, durationMs, outcome }));
+  yield* Metric.update(
+    Metric.withAttributes(measurement.calls, {
+      ...call.attributes,
+      outcome,
+    }),
+    1,
+  );
+  yield* Effect.logInfo(measurement.event).pipe(
+    Effect.annotateLogs({
+      ...call.attributes,
+      durationMs,
+      outcome,
+    }),
+  );
 });
 
 /**
@@ -73,7 +95,14 @@ const measure = Effect.fnUntraced(function* <Success, Failure, Requirements>(eff
   const startedAt = yield* Clock.currentTimeMillis;
 
   return yield* Effect.onExit(effect, (exit) => {
-    return recordCall(measurement, { attributes, startedAt }, exit);
+    return recordCall(
+      measurement,
+      {
+        attributes,
+        startedAt,
+      },
+      exit,
+    );
   });
 });
 
@@ -81,12 +110,32 @@ const measure = Effect.fnUntraced(function* <Success, Failure, Requirements>(eff
  * Measures one tool call on the tool metrics and logs it as `studio_tool_call`.
  */
 export const measureToolCall = <Success, Failure, Requirements>(tool: string, effect: Effect.Effect<Success, Failure, Requirements>) => {
-  return measure(effect, { calls: toolCalls, duration: toolDuration, event: 'studio_tool_call' }, { tool });
+  return measure(
+    effect,
+    {
+      calls: toolCalls,
+      duration: toolDuration,
+      event: 'studio_tool_call',
+    },
+    {
+      tool,
+    },
+  );
 };
 
 /**
  * Measures one provider call on the provider metrics and logs it as `studio_provider_call`.
  */
 export const measureProviderCall = <Success, Failure, Requirements>(operation: string, effect: Effect.Effect<Success, Failure, Requirements>) => {
-  return measure(effect, { calls: providerCalls, duration: providerDuration, event: 'studio_provider_call' }, { operation });
+  return measure(
+    effect,
+    {
+      calls: providerCalls,
+      duration: providerDuration,
+      event: 'studio_provider_call',
+    },
+    {
+      operation,
+    },
+  );
 };

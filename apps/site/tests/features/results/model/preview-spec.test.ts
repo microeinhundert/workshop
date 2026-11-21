@@ -8,7 +8,12 @@ import { offeredWidths } from '#tests/helpers/preview-views.ts';
 /**
  * Requested widths from zero to well past the largest offered width.
  */
-const RequestedWidth = Schema.Int.check(Schema.isBetween({ maximum: 4096, minimum: 0 }));
+const RequestedWidth = Schema.Int.check(
+  Schema.isBetween({
+    maximum: 4096,
+    minimum: 0,
+  }),
+);
 
 /**
  * Decodes a preview URL's query text into the request it names.
@@ -23,27 +28,71 @@ const servedWidth = (request: PreviewRequest) => {
 };
 
 describe('Preview spec', () => {
-  it.prop('serves exactly the widths offered for a view', { view: PreviewViewSchema, width: RequestedWidth }, ({ view, width }) => {
-    return Option.isSome(servedWidth({ view, width })) === Array.contains(offeredWidths(view), width);
-  });
+  it.prop(
+    'serves exactly the widths offered for a view',
+    {
+      view: PreviewViewSchema,
+      width: RequestedWidth,
+    },
+    ({ view, width }) => {
+      return (
+        Option.isSome(
+          servedWidth({
+            view,
+            width,
+          }),
+        ) === Array.contains(offeredWidths(view), width)
+      );
+    },
+  );
 
-  it.prop('reads the view and width a query names', { view: PreviewViewSchema, width: RequestedWidth }, ({ view, width }) => {
-    return Option.exists(Result.getSuccess(decodeQuery(new URLSearchParams({ view, width: `${width}` }))), (request) => {
-      return request.view === view && request.width === width;
-    });
-  });
+  it.prop(
+    'reads the view and width a query names',
+    {
+      view: PreviewViewSchema,
+      width: RequestedWidth,
+    },
+    ({ view, width }) => {
+      return Option.exists(
+        Result.getSuccess(
+          decodeQuery(
+            new URLSearchParams({
+              view,
+              width: `${width}`,
+            }),
+          ),
+        ),
+        (request) => {
+          return request.view === view && request.width === width;
+        },
+      );
+    },
+  );
 
   it('reads a query without a view as the detail view at its default width', () => {
     const request = decodeQuery(new URLSearchParams());
 
-    assert.deepStrictEqual(Result.getSuccess(request), Option.some({ view: 'detail' }));
+    assert.deepStrictEqual(
+      Result.getSuccess(request),
+      Option.some({
+        view: 'detail',
+      }),
+    );
   });
 
   it('gives each view and width its own cache key', () => {
     const keys = Array.flatMap(PreviewViewSchema.literals, (view) => {
       return Array.getSomes(
         Array.map(offeredWidths(view), (width) => {
-          return Option.map(Result.getSuccess(previewSpec({ view, width })), Struct.get('key'));
+          return Option.map(
+            Result.getSuccess(
+              previewSpec({
+                view,
+                width,
+              }),
+            ),
+            Struct.get('key'),
+          );
         }),
       );
     });
@@ -52,24 +101,57 @@ describe('Preview spec', () => {
   });
 
   it.each([
-    { view: 'detail', width: 960 },
-    { view: 'gallery', width: 480 },
+    {
+      view: 'detail',
+      width: 960,
+    },
+    {
+      view: 'gallery',
+      width: 480,
+    },
   ] as const)('serves the $view view at $width pixels when no width is given', ({ view, width }) => {
-    assert.deepStrictEqual(servedWidth({ view }), Option.some(width));
+    assert.deepStrictEqual(
+      servedWidth({
+        view,
+      }),
+      Option.some(width),
+    );
   });
 
   it.each([
-    { query: 'width=' },
-    { query: 'width=%20' },
-    { query: 'width=%20320' },
-    { query: 'width=0x1E0' },
-    { query: 'width=1e3' },
-    { query: 'width=-480' },
-    { query: 'width=480.0' },
-    { query: 'width=NaN' },
-    { query: 'width=320px' },
-    { query: 'width=320&width=480' },
-    { query: 'view=untrusted' },
+    {
+      query: 'width=',
+    },
+    {
+      query: 'width=%20',
+    },
+    {
+      query: 'width=%20320',
+    },
+    {
+      query: 'width=0x1E0',
+    },
+    {
+      query: 'width=1e3',
+    },
+    {
+      query: 'width=-480',
+    },
+    {
+      query: 'width=480.0',
+    },
+    {
+      query: 'width=NaN',
+    },
+    {
+      query: 'width=320px',
+    },
+    {
+      query: 'width=320&width=480',
+    },
+    {
+      query: 'view=untrusted',
+    },
   ])('rejects the query $query', ({ query }) => {
     const request = decodeQuery(new URLSearchParams(query));
 

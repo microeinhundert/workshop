@@ -4,28 +4,60 @@ import { noObjectParameters } from '#src/rules/no-object-parameters.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'objectParameter' };
+const ERROR = {
+  messageId: 'objectParameter',
+};
 
 ruleTester.run('studio/no-object-parameters', noObjectParameters, {
   invalid: [
-    { code: 'function f(value: object) {}', errors: [ERROR] },
-    { code: 'type Alias = object; function f(value: Alias) {}', errors: [ERROR] },
-    { code: 'type Alias = (object); function f(value: Alias) {}', errors: [ERROR] },
+    {
+      code: 'function f(value: object) {}',
+      errors: [ERROR],
+    },
+    {
+      code: 'type Alias = object; function f(value: Alias) {}',
+      errors: [ERROR],
+    },
+    {
+      code: 'type Alias = (object); function f(value: Alias) {}',
+      errors: [ERROR],
+    },
     {
       code: 'type Item = object; type Fallback<Input> = Input extends infer Item ? string : (value: Item) => void;',
       errors: [ERROR],
     },
     {
       code: 'function consume(value: object = {}): void {}',
-      errors: [{ ...ERROR, data: { parameter: 'value' } }],
+      errors: [
+        {
+          ...ERROR,
+          data: {
+            parameter: 'value',
+          },
+        },
+      ],
     },
     {
       code: 'function consume({ value }: object = {}): void {}',
-      errors: [{ ...ERROR, data: { parameter: '{ value }' } }],
+      errors: [
+        {
+          ...ERROR,
+          data: {
+            parameter: '{ value }',
+          },
+        },
+      ],
     },
     {
       code: 'type Bag = object; function consume({ value }: Bag): void {}',
-      errors: [{ ...ERROR, data: { parameter: '{ value }' } }],
+      errors: [
+        {
+          ...ERROR,
+          data: {
+            parameter: '{ value }',
+          },
+        },
+      ],
     },
     {
       code: 'function outer() { type Payload = object; function consume(value: Payload) {} }',

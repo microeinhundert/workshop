@@ -12,7 +12,11 @@ const MAX_REFERENCE_SIZE = ByteSize.mebibytes(20);
  */
 export const requireReferenceBudget = (bytes: number): Result.Result<void, ValidationError> => {
   if (ByteSize.isGreaterThan(ByteSize.bytes(bytes), MAX_REFERENCE_SIZE)) {
-    return Result.fail(ValidationError.make({ message: 'Combined reference images must be at most 20 MiB; use smaller images or remove an optional reference' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Combined reference images must be at most 20 MiB; use smaller images or remove an optional reference',
+      }),
+    );
   }
 
   return Result.void;

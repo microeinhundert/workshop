@@ -16,14 +16,25 @@ export const GROUP_MEMBER_PREFIX = 'bgi_';
 /**
  * Whether a requested group size is a whole number within the allowed range.
  */
-const isGroupCount = Schema.is(Schema.Int.check(Schema.isBetween({ maximum: MAX_GROUP_COUNT, minimum: 1 })));
+const isGroupCount = Schema.is(
+  Schema.Int.check(
+    Schema.isBetween({
+      maximum: MAX_GROUP_COUNT,
+      minimum: 1,
+    }),
+  ),
+);
 
 /**
  * Fails unless the requested group size is a whole number within the allowed range.
  */
 export const requireGroupCount = (count: number): Result.Result<number, ValidationError> => {
   if (!isGroupCount(count)) {
-    return Result.fail(ValidationError.make({ message: `Bulk count must be an integer from 1 to ${MAX_GROUP_COUNT}` }));
+    return Result.fail(
+      ValidationError.make({
+        message: `Bulk count must be an integer from 1 to ${MAX_GROUP_COUNT}`,
+      }),
+    );
   }
 
   return Result.succeed(count);
@@ -34,7 +45,11 @@ export const requireGroupCount = (count: number): Result.Result<number, Validati
  */
 export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<void, ValidationError> => {
   if (String.startsWith(GROUP_MEMBER_PREFIX)(ref.requestId)) {
-    return Result.fail(ValidationError.make({ message: 'Bulk member IDs are reserved; resume submission through the original group' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Bulk member IDs are reserved; resume submission through the original group',
+      }),
+    );
   }
 
   return Result.void;

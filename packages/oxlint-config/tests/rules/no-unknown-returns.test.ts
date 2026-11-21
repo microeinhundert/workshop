@@ -4,19 +4,48 @@ import { noUnknownReturns } from '#src/rules/no-unknown-returns.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'unknownReturn' };
+const ERROR = {
+  messageId: 'unknownReturn',
+};
 
 ruleTester.run('studio/no-unknown-returns', noUnknownReturns, {
   invalid: [
-    { code: 'function load(): unknown { return input; }', errors: [ERROR] },
-    { code: 'const load = (): unknown => input;', errors: [ERROR] },
-    { code: 'type Loader = () => unknown;', errors: [ERROR] },
-    { code: 'interface Loader { load(): unknown }', errors: [ERROR] },
-    { code: 'declare function load(): unknown;', errors: [ERROR] },
-    { code: 'function load(): string | unknown { return input; }', errors: [ERROR] },
-    { code: 'function load(): Promise<unknown> { return promise; }', errors: [ERROR] },
-    { code: 'type UnknownValue = unknown; function load(): UnknownValue { return input; }', errors: [ERROR] },
-    { code: 'type Item = unknown; type Fallback<Input> = Input extends infer Item ? string : () => Item;', errors: [ERROR] },
+    {
+      code: 'function load(): unknown { return input; }',
+      errors: [ERROR],
+    },
+    {
+      code: 'const load = (): unknown => input;',
+      errors: [ERROR],
+    },
+    {
+      code: 'type Loader = () => unknown;',
+      errors: [ERROR],
+    },
+    {
+      code: 'interface Loader { load(): unknown }',
+      errors: [ERROR],
+    },
+    {
+      code: 'declare function load(): unknown;',
+      errors: [ERROR],
+    },
+    {
+      code: 'function load(): string | unknown { return input; }',
+      errors: [ERROR],
+    },
+    {
+      code: 'function load(): Promise<unknown> { return promise; }',
+      errors: [ERROR],
+    },
+    {
+      code: 'type UnknownValue = unknown; function load(): UnknownValue { return input; }',
+      errors: [ERROR],
+    },
+    {
+      code: 'type Item = unknown; type Fallback<Input> = Input extends infer Item ? string : () => Item;',
+      errors: [ERROR],
+    },
     {
       code: 'function outer() { type Result = unknown; function load(): Result { return input; } }',
       errors: [ERROR],

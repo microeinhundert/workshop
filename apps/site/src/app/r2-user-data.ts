@@ -38,7 +38,10 @@ export const storageAdapters = (bucket: ObjectBucket, userId: string) => {
  */
 const CREDENTIAL_KEY = credentialEncryptionKey.pipe(
   Effect.mapError((cause) => {
-    return CredentialConfigurationError.make({ cause, message: 'Credential storage needs configuration' });
+    return CredentialConfigurationError.make({
+      cause,
+      message: 'Credential storage needs configuration',
+    });
   }),
 );
 
@@ -52,7 +55,12 @@ export const r2UserData = (crypto: VaultCrypto, environment: Environment) => {
       const configuration = yield* ConfigProvider.ConfigProvider;
       const encryptionKey = CREDENTIAL_KEY.pipe(Effect.provideService(ConfigProvider.ConfigProvider, configuration));
       const adapters = storageAdapters(environment.BUCKET, userId);
-      const credentials = new EncryptedCredentialVault(adapters.storage, { crypto, encryptionKey, userId });
+
+      const credentials = new EncryptedCredentialVault(adapters.storage, {
+        crypto,
+        encryptionKey,
+        userId,
+      });
 
       return Context.make(Compositions, adapters.compositions).pipe(
         Context.add(Generations, adapters.generations),

@@ -14,14 +14,30 @@ export const prepared = Effect.gen(function* () {
   yield* Effect.forEach(
     ['scene', 'person'] as const,
     (role) => {
-      return app.attachImage({ draftId: draft.id, file: {}, purpose: '', referenceKey: '', role });
+      return app.attachImage({
+        draftId: draft.id,
+        file: {},
+        purpose: '',
+        referenceKey: '',
+        role,
+      });
     },
-    { concurrency: 1, discard: true },
+    {
+      concurrency: 1,
+      discard: true,
+    },
   );
 
-  yield* app.update(draft.id, { boxes: layout(), prompt: CAPTION });
+  yield* app.update(draft.id, {
+    boxes: layout(),
+    prompt: CAPTION,
+  });
 
-  return { app, draft, ref: generationRef(draft.id, 'request-1') };
+  return {
+    app,
+    draft,
+    ref: generationRef(draft.id, 'request-1'),
+  };
 });
 
 /**
@@ -52,7 +68,11 @@ export const startedGroup = Effect.fn('startedGroup')(function* (count: number) 
   const ref = generationRef(setup.draft.id, 'group-request');
   const group = yield* setup.app.submitGroup(ref, count);
 
-  return { ...setup, group, ref };
+  return {
+    ...setup,
+    group,
+    ref,
+  };
 });
 
 /**
@@ -68,7 +88,12 @@ export const requestedGroup = Effect.fnUntraced(function* (count: number) {
 /**
  * The reference of the group member at the given position, starting at zero; a missing member fails the test.
  */
-export const memberRef = <Member>(group: { readonly items: readonly Member[] }, index: number) => {
+export const memberRef = <Member>(
+  group: {
+    readonly items: readonly Member[];
+  },
+  index: number,
+) => {
   return Effect.fromOption(Array.get(group.items, index));
 };
 

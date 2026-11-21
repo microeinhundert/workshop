@@ -76,7 +76,11 @@ const checkSequence = (context: Context, node: SequenceType) => {
     return;
   }
 
-  context.report({ fix: prefixReadonly(context, node), messageId: 'readonlySequence', node });
+  context.report({
+    fix: prefixReadonly(context, node),
+    messageId: 'readonlySequence',
+    node,
+  });
 };
 
 /**
@@ -108,7 +112,9 @@ const checkCollectionReference = (context: Context, node: ESTree.TSTypeReference
   const { typeName } = node;
 
   context.report({
-    data: { replacement: replacement.value },
+    data: {
+      replacement: replacement.value,
+    },
     fix: (fixer) => {
       return fixer.replaceText(typeName, replacement.value);
     },

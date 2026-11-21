@@ -28,11 +28,17 @@ const encodeChoices = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown))
 export const requireChoices = (choices: Choices) => {
   return Result.gen(function* () {
     const serialized = yield* Result.mapError(encodeChoices(choices), () => {
-      return ValidationError.make({ message: 'Invalid choices' });
+      return ValidationError.make({
+        message: 'Invalid choices',
+      });
     });
 
     if (String.length(serialized) > MAX_CHOICES_LENGTH) {
-      return yield* Result.fail(ValidationError.make({ message: 'Choices too long' }));
+      return yield* Result.fail(
+        ValidationError.make({
+          message: 'Choices too long',
+        }),
+      );
     }
 
     return choices;

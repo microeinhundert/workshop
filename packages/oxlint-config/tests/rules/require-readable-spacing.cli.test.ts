@@ -8,7 +8,12 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
  */
 const OxlintConfig = Schema.fromJsonString(
   Schema.Struct({
-    jsPlugins: Schema.Array(Schema.Struct({ name: Schema.String, specifier: Schema.String })),
+    jsPlugins: Schema.Array(
+      Schema.Struct({
+        name: Schema.String,
+        specifier: Schema.String,
+      }),
+    ),
     rules: Schema.Record(Schema.String, Schema.String),
   }),
 );
@@ -38,19 +43,37 @@ interface Probe {
 const makeProbe = Effect.fn('makeProbe')(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: 'readable-spacing-' });
+
+  const root = yield* fileSystem.makeTempDirectoryScoped({
+    prefix: 'readable-spacing-',
+  });
+
   const config = path.join(root, 'oxlint.json');
   const first = path.join(root, 'first.ts');
   const second = path.join(root, 'second.ts');
   const specifier = path.resolve('src/studio-plugin.ts');
 
-  const configText = yield* Schema.encodeEffect(OxlintConfig)({ jsPlugins: [{ name: 'studio', specifier }], rules: { 'studio/require-readable-spacing': 'error' } });
+  const configText = yield* Schema.encodeEffect(OxlintConfig)({
+    jsPlugins: [
+      {
+        name: 'studio',
+        specifier,
+      },
+    ],
+    rules: {
+      'studio/require-readable-spacing': 'error',
+    },
+  });
 
   yield* fileSystem.writeFileString(config, configText);
   yield* fileSystem.writeFileString(first, DOCUMENTED_BINDINGS);
   yield* fileSystem.writeFileString(second, GROUPED_BINDINGS);
 
-  return { config, first, second };
+  return {
+    config,
+    first,
+    second,
+  };
 });
 
 /**
@@ -62,7 +85,9 @@ const OXLINT_SHUTDOWN_GRACE = Duration.seconds(5);
  * Oxlint invocation on the probe files, with extra flags such as `--fix`.
  */
 const oxlint = (probe: Probe, flags: readonly string[]) => {
-  return ChildProcess.make('oxlint', ['--config', probe.config, ...flags, probe.first, probe.second], { forceKillAfter: OXLINT_SHUTDOWN_GRACE });
+  return ChildProcess.make('oxlint', ['--config', probe.config, ...flags, probe.first, probe.second], {
+    forceKillAfter: OXLINT_SHUTDOWN_GRACE,
+  });
 };
 
 /**
@@ -94,7 +119,10 @@ layer(NodeServices.layer)('studio/require-readable-spacing through the Oxlint CL
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const probe = yield* makeProbe();
       const exitCode = yield* lintExitCode(probe, []);
-      const output = yield* spawner.string(oxlint(probe, []), { includeStderr: true });
+
+      const output = yield* spawner.string(oxlint(probe, []), {
+        includeStderr: true,
+      });
 
       assert.strictEqual(exitCode, 1);
       assert.match(output, /require-readable-spacing/u);

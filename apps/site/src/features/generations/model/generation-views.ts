@@ -56,7 +56,13 @@ const PendingPollSchema = Schema.Struct({
  * The outcome of polling a generation: its stored result once ready, otherwise its progress, each with
  * guidance on whether to poll again.
  */
-export const PollOutcomeSchema = Schema.Union([Schema.Struct({ ...STORED_RESULT_FIELDS, polling: PollingGuidanceSchema }), PendingPollSchema]);
+export const PollOutcomeSchema = Schema.Union([
+  Schema.Struct({
+    ...STORED_RESULT_FIELDS,
+    polling: PollingGuidanceSchema,
+  }),
+  PendingPollSchema,
+]);
 
 /**
  * A finished generation and its stored image before the Studio links that download it and open its detail page.
@@ -68,7 +74,11 @@ export type UnlinkedStoredResult = Omit<typeof StoredResultSchema.Type, 'result'
 /**
  * The outcome of polling a generation before the stored image of a ready generation is linked.
  */
-export type UnlinkedPollOutcome = typeof PendingPollSchema.Type | (UnlinkedStoredResult & { readonly polling: typeof PollingGuidanceSchema.Type });
+export type UnlinkedPollOutcome =
+  | typeof PendingPollSchema.Type
+  | (UnlinkedStoredResult & {
+      readonly polling: typeof PollingGuidanceSchema.Type;
+    });
 
 /**
  * The tombstone answer of a deleted individual generation.

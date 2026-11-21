@@ -12,7 +12,12 @@ import { TEST_KEY } from '#tests/helpers/studio-network.ts';
  * Fields of the structured error log the diagnostics test inspects.
  */
 const ErrorLog = Schema.Struct({
-  annotations: Schema.Struct({ errorType: Schema.String, method: Schema.String, requestId: Schema.String, route: Schema.String }),
+  annotations: Schema.Struct({
+    errorType: Schema.String,
+    method: Schema.String,
+    requestId: Schema.String,
+    route: Schema.String,
+  }),
   message: Schema.Literal('studio_request_defect'),
 });
 
@@ -25,7 +30,11 @@ const decodeErrorLines = Schema.decodeUnknownEffect(Schema.Tuple([Schema.fromJso
  * Fields of the structured error log a defective tool call writes: the only error line, with the tool's name.
  */
 const ToolErrorLog = Schema.Struct({
-  annotations: Schema.Struct({ errorType: Schema.Literal('TypeError'), requestId: Schema.String, tool: Schema.Literal('compose_attach_image') }),
+  annotations: Schema.Struct({
+    errorType: Schema.Literal('TypeError'),
+    requestId: Schema.String,
+    tool: Schema.Literal('compose_attach_image'),
+  }),
   message: Schema.Literal('studio_request_defect'),
 });
 
@@ -44,31 +53,58 @@ const crash = () => {
 /**
  * A key check that crashes instead of answering.
  */
-const CRASHING_KEY_CHECK = Layer.succeed(KeyVerification, KeyVerification.of({ verify: crash }));
+const CRASHING_KEY_CHECK = Layer.succeed(
+  KeyVerification,
+  KeyVerification.of({
+    verify: crash,
+  }),
+);
 
 /**
  * Chat attachments whose download crashes instead of answering.
  */
-const CRASHING_ATTACHMENTS = Layer.succeed(Attachments, Attachments.of({ download: crash }));
+const CRASHING_ATTACHMENTS = Layer.succeed(
+  Attachments,
+  Attachments.of({
+    download: crash,
+  }),
+);
 
 /**
  * Connection form submission that crashes on a key check defect whose message carries private data.
  */
 const crashingConnectionRequest = Effect.gen(function* () {
-  const fixture = yield* studio({ replacements: CRASHING_KEY_CHECK });
+  const fixture = yield* studio({
+    replacements: CRASHING_KEY_CHECK,
+  });
 
-  const response = yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: TEST_KEY }), method: 'POST' });
+  const response = yield* fixture.request('/actions/connection', {
+    body: new URLSearchParams({
+      key: TEST_KEY,
+    }),
+    method: 'POST',
+  });
 
-  return { errorLines: yield* fixture.loggedLines('error'), response };
+  return {
+    errorLines: yield* fixture.loggedLines('error'),
+    response,
+  };
 });
 
 describe('Defect diagnostics', () => {
   it.effect('reports an MCP tool defect without its message or stack and correlates the error result', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio({ replacements: CRASHING_ATTACHMENTS });
+      const fixture = yield* studio({
+        replacements: CRASHING_ATTACHMENTS,
+      });
+
       const draft = yield* fixture.tool('compose_create');
 
-      const failure = yield* fixture.toolError('compose_attach_image', { draftId: draft.id, file: imageFile(), role: 'scene' });
+      const failure = yield* fixture.toolError('compose_attach_image', {
+        draftId: draft.id,
+        file: imageFile(),
+        role: 'scene',
+      });
 
       const [record] = yield* Effect.flatMap(fixture.loggedLines('error'), decodeToolErrorLines);
       const lines = yield* fixture.everyLoggedLine;
@@ -95,7 +131,13 @@ describe('Defect diagnostics', () => {
 
       const answer = yield* errorAnswer(response);
       const requestId = yield* Effect.fromOption(Option.fromNullishOr(response.headers.get('x-request-id')));
-      assert.deepStrictEqual(answer, { body: { error: 'Studio request failed', requestId }, status: 500 });
+      assert.deepStrictEqual(answer, {
+        body: {
+          error: 'Studio request failed',
+          requestId,
+        },
+        status: 500,
+      });
     });
   });
 });

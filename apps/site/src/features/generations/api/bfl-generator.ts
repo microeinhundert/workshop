@@ -25,18 +25,27 @@ const DEFAULT_POLL_TIMEOUT = Duration.seconds(15);
 /**
  * Time limit for downloading a result image.
  */
-const DOWNLOAD_DEADLINE: Deadline = { duration: '20 seconds', message: 'Result download timed out; resume this job' };
+const DOWNLOAD_DEADLINE: Deadline = {
+  duration: '20 seconds',
+  message: 'Result download timed out; resume this job',
+};
 
 /**
  * Time limit for a submission; after it the outcome is uncertain, so the job must be resumed rather than
  * resubmitted.
  */
-const SUBMISSION_DEADLINE: Deadline = { duration: '30 seconds', message: 'BFL submission timed out; outcome is uncertain. Resume the same request.' };
+const SUBMISSION_DEADLINE: Deadline = {
+  duration: '30 seconds',
+  message: 'BFL submission timed out; outcome is uncertain. Resume the same request.',
+};
 
 /**
  * Time limit for verifying a BFL key.
  */
-const VERIFICATION_DEADLINE: Deadline = { duration: '10 seconds', message: 'BFL connection verification timed out' };
+const VERIFICATION_DEADLINE: Deadline = {
+  duration: '10 seconds',
+  message: 'BFL connection verification timed out',
+};
 
 /**
  * Talks to the BFL API: submits generations, polls their progress, downloads results and verifies keys.
@@ -77,7 +86,9 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
    * Downloads a result image from a validated delivery URL, enforcing the type and size limits.
    */
   readonly download = Effect.fn('BflImageGenerator.download')(
-    { self: this },
+    {
+      self: this,
+    },
     function* (value: string | undefined) {
       const url = yield* domain(() => {
         return requireResultUrl(value);
@@ -94,7 +105,9 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
    * Submits a generation; an HTTP refusal becomes a `Rejected` status.
    */
   readonly submit = Effect.fn('BflImageGenerator.submit')(
-    { self: this },
+    {
+      self: this,
+    },
     function* (input: SubmissionInput, key: Redacted.Redacted) {
       const request = yield* submissionRequest(input, key);
       const response = yield* this.client.execute(request);
@@ -108,9 +121,13 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
    * Confirms BFL accepts the key by reading the account's credits.
    */
   readonly verify = Effect.fn('BflImageGenerator.verify')(
-    { self: this },
+    {
+      self: this,
+    },
     function* (key: Redacted.Redacted) {
-      const response = yield* this.retryingClient.get(CREDITS_URL, { headers: keyHeader(key) });
+      const response = yield* this.retryingClient.get(CREDITS_URL, {
+        headers: keyHeader(key),
+      });
 
       return yield* verificationOutcome(response);
     },
@@ -120,15 +137,22 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
   /**
    * Fetches the current status of a submitted job from its validated polling URL.
    */
-  readonly #pollStatus = Effect.fnUntraced({ self: this }, function* (url: string, key: Redacted.Redacted) {
-    const pollingUrl = yield* domain(() => {
-      return requirePollingUrl(url);
-    });
+  readonly #pollStatus = Effect.fnUntraced(
+    {
+      self: this,
+    },
+    function* (url: string, key: Redacted.Redacted) {
+      const pollingUrl = yield* domain(() => {
+        return requirePollingUrl(url);
+      });
 
-    const response = yield* this.client.get(pollingUrl, { headers: keyHeader(key) });
+      const response = yield* this.client.get(pollingUrl, {
+        headers: keyHeader(key),
+      });
 
-    return yield* pollOutcome(response);
-  });
+      return yield* pollOutcome(response);
+    },
+  );
 
   /**
    * Creates the generator on the given HTTP client, which tests back with a stub.
@@ -143,6 +167,9 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
    * Fetches the current status of a submitted job within the caller's timeout.
    */
   poll(url: string, key: Redacted.Redacted, timeout: Duration.Duration = DEFAULT_POLL_TIMEOUT) {
-    return withDeadline({ duration: timeout, message: 'Polling failed; resume the same job later' })(this.#pollStatus(url, key));
+    return withDeadline({
+      duration: timeout,
+      message: 'Polling failed; resume the same job later',
+    })(this.#pollStatus(url, key));
   }
 }

@@ -30,12 +30,17 @@ export const noForkInLayer = defineRule({
           return;
         }
 
-        context.report({ messageId: 'forkInLayer', node });
+        context.report({
+          messageId: 'forkInLayer',
+          node,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow forking fibers inside layer construction, which leaves a background fiber in the runtime.' },
+    docs: {
+      description: 'Disallow forking fibers inside layer construction, which leaves a background fiber in the runtime.',
+    },
     messages: {
       forkInLayer: 'A fiber forked while a layer is built runs for the lifetime of the runtime, outside every request. Do the work in the request that causes it.',
     },

@@ -9,11 +9,22 @@ import type { PlannedCase } from '#src/plan/plan.ts';
 export const FIXED_CASE: PlannedCase = {
   bflBehaviour: 'success',
   id: 'completed-generation-in-gallery',
-  scenario: [{ builder: 'completed-generations', count: 1 }],
+  scenario: [
+    {
+      builder: 'completed-generations',
+      count: 1,
+    },
+  ],
   seededState: 'A signed-in user with a connected BFL key and one completed generation.',
   steps: [
-    { action: 'Open the gallery.', expected: 'It shows one generation, marked Ready, with its image.' },
-    { action: 'Open the generation.', expected: 'The result page shows the full image.' },
+    {
+      action: 'Open the gallery.',
+      expected: 'It shows one generation, marked Ready, with its image.',
+    },
+    {
+      action: 'Open the generation.',
+      expected: 'The result page shows the full image.',
+    },
   ],
   testPlanItem: Option.none(),
   userStory: 'As a user with a finished generation, I find it in my gallery and open it to see the full image.',

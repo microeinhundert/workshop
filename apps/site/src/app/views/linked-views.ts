@@ -57,14 +57,20 @@ interface LinkSpec<Input, Value, View> extends Pick<LinkedView<Input, Value, Vie
  * The view of a use case whose result needs no presentation.
  */
 const plainView = <Input, Value>(spec: ViewSpec<Input, Value>): LinkedView<Input, Value, Value> => {
-  return { ...spec, present: Effect.succeed<Value> };
+  return {
+    ...spec,
+    present: Effect.succeed<Value>,
+  };
 };
 
 /**
  * The view of a use case whose result is presented by adding the links of the viewer's origin.
  */
 const linkedView = <Input, Value, View>({ link, ...spec }: LinkSpec<Input, Value, View>): LinkedView<Input, Value, View> => {
-  return { ...spec, present: flow(link, Effect.succeed) };
+  return {
+    ...spec,
+    present: flow(link, Effect.succeed),
+  };
 };
 
 /**

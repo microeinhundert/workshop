@@ -8,7 +8,15 @@ import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-ru
  * user's own login.
  */
 export const gh = Effect.fnUntraced(function* (args: readonly string[]) {
-  const run = yield* Effect.flatMap(runTool('gh', ChildProcess.make('gh', args, { forceKillAfter: TOOL_SHUTDOWN_GRACE })), requireSuccess);
+  const run = yield* Effect.flatMap(
+    runTool(
+      'gh',
+      ChildProcess.make('gh', args, {
+        forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      }),
+    ),
+    requireSuccess,
+  );
 
   return run.stdout;
 });

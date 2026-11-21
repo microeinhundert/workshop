@@ -66,7 +66,13 @@ type SuccessDecoders = { readonly [Name in ToolName]: (result: McpSchema.CallToo
 /**
  * Decodes a result's structured content through the JSON codec of a tool's success schema.
  */
-const structuredContentOf = <Success extends Schema.Top & { readonly DecodingServices: never }>(tool: { readonly successSchema: Success }) => {
+const structuredContentOf = <
+  Success extends Schema.Top & {
+    readonly DecodingServices: never;
+  },
+>(tool: {
+  readonly successSchema: Success;
+}) => {
   const decode = Schema.decodeUnknownEffect(Schema.toCodecJson(tool.successSchema));
 
   return (result: McpSchema.CallToolResult) => {

@@ -54,7 +54,11 @@ export interface Scenarios {
  */
 const createAttach = (tool: Tool): Scenarios['attach'] => {
   return (id: string, role: string) => {
-    return tool('compose_attach_image', { draftId: id, file: imageFile(role), role });
+    return tool('compose_attach_image', {
+      draftId: id,
+      file: imageFile(role),
+      role,
+    });
   };
 };
 
@@ -63,7 +67,13 @@ const createAttach = (tool: Tool): Scenarios['attach'] => {
  */
 const createAttachReference = (tool: Tool): Scenarios['attachReference'] => {
   return (id: string, { fileRole = 'outfit', key = 'outfit', purpose = 'Use the clothing cut and fabric' }: ReferenceOptions = {}) => {
-    return tool('compose_attach_image', { draftId: id, file: imageFile(fileRole), purpose, referenceKey: key, role: 'reference' });
+    return tool('compose_attach_image', {
+      draftId: id,
+      file: imageFile(fileRole),
+      purpose,
+      referenceKey: key,
+      role: 'reference',
+    });
   };
 };
 
@@ -90,10 +100,21 @@ const createPrepared = ({ connect, tool }: ScenarioContext): Scenarios['prepared
   return Effect.gen(function* () {
     yield* connect;
     const draft = yield* draftWithImages;
-    yield* tool('compose_update', { boxes: layout(), draftId: draft.id, prompt: CAPTION });
-    const ref: WireRef = { draftId: draft.id, requestId: 'request-1' };
+    yield* tool('compose_update', {
+      boxes: layout(),
+      draftId: draft.id,
+      prompt: CAPTION,
+    });
 
-    return { draft, ref };
+    const ref: WireRef = {
+      draftId: draft.id,
+      requestId: 'request-1',
+    };
+
+    return {
+      draft,
+      ref,
+    };
   });
 };
 

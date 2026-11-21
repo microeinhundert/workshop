@@ -11,32 +11,52 @@ import { cannedImage } from '#src/site/canned-image.ts';
 /**
  * The fake BFL on a test server, with its script and a client that calls it.
  */
-const fakeBflLayer = HttpRouter.serve(fakeBflRoutes, { disableListenLog: true, disableLogger: true }).pipe(Layer.provideMerge(BflScript.layer), Layer.provideMerge(NodeHttpServer.layerTest));
+const fakeBflLayer = HttpRouter.serve(fakeBflRoutes, {
+  disableListenLog: true,
+  disableLogger: true,
+}).pipe(Layer.provideMerge(BflScript.layer), Layer.provideMerge(NodeHttpServer.layerTest));
 
 /**
  * A key the fake accepts.
  */
-const KEY = { 'x-key': 'any-key' };
+const KEY = {
+  'x-key': 'any-key',
+};
 
 /**
  * BFL's answer to an accepted submission, as the Site reads it.
  */
-const SubmissionSchema = Schema.Struct({ id: Schema.String, polling_url: Schema.String });
+const SubmissionSchema = Schema.Struct({
+  id: Schema.String,
+  polling_url: Schema.String,
+});
 
 /**
  * BFL's answer to a status poll, as the Site reads it.
  */
 const StatusSchema = Schema.Struct({
-  details: Schema.optionalKey(Schema.Struct({ error: Schema.String })),
+  details: Schema.optionalKey(
+    Schema.Struct({
+      error: Schema.String,
+    }),
+  ),
   id: Schema.String,
-  result: Schema.optionalKey(Schema.Struct({ sample: Schema.String })),
+  result: Schema.optionalKey(
+    Schema.Struct({
+      sample: Schema.String,
+    }),
+  ),
   status: Schema.String,
 });
 
 /**
  * Sends a submission with an accepted key.
  */
-const submission = HttpClient.execute(HttpClientRequest.post('/v1/flux-3-image', { headers: KEY }));
+const submission = HttpClient.execute(
+  HttpClientRequest.post('/v1/flux-3-image', {
+    headers: KEY,
+  }),
+);
 
 /**
  * Submits a generation and returns the fake's decoded answer.
@@ -47,7 +67,15 @@ const submit = Effect.flatMap(submission, HttpClientResponse.schemaBodyJson(Subm
  * Polls a job and returns the fake's decoded answer.
  */
 const poll = (id: string) => {
-  return Effect.flatMap(HttpClient.get('/v1/get_result', { headers: KEY, urlParams: { id } }), HttpClientResponse.schemaBodyJson(StatusSchema));
+  return Effect.flatMap(
+    HttpClient.get('/v1/get_result', {
+      headers: KEY,
+      urlParams: {
+        id,
+      },
+    }),
+    HttpClientResponse.schemaBodyJson(StatusSchema),
+  );
 };
 
 /**
@@ -75,8 +103,15 @@ const submitAndPoll = Effect.fnUntraced(function* (behaviour: BflBehaviour) {
 layer(fakeBflLayer)('Fake BFL routes', (it) => {
   it.effect('accepts any key but the designated invalid one on the credits read', () => {
     return Effect.gen(function* () {
-      const accepted = yield* HttpClient.get('/v1/credits', { headers: KEY });
-      const rejected = yield* HttpClient.get('/v1/credits', { headers: { 'x-key': INVALID_BFL_KEY } });
+      const accepted = yield* HttpClient.get('/v1/credits', {
+        headers: KEY,
+      });
+
+      const rejected = yield* HttpClient.get('/v1/credits', {
+        headers: {
+          'x-key': INVALID_BFL_KEY,
+        },
+      });
 
       assert.deepStrictEqual([accepted.status, rejected.status], [200, 403]);
     });
@@ -107,11 +142,26 @@ layer(fakeBflLayer)('Fake BFL routes', (it) => {
     });
   });
 
-  it.effect.each<{ readonly behaviour: BflBehaviour }>([{ behaviour: 'success' }, { behaviour: 'invalid-key' }])('finishes a $behaviour job at once with its image on the BFL delivery host', ({ behaviour }) => {
+  it.effect.each<{
+    readonly behaviour: BflBehaviour;
+  }>([
+    {
+      behaviour: 'success',
+    },
+    {
+      behaviour: 'invalid-key',
+    },
+  ])('finishes a $behaviour job at once with its image on the BFL delivery host', ({ behaviour }) => {
     return Effect.gen(function* () {
       const status = yield* submitAndPoll(behaviour);
 
-      assert.deepStrictEqual(status, { id: status.id, result: { sample: `https://delivery.bfl.ai/results/${status.id}.png` }, status: 'Ready' });
+      assert.deepStrictEqual(status, {
+        id: status.id,
+        result: {
+          sample: `https://delivery.bfl.ai/results/${status.id}.png`,
+        },
+        status: 'Ready',
+      });
     });
   });
 
@@ -119,7 +169,10 @@ layer(fakeBflLayer)('Fake BFL routes', (it) => {
     return Effect.gen(function* () {
       const status = yield* submitAndPoll('pending');
 
-      assert.deepStrictEqual(status, { id: status.id, status: 'Pending' });
+      assert.deepStrictEqual(status, {
+        id: status.id,
+        status: 'Pending',
+      });
     });
   });
 
@@ -127,7 +180,13 @@ layer(fakeBflLayer)('Fake BFL routes', (it) => {
     return Effect.gen(function* () {
       const status = yield* submitAndPoll('failed');
 
-      assert.deepStrictEqual(status, { details: { error: 'The fake BFL failed this generation.' }, id: status.id, status: 'Error' });
+      assert.deepStrictEqual(status, {
+        details: {
+          error: 'The fake BFL failed this generation.',
+        },
+        id: status.id,
+        status: 'Error',
+      });
     });
   });
 
@@ -135,7 +194,10 @@ layer(fakeBflLayer)('Fake BFL routes', (it) => {
     return Effect.gen(function* () {
       const status = yield* submitAndPoll('moderated');
 
-      assert.deepStrictEqual(status, { id: status.id, status: 'Content Moderated' });
+      assert.deepStrictEqual(status, {
+        id: status.id,
+        status: 'Content Moderated',
+      });
     });
   });
 
@@ -166,13 +228,18 @@ layer(fakeBflLayer)('Fake BFL routes', (it) => {
     return Effect.gen(function* () {
       const status = yield* poll('unknown-job');
 
-      assert.deepStrictEqual(status, { id: 'unknown-job', status: 'Task not found' });
+      assert.deepStrictEqual(status, {
+        id: 'unknown-job',
+        status: 'Task not found',
+      });
     });
   });
 
   it.effect('rejects a status poll that names no job', () => {
     return Effect.gen(function* () {
-      const response = yield* HttpClient.get('/v1/get_result', { headers: KEY });
+      const response = yield* HttpClient.get('/v1/get_result', {
+        headers: KEY,
+      });
 
       assert.strictEqual(response.status, 400);
     });

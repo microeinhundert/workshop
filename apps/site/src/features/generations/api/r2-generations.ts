@@ -32,10 +32,14 @@ const SAVE_RETRIES = 3;
 const writeCondition = (object: Option.Option<ObjectVersion>): ObjectWriteCondition => {
   return Option.match(object, {
     onNone: () => {
-      return { etagDoesNotMatch: '*' };
+      return {
+        etagDoesNotMatch: '*',
+      };
     },
     onSome: (current) => {
-      return { etagMatches: current.etag };
+      return {
+        etagMatches: current.etag,
+      };
     },
   });
 };
@@ -46,10 +50,15 @@ const writeCondition = (object: Option.Option<ObjectVersion>): ObjectWriteCondit
 const listOptions = (cursor: string | undefined) => {
   return Option.match(presentText(cursor), {
     onNone: () => {
-      return { limit: PAGE_LIMIT };
+      return {
+        limit: PAGE_LIMIT,
+      };
     },
     onSome: (next) => {
-      return { cursor: next, limit: PAGE_LIMIT };
+      return {
+        cursor: next,
+        limit: PAGE_LIMIT,
+      };
     },
   });
 };
@@ -74,49 +83,81 @@ export class R2Generations implements GenerationRepository {
   /**
    * Writes a new record only when none exists yet, returning whether this caller won the claim.
    */
-  readonly claim = Effect.fn('R2Generations.claim')({ self: this }, function* (generation: GenerationRecord) {
-    const written = yield* this.storage.write({ onlyIf: { etagDoesNotMatch: '*' }, path: this.path(generation.ref), record: GENERATION_RECORD, value: generation });
+  readonly claim = Effect.fn('R2Generations.claim')(
+    {
+      self: this,
+    },
+    function* (generation: GenerationRecord) {
+      const written = yield* this.storage.write({
+        onlyIf: {
+          etagDoesNotMatch: '*',
+        },
+        path: this.path(generation.ref),
+        record: GENERATION_RECORD,
+        value: generation,
+      });
 
-    return Option.isSome(written);
-  });
+      return Option.isSome(written);
+    },
+  );
 
   /**
    * Decodes the record the stored object currently holds, or none when no object is stored.
    */
-  readonly currentRecord = Effect.fnUntraced({ self: this }, function* (object: Option.Option<ObjectBody>) {
-    return yield* Effect.transposeOption(
-      Option.map(object, (found) => {
-        return this.storage.decode(found, GENERATION_RECORD);
-      }),
-    );
-  });
+  readonly currentRecord = Effect.fnUntraced(
+    {
+      self: this,
+    },
+    function* (object: Option.Option<ObjectBody>) {
+      return yield* Effect.transposeOption(
+        Option.map(object, (found) => {
+          return this.storage.decode(found, GENERATION_RECORD);
+        }),
+      );
+    },
+  );
 
   /**
    * Reads one page of visible records under a storage prefix.
    */
-  readonly page = Effect.fnUntraced({ self: this }, function* (prefix: string, cursor?: string) {
-    const page = yield* this.storage.list(prefix, GENERATION_RECORD, listOptions(cursor));
+  readonly page = Effect.fnUntraced(
+    {
+      self: this,
+    },
+    function* (prefix: string, cursor?: string) {
+      const page = yield* this.storage.list(prefix, GENERATION_RECORD, listOptions(cursor));
 
-    return { items: Array.filter(page.items, isListedRecord), nextCursor: page.nextCursor };
-  });
+      return {
+        items: Array.filter(page.items, isListedRecord),
+        nextCursor: page.nextCursor,
+      };
+    },
+  );
 
   /**
    * Lists one draft's visible records.
    */
-  readonly list = Effect.fn('R2Generations.list')({ self: this }, function* (draft: string, cursor?: string) {
-    const prefix = yield* domain(() => {
-      return draftPrefix(draft);
-    });
+  readonly list = Effect.fn('R2Generations.list')(
+    {
+      self: this,
+    },
+    function* (draft: string, cursor?: string) {
+      const prefix = yield* domain(() => {
+        return draftPrefix(draft);
+      });
 
-    return yield* this.page(prefix, cursor);
-  });
+      return yield* this.page(prefix, cursor);
+    },
+  );
 
   /**
    * Overwrites a record with optimistic concurrency, retrying lost races. A save the domain refuses, such as one that
    * would resurrect a deleted record, reports why instead of writing.
    */
   readonly save = Effect.fn('R2Generations.save')(
-    { self: this },
+    {
+      self: this,
+    },
     function* (generation: GenerationRecord) {
       const path = this.path(generation.ref);
       const object = yield* this.storage.blob(path);
@@ -127,15 +168,25 @@ export class R2Generations implements GenerationRepository {
         return refusal.value;
       }
 
-      const written = yield* this.storage.write({ onlyIf: writeCondition(object), path, record: GENERATION_RECORD, value: generation });
+      const written = yield* this.storage.write({
+        onlyIf: writeCondition(object),
+        path,
+        record: GENERATION_RECORD,
+        value: generation,
+      });
 
       if (Option.isNone(written)) {
-        return yield* StorageConflictError.make({ message: 'Generation changed concurrently; retry the same operation' });
+        return yield* StorageConflictError.make({
+          message: 'Generation changed concurrently; retry the same operation',
+        });
       }
 
       return WRITTEN;
     },
-    Effect.retry({ times: SAVE_RETRIES, while: Predicate.isTagged('StorageConflictError') }),
+    Effect.retry({
+      times: SAVE_RETRIES,
+      while: Predicate.isTagged('StorageConflictError'),
+    }),
   );
 
   /**

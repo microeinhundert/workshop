@@ -22,21 +22,34 @@ const UNCACHED = 'no-store';
  * Built browser code as a file of the media type its name implies.
  */
 const builtFile = (name: string, source: string) => {
-  return new File([source], name, { type: detectMimeType(name) ?? '' });
+  return new File([source], name, {
+    type: detectMimeType(name) ?? '',
+  });
 };
 
 /**
  * Serves a built file: content type, length, `nosniff` and `HEAD` handling come from Remix.
  */
 const assetResponse = (request: Request, file: File, cacheControl: string) => {
-  return createFileResponse(file, request, { cacheControl, etag: false, lastModified: false });
+  return createFileResponse(file, request, {
+    cacheControl,
+    etag: false,
+    lastModified: false,
+  });
 };
 
 /**
  * Serves a top-level script, refusing a version other than the deployed one so stale pages fail loudly; only
  * versioned requests may be cached, and then forever.
  */
-const serveScript = (assets: FrontendAssets, context: { readonly request: Request; readonly url: URL }, source: string) => {
+const serveScript = (
+  assets: FrontendAssets,
+  context: {
+    readonly request: Request;
+    readonly url: URL;
+  },
+  source: string,
+) => {
   const version = nonEmptySearchParam(context.url, 'v');
 
   if (Option.isNone(version)) {

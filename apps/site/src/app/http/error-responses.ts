@@ -9,7 +9,11 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
  * Options of every API, error and not-found response: intermediaries must not cache it.
  * Studio only answers with acyclic data without BigInts, which `HttpServerResponse.jsonUnsafe` always serializes.
  */
-export const UNCACHED_RESPONSE_OPTIONS = { headers: { 'cache-control': 'no-store' } };
+export const UNCACHED_RESPONSE_OPTIONS = {
+  headers: {
+    'cache-control': 'no-store',
+  },
+};
 
 /**
  * HTTP status of every typed failure. Listing every tag makes a new failure a compile-time error until its
@@ -37,7 +41,10 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
  * is correlated by. It has no transformations, so a value it makes is already its JSON form; answering stays
  * synchronous for the Remix callbacks (`cop`'s `onDeny`, `requireAuth`'s `onFailure`) that need a response at once.
  */
-export const ErrorBodySchema = Schema.Struct({ error: FAILURE_FIELDS.message, requestId: Schema.optionalKey(Schema.String) });
+export const ErrorBodySchema = Schema.Struct({
+  error: FAILURE_FIELDS.message,
+  requestId: Schema.optionalKey(Schema.String),
+});
 
 /**
  * A JSON error response with the given status and a body made by {@link ErrorBodySchema}.
@@ -50,7 +57,12 @@ export const errorBodyResponse = (body: typeof ErrorBodySchema.Type, status: num
  * Maps every typed inbound and Studio failure to its HTTP response: its status with a JSON error body.
  */
 export const errorResponse = (error: InboundFailure | StudioFailure) => {
-  return errorBodyResponse({ error: error.message }, ERROR_STATUSES[error._tag]);
+  return errorBodyResponse(
+    {
+      error: error.message,
+    },
+    ERROR_STATUSES[error._tag],
+  );
 };
 
 /**
@@ -64,5 +76,10 @@ export const failureResponse = (error: InboundFailure | StudioFailure) => {
  * The plain-text 404 of every path, script or file the Worker does not serve.
  */
 export const notFoundResponse = () => {
-  return HttpServerResponse.toWeb(HttpServerResponse.text('Not found', { ...UNCACHED_RESPONSE_OPTIONS, status: 404 }));
+  return HttpServerResponse.toWeb(
+    HttpServerResponse.text('Not found', {
+      ...UNCACHED_RESPONSE_OPTIONS,
+      status: 404,
+    }),
+  );
 };

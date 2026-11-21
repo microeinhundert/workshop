@@ -89,5 +89,9 @@ const pollingSleep = (clock: PollingClock) => {
  * The Effect clock of a Worker whose polling a test drives through a polling clock.
  */
 export const workerPollingClock = (clock: PollingClock) => {
-  return controlledClock({ now: Effect.sync(clock.now), nowUnsafe: clock.now, sleep: pollingSleep(clock) });
+  return controlledClock({
+    now: Effect.sync(clock.now),
+    nowUnsafe: clock.now,
+    sleep: pollingSleep(clock),
+  });
 };

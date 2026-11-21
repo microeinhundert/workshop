@@ -50,7 +50,12 @@ const PROVIDER_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.OpenWorld, true));
  * An integer schema limited to an inclusive range.
  */
 const boundedInteger = (minimum: number, maximum: number) => {
-  return Schema.Int.check(Schema.isBetween({ maximum, minimum }));
+  return Schema.Int.check(
+    Schema.isBetween({
+      maximum,
+      minimum,
+    }),
+  );
 };
 
 /**
@@ -125,7 +130,9 @@ export const ComposeDeleteGeneration = Tool.make('compose_delete_generation', {
 export const ComposeRead = Tool.make('compose_read', {
   description: 'Read a composition including all saved reference images and referenceMap, mapping each key/purpose to its exact prompt tag and image number',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({ draftId: Schema.String }),
+  parameters: Schema.Struct({
+    draftId: Schema.String,
+  }),
   success: DraftReadSummarySchema,
 }).annotateMerge(READING_TOOL);
 
@@ -140,7 +147,9 @@ export const ComposeAttachImage = Tool.make('compose_attach_image', {
   success: DraftViewSchema,
 })
   .annotateMerge(STUDIO_TOOL)
-  .annotate(Tool.Meta, { 'openai/fileParams': ['file'] });
+  .annotate(Tool.Meta, {
+    'openai/fileParams': ['file'],
+  });
 
 /**
  * Detaches one optional named reference from a draft.
@@ -149,7 +158,10 @@ export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
   description:
     'Detach one optional named reference from the current draft. Preserves scene/person, old versions and shared image assets. Rebuild the complete prompt and boxes using the returned referenceMap before generation. Does not generate or charge.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({ draftId: Schema.String, referenceKey: Schema.String }),
+  parameters: Schema.Struct({
+    draftId: Schema.String,
+    referenceKey: Schema.String,
+  }),
   success: DraftViewSchema,
 }).annotateMerge(STUDIO_TOOL);
 
@@ -159,7 +171,11 @@ export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
 export const ComposeUpdate = Tool.make('compose_update', {
   description: 'Save creative choices, output resolution and a complete final-image prompt; does not generate',
   failure: ToolFailureSchema,
-  parameters: CompositionChangesSchema.mapFields(Struct.assign({ draftId: Schema.String })),
+  parameters: CompositionChangesSchema.mapFields(
+    Struct.assign({
+      draftId: Schema.String,
+    }),
+  ),
   success: DraftViewSchema,
 }).annotateMerge(STUDIO_TOOL);
 
@@ -169,7 +185,11 @@ export const ComposeUpdate = Tool.make('compose_update', {
 export const ComposeHistory = Tool.make('compose_history', {
   description: 'List saved generations of a draft with request IDs and lineage; use these IDs to select any version for prompt revision',
   failure: ToolFailureSchema,
-  parameters: GalleryPositionSchema.mapFields(Struct.assign({ draftId: Schema.String })),
+  parameters: GalleryPositionSchema.mapFields(
+    Struct.assign({
+      draftId: Schema.String,
+    }),
+  ),
   success: HistoryPageSchema,
 }).annotateMerge(READING_TOOL);
 
@@ -180,7 +200,9 @@ export const ComposeEdit = Tool.make('compose_edit', {
   description:
     'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. Does not generate or charge.',
   failure: ToolFailureSchema,
-  parameters: addressedInput({ instruction: Schema.String }),
+  parameters: addressedInput({
+    instruction: Schema.String,
+  }),
   success: DraftViewSchema,
 }).annotateMerge(STUDIO_TOOL);
 
@@ -210,7 +232,9 @@ export const ComposeResult = Tool.make('compose_result', {
 export const ComposeResultChunk = Tool.make('compose_result_chunk', {
   description: 'Recover a stored image in bounded 48 KiB chunks when direct download is unavailable. Reassemble locally; do not print the data.',
   failure: ToolFailureSchema,
-  parameters: addressedInput({ offset: Schema.Natural }),
+  parameters: addressedInput({
+    offset: Schema.Natural,
+  }),
   success: ResultChunkSchema,
 }).annotateMerge(READING_TOOL);
 
@@ -221,7 +245,9 @@ export const ComposePoll = Tool.make('compose_poll', {
   description:
     'Poll an existing generation without submitting a new one. Set waitSeconds:20 to check periodically for up to 20 seconds. When polling.continuePolling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result and deliver its viewUrl.',
   failure: ToolFailureSchema,
-  parameters: addressedInput({ waitSeconds: boundedIntegerFromMinimum(0, MAX_POLL_WAIT_SECONDS) }),
+  parameters: addressedInput({
+    waitSeconds: boundedIntegerFromMinimum(0, MAX_POLL_WAIT_SECONDS),
+  }),
   success: PollOutcomeSchema,
 }).annotateMerge(STUDIO_TOOL);
 
@@ -232,7 +258,9 @@ export const ComposeGenerateBulk = Tool.make('compose_generate_bulk', {
   description:
     'Submit a user-requested group of 1–50 paid BFL images using one frozen draft snapshot. Starts at most three unsubmitted members per call. When submissionRemaining is true, call again with the SAME draftId, requestId and count. Each member has a stable ID; never replace a group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
   failure: ToolFailureSchema,
-  parameters: addressedInput({ count: boundedInteger(1, MAX_GROUP_COUNT) }),
+  parameters: addressedInput({
+    count: boundedInteger(1, MAX_GROUP_COUNT),
+  }),
   success: GroupProgressSchema,
 }).annotateMerge(PROVIDER_TOOL);
 
@@ -264,6 +292,8 @@ export const ComposePollBulk = Tool.make('compose_poll_bulk', {
   description:
     'Check up to three already-submitted members of a group. Never submits or charges. Continue with nextPollCursor while polling.continuePolling is true. Queued slots require compose_generate_bulk with the original count and IDs. Deliver the group viewUrl.',
   failure: ToolFailureSchema,
-  parameters: addressedInput({ pollCursor: boundedIntegerFromMinimum(0, MAX_GROUP_COUNT - 1) }),
+  parameters: addressedInput({
+    pollCursor: boundedIntegerFromMinimum(0, MAX_GROUP_COUNT - 1),
+  }),
   success: GroupProgressSchema,
 }).annotateMerge(STUDIO_TOOL);

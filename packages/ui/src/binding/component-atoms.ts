@@ -72,37 +72,67 @@ const receivedFrom = <Value>(received: ReceivedRef<Value>, atom: Atom.Atom<Value
 };
 
 /**
+ * The release of a component's current subscription, none before its first one.
+ */
+type ReleaseRef = MutableRef.MutableRef<Option.Option<() => void>>;
+
+/**
+ * Releases the component's previous subscription, if it has one.
+ */
+const releasePrevious = (release: ReleaseRef) => {
+  Option.match(MutableRef.get(release), {
+    onNone: Function.constVoid,
+    onSome: (previous) => {
+      previous();
+    },
+  });
+};
+
+/**
+ * Subscribes to an atom of the page registry, recording every value as received from that atom and re-rendering the
+ * component, and returns the function that ends the subscription.
+ */
+const listen = <Props, Value>(handle: ComponentHandle<Props>, received: ReceivedRef<Value>, atom: Atom.Atom<Value>) => {
+  return pageRegistry.subscribe(
+    atom,
+    (value) => {
+      MutableRef.set(
+        received,
+        Option.some({
+          atom,
+          value,
+        }),
+      );
+      void handle.update();
+    },
+    {
+      immediate: true,
+    },
+  );
+};
+
+/**
  * Creates the step that subscribes a component to an atom of the page registry: it releases the previous
  * subscription, prepares the registry, records every value and re-renders the component, and ends with the
  * component. Subscribing again to the current atom, or after the component is gone, does nothing.
  */
 const subscriber = <Props, Value>(handle: ComponentHandle<Props>, source: AtomSource<Props, Value>, received: ReceivedRef<Value>) => {
-  const release = MutableRef.make(Option.none<() => void>());
+  const release: ReleaseRef = MutableRef.make(Option.none());
 
   return (atom: Atom.Atom<Value>) => {
     if (handle.signal.aborted || Option.isSome(receivedFrom(received, atom))) {
       return;
     }
 
-    Option.match(MutableRef.get(release), {
-      onNone: Function.constVoid,
-      onSome: (previous) => {
-        previous();
-      },
-    });
+    releasePrevious(release);
     source.prepare?.(handle.props);
 
-    const unsubscribe = pageRegistry.subscribe(
-      atom,
-      (value) => {
-        MutableRef.set(received, Option.some({ atom, value }));
-        void handle.update();
-      },
-      { immediate: true },
-    );
+    const unsubscribe = listen(handle, received, atom);
 
     MutableRef.set(release, Option.some(unsubscribe));
-    handle.signal.addEventListener('abort', unsubscribe, { once: true });
+    handle.signal.addEventListener('abort', unsubscribe, {
+      once: true,
+    });
   };
 };
 
@@ -161,5 +191,8 @@ export const useState = <Props, Value>(handle: ComponentHandle<Props>, initial: 
     initial: Function.constant(initial),
   });
 
-  return { atom, read };
+  return {
+    atom,
+    read,
+  };
 };

@@ -15,12 +15,24 @@ const UPLOAD_ENDPOINT = 'https://uploads.github.com/user-attachments/assets';
 /**
  * What GitHub reports about the checkout's repository, as far as an upload needs it.
  */
-const RepositorySchema = Schema.fromJsonString(Schema.Struct({ id: Schema.Finite }));
+const RepositorySchema = Schema.fromJsonString(
+  Schema.Struct({
+    id: Schema.Finite,
+  }),
+);
 
 /**
  * What the upload endpoint answers: the uploaded file's URL.
  */
-const UploadAnswerSchema = Schema.fromJsonString(Schema.Struct({ url: Schema.String.check(Schema.isPattern(/^https:\/\//u, { message: 'Expected an HTTPS URL' })) }));
+const UploadAnswerSchema = Schema.fromJsonString(
+  Schema.Struct({
+    url: Schema.String.check(
+      Schema.isPattern(/^https:\/\//u, {
+        message: 'Expected an HTTPS URL',
+      }),
+    ),
+  }),
+);
 
 /**
  * Reads the description of the repository GitHub's CLI printed.
@@ -39,7 +51,10 @@ const repositoryId = Effect.gen(function* () {
   const output = yield* gh(['api', 'repos/{owner}/{repo}']);
 
   const repository = yield* Effect.mapError(decodeRepository(output), (cause) => {
-    return ToolFailed.make({ message: 'gh returned an unreadable description of the repository.', output: cause.message });
+    return ToolFailed.make({
+      message: 'gh returned an unreadable description of the repository.',
+      output: cause.message,
+    });
   });
 
   return repository.id;
@@ -60,11 +75,17 @@ const uploadFile = Effect.fnUntraced(function* (repository: number, file: string
   const endpoint = `${UPLOAD_ENDPOINT}?${UrlParams.toString(query)}`;
 
   const output = yield* Effect.mapError(gh(['api', '--method', 'POST', endpoint, '--header', 'Content-Type: application/octet-stream', '--header', 'Accept: application/vnd.github+json', '--input', file]), (failure) => {
-    return ToolFailed.make({ message: `Could not upload ${file}.`, output: `${failure.message}\n${failure.output}` });
+    return ToolFailed.make({
+      message: `Could not upload ${file}.`,
+      output: `${failure.message}\n${failure.output}`,
+    });
   });
 
   const answer = yield* Effect.mapError(decodeUploadAnswer(output), (cause) => {
-    return ToolFailed.make({ message: `GitHub named no URL for the upload of ${file}.`, output: `${cause.message}\n${output}` });
+    return ToolFailed.make({
+      message: `GitHub named no URL for the upload of ${file}.`,
+      output: `${cause.message}\n${output}`,
+    });
   });
 
   return answer.url;
@@ -90,7 +111,10 @@ const make = Effect.gen(function* () {
   return {
     upload: (file: string) => {
       const repository = Effect.mapError(cachedRepositoryId, (failure) => {
-        return ToolFailed.make({ message: `Could not upload ${file}: ${failure.message}`, output: failure.output });
+        return ToolFailed.make({
+          message: `Could not upload ${file}: ${failure.message}`,
+          output: failure.output,
+        });
       });
 
       return Effect.flatMap(repository, (id) => {
@@ -103,7 +127,9 @@ const make = Effect.gen(function* () {
 /**
  * Uploads a recording to GitHub so a pull request comment can play it inline, and returns its URL.
  */
-export class VideoUploads extends Context.Service<VideoUploads>()('@studio/browser-tests/report/video-uploads/VideoUploads', { make }) {
+export class VideoUploads extends Context.Service<VideoUploads>()('@studio/browser-tests/report/video-uploads/VideoUploads', {
+  make,
+}) {
   /**
    * Uploads through GitHub's CLI.
    */

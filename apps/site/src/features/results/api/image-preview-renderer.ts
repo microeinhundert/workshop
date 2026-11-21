@@ -16,7 +16,9 @@ import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 /**
  * The codec library, limited to the formats the generator and uploads produce.
  */
-const IMAGES = createImageLibrary({ codecs: [jpegCodec, pngCodec, webpCodec] });
+const IMAGES = createImageLibrary({
+  codecs: [jpegCodec, pngCodec, webpCodec],
+});
 
 /**
  * Decoding limits that keep a hostile or oversized original from exhausting Worker memory.
@@ -44,7 +46,10 @@ const SWAPPED_ORIENTATIONS = HashSet.make(5, 6, 7, 8);
  * The typed failure for any decode or encode problem; the original stays downloadable.
  */
 const previewUnavailable = (cause: unknown) => {
-  return PreviewUnavailableError.make({ cause, message: 'Preview unavailable. The original image can still be downloaded.' });
+  return PreviewUnavailableError.make({
+    cause,
+    message: 'Preview unavailable. The original image can still be downloaded.',
+  });
 };
 
 /**
@@ -58,7 +63,9 @@ const reportedPreviewUnavailable = (cause: unknown) => {
  * The failure of a preview that waited too long for the codec work of other requests.
  */
 const previewBusy = () => {
-  return PreviewUnavailableError.make({ message: 'Preview unavailable right now. The original image can still be downloaded.' });
+  return PreviewUnavailableError.make({
+    message: 'Preview unavailable right now. The original image can still be downloaded.',
+  });
 };
 
 /**
@@ -66,10 +73,16 @@ const previewBusy = () => {
  */
 const orientedDimensions = (metadata: ImageMetadata): Dimensions => {
   if (!HashSet.has(SWAPPED_ORIENTATIONS, metadata.orientation ?? 1)) {
-    return { height: metadata.height, width: metadata.width };
+    return {
+      height: metadata.height,
+      width: metadata.width,
+    };
   }
 
-  return { height: metadata.width, width: metadata.height };
+  return {
+    height: metadata.width,
+    width: metadata.height,
+  };
 };
 
 /**
@@ -81,7 +94,9 @@ const openImage = Effect.fnUntraced(function* (source: RangeImageSource) {
   const image = yield* Effect.tryPromise({
     catch: previewUnavailable,
     try: () => {
-      return IMAGES.open(reader, { limits: LIMITS });
+      return IMAGES.open(reader, {
+        limits: LIMITS,
+      });
     },
   });
 
@@ -92,7 +107,11 @@ const openImage = Effect.fnUntraced(function* (source: RangeImageSource) {
     },
   });
 
-  return { image, metadata, size: orientedDimensions(metadata) };
+  return {
+    image,
+    metadata,
+    size: orientedDimensions(metadata),
+  };
 });
 
 /**
@@ -115,12 +134,18 @@ const galleryCrop = (size: Dimensions) => {
  */
 const framePreview = (image: Image, size: Dimensions, spec: PreviewSpec) => {
   if (spec.view !== 'gallery') {
-    return { availableWidth: size.width, framed: image };
+    return {
+      availableWidth: size.width,
+      framed: image,
+    };
   }
 
   const region = galleryCrop(size);
 
-  return { availableWidth: region.width, framed: image.crop(region) };
+  return {
+    availableWidth: region.width,
+    framed: image.crop(region),
+  };
 };
 
 /**
@@ -128,10 +153,19 @@ const framePreview = (image: Image, size: Dimensions, spec: PreviewSpec) => {
  */
 const encodePreview = (image: Image, metadata: ImageMetadata, spec: PreviewSpec) => {
   if (metadata.hasAlpha) {
-    return { encoded: image.png(), mime: 'image/png' };
+    return {
+      encoded: image.png(),
+      mime: 'image/png',
+    };
   }
 
-  return { encoded: image.jpeg({ background: '#ffffff', quality: spec.quality }), mime: 'image/jpeg' };
+  return {
+    encoded: image.jpeg({
+      background: '#ffffff',
+      quality: spec.quality,
+    }),
+    mime: 'image/jpeg',
+  };
 };
 
 /**
@@ -151,7 +185,13 @@ const fitsWithoutResize = (size: Dimensions, spec: PreviewSpec) => {
 const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spec: PreviewSpec) {
   const { image, metadata, size } = yield* openImage(source);
   const { availableWidth, framed } = framePreview(image.autoOrient(), size, spec);
-  const resized = framed.resize({ kernel: 'lanczos3', width: Number.min(spec.width, availableWidth), withoutEnlargement: true });
+
+  const resized = framed.resize({
+    kernel: 'lanczos3',
+    width: Number.min(spec.width, availableWidth),
+    withoutEnlargement: true,
+  });
+
   const { encoded, mime } = encodePreview(resized, metadata, spec);
 
   const data = yield* Effect.tryPromise({
@@ -164,10 +204,16 @@ const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spe
   const isOriginalSmaller = source.size <= data.length && source.size <= MAX_PASSTHROUGH_BYTES;
 
   if (fitsWithoutResize(size, spec) && isOriginalSmaller) {
-    return { data: yield* source.read(0, source.size), mime: metadata.mimeType };
+    return {
+      data: yield* source.read(0, source.size),
+      mime: metadata.mimeType,
+    };
   }
 
-  return { data, mime };
+  return {
+    data,
+    mime,
+  };
 });
 
 /**

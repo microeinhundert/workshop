@@ -10,14 +10,28 @@ describe('Draft composition', () => {
   it('leaves the original draft unchanged when a revision succeeds', () => {
     const original = draft();
 
-    const revised = original.revise({ choices: { pose: { id: 'standing' } } });
+    const revised = original.revise({
+      choices: {
+        pose: {
+          id: 'standing',
+        },
+      },
+    });
 
-    assert.deepStrictEqual(original.choices, { pose: { id: 'seated' } });
+    assert.deepStrictEqual(original.choices, {
+      pose: {
+        id: 'seated',
+      },
+    });
     assertSuccess(
       Result.map(revised, (composition) => {
         return composition.choices;
       }),
-      { pose: { id: 'standing' } },
+      {
+        pose: {
+          id: 'standing',
+        },
+      },
     );
   });
 
@@ -33,12 +47,35 @@ describe('Draft composition', () => {
     assert.isTrue(Equal.equals(draft(), draft()));
   });
 
-  it.each<{ readonly invalid: CompositionChanges; readonly name: string }>([
-    { invalid: { prompt: 'short' }, name: 'prompt' },
-    { invalid: { boxes: [] }, name: 'layout' },
-    { invalid: { choices: { description: String.repeat(10_001)('x') } }, name: 'choices' },
+  it.each<{
+    readonly invalid: CompositionChanges;
+    readonly name: string;
+  }>([
+    {
+      invalid: {
+        prompt: 'short',
+      },
+      name: 'prompt',
+    },
+    {
+      invalid: {
+        boxes: [],
+      },
+      name: 'layout',
+    },
+    {
+      invalid: {
+        choices: {
+          description: String.repeat(10_001)('x'),
+        },
+      },
+      name: 'choices',
+    },
   ])('rejects the whole revision when $name validation fails', ({ invalid }) => {
-    const revised = draft().revise({ resolution: '4k', ...invalid });
+    const revised = draft().revise({
+      resolution: '4k',
+      ...invalid,
+    });
 
     assert.instanceOf(Option.getOrUndefined(Result.getFailure(revised)), ValidationError);
   });

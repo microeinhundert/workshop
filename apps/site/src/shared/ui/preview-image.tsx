@@ -29,18 +29,30 @@ const UNAVAILABLE_NOTES = {
 /**
  * The preview renditions each variant's `srcset` offers: the gallery's smaller set, or every detail width.
  */
-const SOURCE_VIEWS = { detail: 'detail', gallery: 'gallery', result: 'detail' };
+const SOURCE_VIEWS = {
+  detail: 'detail',
+  gallery: 'gallery',
+  result: 'detail',
+};
 
 /**
  * The class of each variant's image, sizing it to its layout.
  */
-const IMAGE_CLASSES = { detail: styles.detail, gallery: styles.gallery, result: styles.result };
+const IMAGE_CLASSES = {
+  detail: styles.detail,
+  gallery: styles.gallery,
+  result: styles.result,
+};
 
 /**
  * The class of each variant's fallback text: a gallery card centres it under a symbol; group members and results set
  * it as a plain note.
  */
-const FALLBACK_CLASSES = { detail: styles.note, gallery: styles.symbolNote, result: styles.note };
+const FALLBACK_CLASSES = {
+  detail: styles.note,
+  gallery: styles.symbolNote,
+  result: styles.note,
+};
 
 /**
  * How each variant's image loads and is sized: gallery and group images load lazily as they scroll into view; the
@@ -48,13 +60,19 @@ const FALLBACK_CLASSES = { detail: styles.note, gallery: styles.symbolNote, resu
  */
 const loadingAttributes = (layout: PreviewLayout): Pick<Props<'img'>, 'decoding' | 'fetchpriority' | 'height' | 'loading' | 'style' | 'width'> => {
   if (layout.variant !== 'result') {
-    return { decoding: 'async', loading: 'lazy' };
+    return {
+      decoding: 'async',
+      loading: 'lazy',
+    };
   }
 
   return {
     fetchpriority: 'high',
     height: layout.height,
-    style: { '--image-aspect': (layout.width / layout.height).toFixed(6), '--image-width': `${layout.width}px` },
+    style: {
+      '--image-aspect': (layout.width / layout.height).toFixed(6),
+      '--image-width': `${layout.width}px`,
+    },
     width: layout.width,
   };
 };
@@ -62,7 +80,12 @@ const loadingAttributes = (layout: PreviewLayout): Pick<Props<'img'>, 'decoding'
 /**
  * The text a preview shows in place of its image, styled for its variant.
  */
-export const PreviewImageFallback = (handle: Handle<{ readonly children: RemixNode; readonly variant: PreviewLayout['variant'] }>) => {
+export const PreviewImageFallback = (
+  handle: Handle<{
+    readonly children: RemixNode;
+    readonly variant: PreviewLayout['variant'];
+  }>,
+) => {
   return () => {
     return <span class={FALLBACK_CLASSES[handle.props.variant]}>{handle.props.children}</span>;
   };

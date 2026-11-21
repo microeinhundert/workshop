@@ -20,7 +20,10 @@ export const decodeQuery = <Query extends Schema.Struct<Schema.Struct.Fields>>(s
   return (url: URL) => {
     return decode(url.searchParams).pipe(
       Effect.mapError((cause) => {
-        return ValidationError.make({ cause, message });
+        return ValidationError.make({
+          cause,
+          message,
+        });
       }),
     );
   };

@@ -33,7 +33,10 @@ const recordingClock = () => {
     },
   };
 
-  return { clock, sleeps };
+  return {
+    clock,
+    sleeps,
+  };
 };
 
 /**
@@ -41,17 +44,28 @@ const recordingClock = () => {
  */
 const submittedOnClock = Effect.gen(function* () {
   const { clock, sleeps } = recordingClock();
-  const fixture = yield* studio({ replacements: Layer.succeed(Clock.Clock, workerPollingClock(clock)) });
+
+  const fixture = yield* studio({
+    replacements: Layer.succeed(Clock.Clock, workerPollingClock(clock)),
+  });
+
   const { ref } = yield* fixture.submitted;
 
-  return { fixture, ref, sleeps };
+  return {
+    fixture,
+    ref,
+    sleeps,
+  };
 });
 
 /**
  * Polls a generation, waiting up to the given number of seconds for it to finish.
  */
 const waitFor = (fixture: Studio, ref: WireRef, seconds: number) => {
-  return fixture.tool('compose_poll', { ...ref, waitSeconds: seconds });
+  return fixture.tool('compose_poll', {
+    ...ref,
+    waitSeconds: seconds,
+  });
 };
 
 describe('Generation polling tool contract', () => {
@@ -83,7 +97,10 @@ describe('Generation polling tool contract', () => {
       const result = yield* fixture.call('compose_poll', ref);
 
       const outcome = yield* decodeToolSuccess('compose_poll', result);
-      assert.deepStrictEqual(Struct.pick(outcome, ['draftId', 'requestId', 'status']), { ...ref, status: 'Pending' });
+      assert.deepStrictEqual(Struct.pick(outcome, ['draftId', 'requestId', 'status']), {
+        ...ref,
+        status: 'Pending',
+      });
       assert.deepStrictEqual(
         Array.map(['error', 'message', 'progress'], (key) => {
           return Predicate.hasProperty(result.structuredContent, key);
@@ -100,15 +117,33 @@ describe('Generation polling tool contract', () => {
 
       const outcome = yield* waitFor(fixture, ref, 20);
 
-      assert.deepStrictEqual(outcome.polling, { continuePolling: false });
+      assert.deepStrictEqual(outcome.polling, {
+        continuePolling: false,
+      });
     });
   });
 
-  it.effect.each([{ seconds: -1 }, { seconds: 21 }, { seconds: 0.5 }, { seconds: '20' }])('rejects invalid waitSeconds $seconds', ({ seconds }) => {
+  it.effect.each([
+    {
+      seconds: -1,
+    },
+    {
+      seconds: 21,
+    },
+    {
+      seconds: 0.5,
+    },
+    {
+      seconds: '20',
+    },
+  ])('rejects invalid waitSeconds $seconds', ({ seconds }) => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* submittedOnClock;
 
-      const failure = yield* fixture.toolError('compose_poll', { ...ref, waitSeconds: seconds });
+      const failure = yield* fixture.toolError('compose_poll', {
+        ...ref,
+        waitSeconds: seconds,
+      });
 
       assert.match(failure.message, INVALID_POLL);
     });
@@ -118,7 +153,10 @@ describe('Generation polling tool contract', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* submittedOnClock;
 
-      const failure = yield* fixture.toolError('compose_poll', { ...ref, draftId: '../other' });
+      const failure = yield* fixture.toolError('compose_poll', {
+        ...ref,
+        draftId: '../other',
+      });
 
       assert.match(failure.message, INVALID_POLL);
     });

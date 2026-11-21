@@ -37,10 +37,20 @@ const encodedLength = Effect.fn('encodedLength')(function* (result: McpSchema.Ca
  * A completed generation whose stored result is a multi-megabyte uncompressed image.
  */
 const completedLargeResult = Effect.gen(function* () {
-  const fixture = yield* studio({ result: png({ compression: 0, height: 1024, width: 1024 }) });
+  const fixture = yield* studio({
+    result: png({
+      compression: 0,
+      height: 1024,
+      width: 1024,
+    }),
+  });
+
   const { ref } = yield* fixture.completed;
 
-  return { fixture, ref };
+  return {
+    fixture,
+    ref,
+  };
 });
 
 /**
@@ -51,7 +61,11 @@ const readChunks = Effect.fn('readChunks')(function* (fixture: Studio, ref: Wire
     return [];
   }
 
-  const part = yield* fixture.tool('compose_result_chunk', { ...ref, offset });
+  const part = yield* fixture.tool('compose_result_chunk', {
+    ...ref,
+    offset,
+  });
+
   assertTrue(part.nextOffset > offset, 'Recovery must advance to the next chunk');
   const rest = yield* readChunks(fixture, ref, part.nextOffset);
 
@@ -84,7 +98,17 @@ describe('Result delivery', () => {
 
       const stored = yield* fixture.tool('compose_result', ref);
 
-      assert.deepStrictEqual({ ...Struct.pick(stored, ['draftId', 'requestId', 'status']), size: stored.result.size }, { ...ref, size: fixture.state.result.length, status: 'Ready' });
+      assert.deepStrictEqual(
+        {
+          ...Struct.pick(stored, ['draftId', 'requestId', 'status']),
+          size: stored.result.size,
+        },
+        {
+          ...ref,
+          size: fixture.state.result.length,
+          status: 'Ready',
+        },
+      );
     });
   });
 
@@ -93,9 +117,18 @@ describe('Result delivery', () => {
       const { fixture, ref } = yield* completedGeneration;
       const size = fixture.state.result.length;
 
-      const chunk = yield* fixture.tool('compose_result_chunk', { ...ref, offset: 0 });
+      const chunk = yield* fixture.tool('compose_result_chunk', {
+        ...ref,
+        offset: 0,
+      });
 
-      assert.deepStrictEqual(Struct.pick(chunk, ['eof', 'mime', 'nextOffset', 'offset', 'size']), { eof: true, mime: 'image/png', nextOffset: size, offset: 0, size });
+      assert.deepStrictEqual(Struct.pick(chunk, ['eof', 'mime', 'nextOffset', 'offset', 'size']), {
+        eof: true,
+        mime: 'image/png',
+        nextOffset: size,
+        offset: 0,
+        size,
+      });
     });
   });
 
@@ -145,7 +178,10 @@ describe('Result delivery', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedLargeResult;
 
-      const response = yield* fixture.call('compose_result_chunk', { ...ref, offset: 0 });
+      const response = yield* fixture.call('compose_result_chunk', {
+        ...ref,
+        offset: 0,
+      });
 
       const length = yield* encodedLength(response);
       assert.isBelow(length, BOUNDED_CHUNK);
@@ -156,7 +192,10 @@ describe('Result delivery', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedGeneration;
 
-      const response = yield* fixture.call('compose_result_chunk', { ...ref, offset: 0 });
+      const response = yield* fixture.call('compose_result_chunk', {
+        ...ref,
+        offset: 0,
+      });
 
       const summary = yield* summaryText(response);
       assert.notInclude(summary, '"data":');
@@ -177,7 +216,10 @@ describe('Result delivery', () => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* completedGeneration;
 
-      yield* fixture.call('compose_result_chunk', { ...ref, offset: 0 });
+      yield* fixture.call('compose_result_chunk', {
+        ...ref,
+        offset: 0,
+      });
 
       const submissions = yield* fixture.submissions;
       assert.lengthOf(submissions, 1);

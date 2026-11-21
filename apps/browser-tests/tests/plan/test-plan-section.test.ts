@@ -24,10 +24,22 @@ describe('Test plan section', () => {
   });
 
   it.each([
-    { body: 'No sections at all.', name: 'a body without the section' },
-    { body: '## Test plan\n\nTested by hand.\n', name: 'a section without list items' },
-    { body: '### Test plan\n- Nested too deep\n', name: 'a heading of another level' },
-    { body: '', name: 'an empty body' },
+    {
+      body: 'No sections at all.',
+      name: 'a body without the section',
+    },
+    {
+      body: '## Test plan\n\nTested by hand.\n',
+      name: 'a section without list items',
+    },
+    {
+      body: '### Test plan\n- Nested too deep\n',
+      name: 'a heading of another level',
+    },
+    {
+      body: '',
+      name: 'an empty body',
+    },
   ])('finds no items in $name', ({ body }) => {
     assert.deepStrictEqual(testPlanItems(body), []);
   });

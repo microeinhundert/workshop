@@ -31,14 +31,25 @@ const WORKER = stubStudioWorker();
 /**
  * The Studio failure the Worker answers a deletion with when the generation is already gone.
  */
-const GONE = NotFoundError.make({ message: 'This generation no longer exists.' });
+const GONE = NotFoundError.make({
+  message: 'This generation no longer exists.',
+});
 
 /**
  * The newest gallery page with one saved generation.
  */
 const GALLERY_PAGE: typeof GalleryPageSchema.Type = {
   generations: [
-    { created: DateTime.makeUnsafe('2026-11-18'), draftId: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, requestId: IdentifierSchema.make('job'), resolution: '2k', status: 'Ready' },
+    {
+      created: DateTime.makeUnsafe('2026-11-18'),
+      draftId: IdentifierSchema.make('draft'),
+      input: {
+        prompt: 'A saved composition',
+      },
+      requestId: IdentifierSchema.make('job'),
+      resolution: '2k',
+      status: 'Ready',
+    },
   ],
   nextCursor: Option.none(),
 };
@@ -57,7 +68,12 @@ const UNEXPECTED = 'Studio ran into an unexpected problem. Reload the page to tr
  * Renders the newest gallery page as the server seeded it, for the rest of the test.
  */
 const renderGallery = () => {
-  return renderScoped(createElement(Gallery, { hydration: galleryQuery.seed({}, GALLERY_PAGE), position: {} }));
+  return renderScoped(
+    createElement(Gallery, {
+      hydration: galleryQuery.seed({}, GALLERY_PAGE),
+      position: {},
+    }),
+  );
 };
 
 /**
@@ -111,8 +127,16 @@ describe('Deletion flow', () => {
   it.live('closes the dialog once the confirmed deletion succeeds', () => {
     return Effect.gen(function* () {
       WORKER.serve({
-        DeleteGeneration: Exit.succeed({ deleted: true, draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('job'), status: 'Deleted' }),
-        ListGenerations: Exit.succeed({ generations: [], nextCursor: Option.none() }),
+        DeleteGeneration: Exit.succeed({
+          deleted: true,
+          draftId: IdentifierSchema.make('draft'),
+          requestId: IdentifierSchema.make('job'),
+          status: 'Deleted',
+        }),
+        ListGenerations: Exit.succeed({
+          generations: [],
+          nextCursor: Option.none(),
+        }),
       });
       const view = yield* renderGallery();
 
@@ -126,7 +150,9 @@ describe('Deletion flow', () => {
 
   it.live('keeps the dialog open with the reason when the deletion fails', () => {
     return Effect.gen(function* () {
-      WORKER.serve({ DeleteGeneration: Exit.fail(GONE) });
+      WORKER.serve({
+        DeleteGeneration: Exit.fail(GONE),
+      });
       const view = yield* renderGallery();
 
       yield* openDialog(view);
@@ -139,7 +165,9 @@ describe('Deletion flow', () => {
 
   it.live('lets the dialog close after the deletion hit a defect', () => {
     return Effect.gen(function* () {
-      WORKER.serve({ DeleteGeneration: Exit.die('The Worker broke.') });
+      WORKER.serve({
+        DeleteGeneration: Exit.die('The Worker broke.'),
+      });
       const view = yield* renderGallery();
 
       yield* openDialog(view);
@@ -154,7 +182,9 @@ describe('Deletion flow', () => {
 
   it.live('forgets the failure of an earlier attempt once the dialog is closed', () => {
     return Effect.gen(function* () {
-      WORKER.serve({ DeleteGeneration: Exit.fail(GONE) });
+      WORKER.serve({
+        DeleteGeneration: Exit.fail(GONE),
+      });
       const view = yield* renderGallery();
 
       yield* openDialog(view);
@@ -170,9 +200,23 @@ describe('Deletion flow', () => {
   it.live('returns to the gallery once the group of the group page is deleted', () => {
     return Effect.gen(function* () {
       WORKER.serve({
-        DeleteGroup: Exit.succeed({ count: 1, deleted: true, draftId: IdentifierSchema.make('draft'), kind: 'bulk', requestId: IdentifierSchema.make('group'), status: 'Deleted', viewUrl: '/generations' }),
+        DeleteGroup: Exit.succeed({
+          count: 1,
+          deleted: true,
+          draftId: IdentifierSchema.make('draft'),
+          kind: 'bulk',
+          requestId: IdentifierSchema.make('group'),
+          status: 'Deleted',
+          viewUrl: '/generations',
+        }),
       });
-      const view = yield* renderScoped(createElement(Group, { address: GROUP_ADDRESS, hydration: groupStatusQuery.seed(GROUP_ADDRESS, finishedGroup(GROUP_ADDRESS)) }));
+
+      const view = yield* renderScoped(
+        createElement(Group, {
+          address: GROUP_ADDRESS,
+          hydration: groupStatusQuery.seed(GROUP_ADDRESS, finishedGroup(GROUP_ADDRESS)),
+        }),
+      );
 
       yield* click(view, '#delete-group', dialogOpen);
       yield* click(view, '#confirm', () => {
@@ -191,7 +235,11 @@ describe('Deletion flow', () => {
         MutableRef.update(failures, Array.append(Predicate.isError(event.error) ? event.error.message : 'not an error'));
       });
 
-      view.root.render(createElement(GroupHeader, { group: finishedGroup(GROUP_ADDRESS) }));
+      view.root.render(
+        createElement(GroupHeader, {
+          group: finishedGroup(GROUP_ADDRESS),
+        }),
+      );
       view.root.flush();
 
       assert.deepStrictEqual(MutableRef.get(failures), ['A deletion request must render inside a DeletionFlow']);

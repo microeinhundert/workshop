@@ -7,6 +7,21 @@ import { KeyVerification } from '#src/features/connections/model/key-verificatio
 import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
+ * Announces the user's new connection state on the connection event bus and returns it.
+ */
+const announceConnection = Effect.fnUntraced(function* (events: (typeof ConnectionEvents)['Service'], connected: boolean) {
+  yield* events.publish(
+    ConnectionEventSchema.cases.ConnectionChanged.make({
+      connected,
+    }),
+  );
+
+  return {
+    connected,
+  };
+});
+
+/**
  * Builds the connection service from the credential vault, the provider's key check and the connection event bus.
  */
 const make = Effect.gen(function* () {
@@ -25,9 +40,8 @@ const make = Effect.gen(function* () {
     yield* verification.verify(validatedKey);
     const credentials = yield* Credentials;
     yield* credentials.save(validatedKey);
-    yield* events.publish(ConnectionEventSchema.cases.ConnectionChanged.make({ connected: true }));
 
-    return { connected: true };
+    return yield* announceConnection(events, true);
   });
 
   /**
@@ -36,17 +50,21 @@ const make = Effect.gen(function* () {
   const disconnect = Effect.fn('Connections.disconnect')(function* () {
     const credentials = yield* Credentials;
     yield* credentials.remove;
-    yield* events.publish(ConnectionEventSchema.cases.ConnectionChanged.make({ connected: false }));
 
-    return { connected: false };
+    return yield* announceConnection(events, false);
   });
 
-  return { connect, disconnect };
+  return {
+    connect,
+    disconnect,
+  };
 });
 
 /**
  * Application service for connecting and disconnecting the user's BFL account.
  */
-export class ConnectionService extends Context.Service<ConnectionService>()('@studio/site/features/connections/lib/connection-service/ConnectionService', { make }) {
+export class ConnectionService extends Context.Service<ConnectionService>()('@studio/site/features/connections/lib/connection-service/ConnectionService', {
+  make,
+}) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

@@ -8,7 +8,10 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
 /**
  * JSON-RPC parameters of a call to a tool the Studio does not publish.
  */
-const UNKNOWN_TOOL_CALL = { arguments: {}, name: 'compose_unknown' };
+const UNKNOWN_TOOL_CALL = {
+  arguments: {},
+  name: 'compose_unknown',
+};
 
 describe('MCP transport', () => {
   it.effect('exposes the tool list through JSON-RPC', () => {

@@ -19,7 +19,9 @@ const importStudioModule = (url: string) => {
 /**
  * The running Remix client that hydrates the server-rendered Studio components on this page.
  */
-const app = run({ loadModule: createStudioModuleLoader(location.origin, importStudioModule) });
+const app = run({
+  loadModule: createStudioModuleLoader(location.origin, importStudioModule),
+});
 
 app.addEventListener('error', () => {
   Effect.runSync(Console.error(UPDATE_FAILURE_MESSAGE));

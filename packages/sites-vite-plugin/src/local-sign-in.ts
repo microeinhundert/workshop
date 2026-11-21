@@ -65,7 +65,9 @@ const loopbackOutcome = (request: SiteRequest, target: RequestTarget, server: Si
     Match.orElse(() => {
       const cookies = requestCookies(Headers.get(request.headers, 'cookie'));
 
-      return SIGN_IN_OUTCOME.Forward({ edits: [...identityRemovals(request), ...cookieEdits(cookies), ...identityEdits(cookies)] });
+      return SIGN_IN_OUTCOME.Forward({
+        edits: [...identityRemovals(request), ...cookieEdits(cookies), ...identityEdits(cookies)],
+      });
     }),
   );
 };
@@ -86,5 +88,7 @@ export const localSignIn = (request: SiteRequest, server: SignInServer): SignInO
     return bareAnswer(403);
   }
 
-  return SIGN_IN_OUTCOME.Forward({ edits: identityRemovals(request) });
+  return SIGN_IN_OUTCOME.Forward({
+    edits: identityRemovals(request),
+  });
 };

@@ -94,7 +94,10 @@ export interface ImageSlot {
  * The slot at a zero-based position in the generation request.
  */
 const slotAt = (position: number): ImageSlot => {
-  return { imageNumber: position + 1, tag: `${REFERENCE_TAG_PREFIX}${position}` };
+  return {
+    imageNumber: position + 1,
+    tag: `${REFERENCE_TAG_PREFIX}${position}`,
+  };
 };
 
 /**
@@ -102,7 +105,10 @@ const slotAt = (position: number): ImageSlot => {
  * scene is attached.
  */
 const PRIMARY_SLOTS = Array.map(PRIMARY_ROLES, (role, position) => {
-  return { ...slotAt(position), role };
+  return {
+    ...slotAt(position),
+    role,
+  };
 });
 
 /**
@@ -119,7 +125,10 @@ interface SlottedImage extends ImageSlot {
 const primaryImages = (images: Pick<ReferenceSet, 'person' | 'scene'>) => {
   return Array.flatMap(PRIMARY_SLOTS, (slot) => {
     const attached = Option.map(Option.fromNullishOr(images[slot.role]), (image): SlottedImage => {
-      return { ...slot, image };
+      return {
+        ...slot,
+        image,
+      };
     });
 
     return Array.fromOption(attached);
@@ -150,7 +159,11 @@ const requireReferenceKey = (key: string): Result.Result<string, ValidationError
   const isValidKey = REFERENCE_KEY_PATTERN.test(key) && !isReservedName(key);
 
   if (!isValidKey) {
-    return Result.fail(ValidationError.make({ message: 'Use a short lowercase reference key, such as outfit or shoes' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Use a short lowercase reference key, such as outfit or shoes',
+      }),
+    );
   }
 
   return Result.succeed(key);
@@ -163,7 +176,11 @@ const requireReferencePurpose = (purpose: string): Result.Result<string, Validat
   const trimmed = String.trim(purpose);
 
   if (String.isEmpty(trimmed) || String.length(purpose) > MAX_PURPOSE_LENGTH) {
-    return Result.fail(ValidationError.make({ message: 'Describe what to use from this reference in 1–500 characters' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Describe what to use from this reference in 1–500 characters',
+      }),
+    );
   }
 
   return Result.succeed(trimmed);
@@ -175,7 +192,11 @@ const requireReferencePurpose = (purpose: string): Result.Result<string, Validat
  */
 const requireReferenceCapacity = (references: readonly OptionalReference[], key: string): Result.Result<void, MissingReferenceError | ValidationError> => {
   if (Array.length(references) >= MAX_ADDITIONAL_REFERENCES && !hasReferenceKey(references, key)) {
-    return Result.fail(ValidationError.make({ message: 'Use at most eight additional references (ten images including scene and person)' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Use at most eight additional references (ten images including scene and person)',
+      }),
+    );
   }
 
   return Result.void;
@@ -186,7 +207,11 @@ const requireReferenceCapacity = (references: readonly OptionalReference[], key:
  */
 const requireReferenceExists = (references: readonly OptionalReference[], key: string): Result.Result<void, MissingReferenceError | ValidationError> => {
   if (!hasReferenceKey(references, key)) {
-    return Result.fail(MissingReferenceError.make({ message: 'That optional reference is not attached to this draft' }));
+    return Result.fail(
+      MissingReferenceError.make({
+        message: 'That optional reference is not attached to this draft',
+      }),
+    );
   }
 
   return Result.void;
@@ -197,7 +222,12 @@ const requireReferenceExists = (references: readonly OptionalReference[], key: s
  * saved order), each image's number and tag, which tags cite an attached image, the public reference map and the
  * rules for attaching and removing optional references.
  */
-export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly brand: unique symbol }>('ReferenceImages')(ReferenceSetSchema) {
+export class ReferenceImages extends Schema.Class<
+  ReferenceImages,
+  {
+    readonly brand: unique symbol;
+  }
+>('ReferenceImages')(ReferenceSetSchema) {
   /**
    * Whether a name is reserved for a primary role or reads as a reference tag, so it cannot name a reference key or
    * layout element.
@@ -258,7 +288,12 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
    */
   mapping() {
     return Array.map(this.slottedImages(), ({ image, ...slotted }): typeof ReferenceMapEntrySchema.Type => {
-      return { ...slotted, id: image.id, key: textOr(image.key, slotted.role), purpose: textOr(image.purpose, slotted.role) };
+      return {
+        ...slotted,
+        id: image.id,
+        key: textOr(image.key, slotted.role),
+        purpose: textOr(image.purpose, slotted.role),
+      };
     });
   }
 
@@ -267,7 +302,10 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
    */
   optionalSlots() {
     return Array.map(this.references, (reference: OptionalReference, position) => {
-      return { ...slotAt(position + Array.length(PRIMARY_SLOTS)), reference };
+      return {
+        ...slotAt(position + Array.length(PRIMARY_SLOTS)),
+        reference,
+      };
     });
   }
 
@@ -294,7 +332,11 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
     );
 
     if (citesUnknownImage) {
-      return Result.fail(ValidationError.make({ message: 'The prompt or layout cites an image that is not attached; read the draft referenceMap' }));
+      return Result.fail(
+        ValidationError.make({
+          message: 'The prompt or layout cites an image that is not attached; read the draft referenceMap',
+        }),
+      );
     }
 
     return Result.void;
@@ -317,14 +359,27 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
   /**
    * The scene and person images, failing with MissingReferenceError until both are attached.
    */
-  requirePair(): Result.Result<{ readonly person: ImageReference; readonly scene: ImageReference }, MissingReferenceError> {
+  requirePair(): Result.Result<
+    {
+      readonly person: ImageReference;
+      readonly scene: ImageReference;
+    },
+    MissingReferenceError
+  > {
     const { person, scene } = this;
 
     if (Predicate.isNullish(scene) || Predicate.isNullish(person)) {
-      return Result.fail(MissingReferenceError.make({ message: 'Add scene and person images first' }));
+      return Result.fail(
+        MissingReferenceError.make({
+          message: 'Add scene and person images first',
+        }),
+      );
     }
 
-    return Result.succeed({ person, scene });
+    return Result.succeed({
+      person,
+      scene,
+    });
   }
 
   /**
@@ -339,7 +394,11 @@ export class ReferenceImages extends Schema.Class<ReferenceImages, { readonly br
    */
   private slottedImages() {
     const optional = Array.map(this.optionalSlots(), ({ reference, ...slot }): SlottedImage => {
-      return { ...slot, image: reference, role: slot.tag };
+      return {
+        ...slot,
+        image: reference,
+        role: slot.tag,
+      };
     });
 
     return Array.appendAll(primaryImages(this), optional);

@@ -14,7 +14,13 @@ const readChunk = Effect.fnUntraced(function* ({ asset, bytes: source }: ReadyRe
   const data = yield* source.read(offset, CHUNK_BYTES);
   const nextOffset = offset + data.length;
 
-  return { ...Struct.pick(asset, ASSET_TYPE_AND_SIZE_KEYS), data, eof: nextOffset >= asset.size, nextOffset, offset };
+  return {
+    ...Struct.pick(asset, ASSET_TYPE_AND_SIZE_KEYS),
+    data,
+    eof: nextOffset >= asset.size,
+    nextOffset,
+    offset,
+  };
 });
 
 /**
@@ -53,12 +59,18 @@ const make = Effect.gen(function* () {
     return yield* ready.original;
   });
 
-  return { download, result, resultChunk };
+  return {
+    download,
+    result,
+    resultChunk,
+  };
 });
 
 /**
  * Describes, slices and downloads the stored results of finished generations.
  */
-export class ResultService extends Context.Service<ResultService>()('@studio/site/features/results/lib/result-service/ResultService', { make }) {
+export class ResultService extends Context.Service<ResultService>()('@studio/site/features/results/lib/result-service/ResultService', {
+  make,
+}) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

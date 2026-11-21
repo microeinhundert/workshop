@@ -9,7 +9,11 @@ import styles from '#src/features/generations/ui/collection-toolbar.module.css';
 /**
  * The toolbar above the grid: how many generations the page lists and whether more exist.
  */
-export const CollectionToolbar = (handle: Handle<{ readonly page: typeof GalleryPageSchema.Type }>) => {
+export const CollectionToolbar = (
+  handle: Handle<{
+    readonly page: typeof GalleryPageSchema.Type;
+  }>,
+) => {
   return () => {
     const { page } = handle.props;
 

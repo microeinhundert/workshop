@@ -11,19 +11,29 @@ const OptionalReferenceText = Schema.String.pipe(Schema.withDecodingDefaultKey(E
 /**
  * Fields that name the draft and slot an attachment goes to, in the order the published schema requires them.
  */
-const TARGET_FIELDS = { draftId: Schema.String, role: ImageRoleSchema };
+const TARGET_FIELDS = {
+  draftId: Schema.String,
+  role: ImageRoleSchema,
+};
 
 /**
  * Fields of a named reference attachment, both optional on the wire.
  */
-const REFERENCE_FIELDS = { purpose: OptionalReferenceText, referenceKey: OptionalReferenceText };
+const REFERENCE_FIELDS = {
+  purpose: OptionalReferenceText,
+  referenceKey: OptionalReferenceText,
+};
 
 /**
  * An attach request with the given schema of its chat file: the draft, the role the image fills and, for an optional
  * reference, its key and purpose.
  */
 export const attachmentRequest = <File extends Schema.Constraint>(file: File) => {
-  return Schema.Struct({ ...TARGET_FIELDS, file, ...REFERENCE_FIELDS });
+  return Schema.Struct({
+    ...TARGET_FIELDS,
+    file,
+    ...REFERENCE_FIELDS,
+  });
 };
 
 /**

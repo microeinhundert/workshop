@@ -45,11 +45,23 @@ describe('Draft revisions during submission', () => {
       const submission = yield* Effect.forkChild(fixture.tool('compose_generate', ref));
       yield* Deferred.await(entered);
 
-      yield* fixture.tool('compose_update', { draftId: draft.id, resolution: '4k' });
-      yield* Deferred.succeed(released, Response.json({ id: 'mock', polling_url: 'https://api.bfl.ai/result' }));
+      yield* fixture.tool('compose_update', {
+        draftId: draft.id,
+        resolution: '4k',
+      });
+      yield* Deferred.succeed(
+        released,
+        Response.json({
+          id: 'mock',
+          polling_url: 'https://api.bfl.ai/result',
+        }),
+      );
       yield* Fiber.join(submission);
 
-      const saved = yield* fixture.tool('compose_read', { draftId: draft.id });
+      const saved = yield* fixture.tool('compose_read', {
+        draftId: draft.id,
+      });
+
       assert.strictEqual(saved.resolution, '4k');
     });
   });
@@ -64,13 +76,19 @@ describe('Draft revisions during submission', () => {
         fixture.bucket,
         isConditionalWriteTo(key),
         reviseJson(fixture.bucket, draftRecord(draft.id), (record): typeof Composition.Encoded => {
-          return { ...record, resolution: '4k' };
+          return {
+            ...record,
+            resolution: '4k',
+          };
         }),
       );
 
       yield* ownerAdapters(fixture.bucket).compositions.markSubmitted(draft.id, 'request', DateTime.makeUnsafe('2026-11-18T00:00:00.000Z'));
 
-      const saved = yield* fixture.tool('compose_read', { draftId: draft.id });
+      const saved = yield* fixture.tool('compose_read', {
+        draftId: draft.id,
+      });
+
       assert.strictEqual(saved.resolution, '4k');
     });
   });

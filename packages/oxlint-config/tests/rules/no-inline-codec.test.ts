@@ -4,15 +4,32 @@ import { noInlineCodec } from '#src/rules/no-inline-codec.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'inlineCodec' };
+const ERROR = {
+  messageId: 'inlineCodec',
+};
 
 ruleTester.run('studio/no-inline-codec', noInlineCodec, {
   invalid: [
-    { code: 'const read = (json) => { return Schema.decodeEffect(schema)(json); };', errors: [ERROR] },
-    { code: 'const write = (value) => { return Schema.encodeEffect(Schema.fromJsonString(schema))(value); };', errors: [ERROR] },
-    { code: 'const value = Schema.decodeUnknownOption(Schema.Json)(found.value);', errors: [ERROR] },
-    { code: 'const value = Schema.decodeUnknownSync(Settings)(input, options);', errors: [ERROR] },
-    { code: 'const value = Schema.encodeResult(Settings)(settings);', errors: [ERROR] },
+    {
+      code: 'const read = (json) => { return Schema.decodeEffect(schema)(json); };',
+      errors: [ERROR],
+    },
+    {
+      code: 'const write = (value) => { return Schema.encodeEffect(Schema.fromJsonString(schema))(value); };',
+      errors: [ERROR],
+    },
+    {
+      code: 'const value = Schema.decodeUnknownOption(Schema.Json)(found.value);',
+      errors: [ERROR],
+    },
+    {
+      code: 'const value = Schema.decodeUnknownSync(Settings)(input, options);',
+      errors: [ERROR],
+    },
+    {
+      code: 'const value = Schema.encodeResult(Settings)(settings);',
+      errors: [ERROR],
+    },
   ],
   valid: [
     'const decodeSettings = Schema.decodeUnknownEffect(Settings); const read = (json) => { return decodeSettings(json); };',

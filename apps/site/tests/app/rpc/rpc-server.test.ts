@@ -17,7 +17,11 @@ const completedGeneration = Effect.gen(function* () {
   const generation = yield* fixture.completed;
   const address = yield* decodeRef(generation.ref);
 
-  return { address, fixture, generation };
+  return {
+    address,
+    fixture,
+    generation,
+  };
 });
 
 describe('Studio RPCs over HTTP', () => {
@@ -55,7 +59,11 @@ describe('Studio RPCs over HTTP', () => {
       yield* client.DeleteGeneration(address);
 
       const result = yield* fixture.toolError('compose_result', generation.ref);
-      const kept = yield* fixture.tool('compose_read', { draftId: generation.draft.id });
+
+      const kept = yield* fixture.tool('compose_read', {
+        draftId: generation.draft.id,
+      });
+
       assert.deepStrictEqual([result.message, kept.id], ['Generation deleted', generation.draft.id]);
     });
   });
@@ -63,7 +71,10 @@ describe('Studio RPCs over HTTP', () => {
   it.effect('does not delete another owner’s generation', () => {
     return Effect.gen(function* () {
       const { address, fixture, generation } = yield* completedGeneration;
-      const intruder = yield* fixture.rpc({ user: 'bob' });
+
+      const intruder = yield* fixture.rpc({
+        user: 'bob',
+      });
 
       const failure = yield* Effect.flip(intruder.DeleteGeneration(address));
 
@@ -75,7 +86,10 @@ describe('Studio RPCs over HTTP', () => {
   it.effect('keeps a generation when a cross-origin caller tries to delete it', () => {
     return Effect.gen(function* () {
       const { address, fixture, generation } = yield* completedGeneration;
-      const intruder = yield* fixture.rpc({ requestOrigin: UNTRUSTED_ORIGIN });
+
+      const intruder = yield* fixture.rpc({
+        requestOrigin: UNTRUSTED_ORIGIN,
+      });
 
       yield* Effect.flip(intruder.DeleteGeneration(address));
 
@@ -89,7 +103,10 @@ describe('Studio RPCs over HTTP', () => {
       const fixture = yield* studio();
       const client = yield* fixture.rpc();
 
-      const connected = yield* client.Connect({ key: 'bfl-test-private-key' });
+      const connected = yield* client.Connect({
+        key: 'bfl-test-private-key',
+      });
+
       const disconnected = yield* client.Disconnect();
 
       assert.deepStrictEqual([connected.connected, disconnected.connected], [true, false]);
@@ -97,15 +114,31 @@ describe('Studio RPCs over HTTP', () => {
   });
 
   it.effect.each([
-    { caller: { user: null }, label: 'a signed-out caller', status: 401 },
-    { caller: { requestOrigin: UNTRUSTED_ORIGIN }, label: 'a cross-origin caller', status: 403 },
+    {
+      caller: {
+        user: null,
+      },
+      label: 'a signed-out caller',
+      status: 401,
+    },
+    {
+      caller: {
+        requestOrigin: UNTRUSTED_ORIGIN,
+      },
+      label: 'a cross-origin caller',
+      status: 403,
+    },
   ])('refuses $label before any RPC runs', ({ caller, status }) => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const client = yield* fixture.rpc(caller);
 
       const failure = yield* Effect.flip(client.ListGenerations({}));
-      const response = yield* fixture.request('/rpc', { body: {}, ...caller });
+
+      const response = yield* fixture.request('/rpc', {
+        body: {},
+        ...caller,
+      });
 
       assert.deepStrictEqual([failure._tag, response.status], ['RpcClientError', status]);
     });

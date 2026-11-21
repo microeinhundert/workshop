@@ -26,5 +26,7 @@ export const modal = createMixin<HTMLDialogElement, ModalArguments>(
       return handle.element;
     };
   },
-  { ssr: false },
+  {
+    ssr: false,
+  },
 );

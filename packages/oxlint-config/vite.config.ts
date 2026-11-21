@@ -27,7 +27,9 @@ export default defineConfig({
     printWidth: 220,
     singleQuote: true,
     sortImports: true,
-    sortPackageJson: { sortScripts: true },
+    sortPackageJson: {
+      sortScripts: true,
+    },
   },
   lint: {
     ...STUDIO_LINT,

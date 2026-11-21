@@ -9,7 +9,9 @@ const FORBIDDEN_SYMBOL_NAME = 'shape';
 /**
  * Identifier-like nodes whose `name` is a symbol name.
  */
-type NamedNode = ESTree.Node & { readonly name: string };
+type NamedNode = ESTree.Node & {
+  readonly name: string;
+};
 
 /**
  * Whether a symbol name contains the forbidden term in any letter case.
@@ -44,7 +46,13 @@ export const noForbiddenTermInSymbolNames = defineRule({
         return;
       }
 
-      context.report({ data: { name: node.name }, messageId: 'forbiddenSymbolName', node });
+      context.report({
+        data: {
+          name: node.name,
+        },
+        messageId: 'forbiddenSymbolName',
+        node,
+      });
     };
 
     return {

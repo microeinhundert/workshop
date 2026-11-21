@@ -11,7 +11,11 @@ export const REPORT_MARKER = '<!-- browser-tests-report -->';
 /**
  * How each verdict reads in the report.
  */
-const VERDICT_LABELS = { failed: '❌ failed', inconclusive: '⚠️ inconclusive', passed: '✅ passed' } satisfies Record<Verdict, string>;
+const VERDICT_LABELS = {
+  failed: '❌ failed',
+  inconclusive: '⚠️ inconclusive',
+  passed: '✅ passed',
+} satisfies Record<Verdict, string>;
 
 /**
  * The placements of the recordings, by case id.

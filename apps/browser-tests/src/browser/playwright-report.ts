@@ -3,14 +3,21 @@ import { Array, Option, Schema } from 'effect';
 /**
  * A file Playwright attached to a test: a recording, a screenshot or a note. Only files on disk carry a path.
  */
-const AttachmentSchema = Schema.Struct({ name: Schema.String, path: Schema.optionalKey(Schema.String) });
+const AttachmentSchema = Schema.Struct({
+  name: Schema.String,
+  path: Schema.optionalKey(Schema.String),
+});
 
 /**
  * One run of a test: how it ended, the files Playwright kept and, when it failed, why.
  */
 const TestResultSchema = Schema.Struct({
   attachments: Schema.Array(AttachmentSchema),
-  error: Schema.optionalKey(Schema.Struct({ message: Schema.optionalKey(Schema.String) })),
+  error: Schema.optionalKey(
+    Schema.Struct({
+      message: Schema.optionalKey(Schema.String),
+    }),
+  ),
   status: Schema.Literals(['passed', 'failed', 'timedOut', 'skipped', 'interrupted']),
 });
 
@@ -23,7 +30,11 @@ export type TestResult = typeof TestResultSchema.Type;
  * A group of tests in Playwright's report: a file or a `describe` block.
  */
 interface Suite {
-  readonly specs: readonly { readonly tests: readonly { readonly results: readonly TestResult[] }[] }[];
+  readonly specs: readonly {
+    readonly tests: readonly {
+      readonly results: readonly TestResult[];
+    }[];
+  }[];
   readonly suites?: readonly Suite[];
 }
 
@@ -31,7 +42,15 @@ interface Suite {
  * A group of tests, which may hold further groups.
  */
 const SuiteSchema: Schema.Codec<Suite> = Schema.Struct({
-  specs: Schema.Array(Schema.Struct({ tests: Schema.Array(Schema.Struct({ results: Schema.Array(TestResultSchema) })) })),
+  specs: Schema.Array(
+    Schema.Struct({
+      tests: Schema.Array(
+        Schema.Struct({
+          results: Schema.Array(TestResultSchema),
+        }),
+      ),
+    }),
+  ),
   suites: Schema.optionalKey(
     Schema.Array(
       Schema.suspend(() => {
@@ -44,12 +63,19 @@ const SuiteSchema: Schema.Codec<Suite> = Schema.Struct({
 /**
  * An error Playwright reports outside any test, such as a spec file that does not load.
  */
-const ReportErrorSchema = Schema.Struct({ message: Schema.optionalKey(Schema.String) });
+const ReportErrorSchema = Schema.Struct({
+  message: Schema.optionalKey(Schema.String),
+});
 
 /**
  * The part of Playwright's JSON report the CLI reads, as the text of the report file.
  */
-export const PlaywrightReportSchema = Schema.fromJsonString(Schema.Struct({ errors: Schema.optionalKey(Schema.Array(ReportErrorSchema)), suites: Schema.Array(SuiteSchema) }));
+export const PlaywrightReportSchema = Schema.fromJsonString(
+  Schema.Struct({
+    errors: Schema.optionalKey(Schema.Array(ReportErrorSchema)),
+    suites: Schema.Array(SuiteSchema),
+  }),
+);
 
 /**
  * What a run of a spec reported: the errors outside any test, and every test run in the order the tests ran.
@@ -80,5 +106,8 @@ export const reportedRun = (report: typeof PlaywrightReportSchema.Type): Reporte
     return Option.toArray(Option.fromUndefinedOr(reported.message));
   });
 
-  return { errors, results: Array.flatMap(report.suites, suiteResults) };
+  return {
+    errors,
+    results: Array.flatMap(report.suites, suiteResults),
+  };
 };

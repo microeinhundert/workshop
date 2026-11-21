@@ -20,7 +20,11 @@ const schemeFailure = (failure: AuthenticationError | ValidationError): AuthSche
   return Match.valueTags(failure, {
     AuthenticationError: Function.constNull,
     ValidationError: (invalid): AuthSchemeFailure => {
-      return { code: 'invalid_credentials', message: invalid.message, status: 'failure' };
+      return {
+        code: 'invalid_credentials',
+        message: invalid.message,
+        status: 'failure',
+      };
     },
   });
 };
@@ -34,7 +38,10 @@ export const chatGptUserScheme: AuthScheme<Identifier> = {
     return Result.match(requireAuthenticatedUser(Headers.fromInput(context.headers)), {
       onFailure: schemeFailure,
       onSuccess: (identity) => {
-        return { identity, status: 'success' };
+        return {
+          identity,
+          status: 'success',
+        };
       },
     });
   },
@@ -46,10 +53,14 @@ export const chatGptUserScheme: AuthScheme<Identifier> = {
  */
 const authFailure = (auth: BadAuth) => {
   if (auth.error === undefined) {
-    return AuthenticationError.make({ message: SIGN_IN_MESSAGE });
+    return AuthenticationError.make({
+      message: SIGN_IN_MESSAGE,
+    });
   }
 
-  return ValidationError.make({ message: auth.error.message });
+  return ValidationError.make({
+    message: auth.error.message,
+  });
 };
 
 /**

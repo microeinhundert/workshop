@@ -20,7 +20,10 @@ interface SelectionRules {
  * The failure of a plan that cannot be used as it is; no part of it runs.
  */
 const planInvalid = (reason: string) => {
-  return ToolFailed.make({ message: `Claude returned a plan that cannot be used: ${reason}`, output: '' });
+  return ToolFailed.make({
+    message: `Claude returned a plan that cannot be used: ${reason}`,
+    output: '',
+  });
 };
 
 /**
@@ -75,10 +78,17 @@ const applyCap = (cases: readonly PlannedCase[], { maxCases, testPlanItems }: Se
   const [run, left] = Array.splitAt(added, Math.max(maxCases - required.length, 0));
 
   const notTested = Array.map(left, (planned) => {
-    return { reason: OVER_THE_CAP, userStory: planned.userStory };
+    return {
+      reason: OVER_THE_CAP,
+      userStory: planned.userStory,
+    };
   });
 
-  return { cases: [...required, ...run], kind: 'cases', notTested };
+  return {
+    cases: [...required, ...run],
+    kind: 'cases',
+    notTested,
+  };
 };
 
 /**

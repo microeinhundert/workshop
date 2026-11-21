@@ -22,7 +22,11 @@ const isImageRole = Schema.is(ImageRoleSchema);
  */
 export const requireImageRole = (role: string): Result.Result<ImageRole, ValidationError> => {
   if (!isImageRole(role)) {
-    return Result.fail(ValidationError.make({ message: 'Invalid image role' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Invalid image role',
+      }),
+    );
   }
 
   return Result.succeed(role);

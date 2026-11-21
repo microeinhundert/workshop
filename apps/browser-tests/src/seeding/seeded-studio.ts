@@ -17,7 +17,9 @@ const createConnect = (rpc: RpcClients) => {
     Effect.gen(function* () {
       const client = yield* rpc();
 
-      return yield* client.Connect({ key: TEST_KEY });
+      return yield* client.Connect({
+        key: TEST_KEY,
+      });
     }),
   ).pipe(Effect.orDie, Effect.asVoid);
 };
@@ -40,7 +42,20 @@ export const seededStudio = ({ siteOrigin, standInOrigin }: SeedTarget): SeededS
   const handler = siteHandler(siteOrigin);
   const tools = toolCalls(createSend(handler));
   const connect = createConnect(rpcClients(handler));
-  const state = { ready: MutableRef.make(true), result: new Uint8Array() };
 
-  return { ...tools, ...scenarios({ connect, state, tool: tools.tool }), connect, selectBflBehaviour: selectBflBehaviour(standInOrigin) };
+  const state = {
+    ready: MutableRef.make(true),
+    result: new Uint8Array(),
+  };
+
+  return {
+    ...tools,
+    ...scenarios({
+      connect,
+      state,
+      tool: tools.tool,
+    }),
+    connect,
+    selectBflBehaviour: selectBflBehaviour(standInOrigin),
+  };
 };

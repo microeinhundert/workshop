@@ -41,7 +41,10 @@ export const requestTarget = (request: SiteRequest, secure: boolean): Option.Opt
     }),
     Option.flatMap((authority) => {
       return Option.map(Result.getSuccess(Url.fromString(request.url, authority)), (url) => {
-        return { authority, url };
+        return {
+          authority,
+          url,
+        };
       });
     }),
   );

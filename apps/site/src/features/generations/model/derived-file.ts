@@ -9,9 +9,20 @@ import { DimensionsSchema, ImageBytesSchema } from '#src/shared/model/images.ts'
  * generation record that points at it, a cached preview variant, or the original's cached dimensions.
  */
 export const DerivedFileSchema = Schema.TaggedUnion({
-  Original: { generation: Generation, image: ImageBytesSchema },
-  Preview: { image: ImageBytesSchema, key: Schema.String, ref: GenerationRefSchema },
-  PreviewInfo: { dimensions: DimensionsSchema, ref: GenerationRefSchema, version: Schema.String },
+  Original: {
+    generation: Generation,
+    image: ImageBytesSchema,
+  },
+  Preview: {
+    image: ImageBytesSchema,
+    key: Schema.String,
+    ref: GenerationRefSchema,
+  },
+  PreviewInfo: {
+    dimensions: DimensionsSchema,
+    ref: GenerationRefSchema,
+    version: Schema.String,
+  },
 });
 
 /**

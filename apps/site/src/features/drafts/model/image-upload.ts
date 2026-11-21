@@ -23,7 +23,11 @@ interface ImageUploadInput {
  */
 const requireImageMime = (mime: string): Result.Result<void, ValidationError> => {
   if (!HashSet.has(IMAGE_MIME_TYPES, mime)) {
-    return Result.fail(ValidationError.make({ message: 'Invalid image format' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Invalid image format',
+      }),
+    );
   }
 
   return Result.void;

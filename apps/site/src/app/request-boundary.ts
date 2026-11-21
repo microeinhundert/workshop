@@ -22,7 +22,9 @@ type RequestContext = Context.Context<UserData>;
 export const requestBoundary = (runtime: StudioRuntime, requestContext: RequestContext): EffectBoundary => {
   return {
     run: (program, signal) => {
-      return runtime.runPromise(program.pipe(Effect.provideContext(requestContext)), { signal });
+      return runtime.runPromise(program.pipe(Effect.provideContext(requestContext)), {
+        signal,
+      });
     },
     runSync: (effect) => {
       runtime.runSync(effect.pipe(Effect.provideContext(requestContext)));

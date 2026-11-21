@@ -32,7 +32,16 @@ export type Tool = <Name extends ToolName>(name: Name, args?: WireArguments, use
 /**
  * Calls a tool that must fail and succeeds with the message of its failure.
  */
-type ToolError = (name: ToolName, args?: WireArguments, user?: null | string) => Effect.Effect<{ readonly message: string }, Schema.SchemaError>;
+type ToolError = (
+  name: ToolName,
+  args?: WireArguments,
+  user?: null | string,
+) => Effect.Effect<
+  {
+    readonly message: string;
+  },
+  Schema.SchemaError
+>;
 
 /**
  * The ways a test calls Studio tools over MCP: raw messages, any tool call, the images a read delivers, a tool that
@@ -50,13 +59,20 @@ export interface ToolCalls {
  * Routing headers of a stateless MCP request; a tool call also names its tool.
  */
 const mcpHeaders = (method: string, params: WireArguments) => {
-  const headers = { accept: 'application/json, text/event-stream', 'mcp-method': method, 'mcp-protocol-version': PROTOCOL_VERSION };
+  const headers = {
+    accept: 'application/json, text/event-stream',
+    'mcp-method': method,
+    'mcp-protocol-version': PROTOCOL_VERSION,
+  };
 
   if (!Predicate.isString(params.name)) {
     return headers;
   }
 
-  return { ...headers, 'mcp-name': params.name };
+  return {
+    ...headers,
+    'mcp-name': params.name,
+  };
 };
 
 /**
@@ -65,9 +81,27 @@ const mcpHeaders = (method: string, params: WireArguments) => {
  */
 const createMcp = (send: Send): Mcp => {
   return Effect.fn('Studio.mcp')(function* (method: string, params: WireArguments = {}, user: null | string = OWNER) {
-    const _meta = { 'io.modelcontextprotocol/clientCapabilities': {}, 'io.modelcontextprotocol/protocolVersion': PROTOCOL_VERSION };
-    const body = { id: 1, jsonrpc: '2.0', method, params: { ...params, _meta } };
-    const response = yield* send('/mcp', { body, headers: mcpHeaders(method, params), requestOrigin: null, user });
+    const _meta = {
+      'io.modelcontextprotocol/clientCapabilities': {},
+      'io.modelcontextprotocol/protocolVersion': PROTOCOL_VERSION,
+    };
+
+    const body = {
+      id: 1,
+      jsonrpc: '2.0',
+      method,
+      params: {
+        ...params,
+        _meta,
+      },
+    };
+
+    const response = yield* send('/mcp', {
+      body,
+      headers: mcpHeaders(method, params),
+      requestOrigin: null,
+      user,
+    });
 
     return yield* responseJson(response, McpReplySchema);
   });
@@ -78,7 +112,14 @@ const createMcp = (send: Send): Mcp => {
  */
 const createCall = (mcp: Mcp): Call => {
   return Effect.fn('Studio.call')(function* (name: string, args: WireArguments = {}, user: null | string = OWNER) {
-    const reply = yield* mcp('tools/call', { arguments: args, name }, user);
+    const reply = yield* mcp(
+      'tools/call',
+      {
+        arguments: args,
+        name,
+      },
+      user,
+    );
 
     return yield* decodeReplyResult(reply, McpSchema.CallToolResult);
   });
@@ -108,10 +149,19 @@ const createTool = (call: Call): Tool => {
  */
 const createToolError = (mcp: Mcp): ToolError => {
   return Effect.fn('Studio.toolError')(function* (name: ToolName, args: WireArguments = {}, user: null | string = OWNER) {
-    const reply = yield* mcp('tools/call', { arguments: args, name }, user);
+    const reply = yield* mcp(
+      'tools/call',
+      {
+        arguments: args,
+        name,
+      },
+      user,
+    );
 
     if (reply.error !== undefined) {
-      return { message: reply.error.message };
+      return {
+        message: reply.error.message,
+      };
     }
 
     const result = yield* decodeReplyResult(reply, McpSchema.CallToolResult);
@@ -120,7 +170,9 @@ const createToolError = (mcp: Mcp): ToolError => {
       return yield* Effect.die(`Tool call unexpectedly succeeded: ${name}`);
     }
 
-    return { message: yield* summaryText(result) };
+    return {
+      message: yield* summaryText(result),
+    };
   });
 };
 
@@ -129,7 +181,9 @@ const createToolError = (mcp: Mcp): ToolError => {
  */
 const createReadImages = (call: Call): ToolCalls['readImages'] => {
   return Effect.fn('Studio.readImages')(function* (draftId: string) {
-    const result = yield* call('compose_read', { draftId });
+    const result = yield* call('compose_read', {
+      draftId,
+    });
 
     return Array.map(blocksOf(result, McpSchema.ImageContent), (image) => {
       return image.data;
@@ -144,5 +198,11 @@ export const toolCalls = (send: Send): ToolCalls => {
   const mcp = createMcp(send);
   const call = createCall(mcp);
 
-  return { call, mcp, readImages: createReadImages(call), tool: createTool(call), toolError: createToolError(mcp) };
+  return {
+    call,
+    mcp,
+    readImages: createReadImages(call),
+    tool: createTool(call),
+    toolError: createToolError(mcp),
+  };
 };

@@ -16,5 +16,7 @@ export const GENERATION_KEYS = ['generations'];
  */
 export class StudioClient extends AtomRpc.Service<StudioClient>()('StudioClient', {
   group: StudioRpcs,
-  protocol: RpcClient.layerProtocolHttp({ url: STUDIO_RPC_PATH }).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson])),
+  protocol: RpcClient.layerProtocolHttp({
+    url: STUDIO_RPC_PATH,
+  }).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson])),
 }) {}

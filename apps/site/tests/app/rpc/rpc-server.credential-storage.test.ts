@@ -52,7 +52,11 @@ describe('BFL credentials', () => {
       answerAlways(fixture.fetch, respondWith(untrustedRedirect).run);
       const client = yield* fixture.rpc();
 
-      yield* Effect.exit(client.Connect({ key: TEST_KEY }));
+      yield* Effect.exit(
+        client.Connect({
+          key: TEST_KEY,
+        }),
+      );
 
       assert.isFalse(isStored(fixture.bucket, CREDENTIAL_KEY));
     });

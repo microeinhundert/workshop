@@ -1,5 +1,5 @@
 import { Effect, Option, Path, Predicate } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import type { Architecture } from './architecture.ts';
 import { dependencyViolation } from './dependency-violation.ts';
@@ -15,31 +15,42 @@ type ModuleReference = ESTree.ExportAllDeclaration | ESTree.ExportNamedDeclarati
 const PATHS = Effect.runSync(Effect.provide(Path.Path, Path.layer));
 
 /**
+ * Creates the check of one file's module references: it reports a module specifier that breaks the architecture,
+ * reading the file's path relative to the directory Oxlint runs in. Local re-exports (`export { x }`) and computed
+ * dynamic imports have no static specifier and are skipped.
+ */
+const moduleReferenceCheck = <Role extends string>(architecture: Architecture<Role>, context: Context) => {
+  const sourcePath = PATHS.relative(context.cwd, context.filename);
+
+  return ({ source }: ModuleReference) => {
+    if (source?.type !== 'Literal' || !Predicate.isString(source.value)) {
+      return;
+    }
+
+    const violation = dependencyViolation(architecture, sourcePath, source.value);
+
+    if (Option.isNone(violation)) {
+      return;
+    }
+
+    context.report({
+      data: {
+        violation: violation.value,
+      },
+      messageId: 'violation',
+      node: source,
+    });
+  };
+};
+
+/**
  * The rule that enforces an architecture's layer order and role boundaries on every module specifier of a file,
  * whose path it reads relative to the directory Oxlint runs in.
  */
 export const hexagonalArchitectureRule = <Role extends string>(architecture: Architecture<Role>) => {
   return defineRule({
     create: (context) => {
-      const sourcePath = PATHS.relative(context.cwd, context.filename);
-
-      /**
-       * Reports a module specifier that breaks the architecture.
-       * Local re-exports (`export { x }`) and computed dynamic imports have no static specifier and are skipped.
-       */
-      const check = ({ source }: ModuleReference) => {
-        if (source?.type !== 'Literal' || !Predicate.isString(source.value)) {
-          return;
-        }
-
-        const violation = dependencyViolation(architecture, sourcePath, source.value);
-
-        if (Option.isNone(violation)) {
-          return;
-        }
-
-        context.report({ data: { violation: violation.value }, messageId: 'violation', node: source });
-      };
+      const check = moduleReferenceCheck(architecture, context);
 
       return {
         ExportAllDeclaration: check,

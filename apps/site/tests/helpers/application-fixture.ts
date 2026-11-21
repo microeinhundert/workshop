@@ -49,7 +49,13 @@ const requestLayer = (ports: Ports) => {
         },
       }),
     ),
-    Layer.succeed(Viewer, Viewer.of({ origin: ORIGIN, userId: IdentifierSchema.make('alice') })),
+    Layer.succeed(
+      Viewer,
+      Viewer.of({
+        origin: ORIGIN,
+        userId: IdentifierSchema.make('alice'),
+      }),
+    ),
   );
 };
 
@@ -60,10 +66,23 @@ const fixtureLayer = (ports: Ports) => {
   return studioLayer.pipe(
     Layer.provide(
       Layer.mergeAll(
-        Layer.succeed(Generator, Generator.of({ download: ports.generator.download.run, poll: ports.generator.poll.run, submit: ports.generator.submit.run })),
+        Layer.succeed(
+          Generator,
+          Generator.of({
+            download: ports.generator.download.run,
+            poll: ports.generator.poll.run,
+            submit: ports.generator.submit.run,
+          }),
+        ),
         Layer.succeed(KeyVerification, ports.keyVerifier),
         Layer.succeed(Attachments, ports.chatImages),
-        Layer.succeed(PreviewImages, PreviewImages.of({ inspect: ports.previewRenderer.inspect.run, render: ports.previewRenderer.render.run })),
+        Layer.succeed(
+          PreviewImages,
+          PreviewImages.of({
+            inspect: ports.previewRenderer.inspect.run,
+            render: ports.previewRenderer.render.run,
+          }),
+        ),
         Layer.succeed(SecureRandom.SecureRandom, ports.random),
       ),
     ),
@@ -96,7 +115,18 @@ export const applicationLayer = Layer.unwrap(
     const bytes = png();
     const ports = createPorts(bytes);
 
-    return Layer.mergeAll(fixtureLayer(ports), requestLayer(ports), Layer.succeed(ApplicationFixture, ApplicationFixture.of({ bytes, generator: ports.generator, ports })));
+    return Layer.mergeAll(
+      fixtureLayer(ports),
+      requestLayer(ports),
+      Layer.succeed(
+        ApplicationFixture,
+        ApplicationFixture.of({
+          bytes,
+          generator: ports.generator,
+          ports,
+        }),
+      ),
+    );
   }),
 );
 

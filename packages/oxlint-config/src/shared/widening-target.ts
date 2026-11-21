@@ -50,7 +50,13 @@ const keyAliasBody = (reference: ESTree.TSTypeReference, name: string, resolutio
   });
 
   return Option.map(alias, (declaration) => {
-    return { resolution: { ...resolution, resolvingAliases: HashSet.add(resolution.resolvingAliases, name) }, type: declaration.typeAnnotation };
+    return {
+      resolution: {
+        ...resolution,
+        resolvingAliases: HashSet.add(resolution.resolvingAliases, name),
+      },
+      type: declaration.typeAnnotation,
+    };
   });
 };
 
@@ -68,7 +74,10 @@ const keyReferenceStep = (reference: ESTree.TSTypeReference, resolution: TypeRes
   const substitution = substitutedType(resolution.substitutions, name.value);
 
   if (Option.isSome(substitution)) {
-    return Result.succeed({ resolution, type: substitution.value });
+    return Result.succeed({
+      resolution,
+      type: substitution.value,
+    });
   }
 
   if (name.value === 'PropertyKey' && isBuiltIn(name.value, reference, resolution.environment)) {

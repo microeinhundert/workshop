@@ -19,10 +19,21 @@ export type WireGroupMember = WireGroup['items'][number];
 export const setup = Effect.fn('setup')(function* (count: number) {
   const fixture = yield* studio();
   const { ref } = yield* fixture.prepared;
-  const args = { count, draftId: ref.draftId, requestId: 'group-request' };
+
+  const args = {
+    count,
+    draftId: ref.draftId,
+    requestId: 'group-request',
+  };
+
   const group = yield* fixture.tool('compose_generate_bulk', args);
 
-  return { args, fixture, group, ref: Struct.pick(args, ['draftId', 'requestId']) };
+  return {
+    args,
+    fixture,
+    group,
+    ref: Struct.pick(args, ['draftId', 'requestId']),
+  };
 });
 
 /**
@@ -33,5 +44,8 @@ export const readyGroup = Effect.fn('readyGroup')(function* (count: number) {
   MutableRef.set(context.fixture.state.ready, true);
   const state = yield* context.fixture.tool('compose_poll_bulk', context.ref);
 
-  return { ...context, state };
+  return {
+    ...context,
+    state,
+  };
 });

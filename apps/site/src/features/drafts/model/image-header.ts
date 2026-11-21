@@ -120,8 +120,12 @@ const pngSize = (data: Uint8Array): ImageSize => {
  * final scan result.
  */
 type JpegScanStep = Data.TaggedEnum<{
-  readonly Continue: { readonly next: number };
-  readonly Done: { readonly size: Option.Option<ImageSize> };
+  readonly Continue: {
+    readonly next: number;
+  };
+  readonly Done: {
+    readonly size: Option.Option<ImageSize>;
+  };
 }>;
 
 /**
@@ -138,15 +142,27 @@ const fixedMarkerStep = (data: Uint8Array, markerOffset: number): Option.Option<
   const segmentOffset = markerOffset + 2;
 
   if (HashSet.has(JPEG_SCAN_END_MARKERS, marker)) {
-    return Option.some(JPEG_SCAN_STEP.Done({ size: Option.none() }));
+    return Option.some(
+      JPEG_SCAN_STEP.Done({
+        size: Option.none(),
+      }),
+    );
   }
 
   if (HashSet.has(JPEG_STANDALONE_MARKERS, marker)) {
-    return Option.some(JPEG_SCAN_STEP.Continue({ next: segmentOffset }));
+    return Option.some(
+      JPEG_SCAN_STEP.Continue({
+        next: segmentOffset,
+      }),
+    );
   }
 
   if (HashSet.has(JPEG_FRAME_MARKERS, marker)) {
-    return Option.some(JPEG_SCAN_STEP.Done({ size: Option.some([readUint16(data, segmentOffset + 5), readUint16(data, segmentOffset + 3)]) }));
+    return Option.some(
+      JPEG_SCAN_STEP.Done({
+        size: Option.some([readUint16(data, segmentOffset + 5), readUint16(data, segmentOffset + 3)]),
+      }),
+    );
   }
 
   return Option.none();
@@ -160,10 +176,14 @@ const segmentSkipStep = (data: Uint8Array, markerOffset: number): JpegScanStep =
   const segmentLength = readUint16(data, segmentOffset);
 
   if (segmentLength < 2) {
-    return JPEG_SCAN_STEP.Done({ size: Option.none() });
+    return JPEG_SCAN_STEP.Done({
+      size: Option.none(),
+    });
   }
 
-  return JPEG_SCAN_STEP.Continue({ next: segmentOffset + segmentLength });
+  return JPEG_SCAN_STEP.Continue({
+    next: segmentOffset + segmentLength,
+  });
 };
 
 /**
@@ -181,7 +201,9 @@ const jpegSegmentStep = (data: Uint8Array, markerOffset: number): JpegScanStep =
  */
 const jpegScanStep = (data: Uint8Array, offset: number): JpegScanStep => {
   if (data[offset] !== JPEG_MARKER_PREFIX) {
-    return JPEG_SCAN_STEP.Continue({ next: offset + 1 });
+    return JPEG_SCAN_STEP.Continue({
+      next: offset + 1,
+    });
   }
 
   return jpegSegmentStep(data, offset);
@@ -243,6 +265,8 @@ const imageSize = (data: Uint8Array, mime: string): Option.Option<ImageSize> => 
  */
 export const imageDimensions = (data: Uint8Array, mime: string): Result.Result<ImageSize, ValidationError> => {
   return Result.fromOption(imageSize(data, mime), () => {
-    return ValidationError.make({ message: 'Use a valid JPEG or PNG image' });
+    return ValidationError.make({
+      message: 'Use a valid JPEG or PNG image',
+    });
   });
 };

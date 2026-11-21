@@ -19,5 +19,10 @@ export interface SeedTarget {
  * The environment a seeding run reads its task from, on top of the caller's without its secrets.
  */
 export const seedEnvironment = ({ siteOrigin, standInOrigin }: SeedTarget, scenarioJson: string) => {
-  return { ...WITHHELD_SECRETS, [SCENARIO_VARIABLE]: scenarioJson, [SITE_ORIGIN_VARIABLE]: siteOrigin, [STAND_IN_ORIGIN_VARIABLE]: standInOrigin };
+  return {
+    ...WITHHELD_SECRETS,
+    [SCENARIO_VARIABLE]: scenarioJson,
+    [SITE_ORIGIN_VARIABLE]: siteOrigin,
+    [STAND_IN_ORIGIN_VARIABLE]: standInOrigin,
+  };
 };

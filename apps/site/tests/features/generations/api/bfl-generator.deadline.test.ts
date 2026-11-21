@@ -19,7 +19,9 @@ const awaitingHeaders = (started: Deferred.Deferred<void>, calls: Ref.Ref<number
       return count + 1;
     }).pipe(Effect.andThen(Deferred.succeed(started, undefined)), Effect.andThen(Effect.never));
 
-    return Effect.runPromise(neverResponds, { signal: init?.signal ?? undefined });
+    return Effect.runPromise(neverResponds, {
+      signal: init?.signal ?? undefined,
+    });
   };
 };
 
@@ -40,18 +42,32 @@ const stallingBody = (reading: Deferred.Deferred<void>, aborted: Ref.Ref<boolean
               Effect.runSync(Ref.set(aborted, true));
               controller.error(new Error('aborted'));
             },
-            { once: true },
+            {
+              once: true,
+            },
           );
         },
       },
-      { highWaterMark: 0 },
+      {
+        highWaterMark: 0,
+      },
     );
 
-    return Effect.runPromise(Effect.succeed(new Response(body, { headers: { 'content-type': 'application/json' } })));
+    return Effect.runPromise(
+      Effect.succeed(
+        new Response(body, {
+          headers: {
+            'content-type': 'application/json',
+          },
+        }),
+      ),
+    );
   };
 };
 
-layer(applicationLayer, { buildPerTest: true })('Paid submission deadlines', (it) => {
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Paid submission deadlines', (it) => {
   it.effect('bounds the response-header wait and records an uncertain paid outcome', () => {
     return Effect.gen(function* () {
       const started = yield* Deferred.make<void>();
@@ -82,7 +98,19 @@ layer(applicationLayer, { buildPerTest: true })('Paid submission deadlines', (it
       const client = yield* stubClient(stallingBody(reading, aborted));
       const provider = new BflImageGenerator(client);
 
-      const fiber = yield* Effect.forkScoped(Effect.result(provider.submit({ images: {}, prompt: 'mock', resolution: '2k' }, Redacted.make('mock'))));
+      const fiber = yield* Effect.forkScoped(
+        Effect.result(
+          provider.submit(
+            {
+              images: {},
+              prompt: 'mock',
+              resolution: '2k',
+            },
+            Redacted.make('mock'),
+          ),
+        ),
+      );
+
       yield* Deferred.await(reading);
       yield* TestClock.adjust('30 seconds');
       yield* Fiber.join(fiber);

@@ -7,7 +7,9 @@ scriptRuleTester.run('no-service-constructor-imports', noServiceConstructorImpor
       code: 'import { makeIssueService } from "./issue-service.ts";',
       errors: [
         {
-          data: { name: 'makeIssueService' },
+          data: {
+            name: 'makeIssueService',
+          },
           messageId: 'serviceConstructorImport',
         },
       ],
@@ -18,7 +20,9 @@ scriptRuleTester.run('no-service-constructor-imports', noServiceConstructorImpor
       code: 'import { makeIssueService as createIssueService } from "../issue-service.ts";',
       errors: [
         {
-          data: { name: 'makeIssueService' },
+          data: {
+            name: 'makeIssueService',
+          },
           messageId: 'serviceConstructorImport',
         },
       ],

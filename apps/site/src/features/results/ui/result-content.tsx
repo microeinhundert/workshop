@@ -15,7 +15,11 @@ import styles from '#src/features/results/ui/result-content.module.css';
  * The page content for a generation whose details are known: the heading with the download, then the preview beside
  * a panel with the image's facts, its prompt and the saving help, stacked below the preview on smaller screens.
  */
-export const ResultContent = (handle: Handle<{ readonly info: typeof ResultInfoSchema.Type }>) => {
+export const ResultContent = (
+  handle: Handle<{
+    readonly info: typeof ResultInfoSchema.Type;
+  }>,
+) => {
   return () => {
     const { info } = handle.props;
     const format = formatName(info.mime);

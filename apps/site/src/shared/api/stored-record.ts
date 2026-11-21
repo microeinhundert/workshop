@@ -13,5 +13,8 @@ export interface StoredRecord<Value> {
  * the JSON text to store. An adapter builds it once per schema at module scope, so no request rebuilds a codec.
  */
 export const storedRecord = <Value>(schema: Schema.Codec<Value, unknown>): StoredRecord<Value> => {
-  return { decode: Schema.decodeEffect(schema), encode: Schema.encodeEffect(Schema.fromJsonString(schema)) };
+  return {
+    decode: Schema.decodeEffect(schema),
+    encode: Schema.encodeEffect(Schema.fromJsonString(schema)),
+  };
 };

@@ -4,7 +4,9 @@ import { FetchHttpClient, Headers, HttpClient } from 'effect/http';
 /**
  * Fetch options of every outbound request: redirects are answered rather than followed, so callers vet every hop.
  */
-const NO_REDIRECTS: globalThis.RequestInit = { redirect: 'manual' };
+const NO_REDIRECTS: globalThis.RequestInit = {
+  redirect: 'manual',
+};
 
 /**
  * Header names whose values never appear in traces or logs: Effect's defaults plus `x-key`, the BFL API key header.

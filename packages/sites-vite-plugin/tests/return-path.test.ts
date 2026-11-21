@@ -5,19 +5,37 @@ import { returnPath } from '#src/return-path.ts';
 
 describe('Return path', () => {
   it.each([
-    { expected: '/gallery?page=2#top', requested: '/gallery?page=2#top' },
-    { expected: '/', requested: '/' },
+    {
+      expected: '/gallery?page=2#top',
+      requested: '/gallery?page=2#top',
+    },
+    {
+      expected: '/',
+      requested: '/',
+    },
   ])('returns to $requested', ({ expected, requested }) => {
     assert.strictEqual(returnPath(Option.some(requested)), expected);
   });
 
   it.each([
-    { requested: 'https://example.com/' },
-    { requested: '//example.com/' },
-    { requested: 'gallery' },
-    { requested: '/signin-with-chatgpt' },
-    { requested: '/signout-with-chatgpt?return_to=/' },
-    { requested: '/callback' },
+    {
+      requested: 'https://example.com/',
+    },
+    {
+      requested: '//example.com/',
+    },
+    {
+      requested: 'gallery',
+    },
+    {
+      requested: '/signin-with-chatgpt',
+    },
+    {
+      requested: '/signout-with-chatgpt?return_to=/',
+    },
+    {
+      requested: '/callback',
+    },
   ])('returns home instead of $requested', ({ requested }) => {
     assert.strictEqual(returnPath(Option.some(requested)), '/');
   });

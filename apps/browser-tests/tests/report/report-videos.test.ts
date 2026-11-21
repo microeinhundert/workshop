@@ -21,7 +21,12 @@ const recorded = (id: string): CaseResult => {
     id,
     screenshot: Option.none(),
     seededState: `State of ${id}.`,
-    steps: [{ action: 'Open the gallery.', expected: 'It shows one generation.' }],
+    steps: [
+      {
+        action: 'Open the gallery.',
+        expected: 'It shows one generation.',
+      },
+    ],
     userStory: `Story of ${id}`,
     usesOneOffBuilder: false,
     verdict: 'passed',
@@ -33,7 +38,11 @@ const recorded = (id: string): CaseResult => {
  * A manifest of the given cases.
  */
 const manifestOf = (...cases: readonly CaseResult[]): Manifest => {
-  return { cases, kind: 'cases', notTested: [] };
+  return {
+    cases,
+    kind: 'cases',
+    notTested: [],
+  };
 };
 
 /**
@@ -68,7 +77,14 @@ const uploadsLayer = (attempts: Ref.Ref<readonly string[]>, refused: readonly st
         upload: (file) => {
           const name = path.basename(file);
 
-          const outcome = Array.contains(refused, name) ? Effect.fail(ToolFailed.make({ message: `Could not upload ${name}.`, output: 'HTTP 502' })) : Effect.succeed(`https://github.com/user-attachments/assets/${name}`);
+          const outcome = Array.contains(refused, name)
+            ? Effect.fail(
+                ToolFailed.make({
+                  message: `Could not upload ${name}.`,
+                  output: 'HTTP 502',
+                }),
+              )
+            : Effect.succeed(`https://github.com/user-attachments/assets/${name}`);
 
           return Effect.andThen(
             Ref.update(attempts, (earlier) => {
@@ -97,7 +113,10 @@ const place = Effect.fnUntraced(function* (manifest: Manifest, sources: VideoSou
   const attempts = yield* Ref.make<readonly string[]>([]);
   const placements = yield* placeVideos(manifest, sources).pipe(withUploads(attempts, refused));
 
-  return { attempts: yield* Ref.get(attempts), placements };
+  return {
+    attempts: yield* Ref.get(attempts),
+    placements,
+  };
 });
 
 /**
@@ -108,29 +127,69 @@ const INLINE_LIMIT = 10_000_000;
 layer(NodeServices.layer)('Report videos', (it) => {
   it.effect('uploads a recording within the size limit and plays it inline', () => {
     return Effect.gen(function* () {
-      const folder = yield* makeFolder({ small: INLINE_LIMIT });
-      const { attempts, placements } = yield* place(manifestOf(recorded('small')), { artifactUrl: Option.some(ARTIFACT_URL), folder, shouldUpload: true });
+      const folder = yield* makeFolder({
+        small: INLINE_LIMIT,
+      });
+
+      const { attempts, placements } = yield* place(manifestOf(recorded('small')), {
+        artifactUrl: Option.some(ARTIFACT_URL),
+        folder,
+        shouldUpload: true,
+      });
 
       assert.deepStrictEqual(attempts, ['small.mp4']);
-      assert.deepStrictEqual(HashMap.get(placements, 'small'), Option.some({ kind: 'inline', url: 'https://github.com/user-attachments/assets/small.mp4' }));
+      assert.deepStrictEqual(
+        HashMap.get(placements, 'small'),
+        Option.some({
+          kind: 'inline',
+          url: 'https://github.com/user-attachments/assets/small.mp4',
+        }),
+      );
     });
   });
 
   it.effect('links an oversized recording to the artifact without uploading it, and still plays the others inline', () => {
     return Effect.gen(function* () {
-      const folder = yield* makeFolder({ big: INLINE_LIMIT + 1, small: 1000 });
-      const { attempts, placements } = yield* place(manifestOf(recorded('big'), recorded('small')), { artifactUrl: Option.some(ARTIFACT_URL), folder, shouldUpload: true });
+      const folder = yield* makeFolder({
+        big: INLINE_LIMIT + 1,
+        small: 1000,
+      });
+
+      const { attempts, placements } = yield* place(manifestOf(recorded('big'), recorded('small')), {
+        artifactUrl: Option.some(ARTIFACT_URL),
+        folder,
+        shouldUpload: true,
+      });
 
       assert.deepStrictEqual(attempts, ['small.mp4']);
-      assert.deepStrictEqual(HashMap.get(placements, 'big'), Option.some({ kind: 'artifact', url: ARTIFACT_URL }));
-      assert.deepStrictEqual(HashMap.get(placements, 'small'), Option.some({ kind: 'inline', url: 'https://github.com/user-attachments/assets/small.mp4' }));
+      assert.deepStrictEqual(
+        HashMap.get(placements, 'big'),
+        Option.some({
+          kind: 'artifact',
+          url: ARTIFACT_URL,
+        }),
+      );
+      assert.deepStrictEqual(
+        HashMap.get(placements, 'small'),
+        Option.some({
+          kind: 'inline',
+          url: 'https://github.com/user-attachments/assets/small.mp4',
+        }),
+      );
     });
   });
 
   it.effect('uploads nothing for a local report', () => {
     return Effect.gen(function* () {
-      const folder = yield* makeFolder({ small: 1000 });
-      const { attempts, placements } = yield* place(manifestOf(recorded('small')), { artifactUrl: Option.none(), folder, shouldUpload: false });
+      const folder = yield* makeFolder({
+        small: 1000,
+      });
+
+      const { attempts, placements } = yield* place(manifestOf(recorded('small')), {
+        artifactUrl: Option.none(),
+        folder,
+        shouldUpload: false,
+      });
 
       assert.deepStrictEqual(attempts, []);
       assert.isTrue(HashMap.isEmpty(placements));
@@ -139,12 +198,36 @@ layer(NodeServices.layer)('Report videos', (it) => {
 
   it.effect('links a recording whose upload failed to the artifact, and still plays the others inline', () => {
     return Effect.gen(function* () {
-      const folder = yield* makeFolder({ refused: 1000, small: 1000 });
-      const { attempts, placements } = yield* place(manifestOf(recorded('refused'), recorded('small')), { artifactUrl: Option.some(ARTIFACT_URL), folder, shouldUpload: true }, ['refused.mp4']);
+      const folder = yield* makeFolder({
+        refused: 1000,
+        small: 1000,
+      });
+
+      const { attempts, placements } = yield* place(
+        manifestOf(recorded('refused'), recorded('small')),
+        {
+          artifactUrl: Option.some(ARTIFACT_URL),
+          folder,
+          shouldUpload: true,
+        },
+        ['refused.mp4'],
+      );
 
       assert.deepStrictEqual(attempts, ['refused.mp4', 'small.mp4']);
-      assert.deepStrictEqual(HashMap.get(placements, 'refused'), Option.some({ kind: 'artifact', url: ARTIFACT_URL }));
-      assert.deepStrictEqual(HashMap.get(placements, 'small'), Option.some({ kind: 'inline', url: 'https://github.com/user-attachments/assets/small.mp4' }));
+      assert.deepStrictEqual(
+        HashMap.get(placements, 'refused'),
+        Option.some({
+          kind: 'artifact',
+          url: ARTIFACT_URL,
+        }),
+      );
+      assert.deepStrictEqual(
+        HashMap.get(placements, 'small'),
+        Option.some({
+          kind: 'inline',
+          url: 'https://github.com/user-attachments/assets/small.mp4',
+        }),
+      );
     });
   });
 });

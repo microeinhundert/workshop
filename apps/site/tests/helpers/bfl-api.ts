@@ -22,14 +22,23 @@ export const BFL_SUBMIT_URL = 'https://api.bfl.ai/v1/flux-3-image';
  * Provider redirect that a paid or credential request must never follow.
  */
 export const untrustedRedirect = () => {
-  return new Response(null, { headers: { location: 'https://untrusted.example/steal' }, status: 302 });
+  return new Response(null, {
+    headers: {
+      location: 'https://untrusted.example/steal',
+    },
+    status: 302,
+  });
 };
 
 /**
  * Image response as the BFL delivery host serves it.
  */
 export const imageResponse = (bytes: Uint8Array<ArrayBuffer>) => {
-  return new Response(bytes, { headers: { 'content-type': 'image/png' } });
+  return new Response(bytes, {
+    headers: {
+      'content-type': 'image/png',
+    },
+  });
 };
 
 /**
@@ -37,19 +46,34 @@ export const imageResponse = (bytes: Uint8Array<ArrayBuffer>) => {
  * progress, details and preview as `null`.
  */
 export const pendingStatus = () => {
-  return Response.json({ details: null, id: 'bfl-test', preview: null, progress: null, result: null, status: 'Pending' });
+  return Response.json({
+    details: null,
+    id: 'bfl-test',
+    preview: null,
+    progress: null,
+    result: null,
+    status: 'Pending',
+  });
 };
 
 /**
  * BFL status answer for a finished job, optionally in another provider state.
  */
 export const readyStatus = (status = 'Ready') => {
-  return Response.json({ result: { sample: BFL_RESULT_URL }, status });
+  return Response.json({
+    result: {
+      sample: BFL_RESULT_URL,
+    },
+    status,
+  });
 };
 
 /**
  * BFL answer to an accepted paid submission.
  */
 export const acceptedSubmission = () => {
-  return Response.json({ id: 'bfl-test', polling_url: BFL_POLL_URL });
+  return Response.json({
+    id: 'bfl-test',
+    polling_url: BFL_POLL_URL,
+  });
 };

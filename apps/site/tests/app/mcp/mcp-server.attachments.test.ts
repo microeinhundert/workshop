@@ -17,7 +17,16 @@ type Role = 'person' | 'scene';
 /**
  * Both required reference slots, as table rows.
  */
-const ROLES: readonly { readonly role: Role }[] = [{ role: 'scene' }, { role: 'person' }];
+const ROLES: readonly {
+  readonly role: Role;
+}[] = [
+  {
+    role: 'scene',
+  },
+  {
+    role: 'person',
+  },
+];
 
 /**
  * Creates an empty draft and attaches the fixture image of one role, returning the saved image.
@@ -28,7 +37,11 @@ const attachedTo = Effect.fn('attachedTo')(function* (role: Role) {
   const attached = yield* fixture.attach(draft.id, role);
   const image = yield* Effect.fromNullishOr(attached[role]);
 
-  return { draft, fixture, image };
+  return {
+    draft,
+    fixture,
+    image,
+  };
 });
 
 /**
@@ -37,9 +50,21 @@ const attachedTo = Effect.fn('attachedTo')(function* (role: Role) {
 const attachmentAttempt = Effect.fn('attachmentAttempt')(function* (user: null | string, role: string) {
   const fixture = yield* studio();
   const draft = yield* fixture.tool('compose_create');
-  const failure = yield* fixture.toolError('compose_attach_image', { draftId: draft.id, file: imageFile(), role }, user);
 
-  return { failure, fixture };
+  const failure = yield* fixture.toolError(
+    'compose_attach_image',
+    {
+      draftId: draft.id,
+      file: imageFile(),
+      role,
+    },
+    user,
+  );
+
+  return {
+    failure,
+    fixture,
+  };
 });
 
 /**
@@ -49,7 +74,10 @@ const draftWithImages = Effect.gen(function* () {
   const fixture = yield* studio();
   const draft = yield* fixture.draftWithImages;
 
-  return { draft, fixture };
+  return {
+    draft,
+    fixture,
+  };
 });
 
 describe('Draft image attachments', () => {
@@ -57,7 +85,9 @@ describe('Draft image attachments', () => {
     return Effect.gen(function* () {
       const { draft, fixture, image } = yield* attachedTo(role);
 
-      const read = yield* fixture.tool('compose_read', { draftId: draft.id });
+      const read = yield* fixture.tool('compose_read', {
+        draftId: draft.id,
+      });
 
       assert.strictEqual(read.images[role]?.id, image.id);
     });
@@ -71,9 +101,18 @@ describe('Draft image attachments', () => {
     });
   });
 
-  it.effect.each<{ readonly height: number; readonly role: Role }>([
-    { height: 384, role: 'scene' },
-    { height: 512, role: 'person' },
+  it.effect.each<{
+    readonly height: number;
+    readonly role: Role;
+  }>([
+    {
+      height: 384,
+      role: 'scene',
+    },
+    {
+      height: 512,
+      role: 'person',
+    },
   ])('returns the saved $role image dimensions and format', ({ height, role }) => {
     return Effect.gen(function* () {
       const { image } = yield* attachedTo(role);
@@ -133,17 +172,26 @@ describe('Draft image attachments', () => {
     });
   });
 
-  it.effect.each<{ readonly label: string; readonly respond: () => Response }>([
+  it.effect.each<{
+    readonly label: string;
+    readonly respond: () => Response;
+  }>([
     {
       label: 'an inaccessible file',
       respond: () => {
-        return new Response(null, { status: 403 });
+        return new Response(null, {
+          status: 403,
+        });
       },
     },
     {
       label: 'invalid dimensions',
       respond: () => {
-        return new Response(png({ width: 100 }));
+        return new Response(
+          png({
+            width: 100,
+          }),
+        );
       },
     },
     {
@@ -157,10 +205,26 @@ describe('Draft image attachments', () => {
       const { draft, fixture } = yield* draftWithImages;
       answerAlways(fixture.fetch, Function.constant(Promise.resolve(respond())));
 
-      yield* fixture.call('compose_attach_image', { draftId: draft.id, file: imageFile(), role: 'scene' });
+      yield* fixture.call('compose_attach_image', {
+        draftId: draft.id,
+        file: imageFile(),
+        role: 'scene',
+      });
 
-      const read = yield* fixture.tool('compose_read', { draftId: draft.id });
-      assert.deepStrictEqual({ person: read.person, scene: read.scene }, { person: draft.person, scene: draft.scene });
+      const read = yield* fixture.tool('compose_read', {
+        draftId: draft.id,
+      });
+
+      assert.deepStrictEqual(
+        {
+          person: read.person,
+          scene: read.scene,
+        },
+        {
+          person: draft.person,
+          scene: draft.scene,
+        },
+      );
     });
   });
 

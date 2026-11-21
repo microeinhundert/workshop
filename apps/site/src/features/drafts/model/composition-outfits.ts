@@ -46,7 +46,11 @@ const clipOutfit = (outfit: Outfit): Outfit => {
  */
 export const requireOutfits = (outfits: readonly Outfit[]): Result.Result<readonly Outfit[], ValidationError> => {
   if (Array.length(outfits) > MAX_OUTFITS) {
-    return Result.fail(ValidationError.make({ message: 'Invalid outfits' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Invalid outfits',
+      }),
+    );
   }
 
   return Result.succeed(Array.map(outfits, clipOutfit));

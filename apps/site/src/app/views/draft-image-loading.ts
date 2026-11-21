@@ -7,7 +7,9 @@ import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 /**
  * A reference image of a read draft, still in storage.
  */
-type StoredReference = ImageReference & { readonly asset: StoredAsset };
+type StoredReference = ImageReference & {
+  readonly asset: StoredAsset;
+};
 
 /**
  * Reads a saved reference image and attaches its bytes under its slot.
@@ -15,14 +17,30 @@ type StoredReference = ImageReference & { readonly asset: StoredAsset };
 const loadImage = Effect.fnUntraced(function* ([slot, { asset, ...reference }]: readonly [string, StoredReference]) {
   const bytes = yield* asset.readBytes;
 
-  return [slot, { ...reference, data: bytes, mime: textOr(reference.mime, asset.mime) }] as const;
+  return [
+    slot,
+    {
+      ...reference,
+      data: bytes,
+      mime: textOr(reference.mime, asset.mime),
+    },
+  ] as const;
 });
 
 /**
  * Attaches the bytes of every reference image of a read draft, one at a time to bound memory use.
  */
-export const loadDraftImages = Effect.fnUntraced(function* <Draft extends { readonly images: Record.ReadonlyRecord<string, StoredReference> }>(draft: Draft) {
-  const images = yield* Effect.forEach(Record.toEntries(draft.images), loadImage, { concurrency: 1 });
+export const loadDraftImages = Effect.fnUntraced(function* <
+  Draft extends {
+    readonly images: Record.ReadonlyRecord<string, StoredReference>;
+  },
+>(draft: Draft) {
+  const images = yield* Effect.forEach(Record.toEntries(draft.images), loadImage, {
+    concurrency: 1,
+  });
 
-  return { ...draft, images: Record.fromEntries(images) };
+  return {
+    ...draft,
+    images: Record.fromEntries(images),
+  };
 });

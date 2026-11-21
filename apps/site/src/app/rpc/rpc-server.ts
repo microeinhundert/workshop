@@ -10,8 +10,13 @@ import { STUDIO_RPC_PATH, StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
  * handlers built for it, so no fiber outlives the request; replies are NDJSON, streamed while a stream produces.
  */
 const serveStudioRpcs = Effect.flatten(RpcServer.toHttpEffect(StudioRpcs)).pipe(
-  Effect.provide([studioRpcHandlers, RpcSerialization.layerNdjson], { local: true }),
-  Effect.annotateLogs({ method: 'POST', route: STUDIO_RPC_PATH }),
+  Effect.provide([studioRpcHandlers, RpcSerialization.layerNdjson], {
+    local: true,
+  }),
+  Effect.annotateLogs({
+    method: 'POST',
+    route: STUDIO_RPC_PATH,
+  }),
 );
 
 /**

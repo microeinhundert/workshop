@@ -18,7 +18,11 @@ export type ActivePage = 'connection' | 'library';
  * The sidebar every Studio page shares: the wordmark, the page links with the `active` one marked as current, and
  * the privacy note.
  */
-export const StudioSidebar = (handle: Handle<{ readonly active: ActivePage }>) => {
+export const StudioSidebar = (
+  handle: Handle<{
+    readonly active: ActivePage;
+  }>,
+) => {
   return () => {
     return (
       <aside aria-label="Studio navigation" class={styles.sidebar}>

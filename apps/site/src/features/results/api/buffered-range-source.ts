@@ -63,7 +63,16 @@ export const bufferedSource = Effect.fnUntraced(function* (source: RangeImageSou
 
   const reader: ImageSource = {
     read: (offset: number, length: number) => {
-      return runPromise(readRange({ blocks, source }, offset, length));
+      return runPromise(
+        readRange(
+          {
+            blocks,
+            source,
+          },
+          offset,
+          length,
+        ),
+      );
     },
     size: source.size,
   };

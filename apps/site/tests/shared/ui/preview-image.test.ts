@@ -25,23 +25,57 @@ const imageSources = (view: ComponentView) => {
 
 describe('Preview image', () => {
   it('offers the gallery renditions of the presented preview at the gallery sizes', () => {
-    const view = render(createElement(PreviewImage, { alt: 'Preview', src: GALLERY_PREVIEW, variant: 'gallery' }));
+    const view = render(
+      createElement(PreviewImage, {
+        alt: 'Preview',
+        src: GALLERY_PREVIEW,
+        variant: 'gallery',
+      }),
+    );
+
     onTestFinished(view.cleanup);
 
-    assert.deepStrictEqual(imageSources(view), [GALLERY_PREVIEW, previewSourceSet(GALLERY_PREVIEW, 'gallery'), previewSizes({ variant: 'gallery' }), null, null]);
+    assert.deepStrictEqual(imageSources(view), [
+      GALLERY_PREVIEW,
+      previewSourceSet(GALLERY_PREVIEW, 'gallery'),
+      previewSizes({
+        variant: 'gallery',
+      }),
+      null,
+      null,
+    ]);
   });
 
   it('reserves the native size of a result preview', () => {
-    const layout: PreviewLayout = { height: 1024, variant: 'result', width: 768 };
+    const layout: PreviewLayout = {
+      height: 1024,
+      variant: 'result',
+      width: 768,
+    };
 
-    const view = render(createElement(PreviewImage, { ...layout, alt: 'Result', src: '/image?view=detail&width=960' }));
+    const view = render(
+      createElement(PreviewImage, {
+        ...layout,
+        alt: 'Result',
+        src: '/image?view=detail&width=960',
+      }),
+    );
+
     onTestFinished(view.cleanup);
 
     assert.deepStrictEqual(imageSources(view), ['/image?view=detail&width=960', previewSourceSet('/image', 'detail'), previewSizes(layout), '768', '1024']);
   });
 
   it('shows the placeholder while there is no image', () => {
-    const view = render(createElement(PreviewImage, { alt: 'Preview', placeholder: 'Generating', src: undefined, variant: 'gallery' }));
+    const view = render(
+      createElement(PreviewImage, {
+        alt: 'Preview',
+        placeholder: 'Generating',
+        src: undefined,
+        variant: 'gallery',
+      }),
+    );
+
     onTestFinished(view.cleanup);
 
     assert.isNull(view.$('img'));
@@ -50,7 +84,14 @@ describe('Preview image', () => {
 
   it.effect('explains that the preview is unavailable once the image fails to load', () => {
     return Effect.gen(function* () {
-      const view = yield* renderScoped(createElement(PreviewImage, { alt: 'Member', placeholder: 'Generating', src: '/image?view=detail&width=960', variant: 'detail' }));
+      const view = yield* renderScoped(
+        createElement(PreviewImage, {
+          alt: 'Member',
+          placeholder: 'Generating',
+          src: '/image?view=detail&width=960',
+          variant: 'detail',
+        }),
+      );
 
       yield* Effect.promise(() => {
         return view.act(() => {

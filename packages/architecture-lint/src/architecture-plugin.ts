@@ -9,7 +9,9 @@ import { hexagonalArchitectureRule } from './hexagonal-architecture-rule.ts';
  */
 export const architecturePlugin = <Role extends string>(name: string, architecture: Architecture<Role>) => {
   return definePlugin({
-    meta: { name },
+    meta: {
+      name,
+    },
     rules: {
       'hexagonal-architecture': hexagonalArchitectureRule(architecture),
     },

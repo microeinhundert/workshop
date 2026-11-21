@@ -52,13 +52,21 @@ export const noServiceConstructorImports = defineRule({
         }
 
         for (const specifier of serviceConstructorImports(node)) {
-          context.report({ data: { name: importedName(specifier) }, messageId: 'serviceConstructorImport', node: specifier });
+          context.report({
+            data: {
+              name: importedName(specifier),
+            },
+            messageId: 'serviceConstructorImport',
+            node: specifier,
+          });
         }
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow project-local make<CapabilityName> imports outside test and spec files.' },
+    docs: {
+      description: 'Disallow project-local make<CapabilityName> imports outside test and spec files.',
+    },
     messages: {
       serviceConstructorImport:
         'Do not import Effect service constructor "{{name}}" into runtime code. Import the owning Layer, yield the contextual service, and allow its requirements to propagate to the composition root.',

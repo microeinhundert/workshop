@@ -23,5 +23,11 @@ const httpErrorMessage = (status: number) => {
  * following them is never allowed.
  */
 export const attachmentHttpFailure = ({ status }: Pick<HttpClientResponse.HttpClientResponse, 'status'>) => {
-  return AttachmentError.make({ message: httpErrorMessage(status), reason: AttachmentHttpFailure.make({ isRetryable: !isRedirectStatus(status), status }) });
+  return AttachmentError.make({
+    message: httpErrorMessage(status),
+    reason: AttachmentHttpFailure.make({
+      isRetryable: !isRedirectStatus(status),
+      status,
+    }),
+  });
 };

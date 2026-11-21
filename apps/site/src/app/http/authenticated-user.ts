@@ -18,7 +18,9 @@ export const requireAuthenticatedUser = (headers: Headers.Headers): Result.Resul
   const userId = Option.flatMap(Headers.get(headers, AUTHENTICATED_USER_HEADER), presentText);
 
   const signedIn = Result.fromOption(userId, () => {
-    return AuthenticationError.make({ message: 'Sign in to your private Studio to continue' });
+    return AuthenticationError.make({
+      message: 'Sign in to your private Studio to continue',
+    });
   });
 
   return Result.flatMap(signedIn, requireIdentifier);

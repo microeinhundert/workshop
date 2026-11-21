@@ -10,7 +10,10 @@ export const fixedAuthor = (spec: string): CaseAuthor => {
   return {
     firstSpec: Effect.succeed(spec),
     judge: (_spec, _outcome, failure) => {
-      return Effect.succeed({ explanation: failure, fault: 'app' });
+      return Effect.succeed({
+        explanation: failure,
+        fault: 'app',
+      });
     },
   };
 };

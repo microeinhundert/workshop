@@ -20,7 +20,11 @@ interface GalleryPaginationProps {
  * Link to the gallery page that starts at a cursor.
  */
 const pageHref = (cursor: string) => {
-  return studioRoutes.pages.generations.href(null, { searchParams: { cursor } });
+  return studioRoutes.pages.generations.href(null, {
+    searchParams: {
+      cursor,
+    },
+  });
 };
 
 /**

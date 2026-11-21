@@ -24,11 +24,29 @@ export const LAYERED_ARCHITECTURE: Architecture<LayeredRole> = {
     [/^src\/(?:.+\/)?api\//u, 'outbound'],
   ],
   roleRules: {
-    application: { packages: ['effect'], roles: ['application', 'domain'] },
-    composition: { packages: ['*'], roles: ['application', 'composition', 'contract', 'domain', 'outbound', 'presentation'] },
-    contract: { packages: ['effect'], roles: ['contract', 'domain'] },
-    domain: { packages: ['effect'], roles: ['domain'] },
-    outbound: { packages: ['effect'], roles: ['domain', 'outbound'] },
-    presentation: { packages: ['effect', 'remix'], roles: ['contract', 'domain', 'presentation'] },
+    application: {
+      packages: ['effect'],
+      roles: ['application', 'domain'],
+    },
+    composition: {
+      packages: ['*'],
+      roles: ['application', 'composition', 'contract', 'domain', 'outbound', 'presentation'],
+    },
+    contract: {
+      packages: ['effect'],
+      roles: ['contract', 'domain'],
+    },
+    domain: {
+      packages: ['effect'],
+      roles: ['domain'],
+    },
+    outbound: {
+      packages: ['effect'],
+      roles: ['domain', 'outbound'],
+    },
+    presentation: {
+      packages: ['effect', 'remix'],
+      roles: ['contract', 'domain', 'presentation'],
+    },
   },
 };

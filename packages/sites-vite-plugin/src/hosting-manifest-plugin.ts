@@ -11,8 +11,13 @@ export const copyHostingManifest = Effect.fn('copyHostingManifest')(function* (r
   const path = yield* Path.Path;
   const output = path.resolve(root, 'dist', '.openai');
 
-  yield* fileSystem.remove(output, { force: true, recursive: true });
-  yield* fileSystem.makeDirectory(output, { recursive: true });
+  yield* fileSystem.remove(output, {
+    force: true,
+    recursive: true,
+  });
+  yield* fileSystem.makeDirectory(output, {
+    recursive: true,
+  });
   yield* fileSystem.copyFile(path.resolve(root, '.openai', 'hosting.json'), path.resolve(output, 'hosting.json'));
 });
 

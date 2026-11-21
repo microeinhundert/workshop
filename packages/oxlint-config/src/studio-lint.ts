@@ -2,12 +2,16 @@ import { strict as effectStrictPreset } from '@effect/tsgo/oxlint-presets';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { EFFECT_REPLACEMENT_RULES } from './effect-replacements.ts';
+import { FILE_EXEMPTIONS } from './file-exemptions.ts';
 import { HOUSE_RULE_EXEMPTIONS, HOUSE_RULES } from './house-rules.ts';
 
 /**
  * Import pattern that bans relative paths in favor of the `#src/` subpath import.
  */
-const RELATIVE_IMPORT_PATTERN = { group: ['./*', '../*'], message: 'Import through the #src/ subpath import instead of a relative path.' };
+const RELATIVE_IMPORT_PATTERN = {
+  group: ['./*', '../*'],
+  message: 'Import through the #src/ subpath import instead of a relative path.',
+};
 
 /**
  * The Studio's Oxlint configuration: every stable category (all but `nursery`) as an error, Effect's strict preset, the Studio's house rules, and
@@ -30,51 +34,7 @@ export const STUDIO_LINT: OxlintConfig = {
     typeAware: true,
     typeCheck: true,
   },
-  overrides: [
-    ...HOUSE_RULE_EXEMPTIONS,
-    {
-      files: ['scripts/**', 'tooling/**', 'vite.config.ts'],
-      rules: {
-        'eslint/no-console': 'off',
-        'eslint/no-restricted-imports': 'off',
-        'import/no-default-export': 'off',
-      },
-    },
-    {
-      files: ['tests/**/*.test.ts'],
-      rules: {
-        // A suite groups its cases in one describe callback; each case stays bounded by complexity and depth.
-        'eslint/max-lines-per-function': 'off',
-        // describe and it add two structural levels; each case keeps the general limit of three.
-        'eslint/max-nested-callbacks': ['error', 5],
-        'eslint/max-statements': 'off',
-      },
-    },
-    {
-      // Tests and published test support (`testing/` modules) take their test APIs from @effect/vitest.
-      files: ['tests/**', 'testing/**'],
-      rules: {
-        'eslint/no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              { importNames: ['expect'], message: "Assert with @effect/vitest's assert and the @effect/vitest/utils helpers.", name: '@effect/vitest' },
-              { message: 'Import test APIs from @effect/vitest, which re-exports Vitest.', name: 'vite-plus/test' },
-              { message: 'Import test APIs from @effect/vitest, which re-exports Vitest.', name: 'vitest' },
-            ],
-            patterns: [{ group: ['./*', '../**'], message: 'Import source through #src/ and tests, scripts or tooling through #tests/, #scripts/ or #tooling/.' }],
-          },
-        ],
-      },
-    },
-    {
-      files: ['**/*.d.ts'],
-      rules: {
-        // Ambient module declarations have no imports or exports by design.
-        'import/unambiguous': 'off',
-      },
-    },
-  ],
+  overrides: [...HOUSE_RULE_EXEMPTIONS, ...FILE_EXEMPTIONS],
   plugins: ['eslint', 'import', 'jsdoc', 'jsx-a11y', 'oxc', 'promise', 'typescript', 'unicorn', 'vitest'],
   rules: {
     ...EFFECT_REPLACEMENT_RULES,
@@ -92,12 +52,32 @@ export const STUDIO_LINT: OxlintConfig = {
     'eslint/func-names': 'off',
     'eslint/func-style': ['error', 'expression'],
     // `x` and `y` are the coordinate names image APIs use, such as purejsimage's crop offsets.
-    'eslint/id-length': ['error', { exceptions: ['_', 'x', 'y'], min: 2 }],
+    'eslint/id-length': [
+      'error',
+      {
+        exceptions: ['_', 'x', 'y'],
+        min: 2,
+      },
+    ],
     'eslint/init-declarations': 'off',
     'eslint/max-classes-per-file': 'off',
     'eslint/max-depth': ['error', 2],
-    'eslint/max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
-    'eslint/max-lines-per-function': ['error', { max: 30, skipBlankLines: true, skipComments: true }],
+    'eslint/max-lines': [
+      'error',
+      {
+        max: 250,
+        skipBlankLines: true,
+        skipComments: true,
+      },
+    ],
+    'eslint/max-lines-per-function': [
+      'error',
+      {
+        max: 30,
+        skipBlankLines: true,
+        skipComments: true,
+      },
+    ],
     'eslint/max-nested-callbacks': ['error', 3],
     'eslint/max-params': ['error', 3],
     'eslint/max-statements': ['error', 10],
@@ -106,14 +86,36 @@ export const STUDIO_LINT: OxlintConfig = {
     'eslint/no-bitwise': 'off',
     'eslint/no-continue': 'off',
     'eslint/no-magic-numbers': 'off',
-    'eslint/no-param-reassign': ['error', { props: true }],
+    'eslint/no-param-reassign': [
+      'error',
+      {
+        props: true,
+      },
+    ],
     'eslint/no-plusplus': 'off',
-    'eslint/no-restricted-imports': ['error', { patterns: [RELATIVE_IMPORT_PATTERN] }],
+    'eslint/no-restricted-imports': [
+      'error',
+      {
+        patterns: [RELATIVE_IMPORT_PATTERN],
+      },
+    ],
     'eslint/no-ternary': 'off',
     'eslint/no-undefined': 'off',
     'eslint/no-underscore-dangle': 'off',
-    'eslint/no-use-before-define': ['error', { classes: true, functions: true, variables: true }],
-    'eslint/no-void': ['error', { allowAsStatement: true }],
+    'eslint/no-use-before-define': [
+      'error',
+      {
+        classes: true,
+        functions: true,
+        variables: true,
+      },
+    ],
+    'eslint/no-void': [
+      'error',
+      {
+        allowAsStatement: true,
+      },
+    ],
     'eslint/one-var': ['error', 'never'],
     'eslint/prefer-arrow-callback': 'error',
     'eslint/prefer-destructuring': 'off',
@@ -130,7 +132,12 @@ export const STUDIO_LINT: OxlintConfig = {
     'import/no-relative-parent-imports': 'off',
     'import/prefer-default-export': 'off',
     // Effect's language service reads `@effect-leakable-service` on services that intentionally pass request-scoped requirements through.
-    'jsdoc/check-tag-names': ['error', { definedTags: ['effect-leakable-service'] }],
+    'jsdoc/check-tag-names': [
+      'error',
+      {
+        definedTags: ['effect-leakable-service'],
+      },
+    ],
     'jsdoc/require-param': 'off',
     'jsdoc/require-returns': 'off',
     'oxc/no-accumulating-spread': 'error',
@@ -160,8 +167,19 @@ export const STUDIO_LINT: OxlintConfig = {
     'promise/prefer-await-to-then': 'off',
     'promise/valid-params': 'off',
     ...HOUSE_RULES,
-    'typescript/array-type': ['error', { default: 'array', readonly: 'array' }],
-    'typescript/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
+    'typescript/array-type': [
+      'error',
+      {
+        default: 'array',
+        readonly: 'array',
+      },
+    ],
+    'typescript/consistent-type-imports': [
+      'error',
+      {
+        fixStyle: 'inline-type-imports',
+      },
+    ],
     'typescript/explicit-function-return-type': 'off',
     'typescript/explicit-member-accessibility': 'off',
     'typescript/explicit-module-boundary-types': 'off',
@@ -174,18 +192,43 @@ export const STUDIO_LINT: OxlintConfig = {
     'unicorn/max-nested-calls': 'off',
     'unicorn/no-array-callback-reference': 'off',
     'unicorn/no-array-method-this-argument': 'off',
-    'unicorn/no-array-reverse': ['error', { allowExpressionStatement: false }],
-    'unicorn/no-array-sort': ['error', { allowExpressionStatement: false }],
+    'unicorn/no-array-reverse': [
+      'error',
+      {
+        allowExpressionStatement: false,
+      },
+    ],
+    'unicorn/no-array-sort': [
+      'error',
+      {
+        allowExpressionStatement: false,
+      },
+    ],
     'unicorn/no-await-expression-member': 'off',
     'unicorn/no-null': 'off',
-    'unicorn/no-useless-undefined': ['error', { checkArguments: false }],
+    'unicorn/no-useless-undefined': [
+      'error',
+      {
+        checkArguments: false,
+      },
+    ],
     'unicorn/number-literal-case': 'off',
     // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
     'unicorn/throw-new-error': 'off',
     // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions.
-    'vitest/expect-expect': ['error', { assertFunctionNames: ['assert', 'assert.*', 'assert*', 'expect*'] }],
+    'vitest/expect-expect': [
+      'error',
+      {
+        assertFunctionNames: ['assert', 'assert.*', 'assert*', 'expect*'],
+      },
+    ],
     'vitest/no-importing-vitest-globals': 'off',
-    'vitest/no-standalone-expect': ['error', { additionalTestBlockFunctions: ['it.effect', 'it.live', 'it.scoped', 'it.effect.each'] }],
+    'vitest/no-standalone-expect': [
+      'error',
+      {
+        additionalTestBlockFunctions: ['it.effect', 'it.live', 'it.scoped', 'it.effect.each'],
+      },
+    ],
     'vitest/prefer-called-once': 'off',
     'vitest/prefer-expect-assertions': 'off',
     'vitest/prefer-lowercase-title': 'off',
@@ -195,6 +238,10 @@ export const STUDIO_LINT: OxlintConfig = {
     'vitest/require-test-timeout': 'off',
   },
   settings: {
-    perfectionist: { ignoreCase: true, order: 'asc', type: 'natural' },
+    perfectionist: {
+      ignoreCase: true,
+      order: 'asc',
+      type: 'natural',
+    },
   },
 };

@@ -8,7 +8,11 @@ import { rpcClients } from '#tests/helpers/rpc-client.ts';
  * A Worker that answers every request with a private server diagnostic instead of an RPC response.
  */
 const failingWorker = () => {
-  return Promise.resolve(new Response('<html>private diagnostic</html>', { status: 502 }));
+  return Promise.resolve(
+    new Response('<html>private diagnostic</html>', {
+      status: 502,
+    }),
+  );
 };
 
 describe('Studio RPC call failure', () => {

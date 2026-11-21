@@ -6,7 +6,9 @@ import type { EventBus } from '#src/shared/model/domain-events.ts';
  * What the connection use cases announce: the provider connection changed.
  */
 export const ConnectionEventSchema = Schema.TaggedUnion({
-  ConnectionChanged: { connected: Schema.Boolean },
+  ConnectionChanged: {
+    connected: Schema.Boolean,
+  },
 });
 
 /**

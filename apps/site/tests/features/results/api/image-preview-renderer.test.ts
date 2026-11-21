@@ -48,7 +48,12 @@ const countingSource = (data: Uint8Array, reads: Ref.Ref<number>) => {
  * Detail preview spec of a width; the renderer ignores the cache key, so any fixed key will do.
  */
 const detailSpec = (width: number): PreviewSpec => {
-  return { key: 'test-detail', quality: 80, view: 'detail', width };
+  return {
+    key: 'test-detail',
+    quality: 80,
+    view: 'detail',
+    width,
+  };
 };
 
 /**
@@ -75,12 +80,20 @@ const encode = (format: SourceFormat, input: Image) => {
     }),
     Match.when('jpeg', () => {
       return Effect.promise(() => {
-        return input.jpeg({ quality: 95 }).toBuffer();
+        return input
+          .jpeg({
+            quality: 95,
+          })
+          .toBuffer();
       });
     }),
     Match.when('webp', () => {
       return Effect.promise(() => {
-        return input.webp({ lossless: true }).toBuffer();
+        return input
+          .webp({
+            lossless: true,
+          })
+          .toBuffer();
       });
     }),
     Match.exhaustive,
@@ -91,19 +104,46 @@ const encode = (format: SourceFormat, input: Image) => {
  * 800×400 JPEG whose EXIF orientation turns it into a 400×800 portrait.
  */
 const rotatedJpeg = Effect.gen(function* () {
-  const image = yield* openImage(png({ height: 400, width: 800 }));
+  const image = yield* openImage(
+    png({
+      height: 400,
+      width: 800,
+    }),
+  );
 
   const jpeg = yield* Effect.promise(() => {
-    return image.jpeg({ quality: 90 }).toBuffer();
+    return image
+      .jpeg({
+        quality: 90,
+      })
+      .toBuffer();
   });
 
   return Bytes.concat([jpeg.subarray(0, 2), ROTATING_EXIF, jpeg.subarray(2)]);
 });
 
 describe('Image preview renderer', () => {
-  it.effect.each<{ readonly format: SourceFormat }>([{ format: 'jpeg' }, { format: 'png' }, { format: 'webp' }])('resizes $format sources into a smaller JPEG preview', ({ format }) => {
+  it.effect.each<{
+    readonly format: SourceFormat;
+  }>([
+    {
+      format: 'jpeg',
+    },
+    {
+      format: 'png',
+    },
+    {
+      format: 'webp',
+    },
+  ])('resizes $format sources into a smaller JPEG preview', ({ format }) => {
     return Effect.gen(function* () {
-      const image = yield* openImage(png({ height: 600, width: 800 }));
+      const image = yield* openImage(
+        png({
+          height: 600,
+          width: 800,
+        }),
+      );
+
       const bytes = yield* encode(format, image);
 
       const preview = yield* renderDetail(bytes, 320);
@@ -114,7 +154,11 @@ describe('Image preview renderer', () => {
 
   it.effect('preserves transparent pixels using an alpha-capable preview format', () => {
     return Effect.gen(function* () {
-      const bytes = png({ alpha: 96, height: 600, width: 800 });
+      const bytes = png({
+        alpha: 96,
+        height: 600,
+        width: 800,
+      });
 
       const preview = yield* renderDetail(bytes, 320);
 
@@ -135,7 +179,10 @@ describe('Image preview renderer', () => {
 
   it.effect('handles a 4K source without sending its full pixel dimensions', () => {
     return Effect.gen(function* () {
-      const bytes = png({ height: 4096, width: 4096 });
+      const bytes = png({
+        height: 4096,
+        width: 4096,
+      });
 
       const preview = yield* renderDetail(bytes, 640);
 

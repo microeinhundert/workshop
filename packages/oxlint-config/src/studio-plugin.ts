@@ -41,6 +41,7 @@ import { preferEffectMatch } from './rules/prefer-effect-match.ts';
 import { readonlyTypes } from './rules/readonly-types.ts';
 import { requireBlockComments } from './rules/require-block-comments.ts';
 import { requireChildProcessForceKill } from './rules/require-child-process-force-kill.ts';
+import { requireMultilineObjects } from './rules/require-multiline-objects.ts';
 import { requireReadableSpacing } from './rules/require-readable-spacing.ts';
 import { requireSafetyCommentForTypeAssertion } from './rules/require-safety-comment-for-type-assertion.ts';
 import { requireServiceOf } from './rules/require-service-of.ts';
@@ -50,7 +51,9 @@ import { requireServiceOf } from './rules/require-service-of.ts';
  * built-in Oxlint rule expresses.
  */
 export default definePlugin({
-  meta: { name: 'studio' },
+  meta: {
+    name: 'studio',
+  },
   rules: {
     'consistent-service-definition': consistentServiceDefinition,
     'effect-fn-span-name': effectFnSpanName,
@@ -93,6 +96,7 @@ export default definePlugin({
     'readonly-types': readonlyTypes,
     'require-block-comments': requireBlockComments,
     'require-child-process-force-kill': requireChildProcessForceKill,
+    'require-multiline-objects': requireMultilineObjects,
     'require-readable-spacing': requireReadableSpacing,
     'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,
     'require-service-of': requireServiceOf,

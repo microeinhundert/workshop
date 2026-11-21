@@ -13,12 +13,17 @@ export const noReflectGet = defineRule({
           return;
         }
 
-        context.report({ messageId: 'reflectGet', node });
+        context.report({
+          messageId: 'reflectGet',
+          node,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow Reflect.get; use typed property access or parse dynamic input into a domain type.' },
+    docs: {
+      description: 'Disallow Reflect.get; use typed property access or parse dynamic input into a domain type.',
+    },
     messages: {
       reflectGet: 'Replace `Reflect.get` with typed property access. Parse dynamic input into a named domain type before reading it.',
     },

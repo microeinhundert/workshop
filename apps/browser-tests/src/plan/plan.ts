@@ -13,19 +13,29 @@ export const PlannedCaseSchema = Schema.Struct({
     description:
       'How the fake BFL treats generations while the steps run: success, pending, failed, moderated, insufficient-credits (submissions are refused), or invalid-key (the case enters the key "invalid-bfl-test-key", which BFL rejects).',
   }),
-  id: Schema.String.check(Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u, { message: 'Expected a lowercase kebab-case id' })).annotate({
+  id: Schema.String.check(
+    Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u, {
+      message: 'Expected a lowercase kebab-case id',
+    }),
+  ).annotate({
     description: 'A short kebab-case name of the case, unique in the plan, used as a file name.',
   }),
   scenario: ScenarioSchema,
-  seededState: Schema.NonEmptyString.annotate({ description: 'One sentence that tells a reader of the report what state the case starts from.' }),
-  steps: StepsSchema.annotate({ description: 'What the user does, step by step, each with what the app is expected to show.' }),
+  seededState: Schema.NonEmptyString.annotate({
+    description: 'One sentence that tells a reader of the report what state the case starts from.',
+  }),
+  steps: StepsSchema.annotate({
+    description: 'What the user does, step by step, each with what the app is expected to show.',
+  }),
   // The description sits on the encoded side, which the JSON Schema Claude answers in is generated from.
   testPlanItem: Schema.OptionFromOptionalKey(
     Schema.String.annotate({
       description: 'When the case covers an item of the pull request\'s "## Test plan" section: that item, copied character for character. Null for a case you added.',
     }),
   ),
-  userStory: Schema.NonEmptyString.annotate({ description: 'The user story the case covers: "As a …, I …, so that …".' }),
+  userStory: Schema.NonEmptyString.annotate({
+    description: 'The user story the case covers: "As a …, I …, so that …".',
+  }),
   usesOneOffBuilder: Schema.Boolean.annotate({
     description: "True only when the case needs a state no catalogue builder covers, which its spec will seed through the app's own tools after the scenario ran.",
   }),
@@ -39,22 +49,32 @@ export type PlannedCase = typeof PlannedCaseSchema.Type;
 /**
  * The cases the planner proposes, every one worth running, the most important first.
  */
-const ProposedCasesSchema = Schema.Struct({ cases: Schema.Array(PlannedCaseSchema).check(Schema.isMinLength(1)), kind: Schema.Literal('cases') });
+const ProposedCasesSchema = Schema.Struct({
+  cases: Schema.Array(PlannedCaseSchema).check(Schema.isMinLength(1)),
+  kind: Schema.Literal('cases'),
+});
 
 /**
  * Claude's answer that nothing is to test, read as the plan that says so.
  */
 const NothingToTestAnswerSchema = Schema.Struct({
-  nothingToTest: Schema.NonEmptyString.annotate({ description: 'Why the pull request changes nothing a user can see in the browser.' }),
+  nothingToTest: Schema.NonEmptyString.annotate({
+    description: 'Why the pull request changes nothing a user can see in the browser.',
+  }),
 }).pipe(
   Schema.decodeTo(
     Schema.toType(NothingToTestSchema),
     SchemaTransformation.transform({
       decode: ({ nothingToTest }) => {
-        return { kind: 'nothing-to-test' as const, reason: nothingToTest };
+        return {
+          kind: 'nothing-to-test' as const,
+          reason: nothingToTest,
+        };
       },
       encode: ({ reason }) => {
-        return { nothingToTest: reason };
+        return {
+          nothingToTest: reason,
+        };
       },
     }),
   ),
@@ -64,16 +84,23 @@ const NothingToTestAnswerSchema = Schema.Struct({
  * Claude's answer with cases, read as the plan that proposes them.
  */
 const CasesAnswerSchema = Schema.Struct({
-  cases: ProposedCasesSchema.fields.cases.annotate({ description: 'Every case worth running, the most important first.' }),
+  cases: ProposedCasesSchema.fields.cases.annotate({
+    description: 'Every case worth running, the most important first.',
+  }),
 }).pipe(
   Schema.decodeTo(
     Schema.toType(ProposedCasesSchema),
     SchemaTransformation.transform({
       decode: ({ cases }) => {
-        return { cases, kind: 'cases' as const };
+        return {
+          cases,
+          kind: 'cases' as const,
+        };
       },
       encode: ({ cases }) => {
-        return { cases };
+        return {
+          cases,
+        };
       },
     }),
   ),
@@ -97,7 +124,13 @@ export type CandidatePlan = typeof CandidatePlanSchema.Type;
  * The plan of a run: the cases it executes and the planned cases it leaves out, or the finding that nothing is to
  * test.
  */
-const PlanSchema = Schema.Union([NothingToTestSchema, Schema.Struct({ ...ProposedCasesSchema.fields, notTested: Schema.Array(NotTestedSchema) })]);
+const PlanSchema = Schema.Union([
+  NothingToTestSchema,
+  Schema.Struct({
+    ...ProposedCasesSchema.fields,
+    notTested: Schema.Array(NotTestedSchema),
+  }),
+]);
 
 /**
  * The plan of a run.

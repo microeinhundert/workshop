@@ -38,12 +38,20 @@ export const prepareResultsFolder = Effect.fn('prepareResultsFolder')(function* 
   const emptiable = yield* isResultsFolder(folder);
 
   if (!emptiable) {
-    return yield* ToolFailed.make({ message: `${folder} holds files but no ${MANIFEST_FILE}, so no run wrote it; name an empty folder or one a run wrote.`, output: '' });
+    return yield* ToolFailed.make({
+      message: `${folder} holds files but no ${MANIFEST_FILE}, so no run wrote it; name an empty folder or one a run wrote.`,
+      output: '',
+    });
   }
 
-  yield* fileSystem.remove(folder, { force: true, recursive: true });
+  yield* fileSystem.remove(folder, {
+    force: true,
+    recursive: true,
+  });
 
-  return yield* fileSystem.makeDirectory(folder, { recursive: true });
+  return yield* fileSystem.makeDirectory(folder, {
+    recursive: true,
+  });
 });
 
 /**
@@ -68,7 +76,10 @@ export const readManifest = Effect.fn('readManifest')(function* (folder: string)
 
   return yield* Effect.flatMap(fileSystem.readFileString(file), decodeManifest).pipe(
     Effect.mapError((cause) => {
-      return ToolFailed.make({ message: `${file} is not a manifest the run command wrote.`, output: cause.message });
+      return ToolFailed.make({
+        message: `${file} is not a manifest the run command wrote.`,
+        output: cause.message,
+      });
     }),
   );
 });

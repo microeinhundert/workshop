@@ -37,7 +37,11 @@ const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: 
   yield* generations.save(generation.delete(now));
   const results = yield* Results;
   yield* results.remove(ref);
-  yield* services.events.publish(GenerationEventSchema.cases.GenerationDeleted.make({ ref }));
+  yield* services.events.publish(
+    GenerationEventSchema.cases.GenerationDeleted.make({
+      ref,
+    }),
+  );
 });
 
 /**
@@ -77,7 +81,11 @@ export const deleteOperation = (services: RecordServices) => {
     yield* deleteRecord(services, ref);
     yield* refreshGroupOf(services, ref);
 
-    return { ...ref, deleted: true as const, status: 'Deleted' as const };
+    return {
+      ...ref,
+      deleted: true as const,
+      status: 'Deleted' as const,
+    };
   });
 };
 
@@ -95,11 +103,25 @@ export const deleteGroupOperation = (services: RecordServices) => {
     yield* Effect.forEach(
       group.memberRefs,
       (member, index) => {
-        return removeMember(services, { groupRef: ref, index, member, resolution: group.resolution });
+        return removeMember(services, {
+          groupRef: ref,
+          index,
+          member,
+          resolution: group.resolution,
+        });
       },
-      { concurrency: 1, discard: true },
+      {
+        concurrency: 1,
+        discard: true,
+      },
     );
 
-    return { ...ref, count: group.count, deleted: true as const, kind: 'bulk' as const, status: 'Deleted' as const };
+    return {
+      ...ref,
+      count: group.count,
+      deleted: true as const,
+      kind: 'bulk' as const,
+      status: 'Deleted' as const,
+    };
   });
 };

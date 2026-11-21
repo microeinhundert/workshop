@@ -53,7 +53,14 @@ describe('Native R2 image streams', () => {
     return Effect.gen(function* () {
       const object = yield* storedImage(Uint8Array.of(1));
 
-      const failure = yield* Effect.flip(asset(Option.some({ ...object, body: null })));
+      const failure = yield* Effect.flip(
+        asset(
+          Option.some({
+            ...object,
+            body: null,
+          }),
+        ),
+      );
 
       assert.instanceOf(failure, OperationError);
     });

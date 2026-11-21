@@ -29,7 +29,10 @@ const SECOND_BUILD_GALLERY = () => {
 /**
  * The Gallery export of each build of the Studio script, by the version its URL names.
  */
-const GALLERY_BUILDS: Record.ReadonlyRecord<string, () => string> = { 'build-1': FIRST_BUILD_GALLERY, 'build-2': SECOND_BUILD_GALLERY };
+const GALLERY_BUILDS: Record.ReadonlyRecord<string, () => string> = {
+  'build-1': FIRST_BUILD_GALLERY,
+  'build-2': SECOND_BUILD_GALLERY,
+};
 
 /**
  * Module importer that serves the Gallery export of the build named by the module URL's version query.
@@ -41,7 +44,9 @@ const importGalleryBuild = (url: string) => {
     return Record.get(GALLERY_BUILDS, name);
   });
 
-  return Promise.resolve({ Gallery: Option.getOrUndefined(gallery) });
+  return Promise.resolve({
+    Gallery: Option.getOrUndefined(gallery),
+  });
 };
 
 /**
@@ -59,7 +64,10 @@ const recordingImporter = () => {
     return importGalleryBuild(url);
   };
 
-  return { imported, importModule };
+  return {
+    imported,
+    importModule,
+  };
 };
 
 /**
@@ -99,7 +107,14 @@ describe('Version-aware client module loading', () => {
 
       const exit = yield* Effect.exit(loadGallery(loader, 'https://evil.example/assets/studio.js?v=build-1'));
 
-      assertExitFailure(exit, Cause.die(StudioModuleError.make({ message: 'Unknown Studio component' })));
+      assertExitFailure(
+        exit,
+        Cause.die(
+          StudioModuleError.make({
+            message: 'Unknown Studio component',
+          }),
+        ),
+      );
       assert.lengthOf(MutableRef.get(imported), 0);
     });
   });

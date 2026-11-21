@@ -18,19 +18,34 @@ interface DialogProbeProps {
  */
 const DialogProbe = (handle: Handle<DialogProbeProps>) => {
   return () => {
-    return createElement('dialog', { mix: modal(handle.props.open) }, 'Dialog');
+    return createElement(
+      'dialog',
+      {
+        mix: modal(handle.props.open),
+      },
+      'Dialog',
+    );
   };
 };
 
 describe('Modal', () => {
   it.effect('shows the dialog as a modal while open and closes it otherwise', () => {
     return Effect.gen(function* () {
-      const view = yield* renderScoped(createElement(DialogProbe, { open: true }));
+      const view = yield* renderScoped(
+        createElement(DialogProbe, {
+          open: true,
+        }),
+      );
+
       const opened = view.$('dialog')?.hasAttribute('open');
 
       yield* Effect.promise(() => {
         return view.act(() => {
-          view.root.render(createElement(DialogProbe, { open: false }));
+          view.root.render(
+            createElement(DialogProbe, {
+              open: false,
+            }),
+          );
         });
       });
 

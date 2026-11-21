@@ -35,7 +35,10 @@ interface Encoding {
  */
 const ffmpeg = Effect.fromNullishOr(ffmpegPath).pipe(
   Effect.mapError(() => {
-    return ToolFailed.make({ message: 'ffmpeg is not installed; run npm ci in the repository root.', output: '' });
+    return ToolFailed.make({
+      message: 'ffmpeg is not installed; run npm ci in the repository root.',
+      output: '',
+    });
   }),
 );
 
@@ -45,7 +48,10 @@ const ffmpeg = Effect.fromNullishOr(ffmpegPath).pipe(
 const encodeAt = Effect.fnUntraced(function* ({ source, target }: Encoding, quality: number) {
   const settings = ['-vf', FRAME, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', `${quality}`, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an'];
   const executable = yield* ffmpeg;
-  const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-i', source, ...settings, target], { forceKillAfter: TOOL_SHUTDOWN_GRACE });
+
+  const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-i', source, ...settings, target], {
+    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+  });
 
   yield* Effect.flatMap(runTool('ffmpeg', command), requireSuccess);
 });
@@ -69,12 +75,20 @@ export const encodeMp4 = Effect.fn('encodeMp4')(function* (encoding: Encoding) {
     return Effect.andThen(encodeAt(encoding, quality), isWithinLimit(encoding.target));
   }).pipe(
     Effect.catchTag('PlatformError', (cause) => {
-      return Effect.fail(ToolFailed.make({ message: `Could not read the encoded video: ${cause.message}`, output: '' }));
+      return Effect.fail(
+        ToolFailed.make({
+          message: `Could not read the encoded video: ${cause.message}`,
+          output: '',
+        }),
+      );
     }),
   );
 
   if (Option.isNone(fitting)) {
-    return yield* ToolFailed.make({ message: `The recording is over ${ByteSize.format(VIDEO_SIZE_LIMIT)} even at the lowest quality.`, output: '' });
+    return yield* ToolFailed.make({
+      message: `The recording is over ${ByteSize.format(VIDEO_SIZE_LIMIT)} even at the lowest quality.`,
+      output: '',
+    });
   }
 
   return encoding.target;

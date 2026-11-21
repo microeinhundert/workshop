@@ -11,13 +11,20 @@ import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
  * (408, 429, 5xx), backing off exponentially and honoring `Retry-After`; each call's deadline still bounds the
  * whole attempt. Paid submissions are never retried, and status polls are repeated by the polling schedule.
  */
-const TRANSIENT_RETRY = { schedule: Schedule.exponential('100 millis'), times: 2 };
+const TRANSIENT_RETRY = {
+  schedule: Schedule.exponential('100 millis'),
+  times: 2,
+};
 
 /**
  * The failure of a BFL call whose request could not be completed; the same request may be resumed.
  */
 const requestFailed = (cause: unknown) => {
-  return BflError.make({ cause, message: 'BFL request failed; resume the same request', reason: BflRequestFailed.make() });
+  return BflError.make({
+    cause,
+    message: 'BFL request failed; resume the same request',
+    reason: BflRequestFailed.make(),
+  });
 };
 
 /**
@@ -40,5 +47,8 @@ const bflClient = <Failure, Requirements>(client: HttpClient.HttpClient.With<Fai
 export const bflClients = (client: HttpClient.HttpClient) => {
   const outbound = outboundClient(client);
 
-  return { client: bflClient(outbound), retryingClient: bflClient(HttpClient.retryTransient(outbound, TRANSIENT_RETRY)) };
+  return {
+    client: bflClient(outbound),
+    retryingClient: bflClient(HttpClient.retryTransient(outbound, TRANSIENT_RETRY)),
+  };
 };

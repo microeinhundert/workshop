@@ -77,5 +77,9 @@ export interface SpecOutcome {
  * screenshot Playwright takes of a failure.
  */
 export const specOutcome = (run: ReportedRun): SpecOutcome => {
-  return { failure: failureOf(run), screenshot: attachedFile(run.results, 'screenshot'), video: attachedFile(run.results, 'video') };
+  return {
+    failure: failureOf(run),
+    screenshot: attachedFile(run.results, 'screenshot'),
+    video: attachedFile(run.results, 'video'),
+  };
 };

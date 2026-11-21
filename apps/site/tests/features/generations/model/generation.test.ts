@@ -26,7 +26,12 @@ describe('Generation observations', () => {
   it('leaves the original generation unchanged when the provider answers', () => {
     const original = generation();
 
-    const observed = original.observe(ProviderObservationSchema.make({ progress: Option.some(0.5), status: 'Ready' }));
+    const observed = original.observe(
+      ProviderObservationSchema.make({
+        progress: Option.some(0.5),
+        status: 'Ready',
+      }),
+    );
 
     assert.strictEqual(original.status, 'Pending');
     assert.strictEqual(observed.status, 'Ready');

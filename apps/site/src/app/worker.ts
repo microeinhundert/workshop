@@ -1,9 +1,10 @@
-import { Cause, ConfigProvider, Context, Effect, Layer, ManagedRuntime } from 'effect';
+import { Array, Cause, ConfigProvider, Context, Effect, Layer, ManagedRuntime } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
 import { assetVersion, browserBoot, browserFiles, browserScript, stylesheet } from 'studio:assets';
 
 import { applicationLayer } from '#src/app/application-layer.ts';
+import type { EffectBoundary } from '#src/app/http/effect-boundary.ts';
 import { serveStudio } from '#src/app/http/studio-router.ts';
 import { UserData } from '#src/app/lib/user-data.ts';
 import { mcpRoutes } from '#src/app/mcp/mcp-server.ts';
@@ -12,6 +13,7 @@ import { requestBoundary } from '#src/app/request-boundary.ts';
 import { rpcRoutes } from '#src/app/rpc/rpc-server.ts';
 import { Viewer } from '#src/app/views/viewer.ts';
 import type { Environment } from '#src/app/worker-environment.ts';
+import type { VaultCrypto } from '#src/features/connections/api/encrypted-credential-vault.ts';
 
 /**
  * The crypto services the credential vaults of every request seal keys with.
@@ -20,14 +22,86 @@ const VAULT_CRYPTO = Effect.gen(function* () {
   const aead = yield* Aead.Aead;
   const random = yield* SecureRandom.SecureRandom;
 
-  return { aead, random };
+  return {
+    aead,
+    random,
+  };
 });
 
 /**
  * Closes a web handler; a disposal that rejects is a defect of the application.
  */
 const disposing = (dispose: () => Promise<void>) => {
-  return Effect.tryPromise({ catch: Cause.die, try: dispose }).pipe(Effect.catch(Effect.failCause));
+  return Effect.tryPromise({
+    catch: Cause.die,
+    try: dispose,
+  }).pipe(Effect.catch(Effect.failCause));
+};
+
+/**
+ * The browser bundle every page of the Studio loads.
+ */
+const BROWSER_ASSETS = {
+  boot: browserBoot,
+  files: browserFiles,
+  script: browserScript,
+  stylesheet,
+  version: assetVersion,
+};
+
+/**
+ * The services one request brings to the application handlers: its user data opener and, as a reference with a
+ * default, its configuration provider.
+ */
+type RequestContext = Context.Context<UserData>;
+
+/**
+ * What serving one request needs from the application built once per isolate: the Effect boundary for the request's
+ * services, the vault crypto, and the MCP and RPC handlers sharing the application runtime.
+ */
+interface SharedApplication {
+  readonly boundary: (requestContext: RequestContext) => EffectBoundary;
+  readonly crypto: VaultCrypto;
+  readonly mcp: (request: Request, requestContext: RequestContext) => Promise<Response>;
+  readonly rpc: (request: Request, requestContext: Context.Context<UserData | Viewer>) => Promise<Response>;
+}
+
+/**
+ * Builds the Worker's fetch handler, which serves one request with its Worker bindings as request context: its
+ * storage and the configuration provider every `Config` of the request reads.
+ */
+const serveRequests = (application: SharedApplication) => {
+  return (request: Request, environment: Environment) => {
+    const requestContext = Context.make(UserData, r2UserData(application.crypto, environment)).pipe(Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)));
+
+    return serveStudio(
+      {
+        assets: BROWSER_ASSETS,
+        boundary: application.boundary(requestContext),
+        mcp: (incoming) => {
+          return application.mcp(incoming, requestContext);
+        },
+        rpc: (incoming, viewer) => {
+          return application.rpc(incoming, Context.add(requestContext, Viewer, viewer));
+        },
+      },
+      request,
+    );
+  };
+};
+
+/**
+ * Closes the web handlers concurrently, then the runtime they share.
+ */
+const disposeAll = (disposers: readonly (() => Promise<void>)[], runtime: Effect.Effect<void>) => {
+  const closings = Array.map(disposers, (dispose) => {
+    return disposing(dispose);
+  });
+
+  return Effect.all(closings, {
+    concurrency: 'unbounded',
+    discard: true,
+  }).pipe(Effect.andThen(runtime));
 };
 
 /**
@@ -40,37 +114,35 @@ const disposing = (dispose: () => Promise<void>) => {
 export const createApplication = (replacements?: Layer.Layer<never>) => {
   const memoMap = Layer.makeMemoMapUnsafe();
   const live = applicationLayer(replacements);
-  const runtime = ManagedRuntime.make(live, { memoMap });
+
+  const runtime = ManagedRuntime.make(live, {
+    memoMap,
+  });
+
   // Builds the application synchronously before the MCP and RPC handlers share it through the memo map.
   const crypto = runtime.runSync(VAULT_CRYPTO);
-  const mcp = HttpRouter.toWebHandler(mcpRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
-  const rpc = HttpRouter.toWebHandler(rpcRoutes.pipe(Layer.provideMerge(live)), { disableLogger: true, memoMap });
-  const assets = { boot: browserBoot, files: browserFiles, script: browserScript, stylesheet, version: assetVersion };
 
-  /**
-   * Serves one request with its Worker bindings.
-   */
-  const fetch = (request: Request, environment: Environment) => {
-    const requestContext = Context.make(UserData, r2UserData(crypto, environment)).pipe(Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)));
-
-    return serveStudio(
-      {
-        assets,
-        boundary: requestBoundary(runtime, requestContext),
-        mcp: (incoming) => {
-          return mcp.handler(incoming, requestContext);
-        },
-        rpc: (incoming, viewer) => {
-          return rpc.handler(incoming, Context.add(requestContext, Viewer, viewer));
-        },
-      },
-      request,
-    );
+  const handlerOptions = {
+    disableLogger: true,
+    memoMap,
   };
 
-  const dispose = Effect.all([disposing(mcp.dispose), disposing(rpc.dispose)], { concurrency: 'unbounded', discard: true }).pipe(Effect.andThen(runtime.disposeEffect));
+  const mcp = HttpRouter.toWebHandler(mcpRoutes.pipe(Layer.provideMerge(live)), handlerOptions);
+  const rpc = HttpRouter.toWebHandler(rpcRoutes.pipe(Layer.provideMerge(live)), handlerOptions);
 
-  return { dispose, fetch };
+  const fetch = serveRequests({
+    boundary: (requestContext) => {
+      return requestBoundary(runtime, requestContext);
+    },
+    crypto,
+    mcp: mcp.handler,
+    rpc: rpc.handler,
+  });
+
+  return {
+    dispose: disposeAll([mcp.dispose, rpc.dispose], runtime.disposeEffect),
+    fetch,
+  };
 };
 
 /**

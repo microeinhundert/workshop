@@ -4,13 +4,24 @@ import { noForkInLayer } from '#src/rules/no-fork-in-layer.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'forkInLayer' };
+const ERROR = {
+  messageId: 'forkInLayer',
+};
 
 ruleTester.run('studio/no-fork-in-layer', noForkInLayer, {
   invalid: [
-    { code: 'const log = Layer.effectDiscard(Effect.gen(function* () { yield* Stream.runForEach(events, logEvent).pipe(Effect.forkScoped); }));', errors: [ERROR] },
-    { code: 'const poller = Layer.effect(Poller, Effect.gen(function* () { const fiber = yield* Effect.forkDetach(poll); return { fiber }; }));', errors: [ERROR] },
-    { code: 'const started = Layer.effectDiscard(Effect.forkChild(Effect.forever(tick)));', errors: [ERROR] },
+    {
+      code: 'const log = Layer.effectDiscard(Effect.gen(function* () { yield* Stream.runForEach(events, logEvent).pipe(Effect.forkScoped); }));',
+      errors: [ERROR],
+    },
+    {
+      code: 'const poller = Layer.effect(Poller, Effect.gen(function* () { const fiber = yield* Effect.forkDetach(poll); return { fiber }; }));',
+      errors: [ERROR],
+    },
+    {
+      code: 'const started = Layer.effectDiscard(Effect.forkChild(Effect.forever(tick)));',
+      errors: [ERROR],
+    },
   ],
   valid: [
     'const log = Layer.effectDiscard(Effect.gen(function* () { yield* register(tool); }));',

@@ -17,7 +17,10 @@ const WORKER_ENVIRONMENT = 'server';
 /**
  * Name of the virtual module that installs the redirect, and the id Vite resolves it to.
  */
-const INSTALLER = { id: '\0virtual:browser-tests/outbound-redirects', name: 'virtual:browser-tests/outbound-redirects' };
+const INSTALLER = {
+  id: '\0virtual:browser-tests/outbound-redirects',
+  name: 'virtual:browser-tests/outbound-redirects',
+};
 
 /**
  * The module that builds the redirecting `fetch`, as the path Vite loads it from in this package.
@@ -29,8 +32,14 @@ const REDIRECTED_FETCH_MODULE = Result.getOrThrow(Url.fromString('outbound-redir
  * prefix.
  */
 const REDIRECTS = [
-  { hostSuffix: 'bfl.ai', pathPrefix: '' },
-  { hostSuffix: 'oaiusercontent.com', pathPrefix: CHAT_FILES_PREFIX },
+  {
+    hostSuffix: 'bfl.ai',
+    pathPrefix: '',
+  },
+  {
+    hostSuffix: 'oaiusercontent.com',
+    pathPrefix: CHAT_FILES_PREFIX,
+  },
 ];
 
 /**
@@ -43,10 +52,25 @@ const encodeLiteral = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))
  */
 const installerSource = Effect.fnUntraced(function* (standInOrigin: string) {
   const module = yield* encodeLiteral(REDIRECTED_FETCH_MODULE);
-  const redirects = yield* encodeLiteral({ redirects: REDIRECTS, standInOrigin });
+
+  const redirects = yield* encodeLiteral({
+    redirects: REDIRECTS,
+    standInOrigin,
+  });
 
   return Array.join([`import { redirectedFetch } from ${module};`, `globalThis.fetch = redirectedFetch(globalThis.fetch, ${redirects});`], '\n');
 });
+
+/**
+ * Resolves the installer's name to its virtual module id, and leaves every other import to Vite.
+ */
+const resolveInstaller = (source: string) => {
+  if (source !== INSTALLER.name) {
+    return null;
+  }
+
+  return INSTALLER.id;
+};
 
 /**
  * A Vite plugin for the Site's dev server that sends the Worker's outbound requests to the stand-in at the given
@@ -68,19 +92,16 @@ export const outboundRedirectPlugin = Effect.fnUntraced(function* (standInOrigin
       return installer;
     },
     name: 'browser-tests:outbound-redirects',
-    resolveId: (source) => {
-      if (source !== INSTALLER.name) {
-        return null;
-      }
-
-      return INSTALLER.id;
-    },
+    resolveId: resolveInstaller,
     transform: (code, id) => {
       if (!String.endsWith(WORKER_ENTRY_SUFFIX)(id)) {
         return null;
       }
 
-      return { code: `${installerImport}${code}`, map: null };
+      return {
+        code: `${installerImport}${code}`,
+        map: null,
+      };
     },
   };
 

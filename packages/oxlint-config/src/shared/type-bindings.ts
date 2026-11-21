@@ -65,7 +65,11 @@ const declaredTypeBinding = (node: ESTree.Node): Option.Option<TypeBinding> => {
   return Option.map(declaredTypeName(node), (name) => {
     const alias = node.type === 'TSTypeAliasDeclaration' ? Option.some(node) : Option.none();
 
-    return { alias, name, scope: enclosingTypeScope(node.parent, node) };
+    return {
+      alias,
+      name,
+      scope: enclosingTypeScope(node.parent, node),
+    };
   });
 };
 
@@ -115,7 +119,10 @@ export const nearestTypeBindings = (bindingsByName: TypeBindingsByName, name: st
   const enclosing = Array.flatMap(candidates, (binding) => {
     return Option.toArray(
       Option.map(scopeDistance(binding.scope, use), (distance) => {
-        return { binding, distance };
+        return {
+          binding,
+          distance,
+        };
       }),
     );
   });

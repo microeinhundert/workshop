@@ -6,7 +6,10 @@ import { arrayMethodTarget, type ArrayMethodTarget, isKnownArrayExpression, unwr
 /**
  * Array method that must not directly precede each of the eager passes `filter` and `map`.
  */
-const PRECEDING_PASS = { filter: 'map', map: 'filter' };
+const PRECEDING_PASS = {
+  filter: 'map',
+  map: 'filter',
+};
 
 /**
  * The adjacent eager passes of a `filter(...).map(...)` or `map(...).filter(...)` chain, inner pass first.
@@ -51,12 +54,21 @@ export const noArrayFilterMap = defineRule({
 
         const [inner, outer] = passes.value;
 
-        context.report({ data: { first: inner.name, second: outer.name }, messageId: 'arrayFilterMap', node });
+        context.report({
+          data: {
+            first: inner.name,
+            second: outer.name,
+          },
+          messageId: 'arrayFilterMap',
+          node,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow adjacent array filter/map passes in favor of lazy iterator helpers or a single transformation.' },
+    docs: {
+      description: 'Disallow adjacent array filter/map passes in favor of lazy iterator helpers or a single transformation.',
+    },
     messages: {
       arrayFilterMap:
         'Avoid consecutive array `{{first}}` and `{{second}}` passes. Prefer `.values().{{first}}(...).{{second}}(...).toArray()` where iterator helpers are supported, or a single `flatMap`/mutating reducer. Preserve callback ordering, indexes, and filtering semantics.',

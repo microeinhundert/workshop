@@ -11,7 +11,9 @@ export const formDecoder = <Form>(schema: Schema.Codec<Form, FormData>) => {
 
   return (form: FormData) => {
     return Effect.mapError(decode(form), () => {
-      return ValidationError.make({ message: 'Invalid Studio form' });
+      return ValidationError.make({
+        message: 'Invalid Studio form',
+      });
     });
   };
 };

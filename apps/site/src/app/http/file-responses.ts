@@ -58,7 +58,12 @@ interface StoredImageFile {
   readonly lastModified: number;
   readonly name: string;
   readonly size: number;
-  readonly slice: (start?: number, end?: number) => { readonly stream: () => ReadableStream<Uint8Array> };
+  readonly slice: (
+    start?: number,
+    end?: number,
+  ) => {
+    readonly stream: () => ReadableStream<Uint8Array>;
+  };
   readonly stream: () => ReadableStream<Uint8Array>;
   readonly type: string;
 }
@@ -101,7 +106,9 @@ const storedFile = (asset: StoredAsset, name: string, services: RequestFiberServ
 const storedValidator = (asset: StoredAsset): FileResponseOptions<StoredImageFile> => {
   return Option.match(presentText(asset.etag), {
     onNone: () => {
-      return { etag: false };
+      return {
+        etag: false,
+      };
     },
     onSome: (etag) => {
       return {
@@ -126,7 +133,10 @@ const releaseUnsentBody = (asset: StoredAsset, response: Response) => {
 
   return Effect.tryPromise({
     catch: (cause) => {
-      return OperationError.make({ cause, message: 'Studio could not release a stored image stream' });
+      return OperationError.make({
+        cause,
+        message: 'Studio could not release a stored image stream',
+      });
     },
     try: () => {
       return stream.cancel();
@@ -144,15 +154,26 @@ export const storedFileResponse = Effect.fnUntraced(function* (asset: StoredAsse
 
   const response = yield* Effect.tryPromise({
     catch: (cause) => {
-      return OperationError.make({ cause, message: 'Studio could not serve a stored image' });
+      return OperationError.make({
+        cause,
+        message: 'Studio could not serve a stored image',
+      });
     },
     try: () => {
-      return createFileResponse(file, request, { ...storedValidator(asset), cacheControl: delivery.cacheControl, lastModified: false });
+      return createFileResponse(file, request, {
+        ...storedValidator(asset),
+        cacheControl: delivery.cacheControl,
+        lastModified: false,
+      });
     },
   });
 
   yield* releaseUnsentBody(asset, response);
-  const disposition = new ContentDisposition({ filename: file.name, type: delivery.disposition });
+
+  const disposition = new ContentDisposition({
+    filename: file.name,
+    type: delivery.disposition,
+  });
 
   return HttpServerResponse.toWeb(HttpServerResponse.setHeader(HttpServerResponse.raw(response), 'content-disposition', disposition.toString()));
 });

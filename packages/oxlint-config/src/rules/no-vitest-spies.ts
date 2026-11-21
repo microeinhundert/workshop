@@ -74,6 +74,40 @@ const importedName = (specifier: ESTree.ImportSpecifier): Option.Option<string> 
 };
 
 /**
+ * Whether a specifier imports one of Vitest's mocking exports from a Vitest module.
+ */
+const isMockingImport = (node: ESTree.ImportSpecifier): boolean => {
+  const { parent } = node;
+  const isVitest = parent.type === 'ImportDeclaration' && HashSet.has(VITEST_SOURCES, parent.source.value);
+
+  const isMocking = Option.exists(importedName(node), (name) => {
+    return HashSet.has(MOCKING_EXPORTS, name);
+  });
+
+  return isVitest && isMocking;
+};
+
+/**
+ * The message a member read earns: a spy member of `vi`, a method or record only a mock has, or none for any other
+ * member.
+ */
+const mockingMemberMessage = (node: ESTree.MemberExpression): Option.Option<'mockMethod' | 'vitestSpy'> => {
+  if (isViSpyMember(node)) {
+    return Option.some('vitestSpy');
+  }
+
+  const isMockMethod = Option.exists(memberName(node), (name) => {
+    return HashSet.has(MOCK_METHODS, name);
+  });
+
+  if (isMockMethod || isMockRecord(node)) {
+    return Option.some('mockMethod');
+  }
+
+  return Option.none();
+};
+
+/**
  * Bans Vitest's mocking in tests, however it is spelled: creating a spy or a stub through `vi`, the methods only a mock
  * has, the record of a mock's calls, and importing `vi` or a mock's type. A test double of a seam the code under test
  * exposes is Effect state (a scripted operation or a layer), and a foreign API is reached through a service or a plain
@@ -83,38 +117,33 @@ export const noVitestSpies = defineRule({
   create: (context) => {
     return {
       ImportSpecifier: (node) => {
-        const { parent } = node;
-        const isVitest = parent.type === 'ImportDeclaration' && HashSet.has(VITEST_SOURCES, parent.source.value);
-
-        const isMocking = Option.exists(importedName(node), (name) => {
-          return HashSet.has(MOCKING_EXPORTS, name);
-        });
-
-        if (!isVitest || !isMocking) {
+        if (!isMockingImport(node)) {
           return;
         }
 
-        context.report({ messageId: 'mockImport', node });
+        context.report({
+          messageId: 'mockImport',
+          node,
+        });
       },
       MemberExpression: (node) => {
-        if (isViSpyMember(node)) {
-          context.report({ messageId: 'vitestSpy', node });
+        const messageId = mockingMemberMessage(node);
 
+        if (Option.isNone(messageId)) {
           return;
         }
 
-        const isMockMethod = Option.exists(memberName(node), (name) => {
-          return HashSet.has(MOCK_METHODS, name);
+        context.report({
+          messageId: messageId.value,
+          node,
         });
-
-        if (isMockMethod || isMockRecord(node)) {
-          context.report({ messageId: 'mockMethod', node });
-        }
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow Vitest spies, stubs and mocks; script a test double with Effect state or provide a layer.' },
+    docs: {
+      description: 'Disallow Vitest spies, stubs and mocks; script a test double with Effect state or provide a layer.',
+    },
     messages: {
       mockImport: 'Do not import Vitest’s mocking (`vi`, `MockInstance` and the like). Script a double as Effect state (`scriptedOperation`, `scriptedFetch`, `scriptedBucket`) or provide a layer.',
       mockMethod: 'This is the API of a Vitest mock. Script the double as Effect state (`answerNext`, `answerAlways`) and read its calls with `recordedCalls`.',

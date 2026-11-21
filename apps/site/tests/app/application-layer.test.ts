@@ -8,14 +8,21 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
 /**
  * Attributes of the successful provider submissions.
  */
-const SUBMITTED = { operation: 'submit', outcome: 'success' };
+const SUBMITTED = {
+  operation: 'submit',
+  outcome: 'success',
+};
 
 describe('Domain event log of the Worker', () => {
   it.effect('logs a connection change while answering the request', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
-      yield* fixture.request('/actions/connection', { body: new URLSearchParams({ key: 'mock-valid-key' }) });
+      yield* fixture.request('/actions/connection', {
+        body: new URLSearchParams({
+          key: 'mock-valid-key',
+        }),
+      });
 
       const lines = yield* fixture.loggedLines('info');
       const logged = yield* encodeJson(lines);

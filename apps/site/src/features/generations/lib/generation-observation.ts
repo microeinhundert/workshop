@@ -42,7 +42,12 @@ interface ProviderCheck {
 const storeResult = Effect.fn('Generations.storeResult')(function* (services: ObservationServices, generation: Generation, sample: string | undefined) {
   const image = yield* services.generator.download(sample);
   const downloaded = generation.downloaded(sample ?? '');
-  yield* services.storedResult.store(DerivedFileSchema.cases.Original.make({ generation: downloaded, image }));
+  yield* services.storedResult.store(
+    DerivedFileSchema.cases.Original.make({
+      generation: downloaded,
+      image,
+    }),
+  );
 
   return downloaded;
 });
@@ -75,13 +80,20 @@ const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(functio
     return generation;
   }
 
-  const observed = yield* observeProvider(services, generation, { pollingUrl, timeout });
+  const observed = yield* observeProvider(services, generation, {
+    pollingUrl,
+    timeout,
+  });
 
   if (!observed.isReady) {
     return observed;
   }
 
-  yield* services.events.publish(GenerationEventSchema.cases.GenerationCompleted.make({ ref: observed.ref }));
+  yield* services.events.publish(
+    GenerationEventSchema.cases.GenerationCompleted.make({
+      ref: observed.ref,
+    }),
+  );
   const ready = yield* services.storedResult.ready(observed.ref);
 
   return resultDescriptor(ready);

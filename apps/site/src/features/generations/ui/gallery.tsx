@@ -34,6 +34,21 @@ const pageQuery = (props: GalleryProps) => {
 };
 
 /**
+ * The heading of the library page, with the link to the Studio plugin in ChatGPT that creates new generations.
+ */
+const GalleryHeading = () => {
+  return () => {
+    return (
+      <PageHeading eyebrow="THE COLLECTION" intro="Compositions, versions, and the ideas behind them." title="Your generations">
+        <ButtonLink href={PLUGIN_URL} rel="noopener" target="_blank" variant="primary">
+          Open in ChatGPT <span aria-hidden="true">↗</span>
+        </ButtonLink>
+      </PageHeading>
+    );
+  };
+};
+
+/**
  * The library page listing saved generations newest first, with paging and delete confirmation; deleting a card
  * refreshes the page in place.
  */
@@ -47,16 +62,16 @@ const GalleryPage = (handle: Handle<GalleryProps>) => {
           content={(page) => {
             return <GalleryContent page={page} position={handle.props.position} />;
           }}
-          empty={{ placeholder: <GalleryEmptyState />, when: isEmptyCollection }}
-          heading={
-            <PageHeading eyebrow="THE COLLECTION" intro="Compositions, versions, and the ideas behind them." title="Your generations">
-              <ButtonLink href={PLUGIN_URL} rel="noopener" target="_blank" variant="primary">
-                Open in ChatGPT <span aria-hidden="true">↗</span>
-              </ButtonLink>
-            </PageHeading>
-          }
+          empty={{
+            placeholder: <GalleryEmptyState />,
+            when: isEmptyCollection,
+          }}
+          heading={<GalleryHeading />}
           result={generations()}
-          topline={PAGE_TOPLINE.Section({ privacy: 'Only visible to you', section: 'Library' })}
+          topline={PAGE_TOPLINE.Section({
+            privacy: 'Only visible to you',
+            section: 'Library',
+          })}
           width="library"
         />
       </DeletionFlow>

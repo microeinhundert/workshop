@@ -5,7 +5,9 @@ import { Schema } from 'effect';
  * Code sends further fields (the session, the event name, the call's description), which decoding ignores.
  */
 export const BashToolCallSchema = Schema.Struct({
-  tool_input: Schema.Struct({ command: Schema.String }),
+  tool_input: Schema.Struct({
+    command: Schema.String,
+  }),
   tool_name: Schema.Literal('Bash'),
 });
 

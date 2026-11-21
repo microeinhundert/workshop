@@ -53,7 +53,10 @@ export const isProductionPath = (path: string) => {
 const modulesBelow = Effect.fn('modulesBelow')(function* (root: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const entries = yield* fileSystem.readDirectory(path.resolve(root, folder), { recursive: true });
+
+  const entries = yield* fileSystem.readDirectory(path.resolve(root, folder), {
+    recursive: true,
+  });
 
   const paths = Array.map(entries, (entry) => {
     return `${folder}/${entry}`;
@@ -74,7 +77,9 @@ const sourceModules = Effect.fn('sourceModules')(function* (root: string) {
     (folder) => {
       return modulesBelow(root, folder);
     },
-    { concurrency: 'unbounded' },
+    {
+      concurrency: 'unbounded',
+    },
   );
 
   return Array.sort(Array.flatten(modules), String.Order);
@@ -116,7 +121,9 @@ const readSources = Effect.fn('readSources')(function* (root: string, modules: r
         return [file, source] as const;
       });
     },
-    { concurrency: 'unbounded' },
+    {
+      concurrency: 'unbounded',
+    },
   );
 
   return HashMap.fromIterable(sources);
@@ -133,7 +140,11 @@ const loadProject = Effect.gen(function* () {
   const graph: Metafile['inputs'] = yield* buildGraph(root, modules);
   const sources = yield* readSources(root, modules);
 
-  return { graph, modules, sources };
+  return {
+    graph,
+    modules,
+    sources,
+  };
 });
 
 /**

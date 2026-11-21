@@ -27,7 +27,10 @@ export const noManualEffectErrorTag = defineRule({
           return;
         }
 
-        context.report({ messageId: messageIdFor(tagMember.value), node });
+        context.report({
+          messageId: messageIdFor(tagMember.value),
+          node,
+        });
       },
       SwitchStatement: (node) => {
         const tagMember = tagMemberOf(node.discriminant);
@@ -36,12 +39,17 @@ export const noManualEffectErrorTag = defineRule({
           return;
         }
 
-        context.report({ messageId: messageIdFor(tagMember.value), node });
+        context.report({
+          messageId: messageIdFor(tagMember.value),
+          node,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Use Effect tagged error handlers instead of manually branching on `_tag` in a catch handler.' },
+    docs: {
+      description: 'Use Effect tagged error handlers instead of manually branching on `_tag` in a catch handler.',
+    },
     messages: {
       reason: 'Use Effect.catchReason or Effect.catchReasons instead of manually discriminating a tagged `reason` in a broad Effect catch handler.',
       tag: 'Use Effect.catchTag or Effect.catchTags instead of manually discriminating a tagged error in a broad Effect catch handler.',

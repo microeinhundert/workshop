@@ -35,7 +35,13 @@ it.live(
       const scenarioJson = yield* Config.String(SCENARIO_VARIABLE);
       const scenario = yield* decodeScenario(scenarioJson);
 
-      yield* buildScenario(seededStudio({ siteOrigin, standInOrigin }), scenario);
+      yield* buildScenario(
+        seededStudio({
+          siteOrigin,
+          standInOrigin,
+        }),
+        scenario,
+      );
     }).pipe(withHttpClient);
   },
   SEEDING_LIMIT,

@@ -13,7 +13,10 @@ import { encodeMp4, VIDEO_SIZE_LIMIT } from '#src/video/mp4-encoding.ts';
  */
 const recordWebm = Effect.fnUntraced(function* (target: string) {
   const executable = yield* Effect.fromNullishOr(ffmpegPath);
-  const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=640x360:rate=25', '-c:v', 'libvpx', target], { forceKillAfter: TOOL_SHUTDOWN_GRACE });
+
+  const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=640x360:rate=25', '-c:v', 'libvpx', target], {
+    forceKillAfter: TOOL_SHUTDOWN_GRACE,
+  });
 
   yield* Effect.flatMap(runTool('ffmpeg', command), requireSuccess);
 });
@@ -23,7 +26,13 @@ const recordWebm = Effect.fnUntraced(function* (target: string) {
  */
 const describeVideo = Effect.fnUntraced(function* (file: string) {
   const executable = yield* Effect.fromNullishOr(ffmpegPath);
-  const probe = yield* runTool('ffmpeg', ChildProcess.make(executable, ['-hide_banner', '-i', file], { forceKillAfter: TOOL_SHUTDOWN_GRACE }));
+
+  const probe = yield* runTool(
+    'ffmpeg',
+    ChildProcess.make(executable, ['-hide_banner', '-i', file], {
+      forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    }),
+  );
 
   return probe.output;
 });
@@ -37,7 +46,10 @@ layer(NodeServices.layer)('MP4 encoding', (it) => {
       const source = path.join(folder, 'recording.webm');
       yield* recordWebm(source);
 
-      const target = yield* encodeMp4({ source, target: path.join(folder, 'case.mp4') });
+      const target = yield* encodeMp4({
+        source,
+        target: path.join(folder, 'case.mp4'),
+      });
 
       const info = yield* fileSystem.stat(target);
       const description = yield* describeVideo(target);
@@ -53,7 +65,12 @@ layer(NodeServices.layer)('MP4 encoding', (it) => {
       const path = yield* Path.Path;
       const folder = yield* fileSystem.makeTempDirectoryScoped();
 
-      const failure = yield* Effect.flip(encodeMp4({ source: path.join(folder, 'missing.webm'), target: path.join(folder, 'case.mp4') }));
+      const failure = yield* Effect.flip(
+        encodeMp4({
+          source: path.join(folder, 'missing.webm'),
+          target: path.join(folder, 'case.mp4'),
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'ToolFailed');
       assert.include(failure.output, 'missing.webm');

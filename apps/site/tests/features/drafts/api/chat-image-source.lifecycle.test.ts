@@ -42,7 +42,9 @@ const cancellableBody = (cancelled: MutableRef.MutableRef<number>, pulled?: Defe
         }
       },
     },
-    { highWaterMark: 0 },
+    {
+      highWaterMark: 0,
+    },
   );
 };
 

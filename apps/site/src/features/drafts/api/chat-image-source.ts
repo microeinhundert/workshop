@@ -55,7 +55,9 @@ export class ChatImageSource implements ChatImages {
    * the tool call, so it is decoded here, where its precise diagnostics belong.
    */
   readonly download = Effect.fn('ChatImageSource.download')(
-    { self: this },
+    {
+      self: this,
+    },
     function* (file: AttachmentFileInput) {
       const url = yield* domain(() => {
         return Result.flatMap(decodeFileBinding(file), requireAttachmentUrl);
@@ -71,7 +73,10 @@ export class ChatImageSource implements ChatImages {
 
       yield* validateUpload(data, mime);
 
-      return { data, mime };
+      return {
+        data,
+        mime,
+      };
     },
     // The scope releases the response stream even when a check fails before the body is read.
     Effect.scoped,

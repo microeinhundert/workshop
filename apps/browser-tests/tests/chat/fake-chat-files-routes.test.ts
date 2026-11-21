@@ -9,14 +9,22 @@ import { cannedImage } from '#src/site/canned-image.ts';
 /**
  * The fake chat files on a test server, with a client that calls it.
  */
-const fakeChatFilesLayer = HttpRouter.serve(fakeChatFilesRoutes, { disableListenLog: true, disableLogger: true }).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
+const fakeChatFilesLayer = HttpRouter.serve(fakeChatFilesRoutes, {
+  disableListenLog: true,
+  disableLogger: true,
+}).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
 
 layer(fakeChatFilesLayer)('Fake chat files routes', (it) => {
   it.effect('serves the canned image for any attachment', () => {
     return Effect.gen(function* () {
       const image = yield* cannedImage;
 
-      const response = yield* HttpClient.get(`${CHAT_FILES_PREFIX}/person.png`, { urlParams: { signature: 'test' } });
+      const response = yield* HttpClient.get(`${CHAT_FILES_PREFIX}/person.png`, {
+        urlParams: {
+          signature: 'test',
+        },
+      });
+
       const body = yield* response.arrayBuffer;
 
       assert.strictEqual(response.headers['content-type'], 'image/png');

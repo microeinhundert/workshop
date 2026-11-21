@@ -4,7 +4,18 @@ import breakpoints from '@studio/ui/styles/breakpoints.module.css';
  * Where a preview image is laid out: a gallery card, a group member in the detail grid, or the result page's figure,
  * which is capped by the image's native width and height.
  */
-export type PreviewLayout = { readonly height: number; readonly variant: 'result'; readonly width: number } | { readonly variant: 'detail' } | { readonly variant: 'gallery' };
+export type PreviewLayout =
+  | {
+      readonly height: number;
+      readonly variant: 'result';
+      readonly width: number;
+    }
+  | {
+      readonly variant: 'detail';
+    }
+  | {
+      readonly variant: 'gallery';
+    };
 
 /**
  * The `sizes` of the layouts whose columns do not depend on the image: gallery cards and group members, matching the
@@ -26,7 +37,14 @@ const RESULT_ASIDE = 348;
  * less the side panel's width when the panel sits beside it, capped by 75% of the viewport height at the image's
  * aspect ratio and by its native width.
  */
-const desktopResultSize = (rail: number, aside: number, image: { readonly aspect: number; readonly width: number }) => {
+const desktopResultSize = (
+  rail: number,
+  aside: number,
+  image: {
+    readonly aspect: number;
+    readonly width: number;
+  },
+) => {
   return `min(calc(min(calc(100vw - ${rail}px), 1320px) - clamp(28px, 4.2vw, 68px) - clamp(28px, 4.2vw, 68px) - ${62 + aside}px), ${(75 * image.aspect).toFixed(3)}vh, ${image.width}px)`;
 };
 
@@ -36,7 +54,11 @@ const desktopResultSize = (rail: number, aside: number, image: { readonly aspect
  * laptops, and beside both the full rail and the side panel above them.
  */
 const resultSizes = (width: number, height: number) => {
-  const image = { aspect: width / height, width };
+  const image = {
+    aspect: width / height,
+    width,
+  };
+
   const phone = `min(calc(100vw - 70px), ${(65 * image.aspect).toFixed(3)}vh, ${width}px)`;
 
   return `${breakpoints.tablet} ${phone}, ${breakpoints.laptop} ${desktopResultSize(195, 0, image)}, ${desktopResultSize(224, RESULT_ASIDE, image)}`;

@@ -18,6 +18,28 @@ export interface TrackedMutation<Failure> {
 }
 
 /**
+ * Creates the `run` of a tracked mutation over its progress atom: the component is busy until the mutation settles,
+ * then shows why it failed, also when it was interrupted or hit a defect, or runs the continuation with its success.
+ */
+const mutationRunner = <Failure>(progress: Atom.Writable<MutationProgress>, describeFailure: (cause: Cause.Cause<Failure>) => string): TrackedMutation<Failure>['run'] => {
+  return (mutation, input, succeeded) => {
+    return Effect.andThen(
+      Atom.set(progress, BUSY),
+      mutate(mutation, input).pipe(
+        Effect.matchCauseEffect({
+          onFailure: (cause) => {
+            return Atom.set(progress, failedFor(describeFailure(cause)));
+          },
+          onSuccess: (success) => {
+            return Effect.andThen(Atom.set(progress, IDLE), succeeded(success));
+          },
+        }),
+      ),
+    );
+  };
+};
+
+/**
  * Gives a component one tracked mutation: `run` performs a mutation and continues with its success, `read` returns
  * its progress (idle, busy or failed with a reason), `reject` records a failure for an attempt that was refused before
  * it was sent, `clearFailure` forgets the last failure, and `unlessBusy` guards a program so it does nothing while a
@@ -28,24 +50,9 @@ export const useTrackedMutation = <Props, Failure>(handle: ComponentHandle<Props
   const progress = useState(handle, IDLE);
 
   /**
-   * Runs the mutation with its input: the component is busy until it settles, then shows why it failed, also when it
-   * was interrupted or hit a defect, or runs the continuation with its success.
+   * Runs the mutation with its input and tracks its progress.
    */
-  const run = <Input, Success, RunFailure extends Failure>(mutation: Atom.AtomResultFn<Input, Success, RunFailure>, input: Input, succeeded: (success: Success) => ComponentProgram): ComponentProgram => {
-    return Effect.andThen(
-      Atom.set(progress.atom, BUSY),
-      mutate(mutation, input).pipe(
-        Effect.matchCauseEffect({
-          onFailure: (cause) => {
-            return Atom.set(progress.atom, failedFor(describeFailure(cause)));
-          },
-          onSuccess: (success) => {
-            return Effect.andThen(Atom.set(progress.atom, IDLE), succeeded(success));
-          },
-        }),
-      ),
-    );
-  };
+  const run = mutationRunner(progress.atom, describeFailure);
 
   /**
    * Records a failed attempt that was refused on the page, such as an invalid form, without sending anything.
@@ -67,5 +74,11 @@ export const useTrackedMutation = <Props, Failure>(handle: ComponentHandle<Props
     return Effect.when(program, Effect.map(Atom.get(progress.atom), Predicate.not(isBusy)));
   };
 
-  return { clearFailure, read: progress.read, reject, run, unlessBusy };
+  return {
+    clearFailure,
+    read: progress.read,
+    reject,
+    run,
+    unlessBusy,
+  };
 };

@@ -7,7 +7,10 @@ import { studioTools } from '#src/app/mcp/mcp-server.ts';
  * Lists the published MCP contracts of every tool through an in-memory MCP client of the Studio's tool registrations.
  */
 export const publishedTools = Effect.gen(function* () {
-  const client = yield* McpTest.makeClient(studioTools, { protocols: [McpProtocol.v2026_07_28] });
+  const client = yield* McpTest.makeClient(studioTools, {
+    protocols: [McpProtocol.v2026_07_28],
+  });
+
   const { tools } = yield* client.listTools();
 
   return tools;

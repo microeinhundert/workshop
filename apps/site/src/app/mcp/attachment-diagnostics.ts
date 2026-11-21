@@ -10,22 +10,58 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 /**
  * Machine-readable code and failure stage the attachment tool reports for each attachment failure reason.
  */
-const ATTACHMENT_DIAGNOSTICS: Record.ReadonlyRecord<AttachmentReason['_tag'], { readonly code: string; readonly stage: string }> = {
-  AttachmentDownloadFailed: { code: 'ATTACHMENT_DOWNLOAD_FAILED', stage: 'download' },
-  AttachmentFileInputMissing: { code: 'ATTACHMENT_FILE_INPUT_REQUIRED', stage: 'file_binding' },
-  AttachmentFormatUnsupported: { code: 'ATTACHMENT_FORMAT_UNSUPPORTED', stage: 'image_validation' },
-  AttachmentHttpFailure: { code: 'ATTACHMENT_HTTP_ERROR', stage: 'download' },
-  AttachmentImageInvalid: { code: 'ATTACHMENT_IMAGE_INVALID', stage: 'image_validation' },
-  AttachmentTooLarge: { code: 'ATTACHMENT_TOO_LARGE', stage: 'download' },
-  AttachmentUrlInvalid: { code: 'ATTACHMENT_URL_INVALID', stage: 'file_binding' },
-  AttachmentUrlRejected: { code: 'ATTACHMENT_URL_UNSUPPORTED', stage: 'file_binding' },
-  AttachmentValidationBusy: { code: 'ATTACHMENT_VALIDATION_BUSY', stage: 'image_validation' },
+const ATTACHMENT_DIAGNOSTICS: Record.ReadonlyRecord<
+  AttachmentReason['_tag'],
+  {
+    readonly code: string;
+    readonly stage: string;
+  }
+> = {
+  AttachmentDownloadFailed: {
+    code: 'ATTACHMENT_DOWNLOAD_FAILED',
+    stage: 'download',
+  },
+  AttachmentFileInputMissing: {
+    code: 'ATTACHMENT_FILE_INPUT_REQUIRED',
+    stage: 'file_binding',
+  },
+  AttachmentFormatUnsupported: {
+    code: 'ATTACHMENT_FORMAT_UNSUPPORTED',
+    stage: 'image_validation',
+  },
+  AttachmentHttpFailure: {
+    code: 'ATTACHMENT_HTTP_ERROR',
+    stage: 'download',
+  },
+  AttachmentImageInvalid: {
+    code: 'ATTACHMENT_IMAGE_INVALID',
+    stage: 'image_validation',
+  },
+  AttachmentTooLarge: {
+    code: 'ATTACHMENT_TOO_LARGE',
+    stage: 'download',
+  },
+  AttachmentUrlInvalid: {
+    code: 'ATTACHMENT_URL_INVALID',
+    stage: 'file_binding',
+  },
+  AttachmentUrlRejected: {
+    code: 'ATTACHMENT_URL_UNSUPPORTED',
+    stage: 'file_binding',
+  },
+  AttachmentValidationBusy: {
+    code: 'ATTACHMENT_VALIDATION_BUSY',
+    stage: 'image_validation',
+  },
 };
 
 /**
  * Code and stage reported for an attachment failure that has no specific attachment reason.
  */
-const DEFAULT_DIAGNOSTIC = { code: 'ATTACHMENT_DRAFT_OR_IMAGE_INVALID', stage: 'draft_or_image_validation' };
+const DEFAULT_DIAGNOSTIC = {
+  code: 'ATTACHMENT_DRAFT_OR_IMAGE_INVALID',
+  stage: 'draft_or_image_validation',
+};
 
 /**
  * A failure of the attachment tool.
@@ -42,18 +78,32 @@ const UrlDiagnosticFields = {
 /**
  * Log annotations of the start of an attachment; they record only which inputs are present.
  */
-const AttachmentStartedLogSchema = Schema.Struct({ hasDownloadUrl: Schema.Boolean, hasFileId: Schema.Boolean, hasFileInput: Schema.Boolean });
+const AttachmentStartedLogSchema = Schema.Struct({
+  hasDownloadUrl: Schema.Boolean,
+  hasFileId: Schema.Boolean,
+  hasFileInput: Schema.Boolean,
+});
 
 /**
  * Log annotations of a failed attachment, without URLs, payloads or secrets.
  */
-const AttachmentFailedLogSchema = Schema.Struct({ code: Schema.String, httpStatus: Schema.optionalKey(Schema.Int), stage: Schema.String, ...UrlDiagnosticFields });
+const AttachmentFailedLogSchema = Schema.Struct({
+  code: Schema.String,
+  httpStatus: Schema.optionalKey(Schema.Int),
+  stage: Schema.String,
+  ...UrlDiagnosticFields,
+});
 
 /**
  * The structured content of a failed attachment: a machine-readable error the model can act on.
  */
 export const AttachmentFailureContentSchema = Schema.Struct({
-  error: Schema.Struct({ code: Schema.String, message: Schema.String, retryable: Schema.Boolean, ...UrlDiagnosticFields }),
+  error: Schema.Struct({
+    code: Schema.String,
+    message: Schema.String,
+    retryable: Schema.Boolean,
+    ...UrlDiagnosticFields,
+  }),
 });
 
 /**
@@ -107,7 +157,9 @@ const urlDiagnostic = (error: AttachmentFailure) => {
   return Option.match(rejected, {
     onNone: Function.constant({}),
     onSome: (reason) => {
-      return { rejectedUrl: Struct.pick(reason, ['host', 'rejection']) };
+      return {
+        rejectedUrl: Struct.pick(reason, ['host', 'rejection']),
+      };
     },
   });
 };
@@ -119,7 +171,9 @@ const downloadStatus = (error: AttachmentFailure) => {
   return Option.match(Option.filter(attachmentReason(error), AttachmentReasonSchema.guards.AttachmentHttpFailure), {
     onNone: Function.constant({}),
     onSome: (reason) => {
-      return { httpStatus: reason.status };
+      return {
+        httpStatus: reason.status,
+      };
     },
   });
 };
@@ -142,7 +196,13 @@ export const logAttachmentStarted = (file: AttachmentFileInput) => {
  */
 export const logAttachmentFailed = (error: AttachmentFailure) => {
   const { code, stage } = diagnostic(error);
-  const annotations = AttachmentFailedLogSchema.make({ code, stage, ...downloadStatus(error), ...urlDiagnostic(error) });
+
+  const annotations = AttachmentFailedLogSchema.make({
+    code,
+    stage,
+    ...downloadStatus(error),
+    ...urlDiagnostic(error),
+  });
 
   return Effect.logWarning('compose_attachment_failed').pipe(Effect.annotateLogs(annotations));
 };
@@ -160,5 +220,13 @@ export const attachmentFailureResult = (error: AttachmentFailure) => {
     },
   });
 
-  return McpSchema.CallToolResult.make({ content: [McpSchema.TextContent.make({ text: error.message })], isError: true, structuredContent });
+  return McpSchema.CallToolResult.make({
+    content: [
+      McpSchema.TextContent.make({
+        text: error.message,
+      }),
+    ],
+    isError: true,
+    structuredContent,
+  });
 };

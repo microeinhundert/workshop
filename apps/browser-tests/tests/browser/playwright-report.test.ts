@@ -17,20 +17,42 @@ const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
  * One test run in Playwright's report, with fields the CLI does not read.
  */
 const run = (status: string) => {
-  return { attachments: [], duration: 12, retry: 0, status };
+  return {
+    attachments: [],
+    duration: 12,
+    retry: 0,
+    status,
+  };
 };
 
 /**
  * A group with one test that ran once.
  */
 const group = (status: string, suites: readonly unknown[] = []) => {
-  return { file: 'case.spec.ts', specs: [{ tests: [{ results: [run(status)] }], title: 'case' }], suites, title: 'case.spec.ts' };
+  return {
+    file: 'case.spec.ts',
+    specs: [
+      {
+        tests: [
+          {
+            results: [run(status)],
+          },
+        ],
+        title: 'case',
+      },
+    ],
+    suites,
+    title: 'case.spec.ts',
+  };
 };
 
 describe('Playwright report', () => {
   it.effect('lists the test runs of a file', () => {
     return Effect.gen(function* () {
-      const text = yield* encodeJson({ config: {}, suites: [group('passed')] });
+      const text = yield* encodeJson({
+        config: {},
+        suites: [group('passed')],
+      });
 
       const report = yield* decodeReport(text);
 
@@ -40,7 +62,9 @@ describe('Playwright report', () => {
 
   it.effect('lists the test runs of nested describe blocks after those of their file', () => {
     return Effect.gen(function* () {
-      const text = yield* encodeJson({ suites: [group('passed', [group('failed', [group('timedOut')])])] });
+      const text = yield* encodeJson({
+        suites: [group('passed', [group('failed', [group('timedOut')])])],
+      });
 
       const report = yield* decodeReport(text);
 
@@ -50,17 +74,32 @@ describe('Playwright report', () => {
 
   it.effect('lists the errors Playwright reported outside any test', () => {
     return Effect.gen(function* () {
-      const text = yield* encodeJson({ errors: [{ message: 'SyntaxError: Unexpected token' }, { stack: 'no message' }], suites: [] });
+      const text = yield* encodeJson({
+        errors: [
+          {
+            message: 'SyntaxError: Unexpected token',
+          },
+          {
+            stack: 'no message',
+          },
+        ],
+        suites: [],
+      });
 
       const report = yield* decodeReport(text);
 
-      assert.deepStrictEqual(reportedRun(report), { errors: ['SyntaxError: Unexpected token'], results: [] });
+      assert.deepStrictEqual(reportedRun(report), {
+        errors: ['SyntaxError: Unexpected token'],
+        results: [],
+      });
     });
   });
 
   it.effect('rejects a report with an unknown status', () => {
     return Effect.gen(function* () {
-      const text = yield* encodeJson({ suites: [group('exploded')] });
+      const text = yield* encodeJson({
+        suites: [group('exploded')],
+      });
 
       const failure = yield* Effect.flip(decodeReport(text));
 

@@ -20,7 +20,9 @@ const WORKER = stubStudioWorker();
 /**
  * The Studio failure the Worker answers with when the generation no longer exists.
  */
-const GONE = NotFoundError.make({ message: 'This generation no longer exists.' });
+const GONE = NotFoundError.make({
+  message: 'This generation no longer exists.',
+});
 
 /**
  * The value of an attribute of the first element matching a selector.
@@ -36,7 +38,13 @@ describe('Result page', () => {
       const address = generationRef('draft', 'saved-result');
       const info = finishedResult(address);
 
-      const view = yield* renderScoped(createElement(Result, { address, hydration: resultInfoQuery.seed(address, info) }));
+      const view = yield* renderScoped(
+        createElement(Result, {
+          address,
+          hydration: resultInfoQuery.seed(address, info),
+        }),
+      );
+
       yield* settled(() => {
         return view.$('a[download]') !== null;
       });
@@ -53,10 +61,18 @@ describe('Result page', () => {
 
   it.live('reports why the generation could not be loaded inside the page', () => {
     return Effect.gen(function* () {
-      WORKER.serve({ ResultInfo: Exit.fail(GONE) });
+      WORKER.serve({
+        ResultInfo: Exit.fail(GONE),
+      });
       const address = generationRef('draft', 'missing-result');
 
-      const view = yield* renderScoped(createElement(Result, { address, hydration: [] }));
+      const view = yield* renderScoped(
+        createElement(Result, {
+          address,
+          hydration: [],
+        }),
+      );
+
       yield* settled(() => {
         return view.$('#page-notice')?.textContent === GONE.message;
       });

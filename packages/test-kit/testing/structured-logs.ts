@@ -7,7 +7,10 @@ import { Logger } from 'effect';
 export const structuredLogs = Logger.layer([
   Logger.withConsoleLog(
     Logger.map(Logger.formatStructured, ({ annotations, message }) => {
-      return { annotations, message };
+      return {
+        annotations,
+        message,
+      };
     }),
   ),
 ]);

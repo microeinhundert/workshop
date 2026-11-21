@@ -43,7 +43,10 @@ const downloadWith = Effect.fnUntraced(function* (fetch: FetchStub, file: FileBi
  * Downloads the default native file from a different URL through the given `fetch` stub.
  */
 const downloadFrom = (fetch: FetchStub, url: string) => {
-  return downloadWith(fetch, { ...imageFile(), download_url: url });
+  return downloadWith(fetch, {
+    ...imageFile(),
+    download_url: url,
+  });
 };
 
 /**
@@ -83,12 +86,25 @@ describe('Chat image source', () => {
       const failure = yield* Effect.flip(downloadFrom(fetch, 'https://untrusted.test/image.png'));
 
       assert.instanceOf(failure, AttachmentError);
-      assert.deepStrictEqual(failure.reason, AttachmentUrlRejected.make({ host: 'untrusted.test', rejection: 'untrusted_host' }));
+      assert.deepStrictEqual(
+        failure.reason,
+        AttachmentUrlRejected.make({
+          host: 'untrusted.test',
+          rejection: 'untrusted_host',
+        }),
+      );
       assert.lengthOf(createRequests(fetch)(''), 0);
     });
   });
 
-  it.effect.each([{ missing: 'file_id' }, { missing: 'download_url' }] as const)('requires the native file’s $missing', ({ missing }) => {
+  it.effect.each([
+    {
+      missing: 'file_id',
+    },
+    {
+      missing: 'download_url',
+    },
+  ] as const)('requires the native file’s $missing', ({ missing }) => {
     return Effect.gen(function* () {
       const file = Record.remove(imageFile(), missing);
 
@@ -121,7 +137,11 @@ describe('Chat image source', () => {
   it.effect('detects PNG content when the MIME header is generic', () => {
     return Effect.gen(function* () {
       const fetch = respondWith(() => {
-        return new Response(png(), { headers: { 'content-type': 'application/octet-stream' } });
+        return new Response(png(), {
+          headers: {
+            'content-type': 'application/octet-stream',
+          },
+        });
       });
 
       const download = yield* downloadWith(fetch);
@@ -133,20 +153,33 @@ describe('Chat image source', () => {
   it.effect('reports an upstream HTTP failure with its status', () => {
     return Effect.gen(function* () {
       const fetch = respondWith(() => {
-        return new Response(null, { status: 403 });
+        return new Response(null, {
+          status: 403,
+        });
       });
 
       const failure = yield* Effect.flip(downloadWith(fetch));
 
       assert.instanceOf(failure, AttachmentError);
-      assert.deepStrictEqual(failure.reason, AttachmentHttpFailure.make({ isRetryable: true, status: 403 }));
+      assert.deepStrictEqual(
+        failure.reason,
+        AttachmentHttpFailure.make({
+          isRetryable: true,
+          status: 403,
+        }),
+      );
     });
   });
 
   it.effect('does not follow a redirect to another host', () => {
     return Effect.gen(function* () {
       const fetch = respondWith(() => {
-        return new Response(null, { headers: { location: 'https://untrusted.example' }, status: 302 });
+        return new Response(null, {
+          headers: {
+            location: 'https://untrusted.example',
+          },
+          status: 302,
+        });
       });
 
       yield* Effect.flip(downloadWith(fetch));
@@ -166,7 +199,11 @@ describe('Chat image source', () => {
   it.effect('rejects HTML even when the server claims it is PNG', () => {
     return Effect.gen(function* () {
       const fetch = respondWith(() => {
-        return new Response('<html>Not an image</html>', { headers: { 'content-type': 'image/png' } });
+        return new Response('<html>Not an image</html>', {
+          headers: {
+            'content-type': 'image/png',
+          },
+        });
       });
 
       const failure = yield* Effect.flip(downloadWith(fetch));
@@ -178,7 +215,11 @@ describe('Chat image source', () => {
   it.effect('rejects a file whose declared size exceeds the upload limit', () => {
     return Effect.gen(function* () {
       const fetch = respondWith(() => {
-        return new Response(png(), { headers: { 'content-length': `${10 * 1024 * 1024}` } });
+        return new Response(png(), {
+          headers: {
+            'content-length': `${10 * 1024 * 1024}`,
+          },
+        });
       });
 
       const failure = yield* Effect.flip(downloadWith(fetch));

@@ -58,7 +58,15 @@ const refusalOf = (request: SiteRequest, url: URL, { methods }: SignInAction): O
   });
 
   if (!allowed) {
-    return Option.some(SIGN_IN_OUTCOME.Respond({ headers: { ...PRIVATE_NO_STORE, allow: Array.join(methods, ', ') }, status: 405 }));
+    return Option.some(
+      SIGN_IN_OUTCOME.Respond({
+        headers: {
+          ...PRIVATE_NO_STORE,
+          allow: Array.join(methods, ', '),
+        },
+        status: 405,
+      }),
+    );
   }
 
   return Option.none();
@@ -79,5 +87,12 @@ export const signInExchange = (request: SiteRequest, url: URL, action: SignInAct
   const location = returnPath(UrlParams.getFirst(Url.urlParams(url), RETURN_TO));
   const status = Option.contains(request.method, 'POST') ? 303 : 302;
 
-  return SIGN_IN_OUTCOME.Respond({ headers: { ...PRIVATE_NO_STORE, location, 'set-cookie': action.cookie }, status });
+  return SIGN_IN_OUTCOME.Respond({
+    headers: {
+      ...PRIVATE_NO_STORE,
+      location,
+      'set-cookie': action.cookie,
+    },
+    status,
+  });
 };

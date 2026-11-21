@@ -8,6 +8,9 @@ import { AttachmentError, AttachmentFormatUnsupported } from '#src/shared/model/
  */
 export const requireAttachmentMime = (data: Uint8Array): Result.Result<string, AttachmentError> => {
   return Result.fromOption(detectImageMime(data), () => {
-    return AttachmentError.make({ message: 'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.', reason: AttachmentFormatUnsupported.make() });
+    return AttachmentError.make({
+      message: 'The attachment must be a JPEG or PNG photo. Convert the image and attach it again.',
+      reason: AttachmentFormatUnsupported.make(),
+    });
   });
 };

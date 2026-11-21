@@ -17,7 +17,10 @@ export interface RequestOptions {
  */
 export const siteRequest = (url: string, options: RequestOptions = {}): SiteRequest => {
   return {
-    headers: Headers.fromInput({ host: 'localhost:5173', ...options.headers }),
+    headers: Headers.fromInput({
+      host: 'localhost:5173',
+      ...options.headers,
+    }),
     method: Option.some(options.method ?? 'GET'),
     remoteAddress: Option.some(options.remoteAddress ?? '127.0.0.1'),
     url,

@@ -64,7 +64,9 @@ const headerOnlyJpeg = () => {
  */
 const decodableJpeg = Effect.gen(function* () {
   const image = yield* Effect.promise(() => {
-    return createImageLibrary({ codecs: [pngCodec, jpegCodec] }).open(png());
+    return createImageLibrary({
+      codecs: [pngCodec, jpegCodec],
+    }).open(png());
   });
 
   return yield* Effect.promise(() => {
@@ -74,8 +76,14 @@ const decodableJpeg = Effect.gen(function* () {
 
 describe('Chat image source decoding', () => {
   it.effect.each([
-    { data: truncatedPng, name: 'truncated PNG' },
-    { data: corruptPixelData, name: 'corrupt pixel data' },
+    {
+      data: truncatedPng,
+      name: 'truncated PNG',
+    },
+    {
+      data: corruptPixelData,
+      name: 'corrupt pixel data',
+    },
   ])('rejects a download with $name as an invalid image', ({ data }) => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(downloadServing(data()));

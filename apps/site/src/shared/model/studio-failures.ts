@@ -7,52 +7,102 @@ import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';
 /**
  * Input that breaks a domain rule, such as a malformed identifier or an over-long prompt.
  */
-export class ValidationError extends Schema.TaggedError<ValidationError, { readonly brand: unique symbol }>()('ValidationError', FAILURE_FIELDS) {}
+export class ValidationError extends Schema.TaggedError<
+  ValidationError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ValidationError', FAILURE_FIELDS) {}
 
 /**
  * A draft lacks an image the requested operation needs.
  */
-export class MissingReferenceError extends Schema.TaggedError<MissingReferenceError, { readonly brand: unique symbol }>()('MissingReferenceError', FAILURE_FIELDS) {}
+export class MissingReferenceError extends Schema.TaggedError<
+  MissingReferenceError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('MissingReferenceError', FAILURE_FIELDS) {}
 
 /**
  * A generation has not finished, so its result cannot be used yet.
  */
-export class GenerationNotReadyError extends Schema.TaggedError<GenerationNotReadyError, { readonly brand: unique symbol }>()('GenerationNotReadyError', FAILURE_FIELDS) {}
+export class GenerationNotReadyError extends Schema.TaggedError<
+  GenerationNotReadyError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GenerationNotReadyError', FAILURE_FIELDS) {}
 
 /**
  * A requested draft, generation or image does not exist for this user.
  */
-export class NotFoundError extends Schema.TaggedError<NotFoundError, { readonly brand: unique symbol }>()('NotFoundError', FAILURE_FIELDS) {}
+export class NotFoundError extends Schema.TaggedError<
+  NotFoundError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('NotFoundError', FAILURE_FIELDS) {}
 
 /**
  * The operation needs a connected image provider credential.
  */
-export class ConnectionRequiredError extends Schema.TaggedError<ConnectionRequiredError, { readonly brand: unique symbol }>()('ConnectionRequiredError', FAILURE_FIELDS) {}
+export class ConnectionRequiredError extends Schema.TaggedError<
+  ConnectionRequiredError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ConnectionRequiredError', FAILURE_FIELDS) {}
 
 /**
  * A generation exists but its result is not stored.
  */
-export class ResultUnavailableError extends Schema.TaggedError<ResultUnavailableError, { readonly brand: unique symbol }>()('ResultUnavailableError', FAILURE_FIELDS) {}
+export class ResultUnavailableError extends Schema.TaggedError<
+  ResultUnavailableError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ResultUnavailableError', FAILURE_FIELDS) {}
 
 /**
  * A preview rendition could not be produced.
  */
-export class PreviewUnavailableError extends Schema.TaggedError<PreviewUnavailableError, { readonly brand: unique symbol }>()('PreviewUnavailableError', FAILURE_FIELDS) {}
+export class PreviewUnavailableError extends Schema.TaggedError<
+  PreviewUnavailableError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('PreviewUnavailableError', FAILURE_FIELDS) {}
 
 /**
  * A conditional write lost against a concurrent change.
  */
-export class StorageConflictError extends Schema.TaggedError<StorageConflictError, { readonly brand: unique symbol }>()('StorageConflictError', FAILURE_FIELDS) {}
+export class StorageConflictError extends Schema.TaggedError<
+  StorageConflictError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('StorageConflictError', FAILURE_FIELDS) {}
 
 /**
  * The credential encryption key is missing or unusable.
  */
-export class CredentialConfigurationError extends Schema.TaggedError<CredentialConfigurationError, { readonly brand: unique symbol }>()('CredentialConfigurationError', FAILURE_FIELDS) {}
+export class CredentialConfigurationError extends Schema.TaggedError<
+  CredentialConfigurationError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('CredentialConfigurationError', FAILURE_FIELDS) {}
 
 /**
  * A foreign operation failed in a way Studio does not classify further.
  */
-export class OperationError extends Schema.TaggedError<OperationError, { readonly brand: unique symbol }>()('OperationError', FAILURE_FIELDS) {}
+export class OperationError extends Schema.TaggedError<
+  OperationError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('OperationError', FAILURE_FIELDS) {}
 
 /**
  * Every failure Studio classifies; anything else crossing a foreign boundary becomes an OperationError.

@@ -17,7 +17,10 @@ export const dataController = (rpc: RpcHandler) => {
   return createController(studioRoutes.data, {
     actions: {
       rpc: ({ auth, request, url }) => {
-        return rpc(request, { origin: url.origin, userId: auth.identity });
+        return rpc(request, {
+          origin: url.origin,
+          userId: auth.identity,
+        });
       },
     },
     middleware: [requireChatGptUser],

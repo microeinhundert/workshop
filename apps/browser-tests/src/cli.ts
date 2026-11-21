@@ -35,6 +35,8 @@ const applicationLayer = Layer.mergeAll(Claude.layerNoDeps, PullRequests.layerNo
 /**
  * The CLI on its command-line arguments.
  */
-const commandLine = Command.run(browserTests, { version: VERSION });
+const commandLine = Command.run(browserTests, {
+  version: VERSION,
+});
 
 NodeRuntime.runMain(Effect.provide(commandLine, applicationLayer));

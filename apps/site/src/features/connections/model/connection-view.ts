@@ -6,12 +6,20 @@ import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';
 /**
  * What the connection page shows: whether a key is saved, and the latest notice with whether it reports a failure.
  */
-export const ConnectionNoticeSchema = PageNoticeSchema.mapFields(Struct.assign({ connected: Schema.Boolean }));
+export const ConnectionNoticeSchema = PageNoticeSchema.mapFields(
+  Struct.assign({
+    connected: Schema.Boolean,
+  }),
+);
 
 /**
  * What the connection page shows while it may be verifying a key.
  */
-const ConnectionViewSchema = ConnectionNoticeSchema.mapFields(Struct.assign({ busy: Schema.Boolean }));
+const ConnectionViewSchema = ConnectionNoticeSchema.mapFields(
+  Struct.assign({
+    busy: Schema.Boolean,
+  }),
+);
 
 /**
  * What the connection page shows while it may be verifying a key.
@@ -42,7 +50,10 @@ export const REMOVED_NOTICE = 'Saved key removed. You can reconnect at any time.
  * Confirmations the connection page shows after a change without JavaScript, by the name its `notice` query
  * parameter uses.
  */
-const CONNECTION_NOTICES: Record.ReadonlyRecord<string, string> = { connected: CONNECTED_NOTICE, removed: REMOVED_NOTICE };
+const CONNECTION_NOTICES: Record.ReadonlyRecord<string, string> = {
+  connected: CONNECTED_NOTICE,
+  removed: REMOVED_NOTICE,
+};
 
 /**
  * The confirmation a `notice` query parameter names, if it is a known one.
@@ -106,13 +117,24 @@ export const noticeTone = (view: ConnectionNotice) => {
 export const connectionView = (notice: ConnectionNotice, change: MutationProgress): ConnectionView => {
   return MutationProgressSchema.match(change, {
     Busy: () => {
-      return { ...notice, busy: true };
+      return {
+        ...notice,
+        busy: true,
+      };
     },
     Failed: ({ reason }) => {
-      return { busy: false, connected: notice.connected, failed: true, message: reason };
+      return {
+        busy: false,
+        connected: notice.connected,
+        failed: true,
+        message: reason,
+      };
     },
     Idle: () => {
-      return { ...notice, busy: false };
+      return {
+        ...notice,
+        busy: false,
+      };
     },
   });
 };

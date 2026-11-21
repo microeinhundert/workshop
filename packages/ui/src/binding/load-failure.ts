@@ -14,5 +14,8 @@ export const useLoadFailure = <Props>(handle: ComponentHandle<Props>) => {
     return Atom.set(failure.atom, true);
   });
 
-  return { failed: failure.read, markFailed };
+  return {
+    failed: failure.read,
+    markFailed,
+  };
 };

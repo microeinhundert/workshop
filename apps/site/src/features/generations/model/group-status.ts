@@ -57,7 +57,11 @@ export const memberStatus = (job: Option.Option<Generation>): MemberStatus => {
 /**
  * Tallies member statuses into the summary counts shown for a group.
  */
-export const countStatuses = (items: readonly { readonly status: MemberStatus }[]): GroupCounts => {
+export const countStatuses = (
+  items: readonly {
+    readonly status: MemberStatus;
+  }[],
+): GroupCounts => {
   const categories = Array.map(items, (item) => {
     return COUNT_CATEGORIES[item.status];
   });
@@ -71,7 +75,14 @@ export const countStatuses = (items: readonly { readonly status: MemberStatus }[
     });
   };
 
-  return { active: count('active'), deleted: count('deleted'), failed: count('failed'), queued: count('queued'), ready: count('ready'), unknown: count('unknown') };
+  return {
+    active: count('active'),
+    deleted: count('deleted'),
+    failed: count('failed'),
+    queued: count('queued'),
+    ready: count('ready'),
+    unknown: count('unknown'),
+  };
 };
 
 /**

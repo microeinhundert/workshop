@@ -11,8 +11,12 @@ import { GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identif
  * The events of a slice under test: a generation completed or was deleted.
  */
 const SliceEventSchema = Schema.TaggedUnion({
-  GenerationCompleted: { ref: GenerationRefSchema },
-  GenerationDeleted: { ref: GenerationRefSchema },
+  GenerationCompleted: {
+    ref: GenerationRefSchema,
+  },
+  GenerationDeleted: {
+    ref: GenerationRefSchema,
+  },
 });
 
 /**
@@ -29,14 +33,26 @@ layer(loggedBus)('Domain event log', (it) => {
   it.effect('logs each published event with its encoded fields', () => {
     return Effect.gen(function* () {
       const events = yield* SliceEvents;
-      const ref = GenerationRefSchema.make({ draftId: IdentifierSchema.make('draft'), requestId: IdentifierSchema.make('request') });
-      const event = SliceEventSchema.cases.GenerationCompleted.make({ ref });
+
+      const ref = GenerationRefSchema.make({
+        draftId: IdentifierSchema.make('draft'),
+        requestId: IdentifierSchema.make('request'),
+      });
+
+      const event = SliceEventSchema.cases.GenerationCompleted.make({
+        ref,
+      });
 
       yield* events.publish(event);
 
       const lines = yield* TestConsole.logLines;
       const fields = yield* Schema.encodeEffect(SliceEventSchema)(event);
-      assert.deepStrictEqual(lines, [{ annotations: fields, message: 'GenerationCompleted' }]);
+      assert.deepStrictEqual(lines, [
+        {
+          annotations: fields,
+          message: 'GenerationCompleted',
+        },
+      ]);
     });
   });
 });

@@ -18,7 +18,14 @@ const PROMPT_PREVIEW_LENGTH = 180;
 /**
  * Date format for card dates; formatted in UTC so server and browser render the same text.
  */
-const CREATED_DATE_FORMAT = { day: 'numeric', locale: 'en-GB', month: 'short', year: 'numeric' } satisfies Intl.DateTimeFormatOptions & { readonly locale: string };
+const CREATED_DATE_FORMAT = {
+  day: 'numeric',
+  locale: 'en-GB',
+  month: 'short',
+  year: 'numeric',
+} satisfies Intl.DateTimeFormatOptions & {
+  readonly locale: string;
+};
 
 /**
  * Cards ordered by creation time, newest first.

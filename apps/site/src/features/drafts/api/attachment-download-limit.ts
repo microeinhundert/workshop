@@ -20,10 +20,17 @@ export const downloadFailed = () => {
  * The failure for an attachment over the upload limit.
  */
 const attachmentTooLarge = () => {
-  return AttachmentError.make({ message: 'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.', reason: AttachmentTooLarge.make() });
+  return AttachmentError.make({
+    message: 'Image exceeds the 9 MiB upload limit. Resize the photo and attach it again.',
+    reason: AttachmentTooLarge.make(),
+  });
 };
 
 /**
  * How much an attachment download may hold and how it fails.
  */
-export const ATTACHMENT_LIMIT: DownloadLimit<AttachmentError> = { failed: downloadFailed, maxBytes: MAX_ATTACHMENT_BYTES, tooLarge: attachmentTooLarge };
+export const ATTACHMENT_LIMIT: DownloadLimit<AttachmentError> = {
+  failed: downloadFailed,
+  maxBytes: MAX_ATTACHMENT_BYTES,
+  tooLarge: attachmentTooLarge,
+};

@@ -18,7 +18,16 @@ const OUTPUT = Effect.runSync(Config.String(SPEC_OUTPUT_VARIABLE));
 /**
  * The cookie of the dev server's mock sign-in, so every spec starts signed in as the local user.
  */
-const SIGN_IN_COOKIE = { domain: 'localhost', expires: -1, httpOnly: true, name: SIGN_IN_COOKIE_NAME, path: '/', sameSite: 'Lax', secure: false, value: SIGN_IN_COOKIE_VALUE } as const;
+const SIGN_IN_COOKIE = {
+  domain: 'localhost',
+  expires: -1,
+  httpOnly: true,
+  name: SIGN_IN_COOKIE_NAME,
+  path: '/',
+  sameSite: 'Lax',
+  secure: false,
+  value: SIGN_IN_COOKIE_VALUE,
+} as const;
 
 /**
  * How the specs run: one at a time in a signed-in 1280×720 Chromium, each recorded from its first frame, with a
@@ -27,15 +36,28 @@ const SIGN_IN_COOKIE = { domain: 'localhost', expires: -1, httpOnly: true, name:
 const PLAYWRIGHT_CONFIG = defineConfig({
   forbidOnly: true,
   outputDir: `${OUTPUT}/artifacts`,
-  reporter: [['json', { outputFile: `${OUTPUT}/${REPORT_FILE}` }]],
+  reporter: [
+    [
+      'json',
+      {
+        outputFile: `${OUTPUT}/${REPORT_FILE}`,
+      },
+    ],
+  ],
   retries: 0,
   testDir: '../..',
   testMatch: '**/*.spec.ts',
   use: {
     baseURL: SITE_ORIGIN,
     screenshot: 'only-on-failure',
-    storageState: { cookies: [SIGN_IN_COOKIE], origins: [] },
-    video: { mode: 'on', size: VIDEO_FRAME },
+    storageState: {
+      cookies: [SIGN_IN_COOKIE],
+      origins: [],
+    },
+    video: {
+      mode: 'on',
+      size: VIDEO_FRAME,
+    },
     viewport: VIDEO_FRAME,
   },
   workers: 1,

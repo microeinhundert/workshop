@@ -39,7 +39,11 @@ export interface ResolvedType {
  * Resolution at the start of an expansion, with the given type parameter bindings and no alias in progress.
  */
 export const initialResolution = (environment: TypeEnvironment, substitutions: Substitutions = HashMap.empty()): TypeResolution => {
-  return { environment, resolvingAliases: HashSet.empty(), substitutions };
+  return {
+    environment,
+    resolvingAliases: HashSet.empty(),
+    substitutions,
+  };
 };
 
 /**
@@ -47,7 +51,10 @@ export const initialResolution = (environment: TypeEnvironment, substitutions: S
  */
 export const readIn = (resolution: TypeResolution, type: Option.Option<ESTree.TSType>): Option.Option<ResolvedType> => {
   return Option.map(type, (present) => {
-    return { resolution, type: present };
+    return {
+      resolution,
+      type: present,
+    };
   });
 };
 
@@ -126,7 +133,14 @@ export const expandAlias = (reference: ESTree.TSTypeReference, name: string, res
 
   return Option.flatMap(visibleTypeAlias(name, reference, resolution.environment.typeAliases), (alias) => {
     return Option.map(aliasSubstitutions(alias, reference, resolution.substitutions), (substitutions) => {
-      return { alias, resolution: { environment: resolution.environment, resolvingAliases: HashSet.add(resolution.resolvingAliases, name), substitutions } };
+      return {
+        alias,
+        resolution: {
+          environment: resolution.environment,
+          resolvingAliases: HashSet.add(resolution.resolvingAliases, name),
+          substitutions,
+        },
+      };
     });
   });
 };
@@ -136,6 +150,9 @@ export const expandAlias = (reference: ESTree.TSTypeReference, name: string, res
  */
 export const expandedAliasBody = (reference: ESTree.TSTypeReference, name: string, resolution: TypeResolution): Option.Option<ResolvedType> => {
   return Option.map(expandAlias(reference, name, resolution), (expanded) => {
-    return { resolution: expanded.resolution, type: expanded.alias.typeAnnotation };
+    return {
+      resolution: expanded.resolution,
+      type: expanded.alias.typeAnnotation,
+    };
   });
 };

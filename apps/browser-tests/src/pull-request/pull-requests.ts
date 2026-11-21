@@ -7,7 +7,13 @@ import { ToolFailed } from '#src/tools/tool-failed.ts';
 /**
  * What GitHub reports about a pull request.
  */
-const PullRequestDetailsSchema = Schema.fromJsonString(Schema.Struct({ body: Schema.String, headRefOid: Schema.String, title: Schema.String }));
+const PullRequestDetailsSchema = Schema.fromJsonString(
+  Schema.Struct({
+    body: Schema.String,
+    headRefOid: Schema.String,
+    title: Schema.String,
+  }),
+);
 
 /**
  * Reads the details GitHub's CLI printed.
@@ -32,12 +38,24 @@ export interface PullRequest {
 const readPullRequest = Effect.fn('PullRequests.readPullRequest')(function* (number: number) {
   const details = yield* Effect.flatMap(gh(['pr', 'view', `${number}`, '--json', 'title,body,headRefOid']), decodeDetails).pipe(
     Effect.catchTag('SchemaError', (cause) => {
-      return Effect.fail(ToolFailed.make({ message: `gh returned unreadable details for pull request ${number}.`, output: cause.message }));
+      return Effect.fail(
+        ToolFailed.make({
+          message: `gh returned unreadable details for pull request ${number}.`,
+          output: cause.message,
+        }),
+      );
     }),
   );
 
   const diff = yield* gh(['pr', 'diff', `${number}`]);
-  const pullRequest: PullRequest = { body: details.body, diff, headCommit: details.headRefOid, number, title: details.title };
+
+  const pullRequest: PullRequest = {
+    body: details.body,
+    diff,
+    headCommit: details.headRefOid,
+    number,
+    title: details.title,
+  };
 
   return pullRequest;
 });
@@ -58,7 +76,9 @@ const make = Effect.gen(function* () {
 /**
  * The pull requests of the repository the CLI runs in.
  */
-export class PullRequests extends Context.Service<PullRequests>()('@studio/browser-tests/pull-request/pull-requests/PullRequests', { make }) {
+export class PullRequests extends Context.Service<PullRequests>()('@studio/browser-tests/pull-request/pull-requests/PullRequests', {
+  make,
+}) {
   /**
    * Pull requests through GitHub's CLI.
    */

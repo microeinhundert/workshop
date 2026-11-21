@@ -25,7 +25,10 @@ const UNCERTAIN_SUBMISSION = 'Submission outcome is uncertain. Do not submit aga
  * Position of a generation inside an explicitly requested group: the group's request id and the member's one-based
  * index.
  */
-const BATCH_MEMBERSHIP_FIELDS = { batchId: IdentifierSchema, batchIndex: Schema.Int };
+const BATCH_MEMBERSHIP_FIELDS = {
+  batchId: IdentifierSchema,
+  batchIndex: Schema.Int,
+};
 
 /**
  * Position of a generation inside an explicitly requested group.
@@ -56,7 +59,11 @@ interface GenerationStart {
  */
 const requireGenerationReady = (ready: boolean, message: string): Result.Result<void, GenerationNotReadyError> => {
   if (!ready) {
-    return Result.fail(GenerationNotReadyError.make({ message }));
+    return Result.fail(
+      GenerationNotReadyError.make({
+        message,
+      }),
+    );
   }
 
   return Result.void;
@@ -73,7 +80,12 @@ const tombstoneFields = (generation: Generation) => {
  * One individual generation: its saved input, provider progress and stored result, with the state
  * transitions the application may apply to it. Every transition returns a new generation.
  */
-export class Generation extends Schema.Class<Generation, { readonly brand: unique symbol }>('Generation')({
+export class Generation extends Schema.Class<
+  Generation,
+  {
+    readonly brand: unique symbol;
+  }
+>('Generation')({
   ...Struct.map(BATCH_MEMBERSHIP_FIELDS, Schema.optionalKey),
   ...GenerationRefSchema.fields,
   bflId: Schema.optionalKey(Schema.String),
@@ -115,7 +127,11 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * The reference images this generation was submitted with; a tombstone has none.
    */
   get referenceImages() {
-    return referenceImagesOf(this.input ?? { references: [] });
+    return referenceImagesOf(
+      this.input ?? {
+        references: [],
+      },
+    );
   }
 
   /**
@@ -142,21 +158,31 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
       return this;
     }
 
-    return Generation.make({ ...tombstoneFields(this), deletedAt: now, status: 'Deleted' });
+    return Generation.make({
+      ...tombstoneFields(this),
+      deletedAt: now,
+      status: 'Deleted',
+    });
   }
 
   /**
    * Records the BFL URL the result was downloaded from after it was stored.
    */
   downloaded(sourceUrl: string) {
-    return replaceFields(Generation, this, { resultSourceUrl: sourceUrl });
+    return replaceFields(Generation, this, {
+      resultSourceUrl: sourceUrl,
+    });
   }
 
   /**
    * Applies a provider status observation: its status, progress and any error message.
    */
   observe(result: ProviderObservation) {
-    return replaceFields(Generation, this, { error: observedError(result), progress: result.progress, status: result.status });
+    return replaceFields(Generation, this, {
+      error: observedError(result),
+      progress: result.progress,
+      status: result.status,
+    });
   }
 
   /**
@@ -165,10 +191,16 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
   promptDetails(): PromptDetails {
     return Option.match(Option.fromUndefinedOr(this.submittedPrompt), {
       onNone: (): PromptDetails => {
-        return { source: 'unavailable', text: '' };
+        return {
+          source: 'unavailable',
+          text: '',
+        };
       },
       onSome: (text): PromptDetails => {
-        return { source: 'submitted', text };
+        return {
+          source: 'submitted',
+          text,
+        };
       },
     });
   }
@@ -188,7 +220,9 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
       yield* this.requireReady(message);
 
       return yield* Result.fromNullishOr(this.input, () => {
-        return GenerationNotReadyError.make({ message });
+        return GenerationNotReadyError.make({
+          message,
+        });
       });
     });
   }
@@ -212,6 +246,9 @@ export class Generation extends Schema.Class<Generation, { readonly brand: uniqu
    * Marks the submission outcome as unknown after a failure, so nobody pays for a duplicate by resubmitting.
    */
   uncertain() {
-    return replaceFields(Generation, this, { message: UNCERTAIN_SUBMISSION, status: 'Unknown' });
+    return replaceFields(Generation, this, {
+      message: UNCERTAIN_SUBMISSION,
+      status: 'Unknown',
+    });
   }
 }

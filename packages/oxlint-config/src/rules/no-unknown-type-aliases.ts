@@ -20,7 +20,13 @@ export const noUnknownTypeAliases = defineRule({
           return;
         }
 
-        context.report({ data: { alias: node.id.name }, messageId: 'unknownAlias', node: node.id });
+        context.report({
+          data: {
+            alias: node.id.name,
+          },
+          messageId: 'unknownAlias',
+          node: node.id,
+        });
       },
     };
   },

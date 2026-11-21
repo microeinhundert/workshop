@@ -20,33 +20,29 @@ interface ConsoleCall {
 }
 
 /**
- * A console for the Worker that records the lines of its JSON logger by level instead of printing them; the other
- * console methods come from Effect's `TestConsole`.
+ * The console calls recorded so far, oldest first.
  */
-export const recordedConsole = Effect.gen(function* () {
-  const testConsole = yield* TestConsole.make;
-  const calls = MutableRef.make<readonly ConsoleCall[]>([]);
+type RecordedCalls = MutableRef.MutableRef<readonly ConsoleCall[]>;
 
-  /**
-   * Records each call of one console level as a line of that level.
-   */
-  const record = (level: LogLevel) => {
-    return (...parameters: readonly string[]) => {
-      MutableRef.update(calls, (recorded) => {
-        return Array.append(recorded, { level, line: Array.join(parameters, ' ') });
+/**
+ * Creates the console method of one level, which records each call as a line of that level.
+ */
+const recorder = (calls: RecordedCalls, level: LogLevel) => {
+  return (...parameters: readonly string[]) => {
+    MutableRef.update(calls, (recorded) => {
+      return Array.append(recorded, {
+        level,
+        line: Array.join(parameters, ' '),
       });
-    };
+    });
   };
+};
 
-  /**
-   * The console the Worker logs to.
-   */
-  const console: Console.Console = { ...testConsole, error: record('error'), info: record('info'), warn: record('warn') };
-
-  /**
-   * Every line the Worker logged at a console level so far, oldest first.
-   */
-  const loggedLines = (level: LogLevel) => {
+/**
+ * Creates the reader of every line the Worker logged at a console level so far, oldest first.
+ */
+const lineReader = (calls: RecordedCalls) => {
+  return (level: LogLevel) => {
     return Effect.sync(() => {
       return Array.flatMap(MutableRef.get(calls), (call) => {
         if (call.level !== level) {
@@ -57,6 +53,39 @@ export const recordedConsole = Effect.gen(function* () {
       });
     });
   };
+};
 
-  return { console, everyLoggedLine: Effect.map(Effect.forEach(LOG_LEVELS, loggedLines, { concurrency: 1 }), Array.flatten), loggedLines };
+/**
+ * A console for the Worker that records the lines of its JSON logger by level instead of printing them; the other
+ * console methods come from Effect's `TestConsole`.
+ */
+export const recordedConsole = Effect.gen(function* () {
+  const testConsole = yield* TestConsole.make;
+  const calls = MutableRef.make<readonly ConsoleCall[]>([]);
+
+  /**
+   * The console the Worker logs to.
+   */
+  const console: Console.Console = {
+    ...testConsole,
+    error: recorder(calls, 'error'),
+    info: recorder(calls, 'info'),
+    warn: recorder(calls, 'warn'),
+  };
+
+  /**
+   * Every line the Worker logged at a console level so far, oldest first.
+   */
+  const loggedLines = lineReader(calls);
+
+  return {
+    console,
+    everyLoggedLine: Effect.map(
+      Effect.forEach(LOG_LEVELS, loggedLines, {
+        concurrency: 1,
+      }),
+      Array.flatten,
+    ),
+    loggedLines,
+  };
 });

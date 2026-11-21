@@ -13,7 +13,13 @@ import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-buc
 /**
  * The stored form of the saved generation after a concurrent deletion.
  */
-const TOMBSTONE = encodeJson({ created: '2026-01-01T00:00:00.000Z', draftId: 'draft', requestId: 'request', resolution: '2k', status: 'Deleted' });
+const TOMBSTONE = encodeJson({
+  created: '2026-01-01T00:00:00.000Z',
+  draftId: 'draft',
+  requestId: 'request',
+  resolution: '2k',
+  status: 'Deleted',
+});
 
 /**
  * Makes every write lose to a concurrent deletion: it stores the tombstone and reports a conditional conflict.

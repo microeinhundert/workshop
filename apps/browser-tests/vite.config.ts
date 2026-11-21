@@ -7,7 +7,10 @@ import type { OxlintConfig } from 'vite-plus/lint';
 /**
  * Import pattern that bans relative paths in favor of the package's subpath imports, which Node resolves natively.
  */
-const RELATIVE_IMPORT_PATTERN = { group: ['./*', '../*'], message: 'Import through #src/ or #tests/ instead of a relative path.' };
+const RELATIVE_IMPORT_PATTERN = {
+  group: ['./*', '../*'],
+  message: 'Import through #src/ or #tests/ instead of a relative path.',
+};
 
 /**
  * Where a house rule or an Effect replacement does not apply in this package, each with its reason.
@@ -25,12 +28,16 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // Vite, Vitest and Playwright take their configuration as a default export.
     files: ['vite.config.ts', 'src/site/site-overlay.config.ts', 'src/seeding/seed.vitest.config.ts', 'src/browser/playwright.config.ts'],
-    rules: { 'import/no-default-export': 'off' },
+    rules: {
+      'import/no-default-export': 'off',
+    },
   },
   {
     // Node loads the overlay before any subpath import resolves, so it reaches its siblings by their path.
     files: ['src/site/site-overlay.config.ts'],
-    rules: { 'eslint/no-restricted-imports': 'off' },
+    rules: {
+      'eslint/no-restricted-imports': 'off',
+    },
   },
   {
     // The Site's test helpers call the application through a Promise-returning request handler; this one forwards
@@ -51,7 +58,12 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['src/browser/spec-outcome.ts'],
     rules: {
       'effecttsgo/node-builtin-import': 'off',
-      'import/no-nodejs-modules': ['error', { allow: ['node:util'] }],
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:util'],
+        },
+      ],
     },
   },
   {
@@ -67,7 +79,12 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['src/site/stand-in-server.ts'],
     rules: {
       'effecttsgo/node-builtin-import': 'off',
-      'import/no-nodejs-modules': ['error', { allow: ['node:http'] }],
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:http'],
+        },
+      ],
     },
   },
   {
@@ -93,7 +110,12 @@ const PACKAGE_LINT: OxlintConfig = {
   overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
   rules: {
     ...STUDIO_LINT.rules,
-    'eslint/no-restricted-imports': ['error', { patterns: [RELATIVE_IMPORT_PATTERN] }],
+    'eslint/no-restricted-imports': [
+      'error',
+      {
+        patterns: [RELATIVE_IMPORT_PATTERN],
+      },
+    ],
   },
 };
 
@@ -103,7 +125,9 @@ export default defineConfig({
     printWidth: 220,
     singleQuote: true,
     sortImports: true,
-    sortPackageJson: { sortScripts: true },
+    sortPackageJson: {
+      sortScripts: true,
+    },
   },
   lint: PACKAGE_LINT,
   test: {

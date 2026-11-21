@@ -16,7 +16,10 @@ const REF = generationRef('draft', 'request');
 /**
  * Wire form of the managed generation.
  */
-const WIRE_REF = { draftId: 'draft', requestId: 'request' };
+const WIRE_REF = {
+  draftId: 'draft',
+  requestId: 'request',
+};
 
 /**
  * Stores preview variants spanning three storage listing pages.
@@ -27,7 +30,10 @@ const storeThreePagesOfPreviews = (bucket: StoredBucket) => {
     (index) => {
       return storeObject(bucket, previewPrefix(WIRE_REF) + index, 'preview');
     },
-    { concurrency: 1, discard: true },
+    {
+      concurrency: 1,
+      discard: true,
+    },
   );
 };
 

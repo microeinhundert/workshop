@@ -18,9 +18,20 @@ const REPOSITORY = Result.getOrThrow(Url.fromString('../../../..', import.meta.u
  */
 const SEED_CONFIG = {
   ...siteConfig,
-  resolve: { ...siteConfig.resolve, dedupe: ['effect', '@effect/vitest'] },
-  server: { fs: { allow: [REPOSITORY] } },
-  test: { ...siteConfig.test, dir: REPOSITORY, include: [SEED_RUNNER] },
+  resolve: {
+    ...siteConfig.resolve,
+    dedupe: ['effect', '@effect/vitest'],
+  },
+  server: {
+    fs: {
+      allow: [REPOSITORY],
+    },
+  },
+  test: {
+    ...siteConfig.test,
+    dir: REPOSITORY,
+    include: [SEED_RUNNER],
+  },
 };
 
 export default SEED_CONFIG;

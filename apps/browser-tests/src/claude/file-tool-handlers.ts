@@ -23,13 +23,19 @@ const NO_MATCHES = ChildProcessSpawner.ExitCode(1);
 /**
  * The image types Claude is shown as images, by file extension.
  */
-const IMAGE_TYPES: Readonly<Record<string, 'image/jpeg' | 'image/png'>> = { '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.png': 'image/png' };
+const IMAGE_TYPES: Readonly<Record<string, 'image/jpeg' | 'image/png'>> = {
+  '.jpeg': 'image/jpeg',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+};
 
 /**
  * A refusal Claude reads as the tool's answer.
  */
 const refused = (message: string) => {
-  return FileToolRefused.make({ message });
+  return FileToolRefused.make({
+    message,
+  });
 };
 
 /**
@@ -50,7 +56,11 @@ const resolveReadable = Effect.fnUntraced(function* (access: FileAccess, request
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const absolute = yield* fileSystem.realPath(path.resolve(access.checkout, requested));
-  const realAccess: FileAccess = { checkout: yield* fileSystem.realPath(access.checkout), scratch: yield* fileSystem.realPath(access.scratch) };
+
+  const realAccess: FileAccess = {
+    checkout: yield* fileSystem.realPath(access.checkout),
+    scratch: yield* fileSystem.realPath(access.scratch),
+  };
 
   const realRoot = yield* Effect.mapError(Effect.fromOption(readableRoot(realAccess)(absolute)), () => {
     return refused(`${requested} lies outside the checkout and the scratch folder.`);
@@ -58,7 +68,11 @@ const resolveReadable = Effect.fnUntraced(function* (access: FileAccess, request
 
   const root = realRoot === realAccess.checkout ? access.checkout : access.scratch;
 
-  return { absolute, relative: path.relative(realRoot, absolute), root };
+  return {
+    absolute,
+    relative: path.relative(realRoot, absolute),
+    root,
+  };
 });
 
 /**
@@ -81,7 +95,13 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
     return resolved;
   }
 
-  const check = yield* runTool('git check-ignore', ChildProcess.make('git', ['check-ignore', '--quiet', '--', resolved.relative], { cwd: resolved.root, forceKillAfter: TOOL_SHUTDOWN_GRACE }));
+  const check = yield* runTool(
+    'git check-ignore',
+    ChildProcess.make('git', ['check-ignore', '--quiet', '--', resolved.relative], {
+      cwd: resolved.root,
+      forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    }),
+  );
 
   if (check.exitCode === IGNORED) {
     return yield* refused(`${requested} is ignored by Git, like local secrets and build output; read the files Git tracks.`);
@@ -106,10 +126,15 @@ const readFile = Effect.fnUntraced(function* (access: FileAccess, requested: str
   const imageType = Record.get(IMAGE_TYPES, String.toLowerCase(path.extname(absolute)));
 
   if (Option.isSome(imageType)) {
-    return FileContentSchema.cases.Image.make({ data: yield* fileSystem.readFile(absolute), mediaType: imageType.value });
+    return FileContentSchema.cases.Image.make({
+      data: yield* fileSystem.readFile(absolute),
+      mediaType: imageType.value,
+    });
   }
 
-  return FileContentSchema.cases.Text.make({ text: yield* fileSystem.readFileString(absolute) });
+  return FileContentSchema.cases.Text.make({
+    text: yield* fileSystem.readFileString(absolute),
+  });
 });
 
 /**
@@ -132,7 +157,9 @@ const listFiles = Effect.fnUntraced(function* (access: FileAccess, requested: st
         return name;
       });
     },
-    { concurrency: 8 },
+    {
+      concurrency: 8,
+    },
   );
 
   return Array.sort(entries, String.Order);
@@ -182,7 +209,14 @@ const matchPathPrefix = (root: string, checkout: string) => {
 const searchFiles = Effect.fnUntraced(function* (access: FileAccess, requested: string, pattern: string) {
   const { relative, root } = yield* resolveReadable(access, requested);
   const args = searchArguments(pattern, relative || '.', root === access.checkout);
-  const run = yield* runTool('git grep', ChildProcess.make('git', args, { cwd: root, forceKillAfter: TOOL_SHUTDOWN_GRACE }));
+
+  const run = yield* runTool(
+    'git grep',
+    ChildProcess.make('git', args, {
+      cwd: root,
+      forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    }),
+  );
 
   if (run.exitCode === NO_MATCHES) {
     return 'No matches.';
@@ -198,7 +232,16 @@ const searchFiles = Effect.fnUntraced(function* (access: FileAccess, requested: 
 /**
  * A file system or process failure, as a refusal Claude reads.
  */
-const asRefusal = <Success, Services>(effect: Effect.Effect<Success, FileToolRefused | { readonly message: string }, Services>) => {
+const asRefusal = <Success, Services>(
+  effect: Effect.Effect<
+    Success,
+    | FileToolRefused
+    | {
+        readonly message: string;
+      },
+    Services
+  >,
+) => {
   return Effect.mapError(effect, (failure) => {
     return refused(failure.message);
   });

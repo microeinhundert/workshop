@@ -85,7 +85,10 @@ const bindingEvidenceStep = (evidence: EvidenceContext, identifier: ESTree.Ident
   }
 
   const next = Option.map(stableConstInitializer(variable.value), (expression) => {
-    return { expression, visited: [...visited, variable.value] };
+    return {
+      expression,
+      visited: [...visited, variable.value],
+    };
   });
 
   return Result.fromOption(next, Function.constFalse);

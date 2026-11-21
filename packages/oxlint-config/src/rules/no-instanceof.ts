@@ -31,12 +31,17 @@ export const noInstanceof = defineRule({
           return;
         }
 
-        context.report({ messageId: 'instanceof', node });
+        context.report({
+          messageId: 'instanceof',
+          node,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow instanceof except against error classes; narrow with Schema.is, Predicate or Match.' },
+    docs: {
+      description: 'Disallow instanceof except against error classes; narrow with Schema.is, Predicate or Match.',
+    },
     messages: {
       instanceof: 'Replace `instanceof` with `Schema.is`, a `Predicate` guard or `Match`; it fails across realms and module copies.',
     },

@@ -8,8 +8,14 @@ import { redirectedFetch } from '#src/site/outbound-redirects.ts';
  */
 const REDIRECTS = {
   redirects: [
-    { hostSuffix: 'bfl.ai', pathPrefix: '' },
-    { hostSuffix: 'oaiusercontent.com', pathPrefix: '/chat-files' },
+    {
+      hostSuffix: 'bfl.ai',
+      pathPrefix: '',
+    },
+    {
+      hostSuffix: 'oaiusercontent.com',
+      pathPrefix: '/chat-files',
+    },
   ],
   standInOrigin: 'http://127.0.0.1:8799',
 };
@@ -23,10 +29,17 @@ const recordingFetch = () => {
   const fetch = redirectedFetch((input, init) => {
     MutableRef.set(received, Option.some(new Request(input, init)));
 
-    return Promise.resolve(new Response(null, { status: 204 }));
+    return Promise.resolve(
+      new Response(null, {
+        status: 204,
+      }),
+    );
   }, REDIRECTS);
 
-  return { fetch, received };
+  return {
+    fetch,
+    received,
+  };
 };
 
 /**
@@ -55,7 +68,13 @@ describe('Outbound redirects', () => {
       const { fetch, received } = recordingFetch();
 
       yield* Effect.promise(() => {
-        return fetch('https://api.bfl.ai/v1/flux-3-image', { body: 'prompt', headers: { 'x-key': 'secret' }, method: 'POST' });
+        return fetch('https://api.bfl.ai/v1/flux-3-image', {
+          body: 'prompt',
+          headers: {
+            'x-key': 'secret',
+          },
+          method: 'POST',
+        });
       });
 
       const request = yield* receivedRequest(received);
@@ -64,7 +83,18 @@ describe('Outbound redirects', () => {
         return request.text();
       });
 
-      assert.deepStrictEqual({ body, key: request.headers.get('x-key'), method: request.method }, { body: 'prompt', key: 'secret', method: 'POST' });
+      assert.deepStrictEqual(
+        {
+          body,
+          key: request.headers.get('x-key'),
+          method: request.method,
+        },
+        {
+          body: 'prompt',
+          key: 'secret',
+          method: 'POST',
+        },
+      );
     });
   });
 

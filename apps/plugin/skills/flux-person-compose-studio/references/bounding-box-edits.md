@@ -16,8 +16,20 @@ Illustrative shape **only**, not coordinates to copy:
 
 ```json
 [
-  { "id": "person_1", "from": null, "srcBbox": null, "tgtBbox": [70, 550, 970, 900], "desc": "The person from <ref_image_1>, standing at the selected right-hand position in the chosen pose and outfit." },
-  { "id": "hair_1", "from": null, "srcBbox": null, "tgtBbox": [120, 610, 850, 830], "desc": "The person’s reference-colored hair falls behind the shoulders to the knees, with visible natural ends between the legs." }
+  {
+    "id": "person_1",
+    "from": null,
+    "srcBbox": null,
+    "tgtBbox": [70, 550, 970, 900],
+    "desc": "The person from <ref_image_1>, standing at the selected right-hand position in the chosen pose and outfit."
+  },
+  {
+    "id": "hair_1",
+    "from": null,
+    "srcBbox": null,
+    "tgtBbox": [120, 610, 850, 830],
+    "desc": "The person’s reference-colored hair falls behind the shoulders to the knees, with visible natural ends between the legs."
+  }
 ]
 ```
 

@@ -4,14 +4,28 @@ import { noEncodedFailureCause } from '#src/rules/no-encoded-failure-cause.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'encodedCause' };
+const ERROR = {
+  messageId: 'encodedCause',
+};
 
 ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
   invalid: [
-    { code: 'const FIELDS = { cause: Schema.Defect(), message: Schema.String };', errors: [ERROR] },
-    { code: 'const FIELDS = { cause: Schema.optionalKey(Schema.Defect()), message: Schema.String };', errors: [ERROR] },
-    { code: "class Failed extends Schema.TaggedError<Failed>()('Failed', { cause: Schema.optional(Schema.Defect({ excludeCause: true })) }) {}", errors: [ERROR] },
-    { code: "const FIELDS = { 'cause': Schema.Defect() };", errors: [ERROR] },
+    {
+      code: 'const FIELDS = { cause: Schema.Defect(), message: Schema.String };',
+      errors: [ERROR],
+    },
+    {
+      code: 'const FIELDS = { cause: Schema.optionalKey(Schema.Defect()), message: Schema.String };',
+      errors: [ERROR],
+    },
+    {
+      code: "class Failed extends Schema.TaggedError<Failed>()('Failed', { cause: Schema.optional(Schema.Defect({ excludeCause: true })) }) {}",
+      errors: [ERROR],
+    },
+    {
+      code: "const FIELDS = { 'cause': Schema.Defect() };",
+      errors: [ERROR],
+    },
   ],
   valid: [
     "class Failed extends Schema.TaggedError<Failed>()('Failed', { ...FAILURE_FIELDS }) {}",

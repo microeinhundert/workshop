@@ -6,7 +6,9 @@ import { Function, Option, Schema } from 'effect';
  */
 export const MutationProgressSchema = Schema.TaggedUnion({
   Busy: {},
-  Failed: { reason: Schema.String },
+  Failed: {
+    reason: Schema.String,
+  },
   Idle: {},
 });
 
@@ -29,7 +31,9 @@ export const BUSY: MutationProgress = MutationProgressSchema.cases.Busy.make({})
  * Progress after an attempt failed for the given reason.
  */
 export const failedFor = (reason: string): MutationProgress => {
-  return MutationProgressSchema.cases.Failed.make({ reason });
+  return MutationProgressSchema.cases.Failed.make({
+    reason,
+  });
 };
 
 /**

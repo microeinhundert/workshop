@@ -13,6 +13,8 @@ export const requireEncryptionKey = (key: Option.Option<Redacted.Redacted>): Res
   });
 
   return Result.fromOption(configured, () => {
-    return CredentialConfigurationError.make({ message: 'Credential storage needs configuration' });
+    return CredentialConfigurationError.make({
+      message: 'Credential storage needs configuration',
+    });
   });
 };

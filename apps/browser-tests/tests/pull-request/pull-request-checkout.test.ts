@@ -11,15 +11,39 @@ const HEAD_COMMIT = 'a1b2c3d';
 
 describe('Pull request checkout', () => {
   it('accepts a checkout of the pull request head', () => {
-    assert.isTrue(isCheckoutOf({ head: HEAD_COMMIT, mergedHead: Option.none() }, HEAD_COMMIT));
+    assert.isTrue(
+      isCheckoutOf(
+        {
+          head: HEAD_COMMIT,
+          mergedHead: Option.none(),
+        },
+        HEAD_COMMIT,
+      ),
+    );
   });
 
   it("accepts GitHub's merge commit of the pull request, whose second parent is its head", () => {
-    assert.isTrue(isCheckoutOf({ head: 'f00d123', mergedHead: Option.some(HEAD_COMMIT) }, HEAD_COMMIT));
+    assert.isTrue(
+      isCheckoutOf(
+        {
+          head: 'f00d123',
+          mergedHead: Option.some(HEAD_COMMIT),
+        },
+        HEAD_COMMIT,
+      ),
+    );
   });
 
   it('refuses a checkout of another commit', () => {
-    assert.isFalse(isCheckoutOf({ head: 'f00d123', mergedHead: Option.some('0ther99') }, HEAD_COMMIT));
+    assert.isFalse(
+      isCheckoutOf(
+        {
+          head: 'f00d123',
+          mergedHead: Option.some('0ther99'),
+        },
+        HEAD_COMMIT,
+      ),
+    );
   });
 
   it('reads the merged commit from the raw object of a merge commit', () => {

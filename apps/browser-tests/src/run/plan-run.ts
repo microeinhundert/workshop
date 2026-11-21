@@ -24,7 +24,10 @@ interface PlanRunOptions<Requirements> extends RunOptions {
  * A planned case the time limit left out.
  */
 const outOfTime = (planned: PlannedCase): NotTested => {
-  return { reason: OUT_OF_TIME, userStory: planned.userStory };
+  return {
+    reason: OUT_OF_TIME,
+    userStory: planned.userStory,
+  };
 };
 
 /**
@@ -65,7 +68,12 @@ const runUntil = <Requirements>(options: PlanRunOptions<Requirements>) => {
  * reached, and returns the results with the cases the deadline left out.
  */
 export const runCases = Effect.fn('runCases')(function* <Requirements>(cases: readonly PlannedCase[], options: PlanRunOptions<Requirements>) {
-  const outcomes = yield* Effect.forEach(cases, runUntil(options), { concurrency: 1 });
+  const outcomes = yield* Effect.forEach(cases, runUntil(options), {
+    concurrency: 1,
+  });
 
-  return { cases: Array.getSuccesses(outcomes), notTested: Array.getFailures(outcomes) };
+  return {
+    cases: Array.getSuccesses(outcomes),
+    notTested: Array.getFailures(outcomes),
+  };
 });

@@ -120,7 +120,11 @@ const enclosingReducer = (node: ESTree.Node): Option.Option<Reducer> => {
     }
 
     return Option.map(accumulatorParameter(reducerFunction), (accumulator) => {
-      return { accumulator, initialValue: Array.get(owner.arguments, 1), reducerFunction };
+      return {
+        accumulator,
+        initialValue: Array.get(owner.arguments, 1),
+        reducerFunction,
+      };
     });
   });
 };
@@ -136,7 +140,10 @@ const reduction = (sourceCode: SourceCode, reducer: Reducer): Option.Option<Redu
   });
 
   return Option.map(accumulator, (variable) => {
-    return { accumulator: variable, initialValue: reducer.initialValue };
+    return {
+      accumulator: variable,
+      initialValue: reducer.initialValue,
+    };
   });
 };
 
@@ -161,7 +168,10 @@ const reachesAccumulator = (sourceCode: SourceCode, node: ESTree.Argument, searc
   }
 
   return Option.exists(constInitializer(variable.value), (initializer) => {
-    return reachesAccumulator(sourceCode, initializer, { accumulator: search.accumulator, visited: [...search.visited, variable.value] });
+    return reachesAccumulator(sourceCode, initializer, {
+      accumulator: search.accumulator,
+      visited: [...search.visited, variable.value],
+    });
   });
 };
 
@@ -169,7 +179,10 @@ const reachesAccumulator = (sourceCode: SourceCode, node: ESTree.Argument, searc
  * Whether an expression refers to the reducer's accumulator.
  */
 const referencesAccumulator = (sourceCode: SourceCode, node: ESTree.Argument, accumulator: Variable): boolean => {
-  return reachesAccumulator(sourceCode, node, { accumulator, visited: [] });
+  return reachesAccumulator(sourceCode, node, {
+    accumulator,
+    visited: [],
+  });
 };
 
 /**
@@ -263,12 +276,17 @@ export const noReduceAccumulatorCopy = defineRule({
           return;
         }
 
-        context.report({ messageId: 'accumulatorCopy', node });
+        context.report({
+          messageId: 'accumulatorCopy',
+          node,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow copying growing reducer accumulators with Object.assign, Array.from, or array copy methods.' },
+    docs: {
+      description: 'Disallow copying growing reducer accumulators with Object.assign, Array.from, or array copy methods.',
+    },
     messages: {
       accumulatorCopy: 'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work. Mutate a fresh, locally owned accumulator and return it, or use an iterator pipeline/flatMap.',
     },

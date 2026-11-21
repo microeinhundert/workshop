@@ -80,7 +80,11 @@ const requireEditInstruction = (instruction: string): Result.Result<string, Vali
   const trimmed = String.trim(instruction);
 
   if (String.isEmpty(trimmed) || String.length(instruction) > MAX_EDIT_INSTRUCTION_LENGTH) {
-    return Result.fail(ValidationError.make({ message: 'Provide the follow-up edit instruction' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Provide the follow-up edit instruction',
+      }),
+    );
   }
 
   return Result.succeed(trimmed);
@@ -91,7 +95,11 @@ const requireEditInstruction = (instruction: string): Result.Result<string, Vali
  */
 const requireRevisedPrompt = (pending: boolean): Result.Result<void, ValidationError> => {
   if (pending) {
-    return Result.fail(ValidationError.make({ message: 'Save the complete revised composition prompt before generating this fresh version' }));
+    return Result.fail(
+      ValidationError.make({
+        message: 'Save the complete revised composition prompt before generating this fresh version',
+      }),
+    );
   }
 
   return Result.void;
@@ -105,7 +113,10 @@ const reviseResolution = (draft: CompositionFields, resolution: Resolution | und
     return draft;
   }
 
-  return { ...draft, resolution };
+  return {
+    ...draft,
+    resolution,
+  };
 };
 
 /**
@@ -117,7 +128,10 @@ const reviseBoxes = (draft: CompositionFields, boxes: readonly LayoutRow[] | und
       return draft;
     }
 
-    return { ...draft, boxes: yield* requireLayoutRows(boxes, images) };
+    return {
+      ...draft,
+      boxes: yield* requireLayoutRows(boxes, images),
+    };
   });
 };
 
@@ -133,7 +147,11 @@ const revisePrompt = (draft: CompositionFields, prompt: string | undefined, imag
 
     const validated = yield* requirePrompt(prompt, images);
 
-    return { ...draft, prompt: validated, revisionPending: false };
+    return {
+      ...draft,
+      prompt: validated,
+      revisionPending: false,
+    };
   });
 };
 
@@ -146,7 +164,10 @@ const reviseChoices = (draft: CompositionFields, choices: Choices | undefined) =
       return draft;
     }
 
-    return { ...draft, choices: yield* requireChoices(choices) };
+    return {
+      ...draft,
+      choices: yield* requireChoices(choices),
+    };
   });
 };
 
@@ -159,7 +180,10 @@ const reviseOutfits = (draft: CompositionFields, outfits: readonly Outfit[] | un
       return draft;
     }
 
-    return { ...draft, outfits: yield* requireOutfits(outfits) };
+    return {
+      ...draft,
+      outfits: yield* requireOutfits(outfits),
+    };
   });
 };
 
@@ -167,7 +191,12 @@ const reviseOutfits = (draft: CompositionFields, outfits: readonly Outfit[] | un
  * A user's composition draft: the scene, person and optional reference images plus the prompt and layout
  * that turn them into a generation request. Every change returns a new draft.
  */
-export class Composition extends Schema.Class<Composition, { readonly brand: unique symbol }>('Composition')(COMPOSITION_FIELDS) {
+export class Composition extends Schema.Class<
+  Composition,
+  {
+    readonly brand: unique symbol;
+  }
+>('Composition')(COMPOSITION_FIELDS) {
   /**
    * The draft's attached images in generation order.
    */
@@ -198,7 +227,11 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
   static create(id: Identifier, now: DateTime.Utc) {
     return Composition.make({
       boxes: [],
-      choices: { clothing: 'reference', mode: 'replace', pose: 'scene' },
+      choices: {
+        clothing: 'reference',
+        mode: 'replace',
+        pose: 'scene',
+      },
       id,
       outfits: [],
       prompt: '',
@@ -214,7 +247,12 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    * for the previous one, so they are cleared.
    */
   attach(role: Exclude<ImageRole, 'reference'>, image: ImageReference) {
-    return replaceFields(Composition, this, { boxes: [], outfits: [], prompt: '', [role]: image });
+    return replaceFields(Composition, this, {
+      boxes: [],
+      outfits: [],
+      prompt: '',
+      [role]: image,
+    });
   }
 
   /**
@@ -223,9 +261,16 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    */
   attachReference(key: string, purpose: string, image: ImageReference) {
     return Result.gen(this, function* () {
-      const entry = { ...image, key, purpose: yield* this.referenceImages.requireNewReference(key, purpose) };
+      const entry = {
+        ...image,
+        key,
+        purpose: yield* this.referenceImages.requireNewReference(key, purpose),
+      };
 
-      return replaceFields(Composition, this, { references: upsertReference(this.references, entry), revisionPending: true });
+      return replaceFields(Composition, this, {
+        references: upsertReference(this.references, entry),
+        revisionPending: true,
+      });
     });
   }
 
@@ -238,9 +283,17 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
       yield* requireRevisedPrompt(this.revisionPending);
       const { person, scene } = yield* this.referenceImages.requirePair();
       const layout = yield* requireReplacementLayout(this);
-      const snapshot: GenerationInput = { ...Struct.pick(this, Struct.keys(GenerationInputSchema.fields)), person, scene };
 
-      return { prompt: layout.toPrompt(), snapshot };
+      const snapshot: GenerationInput = {
+        ...Struct.pick(this, Struct.keys(GenerationInputSchema.fields)),
+        person,
+        scene,
+      };
+
+      return {
+        prompt: layout.toPrompt(),
+        snapshot,
+      };
     });
   }
 
@@ -248,7 +301,10 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    * Records the request id of the generation submitted from this draft.
    */
   markSubmitted(requestId: string, now: DateTime.Utc) {
-    return replaceFields(Composition, this, { lastJob: requestId, updated: now });
+    return replaceFields(Composition, this, {
+      lastJob: requestId,
+      updated: now,
+    });
   }
 
   /**
@@ -261,7 +317,11 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
 
       const references = Array.filter(this.references, Predicate.not(hasKey(key)));
 
-      return replaceFields(Composition, this, { boxes: [], references, revisionPending: true });
+      return replaceFields(Composition, this, {
+        boxes: [],
+        references,
+        revisionPending: true,
+      });
     });
   }
 
@@ -282,14 +342,20 @@ export class Composition extends Schema.Class<Composition, { readonly brand: uni
    * Compact listing entry for the drafts overview.
    */
   summary() {
-    return { ...Struct.pick(this, ['id', 'updated']), hasPerson: Predicate.isNotUndefined(this.person), hasScene: Predicate.isNotUndefined(this.scene) };
+    return {
+      ...Struct.pick(this, ['id', 'updated']),
+      hasPerson: Predicate.isNotUndefined(this.person),
+      hasScene: Predicate.isNotUndefined(this.scene),
+    };
   }
 
   /**
    * The draft with an updated last-modified timestamp.
    */
   touch(now: DateTime.Utc) {
-    return replaceFields(Composition, this, { updated: now });
+    return replaceFields(Composition, this, {
+      updated: now,
+    });
   }
 
   /**

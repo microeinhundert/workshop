@@ -4,7 +4,9 @@ import { noUrlConstructor } from '#src/rules/no-url-constructor.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'urlConstructor' };
+const ERROR = {
+  messageId: 'urlConstructor',
+};
 
 ruleTester.run('studio/no-url-constructor', noUrlConstructor, {
   invalid: [

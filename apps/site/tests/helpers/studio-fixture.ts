@@ -9,7 +9,7 @@ import type { Environment } from '#src/app/worker-environment.ts';
 import { type RpcClients, rpcClients } from '#tests/helpers/rpc-client.ts';
 import { scopedApplication } from '#tests/helpers/scoped-application.ts';
 import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
-import { stubProvider, TEST_KEY } from '#tests/helpers/studio-network.ts';
+import { type ProviderState, stubProvider, TEST_KEY } from '#tests/helpers/studio-network.ts';
 import { toolCalls } from '#tests/helpers/tool-calls.ts';
 import { scenarios } from '#tests/helpers/tool-scenarios.ts';
 import { createGet, createSend, type Handler } from '#tests/helpers/worker-requests.ts';
@@ -50,7 +50,11 @@ const replacementLayer = (platform: TestPlatform, replacements: Layer.Layer<neve
  * disposed with the test's scope.
  */
 const createHandler = Effect.fn('createHandler')(function* (bucket: ScriptedBucket, platform: TestPlatform, replacements: Layer.Layer<never>) {
-  const environment: Environment = { BUCKET: bucket, CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY };
+  const environment: Environment = {
+    BUCKET: bucket,
+    CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY,
+  };
+
   const application = yield* scopedApplication(replacementLayer(platform, replacements));
 
   /**
@@ -71,9 +75,44 @@ const createConnect = (rpc: RpcClients) => {
     Effect.gen(function* () {
       const client = yield* rpc();
 
-      return yield* client.Connect({ key: TEST_KEY });
+      return yield* client.Connect({
+        key: TEST_KEY,
+      });
     }),
   ).pipe(Effect.orDie, Effect.asVoid);
+};
+
+/**
+ * The fixture provider's default result image.
+ */
+const defaultResult = () => {
+  return png({
+    color: 32,
+    width: 640,
+  });
+};
+
+/**
+ * The request, RPC, tool and scenario clients of one fixture Worker, connected to the fixture provider's state.
+ */
+const workerClients = (handler: Handler, state: ProviderState) => {
+  const request = createSend(handler);
+  const rpc = rpcClients(handler);
+  const connect = createConnect(rpc);
+  const tools = toolCalls(request);
+
+  return {
+    ...tools,
+    ...scenarios({
+      connect,
+      state,
+      tool: tools.tool,
+    }),
+    connect,
+    get: createGet(request),
+    request,
+    rpc,
+  };
 };
 
 /**
@@ -81,27 +120,27 @@ const createConnect = (rpc: RpcClients) => {
  */
 export const studio = Effect.fn('studio')(function* ({ replacements = Layer.empty, result }: StudioOptions = {}) {
   const recorded = yield* recordedConsole;
-  const provider = stubProvider(result ?? png({ color: 32, width: 640 }));
+  const provider = stubProvider(result ?? defaultResult());
   const bucket = scriptedBucket();
   const metrics = freshMetricRegistry();
-  const handler = yield* createHandler(bucket, { console: recorded.console, fetch: provider.fetch, metrics }, replacements);
-  const request = createSend(handler);
-  const rpc = rpcClients(handler);
-  const connect = createConnect(rpc);
-  const tools = toolCalls(request);
+
+  const handler = yield* createHandler(
+    bucket,
+    {
+      console: recorded.console,
+      fetch: provider.fetch,
+      metrics,
+    },
+    replacements,
+  );
 
   return {
     ...provider,
-    ...tools,
-    ...scenarios({ connect, state: provider.state, tool: tools.tool }),
+    ...workerClients(handler, provider.state),
     bucket,
-    connect,
     everyLoggedLine: recorded.everyLoggedLine,
-    get: createGet(request),
     loggedLines: recorded.loggedLines,
     metrics,
-    request,
-    rpc,
   };
 });
 
@@ -109,7 +148,9 @@ export const studio = Effect.fn('studio')(function* ({ replacements = Layer.empt
  * The Studio fixture as a service whose shape is what {@link studio} builds; suites that pass the fixture to helpers
  * name it through {@link Studio}.
  */
-export class StudioFixture extends Context.Service<StudioFixture>()('@studio/site/tests/helpers/studio-fixture/StudioFixture', { make: studio }) {}
+export class StudioFixture extends Context.Service<StudioFixture>()('@studio/site/tests/helpers/studio-fixture/StudioFixture', {
+  make: studio,
+}) {}
 
 /**
  * The Studio fixture one test owns.

@@ -35,9 +35,16 @@ type AttachmentImages = Readonly<Record<(typeof ATTACHMENT_ROLES)[number], Uint8
  */
 const attachmentImages = (): AttachmentImages => {
   return {
-    accessory: png({ color: 192 }),
-    outfit: png({ color: 64 }),
-    person: png({ color: 144, height: 512 }),
+    accessory: png({
+      color: 192,
+    }),
+    outfit: png({
+      color: 64,
+    }),
+    person: png({
+      color: 144,
+      height: 512,
+    }),
     scene: png(),
   };
 };
@@ -68,7 +75,9 @@ const jobStatus = (state: ProviderState) => {
 const providerResponders = (state: ProviderState): Record.ReadonlyRecord<string, () => Response> => {
   return {
     [BFL_CREDITS_URL]: () => {
-      return Response.json({ credits: 100 });
+      return Response.json({
+        credits: 100,
+      });
     },
     [BFL_POLL_URL]: () => {
       return jobStatus(state);
@@ -120,7 +129,10 @@ const createServe = (state: ProviderState, served: MutableRef.MutableRef<Attachm
 const createReplaceImage = (served: MutableRef.MutableRef<AttachmentImages>) => {
   return (role: keyof AttachmentImages, bytes: Uint8Array) => {
     MutableRef.update(served, (images) => {
-      return { ...images, [role]: bytes };
+      return {
+        ...images,
+        [role]: bytes,
+      };
     });
   };
 };
@@ -131,9 +143,21 @@ const createReplaceImage = (served: MutableRef.MutableRef<AttachmentImages>) => 
 export const stubProvider = (result: Uint8Array<ArrayBuffer>) => {
   const images = attachmentImages();
   const served = MutableRef.make(images);
-  const state: ProviderState = { ready: MutableRef.make(false), result };
+
+  const state: ProviderState = {
+    ready: MutableRef.make(false),
+    result,
+  };
+
   const fetch = scriptedFetch(createServe(state, served));
   const requests = createRequests(fetch);
 
-  return { fetch, images, replaceImage: createReplaceImage(served), requests, state, submissions: createSubmissions(requests) };
+  return {
+    fetch,
+    images,
+    replaceImage: createReplaceImage(served),
+    requests,
+    state,
+    submissions: createSubmissions(requests),
+  };
 };

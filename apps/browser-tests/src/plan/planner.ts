@@ -41,10 +41,28 @@ export const planPullRequest = Effect.fn('planPullRequest')(function* (pullReque
   const claude = yield* Claude;
   const fileSystem = yield* FileSystem.FileSystem;
   const checkout = yield* repositoryPath;
-  const scratch = yield* fileSystem.makeTempDirectoryScoped({ prefix: 'browser-tests-plan-' });
+
+  const scratch = yield* fileSystem.makeTempDirectoryScoped({
+    prefix: 'browser-tests-plan-',
+  });
+
   const prompt = yield* writePullRequest(pullRequest, scratch);
 
-  const candidate = yield* claude.runTask({ access: { checkout, scratch }, answer: CandidatePlanSchema, instructions: PLANNING_INSTRUCTIONS, model, prompt });
+  const candidate = yield* claude.runTask({
+    access: {
+      checkout,
+      scratch,
+    },
+    answer: CandidatePlanSchema,
+    instructions: PLANNING_INSTRUCTIONS,
+    model,
+    prompt,
+  });
 
-  return yield* Effect.fromResult(selectCases(candidate, { maxCases, testPlanItems: testPlanItems(pullRequest.body) }));
+  return yield* Effect.fromResult(
+    selectCases(candidate, {
+      maxCases,
+      testPlanItems: testPlanItems(pullRequest.body),
+    }),
+  );
 }, Effect.scoped);

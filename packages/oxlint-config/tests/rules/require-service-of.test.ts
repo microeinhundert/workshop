@@ -4,17 +4,40 @@ import { requireServiceOf } from '#src/rules/require-service-of.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'serviceOf' };
+const ERROR = {
+  messageId: 'serviceOf',
+};
 
 ruleTester.run('studio/require-service-of', requireServiceOf, {
   invalid: [
-    { code: 'const layer = Layer.succeed(DraftAccess, { composition });', errors: [ERROR] },
-    { code: 'const context = Context.make(Viewer, { origin, userId });', errors: [ERROR] },
-    { code: 'const context = base.pipe(Context.add(Viewer, { origin, userId }));', errors: [ERROR] },
-    { code: 'const context = Context.add(base, Viewer, { origin, userId });', errors: [ERROR] },
-    { code: 'const program = Effect.provideService(effect, Viewer, { origin, userId });', errors: [ERROR] },
-    { code: 'const program = effect.pipe(Effect.provideService(Viewer, { origin, userId }));', errors: [ERROR] },
-    { code: 'const layer = Layer.sync(Viewer, () => { return { origin, userId }; });', errors: [ERROR] },
+    {
+      code: 'const layer = Layer.succeed(DraftAccess, { composition });',
+      errors: [ERROR],
+    },
+    {
+      code: 'const context = Context.make(Viewer, { origin, userId });',
+      errors: [ERROR],
+    },
+    {
+      code: 'const context = base.pipe(Context.add(Viewer, { origin, userId }));',
+      errors: [ERROR],
+    },
+    {
+      code: 'const context = Context.add(base, Viewer, { origin, userId });',
+      errors: [ERROR],
+    },
+    {
+      code: 'const program = Effect.provideService(effect, Viewer, { origin, userId });',
+      errors: [ERROR],
+    },
+    {
+      code: 'const program = effect.pipe(Effect.provideService(Viewer, { origin, userId }));',
+      errors: [ERROR],
+    },
+    {
+      code: 'const layer = Layer.sync(Viewer, () => { return { origin, userId }; });',
+      errors: [ERROR],
+    },
   ],
   valid: [
     'const layer = Layer.succeed(DraftAccess, DraftAccess.of({ composition }));',

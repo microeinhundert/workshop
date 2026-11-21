@@ -12,7 +12,13 @@ const decodeCandidate = Schema.decodeUnknownEffect(CandidatePlanSchema);
 /**
  * The part of a JSON Schema these tests read: the object branches of its root `anyOf`.
  */
-const AnswerBranchesSchema = Schema.Struct({ anyOf: Schema.Array(Schema.Struct({ properties: Schema.Record(Schema.String, Schema.Unknown) })) });
+const AnswerBranchesSchema = Schema.Struct({
+  anyOf: Schema.Array(
+    Schema.Struct({
+      properties: Schema.Record(Schema.String, Schema.Unknown),
+    }),
+  ),
+});
 
 /**
  * The property names of each branch of the planner's answer as the Anthropic API receives it, in the order structured
@@ -30,9 +36,18 @@ const answerBranchKeys = Effect.map(Schema.decodeUnknownEffect(AnswerBranchesSch
 const CASE = {
   bflBehaviour: 'failed',
   id: 'failed-generation-in-gallery',
-  scenario: [{ builder: 'failed-generation' }],
+  scenario: [
+    {
+      builder: 'failed-generation',
+    },
+  ],
   seededState: 'One failed generation.',
-  steps: [{ action: 'Open /generations.', expected: 'The card shows Error.' }],
+  steps: [
+    {
+      action: 'Open /generations.',
+      expected: 'The card shows Error.',
+    },
+  ],
   userStory: 'As a user, I see that my generation failed.',
   usesOneOffBuilder: false,
 };
@@ -50,7 +65,9 @@ describe('Plan', () => {
 
   it.effect('reads a plan with cases', () => {
     return Effect.gen(function* () {
-      const candidate = yield* decodeCandidate({ cases: [CASE] });
+      const candidate = yield* decodeCandidate({
+        cases: [CASE],
+      });
 
       assert.strictEqual(candidate.kind, 'cases');
     });
@@ -58,21 +75,100 @@ describe('Plan', () => {
 
   it.effect('reads a "nothing to test" plan with its reason', () => {
     return Effect.gen(function* () {
-      const candidate = yield* decodeCandidate({ nothingToTest: 'A pure refactor.' });
+      const candidate = yield* decodeCandidate({
+        nothingToTest: 'A pure refactor.',
+      });
 
-      assert.deepStrictEqual(candidate, { kind: 'nothing-to-test', reason: 'A pure refactor.' });
+      assert.deepStrictEqual(candidate, {
+        kind: 'nothing-to-test',
+        reason: 'A pure refactor.',
+      });
     });
   });
 
   it.effect.each([
-    { answer: { cases: [] }, name: 'a plan without cases' },
-    { answer: { cases: [{ ...CASE, scenario: [{ builder: 'teleported-user' }] }] }, name: 'a case naming an unknown builder' },
-    { answer: { cases: [{ ...CASE, scenario: [{ builder: 'completed-generations', count: 99 }] }] }, name: 'a case with an invalid builder parameter' },
-    { answer: { cases: [{ ...CASE, bflBehaviour: 'on-fire' }] }, name: 'a case with an unknown BFL behaviour' },
-    { answer: { cases: [{ ...CASE, id: 'Not A Slug' }] }, name: 'a case whose id is not a file name' },
-    { answer: { cases: [{ ...CASE, steps: [] }] }, name: 'a case without steps' },
-    { answer: { nothingToTest: '' }, name: '"nothing to test" without a reason' },
-    { answer: { kind: 'cases' }, name: 'an answer of neither shape' },
+    {
+      answer: {
+        cases: [],
+      },
+      name: 'a plan without cases',
+    },
+    {
+      answer: {
+        cases: [
+          {
+            ...CASE,
+            scenario: [
+              {
+                builder: 'teleported-user',
+              },
+            ],
+          },
+        ],
+      },
+      name: 'a case naming an unknown builder',
+    },
+    {
+      answer: {
+        cases: [
+          {
+            ...CASE,
+            scenario: [
+              {
+                builder: 'completed-generations',
+                count: 99,
+              },
+            ],
+          },
+        ],
+      },
+      name: 'a case with an invalid builder parameter',
+    },
+    {
+      answer: {
+        cases: [
+          {
+            ...CASE,
+            bflBehaviour: 'on-fire',
+          },
+        ],
+      },
+      name: 'a case with an unknown BFL behaviour',
+    },
+    {
+      answer: {
+        cases: [
+          {
+            ...CASE,
+            id: 'Not A Slug',
+          },
+        ],
+      },
+      name: 'a case whose id is not a file name',
+    },
+    {
+      answer: {
+        cases: [
+          {
+            ...CASE,
+            steps: [],
+          },
+        ],
+      },
+      name: 'a case without steps',
+    },
+    {
+      answer: {
+        nothingToTest: '',
+      },
+      name: '"nothing to test" without a reason',
+    },
+    {
+      answer: {
+        kind: 'cases',
+      },
+      name: 'an answer of neither shape',
+    },
   ])('rejects $name', ({ answer }) => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(decodeCandidate(answer));

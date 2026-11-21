@@ -4,23 +4,64 @@ import { noArrayFilterMap } from '#src/rules/no-array-filter-map.ts';
 /**
  * The diagnostic each rejected case reports.
  */
-const ERROR = { messageId: 'arrayFilterMap' };
+const ERROR = {
+  messageId: 'arrayFilterMap',
+};
 
 ruleTester.run('studio/no-array-filter-map', noArrayFilterMap, {
   invalid: [
-    { code: '[].filter(active).map(email);', errors: [ERROR] },
-    { code: '[].map(user => user.active ? user.email : undefined).filter(email => email !== undefined);', errors: [ERROR] },
-    { code: 'const users = []; users.map(email).filter(Boolean);', errors: [ERROR] },
-    { code: 'const users = []; const alias = users; alias.filter(active).map(email);', errors: [ERROR] },
-    { code: 'function collect(users: User[]) { return users.filter(active).map(email); }', errors: [ERROR] },
-    { code: 'function collect(users: readonly User[]) { return users.map(email).filter(present); }', errors: [ERROR] },
-    { code: 'function collect(users: ReadonlyArray<User>) { return users.filter(active).map(email); }', errors: [ERROR] },
-    { code: 'function collect(users: Array<User>) { return users.filter(active).map(email); }', errors: [ERROR] },
-    { code: "const users = [] as const; users['filter'](active)['map'](email);", errors: [ERROR] },
-    { code: 'const users = []; (users.filter(active)!).map(email);', errors: [ERROR] },
-    { code: 'const users = []; users?.filter(active)?.map(email);', errors: [ERROR] },
-    { code: 'const users = []; users.slice().filter(active).map(email);', errors: [ERROR] },
-    { code: 'const users = []; users.filter(active).map(email).filter(Boolean);', errors: [ERROR, ERROR] },
+    {
+      code: '[].filter(active).map(email);',
+      errors: [ERROR],
+    },
+    {
+      code: '[].map(user => user.active ? user.email : undefined).filter(email => email !== undefined);',
+      errors: [ERROR],
+    },
+    {
+      code: 'const users = []; users.map(email).filter(Boolean);',
+      errors: [ERROR],
+    },
+    {
+      code: 'const users = []; const alias = users; alias.filter(active).map(email);',
+      errors: [ERROR],
+    },
+    {
+      code: 'function collect(users: User[]) { return users.filter(active).map(email); }',
+      errors: [ERROR],
+    },
+    {
+      code: 'function collect(users: readonly User[]) { return users.map(email).filter(present); }',
+      errors: [ERROR],
+    },
+    {
+      code: 'function collect(users: ReadonlyArray<User>) { return users.filter(active).map(email); }',
+      errors: [ERROR],
+    },
+    {
+      code: 'function collect(users: Array<User>) { return users.filter(active).map(email); }',
+      errors: [ERROR],
+    },
+    {
+      code: "const users = [] as const; users['filter'](active)['map'](email);",
+      errors: [ERROR],
+    },
+    {
+      code: 'const users = []; (users.filter(active)!).map(email);',
+      errors: [ERROR],
+    },
+    {
+      code: 'const users = []; users?.filter(active)?.map(email);',
+      errors: [ERROR],
+    },
+    {
+      code: 'const users = []; users.slice().filter(active).map(email);',
+      errors: [ERROR],
+    },
+    {
+      code: 'const users = []; users.filter(active).map(email).filter(Boolean);',
+      errors: [ERROR, ERROR],
+    },
   ],
   valid: [
     'const users = []; users.values().filter(active).map(email).toArray();',

@@ -7,6 +7,8 @@ import { ResultUnavailableError } from '#src/shared/model/studio-failures.ts';
  */
 export const requireStoredResult = <Value>(value: Option.Option<Value>, message = 'Result not stored yet; poll the existing job'): Result.Result<Value, ResultUnavailableError> => {
   return Result.fromOption(value, () => {
-    return ResultUnavailableError.make({ message });
+    return ResultUnavailableError.make({
+      message,
+    });
   });
 };

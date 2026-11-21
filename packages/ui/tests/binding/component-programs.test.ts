@@ -31,7 +31,14 @@ const ButtonProbe = (handle: Handle<ButtonProbeProps>) => {
   });
 
   return () => {
-    return createElement('button', { mix: click, type: 'button' }, 'Run');
+    return createElement(
+      'button',
+      {
+        mix: click,
+        type: 'button',
+      },
+      'Run',
+    );
   };
 };
 
@@ -42,7 +49,9 @@ const KeyProbe = (handle: Handle) => {
   const keydown = onEvent<HTMLInputElement, 'keydown'>(handle, 'keydown', preventDefault);
 
   return () => {
-    return createElement('input', { mix: keydown });
+    return createElement('input', {
+      mix: keydown,
+    });
   };
 };
 
@@ -55,7 +64,15 @@ const FormProbe = (handle: Handle<FormProbeProps>) => {
   });
 
   return () => {
-    return createElement('form', { mix: submit }, createElement('input', { name: 'key' }));
+    return createElement(
+      'form',
+      {
+        mix: submit,
+      },
+      createElement('input', {
+        name: 'key',
+      }),
+    );
   };
 };
 
@@ -88,7 +105,13 @@ const increment = (count: number) => {
 describe('Component programs', () => {
   it('runs the program on the page registry for every event', () => {
     const clicks = Atom.make(0).pipe(Atom.keepAlive);
-    const view = render(createElement(ButtonProbe, { program: Atom.update(clicks, increment) }));
+
+    const view = render(
+      createElement(ButtonProbe, {
+        program: Atom.update(clicks, increment),
+      }),
+    );
+
     onTestFinished(view.cleanup);
 
     view.$('button')?.click();
@@ -105,7 +128,11 @@ describe('Component programs', () => {
         return Atom.set(interrupted, true);
       });
 
-      const view = render(createElement(ButtonProbe, { program }));
+      const view = render(
+        createElement(ButtonProbe, {
+          program,
+        }),
+      );
 
       view.$('button')?.click();
       view.cleanup();
@@ -119,18 +146,34 @@ describe('Component programs', () => {
     const view = render(createElement(KeyProbe, {}));
     onTestFinished(view.cleanup);
 
-    const keyCancelled = cancelled(view.$('input'), new KeyboardEvent('keydown', { cancelable: true, key: 'Escape' }));
+    const keyCancelled = cancelled(
+      view.$('input'),
+      new KeyboardEvent('keydown', {
+        cancelable: true,
+        key: 'Escape',
+      }),
+    );
 
     assert.isTrue(keyCancelled);
   });
 
   it('hands the entered data of a form to the program instead of navigating, and clears the form', () => {
-    const view = render(createElement(FormProbe, { onData: recordKey }));
+    const view = render(
+      createElement(FormProbe, {
+        onData: recordKey,
+      }),
+    );
+
     onTestFinished(view.cleanup);
     const field = view.container.querySelector<HTMLInputElement>('input');
     field?.setRangeText('secret-key');
 
-    const navigationCancelled = cancelled(view.$('form'), new Event('submit', { cancelable: true }));
+    const navigationCancelled = cancelled(
+      view.$('form'),
+      new Event('submit', {
+        cancelable: true,
+      }),
+    );
 
     assert.isTrue(navigationCancelled);
     assert.strictEqual(pageRegistry.get(SUBMITTED_KEY), 'secret-key');

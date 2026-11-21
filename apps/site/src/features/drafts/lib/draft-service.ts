@@ -86,7 +86,10 @@ const readDraft = (dependencies: DraftDependencies) => {
     const composition = yield* dependencies.access.composition(id);
     const loadedImages = yield* loadReferences(composition.referenceImages);
 
-    return { ...draftView(composition), images: loadedImages };
+    return {
+      ...draftView(composition),
+      images: loadedImages,
+    };
   });
 };
 
@@ -133,7 +136,10 @@ const make = Effect.gen(function* () {
   const services = yield* DRAFT_SERVICES;
 
   const dependencies = Effect.map(DRAFT_PORTS, (ports): DraftDependencies => {
-    return { ...services, ...ports };
+    return {
+      ...services,
+      ...ports,
+    };
   });
 
   return {
@@ -151,6 +157,8 @@ const make = Effect.gen(function* () {
 /**
  * Application service for creating, reading and editing composition drafts.
  */
-export class DraftService extends Context.Service<DraftService>()('@studio/site/features/drafts/lib/draft-service/DraftService', { make }) {
+export class DraftService extends Context.Service<DraftService>()('@studio/site/features/drafts/lib/draft-service/DraftService', {
+  make,
+}) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

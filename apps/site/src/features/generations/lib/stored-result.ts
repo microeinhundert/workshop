@@ -25,7 +25,10 @@ const rangeSource = (results: ResultStore, ref: GenerationRef, asset: AssetMetad
       return new Uint8Array();
     }
 
-    const found = yield* results.get(ref, { length: Number.min(length, asset.size - offset), offset });
+    const found = yield* results.get(ref, {
+      length: Number.min(length, asset.size - offset),
+      offset,
+    });
 
     const part = yield* domain(() => {
       return requireStoredResult(found);
@@ -34,7 +37,10 @@ const rangeSource = (results: ResultStore, ref: GenerationRef, asset: AssetMetad
     return yield* part.readBytes;
   });
 
-  return { read, size: asset.size };
+  return {
+    read,
+    size: asset.size,
+  };
 };
 
 /**
@@ -58,7 +64,12 @@ const readyResult = (results: ResultStore, generation: Generation, asset: AssetM
     });
   });
 
-  return { asset, bytes: rangeSource(results, generation.ref, asset), generation, original };
+  return {
+    asset,
+    bytes: rangeSource(results, generation.ref, asset),
+    generation,
+    original,
+  };
 };
 
 /**
@@ -67,7 +78,10 @@ const readyResult = (results: ResultStore, generation: Generation, asset: AssetM
 export const resultDescriptor = ({ asset, generation }: ReadyResult): UnlinkedStoredResult => {
   return {
     ...Struct.pick(generation, ['draftId', 'requestId', 'resolution', 'resultSourceUrl']),
-    result: { ...Struct.pick(asset, ASSET_TYPE_AND_SIZE_KEYS), available: true },
+    result: {
+      ...Struct.pick(asset, ASSET_TYPE_AND_SIZE_KEYS),
+      available: true,
+    },
     status: 'Ready',
   };
 };
@@ -127,11 +141,29 @@ const confirmOwner = (generationAccess: (typeof GenerationAccess)['Service']) =>
 };
 
 /**
+ * Builds the operation that stores a derived file unless its generation was deleted meanwhile: the file is written
+ * first, then the generation is confirmed, and a deletion found by that check purges what was stored and fails as not
+ * found.
+ */
+const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) => {
+  const confirm = confirmOwner(generationAccess);
+
+  return Effect.fn('StoredResult.store')(function* (file: DerivedFile) {
+    const results = yield* Results;
+    yield* writeFile(results)(file);
+    yield* confirm(file).pipe(
+      Effect.tapErrorTag('NotFoundError', () => {
+        return results.remove(derivedFileRef(file));
+      }),
+    );
+  });
+};
+
+/**
  * Builds the stored result module on generation access.
  */
 const make = Effect.gen(function* () {
   const generationAccess = yield* GenerationAccess;
-  const confirm = confirmOwner(generationAccess);
 
   /**
    * An accessible generation with its stored result, absent while it is not ready or its original is not stored.
@@ -140,7 +172,10 @@ const make = Effect.gen(function* () {
     const generation = yield* generationAccess.generation(ref);
     const result = yield* findReadyResult(generation);
 
-    return { generation, result };
+    return {
+      generation,
+      result,
+    };
   });
 
   /**
@@ -157,21 +192,13 @@ const make = Effect.gen(function* () {
     });
   });
 
-  /**
-   * Stores a derived file unless its generation was deleted meanwhile: the file is written first, then the
-   * generation is confirmed, and a deletion found by that check purges what was stored and fails as not found.
-   */
-  const store = Effect.fn('StoredResult.store')(function* (file: DerivedFile) {
-    const results = yield* Results;
-    yield* writeFile(results)(file);
-    yield* confirm(file).pipe(
-      Effect.tapErrorTag('NotFoundError', () => {
-        return results.remove(derivedFileRef(file));
-      }),
-    );
-  });
+  const store = storeOperation(generationAccess);
 
-  return { lookup, ready, store };
+  return {
+    lookup,
+    ready,
+    store,
+  };
 });
 
 /**
@@ -179,6 +206,8 @@ const make = Effect.gen(function* () {
  * generation has a ready result, reads it in ranges, and stores originals and previews only while their generation
  * exists.
  */
-export class StoredResult extends Context.Service<StoredResult>()('@studio/site/features/generations/lib/stored-result/StoredResult', { make }) {
+export class StoredResult extends Context.Service<StoredResult>()('@studio/site/features/generations/lib/stored-result/StoredResult', {
+  make,
+}) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

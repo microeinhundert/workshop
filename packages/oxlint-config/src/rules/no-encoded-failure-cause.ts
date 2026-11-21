@@ -35,12 +35,17 @@ export const noEncodedFailureCause = defineRule({
           return;
         }
 
-        context.report({ messageId: 'encodedCause', node: cause.value });
+        context.report({
+          messageId: 'encodedCause',
+          node: cause.value,
+        });
       },
     };
   },
   meta: {
-    docs: { description: 'Disallow a cause field declared with Schema.Defect, which encodes the wrapped error for the receiver.' },
+    docs: {
+      description: 'Disallow a cause field declared with Schema.Defect, which encodes the wrapped error for the receiver.',
+    },
     messages: {
       encodedCause: '`Schema.Defect` encodes the name and message of the wrapped error into the wire form of this failure. Spread `FAILURE_FIELDS`, whose `cause` stays on the server.',
     },

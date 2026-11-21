@@ -34,7 +34,13 @@ export const noUnknownParameters = defineRule({
         return;
       }
 
-      context.report({ data: { parameter: name }, messageId: 'unknownParameter', node: annotation.value.typeAnnotation });
+      context.report({
+        data: {
+          parameter: name,
+        },
+        messageId: 'unknownParameter',
+        node: annotation.value.typeAnnotation,
+      });
     };
 
     return functionSignatureVisitor((signature) => {

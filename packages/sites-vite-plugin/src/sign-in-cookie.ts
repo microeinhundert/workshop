@@ -49,7 +49,10 @@ export const requestCookies = (header: Option.Option<string>): RequestCookies =>
 
   const [signIn, application] = Array.partition(pairs, signInValue);
 
-  return { application, signIn };
+  return {
+    application,
+    signIn,
+  };
 };
 
 /**
@@ -72,10 +75,18 @@ export interface SignInCookies {
  * sent on top-level navigations from other sites, and over HTTPS only when the server uses it.
  */
 export const signInCookies = (secure: boolean): Result.Result<SignInCookies, Cookies.CookiesError> => {
-  const options: NonNullable<Cookies.Cookie['options']> = { httpOnly: true, path: '/', sameSite: 'lax', secure };
+  const options: NonNullable<Cookies.Cookie['options']> = {
+    httpOnly: true,
+    path: '/',
+    sameSite: 'lax',
+    secure,
+  };
 
   return Result.all({
     signIn: Cookies.makeCookie(SIGN_IN_COOKIE, SIGNED_IN, options).pipe(Result.map(Cookies.serializeCookie)),
-    signOut: Cookies.makeCookie(SIGN_IN_COOKIE, '', { ...options, maxAge: 0 }).pipe(Result.map(Cookies.serializeCookie)),
+    signOut: Cookies.makeCookie(SIGN_IN_COOKIE, '', {
+      ...options,
+      maxAge: 0,
+    }).pipe(Result.map(Cookies.serializeCookie)),
   });
 };

@@ -26,7 +26,11 @@ const DEFAULT_TIME_LIMIT_MINUTES = 20;
 /**
  * The plan of a run without a pull request: the hand-written fixed case.
  */
-const FIXED_PLAN: Plan = { cases: [FIXED_CASE], kind: 'cases', notTested: [] };
+const FIXED_PLAN: Plan = {
+  cases: [FIXED_CASE],
+  kind: 'cases',
+  notTested: [],
+};
 
 /**
  * What `run` is started with.
@@ -50,7 +54,10 @@ const planOf = ({ maxCases, model, pr }: RunCommandOptions) => {
       const pullRequests = yield* PullRequests;
       const pullRequest = yield* Effect.flatMap(pullRequests.read(number), requireCheckoutOf);
 
-      return yield* planPullRequest(pullRequest, { maxCases, model });
+      return yield* planPullRequest(pullRequest, {
+        maxCases,
+        model,
+      });
     }),
   });
 };
@@ -64,7 +71,11 @@ const authorOf = ({ model, pr }: RunCommandOptions, workspace: SpecWorkspace) =>
       return Effect.succeed(fixedAuthor(FIXED_SPEC));
     }
 
-    return claudeAuthor({ model, planned, workspace });
+    return claudeAuthor({
+      model,
+      planned,
+      workspace,
+    });
   };
 };
 
@@ -106,7 +117,12 @@ const planWithin = Effect.fnUntraced(function* (options: RunCommandOptions, dead
   return yield* Effect.timeoutOrElse(planOf(options), {
     duration: left,
     orElse: () => {
-      return Effect.fail(ToolFailed.make({ message: `Planning did not finish within the time limit of ${options.timeLimitMinutes} minutes.`, output: '' }));
+      return Effect.fail(
+        ToolFailed.make({
+          message: `Planning did not finish within the time limit of ${options.timeLimitMinutes} minutes.`,
+          output: '',
+        }),
+      );
     },
   });
 });
@@ -122,8 +138,20 @@ const executePlan = Effect.fnUntraced(function* (plan: Plan, options: RunCommand
   }
 
   const workspace = yield* specWorkspace;
-  const ran = yield* runCases(plan.cases, { authorFor: authorOf(options, workspace), deadline, port: options.port, results, workspace });
-  const manifest: Manifest = { cases: ran.cases, kind: 'cases', notTested: [...plan.notTested, ...ran.notTested] };
+
+  const ran = yield* runCases(plan.cases, {
+    authorFor: authorOf(options, workspace),
+    deadline,
+    port: options.port,
+    results,
+    workspace,
+  });
+
+  const manifest: Manifest = {
+    cases: ran.cases,
+    kind: 'cases',
+    notTested: [...plan.notTested, ...ran.notTested],
+  };
 
   return manifest;
 });
@@ -141,7 +169,12 @@ const run = Effect.fn('run')(
 
     yield* prepareResultsFolder(folder);
     const plan = yield* planWithin(options, deadline);
-    const manifest = yield* executePlan(plan, options, { deadline, results: folder });
+
+    const manifest = yield* executePlan(plan, options, {
+      deadline,
+      results: folder,
+    });
+
     yield* writeManifest(folder, manifest);
 
     yield* Console.log(`${summary(manifest)}\nResults written to ${folder}`);

@@ -58,7 +58,12 @@ const oversizedStream = (cancels: MutableRef.MutableRef<number>) => {
       },
     });
 
-    return new Response(body, { headers: { 'content-length': '1', 'content-type': 'image/png' } });
+    return new Response(body, {
+      headers: {
+        'content-length': '1',
+        'content-type': 'image/png',
+      },
+    });
   };
 };
 
@@ -73,16 +78,27 @@ const oversizedDeclaration = () => {
         throw new Error('Body must not be read');
       },
     },
-    { highWaterMark: 0 },
+    {
+      highWaterMark: 0,
+    },
   );
 
-  return new Response(body, { headers: { 'content-length': `${RESULT_LIMIT + 1}`, 'content-type': 'image/png' } });
+  return new Response(body, {
+    headers: {
+      'content-length': `${RESULT_LIMIT + 1}`,
+      'content-type': 'image/png',
+    },
+  });
 };
 
 describe('BFL result downloads', () => {
   it.effect('reports a missing result body through the provider error class', () => {
     const fetch = respondWith(() => {
-      return new Response(null, { headers: { 'content-type': 'image/png' } });
+      return new Response(null, {
+        headers: {
+          'content-type': 'image/png',
+        },
+      });
     });
 
     return Effect.gen(function* () {

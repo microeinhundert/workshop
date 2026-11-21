@@ -19,10 +19,20 @@ export const studioScripts = (assets: FrontendAssets) => {
   return {
     getScriptEntry: (source: string) => {
       if (source !== STUDIO_CLIENT_SOURCE) {
-        return Promise.reject(OperationError.make({ message: 'Studio has no bundled script for this client entry' }));
+        return Promise.reject(
+          OperationError.make({
+            message: 'Studio has no bundled script for this client entry',
+          }),
+        );
       }
 
-      return Promise.resolve({ href: versionedHref(studioRoutes.assets.script.href(), assets), importMap: { imports: {} }, preloads: [] });
+      return Promise.resolve({
+        href: versionedHref(studioRoutes.assets.script.href(), assets),
+        importMap: {
+          imports: {},
+        },
+        preloads: [],
+      });
     },
   };
 };
@@ -38,5 +48,7 @@ export const bootHref = (assets: FrontendAssets) => {
  * The content-hashed URL of the stylesheet every page links.
  */
 export const stylesheetHref = (assets: FrontendAssets) => {
-  return studioRoutes.assets.file.href({ file: assets.stylesheet });
+  return studioRoutes.assets.file.href({
+    file: assets.stylesheet,
+  });
 };

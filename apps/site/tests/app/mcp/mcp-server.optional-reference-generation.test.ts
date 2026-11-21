@@ -22,8 +22,15 @@ describe('Optional references in generation and versioning', () => {
   it.effect('sends scene, identity, then optional references in saved order', () => {
     return Effect.gen(function* () {
       const { draft, fixture, ref } = yield* prepared;
-      yield* fixture.attachReference(draft.id, { fileRole: 'accessory', key: 'shoes', purpose: 'Use these shoes' });
-      yield* fixture.tool('compose_update', { draftId: draft.id, prompt: `${CAPTION} Outfit from <ref_image_2>; shoes from <ref_image_3>.` });
+      yield* fixture.attachReference(draft.id, {
+        fileRole: 'accessory',
+        key: 'shoes',
+        purpose: 'Use these shoes',
+      });
+      yield* fixture.tool('compose_update', {
+        draftId: draft.id,
+        prompt: `${CAPTION} Outfit from <ref_image_2>; shoes from <ref_image_3>.`,
+      });
 
       yield* fixture.tool('compose_generate', ref);
 
@@ -46,8 +53,18 @@ describe('Optional references in generation and versioning', () => {
   it.effect('accepts a measured source box from an attached outfit image', () => {
     return Effect.gen(function* () {
       const { draft, fixture, ref } = yield* prepared;
-      const rows = [{ ...layout()[0], from: 'ref_image_2' }];
-      yield* fixture.tool('compose_update', { boxes: rows, draftId: draft.id });
+
+      const rows = [
+        {
+          ...layout()[0],
+          from: 'ref_image_2',
+        },
+      ];
+
+      yield* fixture.tool('compose_update', {
+        boxes: rows,
+        draftId: draft.id,
+      });
 
       yield* fixture.tool('compose_generate', ref);
 
@@ -61,7 +78,15 @@ describe('Optional references in generation and versioning', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
 
-      const failure = yield* fixture.toolError('compose_update', { boxes: [{ ...layout()[0], from: 'ref_image_3' }], draftId: draft.id });
+      const failure = yield* fixture.toolError('compose_update', {
+        boxes: [
+          {
+            ...layout()[0],
+            from: 'ref_image_3',
+          },
+        ],
+        draftId: draft.id,
+      });
 
       assert.strictEqual(failure.message, 'Box references must match an attached image in the draft referenceMap');
     });
@@ -82,7 +107,12 @@ describe('Optional references in generation and versioning', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
       const draft = yield* fixture.draftWithImages;
-      fixture.replaceImage('outfit', png({ width: 128 }));
+      fixture.replaceImage(
+        'outfit',
+        png({
+          width: 128,
+        }),
+      );
 
       const failure = yield* fixture.toolError('compose_attach_image', upload(draft.id));
 
@@ -93,7 +123,11 @@ describe('Optional references in generation and versioning', () => {
   it.effect('starts a fresh-version draft from the generation’s optional reference snapshots', () => {
     return Effect.gen(function* () {
       const context = yield* completed;
-      yield* context.fixture.attachReference(context.draft.id, { fileRole: 'accessory', key: 'outfit', purpose: 'A replacement outfit' });
+      yield* context.fixture.attachReference(context.draft.id, {
+        fileRole: 'accessory',
+        key: 'outfit',
+        purpose: 'A replacement outfit',
+      });
 
       const child = yield* freshVersion(context);
 
@@ -105,9 +139,15 @@ describe('Optional references in generation and versioning', () => {
     return Effect.gen(function* () {
       const context = yield* completed;
       const child = yield* freshVersion(context);
-      yield* context.fixture.tool('compose_update', { draftId: child.id, prompt: `${CAPTION} Use the outfit in <ref_image_2> with a new pose.` });
+      yield* context.fixture.tool('compose_update', {
+        draftId: child.id,
+        prompt: `${CAPTION} Use the outfit in <ref_image_2> with a new pose.`,
+      });
 
-      yield* context.fixture.tool('compose_generate', { draftId: child.id, requestId: 'fresh-outfit' });
+      yield* context.fixture.tool('compose_generate', {
+        draftId: child.id,
+        requestId: 'fresh-outfit',
+      });
 
       const sent = yield* submission(context.fixture, 'last');
       assertSome(Array.get(sent.images, 2), context.fixture.images.outfit);
@@ -117,7 +157,11 @@ describe('Optional references in generation and versioning', () => {
   it.effect('does not claim a paid request when a stored optional image is missing', () => {
     return Effect.gen(function* () {
       const { draft, fixture, ref } = yield* prepared;
-      const read = yield* fixture.tool('compose_read', { draftId: draft.id });
+
+      const read = yield* fixture.tool('compose_read', {
+        draftId: draft.id,
+      });
+
       const outfit = yield* Effect.fromOption(Array.head(read.references));
       yield* removeStored(fixture.bucket, imageKey(outfit.id));
 

@@ -8,7 +8,12 @@ import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
  * Metadata of a stored reference image.
  */
 export const image = (id: string) => {
-  return { height: 256, id, mime: 'image/png', width: 256 };
+  return {
+    height: 256,
+    id,
+    mime: 'image/png',
+    width: 256,
+  };
 };
 
 /**
@@ -17,7 +22,11 @@ export const image = (id: string) => {
 export const draft = () => {
   return Composition.make({
     boxes: layout(),
-    choices: { pose: { id: 'seated' } },
+    choices: {
+      pose: {
+        id: 'seated',
+      },
+    },
     id: IdentifierSchema.make('draft'),
     outfits: [],
     person: image('person-image'),

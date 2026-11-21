@@ -13,7 +13,11 @@ const BYTES_PER_MEGABYTE = 1_048_576;
 /**
  * Display names of the image formats a result can have.
  */
-const FORMAT_NAMES: Record.ReadonlyRecord<string, string> = { 'image/jpeg': 'JPEG', 'image/png': 'PNG', 'image/webp': 'WebP' };
+const FORMAT_NAMES: Record.ReadonlyRecord<string, string> = {
+  'image/jpeg': 'JPEG',
+  'image/png': 'PNG',
+  'image/webp': 'WebP',
+};
 
 /**
  * The display name of an image MIME type, or `image` for an unknown type.

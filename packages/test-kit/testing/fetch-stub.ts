@@ -63,7 +63,10 @@ export const respondWith = (respond: Responder) => {
 export const createRequests = (fetch: FetchStub): RequestsMatching => {
   return (fragment) => {
     const captured = Array.map(recordedCalls(fetch), ([input, init]): CapturedRequest => {
-      return { init, url: new Request(input).url };
+      return {
+        init,
+        url: new Request(input).url,
+      };
     });
 
     return Array.filter(captured, (call) => {

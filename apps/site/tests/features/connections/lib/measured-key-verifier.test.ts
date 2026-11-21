@@ -13,7 +13,11 @@ import { OperationError } from '#src/shared/model/studio-failures.ts';
  */
 const REJECTING_PROVIDER: KeyVerifier = {
   verify: () => {
-    return Effect.fail(OperationError.make({ message: 'Rejected key' }));
+    return Effect.fail(
+      OperationError.make({
+        message: 'Rejected key',
+      }),
+    );
   },
 };
 
@@ -22,9 +26,15 @@ describe('Measured key verifier', () => {
     return Effect.gen(function* () {
       yield* Effect.flip(measuredKeyVerifier(REJECTING_PROVIDER).verify(Redacted.make('key')));
 
-      const failed = yield* counted('studio_provider_calls', { operation: 'verify', outcome: 'failure' });
+      const failed = yield* counted('studio_provider_calls', {
+        operation: 'verify',
+        outcome: 'failure',
+      });
 
-      assertSome(failed, { count: 1, incremental: true });
+      assertSome(failed, {
+        count: 1,
+        incremental: true,
+      });
     }).pipe(withFreshMetrics);
   });
 });

@@ -40,13 +40,25 @@ export const noUnsafeEffectApis = defineRule({
           return;
         }
 
-        context.report({ data: { api: api.value }, messageId: 'unsafeApi', node });
+        context.report({
+          data: {
+            api: api.value,
+          },
+          messageId: 'unsafeApi',
+          node,
+        });
       },
     };
   },
   meta: {
-    defaultOptions: [{ allow: [] }],
-    docs: { description: 'Disallow the *Unsafe functions of Effect modules unless the options allow them.' },
+    defaultOptions: [
+      {
+        allow: [],
+      },
+    ],
+    docs: {
+      description: 'Disallow the *Unsafe functions of Effect modules unless the options allow them.',
+    },
     messages: {
       unsafeApi: '`{{api}}` acts outside any runtime. Read the service or use the safe counterpart; if it must exist before a runtime does, allow it with its reason in the lint configuration.',
     },
@@ -54,7 +66,12 @@ export const noUnsafeEffectApis = defineRule({
       {
         additionalProperties: false,
         properties: {
-          allow: { items: { type: 'string' }, type: 'array' },
+          allow: {
+            items: {
+              type: 'string',
+            },
+            type: 'array',
+          },
         },
         type: 'object',
       },

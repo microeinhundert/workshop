@@ -30,7 +30,10 @@ const DIAGNOSTIC_HOST_PATTERN = /^[a-z0-9.:[\]-]{1,253}$/iu;
  */
 const parseDownloadUrl = (downloadUrl: string) => {
   return Result.mapError(Url.fromString(downloadUrl), () => {
-    return AttachmentError.make({ message: 'Invalid chat image download URL', reason: AttachmentUrlInvalid.make() });
+    return AttachmentError.make({
+      message: 'Invalid chat image download URL',
+      reason: AttachmentUrlInvalid.make(),
+    });
   });
 };
 
@@ -106,7 +109,9 @@ const reportedHost = (host: Option.Option<string>) => {
   return Option.match(host, {
     onNone: Function.constant({}),
     onSome: (hostname) => {
-      return { host: hostname };
+      return {
+        host: hostname,
+      };
     },
   });
 };
@@ -131,7 +136,10 @@ const unsupportedUrl = (url: URL, rejection: string) => {
 
   return AttachmentError.make({
     message: `Studio rejected the attachment URL: ${rejection}${hostNote(host)}. Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.`,
-    reason: AttachmentUrlRejected.make({ ...reportedHost(host), rejection }),
+    reason: AttachmentUrlRejected.make({
+      ...reportedHost(host),
+      rejection,
+    }),
   });
 };
 

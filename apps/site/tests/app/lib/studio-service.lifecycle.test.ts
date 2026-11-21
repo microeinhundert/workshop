@@ -15,7 +15,12 @@ import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/pro
  * Submission that fails with a typed provider error after the request may have been paid for.
  */
 const unavailableProvider = () => {
-  return Effect.fail(BflError.make({ message: 'Provider unavailable', reason: BflRequestFailed.make() }));
+  return Effect.fail(
+    BflError.make({
+      message: 'Provider unavailable',
+      reason: BflRequestFailed.make(),
+    }),
+  );
 };
 
 /**
@@ -44,13 +49,24 @@ const storedStatus = Effect.fn('storedStatus')(function* (ref: GenerationRef) {
   return Option.map(stored, Struct.get('status'));
 });
 
-layer(applicationLayer, { buildPerTest: true })('Generation lifecycle', (it) => {
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Generation lifecycle', (it) => {
   describe('Generation polling lifecycle', () => {
     it.effect('polls until ready using the Effect clock', () => {
       return Effect.gen(function* () {
         const fixture = yield* ApplicationFixture;
         const { app, ref } = yield* submitted;
-        answerNext(fixture.generator.poll, Function.constant(Effect.succeed(ProviderObservationSchema.make({ status: 'Pending' }))));
+        answerNext(
+          fixture.generator.poll,
+          Function.constant(
+            Effect.succeed(
+              ProviderObservationSchema.make({
+                status: 'Pending',
+              }),
+            ),
+          ),
+        );
 
         const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 20));
         yield* TestClock.adjust('2500 millis');
