@@ -86,7 +86,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # Runs no pull request code: the CLI comes from the default branch and reads the results as data.
+  # Runs no pull request code: the CLI comes from the default branch and reads the results as data. Only this job sees
+  # BROWSER_TESTS_TOKEN, a fine-grained token limited to this repository (Contents and Pull requests: read and write),
+  # which uploads the recordings and posts the comment; the workflow's own token cannot upload them (issue #10).
   report:
     name: Report
     needs: test
@@ -94,7 +96,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -114,7 +115,7 @@ jobs:
           path: apps/browser-tests/results
       - name: Post the report
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.BROWSER_TESTS_TOKEN }}
           ARTIFACT_URL: ${{ needs.test.outputs.artifact-url }}
         run: npm run browser-tests -- report --pr "$PULL_REQUEST" --results results --artifact-url "$ARTIFACT_URL"
         working-directory: apps/browser-tests
