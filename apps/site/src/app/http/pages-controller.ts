@@ -10,7 +10,7 @@ import { type FrontendOptions, userAction } from '#src/app/http/user-action.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
 import { connectionNotice } from '#src/features/connections/model/connection-view.ts';
-import { Connection } from '#src/features/connections/ui/connection.tsx';
+import { Connection } from '#src/features/connections/ui/connection/connection.tsx';
 import { GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
 import { Group } from '#src/features/generations/ui/group.tsx';

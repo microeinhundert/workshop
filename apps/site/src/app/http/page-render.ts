@@ -6,7 +6,7 @@ import type { RenderFunction } from 'remix/middleware/render';
 import { bootHref, stylesheetHref } from '#src/app/http/asset-urls.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import { StudioDocument } from '#src/shared/ui/studio-document.tsx';
-import type { ActivePage } from '#src/shared/ui/studio-sidebar.tsx';
+import type { ActivePage } from '#src/shared/ui/studio-sidebar/studio-sidebar.tsx';
 
 /**
  * The request a page or form program answers: its URL, the renderer and CSP nonce of its document, the assets

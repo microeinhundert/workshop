@@ -2,10 +2,10 @@ import { clientEntry, type Handle } from 'remix/component';
 
 import { latestGroupResult } from '#src/features/generations/model/group-display.ts';
 import { DeletionFlow } from '#src/features/generations/ui/deletion-flow.tsx';
-import { GroupContent } from '#src/features/generations/ui/group-content.tsx';
+import { GroupContent } from '#src/features/generations/ui/group-content/group-content.tsx';
 import { type GroupProps, useGroupProgress } from '#src/features/generations/ui/use-group-progress.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
-import { PAGE_TOPLINE, PageFrame } from '#src/shared/ui/page-frame.tsx';
+import { PAGE_TOPLINE, PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 
 /**
  * The page for one generation group, following member progress automatically while generation runs. Deleting a

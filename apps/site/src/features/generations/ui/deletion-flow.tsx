@@ -7,7 +7,7 @@ import { Atom } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';
 
 import { type DeletionPage, deletionRef, type DeletionTarget, DeletionTargetSchema, leavesPage } from '#src/features/generations/model/deletion-target.ts';
-import { DeleteDialog } from '#src/features/generations/ui/delete-dialog.tsx';
+import { DeleteDialog } from '#src/features/generations/ui/delete-dialog/delete-dialog.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
 import { type StudioMutation, useStudioMutation } from '#src/shared/ui/studio-mutation.ts';
