@@ -1,5 +1,6 @@
 /**
- * Environment variable that carries the stand-in's origin from the CLI to the Site overlay configuration.
+ * Environment variable that carries the stand-in's origin from the CLI to the Site overlay configuration and to the
+ * seeding run, whose builders script the fake BFL.
  */
 export const STAND_IN_ORIGIN_VARIABLE = 'BROWSER_TESTS_STAND_IN_ORIGIN';
 

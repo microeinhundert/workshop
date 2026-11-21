@@ -1,12 +1,13 @@
-import { Array, Console, Duration, Effect, Option, Path, Schema } from 'effect';
+import { Array, Console, Duration, Effect, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { claudeAuthor } from '#src/authoring/claude-author.ts';
 import { fixedAuthor } from '#src/authoring/fixed-author.ts';
 import { type SpecWorkspace, specWorkspace } from '#src/authoring/spec-workspace.ts';
 import { FIXED_CASE, FIXED_SPEC } from '#src/cases/fixed-case.ts';
-import { maxCasesFlag, modelFlag, pullRequestFlag } from '#src/commands/planning-flags.ts';
+import { maxCasesFlag, modelFlag, PositiveIntSchema, pullRequestFlag } from '#src/commands/planning-flags.ts';
 import { portFlag } from '#src/commands/port-flag.ts';
+import { resultsFlag } from '#src/commands/results-flag.ts';
 import type { Plan, PlannedCase } from '#src/plan/plan.ts';
 import { planPullRequest } from '#src/plan/planner.ts';
 import { PullRequests } from '#src/pull-request/pull-requests.ts';
@@ -14,11 +15,6 @@ import type { Manifest } from '#src/results/manifest.ts';
 import { prepareResultsFolder, writeManifest } from '#src/results/results-folder.ts';
 import { runCases } from '#src/run/plan-run.ts';
 import { standInServerLayer } from '#src/site/stand-in-server.ts';
-
-/**
- * Folder the results go to unless the caller picks another.
- */
-const DEFAULT_RESULTS = 'results';
 
 /**
  * Minutes a run may take unless the caller picks another limit.
@@ -136,10 +132,10 @@ export const runCommand = Command.make(
     model: modelFlag,
     port: portFlag,
     pr: Flag.optional(pullRequestFlag),
-    results: Flag.String('results').pipe(Flag.withDescription('Folder the manifest and the recordings are written to'), Flag.withDefault(DEFAULT_RESULTS)),
+    results: resultsFlag('Folder the manifest and the recordings are written to'),
     timeLimitMinutes: Flag.Int('time-limit').pipe(
       Flag.withDescription('Minutes the whole run may take; cases that do not finish in time are listed as not tested'),
-      Flag.withSchema(Schema.Int.check(Schema.isGreaterThan(0))),
+      Flag.withSchema(PositiveIntSchema),
       Flag.withDefault(DEFAULT_TIME_LIMIT_MINUTES),
     ),
   },

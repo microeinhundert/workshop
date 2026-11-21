@@ -19,7 +19,7 @@ const SIGN_IN_PATH = '/signin-with-chatgpt?return_to=/connect';
  * What `serve` is started with: the dev server's port, how the fake BFL treats generations and the scenario the app
  * starts from.
  */
-interface ServeOptions {
+interface ServeCommandOptions {
   readonly bflBehaviour: BflBehaviour;
   readonly port: number;
   readonly scenario: Scenario;
@@ -37,7 +37,7 @@ const preparingState = (scenario: Scenario) => {
  * Starts the Site against the stand-in, seeds the scenario, and keeps both running until the command is
  * interrupted. The chosen BFL behaviour applies to what the user does after the seeding.
  */
-const serve = Effect.fn('serve')(function* ({ bflBehaviour, port, scenario }: ServeOptions) {
+const serve = Effect.fn('serve')(function* ({ bflBehaviour, port, scenario }: ServeCommandOptions) {
   const script = yield* BflScript;
   const standIn = yield* standInOrigin;
 

@@ -1,18 +1,13 @@
 import { Effect, FileSystem, Path } from 'effect';
 
 import type { FileAccess } from '#src/claude/file-access.ts';
-import { packagePath } from '#src/package-paths.ts';
+import { packagePath, repositoryPath } from '#src/package-paths.ts';
 
 /**
  * Folder of this package that holds the throwaway specs of a run and what the browser kept of them. Git ignores it
  * and a run removes it when it ends, so no generated spec is ever committed.
  */
 const GENERATED_SPECS = 'generated-specs';
-
-/**
- * The repository root, relative to this package's root.
- */
-const REPOSITORY = '../..';
 
 /**
  * Where a run keeps its throwaway files: the folder, the path of the folder inside this package, which Playwright
@@ -34,7 +29,7 @@ export interface SpecWorkspace {
 export const specWorkspace = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const folder = yield* packagePath(GENERATED_SPECS);
-  const checkout = yield* packagePath(REPOSITORY);
+  const checkout = yield* repositoryPath;
   const packageRoot = yield* packagePath('.');
 
   yield* Effect.acquireRelease(fileSystem.makeDirectory(folder, { recursive: true }), () => {

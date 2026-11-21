@@ -1,17 +1,12 @@
 import { Effect, FileSystem, Path } from 'effect';
 
 import { Claude } from '#src/claude/claude.ts';
-import { packagePath } from '#src/package-paths.ts';
+import { repositoryPath } from '#src/package-paths.ts';
 import { selectCases } from '#src/plan/case-selection.ts';
 import { CandidatePlanSchema } from '#src/plan/plan.ts';
 import { PLANNING_INSTRUCTIONS } from '#src/plan/planning-instructions.ts';
 import { testPlanItems } from '#src/plan/test-plan-section.ts';
 import type { PullRequest } from '#src/pull-request/pull-requests.ts';
-
-/**
- * The repository root, relative to this package's root.
- */
-const REPOSITORY = '../..';
 
 /**
  * What a planning works with: the model that plans and the most cases to run.
@@ -45,7 +40,7 @@ const writePullRequest = Effect.fnUntraced(function* (pullRequest: PullRequest, 
 export const planPullRequest = Effect.fn('planPullRequest')(function* (pullRequest: PullRequest, { maxCases, model }: PlanningOptions) {
   const claude = yield* Claude;
   const fileSystem = yield* FileSystem.FileSystem;
-  const checkout = yield* packagePath(REPOSITORY);
+  const checkout = yield* repositoryPath;
   const scratch = yield* fileSystem.makeTempDirectoryScoped({ prefix: 'browser-tests-plan-' });
   const prompt = yield* writePullRequest(pullRequest, scratch);
 

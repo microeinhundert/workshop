@@ -15,7 +15,7 @@ const OUT_OF_TIME = "The run's time limit was reached before this case finished.
  * What running the cases of a plan needs besides where they run: who authors the spec of a case, and how long the
  * whole run may take.
  */
-export interface PlanRunOptions<Requirements> extends RunOptions {
+interface PlanRunOptions<Requirements> extends RunOptions {
   readonly authorFor: (planned: PlannedCase) => Effect.Effect<CaseAuthor, ToolFailed, Requirements>;
   readonly timeLimit: Duration.Duration;
 }

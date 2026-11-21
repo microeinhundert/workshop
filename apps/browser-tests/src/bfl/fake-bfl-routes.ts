@@ -4,8 +4,8 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { CreditsAnswerSchema, RefusalAnswerSchema, StatusAnswerSchema, SubmissionAnswerSchema } from '#src/bfl/bfl-answers.ts';
 import { INVALID_BFL_KEY } from '#src/bfl/bfl-behaviour.ts';
 import { BflScript } from '#src/bfl/bfl-script.ts';
-import { cannedImage } from '#src/bfl/canned-image.ts';
 import { jobStatus } from '#src/bfl/job-status.ts';
+import { cannedImageResponse } from '#src/site/canned-image.ts';
 
 /**
  * Origin the Site polls jobs at; the Site's URL guard sends its key only to BFL hosts.
@@ -117,12 +117,12 @@ const reportStatus = Effect.gen(function* () {
  * accepted, a job follows the behaviour it was submitted under, and every result is the canned image.
  */
 export const fakeBflRoutes = Layer.unwrap(
-  Effect.map(cannedImage, (image) => {
+  Effect.map(cannedImageResponse, (image) => {
     return Layer.mergeAll(
       HttpRouter.add('GET', '/v1/credits', readCredits),
       HttpRouter.add('POST', '/v1/flux-3-image', acceptSubmission),
       HttpRouter.add('GET', '/v1/get_result', reportStatus),
-      HttpRouter.add('GET', '/results/:file', HttpServerResponse.uint8Array(image, { contentType: 'image/png' })),
+      HttpRouter.add('GET', '/results/:file', image),
     );
   }),
 );

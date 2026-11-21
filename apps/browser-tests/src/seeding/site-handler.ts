@@ -2,10 +2,12 @@ import type { Handler } from '@studio/site/tests/helpers/worker-requests.ts';
 import { Result } from 'effect';
 import { Url } from 'effect/http';
 
+import { SIGN_IN_COOKIE_NAME, SIGN_IN_COOKIE_VALUE } from '#src/site/sign-in-cookie.ts';
+
 /**
- * The cookie of the dev server's mock sign-in; a request that carries it acts as the local user.
+ * The mock sign-in cookie as a request header carries it.
  */
-export const SIGN_IN_COOKIE = '__sites_local_auth=1';
+export const SIGN_IN_COOKIE = `${SIGN_IN_COOKIE_NAME}=${SIGN_IN_COOKIE_VALUE}`;
 
 /**
  * The headers of a forwarded request: the fixture's own, signed in as the local user and, where the fixture states

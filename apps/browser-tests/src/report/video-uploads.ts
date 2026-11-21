@@ -1,9 +1,9 @@
 import { Context, Duration, Effect, Exit, Layer, Path, Schema } from 'effect';
 import { UrlParams } from 'effect/http';
-import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
+import type { ChildProcessSpawner } from 'effect/process';
 
+import { gh } from '#src/tools/github-cli.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
 
 /**
  * Where GitHub takes the files that issue and pull request bodies and comments show, as GitHub's CLI uploads them
@@ -33,19 +33,10 @@ const decodeRepository = Schema.decodeEffect(RepositorySchema);
 const decodeUploadAnswer = Schema.decodeEffect(UploadAnswerSchema);
 
 /**
- * Runs GitHub's CLI against GitHub's API and returns what it printed.
- */
-const ghApi = Effect.fnUntraced(function* (args: readonly string[]) {
-  const run = yield* Effect.flatMap(runTool('gh api', ChildProcess.make('gh', ['api', ...args], { forceKillAfter: TOOL_SHUTDOWN_GRACE })), requireSuccess);
-
-  return run.stdout;
-});
-
-/**
  * The numeric id of the checkout's repository, which the upload endpoint files every upload under.
  */
 const repositoryId = Effect.gen(function* () {
-  const output = yield* ghApi(['repos/{owner}/{repo}']);
+  const output = yield* gh(['api', 'repos/{owner}/{repo}']);
 
   const repository = yield* Effect.mapError(decodeRepository(output), (cause) => {
     return ToolFailed.make({ message: 'gh returned an unreadable description of the repository.', output: cause.message });
@@ -68,7 +59,7 @@ const uploadFile = Effect.fnUntraced(function* (repository: number, file: string
 
   const endpoint = `${UPLOAD_ENDPOINT}?${UrlParams.toString(query)}`;
 
-  const output = yield* Effect.mapError(ghApi(['--method', 'POST', endpoint, '--header', 'Content-Type: application/octet-stream', '--header', 'Accept: application/vnd.github+json', '--input', file]), (failure) => {
+  const output = yield* Effect.mapError(gh(['api', '--method', 'POST', endpoint, '--header', 'Content-Type: application/octet-stream', '--header', 'Accept: application/vnd.github+json', '--input', file]), (failure) => {
     return ToolFailed.make({ message: `Could not upload ${file}.`, output: `${failure.message}\n${failure.output}` });
   });
 

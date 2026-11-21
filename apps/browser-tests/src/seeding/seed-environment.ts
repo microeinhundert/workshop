@@ -1,12 +1,5 @@
-/**
- * Environment variable that carries the dev server's origin to the seeding run.
- */
-export const SITE_ORIGIN_VARIABLE = 'BROWSER_TESTS_SITE_ORIGIN';
-
-/**
- * Environment variable that carries the stand-in's origin to the seeding run, whose builders script the fake BFL.
- */
-export const SEED_STAND_IN_ORIGIN_VARIABLE = 'BROWSER_TESTS_STAND_IN_ORIGIN';
+import { SITE_ORIGIN_VARIABLE } from '#src/browser/spec-environment.ts';
+import { STAND_IN_ORIGIN_VARIABLE } from '#src/site/site-environment.ts';
 
 /**
  * Environment variable that carries the scenario to build, as JSON.
@@ -25,5 +18,5 @@ export interface SeedTarget {
  * The environment a seeding run reads its task from, on top of the caller's.
  */
 export const seedEnvironment = ({ siteOrigin, standInOrigin }: SeedTarget, scenarioJson: string) => {
-  return { [SCENARIO_VARIABLE]: scenarioJson, [SEED_STAND_IN_ORIGIN_VARIABLE]: standInOrigin, [SITE_ORIGIN_VARIABLE]: siteOrigin };
+  return { [SCENARIO_VARIABLE]: scenarioJson, [SITE_ORIGIN_VARIABLE]: siteOrigin, [STAND_IN_ORIGIN_VARIABLE]: standInOrigin };
 };

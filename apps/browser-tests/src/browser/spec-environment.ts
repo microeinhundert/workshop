@@ -1,7 +1,7 @@
 /**
- * Environment variable that carries the dev server's origin to the Playwright run.
+ * Environment variable that carries the dev server's origin to the Playwright and seeding runs.
  */
-export const SPEC_SITE_ORIGIN_VARIABLE = 'BROWSER_TESTS_SITE_ORIGIN';
+export const SITE_ORIGIN_VARIABLE = 'BROWSER_TESTS_SITE_ORIGIN';
 
 /**
  * Environment variable that names the folder a Playwright run writes its report and artifacts to.
@@ -17,5 +17,5 @@ export const REPORT_FILE = 'report.json';
  * The environment a Playwright run reads its task from, on top of the caller's.
  */
 export const specEnvironment = (siteOrigin: string, output: string) => {
-  return { [SPEC_OUTPUT_VARIABLE]: output, [SPEC_SITE_ORIGIN_VARIABLE]: siteOrigin };
+  return { [SITE_ORIGIN_VARIABLE]: siteOrigin, [SPEC_OUTPUT_VARIABLE]: output };
 };

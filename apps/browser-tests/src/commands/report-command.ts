@@ -2,16 +2,12 @@ import { Console, Effect, FileSystem, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { pullRequestFlag } from '#src/commands/planning-flags.ts';
+import { resultsFlag } from '#src/commands/results-flag.ts';
 import { upsertComment } from '#src/pull-request/pull-request-comments.ts';
 import { REPORT_MARKER, reportComment } from '#src/report/report-comment.ts';
 import { placeVideos } from '#src/report/report-videos.ts';
 import { readManifest } from '#src/results/results-folder.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
-
-/**
- * Folder the results are read from unless the caller picks another.
- */
-const DEFAULT_RESULTS = 'results';
 
 /**
  * What `report` is started with: the results folder, then either the pull request to comment on or the local file
@@ -79,7 +75,7 @@ export const reportCommand = Command.make(
     artifactUrl: Flag.optional(Flag.String('artifact-url').pipe(Flag.withDescription('URL of the workflow artifact that holds the results, linked for recordings that are not played inline'))),
     out: Flag.optional(Flag.String('out').pipe(Flag.withDescription('Render the report to this file instead of posting it; makes no GitHub calls'))),
     pr: Flag.optional(pullRequestFlag),
-    results: Flag.String('results').pipe(Flag.withDescription('Folder the run command wrote'), Flag.withDefault(DEFAULT_RESULTS)),
+    results: resultsFlag('Folder the run command wrote'),
   },
   report,
 ).pipe(Command.withDescription('Post the results of a run as one comment on a pull request, or render them to a file'));

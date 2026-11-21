@@ -4,6 +4,7 @@ import ffmpegPath from 'ffmpeg-static';
 
 import { ToolFailed } from '#src/tools/tool-failed.ts';
 import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
+import { VIDEO_FRAME } from '#src/video/video-frame.ts';
 
 /**
  * Largest MP4 a pull request comment plays inline for every account.
@@ -19,7 +20,7 @@ const QUALITY_LADDER = [28, 34, 40, 46, 51];
 /**
  * The frame every MP4 has, whatever the recording's own size.
  */
-const FRAME = 'scale=1280:720';
+const FRAME = `scale=${VIDEO_FRAME.width}:${VIDEO_FRAME.height}`;
 
 /**
  * What an encoding reads and writes.

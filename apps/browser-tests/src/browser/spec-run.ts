@@ -22,7 +22,7 @@ const PLAYWRIGHT = 'playwright';
  * What one spec run needs: the dev server it opens, the spec file by its path inside this package, and the folder
  * for its report and artifacts.
  */
-export interface SpecRunOptions {
+interface SpecRunOptions {
   readonly output: string;
   readonly siteOrigin: string;
   readonly spec: string;

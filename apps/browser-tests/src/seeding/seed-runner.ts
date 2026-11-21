@@ -1,16 +1,18 @@
 import { it } from '@effect/vitest';
-import { Config, Effect, Schema } from 'effect';
+import { Config, Duration, Effect, Schema } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
+import { SITE_ORIGIN_VARIABLE } from '#src/browser/spec-environment.ts';
 import { buildScenario } from '#src/scenarios/scenario-builders.ts';
 import { ScenarioJsonSchema } from '#src/scenarios/scenario.ts';
-import { SCENARIO_VARIABLE, SEED_STAND_IN_ORIGIN_VARIABLE, SITE_ORIGIN_VARIABLE } from '#src/seeding/seed-environment.ts';
+import { SCENARIO_VARIABLE } from '#src/seeding/seed-environment.ts';
 import { seededStudio } from '#src/seeding/seeded-studio.ts';
+import { STAND_IN_ORIGIN_VARIABLE } from '#src/site/site-environment.ts';
 
 /**
  * How long a scenario may take to build.
  */
-const SEEDING_LIMIT_MILLIS = 120_000;
+const SEEDING_LIMIT = Duration.toMillis(Duration.minutes(2));
 
 /**
  * Reads the scenario to build.
@@ -29,12 +31,12 @@ it.live(
   () => {
     return Effect.gen(function* () {
       const siteOrigin = yield* Config.String(SITE_ORIGIN_VARIABLE);
-      const standInOrigin = yield* Config.String(SEED_STAND_IN_ORIGIN_VARIABLE);
+      const standInOrigin = yield* Config.String(STAND_IN_ORIGIN_VARIABLE);
       const scenarioJson = yield* Config.String(SCENARIO_VARIABLE);
       const scenario = yield* decodeScenario(scenarioJson);
 
       yield* buildScenario(seededStudio({ siteOrigin, standInOrigin }), scenario);
     }).pipe(withHttpClient);
   },
-  SEEDING_LIMIT_MILLIS,
+  SEEDING_LIMIT,
 );

@@ -5,16 +5,13 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { packagePath, sitePath } from '#src/package-paths.ts';
 import { siteEnvironment } from '#src/site/site-environment.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
+import { TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
+import { VP } from '#src/tools/vite-plus.ts';
 
 /**
  * The Vite configuration the dev server runs with, in this package.
  */
 const OVERLAY_CONFIG = 'src/site/site-overlay.config.ts';
-
-/**
- * Vite+'s executable, which npm puts on the `PATH` of every script from the workspace's `node_modules/.bin`.
- */
-const VP = 'vp';
 
 /**
  * How long the dev server may take to answer its first request.
@@ -32,11 +29,6 @@ const PORT_CHECK_LIMIT = Duration.seconds(5);
 const PROBE_INTERVAL = Duration.millis(250);
 
 /**
- * How long the dev server and its workerd get to stop before they are killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(5);
-
-/**
  * Lines of the dev server's output kept for a start failure.
  */
 const OUTPUT_TAIL_LINES = 40;
@@ -44,7 +36,7 @@ const OUTPUT_TAIL_LINES = 40;
 /**
  * What a dev server is started with: the port it listens on and the stand-in its Worker reaches.
  */
-export interface SiteDevServerOptions {
+interface SiteDevServerOptions {
   readonly port: number;
   readonly standInOrigin: string;
 }
@@ -62,7 +54,7 @@ const devCommand = Effect.fnUntraced(function* ({ port, standInOrigin }: SiteDev
     cwd,
     env: siteEnvironment(standInOrigin),
     extendEnv: true,
-    forceKillAfter: SHUTDOWN_GRACE,
+    forceKillAfter: TOOL_SHUTDOWN_GRACE,
   });
 });
 

@@ -1,6 +1,6 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Layer, String } from 'effect';
+import { Duration, Effect, Layer, String } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import type { Scenario } from '#src/scenarios/scenario.ts';
@@ -18,7 +18,7 @@ const PORT = 5187;
 /**
  * How long one case may take: a dev server start, a seeding run and two page loads.
  */
-const CASE_LIMIT_MILLIS = 120_000;
+const CASE_LIMIT = Duration.toMillis(Duration.minutes(2));
 
 /**
  * The stand-in and the platform the dev server and the seeding run on.
@@ -60,7 +60,7 @@ layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
         assert.include(pages.connection, 'Not connected');
       });
     },
-    CASE_LIMIT_MILLIS,
+    CASE_LIMIT,
   );
 
   it.effect(
@@ -73,7 +73,7 @@ layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
         assert.include(pages.gallery, 'Your collection starts here.');
       });
     },
-    CASE_LIMIT_MILLIS,
+    CASE_LIMIT,
   );
 
   it.effect(
@@ -86,7 +86,7 @@ layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
         assert.lengthOf(String.split(pages.gallery, 'data-state="ready"'), 3);
       });
     },
-    CASE_LIMIT_MILLIS,
+    CASE_LIMIT,
   );
 
   it.effect(
@@ -100,7 +100,7 @@ layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
         assert.include(pages.gallery, '0 of 3 ready');
       });
     },
-    CASE_LIMIT_MILLIS,
+    CASE_LIMIT,
   );
 
   it.effect(
@@ -113,7 +113,7 @@ layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
         assert.include(pages.gallery, 'data-state="error"');
       });
     },
-    CASE_LIMIT_MILLIS,
+    CASE_LIMIT,
   );
 
   it.effect(
@@ -128,6 +128,6 @@ layer(seedingLayer, { excludeTestServices: true })('Seeding a site', (it) => {
         assert.include(pages.gallery, 'Generation group');
       });
     },
-    CASE_LIMIT_MILLIS,
+    CASE_LIMIT,
   );
 });

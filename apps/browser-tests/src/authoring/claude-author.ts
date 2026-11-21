@@ -8,6 +8,11 @@ import { Claude } from '#src/claude/claude.ts';
 import { type PlannedCase, PlannedCaseSchema } from '#src/plan/plan.ts';
 
 /**
+ * Separates the sections of a prompt by a blank line.
+ */
+const PROMPT_SECTION_SEPARATOR = '\n\n';
+
+/**
  * The complete source of a spec file.
  */
 const SpecSourceSchema = Schema.NonEmptyString.annotate({ description: 'The complete source of the spec file.' });
@@ -33,17 +38,17 @@ const encodeCase = Schema.encodeEffect(Schema.fromJsonString(PlannedCaseSchema))
 /**
  * What an author works with: the case, the model that writes, and the workspace its specs go to.
  */
-export interface AuthoringOptions {
+interface AuthoringOptions {
   readonly model: string;
   readonly planned: PlannedCase;
   readonly workspace: SpecWorkspace;
 }
 
 /**
- * Where Claude finds what the browser kept of a failed run, as far as it kept anything.
+ * Where Claude finds the screenshot of a failed run, as far as the browser kept one.
  */
-const keptFiles = (outcome: SpecOutcome) => {
-  const screenshot = Option.match(outcome.screenshot, {
+const screenshotNote = (outcome: SpecOutcome) => {
+  return Option.match(outcome.screenshot, {
     onNone: () => {
       return 'No screenshot was kept.';
     },
@@ -51,14 +56,7 @@ const keptFiles = (outcome: SpecOutcome) => {
       return `The screenshot of the failure is ${file}; Playwright's error context is next to it.`;
     },
   });
-
-  return screenshot;
 };
-
-/**
- * Separates the sections of a prompt by a blank line.
- */
-const PROMPT_SECTION_SEPARATOR = '\n\n';
 
 /**
  * What Claude reads when it writes the first spec of a case.
@@ -82,7 +80,7 @@ interface FailedRun {
  * What Claude reads when it judges a failed run of a spec.
  */
 const judgePrompt = ({ caseJson, failure, outcome, specFile }: FailedRun) => {
-  return Array.join([`The spec ${specFile} failed for this case:`, caseJson, 'Playwright reported:', failure, keptFiles(outcome), 'Judge who is at fault.'], PROMPT_SECTION_SEPARATOR);
+  return Array.join([`The spec ${specFile} failed for this case:`, caseJson, 'Playwright reported:', failure, screenshotNote(outcome), 'Judge who is at fault.'], PROMPT_SECTION_SEPARATOR);
 };
 
 /**

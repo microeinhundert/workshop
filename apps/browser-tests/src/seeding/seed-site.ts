@@ -5,16 +5,12 @@ import { packagePath, sitePath } from '#src/package-paths.ts';
 import { type Scenario, ScenarioJsonSchema } from '#src/scenarios/scenario.ts';
 import { seedEnvironment, type SeedTarget } from '#src/seeding/seed-environment.ts';
 import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
+import { VP } from '#src/tools/vite-plus.ts';
 
 /**
  * The Vitest configuration of a seeding run, in this package.
  */
 const SEED_CONFIG = 'src/seeding/seed.vitest.config.ts';
-
-/**
- * Vite+'s executable, which npm puts on the `PATH` of every script from the workspace's `node_modules/.bin`.
- */
-const VP = 'vp';
 
 /**
  * Writes a scenario as the JSON the seeding run reads.

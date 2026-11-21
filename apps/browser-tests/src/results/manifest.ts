@@ -4,7 +4,7 @@ import { Schema } from 'effect';
  * How a case ended: its spec passed; it failed because the app is at fault; or it is inconclusive because its spec
  * could not be made to work.
  */
-export const VerdictSchema = Schema.Literals(['passed', 'failed', 'inconclusive']);
+const VerdictSchema = Schema.Literals(['passed', 'failed', 'inconclusive']);
 
 /**
  * How a case ended.
@@ -14,7 +14,7 @@ export type Verdict = typeof VerdictSchema.Type;
 /**
  * One step of a case: what the user does and what the app is expected to show.
  */
-export const StepSchema = Schema.Struct({ action: Schema.NonEmptyString, expected: Schema.NonEmptyString });
+const StepSchema = Schema.Struct({ action: Schema.NonEmptyString, expected: Schema.NonEmptyString });
 
 /**
  * The steps of a case: at least one.
@@ -60,14 +60,19 @@ export const NotTestedSchema = Schema.Struct({ reason: Schema.NonEmptyString, us
 export type NotTested = typeof NotTestedSchema.Type;
 
 /**
+ * The finding that a pull request has nothing to test, with the reason; the plan and the manifest share it.
+ */
+export const NothingToTestSchema = Schema.Struct({
+  kind: Schema.Literal('nothing-to-test'),
+  reason: Schema.NonEmptyString.annotate({ description: 'Why the pull request changes nothing a user can see in the browser.' }),
+});
+
+/**
  * The manifest of a results folder: every case of the run in the order they ran, with the planned cases that did not
  * run, or the finding that the pull request has nothing to test. It is the only contract between the `run` command,
  * which writes it, and the `report` command, which reads it.
  */
-export const ManifestSchema = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal('nothing-to-test'), reason: Schema.NonEmptyString }),
-  Schema.Struct({ cases: Schema.Array(CaseResultSchema), kind: Schema.Literal('cases'), notTested: Schema.Array(NotTestedSchema) }),
-]);
+const ManifestSchema = Schema.Union([NothingToTestSchema, Schema.Struct({ cases: Schema.Array(CaseResultSchema), kind: Schema.Literal('cases'), notTested: Schema.Array(NotTestedSchema) })]);
 
 /**
  * The manifest of a results folder.

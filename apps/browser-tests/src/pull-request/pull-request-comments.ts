@@ -1,8 +1,8 @@
 import { Array, Context, Effect, FileSystem, Layer, Option, Path, Schema, String } from 'effect';
-import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
+import type { ChildProcessSpawner } from 'effect/process';
 
+import { gh } from '#src/tools/github-cli.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
 
 /**
  * A comment of a pull request, as far as the CLI reads it.
@@ -20,15 +20,6 @@ const CommentPagesSchema = Schema.fromJsonString(Schema.Array(Schema.Array(Comme
 const decodePages = Schema.decodeEffect(CommentPagesSchema);
 
 /**
- * Runs GitHub's CLI against the REST API of the checkout's repository and returns what it printed.
- */
-const ghApi = Effect.fnUntraced(function* (args: readonly string[]) {
-  const run = yield* Effect.flatMap(runTool('gh api', ChildProcess.make('gh', ['api', ...args], { forceKillAfter: TOOL_SHUTDOWN_GRACE })), requireSuccess);
-
-  return run.stdout;
-});
-
-/**
  * Sends a comment body to an endpoint. The body travels in a file, so no shell or argument limit touches it.
  */
 const sendBody = Effect.fnUntraced(
@@ -39,7 +30,7 @@ const sendBody = Effect.fnUntraced(
     const file = path.join(folder, 'body.md');
 
     yield* fileSystem.writeFileString(file, body);
-    yield* ghApi(['--method', method, endpoint, '--field', `body=@${file}`, '--silent']);
+    yield* gh(['api', '--method', method, endpoint, '--field', `body=@${file}`, '--silent']);
   },
   Effect.scoped,
   Effect.catchTag('PlatformError', (cause) => {
@@ -51,7 +42,7 @@ const sendBody = Effect.fnUntraced(
  * Lists every comment of a pull request, across all pages.
  */
 const listComments = Effect.fnUntraced(function* (pullRequest: number) {
-  const output = yield* ghApi([`repos/{owner}/{repo}/issues/${pullRequest}/comments`, '--paginate', '--slurp']);
+  const output = yield* gh(['api', `repos/{owner}/{repo}/issues/${pullRequest}/comments`, '--paginate', '--slurp']);
 
   const pages = yield* Effect.mapError(decodePages(output), (cause) => {
     return ToolFailed.make({ message: `gh returned an unreadable comment listing for pull request ${pullRequest}.`, output: cause.message });
