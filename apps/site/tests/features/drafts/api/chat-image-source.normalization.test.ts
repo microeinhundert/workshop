@@ -5,7 +5,7 @@ import { stubClient } from '@studio/test-kit/http-client-stub.ts';
 import { iccProfile } from '@studio/test-kit/icc-profiles.ts';
 import { exifOrientation, iccSegments, IPTC_RECORD, type JpegSegment, jpegSegments, withJpegSegments, XMP_WITH_GPS } from '@studio/test-kit/jpeg-segments.ts';
 import { png } from '@studio/test-kit/png-images.ts';
-import { Array, Effect, Option, Result } from 'effect';
+import { Array, Effect, Number, Option, Result } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
 import { ImageUpload } from '#src/features/drafts/model/image-upload.ts';
@@ -143,7 +143,7 @@ describe('Chat image source normalization', () => {
 
       const [red = 0, green = 0, blue = 0] = pixelAt(pixels, 100, 100);
 
-      assert.isAtLeast(Math.min(red, green, blue), 250);
+      assert.isAtLeast(Number.ReducerMin.combineAll([red, green, blue]), 250);
     });
   });
 

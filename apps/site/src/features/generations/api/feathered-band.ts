@@ -17,7 +17,7 @@ export interface BlurredScene {
  * How much of the blur shows at a pixel of the region: fully inside, fading over the feather width towards the edge.
  */
 const blurWeight = (region: FaceMaskRegion, column: number, row: number) => {
-  const edgeDistance = Math.min(column, region.width - 1 - column, row, region.height - 1 - row);
+  const edgeDistance = Number.ReducerMin.combineAll([column, region.width - 1 - column, row, region.height - 1 - row]);
 
   return Number.min(1, (edgeDistance + 1) / (region.feather + 1));
 };
