@@ -1,5 +1,6 @@
 import { SITE_ORIGIN_VARIABLE } from '#src/browser/spec-environment.ts';
 import { STAND_IN_ORIGIN_VARIABLE } from '#src/site/site-environment.ts';
+import { WITHHELD_SECRETS } from '#src/tools/withheld-secrets.ts';
 
 /**
  * Environment variable that carries the scenario to build, as JSON.
@@ -15,8 +16,8 @@ export interface SeedTarget {
 }
 
 /**
- * The environment a seeding run reads its task from, on top of the caller's.
+ * The environment a seeding run reads its task from, on top of the caller's without its secrets.
  */
 export const seedEnvironment = ({ siteOrigin, standInOrigin }: SeedTarget, scenarioJson: string) => {
-  return { [SCENARIO_VARIABLE]: scenarioJson, [SITE_ORIGIN_VARIABLE]: siteOrigin, [STAND_IN_ORIGIN_VARIABLE]: standInOrigin };
+  return { ...WITHHELD_SECRETS, [SCENARIO_VARIABLE]: scenarioJson, [SITE_ORIGIN_VARIABLE]: siteOrigin, [STAND_IN_ORIGIN_VARIABLE]: standInOrigin };
 };

@@ -10,6 +10,7 @@ import { portFlag } from '#src/commands/port-flag.ts';
 import { resultsFlag } from '#src/commands/results-flag.ts';
 import type { Plan, PlannedCase } from '#src/plan/plan.ts';
 import { planPullRequest } from '#src/plan/planner.ts';
+import { requireCheckoutOf } from '#src/pull-request/pull-request-checkout.ts';
 import { PullRequests } from '#src/pull-request/pull-requests.ts';
 import type { Manifest } from '#src/results/manifest.ts';
 import { prepareResultsFolder, writeManifest } from '#src/results/results-folder.ts';
@@ -47,7 +48,7 @@ const planOf = ({ maxCases, model, pr }: RunCommandOptions) => {
     onNone: Function.constant(Effect.succeed(FIXED_PLAN)),
     onSome: Effect.fnUntraced(function* (number) {
       const pullRequests = yield* PullRequests;
-      const pullRequest = yield* pullRequests.read(number);
+      const pullRequest = yield* Effect.flatMap(pullRequests.read(number), requireCheckoutOf);
 
       return yield* planPullRequest(pullRequest, { maxCases, model });
     }),

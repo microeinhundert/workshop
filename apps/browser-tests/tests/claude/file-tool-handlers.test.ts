@@ -1,9 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Path, type Schema, Stream } from 'effect';
+import { ChildProcess } from 'effect/process';
 
 import { fileToolHandlers } from '#src/claude/file-tool-handlers.ts';
 import { FileContentSchema, FileToolRefused, FileTools } from '#src/claude/file-tools.ts';
+import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
 
 /**
  * The first bytes of every PNG file.
@@ -25,6 +27,18 @@ const makeFolders = Effect.fnUntraced(function* () {
   yield* fileSystem.writeFileString(path.join(scratch, 'pull-request.md'), '# Show the gallery\n');
 
   return { checkout, scratch };
+});
+
+/**
+ * Makes the checkout a Git repository that ignores the given file, which it holds.
+ */
+const ignoredFile = Effect.fnUntraced(function* (checkout: string, name: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  yield* Effect.flatMap(runTool('git init', ChildProcess.make('git', ['init', '--quiet'], { cwd: checkout, forceKillAfter: TOOL_SHUTDOWN_GRACE })), requireSuccess);
+  yield* fileSystem.writeFileString(path.join(checkout, '.gitignore'), `${name}\n`);
+  yield* fileSystem.writeFileString(path.join(checkout, name), 'ANTHROPIC_API_KEY=sk-ant-secret\n');
 });
 
 /**
@@ -70,6 +84,30 @@ layer(NodeServices.layer)('File tools', (it) => {
 
       assert.isTrue(read.isFailure);
       assert.deepStrictEqual(read.result, FileToolRefused.make({ message: '/etc/hosts lies outside the checkout and the scratch folder.' }));
+    });
+  });
+
+  it.effect('refuses to read a file of the checkout that links to a file outside it', () => {
+    return Effect.gen(function* () {
+      const folders = yield* makeFolders();
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      yield* fileSystem.symlink('/etc/hosts', path.join(folders.checkout, 'hosts'));
+
+      const read = yield* callTool(folders, 'read_file', { path: 'hosts' });
+
+      assert.deepStrictEqual(read.result, FileToolRefused.make({ message: 'hosts lies outside the checkout and the scratch folder.' }));
+    });
+  });
+
+  it.effect('refuses to read a file of the checkout that Git ignores', () => {
+    return Effect.gen(function* () {
+      const folders = yield* makeFolders();
+      yield* ignoredFile(folders.checkout, '.env');
+
+      const read = yield* callTool(folders, 'read_file', { path: '.env' });
+
+      assert.deepStrictEqual(read.result, FileToolRefused.make({ message: '.env is ignored by Git, like local secrets and build output; read the files Git tracks.' }));
     });
   });
 

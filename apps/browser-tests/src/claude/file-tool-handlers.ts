@@ -33,17 +33,61 @@ const refused = (message: string) => {
 };
 
 /**
- * The absolute path Claude means and the readable folder it lies in, or a refusal for a path outside them.
+ * Git's exit code for a path that a `.gitignore` rule ignores.
+ */
+const IGNORED = ChildProcessSpawner.ExitCode(0);
+
+/**
+ * The folder of installed packages, which Git ignores and Claude may still read for the APIs of the dependencies.
+ */
+const DEPENDENCIES = 'node_modules';
+
+/**
+ * The path Claude means, with its links resolved, and the readable folder it lies in, or a refusal for a path
+ * outside them. Links are resolved on both sides, so a link inside a readable folder cannot lead out of it.
  */
 const resolveReadable = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const absolute = path.resolve(access.checkout, requested);
+  const absolute = yield* fileSystem.realPath(path.resolve(access.checkout, requested));
+  const realAccess: FileAccess = { checkout: yield* fileSystem.realPath(access.checkout), scratch: yield* fileSystem.realPath(access.scratch) };
 
-  const root = yield* Effect.mapError(Effect.fromOption(readableRoot(access)(absolute)), () => {
+  const realRoot = yield* Effect.mapError(Effect.fromOption(readableRoot(realAccess)(absolute)), () => {
     return refused(`${requested} lies outside the checkout and the scratch folder.`);
   });
 
-  return { absolute, root };
+  const root = realRoot === realAccess.checkout ? access.checkout : access.scratch;
+
+  return { absolute, relative: path.relative(realRoot, absolute), root };
+});
+
+/**
+ * Whether a path of the checkout lies in the installed packages.
+ */
+const isDependency = (relative: string, separator: string) => {
+  return Array.contains(String.split(relative, separator), DEPENDENCIES);
+};
+
+/**
+ * A file Claude may read: a readable path, refused when it lies in the checkout and Git ignores it, outside the
+ * installed packages; local secrets such as `.dev.vars` and `.env` live there. A checkout that is no Git repository
+ * ignores nothing.
+ */
+const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
+  const path = yield* Path.Path;
+  const resolved = yield* resolveReadable(access, requested);
+
+  if (resolved.root !== access.checkout || isDependency(resolved.relative, path.sep)) {
+    return resolved;
+  }
+
+  const check = yield* runTool('git check-ignore', ChildProcess.make('git', ['check-ignore', '--quiet', '--', resolved.relative], { cwd: resolved.root, forceKillAfter: TOOL_SHUTDOWN_GRACE }));
+
+  if (check.exitCode === IGNORED) {
+    return yield* refused(`${requested} is ignored by Git, like local secrets and build output; read the files Git tracks.`);
+  }
+
+  return resolved;
 });
 
 /**
@@ -52,7 +96,7 @@ const resolveReadable = Effect.fnUntraced(function* (access: FileAccess, request
 const readFile = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const { absolute } = yield* resolveReadable(access, requested);
+  const { absolute } = yield* resolveFile(access, requested);
   const info = yield* fileSystem.stat(absolute);
 
   if (info.type === 'Directory' || !ByteSize.isLessThanOrEqualTo(info.size, READ_LIMIT)) {
@@ -136,9 +180,8 @@ const matchPathPrefix = (root: string, checkout: string) => {
  * Searches the files under a folder for an extended regular expression.
  */
 const searchFiles = Effect.fnUntraced(function* (access: FileAccess, requested: string, pattern: string) {
-  const path = yield* Path.Path;
-  const { absolute, root } = yield* resolveReadable(access, requested);
-  const args = searchArguments(pattern, path.relative(root, absolute) || '.', root === access.checkout);
+  const { relative, root } = yield* resolveReadable(access, requested);
+  const args = searchArguments(pattern, relative || '.', root === access.checkout);
   const run = yield* runTool('git grep', ChildProcess.make('git', args, { cwd: root, forceKillAfter: TOOL_SHUTDOWN_GRACE }));
 
   if (run.exitCode === NO_MATCHES) {

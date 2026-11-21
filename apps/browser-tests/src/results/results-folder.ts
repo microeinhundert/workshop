@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Path, Schema } from 'effect';
+import { Array, Effect, FileSystem, Path, Schema } from 'effect';
 
 import { type Manifest, MANIFEST_FILE, ManifestFileSchema } from '#src/results/manifest.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
@@ -14,13 +14,36 @@ const encodeManifest = Schema.encodeEffect(ManifestFileSchema);
 const decodeManifest = Schema.decodeEffect(ManifestFileSchema);
 
 /**
- * Empties the results folder, creating it when it is missing, so it holds only what this run writes.
+ * Whether a folder may be emptied for a run: it is missing or empty, or a run wrote it and left its manifest.
+ */
+const isResultsFolder = Effect.fnUntraced(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const exists = yield* fileSystem.exists(folder);
+
+  if (!exists) {
+    return true;
+  }
+
+  const entries = yield* fileSystem.readDirectory(folder);
+
+  return Array.isReadonlyArrayEmpty(entries) || Array.contains(entries, MANIFEST_FILE);
+});
+
+/**
+ * Empties the results folder, creating it when it is missing, so it holds only what this run writes. A folder that
+ * holds files but no manifest is refused and left as it is: `--results` must never empty a folder no run wrote.
  */
 export const prepareResultsFolder = Effect.fn('prepareResultsFolder')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const emptiable = yield* isResultsFolder(folder);
+
+  if (!emptiable) {
+    return yield* ToolFailed.make({ message: `${folder} holds files but no ${MANIFEST_FILE}, so no run wrote it; name an empty folder or one a run wrote.`, output: '' });
+  }
 
   yield* fileSystem.remove(folder, { force: true, recursive: true });
-  yield* fileSystem.makeDirectory(folder, { recursive: true });
+
+  return yield* fileSystem.makeDirectory(folder, { recursive: true });
 });
 
 /**

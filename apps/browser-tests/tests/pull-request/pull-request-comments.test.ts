@@ -9,7 +9,13 @@ import { PullRequestComments, upsertComment } from '#src/pull-request/pull-reque
 const MARKER = '<!-- report -->';
 
 /**
- * The comments of one pull request in memory, starting from the given bodies; ids count from 1.
+ * The account the report is posted with.
+ */
+const REPORTER = 'browser-tests-bot';
+
+/**
+ * The comments of one pull request in memory, starting from the given bodies written by a reviewer; the report's
+ * own comments are the reporter's. Ids count from 1.
  */
 const commentsLayer = (bodies: readonly string[]) => {
   return Layer.effect(
@@ -17,19 +23,20 @@ const commentsLayer = (bodies: readonly string[]) => {
     Effect.gen(function* () {
       const comments = yield* Ref.make(
         Array.map(bodies, (body, index) => {
-          return { body, id: index + 1 };
+          return { author: 'reviewer', body, id: index + 1 };
         }),
       );
 
       return PullRequestComments.of({
         create: (_pullRequest, body) => {
           return Ref.update(comments, (existing) => {
-            return [...existing, { body, id: existing.length + 1 }];
+            return [...existing, { author: REPORTER, body, id: existing.length + 1 }];
           });
         },
         list: () => {
           return Ref.get(comments);
         },
+        reporter: Effect.succeed(REPORTER),
         update: (commentId, body) => {
           return Ref.update(
             comments,
@@ -38,7 +45,7 @@ const commentsLayer = (bodies: readonly string[]) => {
                 return comment;
               }
 
-              return { body, id: commentId };
+              return { ...comment, body };
             }),
           );
         },
@@ -94,5 +101,14 @@ describe('Pull request comments', () => {
       const posted = yield* bodies;
       assert.deepStrictEqual(posted, [`See ${MARKER} above.`, `${MARKER}\nreport`]);
     }).pipe(withComments([`See ${MARKER} above.`]));
+  });
+
+  it.effect("adds its own comment instead of taking over someone else's comment with the marker", () => {
+    return Effect.gen(function* () {
+      yield* upsertComment(1, MARKER, `${MARKER}\nreport`);
+
+      const posted = yield* bodies;
+      assert.deepStrictEqual(posted, [`${MARKER}\nplanted`, `${MARKER}\nreport`]);
+    }).pipe(withComments([`${MARKER}\nplanted`]));
   });
 });

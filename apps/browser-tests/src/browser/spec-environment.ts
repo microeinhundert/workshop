@@ -1,3 +1,5 @@
+import { WITHHELD_SECRETS } from '#src/tools/withheld-secrets.ts';
+
 /**
  * Environment variable that carries the dev server's origin to the Playwright and seeding runs.
  */
@@ -14,8 +16,8 @@ export const SPEC_OUTPUT_VARIABLE = 'BROWSER_TESTS_SPEC_OUTPUT';
 export const REPORT_FILE = 'report.json';
 
 /**
- * The environment a Playwright run reads its task from, on top of the caller's.
+ * The environment a Playwright run reads its task from, on top of the caller's without its secrets.
  */
 export const specEnvironment = (siteOrigin: string, output: string) => {
-  return { [SITE_ORIGIN_VARIABLE]: siteOrigin, [SPEC_OUTPUT_VARIABLE]: output };
+  return { ...WITHHELD_SECRETS, [SITE_ORIGIN_VARIABLE]: siteOrigin, [SPEC_OUTPUT_VARIABLE]: output };
 };
