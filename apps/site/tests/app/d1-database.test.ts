@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { D1Client } from '@effect/sql-d1';
 import { assert, layer } from '@effect/vitest';
-import { Array, DateTime, Effect, Schema, Struct } from 'effect';
+import { Array, DateTime, Effect, Option, Schema, Struct } from 'effect';
 import { Reactivity } from 'effect/reactivity';
 
 import { openD1Database } from '#src/app/d1-database.ts';
@@ -9,7 +9,7 @@ import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { SQL_NAMING } from '#src/shared/api/database/sql-naming.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
-import { generation } from '#tests/helpers/generation-records.ts';
+import { emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 import { localD1 } from '#tests/helpers/local-d1.ts';
 import { tableNames } from '#tests/helpers/table-names.ts';
 
@@ -79,7 +79,7 @@ layer(NodeServices.layer, {
         const binding = yield* localD1;
         const database = yield* openD1Database(binding);
         yield* database.migrator.migrate;
-        const generations = new SqlGenerations(database.sql, OWNER);
+        const generations = new SqlGenerations(database, OWNER);
         yield* generations.save(generation('Ready'));
 
         yield* generations.favorite(generation('Ready').ref, FAVORITED);
@@ -89,6 +89,28 @@ layer(NodeServices.layer, {
         const afterDeletion = yield* generations.listFavorites();
         assert.deepStrictEqual(Array.map(Array.filter(favorites.items, Schema.is(Generation)), Struct.get('favoritedAt')), [FAVORITED]);
         assert.lengthOf(afterDeletion.items, 0);
+      });
+    },
+    WORKERD_TIMEOUT,
+  );
+
+  it.effect(
+    'moves a generation into a new group in D1, storing the group in the same batch',
+    () => {
+      return Effect.gen(function* () {
+        const binding = yield* localD1;
+        const database = yield* openD1Database(binding);
+        yield* database.migrator.migrate;
+        const generations = new SqlGenerations(database, OWNER);
+        yield* generations.save(generation('Ready'));
+
+        const joined = yield* generations.startGroup(generation('Ready').ref, emptyGroup());
+
+        const members = yield* generations.members(emptyGroup().ref);
+        const page = yield* generations.listAll();
+        assert.deepStrictEqual(Option.getOrUndefined(joined), emptyGroup().requestId);
+        assert.deepStrictEqual(Array.map(members, Struct.get('requestId')), [generation('Ready').requestId]);
+        assert.deepStrictEqual(Array.map(page.items, Struct.get('requestId')), [emptyGroup().requestId]);
       });
     },
     WORKERD_TIMEOUT,

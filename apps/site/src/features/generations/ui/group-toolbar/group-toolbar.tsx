@@ -2,8 +2,9 @@ import { type ComponentProgram, onEvent } from '@studio/ui/binding/component-pro
 import { Button } from '@studio/ui/components/button/button.tsx';
 import type { Handle } from 'remix/component';
 
-import { groupProgressText } from '#src/features/generations/model/group-display.ts';
+import { acceptsAdditions, groupProgressText } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
+import { GroupAddition } from '#src/features/generations/ui/group-addition/group-addition.tsx';
 
 import styles from '#src/features/generations/ui/group-toolbar/group-toolbar.module.css';
 
@@ -17,8 +18,8 @@ interface GroupToolbarProps {
 }
 
 /**
- * The group's progress panel: how many images are ready, as a count and a bar, the progress note and the manual
- * refresh button.
+ * The group's progress panel: how many images are ready, as a count and a bar, the progress note, the manual
+ * refresh button and, unless the group was deleted, the form that adds more images to it.
  */
 export const GroupToolbar = (handle: Handle<GroupToolbarProps>) => {
   const refresh = onEvent(handle, 'click', () => {
@@ -39,9 +40,12 @@ export const GroupToolbar = (handle: Handle<GroupToolbarProps>) => {
             {groupProgressText(group)}
           </output>
         </div>
-        <Button disabled={busy} id="refresh" mix={refresh} type="button" variant="secondary">
-          Refresh status
-        </Button>
+        <div class={styles.actions}>
+          {acceptsAdditions(group) && <GroupAddition group={group} onAdded={handle.props.onRefresh} />}
+          <Button disabled={busy} id="refresh" mix={refresh} type="button" variant="secondary">
+            Refresh status
+          </Button>
+        </div>
       </section>
     );
   };

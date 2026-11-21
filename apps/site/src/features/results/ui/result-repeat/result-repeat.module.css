@@ -1,0 +1,15 @@
+.repeat {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  border: var(--size-border) solid var(--color-line);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  padding: var(--space-5) var(--space-6);
+}
+
+.notice {
+  display: block;
+  font-size: var(--font-size-small);
+  color: var(--color-muted);
+}

@@ -59,3 +59,17 @@ export const groupProgressQuery = Atom.family((address: GenerationRef) => {
 
   return StudioClient.runtime.atom(progress).pipe(Atom.withReactivity(GENERATION_KEYS));
 });
+
+/**
+ * The live progress of one generation while it generates: the outcome of each poll the Worker streams until the
+ * generation settles.
+ */
+export const generationProgressQuery = Atom.family((address: GenerationRef) => {
+  const progress = Stream.unwrap(
+    StudioClient.useSync((client) => {
+      return client('GenerationProgress', address);
+    }),
+  );
+
+  return StudioClient.runtime.atom(progress);
+});

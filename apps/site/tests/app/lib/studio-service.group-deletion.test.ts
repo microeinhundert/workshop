@@ -5,6 +5,7 @@ import { Effect, Exit, Function, Option } from 'effect';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { keysUnder } from '#tests/helpers/bucket.ts';
@@ -17,9 +18,9 @@ import { afterFirstWrite } from '#tests/helpers/write-hooks.ts';
 const RESULTS_PREFIX = 'users/alice/results/';
 
 /**
- * Deletes the group right after the given queued member is claimed for submission, before it is paid for.
+ * Deletes the group right after the next member is claimed for submission, before it is paid for.
  */
-const deleteGroupAfterClaim = Effect.fn('deleteGroupAfterClaim')(function* (ref: GenerationRef, member: GenerationRef) {
+const deleteGroupAfterClaim = Effect.fn('deleteGroupAfterClaim')(function* (ref: GenerationRef) {
   const fixture = yield* ApplicationFixture;
 
   const deletion = yield* detached((app) => {
@@ -32,7 +33,7 @@ const deleteGroupAfterClaim = Effect.fn('deleteGroupAfterClaim')(function* (ref:
       write: fixture.ports.generations.repository.claim,
     },
     (record) => {
-      return record.requestId === member.requestId && record.status === 'Submitting';
+      return record.status === 'Submitting';
     },
     deletion,
   );
@@ -100,7 +101,7 @@ layer(applicationLayer, {
     });
   });
 
-  it.effect('does not submit queued members after the group is deleted', () => {
+  it.effect('does not submit the rest of a group request after the group is deleted', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(4);
 
@@ -113,9 +114,8 @@ layer(applicationLayer, {
 
   it.effect('rechecks the group after claiming a member and before paying for it', () => {
     return Effect.gen(function* () {
-      const { app, group, ref } = yield* startedGroup(4);
-      const member = yield* memberRef(group, 3);
-      yield* deleteGroupAfterClaim(ref, member);
+      const { app, ref } = yield* startedGroup(4);
+      yield* deleteGroupAfterClaim(ref);
 
       yield* Effect.exit(app.submitGroup(ref, 4));
 
@@ -123,15 +123,34 @@ layer(applicationLayer, {
     });
   });
 
-  it.effect('reserves even the unsubmitted member IDs', () => {
+  it.effect('adds no images to a deleted group', () => {
     return Effect.gen(function* () {
-      const { app, group, ref } = yield* startedGroup(4);
+      const { app, ref } = yield* startedGroup(4);
       yield* app.deleteGroup(ref);
-      const member = yield* memberRef(group, 3);
 
-      yield* Effect.exit(app.generate(member));
+      const failure = yield* Effect.flip(
+        app.addToGroup(ref, {
+          count: 2,
+          requestId: 'more',
+        }),
+      );
 
+      assert.strictEqual(failure._tag, 'NotFoundError');
       yield* expectSubmissions(3);
+    });
+  });
+
+  it.effect('deletes every member of a group, repeats included', () => {
+    return Effect.gen(function* () {
+      const { app, group, ref } = yield* startedGroup(1);
+      const member = yield* memberRef(group, 0);
+      yield* app.repeat(member, 'repeat-1');
+
+      const deletion = yield* app.deleteGroup(ref);
+
+      const repeatDeleted = yield* isTombstone(generationRef(ref.draftId, 'repeat-1'));
+      assert.strictEqual(deletion.count, 2);
+      assert.isTrue(repeatDeleted);
     });
   });
 

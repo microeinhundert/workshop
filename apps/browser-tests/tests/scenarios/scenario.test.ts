@@ -11,7 +11,7 @@ const decodeScenario = Schema.decodeEffect(ScenarioJsonSchema);
 describe('Scenario', () => {
   it.effect('combines several builders in their order', () => {
     return Effect.gen(function* () {
-      const scenario = yield* decodeScenario('[{"builder":"completed-generations","count":2},{"builder":"batch-in-progress","size":3},{"builder":"failed-generation"}]');
+      const scenario = yield* decodeScenario('[{"builder":"completed-generations","count":2},{"builder":"group-in-progress","size":3},{"builder":"failed-generation"}]');
 
       assert.deepStrictEqual(scenario, [
         {
@@ -19,7 +19,7 @@ describe('Scenario', () => {
           count: 2,
         },
         {
-          builder: 'batch-in-progress',
+          builder: 'group-in-progress',
           size: 3,
         },
         {
@@ -59,8 +59,8 @@ describe('Scenario', () => {
       name: 'a fractional count',
     },
     {
-      json: '[{"builder":"batch-in-progress","size":1}]',
-      name: 'a batch of one',
+      json: '[{"builder":"group-in-progress","size":1}]',
+      name: 'a group of one',
     },
     {
       json: '{"builder":"connected-key"}',

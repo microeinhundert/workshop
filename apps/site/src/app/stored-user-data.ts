@@ -1,5 +1,4 @@
 import { ConfigProvider, Context, Effect } from 'effect';
-import type { SqlClient } from 'effect/sql/SqlClient';
 
 import { UserData } from '#src/app/lib/user-data.ts';
 import type { Databases } from '#src/app/request-database.ts';
@@ -15,6 +14,7 @@ import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { R2Results } from '#src/features/results/api/r2-results.ts';
 import { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
+import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import type { ObjectBucket } from '#src/shared/api/object-bucket.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import { credentialEncryptionKey } from '#src/shared/lib/credential-encryption-key.ts';
@@ -26,7 +26,7 @@ import { CredentialConfigurationError } from '#src/shared/model/studio-failures.
  */
 interface UserStores {
   readonly bucket: ObjectBucket;
-  readonly sql: SqlClient;
+  readonly database: RecordDatabase;
   readonly userId: string;
 }
 
@@ -34,14 +34,14 @@ interface UserStores {
  * Binds every repository to one user: record repositories query only that user's rows, and blob stores address only
  * that user's R2 key prefix, so no adapter can reach another user's data.
  */
-export const storageAdapters = ({ bucket, sql, userId }: UserStores) => {
+export const storageAdapters = ({ bucket, database, userId }: UserStores) => {
   const storage = new UserStorage(bucket, userId);
 
   return {
-    compositions: new SqlCompositions(sql, userId),
-    generations: new SqlGenerations(sql, userId),
+    compositions: new SqlCompositions(database.sql, userId),
+    generations: new SqlGenerations(database, userId),
     images: new R2Images(storage),
-    results: new R2Results(storage, new SqlPreviewDimensions(sql, userId)),
+    results: new R2Results(storage, new SqlPreviewDimensions(database.sql, userId)),
   };
 };
 
@@ -77,16 +77,16 @@ export const storedUserData = ({ crypto, databases, environment, gate }: UserDat
     open: Effect.fn('UserData.open')(function* (userId: string) {
       const configuration = yield* ConfigProvider.ConfigProvider;
       const encryptionKey = CREDENTIAL_KEY.pipe(Effect.provideService(ConfigProvider.ConfigProvider, configuration));
-      const { migrator, sql } = yield* databases.open(environment);
-      yield* gate(migrator);
+      const database = yield* databases.open(environment);
+      yield* gate(database.migrator);
 
       const adapters = storageAdapters({
         bucket: environment.BUCKET,
-        sql,
+        database,
         userId,
       });
 
-      const credentials = new EncryptedCredentialVault(sql, {
+      const credentials = new EncryptedCredentialVault(database.sql, {
         crypto,
         encryptionKey,
         userId,

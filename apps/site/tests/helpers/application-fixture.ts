@@ -1,6 +1,6 @@
 import { png } from '@studio/test-kit/png-images.ts';
 import { Context, Effect, Layer } from 'effect';
-import { SecureRandom } from 'effect/crypto';
+import { Digest, SecureRandom } from 'effect/crypto';
 
 import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
 import { UserData, type UserPorts } from '#src/app/lib/user-data.ts';
@@ -98,7 +98,7 @@ const imageAdapters = (ports: Ports) => {
  */
 const fixtureLayer = (ports: Ports) => {
   return studioLayer.pipe(
-    Layer.provide(Layer.mergeAll(imageAdapters(ports), Layer.succeed(KeyVerification, ports.keyVerifier), Layer.succeed(SecureRandom.SecureRandom, ports.random))),
+    Layer.provide(Layer.mergeAll(imageAdapters(ports), Layer.succeed(KeyVerification, ports.keyVerifier), Layer.succeed(SecureRandom.SecureRandom, ports.random), Digest.layerWebCrypto)),
     Layer.provideMerge(Layer.mergeAll(domainEventBus(ConnectionEvents), domainEventBus(GenerationEvents))),
   );
 };
@@ -127,7 +127,7 @@ export const applicationLayer = Layer.unwrap(
   Effect.gen(function* () {
     const bytes = png();
     const database = yield* migratedDatabase;
-    const ports = createPorts(bytes, database.sql);
+    const ports = createPorts(bytes, database);
 
     return Layer.mergeAll(
       fixtureLayer(ports),

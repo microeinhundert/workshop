@@ -1,6 +1,6 @@
 # Records live in D1, migrated by a Studio migrator through an operator endpoint
 
-- Status: accepted
+- Status: accepted; its rule on writes is amended by ADR 0003
 - Date: 2026-11-21
 - Issue: #69 (part of #68)
 

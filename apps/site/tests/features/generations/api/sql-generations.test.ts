@@ -21,7 +21,7 @@ const DELETED = DateTime.makeUnsafe('2026-01-02T00:00:00.000Z');
 const ownerGenerations = Effect.gen(function* () {
   const database = yield* migratedDatabase;
 
-  return new SqlGenerations(database.sql, OWNER);
+  return new SqlGenerations(database, OWNER);
 });
 
 /**
@@ -169,9 +169,9 @@ describe('SQL generation repository', () => {
   it.effect('keeps every user to their own records', () => {
     return Effect.gen(function* () {
       const database = yield* migratedDatabase;
-      yield* new SqlGenerations(database.sql, 'bob').save(generation('Pending'));
+      yield* new SqlGenerations(database, 'bob').save(generation('Pending'));
 
-      const page = yield* new SqlGenerations(database.sql, OWNER).listAll();
+      const page = yield* new SqlGenerations(database, OWNER).listAll();
 
       assert.lengthOf(page.items, 0);
     });

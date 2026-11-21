@@ -3,7 +3,6 @@ import { Array, Duration, Effect, Option, Result, Schema, Stream } from 'effect'
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import type { PollingGuidanceSchema } from '#src/features/generations/model/generation-views.ts';
 import { type GroupMember, nextPollCursor, pendingSlice } from '#src/features/generations/model/group-members.ts';
-import { MAX_GROUP_COUNT } from '#src/features/generations/model/group-request.ts';
 import { POLL_CHECK_INTERVAL } from '#src/features/generations/model/polling-policy.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -15,16 +14,9 @@ import { ValidationError } from '#src/shared/model/studio-failures.ts';
 const MEMBER_POLL_TIMEOUT = Duration.seconds(5);
 
 /**
- * Whether a poll cursor names a valid member position.
+ * Whether a poll cursor names a member position; a position past the last member wraps around the group.
  */
-const isPollCursor = Schema.is(
-  Schema.Int.check(
-    Schema.isBetween({
-      maximum: MAX_GROUP_COUNT - 1,
-      minimum: 0,
-    }),
-  ),
-);
+const isPollCursor = Schema.is(Schema.Natural);
 
 /**
  * Checks one generation without touching its group, giving up on the provider after a timeout.
@@ -69,7 +61,7 @@ const requirePollCursor = (cursor: number): Result.Result<number, ValidationErro
   if (!isPollCursor(cursor)) {
     return Result.fail(
       ValidationError.make({
-        message: `Bulk poll cursor must be an integer from 0 to ${MAX_GROUP_COUNT - 1}`,
+        message: 'Group poll cursor must be a whole number from 0',
       }),
     );
   }
@@ -82,7 +74,7 @@ const requirePollCursor = (cursor: number): Result.Result<number, ValidationErro
  * poll.
  */
 const pollMember = Effect.fn('Generations.pollMember')(function* <Failure extends MemberFailure, Requirements>(observe: Observe<Failure, Requirements>, member: GroupMember) {
-  const outcome = yield* Effect.result(observe(member.ref, MEMBER_POLL_TIMEOUT));
+  const outcome = yield* Effect.result(observe(member.generation.ref, MEMBER_POLL_TIMEOUT));
 
   return Result.mapError(outcome, (failure) => {
     return {
@@ -109,7 +101,7 @@ const pollMembers = <Failure extends MemberFailure, Requirements>(observe: Obser
 
 /**
  * Builds the operation that checks the next slice of pending members, projects the group once and returns it with a
- * cursor for the following poll. Queued members are never submitted here.
+ * cursor for the following poll. Polling never submits anything.
  */
 export const pollGroupOperation = <Failure extends MemberFailure, Requirements>(services: RecordServices, observe: Observe<Failure, Requirements>) => {
   return Effect.fn('Generations.pollGroup')(function* (ref: GenerationRef, requestedCursor: number) {
@@ -118,8 +110,8 @@ export const pollGroupOperation = <Failure extends MemberFailure, Requirements>(
     });
 
     const group = yield* loadGroup(services.draftAccess, ref);
-    const jobs = yield* loadMembers(group);
-    const selected = pendingSlice(group, jobs, cursor);
+    const members = yield* loadMembers(group);
+    const selected = pendingSlice(members, cursor);
 
     const outcomes = yield* pollMembers(observe, selected);
 
@@ -127,7 +119,7 @@ export const pollGroupOperation = <Failure extends MemberFailure, Requirements>(
 
     return {
       ...detail,
-      nextPollCursor: nextPollCursor(selected, group.count),
+      nextPollCursor: nextPollCursor(selected, Array.length(members)),
       pollErrors: Array.getFailures(outcomes),
     };
   });
@@ -151,7 +143,7 @@ const followingPoll = (group: PolledGroup) => {
 /**
  * Builds the operation that follows a group's progress while its members generate: one group poll right away, then
  * one per check interval, each resuming at the cursor the previous one returned, until the group settles. Like a
- * single poll it never submits queued members; the stream lives only as long as its reader.
+ * single poll it never submits anything; the stream lives only as long as its reader.
  */
 export const groupProgressOperation = <Group extends PolledGroup, Failure, Requirements>(pollGroup: (ref: GenerationRef, cursor: number) => Effect.Effect<Group, Failure, Requirements>) => {
   return (ref: GenerationRef) => {
@@ -173,8 +165,8 @@ export const groupProgressOperation = <Group extends PolledGroup, Failure, Requi
 export const groupStatusOperation = (draftAccess: RecordServices['draftAccess']) => {
   return Effect.fn('Generations.groupStatus')(function* (ref: GenerationRef) {
     const group = yield* loadGroup(draftAccess, ref);
-    const jobs = yield* loadMembers(group);
+    const members = yield* loadMembers(group);
 
-    return group.detail(jobs);
+    return group.detail(members);
   });
 };

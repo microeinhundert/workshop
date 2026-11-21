@@ -4,11 +4,12 @@ import { type GenerationInput, GenerationInputSchema } from '#src/features/draft
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { GenerationStatusSchema, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
+import { type GroupMembership, GroupOriginSchema } from '#src/features/generations/model/group-membership.ts';
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
 import { type ProviderObservation, type ProviderSubmission, reportedError } from '#src/features/generations/model/provider-outcome.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
-import { GenerationNotReadyError } from '#src/shared/model/studio-failures.ts';
+import { GenerationNotReadyError, NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Longest provider error message kept on a record, so a verbose BFL failure cannot bloat stored jobs.
@@ -34,18 +35,16 @@ const FavoritedAtFromColumn = Schema.optionalKey(Schema.DateTimeUtcFromString).p
 );
 
 /**
- * Position of a generation inside an explicitly requested group: the group's request id and the member's one-based
- * index.
+ * The request id of the group the generation belongs to. Its `group_id` column is the one place it is stored, since a
+ * repeat moves a generation that was alone into a new group: the repeat sets the column, the repository reads it into
+ * the record, and encoding a record never writes it, so saving a record can neither set nor clear a membership.
  */
-const BATCH_MEMBERSHIP_FIELDS = {
-  batchId: IdentifierSchema,
-  batchIndex: Schema.Int,
-};
-
-/**
- * Position of a generation inside an explicitly requested group.
- */
-export type BatchMembership = Schema.Struct.Type<typeof BATCH_MEMBERSHIP_FIELDS>;
+const GroupIdFromColumn = Schema.optionalKey(IdentifierSchema).pipe(
+  Schema.decodeTo(Schema.optionalKey(IdentifierSchema), {
+    decode: SchemaGetter.passthrough(),
+    encode: SchemaGetter.omit(),
+  }),
+);
 
 /**
  * The provider error as stored text, truncated to a safe length, if BFL reported one.
@@ -58,8 +57,8 @@ const observedError = (result: ProviderObservation) => {
  * Options for starting a new individual generation record.
  */
 interface GenerationStart {
-  readonly group?: BatchMembership | undefined;
   readonly input: GenerationInput;
+  readonly membership?: GroupMembership | undefined;
   readonly now: DateTime.Utc;
   readonly ref: GenerationRef;
   readonly submittedPrompt: string;
@@ -85,7 +84,7 @@ const requireGenerationReady = (ready: boolean, message: string): Result.Result<
  * What the tombstone of a generation keeps: its identity, creation, resolution and group membership.
  */
 const tombstoneFields = (generation: Generation) => {
-  return Struct.pick(generation, ['batchId', 'batchIndex', 'created', 'draftId', 'requestId', 'resolution']);
+  return Struct.pick(generation, ['created', 'draftId', 'groupId', 'origin', 'repeatOf', 'requestId', 'resolution']);
 };
 
 /**
@@ -98,7 +97,6 @@ export class Generation extends Schema.Class<
     readonly brand: unique symbol;
   }
 >('Generation')({
-  ...Struct.map(BATCH_MEMBERSHIP_FIELDS, Schema.optionalKey),
   ...GenerationRefSchema.fields,
   bflId: Schema.optionalKey(Schema.String),
   cost: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
@@ -106,10 +104,13 @@ export class Generation extends Schema.Class<
   deletedAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
   error: Schema.OptionFromOptionalKey(Schema.String).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   favoritedAt: FavoritedAtFromColumn,
+  groupId: GroupIdFromColumn,
   input: Schema.optionalKey(GenerationInputSchema),
   message: Schema.optionalKey(Schema.String),
+  origin: Schema.optionalKey(GroupOriginSchema),
   pollingUrl: Schema.optionalKey(Schema.String),
   progress: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
+  repeatOf: Schema.optionalKey(IdentifierSchema),
   resolution: ResolutionSchema,
   resultSourceUrl: Schema.optionalKey(Schema.String),
   status: GenerationStatusSchema,
@@ -150,9 +151,9 @@ export class Generation extends Schema.Class<
   /**
    * Creates the record for a generation about to be submitted.
    */
-  static start({ group, input, now, ref, submittedPrompt }: GenerationStart) {
+  static start({ input, membership, now, ref, submittedPrompt }: GenerationStart) {
     return Generation.make({
-      ...group,
+      ...membership,
       ...ref,
       created: now,
       input,
@@ -236,6 +237,17 @@ export class Generation extends Schema.Class<
         return GenerationNotReadyError.make({
           message,
         });
+      });
+    });
+  }
+
+  /**
+   * The saved input a repeat submits again; a tombstone has none, so a deleted generation cannot be repeated.
+   */
+  requireRepeatInput() {
+    return Result.fromNullishOr(this.input, () => {
+      return NotFoundError.make({
+        message: 'Generation deleted',
       });
     });
   }

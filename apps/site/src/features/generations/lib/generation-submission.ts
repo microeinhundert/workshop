@@ -10,7 +10,8 @@ import { type GenerationEvents, GenerationEventSchema } from '#src/features/gene
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { isSingleGeneration, requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
-import { type BatchMembership, Generation } from '#src/features/generations/model/generation.ts';
+import { Generation } from '#src/features/generations/model/generation.ts';
+import type { GroupMembership } from '#src/features/generations/model/group-membership.ts';
 import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { Generator, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
 import { SaveOutcomeSchema } from '#src/features/generations/model/save-outcome.ts';
@@ -31,10 +32,11 @@ export interface SubmissionServices {
 }
 
 /**
- * Group context for a member submission: the group's composition snapshot and the member's position.
+ * Group context for a member submission: the composition it is generated from and where it joins its group.
  */
-export interface MemberSubmission extends BatchMembership {
+export interface MemberSubmission {
   readonly composition: Composition;
+  readonly membership: GroupMembership;
 }
 
 /**
@@ -77,8 +79,8 @@ const prepare = Effect.fn('Generations.prepare')(function* (services: Submission
   const now = yield* DateTime.now;
 
   const generation = Generation.start({
-    group: member,
     input: input.snapshot,
+    membership: member?.membership,
     now,
     ref,
     submittedPrompt: sent.prompt,
@@ -141,15 +143,15 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (ev
 const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (ref: GenerationRef, member: MemberSubmission) {
   const generations = yield* Generations;
 
-  const parent = yield* generations.get(
+  const group = yield* generations.get(
     GenerationRefSchema.make({
       draftId: ref.draftId,
-      requestId: member.batchId,
+      requestId: member.membership.groupId,
     }),
   );
 
   yield* domain(() => {
-    return Result.flatMap(requireGeneration(parent), requireVisibleGeneration);
+    return Result.flatMap(requireGeneration(group), requireVisibleGeneration);
   });
 });
 
@@ -208,8 +210,8 @@ const submitOnce = Effect.fn('Generations.submitOnce')(function* (services: Subm
 });
 
 /**
- * Builds the submissions: an individual generation from its draft's current composition, and a group member from its
- * group's snapshot.
+ * Builds the submissions: an individual generation from its draft's current composition, and a group member from the
+ * composition its group request or repeat gives it.
  */
 export const submitOperations = (services: SubmissionServices) => {
   return {

@@ -206,7 +206,7 @@ describe('Deletion flow', () => {
           count: 1,
           deleted: true,
           draftId: IdentifierSchema.make('draft'),
-          kind: 'bulk',
+          kind: 'group',
           requestId: IdentifierSchema.make('group'),
           status: 'Deleted',
           viewUrl: '/generations',

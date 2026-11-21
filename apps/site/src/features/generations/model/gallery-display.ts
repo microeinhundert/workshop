@@ -55,7 +55,7 @@ const NEWEST_FIRST = Order.flip(
  * Whether a card shows a group of generations.
  */
 const isGroupCard = (card: GenerationCard) => {
-  return card.kind === 'bulk';
+  return card.kind === 'group';
 };
 
 /**
@@ -124,7 +124,7 @@ export const deleteLabel = (card: GenerationCard) => {
  * The generation a card's star marks, which only a single generation's card has.
  */
 export const cardFavorite = (card: GenerationCard): Option.Option<typeof FavoriteStateSchema.Type> => {
-  if (card.kind === 'bulk') {
+  if (card.kind === 'group') {
     return Option.none();
   }
 

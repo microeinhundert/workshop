@@ -1,27 +1,18 @@
 import { Array, DateTime, Effect, HashSet, Option, Schema, Struct } from 'effect';
 import { SqlClient } from 'effect/sql/SqlClient';
-import type { SqlError } from 'effect/sql/SqlError';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
-import type { Statement } from 'effect/sql/Statement';
 
+import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import type { MigrationModule } from '#src/shared/api/database/schema-migration-list.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import { type Migration, MigrationSchema, type MigrationStatus, type SchemaMigrator } from '#src/shared/model/schema-migrations.ts';
 
 /**
- * Runs statements as one atomic unit: all of them apply, or none does. D1 runs them as one batch, a SQLite file in one
- * transaction.
- */
-export type AtomicStatements = (statements: readonly Statement<unknown>[]) => Effect.Effect<unknown, SqlError>;
-
-/**
  * What a migrator works with: the SQL client it reads with, the atomic runner it applies each migration with, and the
  * code's migrations in order.
  */
-interface MigratorDatabase {
-  readonly atomically: AtomicStatements;
+interface MigratorDatabase extends RecordDatabase {
   readonly migrations: readonly MigrationModule[];
-  readonly sql: SqlClient;
 }
 
 /**

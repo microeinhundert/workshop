@@ -8,8 +8,8 @@ import { SQL_NAMING } from '#src/shared/api/database/sql-naming.ts';
 import { SqlSchemaMigrator } from '#src/shared/api/database/sql-schema-migrator.ts';
 
 /**
- * Opens a SQL client on the request's D1 binding, with Studio's column naming, and the schema migrator that applies
- * each migration as one D1 batch, since D1 runs no transactions. `D1Client.make` registers no finalizer (it only
+ * Opens a SQL client on the request's D1 binding, with Studio's column naming, its atomic runner, one D1 batch, since
+ * D1 runs no transactions, and the schema migrator that applies each migration through it. `D1Client.make` registers no finalizer (it only
  * declares a scope), so the client stays usable after the scope that built it closes.
  */
 export const openD1Database = (binding: D1Database) => {
@@ -20,6 +20,7 @@ export const openD1Database = (binding: D1Database) => {
     }).pipe(Effect.scoped, Effect.provideServiceEffect(Reactivity.Reactivity, Reactivity.make));
 
     return {
+      atomically: client.batch,
       migrator: new SqlSchemaMigrator({
         atomically: client.batch,
         migrations: SCHEMA_MIGRATIONS,

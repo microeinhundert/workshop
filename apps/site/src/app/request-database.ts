@@ -1,16 +1,16 @@
 import { Context, Effect, Layer, Option } from 'effect';
-import type { SqlClient } from 'effect/sql/SqlClient';
 
 import { openD1Database } from '#src/app/d1-database.ts';
 import type { Environment } from '#src/app/worker-environment.ts';
+import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import type { SchemaMigrator } from '#src/shared/model/schema-migrations.ts';
 
 /**
- * One request's database: the SQL client the repositories query through and the migrator of its schema.
+ * One request's database: the SQL client and atomic runner the repositories write through and the migrator of its
+ * schema.
  */
-export interface StudioDatabase {
+export interface StudioDatabase extends RecordDatabase {
   readonly migrator: SchemaMigrator;
-  readonly sql: SqlClient;
 }
 
 /**

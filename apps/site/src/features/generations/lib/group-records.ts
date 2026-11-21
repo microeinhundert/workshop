@@ -1,19 +1,14 @@
-import { Effect, flow, Option, Result, Struct } from 'effect';
+import { Effect, Option, Result, Struct } from 'effect';
 
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { saveLiveRecord } from '#src/features/generations/lib/live-records.ts';
 import { type GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
-import { type GenerationRecord, isSingleGeneration, requireGenerationGroup, requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
+import { type GenerationRecord, isSingleGeneration, requireGenerationGroup } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-
-/**
- * How many member records are read from storage at once.
- */
-const MEMBER_LOOKUP_CONCURRENCY = 6;
 
 /**
  * The collaborators the record steps share: draft access, which every load checks first, and domain events, which
@@ -54,39 +49,23 @@ export const loadGroup = Effect.fn('Generations.loadGroup')(function* (draftAcce
 });
 
 /**
- * Loads one member generation, absent when it was not submitted yet.
+ * Loads the members of a group in the order they were created.
  */
-const loadMember = Effect.fn('Generations.loadMember')(function* (ref: GenerationRef) {
+export const loadMembers = Effect.fn('Generations.loadMembers')(function* (group: GenerationGroup) {
   const generations = yield* Generations;
-  const record = yield* generations.get(ref);
 
-  return yield* Effect.transposeOption(Option.map(record, flow(requireSingleGeneration, Effect.fromResult)));
+  return yield* generations.members(group.ref);
 });
-
-/**
- * Loads all member generations of a group in member order.
- */
-export const loadMembers = (group: GenerationGroup) => {
-  return Effect.forEach(
-    group.memberRefs,
-    (ref) => {
-      return loadMember(ref);
-    },
-    {
-      concurrency: MEMBER_LOOKUP_CONCURRENCY,
-    },
-  );
-};
 
 /**
  * Recomputes, saves and announces the group summary from its members, failing when the group was deleted meanwhile.
  */
 export const projectGroup = Effect.fn('Generations.projectGroup')(function* (events: RecordServices['events'], group: GenerationGroup) {
-  const jobs = yield* loadMembers(group);
-  const observed = group.observe(jobs);
+  const members = yield* loadMembers(group);
+  const observed = group.observe(members);
   yield* saveLiveRecord(observed);
 
-  const detail = observed.detail(jobs);
+  const detail = observed.detail(members);
   yield* events.publish(
     GenerationEventSchema.cases.GroupProgressed.make({
       counts: detail.counts,
@@ -104,7 +83,7 @@ export const projectGroup = Effect.fn('Generations.projectGroup')(function* (eve
 export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* (services: RecordServices, ref: GenerationRef) {
   const generations = yield* Generations;
   const job = yield* generations.get(ref);
-  const groupId = Option.flatMapNullishOr(Option.filter(job, isSingleGeneration), Struct.get('batchId'));
+  const groupId = Option.flatMapNullishOr(Option.filter(job, isSingleGeneration), Struct.get('groupId'));
 
   if (Option.isNone(groupId)) {
     return;

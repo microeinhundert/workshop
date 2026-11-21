@@ -33,17 +33,17 @@ export const isListedRecord = (record: GenerationRecord) => {
     return false;
   }
 
-  return isGenerationGroup(record) || Predicate.isUndefined(record.batchId);
+  return isGenerationGroup(record) || Predicate.isUndefined(record.groupId);
 };
 
 /**
- * Fails unless the record is an individual generation, so group records stay behind the bulk tools.
+ * Fails unless the record is an individual generation, so group records stay behind the group tools.
  */
 export const requireSingleGeneration = (record: GenerationRecord): Result.Result<Generation, ValidationError> => {
   if (isGenerationGroup(record)) {
     return Result.fail(
       ValidationError.make({
-        message: 'Use the bulk tools for this generation group',
+        message: 'Use the group tools for this generation group',
       }),
     );
   }

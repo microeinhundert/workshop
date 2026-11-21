@@ -20,7 +20,7 @@ interface OwnerStores {
  * The owner's repositories over a fixture's stores.
  */
 const repositories = (stores: OwnerStores) => {
-  return ownerAdapters(stores.bucket, stores.database.sql);
+  return ownerAdapters(stores.bucket, stores.database);
 };
 
 /**

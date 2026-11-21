@@ -34,7 +34,7 @@ export const GroupCardSchema = Schema.Struct({
   count: Schema.Int,
   counts: GroupCountsSchema,
   coverRequestId: Schema.OptionFromOptionalKey(Schema.String),
-  kind: Schema.Literal('bulk'),
+  kind: Schema.Literal('group'),
   status: GroupStatusSchema,
   viewUrl: Schema.String,
 });

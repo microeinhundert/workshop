@@ -4,10 +4,11 @@ import { Array, DateTime, Duration, Effect, Option, Schema } from 'effect';
 
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
-import { type BatchMembership, Generation } from '#src/features/generations/model/generation.ts';
+import { Generation } from '#src/features/generations/model/generation.ts';
+import type { GroupMembership } from '#src/features/generations/model/group-membership.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
-import { CREATED, generation, queuedGroup } from '#tests/helpers/generation-records.ts';
+import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 
 /**
@@ -26,13 +27,13 @@ const DELETED = DateTime.makeUnsafe('2026-01-03T00:00:00.000Z');
 const ownerGenerations = Effect.gen(function* () {
   const database = yield* migratedDatabase;
 
-  return new SqlGenerations(database.sql, OWNER);
+  return new SqlGenerations(database, OWNER);
 });
 
 /**
  * A ready generation of one draft under the given request id, a member of a group when given its membership.
  */
-const readyRequest = (draftId: string, requestId: string, membership?: BatchMembership) => {
+const readyRequest = (draftId: string, requestId: string, membership?: GroupMembership) => {
   return Generation.make({
     ...membership,
     created: CREATED,
@@ -135,7 +136,7 @@ describe('SQL generation repository favorites', () => {
   it.effect('marks nothing for a deleted, unknown or group record', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
-      const group = queuedGroup();
+      const group = emptyGroup();
       yield* generations.save(readyRequest('draft', 'gone').delete(DELETED));
       yield* generations.save(group);
 
@@ -160,8 +161,8 @@ describe('SQL generation repository favorites', () => {
       const generations = yield* ownerGenerations;
 
       const member = readyRequest('a', 'member', {
-        batchId: IdentifierSchema.make('group'),
-        batchIndex: 1,
+        groupId: IdentifierSchema.make('group'),
+        origin: 'bulk',
       });
 
       yield* Effect.forEach([readyRequest('a', 'first'), readyRequest('b', 'tie'), readyRequest('a', 'tie'), member, readyRequest('c', 'plain')], generations.save, {
@@ -224,11 +225,11 @@ describe('SQL generation repository favorites', () => {
   it.effect('keeps every user to their own favorites', () => {
     return Effect.gen(function* () {
       const database = yield* migratedDatabase;
-      const bob = new SqlGenerations(database.sql, 'bob');
+      const bob = new SqlGenerations(database, 'bob');
       yield* bob.save(generation('Ready'));
       yield* bob.favorite(generation('Ready').ref, FAVORITED);
 
-      const owner = new SqlGenerations(database.sql, OWNER);
+      const owner = new SqlGenerations(database, OWNER);
       const marked = yield* owner.favorite(generation('Ready').ref, FAVORITED);
       const page = yield* owner.listFavorites();
 

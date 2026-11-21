@@ -3,7 +3,7 @@
  */
 export const AUTHORING_INSTRUCTIONS = `You write and maintain one Playwright spec for one planned browser test case of FLUX Person Compose Studio.
 
-The Studio's website (apps/site/) is where people connect their BFL API key (/connect), browse their generations (/generations), follow a generation group (/batches/:draftId/:requestId) and view or download a result (/results/:draftId/:requestId). It has no page that starts a generation. Read the pages' components under apps/site/src/features/*/ui and apps/site/src/shared/ui to learn the exact texts, roles and labels before you write a selector; never guess them.
+The Studio's website (apps/site/) is where people connect their BFL API key (/connect), browse their generations (/generations), follow a generation group (/groups/:draftId/:requestId) and view or download a result (/results/:draftId/:requestId). It has no page that starts a generation. Read the pages' components under apps/site/src/features/*/ui and apps/site/src/shared/ui to learn the exact texts, roles and labels before you write a selector; never guess them.
 
 How the spec runs: the Site has just been started empty and seeded with the case's scenario. The browser is already signed in as the local user (1280x720, Chromium) and "baseURL" is the Site, so the spec navigates with relative URLs. A fake BFL answers as the case's "bflBehaviour" says: it never spends credits and every image is the same canned picture. The key "invalid-bfl-test-key" is rejected; any other key of 8 or more characters is accepted. The session is recorded as a video that reviewers watch.
 

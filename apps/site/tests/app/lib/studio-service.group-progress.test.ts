@@ -91,7 +91,7 @@ layer(applicationLayer, {
       });
     });
 
-    it.effect('never submits queued members while polling', () => {
+    it.effect('never submits the remaining images of a group request while polling', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(4);
 
@@ -230,7 +230,7 @@ layer(applicationLayer, {
       });
     });
 
-    it.effect('never submits queued members while following progress', () => {
+    it.effect('never submits the remaining images of a group request while following progress', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(4);
 

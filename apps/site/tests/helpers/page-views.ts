@@ -11,7 +11,6 @@ const ONE_READY: (typeof GroupStateSchema.Type)['counts'] = {
   active: 0,
   deleted: 0,
   failed: 0,
-  queued: 0,
   ready: 1,
   unknown: 0,
 };
@@ -44,7 +43,7 @@ export const finishedGroup = (address: GenerationRef): typeof GroupStateSchema.T
       prompt: 'A saved composition',
     },
     items: [readyMember(address)],
-    kind: 'bulk',
+    kind: 'group',
     polling: {
       continuePolling: false,
     },
@@ -54,7 +53,6 @@ export const finishedGroup = (address: GenerationRef): typeof GroupStateSchema.T
     },
     resolution: '2k',
     status: 'Ready',
-    submissionRemaining: false,
     viewUrl: `/generations/${address.draftId}/${address.requestId}`,
   };
 };
@@ -67,6 +65,7 @@ export const finishedResult = (address: GenerationRef): typeof ResultInfoSchema.
     ...address,
     downloadUrl: `https://studio.example/download/${address.draftId}/${address.requestId}`,
     height: 1024,
+    lineage: [],
     mime: 'image/png',
     previewUrl: `https://studio.example/image/${address.draftId}/${address.requestId}?view=detail&width=960`,
     prompt: {

@@ -31,7 +31,7 @@ export const studioRoutes = route({
   pages: {
     connection: get('/connect'),
     generations: get('/generations'),
-    group: get('/batches/:draftId/:requestId'),
+    group: get('/groups/:draftId/:requestId'),
     home: get('/'),
     result: get('/results/:draftId/:requestId'),
   },
