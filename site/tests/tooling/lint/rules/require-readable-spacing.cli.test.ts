@@ -62,7 +62,7 @@ const OXLINT_SHUTDOWN_GRACE = Duration.seconds(5);
  * Oxlint invocation on the probe files, with extra flags such as `--fix`.
  */
 const oxlint = (probe: Probe, flags: readonly string[]) => {
-  return ChildProcess.make('node_modules/.bin/oxlint', ['--config', probe.config, ...flags, probe.first, probe.second], { forceKillAfter: OXLINT_SHUTDOWN_GRACE });
+  return ChildProcess.make('oxlint', ['--config', probe.config, ...flags, probe.first, probe.second], { forceKillAfter: OXLINT_SHUTDOWN_GRACE });
 };
 
 /**

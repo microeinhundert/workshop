@@ -12,9 +12,9 @@ import { ToolFailed } from '#src/tools/tool-failed.ts';
 const OVERLAY_CONFIG = 'src/site/site-overlay.config.ts';
 
 /**
- * The Site's Vite+ executable, in the Site package.
+ * Vite+'s executable, which npm puts on the `PATH` of every script from the workspace's `node_modules/.bin`.
  */
-const SITE_VP = 'node_modules/.bin/vp';
+const VP = 'vp';
 
 /**
  * How long the dev server may take to answer its first request.
@@ -56,10 +56,9 @@ export interface SiteDevServerOptions {
 const devCommand = Effect.fnUntraced(function* ({ port, standInOrigin }: SiteDevServerOptions) {
   const overlay = yield* packagePath(OVERLAY_CONFIG);
 
-  const vp = yield* sitePath(SITE_VP);
   const cwd = yield* sitePath('.');
 
-  return ChildProcess.make(vp, ['dev', '--config', overlay, '--configLoader', 'native', '--port', `${port}`, '--strictPort'], {
+  return ChildProcess.make(VP, ['dev', '--config', overlay, '--configLoader', 'native', '--port', `${port}`, '--strictPort'], {
     cwd,
     env: siteEnvironment(standInOrigin),
     extendEnv: true,

@@ -34,7 +34,7 @@ interface Encoding {
  */
 const ffmpeg = Effect.fromNullishOr(ffmpegPath).pipe(
   Effect.mapError(() => {
-    return ToolFailed.make({ message: 'ffmpeg is not installed; run npm ci in browser-tests.', output: '' });
+    return ToolFailed.make({ message: 'ffmpeg is not installed; run npm ci in the repository root.', output: '' });
   }),
 );
 

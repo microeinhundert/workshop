@@ -33,10 +33,11 @@
     },
     "remix": {
       "source": "remix-run/remix",
-      "ref": "remix@3.2.0",
+      "ref": "remix@3.3.0",
+      "commit": "7e26a4d5cb0b285deb1a9b1641291c59cedf5c19",
       "sourceType": "github",
       "skillPath": ".agents/skills/remix/SKILL.md",
-      "computedHash": "1b352b70d80afc3e11b281db6c409fcee8485203e33f865a66db12424036d137"
+      "computedHash": "0326e12576d81f12b61c498b183ab4da435b2a31237e9732a5e92cb64f379850"
     },
     "tdd": {
       "source": "mattpocock/skills",

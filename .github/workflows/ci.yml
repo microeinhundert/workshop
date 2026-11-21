@@ -14,31 +14,63 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
 jobs:
-  site:
-    name: Site
+  tasks:
+    name: Tasks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
-    defaults:
-      run:
-        working-directory: site
     steps:
+      # Full history without file contents lets `--affected` find the merge base with the pull request's base branch.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: site/.node-version
+          node-version-file: .node-version
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: package-lock.json
+      # Turborepo's local cache travels between runs through the Actions cache: every run saves its own entry and
+      # restores the newest one of its branch, falling back to the default branch's. `cacheMaxAge` in turbo.json
+      # evicts task results that no run has written for two weeks, so the entry does not grow without bound.
+      - name: Restore the Turborepo cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: turbo-${{ runner.os }}-
       - name: Install dependencies
         run: npm ci
-      - name: Check formatting
-        run: npm run fmt:check
-      - name: Lint, type-check and test
-        run: npm run check
+      # Pull requests run only the tasks whose inputs their changes touch; every other event runs every task, which
+      # the restored cache answers for unchanged inputs.
+      - name: Format check, lint, type check, build, test and validate the plugin
+        run: npx turbo run fmt:check lint test plugin:validate ${{ github.event_name == 'pull_request' && '--affected' || '' }} --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
+      # Restores dist/ from the cache when the tasks above built it.
+      - name: Build the Site
+        run: npx turbo run build --filter=./site --output-logs=new-only --ui=stream
+      - name: Check package boundaries
+        run: npx turbo boundaries
+      - name: Save the Turborepo cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
+      - name: Upload the run summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turbo-run-summary
+          path: .turbo/runs
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload the built Worker
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -47,50 +79,6 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
-
-  browser-tests:
-    name: Browser tests package
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: browser-tests
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: site/.node-version
-          cache: npm
-          cache-dependency-path: |
-            browser-tests/package-lock.json
-            site/package-lock.json
-      # The package lints with the Site's house rules, which load from the Site's installed toolchain.
-      - name: Install the Site's dependencies
-        run: npm ci
-        working-directory: site
-      - name: Install dependencies
-        run: npm ci
-      - name: Check formatting
-        run: npm run fmt:check
-      - name: Lint, type-check and test
-        run: npm run check
-
-  plugin:
-    name: Plugin
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Validate the plugin
-        run: .github/scripts/validate-plugin.sh
 
   workflows:
     name: Workflows
@@ -111,7 +99,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [site, browser-tests, plugin, workflows]
+    needs: [tasks, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:

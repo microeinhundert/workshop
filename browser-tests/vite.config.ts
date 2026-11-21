@@ -1,9 +1,8 @@
 import { Array } from 'effect';
+import { RESTRICTED_GLOBALS } from 'flux-person-compose-studio/scripts/vite/effect-replacements.ts';
+import { STUDIO_LINT } from 'flux-person-compose-studio/scripts/vite/oxlint.ts';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
-
-import { RESTRICTED_GLOBALS } from '../site/scripts/vite/effect-replacements.ts';
-import { STUDIO_LINT } from '../site/scripts/vite/oxlint.ts';
 
 /**
  * Import pattern that bans relative paths in favor of the package's subpath imports, which Node resolves natively.
@@ -24,17 +23,13 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // Vite, Vitest and Playwright take their configuration as a default export; the configurations that extend the
-    // Site's reach it by its path, and Node loads the overlay before any subpath import resolves.
+    // Vite, Vitest and Playwright take their configuration as a default export.
     files: ['vite.config.ts', 'src/site/site-overlay.config.ts', 'src/seeding/seed.vitest.config.ts', 'src/browser/playwright.config.ts'],
-    rules: {
-      'eslint/no-restricted-imports': 'off',
-      'import/no-default-export': 'off',
-    },
+    rules: { 'import/no-default-export': 'off' },
   },
   {
-    // The seeding reuses the Site's test helpers, which belong to another package and are reached by their path.
-    files: ['src/seeding/seeded-studio.ts', 'src/seeding/site-handler.ts'],
+    // Node loads the overlay before any subpath import resolves, so it reaches its siblings by their path.
+    files: ['src/site/site-overlay.config.ts'],
     rules: { 'eslint/no-restricted-imports': 'off' },
   },
   {
@@ -94,7 +89,7 @@ const PACKAGE_LINT: OxlintConfig = {
   ...STUDIO_LINT,
   // The throwaway specs of a run, removed when it ends.
   ignorePatterns: ['generated-specs/**'],
-  jsPlugins: ['eslint-plugin-perfectionist', '../site/tooling/lint/studio-plugin.ts'],
+  jsPlugins: ['eslint-plugin-perfectionist', 'flux-person-compose-studio/tooling/lint/studio-plugin.ts'],
   overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
   rules: {
     ...STUDIO_LINT.rules,
@@ -104,7 +99,7 @@ const PACKAGE_LINT: OxlintConfig = {
 
 export default defineConfig({
   fmt: {
-    ignorePatterns: ['package-lock.json', 'generated-specs/**'],
+    ignorePatterns: ['generated-specs/**'],
     printWidth: 220,
     singleQuote: true,
     sortImports: true,

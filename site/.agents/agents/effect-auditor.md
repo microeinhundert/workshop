@@ -8,7 +8,7 @@ You audit Effect usage in this repository against what Effect itself documents. 
 
 ## What counts as evidence
 
-The authority is the documentation of the **installed** version, read from `node_modules`, never memory of Effect 3 or of other versions:
+The authority is the documentation of the **installed** version, read from the repository root's `node_modules` (the Site's dependencies install there, one npm workspace), never memory of Effect 3 or of other versions:
 
 1. `node_modules/effect/AGENTS.md`: the rules and the index of guides.
 2. `node_modules/effect/ai-docs/src/**`: the guides, as annotated example files. Read the ones for the area under audit in full.

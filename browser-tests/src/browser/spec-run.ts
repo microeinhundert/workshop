@@ -14,9 +14,9 @@ import { runTool, TOOL_SHUTDOWN_GRACE, type ToolRun } from '#src/tools/tool-run.
 const PLAYWRIGHT_CONFIG = 'src/browser/playwright.config.ts';
 
 /**
- * Playwright's executable, in this package.
+ * Playwright's executable, which npm puts on the `PATH` of every script from the workspace's `node_modules/.bin`.
  */
-const PLAYWRIGHT = 'node_modules/.bin/playwright';
+const PLAYWRIGHT = 'playwright';
 
 /**
  * What one spec run needs: the dev server it opens, the spec file by its path inside this package, and the folder
@@ -53,11 +53,10 @@ const readReport = Effect.fnUntraced(function* (run: ToolRun, output: string) {
  * not a failure: Playwright's exit code is not read, only its report.
  */
 export const runSpec = Effect.fn('runSpec')(function* ({ output, siteOrigin, spec }: SpecRunOptions) {
-  const playwright = yield* packagePath(PLAYWRIGHT);
   const config = yield* packagePath(PLAYWRIGHT_CONFIG);
   const cwd = yield* packagePath('.');
 
-  const command = ChildProcess.make(playwright, ['test', '--config', config, spec], {
+  const command = ChildProcess.make(PLAYWRIGHT, ['test', '--config', config, spec], {
     cwd,
     env: specEnvironment(siteOrigin, output),
     extendEnv: true,

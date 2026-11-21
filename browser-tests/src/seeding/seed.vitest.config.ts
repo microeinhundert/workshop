@@ -1,4 +1,4 @@
-import siteConfig from '../../../site/vite.config.ts';
+import siteConfig from 'flux-person-compose-studio/vite.config.ts';
 
 /**
  * The module that builds the scenario, which the seeding run executes as its only test file.

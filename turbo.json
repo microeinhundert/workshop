@@ -1,0 +1,66 @@
+{
+  "$schema": "./node_modules/turbo/schema.json",
+  "agentGuidance": true,
+  "ui": "tui",
+  "noUpdateNotifier": true,
+  "envMode": "strict",
+  "cacheMaxAge": "14d",
+  "cacheMaxSize": "2GB",
+  "globalDependencies": [".node-version"],
+  "globalPassThroughEnv": ["CI", "GITHUB_ACTIONS", "FORCE_COLOR", "NO_COLOR", "TERM", "COLORTERM"],
+  "futureFlags": {
+    "affectedUsingTaskInputs": true,
+    "errorsOnlyShowHash": true,
+    "githubActionsRemoteBaseRefFallback": true,
+    "hashFilePermissions": true,
+    "watchUsingTaskInputs": true
+  },
+  "boundaries": {
+    "tags": {
+      "app": {
+        "dependencies": {
+          "deny": ["tooling"]
+        }
+      }
+    }
+  },
+  "tasks": {
+    "transit": {
+      "description": "Runs nothing: its hash covers the package's files and, through ^transit, those of its workspace dependencies. Tasks depend on ^transit to rerun when a dependency's source changes while still running in parallel with that dependency's tasks.",
+      "dependsOn": ["^transit"]
+    },
+    "build": {
+      "description": "Builds the package for release.",
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!tests/**", "!**/*.md", "!.agents/**", "!.claude/**", "!.codex/**", "!.vscode/**", "!.mcp.json", "!skills-lock.json"],
+      "outputs": ["dist/**"]
+    },
+    "fmt": {
+      "description": "Formats the package's files in place.",
+      "cache": false
+    },
+    "fmt:check": {
+      "description": "Fails when a file of the package is not formatted."
+    },
+    "lint": {
+      "description": "Runs the house lint rules, the Effect language service and the type check.",
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.agents/**", "!.claude/**", "!.codex/**", "!.vscode/**", "!.mcp.json", "!skills-lock.json"]
+    },
+    "test": {
+      "description": "Runs every test suite of the package.",
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.agents/**", "!.claude/**", "!.codex/**", "!.vscode/**", "!.mcp.json", "!skills-lock.json"]
+    },
+    "dev": {
+      "description": "Runs the package's development server.",
+      "cache": false,
+      "persistent": true,
+      "interruptible": true
+    },
+    "//#plugin:validate": {
+      "description": "Validates the plugin deliverable: manifests, versions, app binding and skills.",
+      "inputs": ["plugin/**", ".github/scripts/validate-plugin.sh"]
+    }
+  }
+}

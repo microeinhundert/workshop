@@ -1,0 +1,14 @@
+{
+  "$schema": "../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["tooling"],
+  "tasks": {
+    "lint": {
+      "description": "Runs the Site's house lint rules, the Effect language service and the type check, which reaches the Site's typed CSS modules.",
+      "dependsOn": ["$TURBO_EXTENDS$", "^css:types"]
+    },
+    "test": {
+      "dependsOn": ["$TURBO_EXTENDS$", "^css:types"]
+    }
+  }
+}
