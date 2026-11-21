@@ -184,6 +184,8 @@ export const STUDIO_LINT: OxlintConfig = {
     'typescript/explicit-member-accessibility': 'off',
     'typescript/explicit-module-boundary-types': 'off',
     'typescript/no-invalid-void-type': 'off',
+    // Demands deeply read-only parameter types, including types the project cannot change (`Uint8Array`, `Request`, Effect
+    // data types, Remix `Handle`, ESTree nodes); `studio/readonly-types` checks the declarations the project owns instead.
     'typescript/prefer-readonly-parameter-types': 'off',
     // Requires `async` on Promise-returning functions, which `effecttsgo/async-function` bans; Promises appear only at foreign boundaries.
     'typescript/promise-function-async': 'off',
