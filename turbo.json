@@ -21,6 +21,16 @@
         "dependencies": {
           "deny": ["tooling"]
         }
+      },
+      "config": {
+        "dependencies": {
+          "deny": ["app", "tooling"]
+        }
+      },
+      "tooling": {
+        "dependents": {
+          "deny": ["app", "config"]
+        }
       }
     }
   },
@@ -57,10 +67,6 @@
       "cache": false,
       "persistent": true,
       "interruptible": true
-    },
-    "//#plugin:validate": {
-      "description": "Validates the plugin deliverable: manifests, versions, app binding and skills.",
-      "inputs": ["plugin/**", ".github/scripts/validate-plugin.sh"]
     }
   }
 }

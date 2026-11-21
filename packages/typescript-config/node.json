@@ -1,0 +1,7 @@
+{
+  "$schema": "../../node_modules/@effect/tsgo/schema.json",
+  "extends": "./base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  }
+}

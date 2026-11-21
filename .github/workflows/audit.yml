@@ -22,4 +22,4 @@ jobs:
         with:
           node-version-file: .node-version
       - name: Audit production dependencies
-        run: npm audit --workspace site --omit=dev --audit-level=high
+        run: npm audit --workspace @studio/site --omit=dev --audit-level=high

@@ -1,0 +1,34 @@
+import { Layer } from 'effect';
+
+import { StudioService } from '#src/app/lib/studio-service.ts';
+import { ConnectionService } from '#src/features/connections/lib/connection-service.ts';
+import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
+import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
+import { FollowUpService } from '#src/features/generations/lib/follow-up-service.ts';
+import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
+import { GenerationService } from '#src/features/generations/lib/generation-service.ts';
+import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
+import { PreviewService } from '#src/features/results/lib/preview-service.ts';
+import { ResultService } from '#src/features/results/lib/result-service.ts';
+
+/**
+ * Stacks the draft, generation, stored result, result and preview services; each service sees the services wired below it.
+ */
+const generationLayer = () => {
+  const generationAccess = GenerationAccess.layerNoDeps.pipe(Layer.provideMerge(DraftAccess.layer));
+  const storedResult = StoredResult.layerNoDeps.pipe(Layer.provideMerge(generationAccess));
+  const drafts = DraftService.layerNoDeps.pipe(Layer.provideMerge(storedResult));
+  const followUps = FollowUpService.layerNoDeps.pipe(Layer.provideMerge(drafts));
+  const generations = GenerationService.layerNoDeps.pipe(Layer.provideMerge(followUps));
+  const results = ResultService.layerNoDeps.pipe(Layer.provide(storedResult));
+  const previews = PreviewService.layerNoDeps.pipe(Layer.provide(storedResult));
+
+  return Layer.mergeAll(generations, results, previews);
+};
+
+/**
+ * The Studio facade over every use case, built once per application on the global adapters (provider, chat
+ * images, previews, randomness). The signed-in user's repositories are request-scoped, so the use cases resolve
+ * them per call from the context each request provides.
+ */
+export const studioLayer = StudioService.layerNoDeps.pipe(Layer.provide(Layer.mergeAll(generationLayer(), ConnectionService.layerNoDeps)));

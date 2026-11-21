@@ -1,0 +1,46 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Effect, Fiber, Function } from 'effect';
+import { TestClock } from 'effect/testing';
+
+import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
+
+/**
+ * Runs codec work under the permit, failing with `busy` when the permit stays taken.
+ */
+const underPermit = withCodecPermit(Function.constant('busy'));
+
+describe('Image codec permit', () => {
+  it.effect('runs codec work once the permit is free', () => {
+    return Effect.gen(function* () {
+      const result = yield* underPermit(Effect.succeed('decoded'));
+
+      assert.strictEqual(result, 'decoded');
+    });
+  });
+
+  it.effect('fails a request with its busy failure when other codec work holds the permit for ten seconds', () => {
+    return Effect.gen(function* () {
+      yield* Effect.forkScoped(underPermit(Effect.never));
+      yield* Effect.yieldNow;
+
+      const waiting = yield* Effect.forkScoped(Effect.flip(underPermit(Effect.succeed('decoded'))));
+      yield* TestClock.adjust('10 seconds');
+      const failure = yield* Fiber.join(waiting);
+
+      assert.strictEqual(failure, 'busy');
+    });
+  });
+
+  it.effect('gives the permit to a waiting request when the work holding it ends', () => {
+    return Effect.gen(function* () {
+      const holder = yield* Effect.forkScoped(underPermit(Effect.never));
+      yield* Effect.yieldNow;
+
+      const waiting = yield* Effect.forkScoped(underPermit(Effect.succeed('decoded')));
+      yield* Fiber.interrupt(holder);
+      const result = yield* Fiber.join(waiting);
+
+      assert.strictEqual(result, 'decoded');
+    });
+  });
+});

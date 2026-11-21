@@ -1,0 +1,100 @@
+import { Context, type Duration, Effect, Layer } from 'effect';
+import { SecureRandom } from 'effect/crypto';
+
+import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
+import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
+import { deleteGroupOperation, deleteOperation } from '#src/features/generations/lib/generation-deletion.ts';
+import { historyOperation } from '#src/features/generations/lib/generation-history.ts';
+import { list } from '#src/features/generations/lib/generation-listing.ts';
+import { observeOperation } from '#src/features/generations/lib/generation-observation.ts';
+import { submitOperations } from '#src/features/generations/lib/generation-submission.ts';
+import { waitForGeneration } from '#src/features/generations/lib/generation-wait.ts';
+import { groupProgressOperation, groupStatusOperation, pollGroupOperation } from '#src/features/generations/lib/group-polling.ts';
+import { refreshGroupOf } from '#src/features/generations/lib/group-records.ts';
+import { submitGroupOperation } from '#src/features/generations/lib/group-submission.ts';
+import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
+import { GenerationEvents } from '#src/features/generations/model/generation-events.ts';
+import { Generator } from '#src/features/generations/model/image-generator.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+
+/**
+ * Resolves the module's collaborators once, when the module is built, and builds the steps several operations share:
+ * the record steps, the check of one generation and the submissions.
+ */
+const STEPS = Effect.gen(function* () {
+  const records = { draftAccess: yield* DraftAccess, events: yield* GenerationEvents };
+  const drafts = yield* DraftService;
+  const generator = yield* Generator;
+
+  return {
+    drafts,
+    observe: observeOperation({ events: records.events, generator, storedResult: yield* StoredResult }),
+    random: yield* SecureRandom.SecureRandom,
+    records,
+    submission: submitOperations({ ...records, drafts, generator }),
+  };
+});
+
+/**
+ * The steps the module's operations share.
+ */
+type Steps = Effect.Success<typeof STEPS>;
+
+/**
+ * Builds the operations on an individual generation or group member. Polling and waiting refresh the member's group
+ * once they are done, so the group's listing follows its members.
+ */
+const generationOperations = (steps: Steps) => {
+  return {
+    delete: deleteOperation(steps.records),
+    history: historyOperation(steps.records.draftAccess),
+    list,
+    poll: Effect.fn('Generations.poll')(function* (ref: GenerationRef, timeout?: Duration.Duration) {
+      const state = yield* steps.observe(ref, timeout);
+      yield* refreshGroupOf(steps.records, ref);
+
+      return state;
+    }),
+    submit: steps.submission.submit,
+    wait: Effect.fn('Generations.wait')(function* (ref: GenerationRef, seconds: number) {
+      const response = yield* waitForGeneration(ref, seconds, steps.observe);
+      yield* refreshGroupOf(steps.records, ref);
+
+      return response;
+    }),
+  };
+};
+
+/**
+ * Builds the operations on a whole group. Following a group's progress repeats its poll, so the module alone decides
+ * when, from which member and until when a group is polled.
+ */
+const groupOperations = (steps: Steps) => {
+  const pollGroup = pollGroupOperation(steps.records, steps.observe);
+
+  return {
+    deleteGroup: deleteGroupOperation(steps.records),
+    groupProgress: groupProgressOperation(pollGroup),
+    groupStatus: groupStatusOperation(steps.records.draftAccess),
+    pollGroup,
+    submitGroup: submitGroupOperation({ ...steps.records, drafts: steps.drafts, random: steps.random, submitMember: steps.submission.submitMember }),
+  };
+};
+
+/**
+ * Builds the generations module from its collaborators.
+ */
+const make = Effect.gen(function* () {
+  const steps = yield* STEPS;
+
+  return { ...generationOperations(steps), ...groupOperations(steps) };
+});
+
+/**
+ * The generations module: submits, polls, waits for, lists and deletes generations and generation groups, addressed by
+ * reference, and follows a group's progress as a stream. It keeps a group's saved summary current whenever one of its
+ * members changes, so callers never maintain group projections themselves. The signed-in user's repositories come from each call's context.
+ */
+export class GenerationService extends Context.Service<GenerationService>()('@studio/site/features/generations/lib/generation-service/GenerationService', { make }) {
+  static readonly layerNoDeps = Layer.effect(this, this.make);
+}

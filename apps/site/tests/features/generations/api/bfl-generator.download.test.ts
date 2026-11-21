@@ -1,0 +1,143 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Bytes, Cause, Effect, MutableRef } from 'effect';
+
+import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
+import { BflError } from '#src/shared/model/bfl-errors.ts';
+import { imageResponse } from '#tests/helpers/bfl-api.ts';
+import { type FetchStub, respondWith } from '#tests/helpers/fetch-stub.ts';
+import { stubClient } from '#tests/helpers/http-client-stub.ts';
+
+/**
+ * Delivery URL the download tests fetch.
+ */
+const RESULT_URL = 'https://delivery.bfl.ai/result.png';
+
+/**
+ * Largest result the adapter accepts, in bytes.
+ */
+const RESULT_LIMIT = 48 * 1024 * 1024;
+
+/**
+ * Fetch stub for downloads that fail before any request is sent.
+ */
+const UNUSED_FETCH = respondWith(() => {
+  return imageResponse(new Uint8Array([1]));
+});
+
+/**
+ * Downloads a result through a stub provider.
+ */
+const download = Effect.fnUntraced(function* (fetch: FetchStub, url: string = RESULT_URL) {
+  const client = yield* stubClient(fetch.run);
+
+  return yield* new BflImageGenerator(client).download(url);
+});
+
+/**
+ * Downloads a result through a stub provider and returns the typed failure.
+ */
+const failedDownload = (fetch: FetchStub, url = RESULT_URL) => {
+  return Effect.flip(download(fetch, url));
+};
+
+/**
+ * Result stream that counts its cancellations and outgrows its false one-byte length header.
+ */
+const oversizedStream = (cancels: MutableRef.MutableRef<number>) => {
+  return () => {
+    const chunk = new Uint8Array(16 * 1024 * 1024);
+
+    const body = new ReadableStream({
+      cancel: () => {
+        MutableRef.increment(cancels);
+      },
+      start: (controller) => {
+        for (const part of [chunk, chunk, chunk, new Uint8Array([1])]) {
+          controller.enqueue(part);
+        }
+      },
+    });
+
+    return new Response(body, { headers: { 'content-length': '1', 'content-type': 'image/png' } });
+  };
+};
+
+/**
+ * Declares an oversized result whose body must never be read: the body only pulls when a reader asks for data, and
+ * a pull fails the read.
+ */
+const oversizedDeclaration = () => {
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull: () => {
+        throw new Error('Body must not be read');
+      },
+    },
+    { highWaterMark: 0 },
+  );
+
+  return new Response(body, { headers: { 'content-length': `${RESULT_LIMIT + 1}`, 'content-type': 'image/png' } });
+};
+
+describe('BFL result downloads', () => {
+  it.effect('reports a missing result body through the provider error class', () => {
+    const fetch = respondWith(() => {
+      return new Response(null, { headers: { 'content-type': 'image/png' } });
+    });
+
+    return Effect.gen(function* () {
+      const failure = yield* failedDownload(fetch);
+
+      assert.instanceOf(failure, BflError);
+    });
+  });
+
+  it.effect('rejects an oversized declared result before reading its body', () => {
+    return Effect.gen(function* () {
+      const failure = yield* failedDownload(respondWith(oversizedDeclaration));
+
+      assert.match(failure.message, /Result too large/u);
+    });
+  });
+
+  it.effect('cancels an oversized streamed result even with a false content length', () => {
+    const cancels = MutableRef.make(0);
+    const fetch = cancels.pipe(oversizedStream, respondWith);
+
+    return Effect.gen(function* () {
+      yield* failedDownload(fetch);
+
+      assert.strictEqual(MutableRef.get(cancels), 1);
+    });
+  });
+
+  it.effect('retains all bytes of a larger valid result', () => {
+    const chunk = Bytes.concat([new Uint8Array(25 * 1024 * 1024 - 1), Uint8Array.of(99)]);
+
+    const fetch = respondWith(() => {
+      return imageResponse(chunk);
+    });
+
+    return Effect.gen(function* () {
+      const image = yield* download(fetch);
+
+      assert.strictEqual(image.data.at(-1), 99);
+    });
+  });
+
+  it.effect('identifies a malformed BFL result URL as a provider failure', () => {
+    return Effect.gen(function* () {
+      const failure = yield* failedDownload(UNUSED_FETCH, 'invalid');
+
+      assert.instanceOf(failure, BflError);
+    });
+  });
+
+  it.effect('retains a provider URL parsing cause for server-side diagnosis', () => {
+    return Effect.gen(function* () {
+      const failure = yield* failedDownload(UNUSED_FETCH, 'invalid');
+
+      assert.instanceOf(failure.cause, Cause.IllegalArgumentError);
+    });
+  });
+});

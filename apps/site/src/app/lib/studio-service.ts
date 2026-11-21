@@ -1,0 +1,90 @@
+import { Context, Effect, Layer } from 'effect';
+
+import { ConnectionService } from '#src/features/connections/lib/connection-service.ts';
+import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
+import { FollowUpService } from '#src/features/generations/lib/follow-up-service.ts';
+import { GenerationService } from '#src/features/generations/lib/generation-service.ts';
+import { PreviewService } from '#src/features/results/lib/preview-service.ts';
+import { ResultService } from '#src/features/results/lib/result-service.ts';
+
+/**
+ * Connection, draft and follow-up use cases of the facade.
+ */
+const makeDraftOperations = Effect.gen(function* () {
+  const connection = yield* ConnectionService;
+  const drafts = yield* DraftService;
+  const followUps = yield* FollowUpService;
+
+  return {
+    attachImage: drafts.attachImage,
+    connect: connection.connect,
+    create: drafts.create,
+    disconnect: connection.disconnect,
+    edit: followUps.edit,
+    read: drafts.read,
+    removeReference: drafts.removeReference,
+    status: drafts.status,
+    update: drafts.update,
+  };
+});
+
+/**
+ * Generation and generation group use cases of the facade.
+ */
+const makeGenerationOperations = Effect.gen(function* () {
+  const generations = yield* GenerationService;
+
+  return {
+    deleteGeneration: generations.delete,
+    deleteGroup: generations.deleteGroup,
+    generate: generations.submit,
+    groupProgress: generations.groupProgress,
+    groupStatus: generations.groupStatus,
+    history: generations.history,
+    listGenerations: generations.list,
+    poll: generations.poll,
+    pollGroup: generations.pollGroup,
+    submitGroup: generations.submitGroup,
+    waitForGeneration: generations.wait,
+  };
+});
+
+/**
+ * Result and preview use cases of the facade.
+ */
+const makeResultOperations = Effect.gen(function* () {
+  const previews = yield* PreviewService;
+  const results = yield* ResultService;
+
+  return {
+    download: results.download,
+    image: previews.image,
+    result: results.result,
+    resultChunk: results.resultChunk,
+    resultInfo: previews.resultInfo,
+  };
+});
+
+/**
+ * Builds the single application facade the inbound adapters talk to, combining the use cases
+ * of every feature slice under one flat set of operation names.
+ */
+const make = Effect.gen(function* () {
+  return {
+    ...(yield* makeDraftOperations),
+    ...(yield* makeGenerationOperations),
+    ...(yield* makeResultOperations),
+  };
+});
+
+/**
+ * The application facade as a service: the inbound adapters resolve it to reach every use case.
+ */
+export class StudioService extends Context.Service<StudioService>()('@studio/site/app/lib/studio-service/StudioService', { make }) {
+  static readonly layerNoDeps = Layer.effect(this, this.make);
+}
+
+/**
+ * The operations of the application facade, as the inbound adapters call them.
+ */
+export type Studio = (typeof StudioService)['Service'];

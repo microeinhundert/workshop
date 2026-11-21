@@ -1,0 +1,82 @@
+// @vitest-environment happy-dom
+import { assert, describe, it, onTestFinished } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
+import { Array, DateTime, Option } from 'effect';
+import { createElement } from 'remix/component';
+import { render, type RenderResult } from 'remix/component/test';
+
+import type { GalleryPageSchema } from '#src/features/generations/model/gallery-views.ts';
+import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
+import { Gallery } from '#src/features/generations/ui/gallery.tsx';
+import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { galleryQuery } from '#src/shared/rpc/studio-queries.ts';
+
+import card from '#src/features/generations/ui/generation-card.module.css';
+import pill from '#src/shared/ui/state-pill.module.css';
+
+/**
+ * One page of the gallery.
+ */
+type GalleryPage = typeof GalleryPageSchema.Type;
+
+/**
+ * A saved single generation created on the given day.
+ */
+const entry = (requestId: string, created: string, status: typeof GenerationStatusSchema.Type = 'Ready') => {
+  return { created: DateTime.makeUnsafe(created), draftId: IdentifierSchema.make('draft'), input: { prompt: 'A saved composition' }, requestId: IdentifierSchema.make(requestId), resolution: '2k', status } as const;
+};
+
+/**
+ * Renders the newest gallery page as the server seeded it, removed when the test finishes, also after a failed
+ * assertion.
+ */
+const renderGallery = (page: GalleryPage) => {
+  const view = render(createElement(Gallery, { hydration: galleryQuery.seed({}, page), position: {} }));
+  onTestFinished(view.cleanup);
+
+  return view;
+};
+
+/**
+ * Text of every element matching a selector.
+ */
+const textsOf = (view: RenderResult, selector: string) => {
+  return Array.map(Array.fromIterable(view.$$(selector)), (element) => {
+    return element.textContent;
+  });
+};
+
+describe('Gallery page', () => {
+  it('shows one card per saved generation, newest first', () => {
+    const page = { generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')], nextCursor: Option.none() };
+
+    const view = renderGallery(page);
+
+    assert.deepStrictEqual(textsOf(view, `.${card.date}`), ['18 Nov 2026', '15 Nov 2026']);
+  });
+
+  it('shows the saved status of each generation', () => {
+    const page = { generations: [entry('job', '2026-11-18', 'Failed')], nextCursor: Option.none() };
+
+    const view = renderGallery(page);
+
+    assert.deepStrictEqual(textsOf(view, `.${pill.pill}`), ['Failed']);
+  });
+
+  it('links to the next page through its cursor when more generations exist', () => {
+    const page = { generations: [entry('job', '2026-11-18')], nextCursor: Option.some('next') };
+
+    const view = renderGallery(page);
+
+    assertSome(Option.fromNullOr(view.$('#more')?.getAttribute('href')), '/generations?cursor=next');
+  });
+
+  it('invites a first composition when nothing is saved', () => {
+    const page = { generations: [], nextCursor: Option.none() };
+
+    const view = renderGallery(page);
+
+    assert.isNotNull(view.$('#empty-state'));
+    assert.lengthOf(view.$$('article'), 0);
+  });
+});

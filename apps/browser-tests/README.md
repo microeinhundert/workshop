@@ -1,0 +1,161 @@
+# Browser tests
+
+A CLI that tests the Studio Site in a browser: it runs the Site's dev server with the mock sign-in and a stand-in that answers every outbound request of the Worker, so no call reaches BFL and no credits are spent, seeds the state a test case needs, runs the case in a recorded browser and writes the results. It is development tooling: nothing here is a dependency of `apps/site/` or part of what the Site publishes.
+
+## Usage
+
+The CLI runs TypeScript directly on Node.js 26 (see `.node-version` in the repository root). It is a package of the repository's npm workspace and depends on the Site package, whose own `vp dev` it starts; `npm ci` in the repository root installs both. It spawns `vp` and `playwright` by name from the `PATH` npm gives its scripts, so run it through `npm run browser-tests`.
+
+```sh
+npm ci --prefix ../..
+npx playwright install --only-shell chromium   # once, for `run`
+npm run browser-tests -- serve                 # the Site on http://localhost:5173
+npm run browser-tests -- serve --port 5199 --bfl-behaviour failed
+npm run browser-tests -- serve --scenario '[{"builder":"completed-generations","count":2}]'
+npm run browser-tests -- run                   # the hand-written fixed case, into ./results
+npm run browser-tests -- run --results out --port 5199
+npm run browser-tests -- run --pr 42           # Claude's cases for a pull request; needs ANTHROPIC_API_KEY and gh
+npm run browser-tests -- run --pr 42 --max-cases 3 --time-limit 15 --model claude-opus-5-5
+npm run browser-tests -- plan --pr 42            # needs ANTHROPIC_API_KEY and a gh login or GH_TOKEN
+npm run browser-tests -- report --out report.md  # render ./results to a file, no GitHub calls
+npm run browser-tests -- report --pr 42 --artifact-url https://github.com/…/artifacts/1
+npm run browser-tests -- plan --pr 42 --max-cases 3 --model claude-opus-5-5
+npm run check                                  # turbo: format check, house lint rules, type check, tests
+```
+
+| Command  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `serve`  | Starts the stand-in and the Site's dev server and prints the sign-in URL. Any key of at least 8 characters connects, except the designated invalid one; generations go as `--bfl-behaviour` says (`success` by default). `--scenario` seeds the app with builders of the catalogue (below), after emptying the local storage. `Ctrl+C` stops both, with workerd.                                                                           |
+| `run`    | Runs test cases and writes the results folder: with `--pr`, the cases Claude plans for that pull request, each with a spec Claude writes; without, the hand-written fixed case. A case that fails or stays inconclusive is a result and the command still succeeds; it fails, with the tool's output, only when the run could not be carried out (the Site did not start, the seeding or the browser broke, Claude gave no usable answer). |
+| `plan`   | Prints the test cases Claude would run for a pull request, as JSON validated by `PlanSchema`, and runs nothing.                                                                                                                                                                                                                                                                                                                            |
+| `report` | Turns a results folder into the report. With `--pr` it becomes the pull request's one browser-tests comment, replacing the one of an earlier run; with `--out` it is written to a file and GitHub is not contacted.                                                                                                                                                                                                                        |
+
+The dev server keeps its R2 state in `apps/site/.wrangler/state`, the same directory `npm run dev` of the Site uses. `run` empties that directory before every case.
+
+## How a case runs
+
+A case is a `PlannedCase` (`src/plan/plan.ts`): a user story, the scenario that seeds its state, the fake BFL's behaviour and the steps with their expected outcomes. Without `--pr`, the plan is the hand-written `FIXED_CASE` with its spec `FIXED_SPEC` (`src/cases/fixed-case.ts`); with `--pr`, it is Claude's plan (below) and Claude authors every spec.
+
+`runCases` (`src/run/plan-run.ts`) runs the cases one after another until they are done or `--time-limit` (20 minutes by default) is reached; a case the limit interrupts or keeps from starting is listed as not tested. A "nothing to test" plan starts no Site and no browser.
+
+Each case is settled by `settleCase` (`src/run/case-settlement.ts`) between its author (`CaseAuthor`, `src/authoring/case-author.ts`) and the browser:
+
+1. The author provides the first spec.
+2. The spec runs on a Site of its own (`runOnFreshSite` in `src/run/case-run.ts`): the Site's local storage is emptied (`src/site/site-state.ts`), the dev server starts against the stand-in, the scenario is seeded (`src/seeding/seed-site.ts`), the case's BFL behaviour is selected, and Playwright runs the spec (`src/browser/spec-run.ts`) in one signed-in Chromium at 1280×720, recorded from its first frame. The dev server stops when the spec ends.
+3. A passing run settles the case as `passed`. A failed run goes to the author, who judges whether the app or the spec is at fault. The app's fault settles the case as `failed`, with the author's explanation. A faulty spec is repaired and step 2 repeats, at most `MAX_REPAIRS` (2) times; a spec that still fails then settles the case as `inconclusive`.
+4. The recording of the last run is encoded as H.264 MP4 into the results folder (`src/video/mp4-encoding.ts`), stepping the quality down until the file is within 10 MB, and the screenshot of a failure is copied.
+
+| Author                                            | First spec                             | Judging a failure                                                                                                             |
+| ------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `fixedAuthor` (`src/authoring/fixed-author.ts`)   | the hand-written spec                  | always the app's fault, in Playwright's words                                                                                 |
+| `claudeAuthor` (`src/authoring/claude-author.ts`) | Claude writes it from the planned case | Claude reads the spec, Playwright's failure and the screenshot, checks the app's code, and blames the app or repairs the spec |
+
+Claude writes specs under `AUTHORING_INSTRUCTIONS` (`src/authoring/authoring-instructions.ts`) and returns their source as structured output; the CLI saves each attempt as `generated-specs/<case>.<attempt>.spec.ts`. That folder (`src/authoring/spec-workspace.ts`) is also Claude's scratch folder and holds Playwright's output; Git ignores it and the run removes it when it ends, whatever the outcome, so no generated spec stays in the working tree.
+
+### Seeding
+
+A scenario (`ScenarioSchema` in `src/scenarios/scenario.ts`) is a list of catalogue builders with their parameters, run in order on an empty Site, so a case can combine several. An unknown builder or an invalid parameter fails the schema before anything starts.
+
+| Builder                 | Parameters      | State                                                                                    |
+| ----------------------- | --------------- | ---------------------------------------------------------------------------------------- |
+| `connected-key`         | none            | a connected BFL key and nothing else                                                     |
+| `empty-gallery`         | none            | no generations; seeds nothing and names the state                                        |
+| `completed-generations` | `count`, 1 to 6 | a connected key and `count` completed generations, each a draft of its own               |
+| `batch-in-progress`     | `size`, 2 to 6  | a connected key and one generation group whose members BFL accepted and has not finished |
+| `failed-generation`     | none            | a connected key and one generation BFL accepted and then failed                          |
+
+Builders (`src/scenarios/`, dispatched by `scenario-builders.ts`) use the Site's own test helpers: `seededStudio` (`src/seeding/seeded-studio.ts`) gives the Site's `scenarios` and `toolCalls` a request handler that forwards every fixture request to the running dev server, signed in as the local user (`src/seeding/site-handler.ts`). The state is therefore written by the app itself, through its MCP tools and RPCs. A builder that needs BFL to behave a certain way selects the behaviour first (`selectBflBehaviour`, over the stand-in's control route `PUT /control/bfl-behaviour`); its jobs keep that behaviour.
+
+The Site's helpers import the Site's aliases, components and assets, which only the Site's toolchain resolves. So the seeding is a Vitest run inside the Site: `seedSite` starts the Site's `vp test` with `src/seeding/seed.vitest.config.ts`, the Site's configuration with `src/seeding/seed-runner.ts` as its only test file, and passes the origins and the scenario in the environment. `tests/seeding/seed-site.test.ts` builds every builder on a real dev server and loads its state through the app's pages.
+
+A case whose state no builder covers seeds the rest inside its spec, through the app's own tools (`callTool` of `src/specs/recorded-test.ts`), and sets `usesOneOffBuilder`; the manifest records it.
+
+### Results folder
+
+| File            | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest.json` | `ManifestSchema` (`src/results/manifest.ts`). Either `{"kind":"nothing-to-test","reason"}`, or `{"kind":"cases","cases","notTested"}`: per case its `id`, `userStory`, `seededState`, `steps`, `usesOneOffBuilder`, `verdict` (`passed`, `failed` or `inconclusive`) and, when present, `explanation`, `video` and `screenshot` (file names in the folder); per planned case that did not run its `userStory` and the `reason` (over the cap, or out of time). |
+| `<id>.mp4`      | The recording of the case's last spec run, 1280×720, at most 10 MB.                                                                                                                                                                                                                                                                                                                                                                                            |
+| `<id>.png`      | The screenshot of a failed or inconclusive case.                                                                                                                                                                                                                                                                                                                                                                                                               |
+
+The folder is the only contract between `run` and `report`.
+
+### Specs
+
+Specs are Playwright tests, one test per file: the hand-written one in `src/specs/`, Claude's in `generated-specs/` during a run. They import `test` from `src/specs/recorded-test.ts`, whose `rest()` holds a state on screen so the recording is readable (the final state rests before the recording ends) and whose `callTool(name, argumentsJson)` calls one MCP tool of the Site as the signed-in user.
+
+## How results are reported
+
+`report` reads the manifest (`readManifest` in `src/results/results-folder.ts`) and renders it with `reportComment` (`src/report/report-comment.ts`): a summary table of every case and every planned case that did not run, then one collapsible section per case with its user story, seeded state, steps, verdict, explanation and recording. A failed case is expanded, the others are collapsed; a case that used a one-off builder says so. A manifest with nothing to test renders as one line.
+
+- **Sticky.** The comment starts with the hidden marker `REPORT_MARKER`. `upsertComment` (`src/pull-request/pull-request-comments.ts`) replaces the pull request's first comment that starts with it and adds a comment only when there is none, through `gh api` with `GH_TOKEN` or the user's own login.
+- **Recordings.** `placeVideo` (`src/report/video-placement.ts`) places each recording: inline when it was uploaded and is within 10 MB, as its bare URL alone in a paragraph, which is what makes GitHub render a player; otherwise as a link to the workflow artifact given with `--artifact-url`. `VideoUploads` (`src/report/video-uploads.ts`) is the upload; its only implementation today, `layerUnavailable`, uploads nothing, so every recording is an artifact link. The upload mechanism and its token are still to be proven (issue #10).
+- **Local.** `--out <file>` writes the rendered report and makes no GitHub call: nothing is uploaded and nothing is posted.
+
+## How a pull request is planned
+
+`plan --pr <number>`, and `run --pr <number>` before it runs anything, reads the pull request's title, body and diff with GitHub's CLI (`src/pull-request/pull-requests.ts`) and has Claude propose test cases (`src/plan/planner.ts`).
+
+- **Claude** runs through Effect's AI modules (`src/claude/claude.ts`): a `Chat` on the Anthropic provider (`@effect/ai-anthropic`), authenticated with `ANTHROPIC_API_KEY`; the default model is `claude-sonnet-5-5` (`--model`). Claude explores for at most `MAX_TURNS` (60) rounds with three read-only tools, `read_file` (a PNG or JPEG is shown as an image), `list_files` and `search_files` (`git grep`), defined in `src/claude/file-tools.ts` and handled in `src/claude/file-tool-handlers.ts`; each reads only inside the checkout and a scratch folder (`readableRoot`, `src/claude/file-access.ts`). It runs no command and writes no file: it then gives its answer through structured output, decoded through the task's schema. The pull request is written into the scratch folder for it to read.
+- **The answer** is structured output forced into the JSON Schema of `CandidatePlanSchema` (`src/plan/plan.ts`) and decoded through it: per case an id, a user story, the scenario to seed (catalogue builders with parameters), the seeded state in words, the fake BFL's behaviour, the steps with their expected outcomes, and whether the spec seeds state of its own. The schema's descriptions are how Claude learns the catalogue and the behaviours; the rules it plans under are `PLANNING_INSTRUCTIONS` (`src/plan/planning-instructions.ts`). An answer that does not decode, or a session that ends without one, fails the command; no partial plan is printed.
+- **The test plan is binding.** Every list item of a `## Test plan` section in the body (`src/plan/test-plan-section.ts`) must be covered by a case that quotes it; a plan that leaves one out is rejected, and such a pull request is never "nothing to test".
+- **The cap** (`--max-cases`, 5 by default) is applied in code (`selectCases` in `src/plan/case-selection.ts`): the test plan's cases always run, Claude's own cases fill what the cap leaves in the order it ranked them, and the rest is listed under `notTested`.
+- A pull request without a user-visible change yields `{"kind":"nothing-to-test","reason":"…"}`.
+
+## In pull requests
+
+`.github/workflows/browser-tests.yml` ties the CLI to pull requests. It runs when the `browser-test` label is added to a pull request that changes `apps/site/`, on every push while the label is set (a new push cancels the run in progress), and manually for a chosen pull request, with the case cap, the time limit and the model as inputs. Pull requests that change only other paths, and Dependabot's, do not run.
+
+| Job      | Checks out         | Access                                     | Does                                                                               |
+| -------- | ------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `test`   | the pull request   | read-only token, `ANTHROPIC_API_KEY`       | `run --pr`, then uploads the results folder as the artifact `browser-test-results` |
+| `report` | the default branch | token that may write pull request comments | downloads the artifact and runs `report --pr` with the artifact's URL              |
+
+The `report` job runs no code of the pull request: its CLI comes from the default branch and reads the results as data, through the manifest's schema. The result is advisory: a failed or inconclusive case shows in the comment and both jobs succeed; a job fails only when the run could not be carried out.
+
+The comment is posted with the workflow's own token. Recordings are linked to the artifact; they become inline players once the upload of issue #10 exists, whose token then belongs to the `report` job only.
+
+## How the Worker is kept off the internet
+
+`src/site/site-overlay.config.ts` is the Vite configuration the dev server runs with: the Site's own `vite.config.ts` plus one plugin (`src/site/outbound-redirect-plugin.ts`). In the Worker's Vite environment the plugin prepends an import to `src/app/worker.ts`; the imported module replaces the Worker's global `fetch` with `redirectedFetch` (`src/site/outbound-redirects.ts`) before the application loads:
+
+- a request to `bfl.ai` or one of its subdomains goes to the stand-in with the same method, headers, body, path and query;
+- a request to `oaiusercontent.com` or one of its subdomains (chat attachments) goes to the stand-in below `/chat-files`;
+- a request to any other host is refused.
+
+The Site's source and its `dev` and `build` scripts are untouched, so the BFL client, its URL guard and its key header run exactly as they ship. `@cloudflare/vite-plugin` exposes no outbound hook of its own (issue #11 records the investigation).
+
+The stand-in (`src/site/stand-in-server.ts`) listens on a free loopback port and serves:
+
+| Routes                                                                | Module                               | Answers                                                                            |
+| --------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
+| `/v1/credits`, `/v1/flux-3-image`, `/v1/get_result`, `/results/:file` | `src/bfl/fake-bfl-routes.ts`         | The fake BFL, as its script says (below). Every result is the canned image.        |
+| `/chat-files/*`                                                       | `src/chat/fake-chat-files-routes.ts` | The canned image for every attachment.                                             |
+| `PUT /control/bfl-behaviour`                                          | `src/bfl/bfl-script-routes.ts`       | Selects the fake BFL's behaviour; used by the seeding, unreachable for the Worker. |
+
+The canned image is `assets/canned-result.png` (1024×768), so the same case shows the same picture on every run.
+
+### Fake BFL behaviours
+
+The fake BFL accepts every key except `invalid-bfl-test-key` (`INVALID_BFL_KEY`), which it refuses with HTTP 403 under every behaviour. `BflScript` (`src/bfl/bfl-script.ts`) holds the behaviour new generations get; a job keeps the behaviour it was submitted under, so a state seeded under one behaviour stays as it is when another is selected. A case names its behaviour (`bflBehaviour` in `src/cases/test-case.ts`); `run` seeds the case's scenario, whose builders select what they need, and then selects the case's behaviour before the spec starts.
+
+| Behaviour (`src/bfl/bfl-behaviour.ts`) | The fake BFL                                                  | The app shows                                                   |
+| -------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------- |
+| `success`                              | accepts the submission; the job is `Ready` at once            | `Ready`, with the image                                         |
+| `pending`                              | accepts the submission; the job stays `Pending`               | `Pending`                                                       |
+| `failed`                               | accepts the submission; the job ends as `Error` with a reason | `Error`                                                         |
+| `moderated`                            | accepts the submission; the job ends as `Content Moderated`   | `Content Moderated`                                             |
+| `insufficient-credits`                 | refuses the submission with HTTP 402                          | `Rejected`                                                      |
+| `invalid-key`                          | as `success`; the case enters the designated invalid key      | "BFL did not accept the key (HTTP 403)." on the connection page |
+
+A job the fake never accepted polls as `Task not found`.
+
+## Code rules
+
+The package follows `apps/site/CONVENTIONS.md` and lints with the Studio's shared preset and house rules, which `vite.config.ts` imports from the workspace package `@studio/oxlint-config` (`STUDIO_LINT` from `@studio/oxlint-config/preset`, `RESTRICTED_GLOBALS` from `@studio/oxlint-config/effect-replacements`). Turborepo reruns this package's `lint` and `test` when the Site's files change (`^transit` in `turbo.json`) and runs the Site's `css:types` first, because the type check reaches the Site's typed CSS modules. The differences:
+
+- Modules import each other through the package's subpath imports `#src/*` and `#tests/*` with the `.ts` extension, which Node resolves without a build step. `tsconfig.json` extends `@studio/typescript-config/node.json` and adds the Site's `studio:assets` declaration through the Site package's `studio-assets` export. The seeding modules import the Site's test helpers through the Site package's `exports` (`@studio/site/tests/helpers/*`); `turbo boundaries` rejects imports that leave the package by a relative path.
+- Specs (`src/specs/`) use Playwright's Promise-based API with `async` functions.
+- `src/` is local tooling like the Site's `scripts/`: the CLI entry runs its own effects, and failures cross no wire.
+- `tests/` mirrors `src/`: `tests/<path>/<module>.test.ts` tests `src/<path>/<module>.ts`.
+- The exemptions, each with its reason, are `PACKAGE_EXEMPTIONS` in `vite.config.ts`.
