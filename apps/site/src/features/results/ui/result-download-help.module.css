@@ -1,5 +1,5 @@
 .help {
-  margin-top: var(--space-6);
+  padding: 0 var(--space-1);
   color: var(--color-muted);
   max-width: var(--size-measure);
   font-size: var(--font-size-note);

@@ -32,3 +32,10 @@ export const formatSize = (sizeBytes: number) => {
 
   return `${Number.max(1, Math.ceil(sizeBytes / BYTES_PER_KILOBYTE))} KB`;
 };
+
+/**
+ * An image's pixel dimensions, width first: `1536 × 2048 px`.
+ */
+export const formatDimensions = (size: { readonly height: number; readonly width: number }) => {
+  return `${size.width} × ${size.height} px`;
+};

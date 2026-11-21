@@ -1,6 +1,7 @@
 import { StatePill } from '@studio/ui/components/state-pill.tsx';
 import type { Handle } from 'remix/component';
 
+import { memberTone } from '#src/features/generations/model/group-display.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupItemActions } from '#src/features/generations/ui/group-item-actions.tsx';
 import { GroupItemPreview } from '#src/features/generations/ui/group-item-preview.tsx';
@@ -15,7 +16,7 @@ interface GroupItemProps {
 }
 
 /**
- * One member card with its status, preview and actions.
+ * One member tile: its preview with the status pill over it, then its name and actions.
  */
 export const GroupItem = (handle: Handle<GroupItemProps>) => {
   return () => {
@@ -23,12 +24,16 @@ export const GroupItem = (handle: Handle<GroupItemProps>) => {
 
     return (
       <article class={styles.item}>
-        <div class={styles.heading}>
-          <h2 class={styles.title}>Image {item.index}</h2>
-          <StatePill>{item.status}</StatePill>
+        <div class={styles.media}>
+          <GroupItemPreview item={item} />
+          <span class={styles.status}>
+            <StatePill tone={memberTone(item)}>{item.status}</StatePill>
+          </span>
         </div>
-        <GroupItemPreview item={item} />
-        <GroupItemActions item={item} />
+        <div class={styles.footer}>
+          <h2 class={styles.title}>Image {item.index}</h2>
+          <GroupItemActions item={item} />
+        </div>
       </article>
     );
   };

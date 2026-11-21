@@ -1,8 +1,9 @@
 import { Array, Function, HashSet, Option, Record } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { isGenerationReady } from '#src/features/generations/model/generation-status.ts';
+import { isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
+import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 
 /**
  * A generation group's state.
@@ -18,6 +19,12 @@ type GroupItem = typeof GroupItemSchema.Type;
  * Member statuses that offer no delete button: already deleted, or not submitted yet.
  */
 const UNDELETABLE_STATUSES = HashSet.make('Deleted', 'Queued');
+
+/**
+ * Member statuses shown in the neutral tone besides those still generating: waiting to be submitted, being
+ * submitted, or deleted.
+ */
+const NEUTRAL_STATUSES = HashSet.make('Deleted', 'Queued', 'Submitting');
 
 /**
  * Explanations shown in place of a preview for members that have no image.
@@ -42,6 +49,22 @@ export const previewUrl = (item: GroupItem) => {
   return Option.filter(Option.fromUndefinedOr(item.imageUrl), () => {
     return isGenerationReady(item.status);
   });
+};
+
+/**
+ * The tone of a member's status pill: `ready` once its image is stored, `neutral` while it waits, generates or after
+ * deletion, and `error` for every unsuccessful or uncertain outcome.
+ */
+export const memberTone = (item: GroupItem) => {
+  if (isGenerationReady(item.status)) {
+    return 'ready';
+  }
+
+  if (isGenerationPending(item.status) || HashSet.has(NEUTRAL_STATUSES, item.status)) {
+    return 'neutral';
+  }
+
+  return 'error';
 };
 
 /**
@@ -77,11 +100,22 @@ const settledProgress = (group: GroupState) => {
 };
 
 /**
+ * How many images wait to be submitted, with the verb that agrees with the count: `1 image is`, `2 images are`.
+ */
+const queuedImages = (queued: number) => {
+  if (queued === 1) {
+    return '1 image is';
+  }
+
+  return `${queued} images are`;
+};
+
+/**
  * Progress text for a group: pending submissions, failed checks and active polling come before the settled outcome.
  */
 export const groupProgressText = (group: GroupState) => {
   if (group.submissionRemaining) {
-    return `${group.counts.queued} images are queued. Continue your ChatGPT conversation to submit the remaining items.`;
+    return `${queuedImages(group.counts.queued)} queued. Continue your ChatGPT conversation to submit the remaining items.`;
   }
 
   if (Option.exists(Option.fromUndefinedOr(group.pollErrors), Array.isReadonlyArrayNonEmpty)) {
@@ -99,7 +133,7 @@ export const groupProgressText = (group: GroupState) => {
  * The one-line summary of a group: its size, how many images are ready and its resolution.
  */
 export const groupSummary = (group: GroupState) => {
-  return `${group.count} images · ${group.counts.ready} ready · ${group.resolution} resolution`;
+  return `${countedNoun(group.count, 'image')} · ${group.counts.ready} ready · ${group.resolution} resolution`;
 };
 
 /**

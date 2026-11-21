@@ -1,21 +1,18 @@
 @value tablet from '#breakpoints';
 
 .figure {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-8);
+  min-height: var(--size-preview);
   border: var(--size-border) solid var(--color-line);
   border-radius: var(--radius-medium);
-  overflow: hidden;
   background: var(--color-media);
 }
 
-.preview {
-  display: grid;
-  place-items: center;
-  padding: var(--space-8);
-  min-height: var(--size-preview);
-}
-
 @media tablet {
-  .preview {
+  .figure {
     padding: var(--space-3);
     min-height: var(--size-preview-compact);
   }

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, Schema, String } from 'effect';
 
-import { formatName, formatSize } from '#src/features/results/model/file-labels.ts';
+import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 
 /**
  * Bytes in a kilobyte.
@@ -45,5 +45,9 @@ describe('File labels', () => {
     { mime: 'image/gif', name: 'image' },
   ])('names the $mime format as $name', ({ mime, name }) => {
     assert.strictEqual(formatName(mime), name);
+  });
+
+  it('labels an image of 1536 by 2048 pixels as 1536 × 2048 px', () => {
+    assert.strictEqual(formatDimensions({ height: 2048, width: 1536 }), '1536 × 2048 px');
   });
 });

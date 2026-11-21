@@ -36,7 +36,7 @@ describe('Group page', () => {
         return Array.isReadonlyArrayNonEmpty(WORKER.called());
       });
 
-      assert.strictEqual(view.$('#group-summary')?.textContent, '1 images · 1 ready · 2k resolution');
+      assert.strictEqual(view.$('#group-summary')?.textContent, '1 image · 1 ready · 2k resolution');
       assert.strictEqual(view.$('#notice')?.textContent, 'Your group is ready.');
       assertSome(Option.fromNullishOr(view.$('main a')?.getAttribute('href')), '/generations');
       assert.deepStrictEqual(WORKER.called(), []);

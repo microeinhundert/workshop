@@ -3,7 +3,7 @@ import { assertSome } from '@effect/vitest/utils';
 import { Cause, DateTime, Option, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { groupProgressText, isDeletable, itemStatusNote, latestGroupResult, previewUrl } from '#src/features/generations/model/group-display.ts';
+import { groupProgressText, groupSummary, isDeletable, itemStatusNote, latestGroupResult, memberTone, previewUrl } from '#src/features/generations/model/group-display.ts';
 import { MemberStatusSchema } from '#src/features/generations/model/group-status.ts';
 import type { GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
@@ -81,6 +81,31 @@ describe('Group display', () => {
   });
 
   it.each([
+    { status: 'Ready', tone: 'ready' },
+    { status: 'Generating', tone: 'neutral' },
+    { status: 'Queued', tone: 'neutral' },
+    { status: 'Submitting', tone: 'neutral' },
+    { status: 'Deleted', tone: 'neutral' },
+    { status: 'Content Moderated', tone: 'error' },
+    { status: 'Rejected', tone: 'error' },
+    { status: 'Unknown', tone: 'error' },
+  ] as const)('shows a $status member in the $tone tone', ({ status, tone }) => {
+    assert.strictEqual(memberTone(member({ status })), tone);
+  });
+
+  it.each([
+    { state: group({ count: 1, counts: counts({ ready: 1 }) }), text: '1 image · 1 ready · 2k resolution' },
+    { state: group(), text: '4 images · 4 ready · 2k resolution' },
+  ])('summarizes a group as $text', ({ state, text }) => {
+    assert.strictEqual(groupSummary(state), text);
+  });
+
+  it.each([
+    {
+      case: 'a single queued submission',
+      state: group({ counts: counts({ queued: 1 }), submissionRemaining: true }),
+      text: '1 image is queued. Continue your ChatGPT conversation to submit the remaining items.',
+    },
     {
       case: 'queued submissions first',
       state: group({ counts: counts({ queued: 2, unknown: 1 }), pollErrors: [{ index: 0, message: 'timeout' }], submissionRemaining: true }),

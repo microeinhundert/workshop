@@ -1,0 +1,26 @@
+@value laptop from '#breakpoints';
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--size-detail-aside);
+  gap: var(--space-7);
+  align-items: start;
+}
+
+.aside {
+  display: grid;
+  gap: var(--space-5);
+  position: sticky;
+  top: var(--space-8);
+}
+
+@media laptop {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .aside {
+    position: static;
+  }
+}
