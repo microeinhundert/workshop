@@ -1,5 +1,5 @@
 import { Array, Option, String } from 'effect';
-import { Headers } from 'effect/http';
+import { Headers, Url, UrlParams } from 'effect/http';
 
 import { returnPath } from '#src/return-path.ts';
 import { bareAnswer, PRIVATE_NO_STORE, SIGN_IN_OUTCOME, type SignInOutcome } from '#src/sign-in-outcome.ts';
@@ -76,7 +76,7 @@ export const signInExchange = (request: SiteRequest, url: URL, action: SignInAct
     return refusal.value;
   }
 
-  const location = returnPath(Option.fromNullOr(url.searchParams.get(RETURN_TO)));
+  const location = returnPath(UrlParams.getFirst(Url.urlParams(url), RETURN_TO));
   const status = Option.contains(request.method, 'POST') ? 303 : 302;
 
   return SIGN_IN_OUTCOME.Respond({ headers: { ...PRIVATE_NO_STORE, location, 'set-cookie': action.cookie }, status });

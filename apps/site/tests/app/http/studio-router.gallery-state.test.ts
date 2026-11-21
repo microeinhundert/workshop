@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, String } from 'effect';
 
 import type { Generation } from '#src/features/generations/model/generation.ts';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
 import { storedEncoded, storeJson } from '#tests/helpers/bucket.ts';
 import { errorAnswer, html } from '#tests/helpers/response-bodies.ts';
@@ -76,7 +77,7 @@ describe('Server-owned Remix library state', () => {
       const { nextCursor: cursor } = yield* fixture.tool('compose_generations');
       const nextCursor = yield* Effect.fromOption(cursor);
 
-      const page = yield* html(fixture, `/generations?cursor=${encodeURIComponent(nextCursor)}`);
+      const page = yield* html(fixture, studioRoutes.pages.generations.href(null, { searchParams: { cursor: nextCursor } }));
 
       assert.match(page, /5 generations shown/u);
     });
