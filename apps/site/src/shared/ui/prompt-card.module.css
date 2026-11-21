@@ -1,7 +1,7 @@
 @value tablet from '#breakpoints';
 
 .prompt {
-  margin-top: var(--space-6);
+  min-width: 0;
   border: var(--size-border) solid var(--color-line);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
@@ -14,7 +14,7 @@
   justify-content: space-between;
   gap: var(--space-5);
   cursor: pointer;
-  padding: var(--space-6) var(--space-6);
+  padding: var(--space-5) var(--space-6);
   list-style: none;
 }
 
@@ -51,7 +51,7 @@
 
 .body {
   border-top: var(--size-border) solid var(--color-line);
-  padding: var(--space-6);
+  padding: var(--space-5) var(--space-6) var(--space-6);
 }
 
 .note {

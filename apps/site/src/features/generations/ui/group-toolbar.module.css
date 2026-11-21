@@ -4,22 +4,67 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-5);
-  border-top: var(--size-border) solid var(--color-line);
-  padding: var(--space-5) 0;
-  margin-bottom: var(--space-3);
+  gap: var(--space-6);
+  border: var(--size-border) solid var(--color-line);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  padding: var(--space-5) var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.progress {
+  display: grid;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  max-width: var(--size-measure);
+}
+
+.count {
+  font-size: var(--font-size-body);
+  color: var(--color-muted);
+}
+
+.count strong {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.bar {
+  appearance: none;
+  width: 100%;
+  height: var(--size-mark);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-soft);
+  overflow: hidden;
+}
+
+.bar::-webkit-progress-bar {
+  background: var(--color-soft);
+}
+
+.bar::-webkit-progress-value {
+  background: var(--color-success-mark);
+  border-radius: var(--radius-pill);
+  transition: width var(--duration-slow) var(--easing-standard);
+}
+
+.bar::-moz-progress-bar {
+  background: var(--color-success-mark);
+  border-radius: var(--radius-pill);
 }
 
 .notice {
   display: block;
   font-size: var(--font-size-small);
   color: var(--color-muted);
-  max-width: var(--size-measure);
 }
 
 @media tablet {
   .toolbar {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    padding: var(--space-5);
   }
 }

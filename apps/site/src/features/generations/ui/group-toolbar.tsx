@@ -17,7 +17,8 @@ interface GroupToolbarProps {
 }
 
 /**
- * The group's progress and the manual refresh button.
+ * The group's progress panel: how many images are ready, as a count and a bar, the progress note and the manual
+ * refresh button.
  */
 export const GroupToolbar = (handle: Handle<GroupToolbarProps>) => {
   const refresh = onEvent(handle, 'click', () => {
@@ -28,14 +29,20 @@ export const GroupToolbar = (handle: Handle<GroupToolbarProps>) => {
     const { busy, group } = handle.props;
 
     return (
-      <div class={styles.toolbar}>
-        <output class={styles.notice} id="notice">
-          {groupProgressText(group)}
-        </output>
+      <section aria-label="Group progress" class={styles.toolbar}>
+        <div class={styles.progress}>
+          <p class={styles.count}>
+            <strong>{group.counts.ready}</strong> of {group.count} ready
+          </p>
+          <progress aria-label="Images ready" class={styles.bar} max={group.count} value={group.counts.ready} />
+          <output class={styles.notice} id="notice">
+            {groupProgressText(group)}
+          </output>
+        </div>
         <Button disabled={busy} id="refresh" mix={refresh} type="button" variant="secondary">
           Refresh status
         </Button>
-      </div>
+      </section>
     );
   };
 };

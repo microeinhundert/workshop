@@ -1,15 +1,19 @@
 import type { Handle } from 'remix/component';
 
-import { formatName, formatSize } from '#src/features/results/model/file-labels.ts';
+import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
+import { PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { ResultDownloadHelp } from '#src/features/results/ui/result-download-help.tsx';
+import { ResultFacts } from '#src/features/results/ui/result-facts.tsx';
 import { ResultFigure } from '#src/features/results/ui/result-figure.tsx';
 import { ResultHeading } from '#src/features/results/ui/result-heading.tsx';
-import { ResultPrompt } from '#src/features/results/ui/result-prompt.tsx';
+import { PromptCard } from '#src/shared/ui/prompt-card.tsx';
+
+import styles from '#src/features/results/ui/result-content.module.css';
 
 /**
- * The page content for a generation whose details are known: heading with the download, preview, prompt and
- * saving help.
+ * The page content for a generation whose details are known: the heading with the download, then the preview beside
+ * a panel with the image's facts, its prompt and the saving help, stacked below the preview on smaller screens.
  */
 export const ResultContent = (handle: Handle<{ readonly info: typeof ResultInfoSchema.Type }>) => {
   return () => {
@@ -19,9 +23,14 @@ export const ResultContent = (handle: Handle<{ readonly info: typeof ResultInfoS
     return (
       <>
         <ResultHeading downloadHref={info.downloadUrl} format={format} />
-        <ResultFigure format={format} height={info.height} previewUrl={info.previewUrl} size={formatSize(info.size)} width={info.width} />
-        <ResultPrompt prompt={info.prompt} />
-        <ResultDownloadHelp />
+        <div class={styles.layout}>
+          <ResultFigure height={info.height} previewUrl={info.previewUrl} width={info.width} />
+          <aside aria-label="About this image" class={styles.aside}>
+            <ResultFacts dimensions={formatDimensions(info)} format={format} size={formatSize(info.size)} />
+            <PromptCard label="BEHIND THE IMAGE" note={PROMPT_NOTES[info.prompt.source]} open text={info.prompt.text} />
+            <ResultDownloadHelp />
+          </aside>
+        </div>
       </>
     );
   };

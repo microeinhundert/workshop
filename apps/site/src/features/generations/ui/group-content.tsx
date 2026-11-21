@@ -4,8 +4,8 @@ import type { Handle } from 'remix/component';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupHeader } from '#src/features/generations/ui/group-header.tsx';
 import { GroupItems } from '#src/features/generations/ui/group-items.tsx';
-import { GroupPrompt } from '#src/features/generations/ui/group-prompt.tsx';
 import { GroupToolbar } from '#src/features/generations/ui/group-toolbar.tsx';
+import { PromptCard } from '#src/shared/ui/prompt-card.tsx';
 
 import styles from '#src/features/generations/ui/group-content.module.css';
 
@@ -30,8 +30,10 @@ export const GroupContent = (handle: Handle<GroupContentProps>) => {
         <GroupHeader group={group} />
         <GroupToolbar busy={busy} group={group} onRefresh={onRefresh} />
         <GroupItems busy={busy} items={group.items} />
-        <GroupPrompt group={group} />
-        <p class={styles.saveNote}>Download saves the untouched full-resolution original. On iPhone or iPad, choose Save Image or Save to Files in the share sheet when available.</p>
+        <div class={styles.closing}>
+          <PromptCard label="BEHIND THE IMAGES" note="All images use this group's saved prompt, references and resolution." text={group.promptDetails.text} textId="group-prompt" />
+          <p class={styles.saveNote}>Download saves the untouched full-resolution original. On iPhone or iPad, choose Save Image or Save to Files in the share sheet when available.</p>
+        </div>
       </>
     );
   };
