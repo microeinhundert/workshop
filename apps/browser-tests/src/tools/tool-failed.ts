@@ -1,27 +1,22 @@
-import { Runtime, Schema, String } from 'effect';
+import { Schema, String } from 'effect';
+import { CliError } from 'effect/cli';
 
 /**
  * A tool the CLI runs (the Site's dev server, the seeding, the browser, the encoder) could not do its work; `output`
- * holds what it last printed. The CLI prints the failure itself (`toolFailureText`), so the runtime does not
- * log it a second time.
+ * holds what it last printed. `Command.run` prints the failure once to standard error, through its user message.
  */
 export class ToolFailed extends Schema.TaggedError<ToolFailed, { readonly brand: unique symbol }>()('ToolFailed', {
   message: Schema.String,
   output: Schema.String,
 }) {
   /**
-   * Tells the runtime not to log the failure: the CLI has printed it.
+   * What a person reads when a tool failed: the reason, then what the tool printed, when it printed anything.
    */
-  override readonly [Runtime.errorReported] = false;
-}
+  override get [CliError.userMessage]() {
+    if (String.isEmpty(String.trim(this.output))) {
+      return this.message;
+    }
 
-/**
- * What a person reads when a tool failed: the reason, then what the tool printed, when it printed anything.
- */
-export const toolFailureText = ({ message, output }: ToolFailed) => {
-  if (String.isEmpty(String.trim(output))) {
-    return message;
+    return `${this.message}\n\n${this.output}`;
   }
-
-  return `${message}\n\n${output}`;
-};
+}

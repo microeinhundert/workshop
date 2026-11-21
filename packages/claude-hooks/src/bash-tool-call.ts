@@ -12,4 +12,4 @@ export const BashToolCallSchema = Schema.Struct({
 /**
  * Decodes a PreToolUse hook's standard input, a JSON document, into the Bash call it describes.
  */
-export const decodeBashToolCall = Schema.decodeUnknownEffect(Schema.fromJsonString(BashToolCallSchema));
+export const decodeBashToolCall = Schema.decodeEffect(Schema.fromJsonString(BashToolCallSchema));

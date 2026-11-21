@@ -44,8 +44,8 @@ The agent harness lives here, at the repository root, for agents started anywher
 - **Agents** in `.agents/agents/`, one Markdown file each (name, description and tools in its front matter, its instructions below):
   - [`explorer`](.agents/agents/explorer.md) maps the files, symbols and call sites a task touches, read-only, CodeGraph first.
   - [`worker`](.agents/agents/worker.md) edits and patches code for a task the main session has scoped.
-  - [`verifier`](.agents/agents/verifier.md) runs the checks, read-only, and pastes their real output into its report; its `PreToolUse` hook (`packages/claude-hooks/src/hooks/verifier-bash-guard.ts`) blocks every other shell command.
-  - [`effect-auditor`](.agents/agents/effect-auditor.md) audits Effect usage in any workspace package, read-only, against the documentation and source of the installed Effect version and reports what does not hold, what holds partially and where the Effect playbook has drifted. Run it after larger Effect changes and before relying on the playbook for a new pattern.
+  - [`verifier`](.agents/agents/verifier.md) runs the checks, read-only, and pastes their real output into its report; its `PreToolUse` hook (`verifier-bash-guard` of `packages/claude-hooks/src/cli.ts`) blocks every other shell command.
+  - [`effect-auditor`](.agents/agents/effect-auditor.md) audits Effect usage in any workspace package, read-only, against the documentation and source of the installed Effect version and reports what does not hold, what holds partially and where the Effect playbook has drifted. Every change that writes or changes Effect code, in any package and whoever wrote it (the main session, `worker` or a person), is reviewed by `effect-auditor` scoped to that change before it is committed; its findings that do not hold or hold partially are fixed in the same change. Also run it before relying on the playbook for a new pattern.
 
   `explorer`, `worker` and `verifier` run on Sonnet at medium effort (`model` and `effort` in their front matter, read by Claude Code).
 

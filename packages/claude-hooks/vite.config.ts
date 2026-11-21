@@ -12,15 +12,6 @@ const RELATIVE_IMPORT_PATTERN = { group: ['./*', '../*'], message: 'Import throu
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // A hook is local tooling like the Site's `scripts/`: each runs once as its own process, with no application
-    // runtime, and its failures cross no wire.
-    files: ['src/**'],
-    rules: {
-      'studio/no-detached-effect-run': 'off',
-      'studio/no-encoded-failure-cause': 'off',
-    },
-  },
-  {
     // Vite takes its configuration as a default export.
     files: ['vite.config.ts'],
     rules: { 'import/no-default-export': 'off' },
