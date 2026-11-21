@@ -1,5 +1,5 @@
-import { Button } from '@studio/ui/button.tsx';
-import { PageHeading } from '@studio/ui/page-heading.tsx';
+import { Button } from '@studio/ui/components/button.tsx';
+import { PageHeading } from '@studio/ui/components/page-heading.tsx';
 import type { Handle } from 'remix/component';
 
 import { groupDeletion } from '#src/features/generations/model/deletion-target.ts';

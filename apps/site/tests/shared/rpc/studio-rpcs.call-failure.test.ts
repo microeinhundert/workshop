@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { callFailureMessage } from '@studio/shared/model/call-failure.ts';
 import { Effect } from 'effect';
 
+import { callFailureMessage } from '#src/shared/model/call-failure.ts';
 import { rpcClients } from '#tests/helpers/rpc-client.ts';
 
 /**

@@ -1,8 +1,8 @@
-import { GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
-import { ASSET_TYPE_AND_SIZE_FIELDS } from '@studio/shared/model/stored-asset.ts';
 import { Schema, Struct } from 'effect';
 
 import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { ASSET_TYPE_AND_SIZE_FIELDS } from '#src/shared/model/stored-asset.ts';
 
 /**
  * One slice of a stored result: its bytes as base64, its offsets, the result's type and total size in bytes, and

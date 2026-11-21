@@ -1,9 +1,9 @@
-import { textOr } from '@studio/shared/lib/present-text.ts';
-import { type ImageReference, ImageReferenceSchema } from '@studio/shared/model/images.ts';
-import { MissingReferenceError, ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Array, Iterable, Option, pipe, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import type { ImageRole } from '#src/features/drafts/model/image-role.ts';
+import { textOr } from '#src/shared/lib/present-text.ts';
+import { type ImageReference, ImageReferenceSchema } from '#src/shared/model/images.ts';
+import { MissingReferenceError, ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The roles of the primary images in generation order: the scene is image 1, the person image 2. Optional references

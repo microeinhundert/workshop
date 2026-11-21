@@ -1,7 +1,7 @@
-import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Duration, Result, Schema } from 'effect';
 
 import { MAX_POLL_WAIT_SECONDS } from '#src/features/generations/model/polling-policy.ts';
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Whether a polling wait is a whole number of seconds within the allowed window.

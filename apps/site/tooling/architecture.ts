@@ -53,21 +53,20 @@ const APP_MODULE_ROLES = HashMap.fromIterable<string, SourceRole>([
 const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^src\/app\/(?:http|mcp|rpc|views)\//u, 'inbound'],
   [/^src\/shared\/rpc\//u, 'contract'],
+  [/^src\/shared\/routes\//u, 'presentation'],
   [/^src\/(?:.+\/)?ui\//u, 'presentation'],
   [/^src\/(?:.+\/)?model\//u, 'domain'],
+  [/^src\/shared\/lib\//u, 'kernel'],
   [/^src\/(?:.+\/)?lib\//u, 'application'],
   [/^src\/(?:.+\/)?api\//u, 'outbound'],
 ];
 
 /**
- * Modules of the workspace packages with their role: the domain, kernel, outbound adapters and route map of
- * `@studio/shared` and the presentation modules of `@studio/ui` sit below every layer of the Site.
+ * Modules of the workspace packages with their role, below every layer of the Site: the UI kit's mutation progress is a
+ * plain value the domain may describe, every other module of `@studio/ui` is presentation.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
-  [/^@studio\/shared\/model\//u, 'domain'],
-  [/^@studio\/shared\/lib\//u, 'kernel'],
-  [/^@studio\/shared\/api\//u, 'outbound'],
-  [/^@studio\/shared\/routes\//u, 'presentation'],
+  [/^@studio\/ui\/binding\/mutation-progress\.ts$/u, 'domain'],
   [/^@studio\/ui\//u, 'presentation'],
 ];
 

@@ -1,6 +1,7 @@
-import type { DownloadLimit } from '@studio/shared/api/bounded-download.ts';
-import { BflError, BflRequestFailed, BflResponseInvalid } from '@studio/shared/model/bfl-errors.ts';
 import { Array, HashSet, Option, Result, String } from 'effect';
+
+import type { DownloadLimit } from '#src/shared/api/bounded-download.ts';
+import { BflError, BflRequestFailed, BflResponseInvalid } from '#src/shared/model/bfl-errors.ts';
 
 /**
  * Largest result image accepted, in bytes (48 MiB), protecting Worker memory from oversized downloads.

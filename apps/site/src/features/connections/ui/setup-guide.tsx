@@ -1,7 +1,7 @@
-import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
-import { Eyebrow } from '@studio/ui/eyebrow.tsx';
+import { Eyebrow } from '@studio/ui/components/eyebrow.tsx';
 
 import { SetupSteps } from '#src/features/connections/ui/setup-steps.tsx';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 import styles from '#src/features/connections/ui/setup-guide.module.css';
 

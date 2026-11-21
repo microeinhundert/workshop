@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { storedBytes, storedText } from '@studio/shared/testing/bucket.ts';
 import { png } from '@studio/test-kit/png-images.ts';
 import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Function } from 'effect';
 
+import { storedBytes, storedText } from '#tests/helpers/bucket.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { draftKey, imageKey } from '#tests/helpers/storage-keys.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';

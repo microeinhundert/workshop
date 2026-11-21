@@ -1,7 +1,8 @@
-import type { RangeImageSource } from '@studio/shared/model/stored-asset.ts';
-import type { StudioFailure } from '@studio/shared/model/studio-failures.ts';
 import { Cache, Effect, Number } from 'effect';
 import type { ImageSource } from 'purejsimage/browser';
+
+import type { RangeImageSource } from '#src/shared/model/stored-asset.ts';
+import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Read blocks cached per source; codecs mostly read forward, so two blocks absorb small look-backs.

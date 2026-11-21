@@ -1,4 +1,4 @@
-import type { ObjectBucket } from '@studio/shared/api/object-bucket.ts';
+import type { ObjectBucket } from '#src/shared/api/object-bucket.ts';
 
 /**
  * The Worker bindings of one request: the storage bucket and the secrets `Config` reads, such as

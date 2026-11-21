@@ -1,7 +1,7 @@
-import { GENERATION_REF_KEYS, GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
 import { Schema, Struct } from 'effect';
 
 import type { GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
+import { GENERATION_REF_KEYS, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * The generation or group a deletion is confirmed for, by its generation reference; a group names its size.

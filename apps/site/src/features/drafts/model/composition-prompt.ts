@@ -1,7 +1,7 @@
-import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Predicate, Result, String } from 'effect';
 
 import type { ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Shortest prompt accepted; shorter text cannot describe a complete composition.

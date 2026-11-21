@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { keysUnder, reviseJson } from '@studio/shared/testing/bucket.ts';
 import { png } from '@studio/test-kit/png-images.ts';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Option, Struct } from 'effect';
 
 import { generationPath, ORIGIN, type WireRef } from '#tests/helpers/addresses.ts';
+import { keysUnder, reviseJson } from '#tests/helpers/bucket.ts';
 import { dimensionsOf, metadataOf } from '#tests/helpers/image-inspection.ts';
 import { errorAnswer, responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 import { jobRecord, previewPrefix } from '#tests/helpers/storage-keys.ts';

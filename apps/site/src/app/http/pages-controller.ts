@@ -1,4 +1,3 @@
-import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
 import { Effect, Function, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { createController } from 'remix/router';
@@ -16,6 +15,7 @@ import { GalleryPositionSchema } from '#src/features/generations/model/gallery-v
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
 import { Group } from '#src/features/generations/ui/group.tsx';
 import { Result } from '#src/features/results/ui/result.tsx';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * The confirmation named by the connection page's `notice` query parameter, if it is a known one.

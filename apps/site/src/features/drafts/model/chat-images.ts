@@ -1,6 +1,7 @@
-import type { AttachmentFileInput, ImageBytes } from '@studio/shared/model/images.ts';
-import type { Operation } from '@studio/shared/model/operation.ts';
 import { Context } from 'effect';
+
+import type { AttachmentFileInput, ImageBytes } from '#src/shared/model/images.ts';
+import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
  * Port that downloads an image the user attached in the chat.

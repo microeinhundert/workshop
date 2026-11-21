@@ -1,5 +1,6 @@
-import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Result, Schema } from 'effect';
+
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Size of one `compose_result_chunk` slice; its base64 form stays well below tool response limits.

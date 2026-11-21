@@ -1,9 +1,9 @@
-import { PreviewImage } from '@studio/ui/preview-image.tsx';
 import { Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 
 import { groupImageCount } from '#src/features/generations/model/gallery-display.ts';
 import type { GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
+import { PreviewImage } from '#src/shared/ui/preview-image.tsx';
 
 import styles from '#src/features/generations/ui/generation-card-preview.module.css';
 

@@ -1,8 +1,8 @@
-import { ImageReferenceSchema } from '@studio/shared/model/images.ts';
 import { Schema, Struct } from 'effect';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
+import { ImageReferenceSchema } from '#src/shared/model/images.ts';
 
 /**
  * Fields of a draft as the draft tools answer it: its stored fields plus its reference map.

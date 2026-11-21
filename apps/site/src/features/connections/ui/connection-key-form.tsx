@@ -1,10 +1,10 @@
-import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
-import { Button } from '@studio/ui/button.tsx';
-import { type ComponentProgram, onSubmit } from '@studio/ui/component-programs.ts';
+import { type ComponentProgram, onSubmit } from '@studio/ui/binding/component-programs.ts';
+import { Button } from '@studio/ui/components/button.tsx';
 import type { Handle } from 'remix/component';
 
 import { type ConnectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionKeyField } from '#src/features/connections/ui/connection-key-field.tsx';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 import styles from '#src/features/connections/ui/connection-key-form.module.css';
 

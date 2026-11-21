@@ -1,5 +1,3 @@
-import { measureToolCall } from '@studio/shared/lib/call-metrics.ts';
-import { OperationError, ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Cause, Context, Effect, flow, Function, Option, Result } from 'effect';
 import { McpSchema, McpServer } from 'effect/ai';
 import { SecureRandom } from 'effect/crypto';
@@ -13,6 +11,8 @@ import { StudioService } from '#src/app/lib/studio-service.ts';
 import { UserData } from '#src/app/lib/user-data.ts';
 import { type LinkedView, view } from '#src/app/views/linked-views.ts';
 import { asViewer, Viewer } from '#src/app/views/viewer.ts';
+import { measureToolCall } from '#src/shared/lib/call-metrics.ts';
+import { OperationError, ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Parses the absolute URL of an incoming request; the runtime only hands over valid URLs.

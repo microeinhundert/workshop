@@ -1,9 +1,9 @@
-import { isBusy, type MutationProgress, progressFailure } from '@studio/shared/model/mutation-progress.ts';
-import { Button } from '@studio/ui/button.tsx';
-import { classNames } from '@studio/ui/class-names.ts';
-import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/component-programs.ts';
-import { Eyebrow } from '@studio/ui/eyebrow.tsx';
-import { modal } from '@studio/ui/modal.ts';
+import { type ComponentProgram, onEvent, preventDefault } from '@studio/ui/binding/component-programs.ts';
+import { modal } from '@studio/ui/binding/modal.ts';
+import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/binding/mutation-progress.ts';
+import { Button } from '@studio/ui/components/button.tsx';
+import { Eyebrow } from '@studio/ui/components/eyebrow.tsx';
+import { classNames } from '@studio/ui/styles/class-names.ts';
 import { Effect, Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 

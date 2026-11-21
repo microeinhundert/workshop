@@ -1,7 +1,3 @@
-import { withCodecPermit } from '@studio/shared/api/image-codec-permit.ts';
-import type { Dimensions } from '@studio/shared/model/images.ts';
-import type { RangeImageSource } from '@studio/shared/model/stored-asset.ts';
-import { PreviewUnavailableError } from '@studio/shared/model/studio-failures.ts';
 import { Cause, Effect, ErrorReporter, HashSet, Layer, Number, Struct } from 'effect';
 import { createImageLibrary, type Image, type ImageMetadata } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
@@ -12,6 +8,10 @@ import { MAX_RESULT_BYTES } from '#src/features/generations/api/bfl-result-downl
 import { bufferedSource } from '#src/features/results/api/buffered-range-source.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
+import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
+import type { Dimensions } from '#src/shared/model/images.ts';
+import type { RangeImageSource } from '#src/shared/model/stored-asset.ts';
+import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The codec library, limited to the formats the generator and uploads produce.

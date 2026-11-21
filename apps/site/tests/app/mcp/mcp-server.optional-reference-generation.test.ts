@@ -1,12 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { isStored, removeStored } from '@studio/shared/testing/bucket.ts';
 import { png } from '@studio/test-kit/png-images.ts';
 import { Array, Effect, Schema, String } from 'effect';
 
 import { FluxPromptLayoutSchema } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { generationPath } from '#tests/helpers/addresses.ts';
 import { submission } from '#tests/helpers/bfl-submissions.ts';
+import { isStored, removeStored } from '#tests/helpers/bucket.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { completed, freshVersion, prepared, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';

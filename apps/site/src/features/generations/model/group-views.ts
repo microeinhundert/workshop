@@ -1,10 +1,10 @@
-import { GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
 import { Schema, Struct } from 'effect';
 
 import { GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { PollingGuidanceSchema } from '#src/features/generations/model/generation-views.ts';
 import { MemberStatusSchema } from '#src/features/generations/model/group-status.ts';
 import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * One member of a generation group as shown on its group page, with its preview and download once ready; its order is

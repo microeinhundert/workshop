@@ -1,10 +1,10 @@
 import { describe, it } from '@effect/vitest';
 import { assertFailure, assertSome, assertSuccess } from '@effect/vitest/utils';
-import { NotFoundError } from '@studio/shared/model/studio-failures.ts';
 import { Option, Schema } from 'effect';
 
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { refusedSave, requireWritten, SaveOutcomeSchema, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
+import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { generation } from '#tests/helpers/generation-records.ts';
 
 /**

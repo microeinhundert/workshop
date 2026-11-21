@@ -1,8 +1,3 @@
-import { UserStorage } from '@studio/shared/api/r2-user-storage.ts';
-import type { Dimensions, ImageBytes } from '@studio/shared/model/images.ts';
-import type { Operation } from '@studio/shared/model/operation.ts';
-import type { StoredAsset } from '@studio/shared/model/stored-asset.ts';
-import { type ScriptedBucket, scriptedBucket } from '@studio/shared/testing/scripted-bucket.ts';
 import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
 import { SecureRandom } from 'effect/crypto';
@@ -18,6 +13,11 @@ import type { ImageGenerator } from '#src/features/generations/model/image-gener
 import { AcceptedSubmissionSchema, type ProviderObservation, ProviderObservationSchema, type ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
 import { R2Results } from '#src/features/results/api/r2-results.ts';
 import type { PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
+import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
+import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
+import type { Operation } from '#src/shared/model/operation.ts';
+import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
+import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 
 /**
  * MIME type of every fixture image.

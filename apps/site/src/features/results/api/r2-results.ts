@@ -1,11 +1,12 @@
-import { asset, assetMetadata } from '@studio/shared/api/r2-asset.ts';
-import type { UserStorage } from '@studio/shared/api/r2-user-storage.ts';
-import { storedRecord } from '@studio/shared/api/stored-record.ts';
-import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
-import { type Dimensions, DimensionsSchema, type ImageBytes } from '@studio/shared/model/images.ts';
-import type { ResultStore } from '@studio/shared/model/result-store.ts';
-import type { ByteRange } from '@studio/shared/model/stored-asset.ts';
 import { Effect, Option } from 'effect';
+
+import { asset, assetMetadata } from '#src/shared/api/r2-asset.ts';
+import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
+import { storedRecord } from '#src/shared/api/stored-record.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { type Dimensions, DimensionsSchema, type ImageBytes } from '#src/shared/model/images.ts';
+import type { ResultStore } from '#src/shared/model/result-store.ts';
+import type { ByteRange } from '#src/shared/model/stored-asset.ts';
 
 /**
  * The stored dimensions of a preview, as a JSON record.

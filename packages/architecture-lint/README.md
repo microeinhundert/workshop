@@ -15,12 +15,12 @@ The hexagonal-architecture Oxlint rule. A package declares its architecture (lay
 - `layers`: the layer folders relative to the package root, lowest first (`src/shared`, …; `src` for a package of one layer). A module may import its own layer and the layers before it.
 - `layerSpanningRoles`: roles that may import higher layers (the Site's RPC contract describes its calls with every slice's views).
 - `moduleRoles` and `pathRoles`: a source path's role, from an explicit module first, then the first matching path pattern. A path no role covers (a stylesheet, an unknown folder) is outside the architecture, and a `#src/` import of it is a violation.
-- `packageRoles`: module specifiers of workspace packages that play a role in the architecture (`@studio/shared/model/…` is domain code to the Site). Such a module sits below every layer, so only the role rules apply.
+- `packageRoles`: module specifiers of workspace packages that play a role in the architecture (`@studio/ui/binding/mutation-progress.ts` is domain code to the Site). Such a module sits below every layer, so only the role rules apply.
 - `roleRules`: per role, the roles it may import and the third-party packages it may import (`*` for any).
 
 Relative imports and files outside the layers are not checked. The `#src/` subpath import must map to `src/`.
 
-A package lints with its architecture by default-exporting `architecturePlugin('<name>', ARCHITECTURE)` from a module of its own, listing that module in `jsPlugins` and enabling `<name>/hexagonal-architecture`. The Site does so in `apps/site/tooling/lint/site-plugin.ts` with `SITE_ARCHITECTURE` (`apps/site/tooling/architecture.ts`); `@studio/shared` and `@studio/ui` do so in their `tooling/`.
+A package lints with its architecture by default-exporting `architecturePlugin('<name>', ARCHITECTURE)` from a module of its own, listing that module in `jsPlugins` and enabling `<name>/hexagonal-architecture`. The Site does so in `apps/site/tooling/lint/site-plugin.ts` with `SITE_ARCHITECTURE` (`apps/site/tooling/architecture.ts`); `@studio/ui` does so in its `tooling/`.
 
 ## Development
 

@@ -1,5 +1,3 @@
-import { domain } from '@studio/shared/lib/domain-effect.ts';
-import { type GenerationRef, GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
 import { Effect, flow, Option, Result, Struct } from 'effect';
 
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
@@ -9,6 +7,8 @@ import type { GenerationGroup } from '#src/features/generations/model/generation
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { type GenerationRecord, isSingleGeneration, requireGenerationGroup, requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
+import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * How many member records are read from storage at once.

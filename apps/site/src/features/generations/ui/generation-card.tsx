@@ -1,4 +1,4 @@
-import { StatePill } from '@studio/ui/state-pill.tsx';
+import { StatePill } from '@studio/ui/components/state-pill.tsx';
 import { DateTime, Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 

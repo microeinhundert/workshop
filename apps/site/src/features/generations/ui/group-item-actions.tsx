@@ -1,4 +1,4 @@
-import { Button, ButtonLink } from '@studio/ui/button.tsx';
+import { Button, ButtonLink } from '@studio/ui/components/button.tsx';
 import type { Handle } from 'remix/component';
 
 import { generationDeletion } from '#src/features/generations/model/deletion-target.ts';

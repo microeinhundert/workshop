@@ -1,5 +1,5 @@
-import { Button } from '@studio/ui/button.tsx';
-import { type ComponentProgram, onEvent } from '@studio/ui/component-programs.ts';
+import { type ComponentProgram, onEvent } from '@studio/ui/binding/component-programs.ts';
+import { Button } from '@studio/ui/components/button.tsx';
 import type { Handle } from 'remix/component';
 
 import { groupProgressText } from '#src/features/generations/model/group-display.ts';

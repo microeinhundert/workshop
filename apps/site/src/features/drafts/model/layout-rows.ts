@@ -1,7 +1,7 @@
-import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Array, HashSet, Number, Option, Predicate, Result, Schema, String } from 'effect';
 
 import { ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Most layout rows a single generation may carry.

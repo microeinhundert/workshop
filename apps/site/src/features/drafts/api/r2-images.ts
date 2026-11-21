@@ -1,11 +1,11 @@
-import { asset } from '@studio/shared/api/r2-asset.ts';
-import type { UserStorage } from '@studio/shared/api/r2-user-storage.ts';
-import { domain } from '@studio/shared/lib/domain-effect.ts';
-import { requireIdentifier } from '@studio/shared/model/identifiers.ts';
-import type { ImageBytes } from '@studio/shared/model/images.ts';
 import { Effect, Result } from 'effect';
 
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
+import { asset } from '#src/shared/api/r2-asset.ts';
+import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
+import { requireIdentifier } from '#src/shared/model/identifiers.ts';
+import type { ImageBytes } from '#src/shared/model/images.ts';
 
 /**
  * Storage path of an uploaded image.

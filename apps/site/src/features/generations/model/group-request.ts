@@ -1,6 +1,7 @@
-import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
-import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Result, Schema, String } from 'effect';
+
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Largest group a single request may ask for, bounding paid BFL submissions per request ID.

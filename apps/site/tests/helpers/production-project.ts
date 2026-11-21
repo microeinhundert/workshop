@@ -20,10 +20,7 @@ const isSourceModule = (path: string) => {
  * Source folders of the workspace packages the Worker bundles, relative to the Site, with their package names. The
  * import graph names their modules by these paths; the architecture names them by package specifier.
  */
-const PACKAGE_SOURCES: readonly (readonly [string, string])[] = [
-  ['@studio/shared', '../../packages/shared/src'],
-  ['@studio/ui', '../../packages/ui/src'],
-];
+const PACKAGE_SOURCES: readonly (readonly [string, string])[] = [['@studio/ui', '../../packages/ui/src']];
 
 /**
  * Folders below the Site's `src` and the packages' source folders that hold production modules.
@@ -153,8 +150,8 @@ export class Project extends Context.Service<Project, AnalyzedProject>()('@studi
 export const projectLayer = Layer.effect(Project, loadProject).pipe(Layer.provide(NodeServices.layer));
 
 /**
- * Package specifier of a module in a workspace package's source folder (`../../packages/ui/src/modal.ts` →
- * `@studio/ui/modal.ts`), or none for any other path.
+ * Package specifier of a module in a workspace package's source folder (`../../packages/ui/src/binding/modal.ts` →
+ * `@studio/ui/binding/modal.ts`), or none for any other path.
  */
 export const workspaceSpecifierOf = (path: string) => {
   return Option.map(

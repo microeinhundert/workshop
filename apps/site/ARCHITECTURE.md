@@ -31,7 +31,7 @@ from it (`asUser` in `app/lib/user-data.ts`, which every adapter reaches through
 `SecureRandom`.
 
 Configuration is read through `Config` against the request's provider
-(`@studio/shared/lib/credential-encryption-key.ts`): `CREDENTIAL_ENCRYPTION_KEY` is a `Schema.Redacted`
+(`#src/shared/lib/credential-encryption-key.ts`): `CREDENTIAL_ENCRYPTION_KEY` is a `Schema.Redacted`
 hex key of 32 or 64 digits. The credential vault receives the key read as an effect
 bound to the request's provider and evaluates it only when it seals or opens a
 credential, so the key stays `Redacted` until it is imported for AES-GCM and requests
@@ -50,7 +50,7 @@ annotate their logs with method and route pattern and run in a `request` log spa
 (`Effect.annotateLogs`, `Effect.withLogSpan`, `Effect.withSpan`); the RPC route annotates method and route, and
 MCP tool calls the tool name. Defects go to
 `ErrorReporter`; its reporter logs `studio_request_defect` with the request id and the
-allowlisted error type. `Metric` counters and timers (`@studio/shared/lib/call-metrics.ts`)
+allowlisted error type. `Metric` counters and timers (`#src/shared/lib/call-metrics.ts`)
 measure tool calls by tool and outcome, and BFL provider calls by operation and outcome,
 the latter by wrapping the provider ports at the composition root (`measuredGenerator` in
 `features/generations/lib/measured-generator.ts` for the `Generator` port, `measuredKeyVerifier` in
@@ -66,8 +66,8 @@ Domain events are a `Schema.TaggedUnion` per slice, carrying ids, statuses and c
 `ConnectionEvents` (`features/connections/model/connection-events.ts`: `ConnectionChanged`)
 and `GenerationEvents` (`features/generations/model/generation-events.ts`: `GenerationSubmitted`,
 `GenerationCompleted`, `GenerationDeleted`, `GroupProgressed`). Use cases publish them on their
-slice's bus, an `EventBus` (`@studio/shared/model/domain-events.ts`) backed by an unbounded `PubSub` per
-application runtime (`domainEventBus` in `@studio/shared/lib/domain-event-bus.ts`). The application's
+slice's bus, an `EventBus` (`#src/shared/model/domain-events.ts`) backed by an unbounded `PubSub` per
+application runtime (`domainEventBus` in `#src/shared/lib/domain-event-bus.ts`). The application's
 buses also log every event (`loggedDomainEvents`): the bus writes the log line when the event is
 published, in the publishing request and with that request's log annotations, so the runtime
 keeps no subscriber fiber alive between requests.
@@ -94,7 +94,7 @@ result streams remain usable by the HTTP response and original download route.
 ## Web layer
 
 One Remix router (`app/http/studio-router.ts`) serves every request the Worker receives. The typed route map
-`studioRoutes` (`@studio/shared/routes/studio-routes.ts`) names every path, grouped by the controller that owns it:
+`studioRoutes` (`#src/shared/routes/studio-routes.ts`) names every path, grouped by the controller that owns it:
 
 | Group      | Paths                                                           | Controller middleware                                     |
 | ---------- | --------------------------------------------------------------- | --------------------------------------------------------- |
@@ -156,7 +156,7 @@ the Studio RPCs.
 `shared/rpc/studio-rpcs.ts` defines `StudioRpcs`, the `RpcGroup` Studio pages call. It is the `contract` role: it
 lives in the Site's lowest layer, `src/shared`, so every slice's components can call it, yet describes its calls with the view schemas of every
 slice (the one role allowed to span layers). Successes are the same view schemas the MCP tools present, and every
-call fails with `StudioFailureSchema`. `GenerationRefSchema` (`@studio/shared/model/identifiers.ts`) is also the MCP tools'
+call fails with `StudioFailureSchema`. `GenerationRefSchema` (`#src/shared/model/identifiers.ts`) is also the MCP tools'
 address parameter: it decodes `{draftId, requestId}` straight into a validated `GenerationRef`, so an id that is
 not an identifier fails decoding (invalid parameters), and tools that add fields take `addressedInput({ … })`, a
 `GenerationRef` carrying them. Records and views that name a generation spread the same `draftId`/`requestId`
@@ -252,11 +252,12 @@ server's result and the page makes no request on load.
   `onRefresh`); a capability that actions deep in the page need is offered through Remix component context
   (`handle.context.set` in a provider, `handle.context.get(Provider)` in the action) instead of a callback drilled
   through every level.
-- `tracked-mutation.ts`: `useTrackedMutation(handle)` gives a component one tracked mutation. `run(mutation, input,
+- `tracked-mutation.ts`: `useTrackedMutation(handle, describeFailure)` gives a component one tracked mutation. `run(mutation, input,
   succeeded)` performs an `AtomRpc` mutation through `mutate`, keeps the component busy until it settles, then
-  records `causeFailureMessage` of the cause it ended with (a typed failure's message, or an unexpected-failure message
-  after an interruption or a defect, so it never stays busy) or runs the success continuation; `read()` returns its
-  `MutationProgress` (`@studio/shared/model/mutation-progress.ts`, a `Schema.TaggedUnion` of `Idle`, `Busy` and
+  records `describeFailure` of the cause it ended with (for the Studio, `causeFailureMessage`: a typed failure's
+  message, or an unexpected-failure message after an interruption or a defect, so it never stays busy) or runs the
+  success continuation; `read()` returns its
+  `MutationProgress` (`@studio/ui/binding/mutation-progress.ts`, a `Schema.TaggedUnion` of `Idle`, `Busy` and
   `Failed { reason }`, so a busy-and-failed state cannot be represented),
   `reject(reason)` records a failure for an attempt refused on the page, `clearFailure` forgets the last failure
   (the Deletion flow clears it when its dialog closes), and `unlessBusy(program)` skips the program
@@ -264,15 +265,22 @@ server's result and the page makes no request on load.
   and the continuation.
 - `load-failure.ts`: `useLoadFailure(handle)` pairs a `useState` flag with an `onEvent(…, 'error')` mixin, so an
   image renders its fallback once it fails to load.
+- `modal.ts`: a `createMixin` that shows its `<dialog>` host with `showModal()` while its argument is true, after
+  commit; it never runs on the server.
+
+**The Studio shell** (the Site's `src/shared/ui/`) builds the Studio's own components on the binding: the document
+(`studio-document.tsx`, with `studio-sidebar.tsx`, `studio-brand.tsx` and the icons), `client-entry.ts` (the client
+entry ids of hydrated components) and:
+
+- `studio-mutation.ts`: `useStudioMutation(handle)` is `useTrackedMutation` with `causeFailureMessage`, the tracked
+  mutation of a Studio RPC.
 - `preview-image.tsx`: `<PreviewImage variant src alt placeholder?>` is every preview image (gallery cards, group
   members and the result figure, which also passes the image's `width` and `height`). It takes the preview URL the
   server presented, offers that view's renditions in `srcset`, sizes them with `previewSizes` and owns the fallback:
   the placeholder while there is no image, and a "Preview unavailable" note once the image fails to load.
   `preview-sizes.ts` is the one variant→`sizes` table; it builds the media conditions from the `@value`s of
-  `breakpoints.module.css` (a CSS module exports them to scripts), so the hints switch at the breakpoints the
+  the UI kit's `breakpoints.module.css` (a CSS module exports them to scripts), so the hints switch at the breakpoints the
   layouts' stylesheets use.
-- `modal.ts`: a `createMixin` that shows its `<dialog>` host with `showModal()` while its argument is true, after
-  commit; it never runs on the server.
 - `page-frame.tsx`: `<PageFrameLayout notice topline width heading?>{content}</PageFrameLayout>` is every page's
   chrome; `<PageFrame result content topline width empty?>` composes it for a page that shows a query. It takes the page's
   query result (an `AsyncResult` with a `StreamFailure`), `content(value)` for the loaded value, the top line
@@ -280,8 +288,8 @@ server's result and the page makes no request on load.
   column width, an optional `heading` for pages whose heading does not depend on the value (the gallery and
   connection headings stay visible while loading or after a failure) and an optional empty placeholder
   (`{ placeholder, when }`, shown after the content). It owns the main
-  landmark, the column, the top line, the footer and the page notice: `queryNotice` (`@studio/shared/model/call-failure.ts`,
-  beside `callFailureMessage` and the `CallFailure`/`StreamFailure` types; a `PageNotice` of `@studio/shared/model/page-notice.ts`,
+  landmark, the column, the top line, the footer and the page notice: `queryNotice` (`#src/shared/model/call-failure.ts`,
+  beside `callFailureMessage` and the `CallFailure`/`StreamFailure` types; a `PageNotice` of `#src/shared/model/page-notice.ts`,
   which the connection notice extends)
   says the page is loading while nothing is known and reports a failed query in one place on every page, above
   the last loaded content when there is one. Its `role="status"` region stays rendered while empty (only its margin
@@ -303,11 +311,11 @@ connections, `file-labels.ts` and `prompt-notes.ts` for results). In-app links c
 
 **Styling.** Every component styles itself with a CSS module next to it (`<component>.module.css`, one component
 per `.tsx` file, or one family of components that share a name prefix, such as `PageFrame` and its parts). The design tokens (color, typography, spacing on a 4px grid, sizes, radius, elevation,
-motion, layering) are custom properties in `@studio/ui/tokens.module.css`, and component modules use only those
+motion, layering) are custom properties in `@studio/ui/styles/tokens.module.css`, and component modules use only those
 variables. Media queries name their viewport widths with CSS Modules `@value`s from
-`@studio/ui/breakpoints.module.css` (`@value tablet from '#breakpoints';` then `@media tablet`), imported through the
+`@studio/ui/styles/breakpoints.module.css` (`@value tablet from '#breakpoints';` then `@media tablet`), imported through the
 `#breakpoints` subpath import, which keeps the CSS `@value` imports short: the Site's `package.json` maps it to
-`@studio/ui/breakpoints.module.css`, the UI kit's to its own file. Two cascade layers order the shared rules: `@layer tokens, base;` (`tokens.module.css` and the element
+`@studio/ui/styles/breakpoints.module.css`, the UI kit's to its own file. Two cascade layers order the shared rules: `@layer tokens, base;` (`tokens.module.css` and the element
 defaults in `base.module.css`, scoped below the `<html>` classes `StudioDocument` sets); component rules stay
 unlayered and so outrank both regardless of bundle order. `STUDIO_CSS` of `@studio/vite-plugins/css-modules` holds the one
 `generateScopedName` (`[local]_[hash:6]`, hashed from the project-relative path) that the Worker build, the browser
@@ -336,22 +344,22 @@ Studio is a server-backed ChatGPT Site. The platform contract, from the Sites do
 Studio uses the official toolchain through Vite+ (`vite.config.ts`):
 
 - `@cloudflare/vite-plugin` runs `src/app/worker.ts` in its `server` environment with the bindings from `.openai/hosting.json` (`r2_buckets` for `BUCKET`). `nodejs_compat` is not enabled because `src/` never imports Node.js modules. `vp build` writes the Worker to `dist/server/index.js` (plus the generated `wrangler.json`, source map, `.vite/license.md` with the bundled packages' licenses, and under `assets/` the stylesheet Vite emits for the Worker environment's own CSS module imports, which no response references because pages link the embedded browser stylesheet); `vp dev` serves the same Worker in workerd with a local R2 bucket persisted under the untracked `.wrangler/`.
-- `sites()` is vendored verbatim from the official Sites plugin in the workspace package `@studio/sites-vite-plugin` (`packages/sites-vite-plugin/`, provenance in its `README.md`). In `vp dev` it emulates ChatGPT sign-in on loopback: `/signin-with-chatgpt?return_to=/` signs in as `local_seedy` and the identity headers are injected on later requests. After `vp build` it copies the manifest to `dist/.openai/hosting.json`.
-- Vitest loads neither plugin: unit tests import the Worker from source in Node with `MemoryBucket` (`@studio/shared/testing/memory-bucket.ts`) as the R2 stand-in.
+- `sites()` comes from the workspace package `@studio/sites-vite-plugin` (`packages/sites-vite-plugin/`), the official Sites plugin's behaviour rebuilt on Effect (provenance in its `README.md`). In `vp dev` it emulates ChatGPT sign-in on loopback: `/signin-with-chatgpt?return_to=/` signs in as `local_seedy` and the identity headers are injected on later requests. After `vp build` it copies the manifest to `dist/.openai/hosting.json`.
+- Vitest loads neither plugin: unit tests import the Worker from source in Node with `MemoryBucket` (`#tests/helpers/memory-bucket.ts`) as the R2 stand-in.
 
-**Browser assets are embedded in the Worker.** `studioAssets({ entries: BROWSER_ENTRIES })` of the workspace package `@studio/vite-plugins` (`packages/vite-plugins/src/studio-assets.ts`) serves the virtual `studio:assets` module: an in-memory Vite build (`browser-bundle.ts` of that package, its output selected and hashed by `bundle-output.ts`) of the browser entries `BROWSER_ENTRIES` in `vite.config.ts` (`src/app/ui/entry.ts`, `src/app/ui/client-components.ts`, and `@studio/ui/studio-document.tsx` so that server-only components' styles are included) with `cssCodeSplit: false` and `preserveEntrySignatures: 'exports-only'` (the boot script imports the hydrated components from the Studio entry's exports). It emits one content-hashed stylesheet (`studio-<hash>.css`) of every CSS module the entries import, and the Worker serves it and the shared chunks below `/assets/`. The deploy is therefore the single `dist/server/index.js` module. The Sites documentation states the server-backed contract only as that module and the manifest, and the official Worker ESM starter tells Sites to embed assets in the Worker rather than ship standalone files. The official Vinext starter additionally emits `dist/client` with a `wrangler.json` `assets` directory, but no Sites reference documents that this configuration is honored for custom Worker builds, so Studio does not rely on it.
+**Browser assets are embedded in the Worker.** `studioAssets({ entries: BROWSER_ENTRIES })` of the workspace package `@studio/vite-plugins` (`packages/vite-plugins/src/studio-assets.ts`) serves the virtual `studio:assets` module: an in-memory Vite build (`browser-bundle.ts` of that package, its output selected and hashed by `bundle-output.ts`) of the browser entries `BROWSER_ENTRIES` in `vite.config.ts` (`src/app/ui/entry.ts`, `src/app/ui/client-components.ts`, and `#src/shared/ui/studio-document.tsx` so that server-only components' styles are included) with `cssCodeSplit: false` and `preserveEntrySignatures: 'exports-only'` (the boot script imports the hydrated components from the Studio entry's exports). It emits one content-hashed stylesheet (`studio-<hash>.css`) of every CSS module the entries import, and the Worker serves it and the shared chunks below `/assets/`. The deploy is therefore the single `dist/server/index.js` module. The Sites documentation states the server-backed contract only as that module and the manifest, and the official Worker ESM starter tells Sites to embed assets in the Worker rather than ship standalone files. The official Vinext starter additionally emits `dist/client` with a `wrangler.json` `assets` directory, but no Sites reference documents that this configuration is honored for custom Worker builds, so Studio does not rely on it.
 
 ## Dependency boundaries
 
-Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Below every layer sit the workspace packages the Worker bundles: [`@studio/shared`](../../packages/shared/README.md) (what no single slice owns: its `model/`, the kernel in `lib/`, the storage and HTTP adapters in `api/` and the route map in `routes/`) and [`@studio/ui`](../../packages/ui/README.md) (the component binding and the design system). The Site's `src/shared` keeps only the RPC contract (`src/shared/rpc/`), which names the slices' views. Within a slice:
+Source layers depend only downward: `src/shared` → `features/connections` → `features/drafts` → `features/generations` → `features/results` → `src/app`. Below every layer sit the workspace packages the Worker bundles: [`@studio/ui`](../../packages/ui/README.md) (the component binding and the design system, which imports nothing but Effect and Remix). The Site's `src/shared` holds what no single slice owns: identity, image schemas and the failure catalog in `model/`, the kernel in `lib/`, the storage and HTTP adapters in `api/`, the route map in `routes/`, the Studio shell in `ui/`, and the RPC contract in `rpc/`, which names the slices' views. Within a slice:
 
-- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect, lower models and the shared kernel (`@studio/shared/lib/`) only. Pure functions (guards, `Result` validations, projections) are domain code and live here even when only `lib/` calls them. A port belongs to the lowest slice that uses it (`Credentials` to connections, `Images` and `Attachments` to drafts), since higher slices may import it. `@studio/shared/model/` keeps only what no single slice owns: identity, the failure catalog (`studio-failures.ts` with `failure-fields.ts`, `attachment-errors.ts` and `bfl-errors.ts`, which the `StudioFailure` union needs), the domain event bus contract, the result store port shared by generations and results and the image and asset schemas the ports speak (`images.ts`, `stored-asset.ts`). Provider statuses and responses belong to generations (`features/generations/model/provider-outcome.ts`), output resolutions to drafts (`features/drafts/model/resolution.ts`).
-- `lib/` holds Effect services and use cases; it depends on ports, never on adapters. `@studio/shared/lib/` is the kernel: small Effect helpers every layer may use (`domain`, `io`, the domain event bus, call metrics). `src/app/lib/` holds the application facade (`StudioService`) and the per-user port opener (`UserData`, `asUser`).
+- `model/` holds domain types, invariants, the schemas of the slice's concepts and the slice's ports; it imports Effect, lower models and the shared kernel (`src/shared/lib/`) only. Pure functions (guards, `Result` validations, projections) are domain code and live here even when only `lib/` calls them. A port belongs to the lowest slice that uses it (`Credentials` to connections, `Images` and `Attachments` to drafts), since higher slices may import it. `src/shared/model/` keeps only what no single slice owns: identity, the failure catalog (`studio-failures.ts` with `failure-fields.ts`, `attachment-errors.ts` and `bfl-errors.ts`, which the `StudioFailure` union needs), the domain event bus contract, the result store port shared by generations and results and the image and asset schemas the ports speak (`images.ts`, `stored-asset.ts`). Provider statuses and responses belong to generations (`features/generations/model/provider-outcome.ts`), output resolutions to drafts (`features/drafts/model/resolution.ts`).
+- `lib/` holds Effect services and use cases; it depends on ports, never on adapters. `src/shared/lib/` is the kernel: small Effect helpers every layer may use (`domain`, `io`, the domain event bus, call metrics). `src/app/lib/` holds the application facade (`StudioService`) and the per-user port opener (`UserData`, `asUser`).
 - `api/` holds outbound adapters and owns R2 paths, encryption, external requests and provider limits.
 - `ui/` holds Remix components and styles; browser modules never import server-only `api/`, HTTP or MCP modules.
 - `src/app/http`, `src/app/mcp` and `src/app/rpc` own inbound parsing, authorization, cross-origin protection and serialization; `src/app/worker.ts` is the composition root.
 
-Lint enforces the layer order and the roles (`SITE_ARCHITECTURE` in `tooling/architecture.ts`, whose `PACKAGE_ROLES` give the modules of `@studio/shared` and `@studio/ui` their roles, applied by the Site's rule `site/hexagonal-architecture`, the plugin `tooling/lint/site-plugin.ts` builds with [`@studio/architecture-lint`](../../packages/architecture-lint/README.md); `@studio/shared` and `@studio/ui` lint their own `src/` with the same rule) and the `#src/` subpath imports (`eslint/no-restricted-imports` in the shared preset `STUDIO_LINT`, `packages/oxlint-config/src/studio-lint.ts`, which `scripts/vite/oxlint.ts` extends). `tests/tooling/architecture.test.ts` checks the bundled dependency graph, including the browser entry points and the modules of `@studio/shared` and `@studio/ui` (by their `PACKAGE_ROLES`), and rejects circular production imports.
+Lint enforces the layer order and the roles (`SITE_ARCHITECTURE` in `tooling/architecture.ts`, whose `PACKAGE_ROLES` give the modules of `@studio/ui` their roles, applied by the Site's rule `site/hexagonal-architecture`, the plugin `tooling/lint/site-plugin.ts` builds with [`@studio/architecture-lint`](../../packages/architecture-lint/README.md); `@studio/ui` lints its own `src/` with the same rule) and the `#src/` subpath imports (`eslint/no-restricted-imports` in the shared preset `STUDIO_LINT`, `packages/oxlint-config/src/studio-lint.ts`, which `scripts/vite/oxlint.ts` extends). `tests/tooling/architecture.test.ts` checks the bundled dependency graph, including the browser entry points and the modules of `@studio/ui` (by their `PACKAGE_ROLES`), and rejects circular production imports.
 
 ## Source map
 
@@ -367,8 +375,8 @@ Lint enforces the layer order and the roles (`SITE_ARCHITECTURE` in `tooling/arc
 | Drafts             | `features/drafts/`                                                                     | Draft revisions, reference ordering, image invariants, layouts and uploads              |
 | Generations        | `features/generations/`                                                                | Submission, polling, generation groups, follow-up drafts, history and the gallery       |
 | Results            | `features/results/`                                                                    | Original downloads, chunk recovery, previews and the result page                        |
-| Shared             | `@studio/shared`                                                                       | Identity, image schemas, storage ports and adapters, errors, kernel and the route map   |
-| UI kit             | `@studio/ui`                                                                           | Component binding to Effect, design tokens, page frame and shared components            |
+| Shared             | `src/shared/`                                                                          | Identity, image schemas, storage ports and adapters, errors, kernel, route map, shell   |
+| UI kit             | `@studio/ui`                                                                           | Component binding to Effect, design tokens and generic components                       |
 | Build              | `vite.config.ts`, `scripts/vite/`, `@studio/vite-plugins`, `@studio/sites-vite-plugin` | Worker build, embedded browser assets, lint configuration and the local workerd runtime |
 
 Source paths in the table are relative to `src/`, except `vite.config.ts`, paths that start with `scripts/` and the workspace packages (`@studio/*`, in `../../packages/`).

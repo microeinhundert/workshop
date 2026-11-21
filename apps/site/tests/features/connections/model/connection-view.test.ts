@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { failedFor, isBusy, MutationProgressSchema } from '@studio/shared/model/mutation-progress.ts';
+import { failedFor, isBusy, MutationProgressSchema } from '@studio/ui/binding/mutation-progress.ts';
 import { Option, Schema } from 'effect';
 
 import { connectionNotice, ConnectionNoticeSchema, connectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';

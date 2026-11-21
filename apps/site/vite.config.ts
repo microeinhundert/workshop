@@ -24,7 +24,7 @@ const WORKER = {
  * The browser entries the Worker embeds: the boot loader, the hydrated components and the server-rendered document
  * shell, whose entry brings the styles of the components only the server renders into the page stylesheet.
  */
-const BROWSER_ENTRIES = { boot: 'src/app/ui/entry.ts', document: '@studio/ui/studio-document.tsx', studio: 'src/app/ui/client-components.ts' };
+const BROWSER_ENTRIES = { boot: 'src/app/ui/entry.ts', document: 'src/shared/ui/studio-document.tsx', studio: 'src/app/ui/client-components.ts' };
 
 /**
  * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.

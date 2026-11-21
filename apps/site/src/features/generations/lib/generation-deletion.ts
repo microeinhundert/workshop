@@ -1,6 +1,3 @@
-import { domain } from '@studio/shared/lib/domain-effect.ts';
-import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
-import { Results } from '@studio/shared/model/result-store.ts';
 import { DateTime, Effect, Option } from 'effect';
 
 import type { Resolution } from '#src/features/drafts/model/resolution.ts';
@@ -9,6 +6,9 @@ import { GenerationEventSchema } from '#src/features/generations/model/generatio
 import { requireStoredGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { Results } from '#src/shared/model/result-store.ts';
 
 /**
  * A member slot to remove while deleting its group.

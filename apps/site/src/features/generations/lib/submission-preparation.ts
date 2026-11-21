@@ -1,9 +1,9 @@
-import { domain } from '@studio/shared/lib/domain-effect.ts';
 import { Effect } from 'effect';
 
 import { requireSavedBflKey } from '#src/features/connections/lib/saved-bfl-key.ts';
 import type { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
+import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
  * Shown when a new generation or group is requested before a BFL key was saved.

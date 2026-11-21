@@ -1,7 +1,8 @@
-import { hasCredentials, hasHostSuffix } from '@studio/shared/api/url-checks.ts';
-import { BflError, BflResponseInvalid } from '@studio/shared/model/bfl-errors.ts';
 import { Option, Result, String } from 'effect';
 import { Url } from 'effect/http';
+
+import { hasCredentials, hasHostSuffix } from '#src/shared/api/url-checks.ts';
+import { BflError, BflResponseInvalid } from '#src/shared/model/bfl-errors.ts';
 
 /**
  * The BFL API host that issues polling URLs.

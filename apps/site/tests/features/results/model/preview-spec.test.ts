@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { GALLERY_PREVIEW_WIDTHS, PREVIEW_WIDTHS } from '@studio/shared/lib/preview-images.ts';
 import { Array, Option, Result, Schema, Struct } from 'effect';
 
 import { type PreviewRequest, PreviewRequestSchema, previewSpec, PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
+import { GALLERY_PREVIEW_WIDTHS, PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 import { offeredWidths } from '#tests/helpers/preview-views.ts';
 
 /**

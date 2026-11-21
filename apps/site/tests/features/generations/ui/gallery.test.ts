@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { assert, describe, it, onTestFinished } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { IdentifierSchema } from '@studio/shared/model/identifiers.ts';
 import { quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
 import { Array, DateTime, Effect, Option } from 'effect';
 import { createElement } from 'remix/component';
@@ -10,11 +9,12 @@ import { render, type RenderResult } from 'remix/component/test';
 import type { GalleryPageSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
+import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { galleryQuery } from '#src/shared/rpc/studio-queries.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
 import card from '#src/features/generations/ui/generation-card.module.css';
-import pill from '@studio/ui/state-pill.module.css';
+import pill from '@studio/ui/components/state-pill.module.css';
 
 /**
  * The Worker behind the gallery's Studio RPCs.
