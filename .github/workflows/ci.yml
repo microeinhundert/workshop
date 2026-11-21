@@ -49,8 +49,12 @@ jobs:
         run: npm ci
       # Pull requests run only the tasks whose inputs their changes touch; every other event runs every task, which
       # the restored cache answers for unchanged inputs.
-      - name: Format check, lint, type check, build, test and validate the plugin
-        run: npx turbo run fmt:check lint test plugin:validate ${{ github.event_name == 'pull_request' && '--affected' || '' }} --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
+      - name: Format check, lint, type check, build and validate the plugin
+        run: npx turbo run fmt:check lint build plugin:validate ${{ github.event_name == 'pull_request' && '--affected' || '' }} --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
+      # One suite at a time: the Site's Vitest workers each hold the whole module graph (`isolate: false`) and the
+      # browser tests start the Site's dev server, so both suites beside type-aware lint exhaust the runner's memory.
+      - name: Test
+        run: npx turbo run test ${{ github.event_name == 'pull_request' && '--affected' || '' }} --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
       # Restores dist/ from the cache when the tasks above built it.
       - name: Build the Site
         run: npx turbo run build --filter=./site --output-logs=new-only --ui=stream
