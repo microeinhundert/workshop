@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { Option, Result } from 'effect';
 import { Headers } from 'effect/http';
 
 import { localSignIn } from '#src/local-sign-in.ts';
 import { SIGN_IN_OUTCOME } from '#src/sign-in-outcome.ts';
+import { signInServer } from '#src/sign-in-server.ts';
 import { siteRequest } from '#tests/helpers/site-requests.ts';
 
 /**
@@ -17,6 +18,16 @@ const LOCAL_IDENTITY_EDITS = [
 ] as const;
 
 /**
+ * A development server on plain HTTP.
+ */
+const HTTP = Result.getOrThrow(signInServer(false));
+
+/**
+ * A development server on HTTPS.
+ */
+const HTTPS = Result.getOrThrow(signInServer(true));
+
+/**
  * A navigation from this machine to the sign-in path.
  */
 const SIGN_IN = siteRequest('/signin-with-chatgpt');
@@ -27,109 +38,87 @@ const SIGN_IN = siteRequest('/signin-with-chatgpt');
 const NO_STORE = { 'cache-control': 'private, no-store' };
 
 describe('Local sign-in', () => {
-  it.effect('forwards a signed-out request from this machine unchanged', () => {
-    return Effect.gen(function* () {
-      const outcome = yield* localSignIn(siteRequest('/gallery'), false);
+  it('forwards a signed-out request from this machine unchanged', () => {
+    const outcome = localSignIn(siteRequest('/gallery'), HTTP);
 
-      assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Forward({ edits: [] }));
-    });
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Forward({ edits: [] }));
   });
 
-  it.effect('forwards a signed-in browser as the local account, without the sign-in cookie', () => {
-    return Effect.gen(function* () {
-      const request = siteRequest('/gallery', { headers: { cookie: 'theme=dark; __sites_local_auth=1' } });
+  it('forwards a signed-in browser as the local account, without the sign-in cookie', () => {
+    const request = siteRequest('/gallery', { headers: { cookie: 'theme=dark; __sites_local_auth=1' } });
 
-      const outcome = yield* localSignIn(request, false);
+    const outcome = localSignIn(request, HTTP);
 
-      assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Forward({ edits: [['cookie', Option.some('theme=dark')], ...LOCAL_IDENTITY_EDITS] }));
-    });
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Forward({ edits: [['cookie', Option.some('theme=dark')], ...LOCAL_IDENTITY_EDITS] }));
   });
 
-  it.effect('drops the Cookie header when the sign-in cookie was its only cookie', () => {
-    return Effect.gen(function* () {
-      const request = siteRequest('/gallery', { headers: { cookie: '__sites_local_auth=' } });
+  it('drops the Cookie header when the sign-in cookie was its only cookie', () => {
+    const request = siteRequest('/gallery', { headers: { cookie: '__sites_local_auth=' } });
 
-      const outcome = yield* localSignIn(request, false);
+    const outcome = localSignIn(request, HTTP);
 
-      assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Forward({ edits: [['cookie', Option.none()]] }));
-    });
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Forward({ edits: [['cookie', Option.none()]] }));
   });
 
-  it.effect('drops identity headers a client sends itself', () => {
-    return Effect.gen(function* () {
-      const request = siteRequest('/gallery', { headers: { 'oai-authenticated-user-id': 'someone-else' } });
+  it('drops identity headers a client sends itself', () => {
+    const request = siteRequest('/gallery', { headers: { 'oai-authenticated-user-id': 'someone-else' } });
 
-      const outcome = yield* localSignIn(request, false);
+    const outcome = localSignIn(request, HTTP);
 
-      assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Forward({ edits: [['oai-authenticated-user-id', Option.none()]] }));
-    });
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Forward({ edits: [['oai-authenticated-user-id', Option.none()]] }));
   });
 
-  it.effect('forwards a signed-in request from another machine without any identity', () => {
-    return Effect.gen(function* () {
-      const request = siteRequest('/gallery', { headers: { cookie: '__sites_local_auth=1', 'oai-authenticated-user-id': 'someone-else' }, remoteAddress: '192.168.1.20' });
+  it('forwards a signed-in request from another machine without any identity', () => {
+    const request = siteRequest('/gallery', { headers: { cookie: '__sites_local_auth=1', 'oai-authenticated-user-id': 'someone-else' }, remoteAddress: '192.168.1.20' });
 
-      const outcome = yield* localSignIn(request, false);
+    const outcome = localSignIn(request, HTTP);
 
-      assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Forward({ edits: [['oai-authenticated-user-id', Option.none()]] }));
-    });
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Forward({ edits: [['oai-authenticated-user-id', Option.none()]] }));
   });
 
-  it.effect.each([
+  it.each([
     { case: 'another machine', request: siteRequest('/signin-with-chatgpt', { remoteAddress: '192.168.1.20' }) },
     { case: 'a non-loopback host name', request: siteRequest('/signin-with-chatgpt', { headers: { host: 'studio.example' } }) },
     { case: 'an absolute URL of another origin', request: siteRequest('http://studio.example/signin-with-chatgpt') },
     { case: 'a request without a Host header', request: { ...SIGN_IN, headers: Headers.remove(SIGN_IN.headers, 'host') } },
   ])('refuses to sign in from $case', ({ request }) => {
-    return Effect.gen(function* () {
-      const outcome = yield* localSignIn(request, false);
+    const outcome = localSignIn(request, HTTP);
 
-      assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: NO_STORE, status: 403 }));
-    });
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: NO_STORE, status: 403 }));
   });
 
-  it.effect('signs the browser in and returns it to the requested path', () => {
-    return Effect.gen(function* () {
-      const outcome = yield* localSignIn(siteRequest('/signin-with-chatgpt?return_to=/gallery%3Fpage%3D2'), false);
+  it('signs the browser in and returns it to the requested path', () => {
+    const outcome = localSignIn(siteRequest('/signin-with-chatgpt?return_to=/gallery%3Fpage%3D2'), HTTP);
 
-      assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: { ...NO_STORE, location: '/gallery?page=2', 'set-cookie': '__sites_local_auth=1; Path=/; HttpOnly; SameSite=Lax' }, status: 302 }));
-    });
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: { ...NO_STORE, location: '/gallery?page=2', 'set-cookie': '__sites_local_auth=1; Path=/; HttpOnly; SameSite=Lax' }, status: 302 }));
   });
 
-  it.effect('signs the browser out after a form post with See Other', () => {
-    return Effect.gen(function* () {
-      const outcome = yield* localSignIn(siteRequest('/signout-with-chatgpt', { method: 'POST' }), true);
+  it('signs the browser out after a form post with See Other', () => {
+    const outcome = localSignIn(siteRequest('/signout-with-chatgpt', { method: 'POST' }), HTTPS);
 
-      assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: { ...NO_STORE, location: '/', 'set-cookie': '__sites_local_auth=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax' }, status: 303 }));
-    });
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: { ...NO_STORE, location: '/', 'set-cookie': '__sites_local_auth=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax' }, status: 303 }));
   });
 
-  it.effect.each([
+  it.each([
     { case: 'a request from another origin', headers: { origin: 'https://studio.example' }, method: 'GET', status: 403 },
     { case: 'a cross-site navigation', headers: { 'sec-fetch-site': 'cross-site' }, method: 'GET', status: 403 },
     { case: 'a prefetch', headers: { 'sec-purpose': 'prefetch;prerender' }, method: 'GET', status: 204 },
     { case: 'a router prefetch', headers: { 'next-router-prefetch': '1' }, method: 'GET', status: 204 },
-  ])('answers $case to the sign-in path without signing in', ({ headers, method, status }) => {
-    return Effect.gen(function* () {
-      const outcome = yield* localSignIn(siteRequest('/signin-with-chatgpt', { headers, method }), false);
+  ] as const)('answers $case to the sign-in path without signing in', ({ headers, method, status }) => {
+    const outcome = localSignIn(siteRequest('/signin-with-chatgpt', { headers, method }), HTTP);
 
-      assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: NO_STORE, status }));
-    });
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: NO_STORE, status }));
   });
 
-  it.effect('rejects a form post to the sign-in path with the methods it allows', () => {
-    return Effect.gen(function* () {
-      const outcome = yield* localSignIn(siteRequest('/signin-with-chatgpt', { method: 'POST' }), false);
+  it('rejects a form post to the sign-in path with the methods it allows', () => {
+    const outcome = localSignIn(siteRequest('/signin-with-chatgpt', { method: 'POST' }), HTTP);
 
-      assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: { ...NO_STORE, allow: 'GET' }, status: 405 }));
-    });
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: { ...NO_STORE, allow: 'GET' }, status: 405 }));
   });
 
-  it.effect('leaves the sign-in callback to the Sites platform', () => {
-    return Effect.gen(function* () {
-      const outcome = yield* localSignIn(siteRequest('/callback?code=abc'), false);
+  it('leaves the sign-in callback to the Sites platform', () => {
+    const outcome = localSignIn(siteRequest('/callback?code=abc'), HTTP);
 
-      assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: NO_STORE, status: 501 }));
-    });
+    assert.deepStrictEqual(outcome, SIGN_IN_OUTCOME.Respond({ headers: NO_STORE, status: 501 }));
   });
 });

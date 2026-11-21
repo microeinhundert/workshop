@@ -1,10 +1,10 @@
-import { Array, Effect, Option, String } from 'effect';
+import { Array, Option, String } from 'effect';
 import { Headers } from 'effect/http';
 
 import { SIGN_IN_PATH } from '#src/auth-routes.ts';
 import { returnPath } from '#src/return-path.ts';
-import { signInCookie } from '#src/sign-in-cookie.ts';
 import { bareAnswer, PRIVATE_NO_STORE, SIGN_IN_OUTCOME, type SignInOutcome } from '#src/sign-in-outcome.ts';
+import type { SignInServer } from '#src/sign-in-server.ts';
 import type { SiteRequest } from '#src/site-request.ts';
 
 /**
@@ -78,7 +78,7 @@ const refusalOf = (request: SiteRequest, url: URL, signIn: boolean): Option.Opti
  * return path: `303 See Other` after a form post, `302 Found` otherwise. Requests from another site are refused,
  * prefetches are answered without effect and other methods are rejected with the methods the path allows.
  */
-export const signInExchange = Effect.fn('signInExchange')(function* (request: SiteRequest, url: URL, secure: boolean) {
+export const signInExchange = (request: SiteRequest, url: URL, server: SignInServer): SignInOutcome => {
   const signIn = url.pathname === SIGN_IN_PATH;
   const refusal = refusalOf(request, url, signIn);
 
@@ -86,9 +86,9 @@ export const signInExchange = Effect.fn('signInExchange')(function* (request: Si
     return refusal.value;
   }
 
-  const cookie = yield* Effect.fromResult(signInCookie(signIn, secure));
+  const cookie = signIn ? server.cookies.signIn : server.cookies.signOut;
   const location = returnPath(Option.fromNullOr(url.searchParams.get(RETURN_TO)));
   const status = request.method === 'POST' ? 303 : 302;
 
   return SIGN_IN_OUTCOME.Respond({ headers: { ...PRIVATE_NO_STORE, location, 'set-cookie': cookie }, status });
-});
+};

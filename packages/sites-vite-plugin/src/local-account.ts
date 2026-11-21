@@ -13,8 +13,8 @@ export const LOCAL_EMAIL = 'seedy@sites.test';
  * plain ASCII, so its percent-encoded form is the name itself.
  */
 export const LOCAL_IDENTITY: readonly (readonly [name: string, value: string])[] = [
-  ['oai-authenticated-user-id', 'local_seedy'],
-  ['oai-authenticated-user-email', LOCAL_EMAIL],
-  ['oai-authenticated-user-full-name', 'Seedy'],
-  ['oai-authenticated-user-full-name-encoding', 'percent-encoded-utf-8'],
+  [`${IDENTITY_HEADER_PREFIX}id`, 'local_seedy'],
+  [`${IDENTITY_HEADER_PREFIX}email`, LOCAL_EMAIL],
+  [`${IDENTITY_HEADER_PREFIX}full-name`, 'Seedy'],
+  [`${IDENTITY_HEADER_PREFIX}full-name-encoding`, 'percent-encoded-utf-8'],
 ];

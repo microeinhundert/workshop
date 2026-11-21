@@ -1,11 +1,12 @@
-import { Array, Effect, Option, Record, String } from 'effect';
-import { type Cookies, Headers } from 'effect/http';
+import { Array, Option, Record, String } from 'effect';
+import { Headers } from 'effect/http';
 
 import { CALLBACK_PATH, isAuthPath, SIGN_IN_PATH, SIGN_OUT_PATH } from '#src/auth-routes.ts';
 import { IDENTITY_HEADER_PREFIX, LOCAL_IDENTITY } from '#src/local-account.ts';
 import { isSignedIn, type RequestCookies, requestCookies } from '#src/sign-in-cookie.ts';
 import { signInExchange } from '#src/sign-in-exchange.ts';
 import { bareAnswer, type HeaderEdit, SIGN_IN_OUTCOME, type SignInOutcome } from '#src/sign-in-outcome.ts';
+import type { SignInServer } from '#src/sign-in-server.ts';
 import { isLoopback, requestPath, type RequestTarget, requestTarget, type SiteRequest } from '#src/site-request.ts';
 
 /**
@@ -50,19 +51,19 @@ const identityEdits = (cookies: RequestCookies): readonly HeaderEdit[] => {
  * emulated, and any other request reaches the application without the sign-in cookie and, for a signed-in browser,
  * with the local account's identity headers.
  */
-const loopbackOutcome = (request: SiteRequest, target: RequestTarget, secure: boolean): Effect.Effect<SignInOutcome, Cookies.CookiesError> => {
+const loopbackOutcome = (request: SiteRequest, target: RequestTarget, server: SignInServer): SignInOutcome => {
   const path = target.url.pathname;
   const cookies = requestCookies(Headers.get(request.headers, 'cookie'));
 
   if (path === CALLBACK_PATH) {
-    return Effect.succeed(bareAnswer(501));
+    return bareAnswer(501);
   }
 
   if (path === SIGN_IN_PATH || path === SIGN_OUT_PATH) {
-    return signInExchange(request, target.url, secure);
+    return signInExchange(request, target.url, server);
   }
 
-  return Effect.succeed(SIGN_IN_OUTCOME.Forward({ edits: [...identityRemovals(request), ...cookieEdits(cookies), ...identityEdits(cookies)] }));
+  return SIGN_IN_OUTCOME.Forward({ edits: [...identityRemovals(request), ...cookieEdits(cookies), ...identityEdits(cookies)] });
 };
 
 /**
@@ -70,18 +71,16 @@ const loopbackOutcome = (request: SiteRequest, target: RequestTarget, secure: bo
  * dropped. Only a request from this machine to a loopback host may sign in; any other request to a sign-in path is
  * refused, and any other request reaches the application signed out.
  */
-export const localSignIn = (request: SiteRequest, secure: boolean): Effect.Effect<SignInOutcome, Cookies.CookiesError> => {
-  const target = Option.filter(requestTarget(request, secure), (candidate) => {
-    return isLoopback(request, candidate);
-  });
+export const localSignIn = (request: SiteRequest, server: SignInServer): SignInOutcome => {
+  const target = requestTarget(request, server.secure);
 
-  if (Option.isSome(target)) {
-    return loopbackOutcome(request, target.value, secure);
+  if (Option.isSome(target) && isLoopback(request, target.value)) {
+    return loopbackOutcome(request, target.value, server);
   }
 
-  if (isAuthPath(requestPath(request, requestTarget(request, secure)))) {
-    return Effect.succeed(bareAnswer(403));
+  if (isAuthPath(requestPath(request, target))) {
+    return bareAnswer(403);
   }
 
-  return Effect.succeed(SIGN_IN_OUTCOME.Forward({ edits: identityRemovals(request) }));
+  return SIGN_IN_OUTCOME.Forward({ edits: identityRemovals(request) });
 };
