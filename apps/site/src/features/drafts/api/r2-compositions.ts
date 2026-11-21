@@ -1,4 +1,3 @@
-import { NotFoundError, StorageConflictError } from '@studio/shared/model/studio-failures.ts';
 import { type DateTime, Effect, type Option, Predicate, Result, Struct } from 'effect';
 
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
@@ -7,6 +6,7 @@ import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import { storedRecord } from '#src/shared/api/stored-record.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { requireIdentifier } from '#src/shared/model/identifiers.ts';
+import { NotFoundError, StorageConflictError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * A draft as its stored JSON record.

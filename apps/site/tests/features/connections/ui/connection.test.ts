@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
-import { OperationError } from '@studio/shared/model/studio-failures.ts';
 import { type ComponentView, interact, renderScoped } from '@studio/test-kit/component-views.ts';
 import { Effect, Exit } from 'effect';
 import { createElement } from 'remix/component';
 
 import { INVALID_KEY_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { Connection } from '#src/features/connections/ui/connection.tsx';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
 /**

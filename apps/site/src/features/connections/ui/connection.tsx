@@ -1,5 +1,3 @@
-import { studioClientEntry } from '@studio/ui/binding/client-entry.ts';
-import { PAGE_TOPLINE, PageFrameLayout } from '@studio/ui/components/page-frame.tsx';
 import { PageHeading } from '@studio/ui/components/page-heading.tsx';
 import { Option } from 'effect';
 import { clientEntry, type Handle } from 'remix/component';
@@ -8,6 +6,8 @@ import type { ConnectionNotice } from '#src/features/connections/model/connectio
 import { ConnectionCard } from '#src/features/connections/ui/connection-card.tsx';
 import { useConnectionChanges } from '#src/features/connections/ui/connection-changes.ts';
 import { SetupGuide } from '#src/features/connections/ui/setup-guide.tsx';
+import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
+import { PAGE_TOPLINE, PageFrameLayout } from '#src/shared/ui/page-frame.tsx';
 
 import styles from '#src/features/connections/ui/connection.module.css';
 

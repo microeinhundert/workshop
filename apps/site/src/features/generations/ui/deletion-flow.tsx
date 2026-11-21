@@ -1,16 +1,16 @@
-import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
 import { mutate } from '@studio/ui/binding/atom-mutation.ts';
 import { useState } from '@studio/ui/binding/component-atoms.ts';
 import { type ComponentProgram, onEvent } from '@studio/ui/binding/component-programs.ts';
 import { navigateTo } from '@studio/ui/binding/page-navigation.ts';
-import { type TrackedMutation, useTrackedMutation } from '@studio/ui/binding/tracked-mutation.ts';
 import { Effect, Function, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';
 
 import { type DeletionPage, deletionRef, type DeletionTarget, DeletionTargetSchema, leavesPage } from '#src/features/generations/model/deletion-target.ts';
 import { DeleteDialog } from '#src/features/generations/ui/delete-dialog.tsx';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
+import { type StudioMutation, useStudioMutation } from '#src/shared/ui/studio-mutation.ts';
 
 /**
  * What the deletion flow offers the actions inside it: the program that asks to delete a target.
@@ -39,7 +39,7 @@ const deletionRpc = DeletionTargetSchema.match({
  * Deletes the target through its Studio RPC, refreshing every query that shows generations, and continues with
  * what follows its deletion.
  */
-const deleteTarget = (deletion: TrackedMutation, target: DeletionTarget, deleted: ComponentProgram) => {
+const deleteTarget = (deletion: StudioMutation, target: DeletionTarget, deleted: ComponentProgram) => {
   const input = { payload: deletionRef(target), reactivityKeys: GENERATION_KEYS };
 
   return deletion.run(StudioClient.mutation(deletionRpc(target)), input, Function.constant(deleted));
@@ -65,7 +65,7 @@ const afterDeletion = (selected: Selection, target: DeletionTarget, page: Deleti
 /**
  * Deletes the selected target, if any, and continues with what follows its deletion on the page.
  */
-const confirmSelected = (selected: Selection, deletion: TrackedMutation, page: DeletionPage) => {
+const confirmSelected = (selected: Selection, deletion: StudioMutation, page: DeletionPage) => {
   return Effect.flatMap(
     Atom.get(selected),
     Option.match({
@@ -84,7 +84,7 @@ const confirmSelected = (selected: Selection, deletion: TrackedMutation, page: D
  */
 export const DeletionFlow = (handle: Handle<DeletionFlowProps, DeletionRequests>) => {
   const selected = useState(handle, Option.none<DeletionTarget>());
-  const deletion = useTrackedMutation(handle);
+  const deletion = useStudioMutation(handle);
   const dismiss = deletion.unlessBusy(Effect.andThen(deletion.clearFailure, Atom.set(selected.atom, Option.none())));
 
   const confirm = Effect.suspend(() => {

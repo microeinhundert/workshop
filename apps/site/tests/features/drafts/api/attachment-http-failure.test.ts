@@ -1,8 +1,8 @@
 import { describe, it } from '@effect/vitest';
-import { AttachmentHttpFailure } from '@studio/shared/model/attachment-errors.ts';
 import { Equal, Schema } from 'effect';
 
 import { attachmentHttpFailure } from '#src/features/drafts/api/attachment-http-failure.ts';
+import { AttachmentHttpFailure } from '#src/shared/model/attachment-errors.ts';
 
 /**
  * HTTP statuses a file host can answer a download with that are not a success.

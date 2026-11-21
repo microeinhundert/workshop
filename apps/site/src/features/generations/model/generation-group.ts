@@ -1,4 +1,3 @@
-import { NotFoundError, ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Array, type DateTime, Option, Result, Schema, Struct } from 'effect';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
@@ -11,6 +10,7 @@ import { pollingGuidance } from '#src/features/generations/model/polling-policy.
 import { isPresentText, presentText } from '#src/shared/lib/present-text.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema, requireGenerationRef } from '#src/shared/model/identifiers.ts';
+import { NotFoundError, ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Loaded member generations in group order, absent for members not submitted yet.

@@ -1,4 +1,3 @@
-import type { CredentialConfigurationError } from '@studio/shared/model/studio-failures.ts';
 import { Effect, Function, Match, Option, Redacted, Schema } from 'effect';
 import { Aead, type SecureRandom } from 'effect/crypto';
 import { Hex } from 'effect/encoding';
@@ -9,6 +8,7 @@ import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import { storedRecord } from '#src/shared/api/stored-record.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
+import type { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Storage path of the encrypted BFL key inside the user's private storage.

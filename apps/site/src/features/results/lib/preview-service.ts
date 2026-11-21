@@ -1,4 +1,3 @@
-import { PREVIEW_VERSION } from '@studio/shared/lib/preview-images.ts';
 import { Context, Effect, Layer, Option, Struct } from 'effect';
 
 import { type ReadyResult, StoredResult } from '#src/features/generations/lib/stored-result.ts';
@@ -8,6 +7,7 @@ import { PreviewImages, type PreviewRenderer } from '#src/features/results/model
 import { type PreviewRequest, type PreviewSpec, previewSpec } from '#src/features/results/model/preview-spec.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { perCall } from '#src/shared/lib/per-call.ts';
+import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Results, type ResultStore } from '#src/shared/model/result-store.ts';
 import { ASSET_TYPE_AND_SIZE_KEYS } from '#src/shared/model/stored-asset.ts';

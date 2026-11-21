@@ -3,8 +3,8 @@ import { Cause, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { RpcClientError } from 'effect/rpc';
 
-import { callFailureMessage, queryNotice } from '#src/model/call-failure.ts';
-import { NotFoundError } from '#src/model/studio-failures.ts';
+import { callFailureMessage, queryNotice } from '#src/shared/model/call-failure.ts';
+import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The Studio failure a group query ends with.

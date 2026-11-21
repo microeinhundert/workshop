@@ -1,5 +1,6 @@
-import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Result, Schema } from 'effect';
+
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Roles an uploaded image can take on a draft.

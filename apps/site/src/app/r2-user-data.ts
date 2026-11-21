@@ -1,4 +1,3 @@
-import { CredentialConfigurationError } from '@studio/shared/model/studio-failures.ts';
 import { ConfigProvider, Context, Effect } from 'effect';
 
 import { UserData } from '#src/app/lib/user-data.ts';
@@ -16,6 +15,7 @@ import type { ObjectBucket } from '#src/shared/api/object-bucket.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import { credentialEncryptionKey } from '#src/shared/lib/credential-encryption-key.ts';
 import { Results } from '#src/shared/model/result-store.ts';
+import { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Binds every R2-backed repository to one user's storage namespace, so no adapter can reach another user's keys.

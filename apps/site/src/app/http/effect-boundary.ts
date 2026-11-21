@@ -1,4 +1,3 @@
-import type { StudioFailure } from '@studio/shared/model/studio-failures.ts';
 import { Cause, Effect, Function } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
@@ -7,6 +6,7 @@ import { failureResponse } from '#src/app/http/error-responses.ts';
 import type { InboundFailure } from '#src/app/http/inbound-failures.ts';
 import type { RequestServices, StudioRequirements } from '#src/app/lib/studio-requirements.ts';
 import { asViewer, Viewer } from '#src/app/views/viewer.ts';
+import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * How Remix handlers reach the application runtime: both runners provide the services of the current request

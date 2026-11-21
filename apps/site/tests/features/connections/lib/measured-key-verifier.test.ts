@@ -1,12 +1,12 @@
 import { describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { OperationError } from '@studio/shared/model/studio-failures.ts';
 import { withFreshMetrics } from '@studio/test-kit/metric-registry.ts';
 import { counted } from '@studio/test-kit/metrics.ts';
 import { Effect, Redacted } from 'effect';
 
 import { measuredKeyVerifier } from '#src/features/connections/lib/measured-key-verifier.ts';
 import type { KeyVerifier } from '#src/features/connections/model/key-verification.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * A provider key check that fails.

@@ -1,14 +1,14 @@
-import { queryNotice, type StreamFailure } from '@studio/shared/model/call-failure.ts';
-import type { PageNotice } from '@studio/shared/model/page-notice.ts';
-import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
+import { PrivacyDot } from '@studio/ui/components/privacy-dot.tsx';
+import { classNames } from '@studio/ui/styles/class-names.ts';
 import { Data, Function, Match, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';
 
-import { PrivacyDot } from '#src/components/privacy-dot.tsx';
-import { classNames } from '#src/styles/class-names.ts';
+import { queryNotice, type StreamFailure } from '#src/shared/model/call-failure.ts';
+import type { PageNotice } from '#src/shared/model/page-notice.ts';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
-import styles from '#src/components/page-frame.module.css';
+import styles from '#src/shared/ui/page-frame.module.css';
 
 /**
  * How wide a page's content column grows: the full library width, or the narrower connection and detail columns.

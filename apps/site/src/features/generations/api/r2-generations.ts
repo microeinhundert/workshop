@@ -1,4 +1,3 @@
-import { StorageConflictError } from '@studio/shared/model/studio-failures.ts';
 import { Array, Effect, Option, Predicate, Result } from 'effect';
 
 import { type GenerationRecord, GenerationRecordSchema, isListedRecord } from '#src/features/generations/model/generation-record.ts';
@@ -10,6 +9,7 @@ import { storedRecord } from '#src/shared/api/stored-record.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { presentText } from '#src/shared/lib/present-text.ts';
 import { type GenerationRef, requireIdentifier } from '#src/shared/model/identifiers.ts';
+import { StorageConflictError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * A generation as its stored JSON record.

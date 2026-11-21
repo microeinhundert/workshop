@@ -1,10 +1,10 @@
-import { previewSourceSet } from '@studio/shared/lib/preview-images.ts';
+import { useLoadFailure } from '@studio/ui/binding/load-failure.ts';
 import type { Handle, Props, RemixNode } from 'remix/component';
 
-import { useLoadFailure } from '#src/binding/load-failure.ts';
-import { type PreviewLayout, previewSizes } from '#src/components/preview-sizes.ts';
+import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
+import { type PreviewLayout, previewSizes } from '#src/shared/ui/preview-sizes.ts';
 
-import styles from '#src/components/preview-image.module.css';
+import styles from '#src/shared/ui/preview-image.module.css';
 
 /**
  * Props of {@link PreviewImage}: its layout variant, its alternative text, the presented preview URL, if there is an

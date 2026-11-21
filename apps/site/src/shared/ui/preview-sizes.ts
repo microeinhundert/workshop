@@ -1,4 +1,4 @@
-import breakpoints from '#src/styles/breakpoints.module.css';
+import breakpoints from '@studio/ui/styles/breakpoints.module.css';
 
 /**
  * Where a preview image is laid out: a gallery card, a group member in the detail grid, or the result page's figure,

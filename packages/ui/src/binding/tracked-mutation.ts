@@ -1,43 +1,43 @@
-import { causeFailureMessage, type StreamFailure } from '@studio/shared/model/call-failure.ts';
-import { BUSY, failedFor, IDLE, isBusy, type MutationProgress, withoutFailure } from '@studio/shared/model/mutation-progress.ts';
-import { Effect, type Option, Predicate } from 'effect';
+import { type Cause, Effect, type Option, Predicate } from 'effect';
 import { Atom, type AtomRegistry } from 'effect/reactivity';
 
 import { mutate } from '#src/binding/atom-mutation.ts';
 import { type ComponentHandle, useState } from '#src/binding/component-atoms.ts';
 import type { ComponentProgram } from '#src/binding/component-programs.ts';
+import { BUSY, failedFor, IDLE, isBusy, type MutationProgress, withoutFailure } from '#src/binding/mutation-progress.ts';
 
 /**
- * A component's tracked mutation, as {@link useTrackedMutation} returns it.
+ * A component's tracked mutation, as {@link useTrackedMutation} returns it, for mutations that fail with `Failure`.
  */
-export interface TrackedMutation {
+export interface TrackedMutation<Failure> {
   readonly clearFailure: ComponentProgram;
   readonly read: () => MutationProgress;
   readonly reject: (reason: string) => ComponentProgram;
-  readonly run: <Input, Success, Failure extends StreamFailure>(mutation: Atom.AtomResultFn<Input, Success, Failure>, input: Input, succeeded: (success: Success) => ComponentProgram) => ComponentProgram;
+  readonly run: <Input, Success, RunFailure extends Failure>(mutation: Atom.AtomResultFn<Input, Success, RunFailure>, input: Input, succeeded: (success: Success) => ComponentProgram) => ComponentProgram;
   readonly unlessBusy: (program: ComponentProgram) => Effect.Effect<Option.Option<void>, never, AtomRegistry.AtomRegistry>;
 }
 
 /**
- * Gives a component one tracked mutation: `run` performs a Studio RPC mutation and continues with its success,
- * `read` returns its progress (idle, busy or failed with a reason), `reject` records a failure for an attempt that was refused before it
- * was sent, `clearFailure` forgets the last failure, and `unlessBusy` guards a program so it does nothing while a
- * mutation is in flight.
+ * Gives a component one tracked mutation: `run` performs a mutation and continues with its success, `read` returns
+ * its progress (idle, busy or failed with a reason), `reject` records a failure for an attempt that was refused before
+ * it was sent, `clearFailure` forgets the last failure, and `unlessBusy` guards a program so it does nothing while a
+ * mutation is in flight. `describeFailure` turns the cause a mutation ended with, its failure, a defect or an
+ * interruption, into the reason the component shows.
  */
-export const useTrackedMutation = <Props>(handle: ComponentHandle<Props>): TrackedMutation => {
+export const useTrackedMutation = <Props, Failure>(handle: ComponentHandle<Props>, describeFailure: (cause: Cause.Cause<Failure>) => string): TrackedMutation<Failure> => {
   const progress = useState(handle, IDLE);
 
   /**
    * Runs the mutation with its input: the component is busy until it settles, then shows why it failed, also when it
    * was interrupted or hit a defect, or runs the continuation with its success.
    */
-  const run = <Input, Success, Failure extends StreamFailure>(mutation: Atom.AtomResultFn<Input, Success, Failure>, input: Input, succeeded: (success: Success) => ComponentProgram): ComponentProgram => {
+  const run = <Input, Success, RunFailure extends Failure>(mutation: Atom.AtomResultFn<Input, Success, RunFailure>, input: Input, succeeded: (success: Success) => ComponentProgram): ComponentProgram => {
     return Effect.andThen(
       Atom.set(progress.atom, BUSY),
       mutate(mutation, input).pipe(
         Effect.matchCauseEffect({
           onFailure: (cause) => {
-            return Atom.set(progress.atom, cause.pipe(causeFailureMessage, failedFor));
+            return Atom.set(progress.atom, failedFor(describeFailure(cause)));
           },
           onSuccess: (success) => {
             return Effect.andThen(Atom.set(progress.atom, IDLE), succeeded(success));

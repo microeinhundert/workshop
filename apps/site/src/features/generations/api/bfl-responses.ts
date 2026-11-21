@@ -1,4 +1,3 @@
-import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '@studio/shared/model/bfl-errors.ts';
 import { Effect, Function, Schema, Struct } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
@@ -7,6 +6,7 @@ import { requirePollingUrl } from '#src/features/generations/api/bfl-url-guard.t
 import { AcceptedSubmissionSchema, ProviderFailureDetailsSchema, ProviderObservationSchema, ProviderResultSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { checkDownload, readDownload } from '#src/shared/api/bounded-download.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '#src/shared/model/bfl-errors.ts';
 
 /**
  * BFL's answer to an accepted submission, decoded straight into the accepted submission: BFL's job `id` is the

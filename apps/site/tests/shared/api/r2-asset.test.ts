@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { OperationError } from '@studio/shared/model/studio-failures.ts';
 import { Effect, Option } from 'effect';
 
 import { asset } from '#src/shared/api/r2-asset.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { storeObject } from '#tests/helpers/bucket.ts';
 import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
 

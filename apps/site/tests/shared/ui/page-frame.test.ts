@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { assert, describe, it, onTestFinished } from '@effect/vitest';
-import type { StreamFailure } from '@studio/shared/model/call-failure.ts';
-import { NotFoundError } from '@studio/shared/model/studio-failures.ts';
 import { Option, String } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
-import { PAGE_TOPLINE, PageFrame, type PageTopline } from '#src/components/page-frame.tsx';
+import type { StreamFailure } from '#src/shared/model/call-failure.ts';
+import { NotFoundError } from '#src/shared/model/studio-failures.ts';
+import { PAGE_TOPLINE, PageFrame, type PageTopline } from '#src/shared/ui/page-frame.tsx';
 
 /**
  * The top line of a page in the library section.

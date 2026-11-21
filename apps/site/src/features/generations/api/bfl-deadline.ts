@@ -1,5 +1,6 @@
-import { BflError, BflTimedOut } from '@studio/shared/model/bfl-errors.ts';
 import { type Duration, Effect } from 'effect';
+
+import { BflError, BflTimedOut } from '#src/shared/model/bfl-errors.ts';
 
 /**
  * How long one BFL call may take, and the error message reported when it takes longer.

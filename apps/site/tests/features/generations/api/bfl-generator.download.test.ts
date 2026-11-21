@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { BflError } from '@studio/shared/model/bfl-errors.ts';
 import { type FetchStub, respondWith } from '@studio/test-kit/fetch-stub.ts';
 import { stubClient } from '@studio/test-kit/http-client-stub.ts';
 import { Bytes, Cause, Effect, MutableRef } from 'effect';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
+import { BflError } from '#src/shared/model/bfl-errors.ts';
 import { imageResponse } from '#tests/helpers/bfl-api.ts';
 
 /**

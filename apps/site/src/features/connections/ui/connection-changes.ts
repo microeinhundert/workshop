@@ -1,5 +1,4 @@
 import { type ComponentHandle, useState } from '@studio/ui/binding/component-atoms.ts';
-import { type TrackedMutation, useTrackedMutation } from '@studio/ui/binding/tracked-mutation.ts';
 import { Effect, Option, Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
 
@@ -7,6 +6,7 @@ import { ConnectionFormSchema } from '#src/features/connections/model/connection
 import type { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
 import { CONNECTED_NOTICE, type ConnectionNotice, connectionView, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { StudioClient } from '#src/shared/rpc/studio-client.ts';
+import { type StudioMutation, useStudioMutation } from '#src/shared/ui/studio-mutation.ts';
 
 /**
  * Decodes the key the connection form submitted.
@@ -26,7 +26,7 @@ const confirmed = (notice: Atom.Writable<ConnectionNotice>, confirmation: string
 /**
  * Verifies and saves the key the form submitted; a key that is not even well-formed is rejected on the page.
  */
-const connectKey = Effect.fnUntraced(function* (change: TrackedMutation, notice: Atom.Writable<ConnectionNotice>, data: FormData) {
+const connectKey = Effect.fnUntraced(function* (change: StudioMutation, notice: Atom.Writable<ConnectionNotice>, data: FormData) {
   const form = yield* Effect.option(decodeKeyForm(data));
 
   if (Option.isNone(form)) {
@@ -39,7 +39,7 @@ const connectKey = Effect.fnUntraced(function* (change: TrackedMutation, notice:
 /**
  * Removes the saved key.
  */
-const disconnectKey = (change: TrackedMutation, notice: Atom.Writable<ConnectionNotice>) => {
+const disconnectKey = (change: StudioMutation, notice: Atom.Writable<ConnectionNotice>) => {
   return change.run(StudioClient.mutation('Disconnect'), { payload: undefined }, confirmed(notice, REMOVED_NOTICE));
 };
 
@@ -49,7 +49,7 @@ const disconnectKey = (change: TrackedMutation, notice: Atom.Writable<Connection
  */
 export const useConnectionChanges = <Props>(handle: ComponentHandle<Props>, initial: ConnectionNotice) => {
   const notice = useState(handle, initial);
-  const change = useTrackedMutation(handle);
+  const change = useStudioMutation(handle);
 
   /**
    * Connects the key the form submitted.

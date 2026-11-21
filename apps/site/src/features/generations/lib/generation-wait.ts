@@ -1,4 +1,3 @@
-import type { StudioFailure } from '@studio/shared/model/studio-failures.ts';
 import { DateTime, Duration, Effect, Ref, Schedule, Struct } from 'effect';
 
 import { isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
@@ -10,6 +9,7 @@ import { POLL_CHECK_INTERVAL, POLL_REQUEST_TIMEOUT, pollingGuidance } from '#src
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The generation state a poll check returns: the stored generation while it is pending or failed, or the result

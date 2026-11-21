@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { AttachmentError, AttachmentTooLarge } from '#src/model/attachment-errors.ts';
-import { NotFoundError, OperationError, StudioFailureSchema } from '#src/model/studio-failures.ts';
+import { AttachmentError, AttachmentTooLarge } from '#src/shared/model/attachment-errors.ts';
+import { NotFoundError, OperationError, StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
  * A Studio failure as the JSON text a client receives.

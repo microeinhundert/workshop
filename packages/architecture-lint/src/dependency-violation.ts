@@ -54,7 +54,7 @@ export const classifySource = <Role extends string>(architecture: Architecture<R
 };
 
 /**
- * The role a workspace package module plays in the architecture, by its import specifier (`@studio/shared/model/x.ts`),
+ * The role a workspace package module plays in the architecture, by its import specifier (`@studio/ui/components/button.tsx`),
  * or none when the architecture gives the package no role.
  */
 export const workspaceRole = <Role extends string>(architecture: Architecture<Role>, specifier: string): Option.Option<Role> => {
@@ -62,7 +62,7 @@ export const workspaceRole = <Role extends string>(architecture: Architecture<Ro
 };
 
 /**
- * Package name of a bare import specifier (`remix/component` → `remix`, `@studio/shared/model/x.ts` → `@studio/shared`).
+ * Package name of a bare import specifier (`remix/component` → `remix`, `@studio/ui/components/button.tsx` → `@studio/ui`).
  */
 const packageOf = (specifier: string): string => {
   const segments = String.split(specifier, '/');

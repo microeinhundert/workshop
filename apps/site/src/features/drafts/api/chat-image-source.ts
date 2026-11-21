@@ -1,4 +1,3 @@
-import type { AttachmentError } from '@studio/shared/model/attachment-errors.ts';
 import { Effect, flow, Layer, Result, type Scope } from 'effect';
 import { HttpClient } from 'effect/http';
 
@@ -13,6 +12,7 @@ import { checkDownload, readDownload } from '#src/shared/api/bounded-download.ts
 import { isSuccessfulStatus } from '#src/shared/api/http-status.ts';
 import { outboundClient } from '#src/shared/api/outbound-http-client.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import type { AttachmentError } from '#src/shared/model/attachment-errors.ts';
 import type { AttachmentFileInput } from '#src/shared/model/images.ts';
 
 /**

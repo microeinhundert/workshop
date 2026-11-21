@@ -1,5 +1,6 @@
-import { OperationError, type StudioFailure, StudioFailureSchema } from '@studio/shared/model/studio-failures.ts';
 import { Effect, Schema } from 'effect';
+
+import { OperationError, type StudioFailure, StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Recognizes the first-party failures Studio already classifies.

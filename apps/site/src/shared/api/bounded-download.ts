@@ -1,8 +1,8 @@
-import type { StudioFailure } from '@studio/shared/model/studio-failures.ts';
 import { Effect, Function, Option, Predicate, Result, Schema } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { readBounded } from '#src/shared/api/byte-stream.ts';
+import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * How much one kind of download may hold, and how it fails: `tooLarge` once the declared or streamed size exceeds

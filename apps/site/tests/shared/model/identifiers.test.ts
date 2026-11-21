@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Effect, Result, Schema } from 'effect';
 
 import { addressedInput, GenerationRefSchema, requireGenerationRef } from '#src/shared/model/identifiers.ts';
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * A generation address that adds a byte offset, as the result chunk tool takes it.

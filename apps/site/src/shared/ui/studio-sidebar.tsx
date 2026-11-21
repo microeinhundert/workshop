@@ -1,13 +1,13 @@
-import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
+import { NavigationLink } from '@studio/ui/components/navigation-link.tsx';
+import { PrivacyDot } from '@studio/ui/components/privacy-dot.tsx';
 import type { Handle } from 'remix/component';
 
-import { ConnectionIcon } from '#src/components/connection-icon.tsx';
-import { GenerationsIcon } from '#src/components/generations-icon.tsx';
-import { NavigationLink } from '#src/components/navigation-link.tsx';
-import { PrivacyDot } from '#src/components/privacy-dot.tsx';
-import { StudioBrand } from '#src/components/studio-brand.tsx';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import { ConnectionIcon } from '#src/shared/ui/connection-icon.tsx';
+import { GenerationsIcon } from '#src/shared/ui/generations-icon.tsx';
+import { StudioBrand } from '#src/shared/ui/studio-brand.tsx';
 
-import styles from '#src/components/studio-sidebar.module.css';
+import styles from '#src/shared/ui/studio-sidebar.module.css';
 
 /**
  * Sidebar entry highlighted as the current page.

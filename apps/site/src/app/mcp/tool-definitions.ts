@@ -1,4 +1,3 @@
-import { StudioFailureSchema } from '@studio/shared/model/studio-failures.ts';
 import { Context, Effect, Schema, Struct } from 'effect';
 import { Tool } from 'effect/ai';
 
@@ -14,6 +13,7 @@ import { GroupDeletionSchema, GroupProgressSchema } from '#src/features/generati
 import { MAX_POLL_WAIT_SECONDS } from '#src/features/generations/model/polling-policy.ts';
 import { ResultChunkSchema } from '#src/features/results/model/result-views.ts';
 import { addressedInput, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Shorthand for an optional struct key, which keeps the parameter schemas below readable.

@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Record, Schema, String } from 'effect';
 
-import { type PreviewLayout, previewSizes } from '#src/components/preview-sizes.ts';
+import { type PreviewLayout, previewSizes } from '#src/shared/ui/preview-sizes.ts';
 
-import breakpoints from '#src/styles/breakpoints.module.css';
+import breakpoints from '@studio/ui/styles/breakpoints.module.css';
 
 /**
  * Native image edge lengths a result can have.

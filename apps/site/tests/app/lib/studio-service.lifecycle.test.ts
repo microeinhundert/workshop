@@ -1,11 +1,11 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { BflError, BflRequestFailed } from '@studio/shared/model/bfl-errors.ts';
 import { answerAlways, answerNext } from '@studio/test-kit/scripted-operation.ts';
 import { Deferred, Effect, Fiber, Function, Option, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
+import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';

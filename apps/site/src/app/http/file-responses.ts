@@ -1,4 +1,3 @@
-import { OperationError } from '@studio/shared/model/studio-failures.ts';
 import { type Context, Effect, Function, Option, Predicate, Stream } from 'effect';
 import { HttpServerResponse, Mime } from 'effect/http';
 import { ContentDisposition } from 'remix/headers';
@@ -6,6 +5,7 @@ import { createFileResponse, type FileResponseOptions } from 'remix/response/fil
 
 import { presentText } from '#src/shared/lib/present-text.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * How a stored image is delivered: as an inline preview or an attachment download, under a base name and cache

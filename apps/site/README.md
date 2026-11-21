@@ -17,9 +17,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the compl
 | `tests/`                | Vite+ suites mirroring `src/` paths; typed fixtures in `tests/helpers/`                                    |
 | `.openai/hosting.json`  | Hosting identity and storage bindings; no secret values                                                    |
 
-The Site builds on workspace packages in [`../../packages/`](../../packages/): [`@studio/shared`](../../packages/shared/README.md) (the failure catalog, preview image URLs and route map the UI kit shares with the Site) and [`@studio/ui`](../../packages/ui/README.md) (the Effect binding for Remix components and the design system) are bundled into the Worker; [`@studio/vite-plugins`](../../packages/vite-plugins/README.md), [`@studio/sites-vite-plugin`](../../packages/sites-vite-plugin/README.md), [`@studio/architecture-lint`](../../packages/architecture-lint/README.md), [`@studio/oxlint-config`](../../packages/oxlint-config/README.md), [`@studio/typescript-config`](../../packages/typescript-config/) and [`@studio/test-kit`](../../packages/test-kit/README.md) build, lint and test it.
+The Site builds on workspace packages in [`../../packages/`](../../packages/): [`@studio/ui`](../../packages/ui/README.md) (the Effect binding for Remix components and the design system) is bundled into the Worker; [`@studio/vite-plugins`](../../packages/vite-plugins/README.md), [`@studio/sites-vite-plugin`](../../packages/sites-vite-plugin/README.md), [`@studio/architecture-lint`](../../packages/architecture-lint/README.md), [`@studio/oxlint-config`](../../packages/oxlint-config/README.md), [`@studio/typescript-config`](../../packages/typescript-config/) and [`@studio/test-kit`](../../packages/test-kit/README.md) build, lint and test it.
 
-Layers depend only downward: `@studio/shared` and `@studio/ui` → `shared` → `connections` → `drafts` → `generations` → `results` → `app`. Lint enforces the order and the `#src/` subpath imports. See [CONVENTIONS.md](CONVENTIONS.md) for the code rules and [ARCHITECTURE.md](ARCHITECTURE.md) for ports and runtime boundaries.
+Layers depend only downward: `@studio/ui` → `shared` → `connections` → `drafts` → `generations` → `results` → `app`. Lint enforces the order and the `#src/` subpath imports. See [CONVENTIONS.md](CONVENTIONS.md) for the code rules and [ARCHITECTURE.md](ARCHITECTURE.md) for ports and runtime boundaries.
 
 `dist/` is generated build output; `src/app/worker.ts` is the Worker entry. Remix, Effect, the image codecs and the compiled browser assets are bundled into `dist/server/index.js`, so deployment needs no runtime package installation.
 
@@ -56,7 +56,7 @@ Lint runs `SITE_LINT` (`scripts/vite/oxlint.ts`): the shared preset and house ru
 ## Remix frontend
 
 The complete frontend uses Remix 3.3.0, its own component runtime rather than
-React or React Router. `@studio/shared/routes/studio-routes.ts` is the typed URL contract;
+React or React Router. `#src/shared/routes/studio-routes.ts` is the typed URL contract;
 `src/app/http/studio-router.ts` maps it to Remix controllers backed directly by
 Effect use cases. Gallery, group, connection and result pages arrive with their
 saved data already rendered.
@@ -175,7 +175,7 @@ to BFL. Reference metadata includes `size` in bytes.
 
 The Studio opens on the private gallery at `/` and `/generations`; connection setup
 remains at `/connect`. All views share the document shell and navigation from
-`@studio/ui/components/studio-document.tsx` and the design tokens in `@studio/ui/styles/tokens.module.css`; every component
+`#src/shared/ui/studio-document.tsx` and the design tokens in `@studio/ui/styles/tokens.module.css`; every component
 styles itself with a CSS module of its own. The responsive navigation rail becomes a compact header
 on mobile. The gallery retains pagination and confirmed deletion; result details
 retain the image download and full prompt. Connection status is read from Studio

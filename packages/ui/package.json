@@ -1,7 +1,7 @@
 {
   "name": "@studio/ui",
   "private": true,
-  "description": "The Studio's frontend framework on Remix and Effect (atom bindings, component programs, tracked mutations) and its design system: tokens, base styles, breakpoints, the page frame and the shared components.",
+  "description": "A frontend framework on Remix and Effect (atom bindings, component programs, tracked mutations, page navigation) and a design system: tokens, base styles, breakpoints and generic components. It depends on nothing but Effect and Remix.",
   "type": "module",
   "imports": {
     "#breakpoints": "./src/styles/breakpoints.module.css",
@@ -28,7 +28,6 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@studio/shared": "*",
     "effect": "4.1.5",
     "remix": "3.3.0"
   },

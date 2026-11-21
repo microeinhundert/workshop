@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { assert, describe, it, onTestFinished } from '@effect/vitest';
-import { previewSourceSet } from '@studio/shared/lib/preview-images.ts';
 import { type ComponentView, renderScoped } from '@studio/test-kit/component-views.ts';
 import { Array, Effect } from 'effect';
 import { createElement } from 'remix/component';
 import { render } from 'remix/component/test';
 
-import { PreviewImage } from '#src/components/preview-image.tsx';
-import { type PreviewLayout, previewSizes } from '#src/components/preview-sizes.ts';
+import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
+import { PreviewImage } from '#src/shared/ui/preview-image.tsx';
+import { type PreviewLayout, previewSizes } from '#src/shared/ui/preview-sizes.ts';
 
 /**
  * A gallery preview link as the server presents it.

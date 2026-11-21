@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { FAILURE_FIELDS } from '#src/model/failure-fields.ts';
+import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';
 
 /**
  * The attachment download could not complete; retrying the same file access may succeed.

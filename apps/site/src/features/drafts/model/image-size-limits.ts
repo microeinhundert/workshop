@@ -1,7 +1,7 @@
-import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Result } from 'effect';
 
 import { imageDimensions, type ImageSize } from '#src/features/drafts/model/image-header.ts';
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Smallest width or height, in pixels, that still gives the model usable detail.

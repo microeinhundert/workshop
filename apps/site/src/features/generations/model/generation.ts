@@ -1,4 +1,3 @@
-import { GenerationNotReadyError } from '@studio/shared/model/studio-failures.ts';
 import { type DateTime, Effect, Option, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import { type GenerationInput, GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
@@ -9,6 +8,7 @@ import type { PromptDetails } from '#src/features/generations/model/prompt-detai
 import { type ProviderObservation, type ProviderSubmission, reportedError } from '#src/features/generations/model/provider-outcome.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { GenerationNotReadyError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Longest provider error message kept on a record, so a verbose BFL failure cannot bloat stored jobs.

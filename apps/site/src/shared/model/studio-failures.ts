@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
-import { AttachmentError } from '#src/model/attachment-errors.ts';
-import { BflError } from '#src/model/bfl-errors.ts';
-import { FAILURE_FIELDS } from '#src/model/failure-fields.ts';
+import { AttachmentError } from '#src/shared/model/attachment-errors.ts';
+import { BflError } from '#src/shared/model/bfl-errors.ts';
+import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';
 
 /**
  * Input that breaks a domain rule, such as a malformed identifier or an over-long prompt.

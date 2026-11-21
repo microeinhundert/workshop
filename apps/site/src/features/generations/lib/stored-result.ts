@@ -1,4 +1,3 @@
-import type { StudioFailure } from '@studio/shared/model/studio-failures.ts';
 import { Context, Effect, Layer, Number, Option, Struct } from 'effect';
 
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
@@ -11,6 +10,7 @@ import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Results, type ResultStore } from '#src/shared/model/result-store.ts';
 import { ASSET_TYPE_AND_SIZE_KEYS, type AssetMetadata, type RangeImageSource, type StoredAsset } from '#src/shared/model/stored-asset.ts';
+import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Exposes a stored original as a ranged byte source: each read is clamped to the end of the original, and a read at

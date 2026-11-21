@@ -1,10 +1,10 @@
-import { MissingReferenceError } from '@studio/shared/model/studio-failures.ts';
 import { Effect, Number, type Option, Record, Ref, Result, Struct } from 'effect';
 
 import type { Images } from '#src/features/drafts/model/image-store.ts';
 import { requireReferenceBudget } from '#src/features/drafts/model/reference-budget.ts';
 import type { ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
+import { MissingReferenceError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The signed-in user's image store, which holds the bytes and sizes of every reference.

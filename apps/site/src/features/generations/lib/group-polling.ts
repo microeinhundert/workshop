@@ -1,4 +1,3 @@
-import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Array, Duration, Effect, Option, Result, Schema, Stream } from 'effect';
 
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
@@ -8,6 +7,7 @@ import { MAX_GROUP_COUNT } from '#src/features/generations/model/group-request.t
 import { POLL_CHECK_INTERVAL } from '#src/features/generations/model/polling-policy.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Provider timeout for one member check, short enough that a slice of members fits in one call.

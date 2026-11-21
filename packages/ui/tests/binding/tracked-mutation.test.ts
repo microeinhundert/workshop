@@ -1,20 +1,24 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
-import { progressFailure } from '@studio/shared/model/mutation-progress.ts';
-import { NotFoundError } from '@studio/shared/model/studio-failures.ts';
 import { click, type ComponentView, quiet, renderScoped } from '@studio/test-kit/component-views.ts';
-import { Effect, Function, Option } from 'effect';
+import { Cause, Effect, Function, Option, Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
 
 import { useState } from '#src/binding/component-atoms.ts';
 import { onEvent } from '#src/binding/component-programs.ts';
+import { progressFailure } from '#src/binding/mutation-progress.ts';
 import { useTrackedMutation } from '#src/binding/tracked-mutation.ts';
+
+/**
+ * The failure a probe mutation ends with.
+ */
+class ProbeFailure extends Schema.TaggedError<ProbeFailure, { readonly brand: unique symbol }>()('ProbeFailure', { message: Schema.String }) {}
 
 /**
  * A mutation of the probe: it answers its input, or fails with a Studio failure.
  */
-type ProbeMutation = Atom.AtomResultFn<string, string, NotFoundError>;
+type ProbeMutation = Atom.AtomResultFn<string, string, ProbeFailure>;
 
 /**
  * Props of {@link MutationProbe}: the mutation its run button performs.
@@ -26,7 +30,20 @@ interface MutationProbeProps {
 /**
  * The message the probe shows when its mutation ended without a Studio failure.
  */
-const UNEXPECTED = 'Studio ran into an unexpected problem. Reload the page to try again.';
+const UNEXPECTED = 'Something unexpected went wrong.';
+
+/**
+ * The reason the probe shows for a mutation's cause: its failure's message, or {@link UNEXPECTED} for a defect or an
+ * interruption.
+ */
+const describeFailure = (cause: Cause.Cause<ProbeFailure>) => {
+  return Option.match(Cause.findErrorOption(cause), {
+    onNone: Function.constant(UNEXPECTED),
+    onSome: (failure) => {
+      return failure.message;
+    },
+  });
+};
 
 /**
  * A mutation that echoes its input.
@@ -39,7 +56,7 @@ const ECHO: ProbeMutation = Atom.fn((input: string) => {
  * A mutation that fails with a Studio failure.
  */
 const MISSING: ProbeMutation = Atom.fn(() => {
-  return Effect.fail(NotFoundError.make({ message: 'The generation is gone.' }));
+  return Effect.fail(ProbeFailure.make({ message: 'The generation is gone.' }));
 });
 
 /**
@@ -76,7 +93,7 @@ const increment = (count: number) => {
  * ran.
  */
 const MutationProbe = (handle: Handle<MutationProbeProps>) => {
-  const tracked = useTrackedMutation(handle);
+  const tracked = useTrackedMutation(handle, describeFailure);
   const continued = useState(handle, 'none');
   const guardedRuns = useState(handle, 0);
 

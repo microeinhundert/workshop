@@ -1,11 +1,11 @@
 import { describe, it } from '@effect/vitest';
 import { assertInstanceOf } from '@effect/vitest/utils';
-import { CredentialConfigurationError } from '@studio/shared/model/studio-failures.ts';
 import { unusedCrypto } from '@studio/test-kit/unused-crypto.ts';
 import { ConfigProvider, Context, Effect, Redacted } from 'effect';
 
 import { r2UserData } from '#src/app/r2-user-data.ts';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
+import { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
 

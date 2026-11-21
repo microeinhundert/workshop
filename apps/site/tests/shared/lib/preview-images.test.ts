@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, String } from 'effect';
 
-import { GALLERY_PREVIEW_WIDTHS, PREVIEW_WIDTHS, previewImageUrl, previewSourceSet } from '#src/lib/preview-images.ts';
+import { GALLERY_PREVIEW_WIDTHS, PREVIEW_WIDTHS, previewImageUrl, previewSourceSet } from '#src/shared/lib/preview-images.ts';
 
 describe('Preview images', () => {
   it('replaces any query on the image URL', () => {

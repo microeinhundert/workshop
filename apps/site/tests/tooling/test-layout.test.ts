@@ -9,7 +9,7 @@ import { mirroredSources } from '#tooling/test-layout.ts';
  * The projects whose tests mirror their sources, relative to the Site: the Site itself and the workspace packages that
  * follow its code rules.
  */
-const PROJECTS: readonly string[] = ['.', '../../packages/architecture-lint', '../../packages/oxlint-config', '../../packages/shared', '../../packages/sites-vite-plugin', '../../packages/ui'];
+const PROJECTS: readonly string[] = ['.', '../../packages/architecture-lint', '../../packages/oxlint-config', '../../packages/sites-vite-plugin', '../../packages/ui'];
 
 /**
  * Project-relative paths of every test file below a project's `tests/`.

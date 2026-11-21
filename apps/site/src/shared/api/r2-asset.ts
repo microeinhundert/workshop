@@ -1,4 +1,3 @@
-import { OperationError } from '@studio/shared/model/studio-failures.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import type { ObjectBody, ObjectMetadata } from '#src/shared/api/object-bucket.ts';
@@ -6,6 +5,7 @@ import { textOr } from '#src/shared/lib/present-text.ts';
 import { io } from '#src/shared/lib/studio-io.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { AssetMetadata, StoredAsset } from '#src/shared/model/stored-asset.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * MIME type reported for objects stored without a content type.

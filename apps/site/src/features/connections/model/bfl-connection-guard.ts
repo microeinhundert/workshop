@@ -1,7 +1,7 @@
-import { ConnectionRequiredError } from '@studio/shared/model/studio-failures.ts';
 import { Option, Redacted, Result } from 'effect';
 
 import { isPresentText } from '#src/shared/lib/present-text.ts';
+import { ConnectionRequiredError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Fails with ConnectionRequiredError when no BFL key is saved, using the caller's message

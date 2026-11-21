@@ -1,7 +1,11 @@
-import { OperationError } from '@studio/shared/model/studio-failures.ts';
-import { Context, Effect, Layer } from 'effect';
+import { Context, Effect, Layer, Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { navigate } from 'remix/component';
+
+/**
+ * A navigation the browser did not complete, with the cause it rejected with.
+ */
+export class NavigationError extends Schema.TaggedError<NavigationError, { readonly brand: unique symbol }>()('NavigationError', { cause: Schema.Unknown, message: Schema.String }) {}
 
 /**
  * How the page moves to another location: the Remix runtime's `navigate`, which a test replaces with its own through
@@ -20,7 +24,7 @@ export class PageNavigation extends Context.Reference<(href: string) => Promise<
 const navigationRuntime = Atom.runtime(Layer.empty);
 
 /**
- * Navigates the page to another Studio location through its `PageNavigation`. A navigation the browser aborts, for
+ * Navigates the page to another location through its `PageNavigation`. A navigation the browser aborts, for
  * example because a later one replaced it, rejects; nothing is left to do for it, so the rejection is discarded.
  */
 export const navigateTo = navigationRuntime.fn((href: string) => {
@@ -29,7 +33,7 @@ export const navigateTo = navigationRuntime.fn((href: string) => {
 
     yield* Effect.tryPromise({
       catch: (cause) => {
-        return OperationError.make({ cause, message: 'Studio could not open the page' });
+        return NavigationError.make({ cause, message: `Could not open ${href}` });
       },
       try: () => {
         return go(href);

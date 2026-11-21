@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { FAILURE_FIELDS } from '#src/model/failure-fields.ts';
+import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';
 
 /**
  * BFL refused the API key.

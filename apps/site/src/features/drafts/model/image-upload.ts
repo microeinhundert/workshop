@@ -1,8 +1,8 @@
-import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { HashSet, Result } from 'effect';
 
 import { requireImageRole } from '#src/features/drafts/model/image-role.ts';
 import { requireImageSize } from '#src/features/drafts/model/image-size-limits.ts';
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Image formats Studio accepts for uploads.

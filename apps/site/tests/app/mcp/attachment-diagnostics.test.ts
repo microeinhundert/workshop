@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { AttachmentError, AttachmentValidationBusy } from '@studio/shared/model/attachment-errors.ts';
 import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
 import { encodeJson, type WireArguments } from '@studio/test-kit/wire.ts';
 import { Array, Effect, Function, Schema } from 'effect';
 
 import { AttachmentFailureContentSchema, attachmentFailureResult } from '#src/app/mcp/attachment-diagnostics.ts';
+import { AttachmentError, AttachmentValidationBusy } from '#src/shared/model/attachment-errors.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { attachmentFailureOf, summaryText } from '#tests/helpers/tool-content.ts';

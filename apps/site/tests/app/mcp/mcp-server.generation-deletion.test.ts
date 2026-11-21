@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { StorageConflictError } from '@studio/shared/model/studio-failures.ts';
 import { answerNext, forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, MutableRef, Record, String, Struct } from 'effect';
 
 import { GenerationRecordSchema } from '#src/features/generations/model/generation-record.ts';
+import { StorageConflictError } from '#src/shared/model/studio-failures.ts';
 import { generationPath, type WireRef } from '#tests/helpers/addresses.ts';
 import { isStored, storedEncoded, storedJson } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';

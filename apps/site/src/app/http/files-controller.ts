@@ -1,4 +1,3 @@
-import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
 import { Effect } from 'effect';
 import { createController } from 'remix/router';
 
@@ -10,6 +9,7 @@ import { decodeQuery } from '#src/app/http/search-params.ts';
 import { type FrontendOptions, userAction } from '#src/app/http/user-action.ts';
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { PreviewRequestSchema } from '#src/features/results/model/preview-spec.ts';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * Previews are revalidated on every view because they can be regenerated.

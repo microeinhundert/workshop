@@ -1,4 +1,3 @@
-import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
 import { createRouter } from 'remix/router';
 
 import { assetsController } from '#src/app/http/assets-controller.ts';
@@ -11,6 +10,7 @@ import { pagesController } from '#src/app/http/pages-controller.ts';
 import { type McpHandler, platformController } from '#src/app/http/platform-controller.ts';
 import { studioMiddleware } from '#src/app/http/studio-middleware.ts';
 import type { FrontendOptions } from '#src/app/http/user-action.ts';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
  * What the router serves one request with: the browser bundle, the request's Effect boundary and the Effect HTTP

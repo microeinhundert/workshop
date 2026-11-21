@@ -1,6 +1,6 @@
-import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
+import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
-import styles from '#src/components/studio-brand.module.css';
+import styles from '#src/shared/ui/studio-brand.module.css';
 
 /**
  * The FLUX wordmark linking to the generations library.

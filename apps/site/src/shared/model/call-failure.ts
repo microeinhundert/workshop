@@ -2,8 +2,8 @@ import { Cause, Function, Option, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { RpcClientError } from 'effect/rpc';
 
-import type { PageNotice } from '#src/model/page-notice.ts';
-import { StudioFailureSchema } from '#src/model/studio-failures.ts';
+import type { PageNotice } from '#src/shared/model/page-notice.ts';
+import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Every failure a Studio call can end with: a Studio failure the Worker answered, or a failed request.

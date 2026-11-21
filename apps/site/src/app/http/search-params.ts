@@ -1,6 +1,7 @@
-import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Effect, Option, Schema, String } from 'effect';
 import { Url, UrlParams } from 'effect/http';
+
+import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * A query parameter's first value, treating an empty value like an absent one.
