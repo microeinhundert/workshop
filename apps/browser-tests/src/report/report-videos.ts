@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, HashMap, Option, Path } from 'effect';
+import { Array, Console, Effect, FileSystem, HashMap, Option, Path } from 'effect';
 
 import type { VideoPlacements } from '#src/report/report-comment.ts';
 import { isInlineSize, placeVideo } from '#src/report/video-placement.ts';
@@ -17,13 +17,27 @@ export interface VideoSources {
 }
 
 /**
+ * Uploads one recording. A failed upload costs only that recording its player, so it is reported on standard error
+ * and the recording is left to the artifact; the rest of the report still goes out.
+ */
+const uploadOrLeave = Effect.fnUntraced(function* (file: string) {
+  const uploads = yield* VideoUploads;
+
+  return yield* uploads.upload(file).pipe(
+    Effect.asSome,
+    Effect.catchTag('ToolFailed', (failure) => {
+      return Effect.as(Console.error(`${failure.message} It is linked to the artifact instead.\n${failure.output}`), Option.none<string>());
+    }),
+  );
+});
+
+/**
  * Places the recording of one case: uploads it when uploading is on and it is small enough to play inline, and
  * otherwise leaves it to the artifact. A case without a recording has no placement.
  */
 const placeCaseVideo = Effect.fnUntraced(function* (result: CaseResult, { artifactUrl, folder, shouldUpload }: VideoSources) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const uploads = yield* VideoUploads;
 
   if (Option.isNone(result.video)) {
     return Option.none();
@@ -31,7 +45,7 @@ const placeCaseVideo = Effect.fnUntraced(function* (result: CaseResult, { artifa
 
   const file = path.join(folder, result.video.value);
   const info = yield* fileSystem.stat(file);
-  const uploadedUrl = shouldUpload && isInlineSize(info.size) ? yield* uploads.upload(file) : Option.none<string>();
+  const uploadedUrl = shouldUpload && isInlineSize(info.size) ? yield* uploadOrLeave(file) : Option.none<string>();
   const placement = placeVideo({ artifactUrl, size: info.size, uploadedUrl });
 
   return Option.map(placement, (placed) => {

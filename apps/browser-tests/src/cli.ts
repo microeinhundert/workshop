@@ -30,7 +30,7 @@ const platformLayer = Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUnd
  * The outside world the commands talk to, on the platform: Claude, GitHub's pull requests and their comments, and
  * the upload of recordings.
  */
-const applicationLayer = Layer.mergeAll(Claude.layerNoDeps, PullRequests.layerNoDeps, PullRequestComments.layerNoDeps, VideoUploads.layerUnavailable).pipe(Layer.provideMerge(platformLayer));
+const applicationLayer = Layer.mergeAll(Claude.layerNoDeps, PullRequests.layerNoDeps, PullRequestComments.layerNoDeps, VideoUploads.layerNoDeps).pipe(Layer.provideMerge(platformLayer));
 
 /**
  * The CLI on its command-line arguments.

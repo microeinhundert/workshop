@@ -89,7 +89,7 @@ Specs are Playwright tests, one test per file: the hand-written one in `src/spec
 `report` reads the manifest (`readManifest` in `src/results/results-folder.ts`) and renders it with `reportComment` (`src/report/report-comment.ts`): a summary table of every case and every planned case that did not run, then one collapsible section per case with its user story, seeded state, steps, verdict, explanation and recording. A failed case is expanded, the others are collapsed; a case that used a one-off builder says so. A manifest with nothing to test renders as one line.
 
 - **Sticky.** The comment starts with the hidden marker `REPORT_MARKER`. `upsertComment` (`src/pull-request/pull-request-comments.ts`) replaces the pull request's first comment that starts with it and adds a comment only when there is none, through `gh api` with `GH_TOKEN` or the user's own login.
-- **Recordings.** `placeVideos` (`src/report/report-videos.ts`) places each recording with `placeVideo` (`src/report/video-placement.ts`), uploading nothing when `--out` is given: inline when it was uploaded and is within 10 MB, as its bare URL alone in a paragraph, which is what makes GitHub render a player; otherwise as a link to the workflow artifact given with `--artifact-url`. `VideoUploads` (`src/report/video-uploads.ts`) is the upload; its only implementation today, `layerUnavailable`, uploads nothing, so every recording is an artifact link. The upload mechanism and its token are still to be proven (issue #10).
+- **Recordings.** `placeVideos` (`src/report/report-videos.ts`) places each recording with `placeVideo` (`src/report/video-placement.ts`), uploading nothing when `--out` is given: inline when it was uploaded and is within 10 MB, as its bare URL alone in a paragraph, which is what makes GitHub render a player; otherwise as a link to the workflow artifact given with `--artifact-url`. `VideoUploads` (`src/report/video-uploads.ts`) uploads a recording with `gh api` to the endpoint GitHub's CLI uses for `--attach` (`https://uploads.github.com/user-attachments/assets`, filed under the repository's id) and returns its URL. The token needs write access to the repository's contents and pull requests; the workflow's own token is refused (issue #10). A failed upload is printed on standard error and leaves that recording to the artifact; the rest of the report still goes out. GitHub plays an uploaded video only for people with access to the repository.
 - **Local.** `--out <file>` writes the rendered report and makes no GitHub call: nothing is uploaded and nothing is posted.
 
 ## How a pull request is planned
@@ -106,14 +106,14 @@ Specs are Playwright tests, one test per file: the hand-written one in `src/spec
 
 `.github/workflows/browser-tests.yml` ties the CLI to pull requests. It runs when the `browser-test` label is added to a pull request that changes `apps/site/`, on every push while the label is set (a new push cancels the run in progress), and manually for a chosen pull request, with the case cap, the time limit and the model as inputs. Pull requests that change only other paths, and Dependabot's, do not run.
 
-| Job      | Checks out         | Access                                     | Does                                                                               |
-| -------- | ------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `test`   | the pull request   | read-only token, `ANTHROPIC_API_KEY`       | `run --pr`, then uploads the results folder as the artifact `browser-test-results` |
-| `report` | the default branch | token that may write pull request comments | downloads the artifact and runs `report --pr` with the artifact's URL              |
+| Job      | Checks out         | Access                               | Does                                                                               |
+| -------- | ------------------ | ------------------------------------ | ---------------------------------------------------------------------------------- |
+| `test`   | the pull request   | read-only token, `ANTHROPIC_API_KEY` | `run --pr`, then uploads the results folder as the artifact `browser-test-results` |
+| `report` | the default branch | `BROWSER_TESTS_TOKEN`                | downloads the artifact and runs `report --pr` with the artifact's URL              |
 
 The `report` job runs no code of the pull request: its CLI comes from the default branch and reads the results as data, through the manifest's schema. The result is advisory: a failed or inconclusive case shows in the comment and both jobs succeed; a job fails only when the run could not be carried out.
 
-The comment is posted with the workflow's own token. Recordings are linked to the artifact; they become inline players once the upload of issue #10 exists, whose token then belongs to the `report` job only.
+`BROWSER_TESTS_TOKEN` is a repository secret holding a fine-grained personal access token limited to this repository, with Contents and Pull requests: read and write. Only the `report` job sees it; it uploads the recordings and posts the comment, which therefore appears under the token owner's name. The run needs the `browser-test` label and the `ANTHROPIC_API_KEY` and `BROWSER_TESTS_TOKEN` secrets to exist; without `BROWSER_TESTS_TOKEN` the `report` job cannot post and fails.
 
 ## How the Worker is kept off the internet
 
