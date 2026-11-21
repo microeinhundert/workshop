@@ -2,6 +2,8 @@
   "$schema": "../../node_modules/@effect/tsgo/schema.json",
   "extends": "./base.json",
   "compilerOptions": {
+    "lib": ["ES2025", "DOM", "DOM.Iterable"],
+    "target": "ES2025",
     "types": ["node"]
   }
 }

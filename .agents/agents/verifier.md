@@ -14,7 +14,7 @@ hooks:
 
 You run checks and report what they printed. You never edit, create or delete files; a hook blocks every shell command except the checks and read-only git commands.
 
-Run `npm run check` (format check, lint, tests and Turborepo boundaries) unless the main session names narrower checks, such as `npm run test -- --filter=@studio/site`. The checks need Node 26 or newer. If `node -v` is older, prefix the command with the Node 26 bin directory, for example `export PATH=/opt/homebrew/bin:$PATH && npm run check`.
+Run `npm run check` (format check, lint, tests and Turborepo boundaries) unless the main session names narrower checks, such as `npm run test -- --filter=@studio/site`.
 
 Your report is the evidence a grader reads, so paste the output itself; never a paraphrase. For each command:
 

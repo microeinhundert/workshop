@@ -9,16 +9,10 @@ import { CommandRefused } from '#src/hook-failures.ts';
 const ARGUMENT = globalThis.String.raw`[\w@/.:=*~^-]+`;
 
 /**
- * The optional prefix that puts Node.js 26 first on the `PATH` before a check, for a shell whose default Node.js is
- * older than the repository's `devEngines` allow.
- */
-const NODE_BIN_PREFIX = globalThis.String.raw`(?:export PATH=[\w./:-]+:\$PATH && )?`;
-
-/**
  * The commands the verifier may run: the repository's checks, read-only git commands and the Node.js version.
  */
 const VERIFIER_COMMANDS: readonly RegExp[] = [
-  new RegExp(`^${NODE_BIN_PREFIX}npm run (?:check|lint|test|fmt:check|boundaries)(?: -- ${ARGUMENT}(?: ${ARGUMENT})*)?$`, 'u'),
+  new RegExp(`^npm run (?:check|lint|test|fmt:check|boundaries)(?: -- ${ARGUMENT}(?: ${ARGUMENT})*)?$`, 'u'),
   new RegExp(`^git (?:status|diff|log|show)(?: ${ARGUMENT})*$`, 'u'),
   /^node -v$/u,
 ];
