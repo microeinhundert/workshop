@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, DateTime, Equal, Option, Order, Schema, String } from 'effect';
+import { Array, DateTime, Equal, Number, Option, Order, Schema, String } from 'effect';
 
 import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '#src/features/generations/model/gallery-display.ts';
 import type { GenerationCardSchema, GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
@@ -119,7 +119,7 @@ describe('Gallery display', () => {
         return preview === 'No caption saved';
       }
 
-      return String.startsWith(preview)(prompt) && preview.length === Math.min(prompt.length, PROMPT_PREVIEW_LENGTH);
+      return String.startsWith(preview)(prompt) && preview.length === Number.min(prompt.length, PROMPT_PREVIEW_LENGTH);
     },
   );
 

@@ -75,7 +75,7 @@ Data is immutable: a value is never changed after construction; a change produce
 
 ## Effect
 
-- Effect modules replace ECMAScript built-ins, Web APIs and Node.js APIs. Lint enforces the table everywhere (`packages/oxlint-config/src/effect-replacements.ts`): `import/no-nodejs-modules` rejects every Node.js module, `eslint/no-restricted-globals` the replaced globals and `eslint/no-restricted-properties` the replaced members (`Math.random`, `Object.keys` and the like, and any restricted global reached through `globalThis`), each naming its Effect replacement:
+- Effect modules replace ECMAScript built-ins, Web APIs and Node.js APIs. Lint enforces the table everywhere (`packages/oxlint-config/src/effect-replacements.ts`): `import/no-nodejs-modules` rejects every Node.js module, `eslint/no-restricted-globals` the replaced globals and `eslint/no-restricted-properties` the replaced members (`Math.min`, `Math.max`, `Math.random`, `Object.keys` and the like, and any restricted global reached through `globalThis`), each naming its Effect replacement:
 
   | Concern                     | Use                                                                     | Instead of                                        |
   | --------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------- |

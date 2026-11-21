@@ -94,6 +94,16 @@ export const RESTRICTED_GLOBALS = [
  */
 export const RESTRICTED_PROPERTIES = [
   {
+    message: 'Use Number.max from effect, or Number.ReducerMax.combineAll for more than two values.',
+    object: 'Math',
+    property: 'max',
+  },
+  {
+    message: 'Use Number.min from effect, or Number.ReducerMin.combineAll for more than two values.',
+    object: 'Math',
+    property: 'min',
+  },
+  {
     message: 'Use Random from effect.',
     object: 'Math',
     property: 'random',
