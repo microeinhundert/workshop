@@ -402,7 +402,7 @@ export const StudioRpcHandlers = StudioRpcs.toLayer(
 
 - Decode bodies with `HttpClientResponse.schemaBodyJson(S)` ✅ (re-exported from `HttpIncomingMessage`).
 - Gate status with `HttpClient.filterStatusOk` ✅ or `HttpClientResponse.matchStatus` ✅.
-- Use `HttpClient.retryTransient({ schedule, times })` ✅ for idempotent calls.
+- Use `HttpClient.retryTransient({ schedule, times })` ✅ for idempotent calls, and for a paid API whose own SDKs retry the same failures (`official-platform.md`).
 - For rate limits, read `retry-after` and `Effect.sleep` before re-executing (dfx `DiscordREST.ts`).
 - The resilience recipe is: per-attempt timeout → retry with backoff → overall timeout.
 

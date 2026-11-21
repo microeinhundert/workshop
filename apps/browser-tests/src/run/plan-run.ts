@@ -44,7 +44,7 @@ const runUntil = <Requirements>(options: PlanRunOptions<Requirements>) => {
   return Effect.fnUntraced(function* (planned: PlannedCase) {
     const left = yield* timeLeft(options.deadline);
 
-    if (!Duration.isGreaterThan(left, Duration.zero)) {
+    if (!Duration.isPositive(left)) {
       return Result.fail(outOfTime(planned));
     }
 
