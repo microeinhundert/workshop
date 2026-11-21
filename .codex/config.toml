@@ -12,3 +12,9 @@ url = "https://docs.mcp.cloudflare.com/mcp"
 [mcp_servers.effect-docs]
 command = "npx"
 args = ["-y", "effect-mcp@0.1.16"]
+
+# CodeGraph: a local index of the repository's symbols, calls and imports (`.codegraph/`, built with `npx codegraph init`).
+# Runs the pinned root devDependency directly; `npx` would trip the root devEngines check under an older npm.
+[mcp_servers.codegraph]
+command = "sh"
+args = ["-c", "exec \"$(git rev-parse --show-toplevel)/node_modules/.bin/codegraph\" serve --mcp --no-telemetry"]

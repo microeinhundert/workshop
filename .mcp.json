@@ -1,6 +1,11 @@
 {
   "mcpServers": {
     "cloudflare-docs": { "type": "http", "url": "https://docs.mcp.cloudflare.com/mcp" },
+    "codegraph": {
+      "alwaysLoad": true,
+      "args": ["-c", "exec \"$(git rev-parse --show-toplevel)/node_modules/.bin/codegraph\" serve --mcp --no-telemetry"],
+      "command": "sh"
+    },
     "effect-docs": { "args": ["-y", "effect-mcp@0.1.16"], "command": "npx" },
     "openai-docs": { "type": "http", "url": "https://developers.openai.com/mcp" }
   }
