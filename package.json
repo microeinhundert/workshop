@@ -18,6 +18,7 @@
     "watch": "turbo watch fmt:check lint test"
   },
   "devDependencies": {
+    "@colbymchenry/codegraph": "1.6.4",
     "turbo": "2.11.13"
   },
   "overrides": {
