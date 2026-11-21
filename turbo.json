@@ -63,6 +63,13 @@
     "fmt:check": {
       "description": "Fails when a file of the package is not formatted."
     },
+    "//#fmt:root": {
+      "description": "Formats the files the repository root owns (everything outside apps/ and packages/) in place.",
+      "cache": false
+    },
+    "//#fmt:root:check": {
+      "description": "Fails when a file the repository root owns is not formatted."
+    },
     "lint": {
       "description": "Runs the house lint rules, the Effect language service and the type check.",
       "dependsOn": ["^transit"],

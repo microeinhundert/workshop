@@ -47,6 +47,7 @@ separate release.
    local dependencies and creates the standalone lockfile. It resolves transitive
    dependencies; inspect failures before proceeding. Do not commit the prepared
    package manifest, lockfile or `vendor/` directory back into `apps/site/`.
+
 5. From the **Sites checkout**, run the Sites `install-dependencies.mjs` helper.
    The install's prepare hook patches TypeScript and generates the Site's CSS
    typings. The build also generates typings for the vendored UI package.

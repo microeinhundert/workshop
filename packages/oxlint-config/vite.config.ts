@@ -22,15 +22,6 @@ const TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
 };
 
 export default defineConfig({
-  fmt: {
-    ignorePatterns: ['src/rules/LICENSE', 'src/spacing/LICENSE'],
-    printWidth: 220,
-    singleQuote: true,
-    sortImports: true,
-    sortPackageJson: {
-      sortScripts: true,
-    },
-  },
   lint: {
     ...STUDIO_LINT,
     overrides: [...(STUDIO_LINT.overrides ?? []), TOOLING_EXEMPTIONS],

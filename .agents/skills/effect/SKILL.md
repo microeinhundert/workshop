@@ -83,10 +83,7 @@ Service, layer and traced operations:
 const make = Effect.gen(function* () {
   const draftAccess = yield* DraftAccess;
 
-  const generation = Effect.fn("GenerationAccess.generation")(function* (
-    ref: GenerationRef,
-    message?: string,
-  ) {
+  const generation = Effect.fn('GenerationAccess.generation')(function* (ref: GenerationRef, message?: string) {
     yield* draftAccess.composition(ref.draftId);
     const generations = yield* Generations;
     const found = yield* generations.get(ref);
@@ -99,10 +96,7 @@ const make = Effect.gen(function* () {
   return { generation };
 });
 
-export class GenerationAccess extends Context.Service<GenerationAccess>()(
-  "@studio/site/features/generations/lib/generation-access/GenerationAccess",
-  { make },
-) {
+export class GenerationAccess extends Context.Service<GenerationAccess>()('@studio/site/features/generations/lib/generation-access/GenerationAccess', { make }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }
 ```
@@ -110,7 +104,7 @@ export class GenerationAccess extends Context.Service<GenerationAccess>()(
 Errors: always `return yield*` a failure so control flow ends.
 
 ```ts
-const readDraft = Effect.fn("Drafts.read")(function* (draftId: DraftId) {
+const readDraft = Effect.fn('Drafts.read')(function* (draftId: DraftId) {
   const found = yield* drafts.find(draftId);
 
   // correct

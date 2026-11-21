@@ -120,15 +120,6 @@ const PACKAGE_LINT: OxlintConfig = {
 };
 
 export default defineConfig({
-  fmt: {
-    ignorePatterns: ['generated-specs/**'],
-    printWidth: 220,
-    singleQuote: true,
-    sortImports: true,
-    sortPackageJson: {
-      sortScripts: true,
-    },
-  },
   lint: PACKAGE_LINT,
   test: {
     globals: true,
