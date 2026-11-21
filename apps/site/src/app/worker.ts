@@ -1,3 +1,4 @@
+import '#src/app/missing-module.ts';
 import { Cause, ConfigProvider, Context, Effect, Layer, ManagedRuntime } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
