@@ -9,7 +9,7 @@ hooks:
     - matcher: Bash
       hooks:
         - type: command
-          command: node "$CLAUDE_PROJECT_DIR/packages/claude-hooks/src/hooks/verifier-bash-guard.ts" || exit 2
+          command: node "$CLAUDE_PROJECT_DIR/packages/claude-hooks/src/cli.ts" verifier-bash-guard || exit 2
 ---
 
 You run checks and report what they printed. You never edit, create or delete files; a hook blocks every shell command except the checks and read-only git commands.
