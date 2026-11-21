@@ -16,12 +16,14 @@ const REPOSITORY = '../..';
 
 /**
  * Where a run keeps its throwaway files: the folder, the path of the folder inside this package, which Playwright
- * names specs by, and what Claude may read and write while it authors them.
+ * names specs by, this package's root, which that path is relative to, and what Claude may read and write while it
+ * authors them.
  */
 export interface SpecWorkspace {
   readonly access: FileAccess;
   readonly folder: string;
   readonly packagePath: string;
+  readonly packageRoot: string;
 }
 
 /**
@@ -33,12 +35,13 @@ export const specWorkspace = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const folder = yield* packagePath(GENERATED_SPECS);
   const checkout = yield* packagePath(REPOSITORY);
+  const packageRoot = yield* packagePath('.');
 
   yield* Effect.acquireRelease(fileSystem.makeDirectory(folder, { recursive: true }), () => {
     return Effect.ignore(fileSystem.remove(folder, { force: true, recursive: true }));
   });
 
-  const workspace: SpecWorkspace = { access: { checkout, scratch: folder }, folder, packagePath: GENERATED_SPECS };
+  const workspace: SpecWorkspace = { access: { checkout, scratch: folder }, folder, packagePath: GENERATED_SPECS, packageRoot };
 
   return workspace;
 });

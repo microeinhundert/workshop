@@ -91,7 +91,7 @@ export const claudeAuthor = Effect.fnUntraced(function* ({ model, planned, works
    * Has Claude judge a failed run of a spec and saves the repaired spec when the spec was at fault.
    */
   const judge = Effect.fnUntraced(function* (spec: string, outcome: SpecOutcome, failure: string) {
-    const prompt = `The spec ${workspace.access.checkout}/browser-tests/${spec} failed for this case:\n\n${caseJson}\n\nPlaywright reported:\n\n${failure}\n\n${keptFiles(outcome)}\n\nJudge who is at fault.`;
+    const prompt = `The spec ${workspace.packageRoot}/${spec} failed for this case:\n\n${caseJson}\n\nPlaywright reported:\n\n${failure}\n\n${keptFiles(outcome)}\n\nJudge who is at fault.`;
     const answer = yield* claude.runTask({ ...task, answer: JudgementAnswerSchema, prompt });
 
     if (answer.fault === 'app') {
