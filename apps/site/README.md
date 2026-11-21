@@ -3,7 +3,7 @@
 Private BFL backend for the conversational ChatGPT plugin. The creative workflow
 runs in chat; the private website manages the connection, generation library, group details and original downloads.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for layer boundaries, ports and the complete source map.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the general architecture rules: layer boundaries, ports, runtime and boundary invariants.
 
 ## Source layout
 

@@ -10,6 +10,15 @@ Follow the majority convention in all code: before writing, find how the codebas
 
 Issues and specs live as GitHub issues in `microeinhundert/flux-person-compose-studio`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
+### Work tracking
+
+Every change to the repository runs through issues and ends in a pull request; the issues are the live status of the work, readable by anyone at any time.
+
+1. **Before the first edit**, find the issue that covers the work or file one (one issue per independently shippable piece, with acceptance criteria as task-list boxes, labelled with its triage role). Done when every piece of the planned work has an open issue.
+2. **While working**, keep each issue current: tick an acceptance box once a passing test or check proves it; comment when the plan, scope or approach changes; file a new issue for work found along the way and link it as a sub-issue or blocker; add a blocker the moment one appears.
+3. **When the work is done** (committed on its own branch off `main`, `npm run check` passing, `effect-auditor` findings fixed), push the branch and open the pull request without waiting to be asked. Its body ends with `Closes #<n>` for every issue it completes (the PR body follows the `pr` skill where the session has it). Comment on each touched issue with what was built, the tests that cover it and a link to the pull request. Done when the pull request is open and every issue links to it.
+4. **Before finishing**, sweep the open issues: an issue whose work is finished closes with its pull request; one that is superseded, duplicated or abandoned closes now with a comment saying why (`wontfix` when it will not be done); every remaining open issue's labels, boxes, blockers and latest comment match the work as it stands. Done when no open issue describes work that is finished, abandoned or out of date.
+
 ### Triage labels
 
 The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`. See `docs/agents/triage-labels.md`.
