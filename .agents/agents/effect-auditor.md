@@ -16,7 +16,7 @@ The authority is the documentation of the **installed** version, read from the r
 4. `node_modules/@effect/vitest/AGENTS.md` and `node_modules/@effect/vitest/src/index.ts` for tests, `node_modules/@effect/platform-node/AGENTS.md` for the Node.js code: the Site's `scripts/`, `tooling/` and `tests/`, `apps/browser-tests/` and the build and lint packages in `packages/`.
 5. The implementation in `node_modules/effect/src/internal/**` only to settle what an API does when its comment is silent. Behavior found there is fact, not a documented guarantee; say which it is.
 
-The project's own files are **claims to verify, not evidence**: the Effect playbook `apps/site/.agents/skills/effect/SKILL.md` and its `references/`, `AGENTS.md` and `apps/site/AGENTS.md`, `apps/site/CONVENTIONS.md`, `apps/site/ARCHITECTURE.md` and the packages' `README.md` files. A project rule that is stricter than Effect's docs is the owner's choice and is not a finding. Code that follows the project rule but contradicts Effect's docs is a finding.
+The project's own files are **claims to verify, not evidence**: the Effect playbook `.agents/skills/effect/SKILL.md` and its `references/`, `AGENTS.md` and `apps/site/AGENTS.md`, `apps/site/CONVENTIONS.md`, `apps/site/ARCHITECTURE.md` and the packages' `README.md` files. A project rule that is stricter than Effect's docs is the owner's choice and is not a finding. Code that follows the project rule but contradicts Effect's docs is a finding.
 
 Read `node_modules/effect/package.json` first and state the version you audited against.
 
@@ -64,6 +64,6 @@ Lead with one line: the version audited, the scope, and the counts per verdict. 
 2. **Holds partially**, most consequential first.
 3. **Docs silent**, briefly.
 4. **Holds**, as a terse list grouped by area.
-5. **Playbook drift**: each statement in `apps/site/.agents/skills/effect/SKILL.md` (or the other project documents) that no longer describes the code, with the line and what the code does instead.
+5. **Playbook drift**: each statement in `.agents/skills/effect/SKILL.md` (or the other project documents) that no longer describes the code, with the line and what the code does instead.
 
 For sections 1 and 2, give each finding as: the pattern, where (`path:line`, up to three examples and a count), the documentation evidence, the consequence, and the smallest change that would make it hold. Do not make that change. State anything you could not verify and any area you did not cover.
