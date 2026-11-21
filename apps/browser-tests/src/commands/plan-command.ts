@@ -5,6 +5,7 @@ import { maxCasesFlag, modelFlag, pullRequestFlag } from '#src/commands/planning
 import { PlanJsonSchema } from '#src/plan/plan.ts';
 import { type PlanningOptions, planPullRequest } from '#src/plan/planner.ts';
 import { PullRequests } from '#src/pull-request/pull-requests.ts';
+import { commandFailed } from '#src/tools/tool-failed.ts';
 
 /**
  * Writes a plan as the JSON the command prints.
@@ -21,14 +22,17 @@ interface PlanCommandOptions extends PlanningOptions {
 /**
  * Plans the cases of a pull request and prints the plan; nothing runs.
  */
-const plan = Effect.fn('plan')(function* ({ maxCases, model, pr }: PlanCommandOptions) {
-  const pullRequests = yield* PullRequests;
-  const pullRequest = yield* pullRequests.read(pr);
-  const planned = yield* planPullRequest(pullRequest, { maxCases, model });
-  const json = yield* Effect.orDie(encodePlan(planned));
+const plan = Effect.fn('plan')(
+  function* ({ maxCases, model, pr }: PlanCommandOptions) {
+    const pullRequests = yield* PullRequests;
+    const pullRequest = yield* pullRequests.read(pr);
+    const planned = yield* planPullRequest(pullRequest, { maxCases, model });
+    const json = yield* Effect.orDie(encodePlan(planned));
 
-  yield* Console.log(json);
-});
+    yield* Console.log(json);
+  },
+  Effect.catchTag(['BadArgument', 'IllegalArgumentError', 'PlatformError'], commandFailed('plan')),
+);
 
 /**
  * `plan`: prints the test cases Claude would run for a pull request, as validated JSON, without running anything.

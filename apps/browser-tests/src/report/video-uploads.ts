@@ -1,6 +1,6 @@
 import { Context, Duration, Effect, Exit, Layer, Path, Schema } from 'effect';
 import { UrlParams } from 'effect/http';
-import type { ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { gh } from '#src/tools/github-cli.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
@@ -77,7 +77,7 @@ const uploadFile = Effect.fnUntraced(function* (repository: number, file: string
  * lookup is not kept, so the next upload tries again.
  */
 const make = Effect.gen(function* () {
-  const platform = yield* Effect.context<ChildProcessSpawner.ChildProcessSpawner | Path.Path>();
+  const platform = yield* Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, Path.Path));
 
   const cachedRepositoryId = yield* Effect.cachedWithTTL(Effect.provideContext(repositoryId, platform), (exit) => {
     if (Exit.isFailure(exit)) {

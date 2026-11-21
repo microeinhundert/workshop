@@ -1,4 +1,4 @@
-import { Array, Console, Duration, Effect, Option, Path } from 'effect';
+import { Array, Console, Duration, Effect, Function, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { claudeAuthor } from '#src/authoring/claude-author.ts';
@@ -15,6 +15,7 @@ import type { Manifest } from '#src/results/manifest.ts';
 import { prepareResultsFolder, writeManifest } from '#src/results/results-folder.ts';
 import { runCases } from '#src/run/plan-run.ts';
 import { standInServerLayer } from '#src/site/stand-in-server.ts';
+import { commandFailed } from '#src/tools/tool-failed.ts';
 
 /**
  * Minutes a run may take unless the caller picks another limit.
@@ -43,9 +44,7 @@ interface RunCommandOptions {
  */
 const planOf = ({ maxCases, model, pr }: RunCommandOptions) => {
   return Option.match(pr, {
-    onNone: () => {
-      return Effect.succeed(FIXED_PLAN);
-    },
+    onNone: Function.constant(Effect.succeed(FIXED_PLAN)),
     onSome: Effect.fnUntraced(function* (number) {
       const pullRequests = yield* PullRequests;
       const pullRequest = yield* pullRequests.read(number);
@@ -108,17 +107,21 @@ const executePlan = Effect.fnUntraced(function* (plan: Plan, options: RunCommand
  * Plans, runs and writes the results folder: the manifest and one recording per case. A case that fails or stays
  * inconclusive is a result, not an error; the command fails only when the run could not be carried out.
  */
-const run = Effect.fn('run')(function* (options: RunCommandOptions) {
-  const path = yield* Path.Path;
-  const folder = path.resolve(options.results);
+const run = Effect.fn('run')(
+  function* (options: RunCommandOptions) {
+    const path = yield* Path.Path;
+    const folder = path.resolve(options.results);
 
-  yield* prepareResultsFolder(folder);
-  const plan = yield* planOf(options);
-  const manifest = yield* executePlan(plan, options, folder);
-  yield* writeManifest(folder, manifest);
+    yield* prepareResultsFolder(folder);
+    const plan = yield* planOf(options);
+    const manifest = yield* executePlan(plan, options, folder);
+    yield* writeManifest(folder, manifest);
 
-  yield* Console.log(`${summary(manifest)}\nResults written to ${folder}`);
-}, Effect.scoped);
+    yield* Console.log(`${summary(manifest)}\nResults written to ${folder}`);
+  },
+  Effect.scoped,
+  Effect.catchTag(['BadArgument', 'IllegalArgumentError', 'PlatformError', 'SchemaError'], commandFailed('run')),
+);
 
 /**
  * `run`: executes the test cases against the Site with a fake BFL, each seeded and recorded, and writes the results

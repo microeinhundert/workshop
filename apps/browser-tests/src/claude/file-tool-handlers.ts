@@ -1,4 +1,4 @@
-import { Array, ByteSize, Effect, FileSystem, Option, Path, Record, String } from 'effect';
+import { Array, ByteSize, Context, Effect, FileSystem, Option, Path, Record, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type FileAccess, readableRoot } from '#src/claude/file-access.ts';
@@ -167,7 +167,10 @@ const asRefusal = <Success, Services>(effect: Effect.Effect<Success, FileToolRef
 export const fileToolHandlers = (access: FileAccess) => {
   return FileTools.toHandlers(
     Effect.gen(function* () {
-      const services = yield* Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>();
+      const services = yield* Effect.map(
+        Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(),
+        Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path),
+      );
 
       return FileTools.of({
         list_files: ({ path }) => {

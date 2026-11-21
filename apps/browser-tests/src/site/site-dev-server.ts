@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, Ref, Schedule, Stream } from 'effect';
+import { Array, Duration, Effect, Function, Ref, Schedule, Stream } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -91,18 +91,12 @@ const requireFreePort = (origin: string, output: Ref.Ref<readonly string[]>) => 
   const inUse = startFailed(output, `${origin} is already in use`);
 
   return Effect.matchEffect(HttpClient.get(origin), {
-    onFailure: () => {
-      return Effect.void;
-    },
-    onSuccess: () => {
-      return inUse;
-    },
+    onFailure: Function.constant(Effect.void),
+    onSuccess: Function.constant(inUse),
   }).pipe(
     Effect.timeoutOrElse({
       duration: PORT_CHECK_LIMIT,
-      orElse: () => {
-        return inUse;
-      },
+      orElse: Function.constant(inUse),
     }),
   );
 };

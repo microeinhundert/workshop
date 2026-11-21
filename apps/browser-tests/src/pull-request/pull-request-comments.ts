@@ -1,5 +1,5 @@
 import { Array, Context, Effect, FileSystem, Layer, Option, Path, Schema, String } from 'effect';
-import type { ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { gh } from '#src/tools/github-cli.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
@@ -56,7 +56,10 @@ const listComments = Effect.fnUntraced(function* (pullRequest: number) {
  * resolves the repository from the checkout.
  */
 const make = Effect.gen(function* () {
-  const platform = yield* Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>();
+  const platform = yield* Effect.map(
+    Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(),
+    Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path),
+  );
 
   return {
     create: (pullRequest: number, body: string) => {

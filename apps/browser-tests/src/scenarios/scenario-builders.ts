@@ -1,4 +1,4 @@
-import { Effect, Match } from 'effect';
+import { Effect, Function, Match } from 'effect';
 import type { HttpClient } from 'effect/http';
 
 import { batchInProgress } from '#src/scenarios/batch-in-progress.ts';
@@ -22,9 +22,7 @@ const buildStep = (studio: SeededStudio, step: ScenarioStep): Effect.Effect<void
       'connected-key': () => {
         return studio.connect;
       },
-      'empty-gallery': () => {
-        return Effect.void;
-      },
+      'empty-gallery': Function.constant(Effect.void),
       'failed-generation': () => {
         return failedGeneration(studio);
       },

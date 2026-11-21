@@ -1,4 +1,4 @@
-import { Schema, String } from 'effect';
+import { Effect, Schema, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
@@ -20,3 +20,13 @@ export class ToolFailed extends Schema.TaggedError<ToolFailed, { readonly brand:
     return `${this.message}\n\n${this.output}`;
   }
 }
+
+/**
+ * A failure of the platform or of a decoding that a command cannot recover from, as a tool failure a person reads
+ * once instead of a raw cause.
+ */
+export const commandFailed = (command: string) => {
+  return (cause: { readonly message: string }) => {
+    return Effect.fail(ToolFailed.make({ message: `${command} could not finish: ${cause.message}`, output: '' }));
+  };
+};

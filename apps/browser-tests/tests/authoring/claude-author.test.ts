@@ -51,24 +51,22 @@ const scriptedClaude = Effect.fnUntraced(function* () {
 
 layer(NodeServices.layer)('Claude author', (it) => {
   it.effect('names the failed spec by the path it was saved at', () => {
-    return Effect.scoped(
-      Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const { claude, prompts } = yield* scriptedClaude();
-        const workspace = yield* specWorkspace;
-        const author = yield* claudeAuthor({ model: 'claude-sonnet-5-5', planned: PLANNED, workspace }).pipe(Effect.provideService(Claude, claude));
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { claude, prompts } = yield* scriptedClaude();
+      const workspace = yield* specWorkspace;
+      const author = yield* claudeAuthor({ model: 'claude-sonnet-5-5', planned: PLANNED, workspace }).pipe(Effect.provideService(Claude, claude));
 
-        const spec = yield* author.firstSpec;
+      const spec = yield* author.firstSpec;
 
-        yield* author.judge(spec, { failure: Option.some('locator not found'), screenshot: Option.none(), video: Option.none() }, 'locator not found');
+      yield* author.judge(spec, { failure: Option.some('locator not found'), screenshot: Option.none(), video: Option.none() }, 'locator not found');
 
-        const saved = yield* packagePath(spec);
-        const judged = yield* prompts;
-        const exists = yield* fileSystem.exists(saved);
+      const saved = yield* packagePath(spec);
+      const judged = yield* prompts;
+      const exists = yield* fileSystem.exists(saved);
 
-        assert.isTrue(exists);
-        assert.include(judged[1], `The spec ${saved} failed`);
-      }),
-    );
+      assert.isTrue(exists);
+      assert.include(judged[1], `The spec ${saved} failed`);
+    });
   });
 });

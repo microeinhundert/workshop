@@ -1,8 +1,8 @@
 import { AnthropicClient, AnthropicLanguageModel } from '@effect/ai-anthropic';
-import { Config, Context, Effect, type FileSystem, Layer, type Path, type Redacted, type Schema, Stream } from 'effect';
+import { Config, Context, Effect, FileSystem, Layer, Path, type Redacted, Schedule, type Schema, Stream } from 'effect';
 import { type AiError, Chat, LanguageModel } from 'effect/ai';
-import type { HttpClient } from 'effect/http';
-import type { ChildProcessSpawner } from 'effect/process';
+import { HttpClient, type HttpClientError } from 'effect/http';
+import { ChildProcessSpawner } from 'effect/process';
 
 import type { FileAccess } from '#src/claude/file-access.ts';
 import { fileToolHandlers } from '#src/claude/file-tool-handlers.ts';
@@ -91,10 +91,45 @@ const requireApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), () => {
 });
 
 /**
+ * The status the Anthropic API answers with while it is overloaded; a later attempt usually gets through.
+ */
+const OVERLOADED_STATUS = 529;
+
+/**
+ * Most times a request to the Anthropic API is retried after a transient failure.
+ */
+const MAX_RETRIES = 4;
+
+/**
+ * Pause before the first retry, doubled for each one after it; a `Retry-After` header sets the minimum.
+ */
+const RETRY_SCHEDULE = Schedule.exponential('2 seconds');
+
+/**
+ * Whether a request failed because the Anthropic API was overloaded.
+ */
+const isOverloaded = (error: HttpClientError.HttpClientError) => {
+  return error.response?.status === OVERLOADED_STATUS;
+};
+
+/**
+ * The HTTP client of the Anthropic API, which retries rate limits, timeouts, server errors and overload with
+ * back-off instead of failing the task on the first one.
+ */
+const retryingClient = (client: HttpClient.HttpClient) => {
+  return client.pipe(
+    HttpClient.filterStatus((status) => {
+      return status !== OVERLOADED_STATUS;
+    }),
+    HttpClient.retryTransient({ schedule: RETRY_SCHEDULE, times: MAX_RETRIES, while: isOverloaded }),
+  );
+};
+
+/**
  * The task's model through the Anthropic API.
  */
 const anthropicModel = Effect.fnUntraced(function* (model: string, apiKey: Redacted.Redacted) {
-  const client = yield* AnthropicClient.make({ apiKey });
+  const client = yield* AnthropicClient.make({ apiKey, transformClient: retryingClient });
 
   return yield* Effect.provideService(AnthropicLanguageModel.make({ config: { max_tokens: MAX_OUTPUT_TOKENS }, model }), AnthropicClient.AnthropicClient, client);
 });
@@ -108,7 +143,7 @@ type ClaudeServices = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileS
  * Claude through the Anthropic API, using the given services.
  */
 const make = Effect.gen(function* () {
-  const services = yield* Effect.context<ClaudeServices>();
+  const services = yield* Effect.map(Effect.context<ClaudeServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, HttpClient.HttpClient, Path.Path));
 
   /**
    * Runs one task with the task's model and decodes its answer.
