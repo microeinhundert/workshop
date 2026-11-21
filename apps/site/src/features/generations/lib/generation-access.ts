@@ -1,11 +1,11 @@
+import { domain } from '@studio/shared/lib/domain-effect.ts';
+import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
 import { Context, Effect, Layer, type Option, Result } from 'effect';
 
 import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { type GenerationRecord, requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
  * Fails unless the record exists, is not deleted and is an individual generation rather than a group.

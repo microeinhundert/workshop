@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#breakpoints": "./src/shared/ui/breakpoints.module.css",
+    "#breakpoints": "@studio/ui/breakpoints.module.css",
     "#scripts/*": "./scripts/*",
     "#src/*.module.css": {
       "types": "./src/*.module.css.d.ts",
@@ -33,6 +33,8 @@
     "test:artifact": "vp test tests/app/worker.artifact.test.ts"
   },
   "dependencies": {
+    "@studio/shared": "*",
+    "@studio/ui": "*",
     "effect": "4.1.5",
     "purejsimage": "0.17.0",
     "remix": "3.3.0"
@@ -43,8 +45,12 @@
     "@effect/platform-node": "4.1.5",
     "@effect/tsgo": "0.73.2",
     "@effect/vitest": "4.1.5",
+    "@studio/architecture-lint": "*",
     "@studio/oxlint-config": "*",
+    "@studio/sites-vite-plugin": "*",
+    "@studio/test-kit": "*",
     "@studio/typescript-config": "*",
+    "@studio/vite-plugins": "*",
     "@types/node": "26.6.6",
     "esbuild": "0.28.2",
     "eslint-plugin-perfectionist": "5.14.0",

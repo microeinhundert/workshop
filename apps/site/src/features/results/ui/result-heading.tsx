@@ -1,7 +1,6 @@
+import { ButtonLink } from '@studio/ui/button.tsx';
+import { PageHeading } from '@studio/ui/page-heading.tsx';
 import type { Handle } from 'remix/component';
-
-import { ButtonLink } from '#src/shared/ui/button.tsx';
-import { PageHeading } from '#src/shared/ui/page-heading.tsx';
 
 import styles from '#src/features/results/ui/result-heading.module.css';
 

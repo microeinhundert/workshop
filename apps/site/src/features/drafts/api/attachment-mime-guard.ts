@@ -1,7 +1,7 @@
+import { AttachmentError, AttachmentFormatUnsupported } from '@studio/shared/model/attachment-errors.ts';
 import { Result } from 'effect';
 
 import { detectImageMime } from '#src/features/drafts/model/image-header.ts';
-import { AttachmentError, AttachmentFormatUnsupported } from '#src/shared/model/attachment-errors.ts';
 
 /**
  * Fails unless the downloaded bytes are a PNG or JPEG and returns the detected type.

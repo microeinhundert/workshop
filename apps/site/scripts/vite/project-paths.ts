@@ -4,7 +4,7 @@
 export const GENERATED_PATHS = ['dist/**', '.wrangler/**', 'src/**/*.module.css.d.ts'];
 
 /**
- * Third-party files kept in their upstream form: the Sites Vite plugin and the vendored agent rule (copied verbatim), the agent skills installed by the skills CLI with its `skills-lock.json`, and the `.claude` symlink mirror of `.agents`.
+ * Third-party files kept in their upstream form: the vendored agent rule (copied verbatim), the agent skills installed by the skills CLI with its `skills-lock.json`, and the `.claude` symlink mirror of `.agents`.
  */
 export const VENDORED_PATHS = [
   '.agents/rules/**',
@@ -20,5 +20,4 @@ export const VENDORED_PATHS = [
   '.agents/skills/wrangler/**',
   '.claude/**',
   'skills-lock.json',
-  'tooling/vite/sites/**',
 ];

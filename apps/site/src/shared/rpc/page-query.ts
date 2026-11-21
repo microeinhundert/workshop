@@ -1,9 +1,8 @@
+import { type CallFailure, CallFailureSchema } from '@studio/shared/model/call-failure.ts';
+import type { StudioFailureSchema } from '@studio/shared/model/studio-failures.ts';
 import { Function, Option, Schema } from 'effect';
 import { AsyncResult, Atom, AtomRegistry, Hydration } from 'effect/reactivity';
 import type { Rpc } from 'effect/rpc';
-
-import { type CallFailure, CallFailureSchema } from '#src/shared/model/call-failure.ts';
-import type { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Where a seeded query's result is dehydrated into the page, and the codec of that result.

@@ -6,7 +6,13 @@ import { Array, Effect, FileSystem, Option, Path } from 'effect';
 import { mirroredSources } from '#tooling/test-layout.ts';
 
 /**
- * Project-relative paths of every test file below `tests/`.
+ * The projects whose tests mirror their sources, relative to the Site: the Site itself and the workspace packages that
+ * follow its code rules.
+ */
+const PROJECTS: readonly string[] = ['.', '../../packages/architecture-lint', '../../packages/oxlint-config', '../../packages/shared', '../../packages/ui'];
+
+/**
+ * Project-relative paths of every test file below a project's `tests/`.
  */
 const testFiles = Effect.fn('testFiles')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -54,15 +60,48 @@ const isUnmirrored = (root: string) => {
 };
 
 /**
- * Every test file of the project together with the test files that mirror no source module.
+ * The test files of one project together with those that mirror no source module, both named by their path relative
+ * to the Site.
  */
-const testLayout = Effect.gen(function* () {
+const projectLayout = Effect.fn('projectLayout')(function* (site: string, project: string) {
   const path = yield* Path.Path;
-  const root = yield* path.fromFileUrl(new URL('../..', import.meta.url));
+  const root = path.resolve(site, project);
   const files = yield* testFiles(root);
   const unmirrored = yield* Effect.filter(files, isUnmirrored(root), { concurrency: 'unbounded' });
 
-  return { files, unmirrored };
+  /**
+   * Names a project-relative path by its path relative to the Site.
+   */
+  const fromSite = (file: string) => {
+    return path.join(project, file);
+  };
+
+  return { files: Array.map(files, fromSite), unmirrored: Array.map(unmirrored, fromSite) };
+});
+
+/**
+ * Every test file of every project together with the test files that mirror no source module.
+ */
+const testLayout = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const site = yield* path.fromFileUrl(new URL('../..', import.meta.url));
+
+  const layouts = yield* Effect.forEach(
+    PROJECTS,
+    (project) => {
+      return projectLayout(site, project);
+    },
+    { concurrency: 'unbounded' },
+  );
+
+  return {
+    files: Array.flatMap(layouts, (layout) => {
+      return layout.files;
+    }),
+    unmirrored: Array.flatMap(layouts, (layout) => {
+      return layout.unmirrored;
+    }),
+  };
 });
 
 layer(NodeServices.layer)('Test layout', (it) => {
@@ -84,7 +123,7 @@ layer(NodeServices.layer)('Test layout', (it) => {
     assertNone(mirrored);
   });
 
-  it.effect('places every test file at the mirrored path of the module it tests', () => {
+  it.effect('places every test file of the Site and its packages at the mirrored path of the module it tests', () => {
     return Effect.gen(function* () {
       const { files, unmirrored } = yield* testLayout;
 

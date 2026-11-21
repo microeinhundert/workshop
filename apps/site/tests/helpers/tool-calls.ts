@@ -1,3 +1,4 @@
+import type { WireArguments } from '@studio/test-kit/wire.ts';
 import { Array, Effect, Predicate, type Schema } from 'effect';
 import { McpSchema } from 'effect/ai';
 
@@ -6,7 +7,6 @@ import { decodeReplyResult, McpReplySchema } from '#tests/helpers/mcp-replies.ts
 import { responseJson } from '#tests/helpers/response-bodies.ts';
 import { blocksOf, summaryText } from '#tests/helpers/tool-content.ts';
 import { decodeToolSuccess, type ToolName, type ToolSuccess } from '#tests/helpers/tool-success.ts';
-import type { WireArguments } from '#tests/helpers/wire.ts';
 import type { Send } from '#tests/helpers/worker-requests.ts';
 
 /**

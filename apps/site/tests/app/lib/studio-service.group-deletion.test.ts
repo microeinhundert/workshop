@@ -1,16 +1,16 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
+import { keysUnder } from '@studio/shared/testing/bucket.ts';
+import { afterFirstPut, writtenJson } from '@studio/shared/testing/put-hooks.ts';
+import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Exit, Function, Option, String } from 'effect';
 
 import { GenerationRecordSchema } from '#src/features/generations/model/generation-record.ts';
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
-import { keysUnder } from '#tests/helpers/bucket.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
-import { afterFirstPut, writtenJson } from '#tests/helpers/put-hooks.ts';
-import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 
 /**
  * Storage prefix of the fixture user's result images.

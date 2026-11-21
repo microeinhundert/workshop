@@ -1,16 +1,16 @@
+import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
+import { mutate } from '@studio/ui/atom-mutation.ts';
+import { useState } from '@studio/ui/component-atoms.ts';
+import { type ComponentProgram, onEvent } from '@studio/ui/component-programs.ts';
+import { navigateTo } from '@studio/ui/page-navigation.ts';
+import { type TrackedMutation, useTrackedMutation } from '@studio/ui/tracked-mutation.ts';
 import { Effect, Function, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';
 
 import { type DeletionPage, deletionRef, type DeletionTarget, DeletionTargetSchema, leavesPage } from '#src/features/generations/model/deletion-target.ts';
 import { DeleteDialog } from '#src/features/generations/ui/delete-dialog.tsx';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
-import { mutate } from '#src/shared/ui/atom-mutation.ts';
-import { useState } from '#src/shared/ui/component-atoms.ts';
-import { type ComponentProgram, onEvent } from '#src/shared/ui/component-programs.ts';
-import { navigateTo } from '#src/shared/ui/page-navigation.ts';
-import { type TrackedMutation, useTrackedMutation } from '#src/shared/ui/tracked-mutation.ts';
 
 /**
  * What the deletion flow offers the actions inside it: the program that asks to delete a target.

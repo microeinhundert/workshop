@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect } from 'effect';
 
-import { forgetCalls } from '#tests/helpers/scripted-operation.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 describe('Draft layout updates', () => {

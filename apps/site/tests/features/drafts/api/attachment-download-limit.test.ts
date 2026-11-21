@@ -1,8 +1,8 @@
 import { describe, it } from '@effect/vitest';
+import { requireDownloadSize } from '@studio/shared/api/bounded-download.ts';
 import { Result, Schema } from 'effect';
 
 import { ATTACHMENT_LIMIT } from '#src/features/drafts/api/attachment-download-limit.ts';
-import { requireDownloadSize } from '#src/shared/api/bounded-download.ts';
 
 /**
  * Largest attachment the limit accepts, in bytes.

@@ -1,8 +1,7 @@
+import { forgetCalls, scriptedOperation } from '@studio/test-kit/scripted-operation.ts';
+import { PageNavigation } from '@studio/ui/page-navigation.ts';
 import { Layer } from 'effect';
 import { Atom } from 'effect/reactivity';
-
-import { PageNavigation } from '#src/shared/ui/page-navigation.ts';
-import { forgetCalls, scriptedOperation } from '#tests/helpers/scripted-operation.ts';
 
 /**
  * The scripted `navigate` every component test file shares.

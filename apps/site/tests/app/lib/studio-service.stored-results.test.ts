@@ -1,13 +1,13 @@
 import { assert, layer } from '@effect/vitest';
+import { type GenerationRef, GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
+import { isStored, keysUnder } from '@studio/shared/testing/bucket.ts';
+import { beforeFirstPut } from '@studio/shared/testing/put-hooks.ts';
+import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Schema, String } from 'effect';
 
 import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
-import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
-import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
-import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
-import { recordedCalls } from '#tests/helpers/scripted-operation.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 
 /**

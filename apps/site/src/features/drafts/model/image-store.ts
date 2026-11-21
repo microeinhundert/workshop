@@ -1,8 +1,7 @@
+import type { ImageBytes } from '@studio/shared/model/images.ts';
+import type { Operation } from '@studio/shared/model/operation.ts';
+import type { StoredAsset } from '@studio/shared/model/stored-asset.ts';
 import { Context, type Option } from 'effect';
-
-import type { ImageBytes } from '#src/shared/model/images.ts';
-import type { Operation } from '#src/shared/model/operation.ts';
-import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 
 /**
  * Port that stores the signed-in user's uploaded reference images by id.

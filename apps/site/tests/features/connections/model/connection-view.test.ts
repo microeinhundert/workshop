@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { failedFor, isBusy, MutationProgressSchema } from '@studio/shared/model/mutation-progress.ts';
 import { Option, Schema } from 'effect';
 
 import { connectionNotice, ConnectionNoticeSchema, connectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';
-import { failedFor, isBusy, MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
 
 describe('Connection view', () => {
   it.prop('shows the failure of the last change instead of the notice, keeping whether a key is saved', { notice: ConnectionNoticeSchema, reason: Schema.String }, ({ notice, reason }) => {

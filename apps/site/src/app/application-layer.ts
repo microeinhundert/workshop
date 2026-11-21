@@ -1,3 +1,4 @@
+import { loggedDomainEvents } from '@studio/shared/lib/domain-event-bus.ts';
 import { Layer } from 'effect';
 import { Aead } from 'effect/crypto';
 
@@ -12,7 +13,6 @@ import { measuredGenerator } from '#src/features/generations/lib/measured-genera
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
-import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 
 /**
  * The provider adapters below, wrapped so every call is measured on the provider metrics.

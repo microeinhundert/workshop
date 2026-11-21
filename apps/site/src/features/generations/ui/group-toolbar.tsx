@@ -1,9 +1,9 @@
+import { Button } from '@studio/ui/button.tsx';
+import { type ComponentProgram, onEvent } from '@studio/ui/component-programs.ts';
 import type { Handle } from 'remix/component';
 
 import { groupProgressText } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
-import { Button } from '#src/shared/ui/button.tsx';
-import { type ComponentProgram, onEvent } from '#src/shared/ui/component-programs.ts';
 
 import styles from '#src/features/generations/ui/group-toolbar.module.css';
 

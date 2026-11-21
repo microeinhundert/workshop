@@ -1,3 +1,6 @@
+import { domain } from '@studio/shared/lib/domain-effect.ts';
+import { perCall } from '@studio/shared/lib/per-call.ts';
+import { newIdentifier } from '@studio/shared/model/identifiers.ts';
 import { Array, Context, DateTime, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
@@ -12,9 +15,6 @@ import { Composition, type CompositionChanges } from '#src/features/drafts/model
 import { draftView } from '#src/features/drafts/model/draft-views.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import type { StudioFocus } from '#src/features/drafts/model/studio-overview.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
-import { perCall } from '#src/shared/lib/per-call.ts';
-import { newIdentifier } from '#src/shared/model/identifiers.ts';
 
 /**
  * Resolves the services the draft use cases share once, when the service layer is built.

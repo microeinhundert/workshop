@@ -1,3 +1,7 @@
+import { replaceFields } from '@studio/shared/lib/replace-fields.ts';
+import type { GenerationRef, Identifier } from '@studio/shared/model/identifiers.ts';
+import type { ImageReference } from '@studio/shared/model/images.ts';
+import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Array, type DateTime, Option, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import { type Choices, requireChoices } from '#src/features/drafts/model/composition-choices.ts';
@@ -10,10 +14,6 @@ import { type LayoutRow, requireLayoutRows } from '#src/features/drafts/model/la
 import { type OptionalReference, type ReferenceImages, referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
 import { requireReplacementLayout } from '#src/features/drafts/model/replacement-layout.ts';
 import { DEFAULT_RESOLUTION, type Resolution } from '#src/features/drafts/model/resolution.ts';
-import { replaceFields } from '#src/shared/lib/replace-fields.ts';
-import type { GenerationRef, Identifier } from '#src/shared/model/identifiers.ts';
-import type { ImageReference } from '#src/shared/model/images.ts';
-import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Longest follow-up edit instruction accepted when branching a draft.

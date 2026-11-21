@@ -1,12 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { IdentifierSchema } from '@studio/shared/model/identifiers.ts';
 import { Cause, DateTime, Option, Predicate, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { groupProgressText, isDeletable, itemStatusNote, latestGroupResult, previewUrl } from '#src/features/generations/model/group-display.ts';
 import { MemberStatusSchema } from '#src/features/generations/model/group-status.ts';
 import type { GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * A group member's state.

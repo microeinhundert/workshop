@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { IdentifierSchema } from '@studio/shared/model/identifiers.ts';
 
 import { generationDeletion, groupDeletion, leavesPage } from '#src/features/generations/model/deletion-target.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Deleting a two-image group.

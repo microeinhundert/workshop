@@ -1,7 +1,8 @@
+import { OperationError } from '@studio/shared/model/studio-failures.ts';
+import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
+import { STUDIO_CLIENT_SOURCE } from '@studio/ui/client-entry.ts';
+
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
-import { OperationError } from '#src/shared/model/studio-failures.ts';
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
-import { STUDIO_CLIENT_SOURCE } from '#src/shared/ui/client-entry.ts';
 
 /**
  * The URL of a script pinned to the deployed version.

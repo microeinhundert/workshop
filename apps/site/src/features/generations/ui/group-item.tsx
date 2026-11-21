@@ -1,9 +1,9 @@
+import { StatePill } from '@studio/ui/state-pill.tsx';
 import type { Handle } from 'remix/component';
 
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupItemActions } from '#src/features/generations/ui/group-item-actions.tsx';
 import { GroupItemPreview } from '#src/features/generations/ui/group-item-preview.tsx';
-import { StatePill } from '#src/shared/ui/state-pill.tsx';
 
 import styles from '#src/features/generations/ui/group-item.module.css';
 

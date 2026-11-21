@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
+import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Equal, Option, Result, String } from 'effect';
 
 import type { CompositionChanges } from '#src/features/drafts/model/composition.ts';
-import { ValidationError } from '#src/shared/model/studio-failures.ts';
 import { draft, image } from '#tests/helpers/complete-draft.ts';
 
 describe('Draft composition', () => {

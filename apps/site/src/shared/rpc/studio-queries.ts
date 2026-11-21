@@ -1,8 +1,8 @@
+import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
 import { Stream } from 'effect';
 import { Atom } from 'effect/reactivity';
 
 import type { GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { pageQuery } from '#src/shared/rpc/page-query.ts';
 import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
 import { GroupStatus, ListGenerations, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';

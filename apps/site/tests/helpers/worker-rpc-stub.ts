@@ -1,8 +1,7 @@
+import { OperationError, type StudioFailure, StudioFailureSchema } from '@studio/shared/model/studio-failures.ts';
 import { Array, Effect, Exit, Layer, MutableRef, Option, Record, Schema, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { Atom } from 'effect/reactivity';
-
-import { OperationError, type StudioFailure, StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
  * How the stubbed Worker answers an RPC: the encoded success, or a Studio failure.

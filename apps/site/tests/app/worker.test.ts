@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { MemoryBucket } from '@studio/shared/testing/memory-bucket.ts';
 import { Effect } from 'effect';
 
-import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import { rpcClients } from '#tests/helpers/rpc-client.ts';
 import { scopedApplication } from '#tests/helpers/scoped-application.ts';
 

@@ -1,13 +1,13 @@
+import type { StreamFailure } from '@studio/shared/model/call-failure.ts';
+import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
+import { useAtom, useQuery, useState } from '@studio/ui/component-atoms.ts';
 import { Effect, Option, Struct } from 'effect';
 import { AsyncResult, Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
 
 import { isGenerating } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
-import type { StreamFailure } from '#src/shared/model/call-failure.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { groupProgressQuery, groupStatusQuery } from '#src/shared/rpc/studio-queries.ts';
-import { useAtom, useQuery, useState } from '#src/shared/ui/component-atoms.ts';
 
 /**
  * A generation group's state.

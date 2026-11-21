@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { countOf } from '@studio/test-kit/metrics.ts';
+import { encodeJson } from '@studio/test-kit/wire.ts';
 import { Effect, Metric } from 'effect';
 
-import { countOf } from '#tests/helpers/metrics.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
-import { encodeJson } from '#tests/helpers/wire.ts';
 
 /**
  * Attributes of the successful provider submissions.

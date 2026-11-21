@@ -1,3 +1,5 @@
+import { type ComponentHandle, useState } from '@studio/ui/component-atoms.ts';
+import { type TrackedMutation, useTrackedMutation } from '@studio/ui/tracked-mutation.ts';
 import { Effect, Option, Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
 
@@ -5,8 +7,6 @@ import { ConnectionFormSchema } from '#src/features/connections/model/connection
 import type { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
 import { CONNECTED_NOTICE, type ConnectionNotice, connectionView, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { StudioClient } from '#src/shared/rpc/studio-client.ts';
-import { type ComponentHandle, useState } from '#src/shared/ui/component-atoms.ts';
-import { type TrackedMutation, useTrackedMutation } from '#src/shared/ui/tracked-mutation.ts';
 
 /**
  * Decodes the key the connection form submitted.

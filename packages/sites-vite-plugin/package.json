@@ -1,0 +1,12 @@
+{
+  "name": "@studio/sites-vite-plugin",
+  "private": true,
+  "description": "The official ChatGPT Sites Vite plugin, vendored verbatim: emulated ChatGPT sign-in during development and the hosting manifest in the build output.",
+  "type": "module",
+  "exports": {
+    ".": "./src/sites-vite-plugin.ts"
+  },
+  "peerDependencies": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"
+  }
+}

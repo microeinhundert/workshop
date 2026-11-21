@@ -1,7 +1,7 @@
+import { AttachmentFileInputSchema } from '@studio/shared/model/images.ts';
 import { Effect, Schema } from 'effect';
 
 import { ImageRoleSchema } from '#src/features/drafts/model/image-role.ts';
-import { AttachmentFileInputSchema } from '#src/shared/model/images.ts';
 
 /**
  * A reference field the caller may omit; it decodes as the empty string, which names no reference.

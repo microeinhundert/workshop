@@ -1,9 +1,9 @@
+import type { WireArguments } from '@studio/test-kit/wire.ts';
 import { Array, Effect, MutableRef } from 'effect';
 
 import { CAPTION, imageFile } from '#tests/helpers/draft-inputs.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 import type { ToolSuccess } from '#tests/helpers/tool-success.ts';
-import type { WireArguments } from '#tests/helpers/wire.ts';
 
 /**
  * Tool arguments that attach the outfit image as an optional reference, with changes.

@@ -1,4 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { bodyText, type FetchStub, firstRequest, respondWith, scriptedFetch } from '@studio/test-kit/fetch-stub.ts';
+import { stubClient } from '@studio/test-kit/http-client-stub.ts';
+import { answerNext, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Option, Record, Redacted, Result, Schema } from 'effect';
 
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
@@ -8,9 +11,6 @@ import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.t
 import { BflSubmissionBodySchema } from '#src/features/generations/api/bfl-requests.ts';
 import { acceptedSubmission, BFL_POLL_URL, BFL_SUBMIT_URL, imageResponse, untrustedRedirect } from '#tests/helpers/bfl-api.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
-import { bodyText, type FetchStub, firstRequest, respondWith, scriptedFetch } from '#tests/helpers/fetch-stub.ts';
-import { stubClient } from '#tests/helpers/http-client-stub.ts';
-import { answerNext, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 
 /**
  * Scene bytes of the submitted composition.

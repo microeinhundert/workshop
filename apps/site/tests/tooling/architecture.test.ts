@@ -1,16 +1,10 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Context, Effect, FileSystem, HashMap, HashSet, Layer, MutableHashSet, Option, Path, Record, String } from 'effect';
-import type { Metafile } from 'esbuild';
+import { classifySource, dependencyViolation, workspaceRole } from '@studio/architecture-lint/dependency-violation';
+import { Array, Effect, HashMap, HashSet, MutableHashSet, Option, Record, String } from 'effect';
 import { parseSync } from 'oxc-parser';
 
-import { esbuild } from '#scripts/lib/esbuild.ts';
-import { classifySource, dependencyViolation, type SourceRole } from '#tooling/architecture.ts';
-
-/**
- * Runtime bundles whose graphs together reach every production module.
- */
-const ENTRY_POINTS = ['src/app/worker.ts', 'src/app/ui/entry.ts', 'src/app/ui/client-components.ts'];
+import { type AnalyzedProject, isProductionPath, Project, projectLayer, workspaceSpecifierOf } from '#tests/helpers/production-project.ts';
+import { SITE_ARCHITECTURE, type SourceRole } from '#tooling/architecture.ts';
 
 /**
  * Roles that form the inside of the hexagon and must stay free of infrastructure.
@@ -43,115 +37,10 @@ const CONTRACT_BYPASS = /(?:as|:)\s+any\b|as\s+unknown\s+as/u;
 const CHECKER_DIRECTIVE = /^\s*@ts-(?:ignore|nocheck)/u;
 
 /**
- * Whether a project path names a TypeScript module rather than a declaration file.
- */
-const isSourceModule = (path: string) => {
-  return /\.tsx?$/u.test(path) && !String.endsWith('.d.ts')(path);
-};
-
-/**
- * Project-relative paths of every TypeScript module below `src`, excluding declarations, in sorted order.
- */
-const sourceModules = Effect.fn('sourceModules')(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const entries = yield* fileSystem.readDirectory(path.resolve(root, 'src'), { recursive: true });
-
-  const paths = Array.map(entries, (entry) => {
-    return `src/${entry}`;
-  });
-
-  const modules = Array.filter(paths, isSourceModule);
-
-  return Array.sort(modules, String.Order);
-});
-
-/**
- * Import graph of the runtime bundles plus the type-only contract modules they do not import.
- */
-const buildGraph = Effect.fn('buildGraph')(function* (root: string, modules: readonly string[]) {
-  const { metafile } = yield* esbuild({
-    absWorkingDir: root,
-    bundle: true,
-    entryPoints: Array.dedupe(Array.appendAll(ENTRY_POINTS, modules)),
-    external: ['studio:assets'],
-    format: 'esm',
-    jsx: 'automatic',
-    jsxImportSource: 'remix/component',
-    metafile: true,
-    outdir: 'architecture-check',
-    platform: 'neutral',
-    tsconfig: 'tsconfig.app.json',
-    write: false,
-  });
-
-  return metafile.inputs;
-});
-
-/**
- * Source text of every module, read once up front so tests inspect code synchronously.
- */
-const readSources = Effect.fn('readSources')(function* (root: string, modules: readonly string[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const sources = yield* Effect.forEach(
-    modules,
-    (file) => {
-      return Effect.map(fileSystem.readFileString(path.resolve(root, file)), (source) => {
-        return [file, source] as const;
-      });
-    },
-    { concurrency: 'unbounded' },
-  );
-
-  return HashMap.fromIterable(sources);
-});
-
-/**
- * Production modules, their resolved import graph and their source text.
- */
-const loadProject = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const root = yield* path.fromFileUrl(new URL('../..', import.meta.url));
-  const modules = yield* sourceModules(root);
-  const graph: Metafile['inputs'] = yield* buildGraph(root, modules);
-  const sources = yield* readSources(root, modules);
-
-  return { graph, modules, sources };
-});
-
-/**
- * The analyzed production code.
- */
-type AnalyzedProject = Effect.Success<typeof loadProject>;
-
-/**
- * The analyzed production code, loaded once for every check of the suite.
- */
-class Project extends Context.Service<Project, AnalyzedProject>()('@studio/site/tests/tooling/architecture.test/Project') {}
-
-/**
- * Loads the project from disk with Node's file system.
- */
-const projectLayer = Layer.effect(Project, loadProject).pipe(Layer.provide(NodeServices.layer));
-
-/**
  * How long the suite waits for the project to load. Bundling every production module takes a couple of seconds
  * alone, but well past Vitest's 10-second hook default on a two-core CI runner that is importing other suites.
  */
 const PROJECT_LOAD_TIMEOUT = '2 minutes';
-
-/**
- * Production modules in one of the given roles.
- */
-const modulesIn = (project: AnalyzedProject, roles: readonly SourceRole[]) => {
-  return Array.filter(project.modules, (file) => {
-    return Option.exists(classifySource(file), (source) => {
-      return Array.contains(roles, source.role);
-    });
-  });
-};
 
 /**
  * Package name in a resolved `node_modules` path, from its innermost `node_modules` folder.
@@ -166,6 +55,12 @@ const specifierOf = (path: string) => {
     return `#src/${String.slice('src/'.length)(path)}`;
   }
 
+  const workspaceSpecifier = workspaceSpecifierOf(path);
+
+  if (Option.isSome(workspaceSpecifier)) {
+    return workspaceSpecifier.value;
+  }
+
   return String.match(PACKAGE_PATH)(path).pipe(
     Option.flatMapNullishOr((match) => {
       return match.groups?.name;
@@ -174,6 +69,31 @@ const specifierOf = (path: string) => {
       return path;
     }),
   );
+};
+
+/**
+ * Hexagonal role of a production module: from its path in the Site's `src`, or from its package specifier for a module
+ * of a workspace package. None when the architecture gives it no role.
+ */
+const roleOfModule = (file: string): Option.Option<SourceRole> => {
+  if (String.startsWith('src/')(file)) {
+    return Option.map(classifySource(SITE_ARCHITECTURE, file), (source) => {
+      return source.role;
+    });
+  }
+
+  return workspaceRole(SITE_ARCHITECTURE, specifierOf(file));
+};
+
+/**
+ * Production modules in one of the given roles.
+ */
+const modulesIn = (project: AnalyzedProject, roles: readonly SourceRole[]) => {
+  return Array.filter(project.modules, (file) => {
+    return Option.exists(roleOfModule(file), (role) => {
+      return Array.contains(roles, role);
+    });
+  });
 };
 
 /**
@@ -197,7 +117,7 @@ const dependenciesOf = (project: AnalyzedProject, file: string) => {
  */
 const sourceDependenciesOf = (project: AnalyzedProject) => {
   return (file: string) => {
-    return Array.filter(dependenciesOf(project, file), String.startsWith('src/'));
+    return Array.filter(dependenciesOf(project, file), isProductionPath);
   };
 };
 
@@ -209,7 +129,7 @@ const violationsOf = (project: AnalyzedProject) => {
   return (file: string) => {
     const violations = Array.getSomes(
       Array.map(dependenciesOf(project, file), (path) => {
-        return dependencyViolation(file, specifierOf(path));
+        return dependencyViolation(SITE_ARCHITECTURE, file, specifierOf(path));
       }),
     );
 
@@ -329,7 +249,7 @@ layer(projectLayer, { timeout: PROJECT_LOAD_TIMEOUT })('Architectural boundaries
       });
 
       const unclassified = Array.filter(project.modules, (file) => {
-        return Option.isNone(classifySource(file));
+        return Option.isNone(roleOfModule(file));
       });
 
       assert.isNotEmpty(project.modules);

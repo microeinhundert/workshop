@@ -1,3 +1,4 @@
+import type { ComponentProgram } from '@studio/ui/component-programs.ts';
 import type { Handle } from 'remix/component';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
@@ -5,7 +6,6 @@ import { GroupHeader } from '#src/features/generations/ui/group-header.tsx';
 import { GroupItems } from '#src/features/generations/ui/group-items.tsx';
 import { GroupPrompt } from '#src/features/generations/ui/group-prompt.tsx';
 import { GroupToolbar } from '#src/features/generations/ui/group-toolbar.tsx';
-import type { ComponentProgram } from '#src/shared/ui/component-programs.ts';
 
 import styles from '#src/features/generations/ui/group-content.module.css';
 

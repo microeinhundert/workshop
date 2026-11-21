@@ -1,12 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertUndefined } from '@effect/vitest/utils';
+import { storeJson } from '@studio/shared/testing/bucket.ts';
+import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, String, Struct } from 'effect';
 
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
-import { storeJson } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
-import { forgetCalls } from '#tests/helpers/scripted-operation.ts';
 import { jobRecord } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import type { ToolSuccess } from '#tests/helpers/tool-success.ts';

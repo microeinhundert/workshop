@@ -1,6 +1,5 @@
+import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { ByteSize, Result } from 'effect';
-
-import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Combined size limit of all reference images sent with one generation.

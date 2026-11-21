@@ -1,0 +1,168 @@
+import { NodeServices } from '@effect/platform-node';
+import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, String } from 'effect';
+import type { Metafile } from 'esbuild';
+
+import { esbuild } from '#scripts/lib/esbuild.ts';
+
+/**
+ * Runtime bundles whose graphs together reach every production module.
+ */
+const ENTRY_POINTS = ['src/app/worker.ts', 'src/app/ui/entry.ts', 'src/app/ui/client-components.ts'];
+
+/**
+ * Whether a project path names a TypeScript module rather than a declaration file.
+ */
+const isSourceModule = (path: string) => {
+  return /\.tsx?$/u.test(path) && !String.endsWith('.d.ts')(path);
+};
+
+/**
+ * Source folders of the workspace packages the Worker bundles, relative to the Site, with their package names. The
+ * import graph names their modules by these paths; the architecture names them by package specifier.
+ */
+const PACKAGE_SOURCES: readonly (readonly [string, string])[] = [
+  ['@studio/shared', '../../packages/shared/src'],
+  ['@studio/ui', '../../packages/ui/src'],
+];
+
+/**
+ * Folders below the Site's `src` and the packages' source folders that hold production modules.
+ */
+const SOURCE_FOLDERS: readonly string[] = [
+  'src',
+  ...Array.map(PACKAGE_SOURCES, ([, folder]) => {
+    return folder;
+  }),
+];
+
+/**
+ * Test support a package publishes in its source folder, which no production module imports.
+ */
+const TEST_SUPPORT = /\/testing\//u;
+
+/**
+ * Whether a graph path names a production module: one in the Site's `src` or in a package's source folder.
+ */
+export const isProductionPath = (path: string) => {
+  return Array.some(SOURCE_FOLDERS, (folder) => {
+    return String.startsWith(`${folder}/`)(path);
+  });
+};
+
+/**
+ * Site-relative paths of every TypeScript module of one source folder, excluding declarations and test support.
+ */
+const modulesBelow = Effect.fn('modulesBelow')(function* (root: string, folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const entries = yield* fileSystem.readDirectory(path.resolve(root, folder), { recursive: true });
+
+  const paths = Array.map(entries, (entry) => {
+    return `${folder}/${entry}`;
+  });
+
+  return Array.filter(paths, (file) => {
+    return isSourceModule(file) && !TEST_SUPPORT.test(file);
+  });
+});
+
+/**
+ * Site-relative paths of every production TypeScript module, in the Site's `src` and in the packages the Worker
+ * bundles, excluding declarations, in sorted order.
+ */
+const sourceModules = Effect.fn('sourceModules')(function* (root: string) {
+  const modules = yield* Effect.forEach(
+    SOURCE_FOLDERS,
+    (folder) => {
+      return modulesBelow(root, folder);
+    },
+    { concurrency: 'unbounded' },
+  );
+
+  return Array.sort(Array.flatten(modules), String.Order);
+});
+
+/**
+ * Import graph of the runtime bundles plus the type-only contract modules they do not import.
+ */
+const buildGraph = Effect.fn('buildGraph')(function* (root: string, modules: readonly string[]) {
+  const { metafile } = yield* esbuild({
+    absWorkingDir: root,
+    bundle: true,
+    entryPoints: Array.dedupe(Array.appendAll(ENTRY_POINTS, modules)),
+    external: ['studio:assets'],
+    format: 'esm',
+    jsx: 'automatic',
+    jsxImportSource: 'remix/component',
+    metafile: true,
+    outdir: 'architecture-check',
+    platform: 'neutral',
+    tsconfig: 'tsconfig.app.json',
+    write: false,
+  });
+
+  return metafile.inputs;
+});
+
+/**
+ * Source text of every module, read once up front so tests inspect code synchronously.
+ */
+const readSources = Effect.fn('readSources')(function* (root: string, modules: readonly string[]) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const sources = yield* Effect.forEach(
+    modules,
+    (file) => {
+      return Effect.map(fileSystem.readFileString(path.resolve(root, file)), (source) => {
+        return [file, source] as const;
+      });
+    },
+    { concurrency: 'unbounded' },
+  );
+
+  return HashMap.fromIterable(sources);
+});
+
+/**
+ * Production modules, their resolved import graph and their source text.
+ */
+const loadProject = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const root = yield* path.fromFileUrl(new URL('../..', import.meta.url));
+  const modules = yield* sourceModules(root);
+  const graph: Metafile['inputs'] = yield* buildGraph(root, modules);
+  const sources = yield* readSources(root, modules);
+
+  return { graph, modules, sources };
+});
+
+/**
+ * The analyzed production code.
+ */
+export type AnalyzedProject = Effect.Success<typeof loadProject>;
+
+/**
+ * The analyzed production code, loaded once for every check of the suite.
+ */
+export class Project extends Context.Service<Project, AnalyzedProject>()('@studio/site/tests/helpers/production-project/Project') {}
+
+/**
+ * Loads the project from disk with Node's file system.
+ */
+export const projectLayer = Layer.effect(Project, loadProject).pipe(Layer.provide(NodeServices.layer));
+
+/**
+ * Package specifier of a module in a workspace package's source folder (`../../packages/ui/src/modal.ts` →
+ * `@studio/ui/modal.ts`), or none for any other path.
+ */
+export const workspaceSpecifierOf = (path: string) => {
+  return Option.map(
+    Array.findFirst(PACKAGE_SOURCES, ([, folder]) => {
+      return String.startsWith(`${folder}/`)(path);
+    }),
+    ([name, folder]) => {
+      return `${name}/${String.slice(folder.length + 1)(path)}`;
+    },
+  );
+};

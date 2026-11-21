@@ -1,9 +1,9 @@
 import { strictEqual } from '@effect/vitest/utils';
+import { answerAlways, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Function } from 'effect';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
-import { answerAlways, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 
 /**
  * Asserts how many paid submissions the provider received.

@@ -1,6 +1,6 @@
 # @studio/oxlint-config
 
-The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) and the shared preset that every TypeScript package of the workspace lints with. The Site extends the preset in `apps/site/scripts/vite/oxlint.ts` (`SITE_LINT`), the browser tests package in `apps/browser-tests/vite.config.ts`. The package carries the Turborepo tag `config`.
+The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) and the shared preset that every TypeScript package of the workspace lints with. The Site extends the preset in `apps/site/scripts/vite/oxlint.ts` (`SITE_LINT`); the browser tests package and the packages `@studio/shared`, `@studio/ui`, `@studio/test-kit`, `@studio/vite-plugins` and `@studio/architecture-lint` in their `vite.config.ts`. The package carries the Turborepo tag `config`.
 
 ## Exports
 
@@ -11,7 +11,7 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 | `@studio/oxlint-config/effect-replacements` | `src/effect-replacements.ts` | `RESTRICTED_GLOBALS`, `RESTRICTED_PROPERTIES` and `EFFECT_REPLACEMENT_RULES`: the built-ins, Web APIs and Node.js modules each Effect module replaces, with the replacement in the message.       |
 | `@studio/oxlint-config/rule-tester`         | `src/rule-tester.ts`         | `ruleTester` (cases parsed as TypeScript modules) and `scriptRuleTester` (cases parsed as JavaScript), Oxlint's `RuleTester` for the rule suites.                                                 |
 
-`src/house-rules.ts` enables every house rule as an error (`HOUSE_RULES`) and lists the generic exemptions, each with its reason (`HOUSE_RULE_EXEMPTIONS`: `scripts/**`, `tooling/**`, `vite.config.ts` and `tests/**` of the linted package). A package's own exemptions live in its own configuration, for the Site in `SITE_EXEMPTIONS` of `apps/site/scripts/vite/oxlint.ts`.
+`src/house-rules.ts` enables every house rule as an error (`HOUSE_RULES`) and lists the generic exemptions, each with its reason (`HOUSE_RULE_EXEMPTIONS`: `scripts/**`, `tooling/**`, `vite.config.ts`, and `tests/**` with the published test support in `testing/**` and `src/testing/**` of the linted package). A package's own exemptions live in its own configuration, for the Site in `SITE_EXEMPTIONS` of `apps/site/scripts/vite/oxlint.ts`.
 
 ## Layout
 

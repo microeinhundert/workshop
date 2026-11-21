@@ -1,3 +1,5 @@
+import { domain } from '@studio/shared/lib/domain-effect.ts';
+import { type GenerationRef, GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
 import { DateTime, Effect, Function, Option, Predicate, type Redacted, Result } from 'effect';
 
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
@@ -13,8 +15,6 @@ import { type BatchMembership, Generation } from '#src/features/generations/mode
 import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { Generator, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
 import { SaveOutcomeSchema } from '#src/features/generations/model/save-outcome.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
-import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * The collaborators a submission uses: draft access and references for its input, the provider it pays, and domain

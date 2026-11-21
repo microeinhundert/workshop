@@ -1,12 +1,12 @@
 import { assert, layer } from '@effect/vitest';
+import { BflError, BflRequestFailed } from '@studio/shared/model/bfl-errors.ts';
+import { answerAlways, forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Function, HashSet } from 'effect';
 
-import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { memberRef, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
-import { answerAlways, forgetCalls, recordedCalls } from '#tests/helpers/scripted-operation.ts';
 
 /**
  * Request ID of the group a draft starts.

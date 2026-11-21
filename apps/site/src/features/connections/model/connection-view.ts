@@ -1,7 +1,6 @@
+import { type MutationProgress, MutationProgressSchema } from '@studio/shared/model/mutation-progress.ts';
+import { PageNoticeSchema } from '@studio/shared/model/page-notice.ts';
 import { Record, Schema, Struct } from 'effect';
-
-import { type MutationProgress, MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
-import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';
 
 /**
  * What the connection page shows: whether a key is saved, and the latest notice with whether it reports a failure.

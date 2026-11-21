@@ -1,9 +1,9 @@
+import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
 import { Array, Function, Option, pipe } from 'effect';
 
 import type { GenerationGroup, GroupMemberJobs } from '#src/features/generations/model/generation-group.ts';
 import { isGenerationPending } from '#src/features/generations/model/generation-status.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
  * Most members submitted or polled per call, keeping each request short while clients resume the rest.

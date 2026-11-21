@@ -1,0 +1,61 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Effect, Option } from 'effect';
+
+import { asset } from '#src/api/r2-asset.ts';
+import { OperationError } from '#src/model/studio-failures.ts';
+import { storeObject } from '#src/testing/bucket.ts';
+import { MemoryBucket } from '#src/testing/memory-bucket.ts';
+
+/**
+ * Stores the bytes as an image in a fresh bucket and reads the object back as the platform R2 binding returns it; a
+ * missing object fails the test.
+ */
+const storedImage = Effect.fnUntraced(function* (bytes: Uint8Array) {
+  const bucket = new MemoryBucket();
+  yield* storeObject(bucket, 'image', bytes);
+
+  const stored = yield* Effect.promise(() => {
+    return bucket.get('image');
+  });
+
+  return yield* Effect.fromNullishOr(stored);
+});
+
+describe('Native R2 image streams', () => {
+  it.effect('passes through the original stream without wrapping it', () => {
+    return Effect.gen(function* () {
+      const object = yield* storedImage(Uint8Array.of(1, 2, 3));
+
+      const stored = yield* Effect.flatMap(asset(Option.some(object)), Effect.fromOption);
+
+      assert.strictEqual(stored.body, object.body);
+    });
+  });
+
+  it.effect('leaves the original bytes available for HTTP delivery', () => {
+    return Effect.gen(function* () {
+      const bytes = Uint8Array.of(1, 2, 3);
+      const object = yield* storedImage(bytes);
+
+      const { body } = yield* Effect.flatMap(asset(Option.some(object)), Effect.fromOption);
+
+      assert.instanceOf(body, ReadableStream);
+
+      const delivered = yield* Effect.promise(() => {
+        return new Response(body).bytes();
+      });
+
+      assert.deepStrictEqual(delivered, bytes);
+    });
+  });
+
+  it.effect('rejects an invalid platform body through the typed error channel', () => {
+    return Effect.gen(function* () {
+      const object = yield* storedImage(Uint8Array.of(1));
+
+      const failure = yield* Effect.flip(asset(Option.some({ ...object, body: null })));
+
+      assert.instanceOf(failure, OperationError);
+    });
+  });
+});

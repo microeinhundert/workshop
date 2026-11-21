@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
+import { MemoryBucket } from '@studio/shared/testing/memory-bucket.ts';
 import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, Result, Schema, String } from 'effect';
 import { Base64 } from 'effect/encoding';
 
-import { MemoryBucket } from '#scripts/lib/memory-bucket.ts';
 import type worker from '#src/app/worker.ts';
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';

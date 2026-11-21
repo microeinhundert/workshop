@@ -1,4 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { respondWith } from '@studio/test-kit/fetch-stub.ts';
+import { stubClient } from '@studio/test-kit/http-client-stub.ts';
+import { png } from '@studio/test-kit/png-images.ts';
 import { Effect, Option, String } from 'effect';
 import { createImageLibrary } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
@@ -6,9 +9,6 @@ import { pngCodec } from 'purejsimage/codecs/png';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
-import { respondWith } from '#tests/helpers/fetch-stub.ts';
-import { stubClient } from '#tests/helpers/http-client-stub.ts';
-import { png } from '#tests/helpers/png-images.ts';
 
 /**
  * Downloads a chat attachment whose file host serves a copy of the given bytes.

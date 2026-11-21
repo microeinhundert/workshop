@@ -1,10 +1,10 @@
+import { domain } from '@studio/shared/lib/domain-effect.ts';
+import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
+import { ASSET_TYPE_AND_SIZE_KEYS } from '@studio/shared/model/stored-asset.ts';
 import { Context, Effect, Layer, Struct } from 'effect';
 
 import { type ReadyResult, resultDescriptor, StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { CHUNK_BYTES, requireChunkOffset } from '#src/features/results/model/result-chunk-offset.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
-import { ASSET_TYPE_AND_SIZE_KEYS } from '#src/shared/model/stored-asset.ts';
 
 /**
  * Reads the slice of a stored result that starts at `offset`; an offset at or past the end yields an empty final

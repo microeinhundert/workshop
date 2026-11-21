@@ -1,8 +1,8 @@
+import { GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
+import { ASSET_TYPE_AND_SIZE_FIELDS } from '@studio/shared/model/stored-asset.ts';
 import { Schema, Struct } from 'effect';
 
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-import { ASSET_TYPE_AND_SIZE_FIELDS } from '#src/shared/model/stored-asset.ts';
 
 /**
  * Whether a client should check a generation again, and after how many seconds; a client that should stop gets no

@@ -1,9 +1,9 @@
+import type { EventBus } from '@studio/shared/model/domain-events.ts';
+import { GenerationRefSchema } from '@studio/shared/model/identifiers.ts';
 import { Context, Schema } from 'effect';
 
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { GroupCountsSchema } from '#src/features/generations/model/group-counts.ts';
-import type { EventBus } from '#src/shared/model/domain-events.ts';
-import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * What the generation use cases announce: a generation was submitted, completed or deleted, or a generation group

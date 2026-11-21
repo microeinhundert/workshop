@@ -1,14 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertInstanceOf } from '@effect/vitest/utils';
+import { OperationError, StorageConflictError } from '@studio/shared/model/studio-failures.ts';
+import { type ScriptedBucket, scriptedBucket } from '@studio/shared/testing/scripted-bucket.ts';
+import { answerAlways, answerNext, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { encodeJson } from '@studio/test-kit/wire.ts';
 import { Effect, Function } from 'effect';
 
 import { SaveOutcomeSchema, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
-import { OperationError, StorageConflictError } from '#src/shared/model/studio-failures.ts';
 import { generation } from '#tests/helpers/generation-records.ts';
 import { ownerAdapters } from '#tests/helpers/owner-storage.ts';
-import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
-import { answerAlways, answerNext, recordedCalls } from '#tests/helpers/scripted-operation.ts';
-import { encodeJson } from '#tests/helpers/wire.ts';
 
 /**
  * The stored form of the saved generation after a concurrent deletion.

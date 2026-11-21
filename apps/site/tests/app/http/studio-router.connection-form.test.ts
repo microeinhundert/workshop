@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Function } from 'effect';
 
 import { responseText } from '#tests/helpers/response-bodies.ts';
-import { answerAlways } from '#tests/helpers/scripted-operation.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 describe('Server-rendered connection form', () => {

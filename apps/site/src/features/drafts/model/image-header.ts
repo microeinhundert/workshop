@@ -1,6 +1,5 @@
+import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Array, Bytes, Data, Function, HashSet, Iterable, Option, Result } from 'effect';
-
-import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The eight magic bytes every PNG file starts with.

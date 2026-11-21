@@ -1,11 +1,11 @@
+import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
+import { stubClient } from '@studio/test-kit/http-client-stub.ts';
 import { Effect, flow, Function, Option, type Scope } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, type RpcClientError, RpcSerialization } from 'effect/rpc';
 
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 import { StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
-import { stubClient } from '#tests/helpers/http-client-stub.ts';
 import type { Handler } from '#tests/helpers/worker-requests.ts';
 
 /**

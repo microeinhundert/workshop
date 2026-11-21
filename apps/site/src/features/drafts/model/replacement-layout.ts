@@ -1,10 +1,10 @@
+import { ValidationError } from '@studio/shared/model/studio-failures.ts';
 import { Array, Function, Result, Schema } from 'effect';
 
 import { requirePrompt } from '#src/features/drafts/model/composition-prompt.ts';
 import { encodeFluxPromptLayout } from '#src/features/drafts/model/flux-prompt-layout.ts';
 import { type LayoutRow, LayoutRowSchema, requireLayoutRows } from '#src/features/drafts/model/layout-rows.ts';
 import { type ImageSlot, ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
-import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * How the prompt cites a numbered image, by tag and by number.

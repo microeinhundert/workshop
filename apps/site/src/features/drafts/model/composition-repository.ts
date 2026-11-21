@@ -1,7 +1,7 @@
+import type { Operation } from '@studio/shared/model/operation.ts';
 import { Context, type DateTime, type Option } from 'effect';
 
 import type { Composition } from '#src/features/drafts/model/composition.ts';
-import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
  * Port that stores the signed-in user's drafts: reads, lists, saves and marks them as submitted.

@@ -1,8 +1,7 @@
+import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
+import { Button } from '@studio/ui/button.tsx';
+import { type ComponentProgram, onSubmit } from '@studio/ui/component-programs.ts';
 import type { Handle } from 'remix/component';
-
-import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
-import { Button } from '#src/shared/ui/button.tsx';
-import { type ComponentProgram, onSubmit } from '#src/shared/ui/component-programs.ts';
 
 import styles from '#src/features/connections/ui/disconnect-row.module.css';
 

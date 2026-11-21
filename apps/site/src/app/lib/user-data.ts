@@ -1,10 +1,10 @@
+import type { Results } from '@studio/shared/model/result-store.ts';
 import { Context, Effect, Stream } from 'effect';
 
 import type { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import type { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Images } from '#src/features/drafts/model/image-store.ts';
 import type { Generations } from '#src/features/generations/model/generation-repository.ts';
-import type { Results } from '#src/shared/model/result-store.ts';
 
 /**
  * The signed-in user's request-scoped repositories, which every request provides for its own user.

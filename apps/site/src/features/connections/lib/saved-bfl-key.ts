@@ -1,8 +1,8 @@
+import { domain } from '@studio/shared/lib/domain-effect.ts';
 import { Effect } from 'effect';
 
 import { requireBflConnection } from '#src/features/connections/model/bfl-connection-guard.ts';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
  * Reads the saved BFL key, failing with the given message when none is connected.

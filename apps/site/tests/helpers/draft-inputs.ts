@@ -1,6 +1,7 @@
+import type { WireArguments } from '@studio/test-kit/wire.ts';
+
 import type { LayoutRow } from '#src/features/drafts/model/layout-rows.ts';
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
-import type { WireArguments } from '#tests/helpers/wire.ts';
 
 /**
  * Layout row that is also a JSON object, so tests can send it as tool arguments as is.

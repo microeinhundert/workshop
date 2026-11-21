@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
+import { respondWith } from '@studio/test-kit/fetch-stub.ts';
+import { stubClient } from '@studio/test-kit/http-client-stub.ts';
 import { Deferred, Effect, Fiber, MutableRef } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
-import { respondWith } from '#tests/helpers/fetch-stub.ts';
-import { stubClient } from '#tests/helpers/http-client-stub.ts';
 
 /**
  * Native chat file the attachment tests download.

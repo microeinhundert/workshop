@@ -1,10 +1,10 @@
+import { domain } from '@studio/shared/lib/domain-effect.ts';
 import { Context, Effect, Layer } from 'effect';
 
 import { requireBflKey } from '#src/features/connections/model/bfl-key-input.ts';
 import { ConnectionEvents, ConnectionEventSchema } from '#src/features/connections/model/connection-events.ts';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { KeyVerification } from '#src/features/connections/model/key-verification.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
  * Builds the connection service from the credential vault, the provider's key check and the connection event bus.
