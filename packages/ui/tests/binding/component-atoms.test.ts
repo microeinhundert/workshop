@@ -7,9 +7,9 @@ import { createElement, type Handle } from 'remix/component';
 import { renderToString } from 'remix/component/server';
 import { render } from 'remix/component/test';
 
-import { useAtom, useState } from '#src/component-atoms.ts';
-import { onEvent } from '#src/component-programs.ts';
-import { pageRegistry } from '#src/page-registry.ts';
+import { useAtom, useState } from '#src/binding/component-atoms.ts';
+import { onEvent } from '#src/binding/component-programs.ts';
+import { pageRegistry } from '#src/binding/page-registry.ts';
 
 /**
  * The counter the probe component shows.

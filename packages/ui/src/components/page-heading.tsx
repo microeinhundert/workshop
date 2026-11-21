@@ -1,9 +1,9 @@
 import type { Handle, RemixNode } from 'remix/component';
 
-import { classNames } from '#src/class-names.ts';
-import { Eyebrow } from '#src/eyebrow.tsx';
+import { Eyebrow } from '#src/components/eyebrow.tsx';
+import { classNames } from '#src/styles/class-names.ts';
 
-import styles from '#src/page-heading.module.css';
+import styles from '#src/components/page-heading.module.css';
 
 /**
  * Props of {@link PageHeading}: the eyebrow, title and introduction, the introduction's id when other elements

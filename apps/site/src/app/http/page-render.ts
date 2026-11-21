@@ -1,5 +1,5 @@
-import { StudioDocument } from '@studio/ui/studio-document.tsx';
-import type { ActivePage } from '@studio/ui/studio-sidebar.tsx';
+import { StudioDocument } from '@studio/ui/components/studio-document.tsx';
+import type { ActivePage } from '@studio/ui/components/studio-sidebar.tsx';
 import { Effect } from 'effect';
 import { createElement, type RemixNode } from 'remix/component';
 import { SuperHeaders, type SuperHeadersInit } from 'remix/headers';

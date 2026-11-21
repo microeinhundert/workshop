@@ -1,5 +1,5 @@
 import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
-import { ButtonLink } from '@studio/ui/button.tsx';
+import { ButtonLink } from '@studio/ui/components/button.tsx';
 import { Option, Predicate } from 'effect';
 import type { Handle } from 'remix/component';
 

@@ -1,6 +1,6 @@
 import type { StreamFailure } from '@studio/shared/model/call-failure.ts';
 import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
-import { useAtom, useQuery, useState } from '@studio/ui/component-atoms.ts';
+import { useAtom, useQuery, useState } from '@studio/ui/binding/component-atoms.ts';
 import { Effect, Option, Struct } from 'effect';
 import { AsyncResult, Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';

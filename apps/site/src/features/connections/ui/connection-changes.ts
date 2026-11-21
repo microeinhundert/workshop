@@ -1,5 +1,5 @@
-import { type ComponentHandle, useState } from '@studio/ui/component-atoms.ts';
-import { type TrackedMutation, useTrackedMutation } from '@studio/ui/tracked-mutation.ts';
+import { type ComponentHandle, useState } from '@studio/ui/binding/component-atoms.ts';
+import { type TrackedMutation, useTrackedMutation } from '@studio/ui/binding/tracked-mutation.ts';
 import { Effect, Option, Schema } from 'effect';
 import { Atom } from 'effect/reactivity';
 

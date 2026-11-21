@@ -7,9 +7,9 @@ import { Effect, Function, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 import { createElement, type Handle } from 'remix/component';
 
-import { useState } from '#src/component-atoms.ts';
-import { onEvent } from '#src/component-programs.ts';
-import { useTrackedMutation } from '#src/tracked-mutation.ts';
+import { useState } from '#src/binding/component-atoms.ts';
+import { onEvent } from '#src/binding/component-programs.ts';
+import { useTrackedMutation } from '#src/binding/tracked-mutation.ts';
 
 /**
  * A mutation of the probe: it answers its input, or fails with a Studio failure.

@@ -5,10 +5,10 @@ import { Data, Function, Match, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';
 
-import { classNames } from '#src/class-names.ts';
-import { PrivacyDot } from '#src/privacy-dot.tsx';
+import { PrivacyDot } from '#src/components/privacy-dot.tsx';
+import { classNames } from '#src/styles/class-names.ts';
 
-import styles from '#src/page-frame.module.css';
+import styles from '#src/components/page-frame.module.css';
 
 /**
  * How wide a page's content column grows: the full library width, or the narrower connection and detail columns.

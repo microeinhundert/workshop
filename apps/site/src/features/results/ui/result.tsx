@@ -1,7 +1,7 @@
 import type { GenerationRef } from '@studio/shared/model/identifiers.ts';
-import { studioClientEntry } from '@studio/ui/client-entry.ts';
-import { useQuery } from '@studio/ui/component-atoms.ts';
-import { PAGE_TOPLINE, PageFrame } from '@studio/ui/page-frame.tsx';
+import { studioClientEntry } from '@studio/ui/binding/client-entry.ts';
+import { useQuery } from '@studio/ui/binding/component-atoms.ts';
+import { PAGE_TOPLINE, PageFrame } from '@studio/ui/components/page-frame.tsx';
 import { Struct } from 'effect';
 import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';

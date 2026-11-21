@@ -7,7 +7,7 @@ import { navigate } from 'remix/component';
  * How the page moves to another location: the Remix runtime's `navigate`, which a test replaces with its own through
  * a global layer of the atom runtime (`Atom.runtime.addGlobalLayer`).
  */
-export class PageNavigation extends Context.Reference<(href: string) => Promise<void>>('@studio/ui/page-navigation/PageNavigation', {
+export class PageNavigation extends Context.Reference<(href: string) => Promise<void>>('@studio/ui/binding/page-navigation/PageNavigation', {
   defaultValue: () => {
     return navigate;
   },

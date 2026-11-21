@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { type ClassName, classNames } from '#src/class-names.ts';
+import { type ClassName, classNames } from '#src/styles/class-names.ts';
 
 describe('Class names', () => {
   it.each<{ readonly expected: string; readonly names: readonly ClassName[] }>([

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#breakpoints": "@studio/ui/breakpoints.module.css",
+    "#breakpoints": "@studio/ui/styles/breakpoints.module.css",
     "#scripts/*": "./scripts/*",
     "#src/*.module.css": {
       "types": "./src/*.module.css.d.ts",

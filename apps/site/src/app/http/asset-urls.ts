@@ -1,6 +1,6 @@
 import { OperationError } from '@studio/shared/model/studio-failures.ts';
 import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
-import { STUDIO_CLIENT_SOURCE } from '@studio/ui/client-entry.ts';
+import { STUDIO_CLIENT_SOURCE } from '@studio/ui/binding/client-entry.ts';
 
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 

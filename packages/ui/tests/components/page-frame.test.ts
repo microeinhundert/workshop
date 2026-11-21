@@ -7,7 +7,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
-import { PAGE_TOPLINE, PageFrame, type PageTopline } from '#src/page-frame.tsx';
+import { PAGE_TOPLINE, PageFrame, type PageTopline } from '#src/components/page-frame.tsx';
 
 /**
  * The top line of a page in the library section.

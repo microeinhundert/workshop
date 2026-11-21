@@ -1,4 +1,4 @@
-import { pageRegistry } from '@studio/ui/page-registry.ts';
+import { pageRegistry } from '@studio/ui/binding/page-registry.ts';
 import { Console, Effect } from 'effect';
 import { run } from 'remix/component';
 

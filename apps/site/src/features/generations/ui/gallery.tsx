@@ -1,8 +1,8 @@
-import { ButtonLink } from '@studio/ui/button.tsx';
-import { studioClientEntry } from '@studio/ui/client-entry.ts';
-import { useQuery } from '@studio/ui/component-atoms.ts';
-import { PAGE_TOPLINE, PageFrame } from '@studio/ui/page-frame.tsx';
-import { PageHeading } from '@studio/ui/page-heading.tsx';
+import { studioClientEntry } from '@studio/ui/binding/client-entry.ts';
+import { useQuery } from '@studio/ui/binding/component-atoms.ts';
+import { ButtonLink } from '@studio/ui/components/button.tsx';
+import { PAGE_TOPLINE, PageFrame } from '@studio/ui/components/page-frame.tsx';
+import { PageHeading } from '@studio/ui/components/page-heading.tsx';
 import { Struct } from 'effect';
 import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';

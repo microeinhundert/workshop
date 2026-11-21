@@ -175,7 +175,7 @@ to BFL. Reference metadata includes `size` in bytes.
 
 The Studio opens on the private gallery at `/` and `/generations`; connection setup
 remains at `/connect`. All views share the document shell and navigation from
-`@studio/ui/studio-document.tsx` and the design tokens in `@studio/ui/tokens.module.css`; every component
+`@studio/ui/components/studio-document.tsx` and the design tokens in `@studio/ui/styles/tokens.module.css`; every component
 styles itself with a CSS module of its own. The responsive navigation rail becomes a compact header
 on mobile. The gallery retains pagination and confirmed deletion; result details
 retain the image download and full prompt. Connection status is read from Studio

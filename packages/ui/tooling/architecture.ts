@@ -8,11 +8,13 @@ import { HashMap } from 'effect';
 type UiRole = 'domain' | 'kernel' | 'presentation';
 
 /**
- * The UI kit's architecture, which its rule `ui/hexagonal-architecture` enforces: one presentation layer that imports
- * Effect, Remix and the domain, kernel and routes of `@studio/shared`, never its server-only adapters.
+ * The UI kit's architecture, which its rule `ui/hexagonal-architecture` enforces: three presentation layers, lowest
+ * first. `src/styles` holds the design tokens, base styles, breakpoints and class-name joining; `src/binding` binds
+ * Effect to the Remix component lifecycle; `src/components` holds the shared components, which may use both. Every
+ * layer imports Effect, Remix and the domain, kernel and routes of `@studio/shared`, never its server-only adapters.
  */
 export const UI_ARCHITECTURE: Architecture<UiRole> = {
-  layers: ['src'],
+  layers: ['src/styles', 'src/binding', 'src/components'],
   layerSpanningRoles: [],
   moduleRoles: HashMap.empty(),
   packageRoles: [

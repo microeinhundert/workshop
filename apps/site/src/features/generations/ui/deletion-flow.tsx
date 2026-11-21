@@ -1,9 +1,9 @@
 import { studioRoutes } from '@studio/shared/routes/studio-routes.ts';
-import { mutate } from '@studio/ui/atom-mutation.ts';
-import { useState } from '@studio/ui/component-atoms.ts';
-import { type ComponentProgram, onEvent } from '@studio/ui/component-programs.ts';
-import { navigateTo } from '@studio/ui/page-navigation.ts';
-import { type TrackedMutation, useTrackedMutation } from '@studio/ui/tracked-mutation.ts';
+import { mutate } from '@studio/ui/binding/atom-mutation.ts';
+import { useState } from '@studio/ui/binding/component-atoms.ts';
+import { type ComponentProgram, onEvent } from '@studio/ui/binding/component-programs.ts';
+import { navigateTo } from '@studio/ui/binding/page-navigation.ts';
+import { type TrackedMutation, useTrackedMutation } from '@studio/ui/binding/tracked-mutation.ts';
 import { Effect, Function, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';

@@ -6,8 +6,8 @@ import { Array, Effect } from 'effect';
 import { createElement } from 'remix/component';
 import { render } from 'remix/component/test';
 
-import { PreviewImage } from '#src/preview-image.tsx';
-import { type PreviewLayout, previewSizes } from '#src/preview-sizes.ts';
+import { PreviewImage } from '#src/components/preview-image.tsx';
+import { type PreviewLayout, previewSizes } from '#src/components/preview-sizes.ts';
 
 /**
  * A gallery preview link as the server presents it.

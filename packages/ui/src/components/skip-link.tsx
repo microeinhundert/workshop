@@ -1,4 +1,4 @@
-import styles from '#src/skip-link.module.css';
+import styles from '#src/components/skip-link.module.css';
 
 /**
  * The first focusable element of every page, jumping past the navigation to the page content.

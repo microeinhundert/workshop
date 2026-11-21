@@ -1,4 +1,4 @@
-import { PreviewImage } from '@studio/ui/preview-image.tsx';
+import { PreviewImage } from '@studio/ui/components/preview-image.tsx';
 import { Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 

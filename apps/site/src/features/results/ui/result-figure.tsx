@@ -1,4 +1,4 @@
-import { PreviewImage } from '@studio/ui/preview-image.tsx';
+import { PreviewImage } from '@studio/ui/components/preview-image.tsx';
 import type { Handle } from 'remix/component';
 
 import { ResultFigureCaption } from '#src/features/results/ui/result-figure-caption.tsx';

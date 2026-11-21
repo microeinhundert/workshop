@@ -1,4 +1,4 @@
-import styles from '#src/privacy-dot.module.css';
+import styles from '#src/components/privacy-dot.module.css';
 
 /**
  * The small accent dot that marks private content.

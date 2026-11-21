@@ -1,6 +1,6 @@
-import { studioClientEntry } from '@studio/ui/client-entry.ts';
-import { PAGE_TOPLINE, PageFrameLayout } from '@studio/ui/page-frame.tsx';
-import { PageHeading } from '@studio/ui/page-heading.tsx';
+import { studioClientEntry } from '@studio/ui/binding/client-entry.ts';
+import { PAGE_TOPLINE, PageFrameLayout } from '@studio/ui/components/page-frame.tsx';
+import { PageHeading } from '@studio/ui/components/page-heading.tsx';
 import { Option } from 'effect';
 import { clientEntry, type Handle } from 'remix/component';
 

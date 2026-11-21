@@ -4,7 +4,7 @@
   "description": "The Studio's frontend framework on Remix and Effect (atom bindings, component programs, tracked mutations) and its design system: tokens, base styles, breakpoints, the page frame and the shared components.",
   "type": "module",
   "imports": {
-    "#breakpoints": "./src/breakpoints.module.css",
+    "#breakpoints": "./src/styles/breakpoints.module.css",
     "#src/*.module.css": {
       "types": "./src/*.module.css.d.ts",
       "default": "./src/*.module.css"

@@ -3,9 +3,9 @@ import { BUSY, failedFor, IDLE, isBusy, type MutationProgress, withoutFailure } 
 import { Effect, type Option, Predicate } from 'effect';
 import { Atom, type AtomRegistry } from 'effect/reactivity';
 
-import { mutate } from '#src/atom-mutation.ts';
-import { type ComponentHandle, useState } from '#src/component-atoms.ts';
-import type { ComponentProgram } from '#src/component-programs.ts';
+import { mutate } from '#src/binding/atom-mutation.ts';
+import { type ComponentHandle, useState } from '#src/binding/component-atoms.ts';
+import type { ComponentProgram } from '#src/binding/component-programs.ts';
 
 /**
  * A component's tracked mutation, as {@link useTrackedMutation} returns it.

@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component';
 
-import styles from '#src/navigation-link.module.css';
+import styles from '#src/components/navigation-link.module.css';
 
 /**
  * Props of {@link NavigationLink}: its target, whether it is the current page, and its label.

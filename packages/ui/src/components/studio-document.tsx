@@ -1,11 +1,11 @@
 import type { Handle, RemixNode } from 'remix/component';
 
-import { classNames } from '#src/class-names.ts';
-import { SkipLink } from '#src/skip-link.tsx';
-import { type ActivePage, StudioSidebar } from '#src/studio-sidebar.tsx';
+import { SkipLink } from '#src/components/skip-link.tsx';
+import { type ActivePage, StudioSidebar } from '#src/components/studio-sidebar.tsx';
+import { classNames } from '#src/styles/class-names.ts';
 
-import base from '#src/base.module.css';
-import tokens from '#src/tokens.module.css';
+import base from '#src/styles/base.module.css';
+import tokens from '#src/styles/tokens.module.css';
 
 /**
  * Props of {@link StudioDocument}: the page's title and sidebar entry, the request's CSP nonce and the URLs of the

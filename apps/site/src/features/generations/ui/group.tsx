@@ -1,5 +1,5 @@
-import { studioClientEntry } from '@studio/ui/client-entry.ts';
-import { PAGE_TOPLINE, PageFrame } from '@studio/ui/page-frame.tsx';
+import { studioClientEntry } from '@studio/ui/binding/client-entry.ts';
+import { PAGE_TOPLINE, PageFrame } from '@studio/ui/components/page-frame.tsx';
 import { clientEntry, type Handle } from 'remix/component';
 
 import { latestGroupResult } from '#src/features/generations/model/group-display.ts';

@@ -14,7 +14,7 @@ import { galleryQuery } from '#src/shared/rpc/studio-queries.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
 import card from '#src/features/generations/ui/generation-card.module.css';
-import pill from '@studio/ui/state-pill.module.css';
+import pill from '@studio/ui/components/state-pill.module.css';
 
 /**
  * The Worker behind the gallery's Studio RPCs.
