@@ -93,7 +93,7 @@ export const selectCases = (candidate: CandidatePlan, rules: SelectionRules): Re
         return Result.succeed(candidate);
       },
       onSome: (item) => {
-        return Result.fail(planInvalid(`it finds nothing to test, but the pull request's test plan asks for "${item}".`));
+        return Result.fail(planInvalid(`it finds nothing to test ("${candidate.reason}"), but the pull request's test plan asks for "${item}".`));
       },
     });
   }

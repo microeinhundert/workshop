@@ -76,9 +76,9 @@ describe('Case selection', () => {
     assertSuccess(selectCases(nothing, { maxCases: 5, testPlanItems: [] }), nothing);
   });
 
-  it('rejects "nothing to test" when the pull request has a test plan', () => {
+  it('rejects "nothing to test" when the pull request has a test plan, naming the reason Claude gave', () => {
     const plan = selectCases({ kind: 'nothing-to-test', reason: 'A pure refactor.' }, { maxCases: 5, testPlanItems: ['Rejects a bad key'] });
 
-    assert.include(Result.getOrThrow(Result.flip(plan)).message, 'finds nothing to test');
+    assert.include(Result.getOrThrow(Result.flip(plan)).message, 'finds nothing to test ("A pure refactor.")');
   });
 });

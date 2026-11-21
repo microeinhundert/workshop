@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Schema, SchemaTransformation } from 'effect';
 
 import { BflBehaviourSchema } from '#src/bfl/bfl-behaviour.ts';
 import { NotTestedSchema, StepsSchema } from '#src/results/manifest.ts';
@@ -19,9 +19,12 @@ export const PlannedCaseSchema = Schema.Struct({
   scenario: ScenarioSchema,
   seededState: Schema.NonEmptyString.annotate({ description: 'One sentence that tells a reader of the report what state the case starts from.' }),
   steps: StepsSchema.annotate({ description: 'What the user does, step by step, each with what the app is expected to show.' }),
-  testPlanItem: Schema.OptionFromOptionalKey(Schema.String).annotate({
-    description: 'When the case covers an item of the pull request\'s "## Test plan" section: that item, copied character for character. Omit it for a case you added.',
-  }),
+  // The description sits on the encoded side, which the JSON Schema Claude answers in is generated from.
+  testPlanItem: Schema.OptionFromOptionalKey(
+    Schema.String.annotate({
+      description: 'When the case covers an item of the pull request\'s "## Test plan" section: that item, copied character for character. Null for a case you added.',
+    }),
+  ),
   userStory: Schema.NonEmptyString.annotate({ description: 'The user story the case covers: "As a …, I …, so that …".' }),
   usesOneOffBuilder: Schema.Boolean.annotate({
     description: "True only when the case needs a state no catalogue builder covers, which its spec will seed through the app's own tools after the scenario ran.",
@@ -42,16 +45,56 @@ const NothingToTestSchema = Schema.Struct({
 });
 
 /**
- * What the planner proposes for a pull request: every case worth running, the most important first, or the finding
- * that nothing is to test. The cap is applied afterwards (`selectCases`).
+ * The cases the planner proposes, every one worth running, the most important first.
  */
-export const CandidatePlanSchema = Schema.Union([
-  NothingToTestSchema,
-  Schema.Struct({
-    cases: Schema.Array(PlannedCaseSchema).check(Schema.isMinLength(1)).annotate({ description: 'Every case worth running, the most important first.' }),
-    kind: Schema.Literal('cases'),
-  }),
-]);
+const ProposedCasesSchema = Schema.Struct({ cases: Schema.Array(PlannedCaseSchema).check(Schema.isMinLength(1)), kind: Schema.Literal('cases') });
+
+/**
+ * Claude's answer that nothing is to test, read as the plan that says so.
+ */
+const NothingToTestAnswerSchema = Schema.Struct({
+  nothingToTest: Schema.NonEmptyString.annotate({ description: 'Why the pull request changes nothing a user can see in the browser.' }),
+}).pipe(
+  Schema.decodeTo(
+    Schema.toType(NothingToTestSchema),
+    SchemaTransformation.transform({
+      decode: ({ nothingToTest }) => {
+        return { kind: 'nothing-to-test' as const, reason: nothingToTest };
+      },
+      encode: ({ reason }) => {
+        return { nothingToTest: reason };
+      },
+    }),
+  ),
+);
+
+/**
+ * Claude's answer with cases, read as the plan that proposes them.
+ */
+const CasesAnswerSchema = Schema.Struct({
+  cases: ProposedCasesSchema.fields.cases.annotate({ description: 'Every case worth running, the most important first.' }),
+}).pipe(
+  Schema.decodeTo(
+    Schema.toType(ProposedCasesSchema),
+    SchemaTransformation.transform({
+      decode: ({ cases }) => {
+        return { cases, kind: 'cases' as const };
+      },
+      encode: ({ cases }) => {
+        return { cases };
+      },
+    }),
+  ),
+);
+
+/**
+ * What the planner proposes for a pull request: every case worth running, the most important first, or the finding
+ * that nothing is to test. The cap is applied afterwards (`selectCases`). Claude answers each branch under a key of
+ * its own (`cases` or `nothingToTest`) rather than a shared `kind`: structured output fixes the keys of each branch
+ * in their order, so a key two branches hold at different places would let Claude's first key commit it to the wrong
+ * branch.
+ */
+export const CandidatePlanSchema = Schema.Union([NothingToTestAnswerSchema, CasesAnswerSchema]);
 
 /**
  * What the planner proposes for a pull request.
@@ -62,10 +105,7 @@ export type CandidatePlan = typeof CandidatePlanSchema.Type;
  * The plan of a run: the cases it executes and the planned cases it leaves out, or the finding that nothing is to
  * test.
  */
-export const PlanSchema = Schema.Union([
-  NothingToTestSchema,
-  Schema.Struct({ cases: Schema.Array(PlannedCaseSchema).check(Schema.isMinLength(1)), kind: Schema.Literal('cases'), notTested: Schema.Array(NotTestedSchema) }),
-]);
+export const PlanSchema = Schema.Union([NothingToTestSchema, Schema.Struct({ ...ProposedCasesSchema.fields, notTested: Schema.Array(NotTestedSchema) })]);
 
 /**
  * The plan of a run.
