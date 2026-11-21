@@ -1,4 +1,4 @@
-import { Array, HashSet, Predicate, String } from 'effect';
+import { Array, HashSet, Predicate, RegExp, String } from 'effect';
 import { defineRule, type ESTree, type Options, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isConstAssertion, type TypeAssertion } from '../shared/type-assertions.ts';
@@ -12,11 +12,6 @@ const DEFAULT_SAFETY_MARKERS: Array.NonEmptyReadonlyArray<string> = ['SAFETY'];
  * Statements and class members whose leading comments justify the assertions they contain.
  */
 const COMMENT_OWNER_TYPES = HashSet.make('ExpressionStatement', 'PropertyDefinition', 'ReturnStatement', 'ThrowStatement', 'VariableDeclaration');
-
-/**
- * Characters that carry a meaning in regular expressions and are escaped inside a marker.
- */
-const REGEX_SYNTAX = /[.*+?^${}()|[\]\\]/gu;
 
 /**
  * An assertion under inspection, the source it appears in, and the pattern a justification comment must match.
@@ -54,9 +49,9 @@ const configuredSafetyMarkers = (option: Options[number] | undefined): Array.Non
  * Pattern for a comment that starts a word with one of the markers, then a colon and a non-blank justification.
  */
 const markerPattern = (markers: readonly string[]): RegExp => {
-  const alternation = Array.join(Array.map(markers, String.replaceAll(REGEX_SYNTAX, globalThis.String.raw`\$&`)), '|');
+  const alternation = Array.join(Array.map(markers, RegExp.escape), '|');
 
-  return new RegExp(globalThis.String.raw`(?:^|[^\p{L}\p{N}_])(?:${alternation})\s*:\s*\S`, 'u');
+  return new RegExp.RegExp(globalThis.String.raw`(?:^|[^\p{L}\p{N}_])(?:${alternation})\s*:\s*\S`, 'u');
 };
 
 /**

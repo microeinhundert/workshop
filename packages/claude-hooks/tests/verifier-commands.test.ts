@@ -11,7 +11,6 @@ describe('Verifier commands', () => {
     { command: 'npm run fmt:check' },
     { command: 'npm run boundaries' },
     { command: 'npm run test -- --filter=@studio/site' },
-    { command: 'export PATH=/opt/homebrew/bin:$PATH && npm run check' },
     { command: 'git status' },
     { command: 'git diff --stat HEAD~1' },
     { command: 'git log --oneline -5' },
@@ -39,6 +38,7 @@ describe('Verifier commands', () => {
     { command: 'git checkout main' },
     { command: 'git push' },
     { command: 'rm -rf node_modules' },
+    { command: 'export PATH=/tmp/bin:$PATH && npm run check' },
   ])('refuses $command', ({ command }) => {
     const admission = admitVerifierCommand(command);
 
