@@ -7,7 +7,7 @@ import { defineConfig } from 'vite-plus';
 
 import hosting from './.openai/hosting.json' with { type: 'json' };
 import { SITE_LINT } from './scripts/vite/oxlint.ts';
-import { GENERATED_PATHS, VENDORED_PATHS } from './scripts/vite/project-paths.ts';
+import { GENERATED_PATHS } from './scripts/vite/project-paths.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
@@ -43,7 +43,7 @@ export default defineConfig({
   },
   css: STUDIO_CSS,
   fmt: {
-    ignorePatterns: [...GENERATED_PATHS, ...VENDORED_PATHS, 'package-lock.json'],
+    ignorePatterns: [...GENERATED_PATHS, 'package-lock.json'],
     printWidth: 220,
     singleQuote: true,
     sortImports: true,

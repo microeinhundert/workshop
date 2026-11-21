@@ -1,7 +1,7 @@
 version: 2
 
 updates:
-  # One npm workspace: the root lockfile covers the Site, the browser tests package and Turborepo.
+  # One npm workspace: the root lockfile covers every package in apps/ and packages/, and Turborepo.
   - package-ecosystem: npm
     directory: /
     schedule:

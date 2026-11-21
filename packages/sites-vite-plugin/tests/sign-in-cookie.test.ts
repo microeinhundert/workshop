@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
 import { Option } from 'effect';
 
-import { isSignedIn, requestCookies, signInCookie } from '#src/sign-in-cookie.ts';
+import { isSignedIn, requestCookies, signInCookies } from '#src/sign-in-cookie.ts';
 
 describe('Sign-in cookie', () => {
   it('separates the sign-in cookie from the application cookies, which keep their pairs verbatim', () => {
@@ -24,15 +24,17 @@ describe('Sign-in cookie', () => {
     assert.strictEqual(Option.some(header).pipe(requestCookies, isSignedIn), signedIn);
   });
 
-  it('signs in with a site-wide, script-hidden, same-site cookie', () => {
-    assertSuccess(signInCookie(true, false), '__sites_local_auth=1; Path=/; HttpOnly; SameSite=Lax');
-  });
-
-  it('signs out by expiring the cookie', () => {
-    assertSuccess(signInCookie(false, false), '__sites_local_auth=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax');
+  it('signs in with a site-wide, script-hidden, same-site cookie and out by expiring it', () => {
+    assertSuccess(signInCookies(false), {
+      signIn: '__sites_local_auth=1; Path=/; HttpOnly; SameSite=Lax',
+      signOut: '__sites_local_auth=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax',
+    });
   });
 
   it('sends the cookie over HTTPS only when the server uses HTTPS', () => {
-    assertSuccess(signInCookie(true, true), '__sites_local_auth=1; Path=/; HttpOnly; Secure; SameSite=Lax');
+    assertSuccess(signInCookies(true), {
+      signIn: '__sites_local_auth=1; Path=/; HttpOnly; Secure; SameSite=Lax',
+      signOut: '__sites_local_auth=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax',
+    });
   });
 });

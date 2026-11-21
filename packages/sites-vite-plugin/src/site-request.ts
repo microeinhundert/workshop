@@ -1,12 +1,12 @@
 import { Array, HashSet, Option, Result, String } from 'effect';
-import { Headers, Url } from 'effect/http';
+import { Headers, type HttpMethod, Url } from 'effect/http';
 
 /**
  * A request to the development server as the sign-in emulation reads it.
  */
 export interface SiteRequest {
   readonly headers: Headers.Headers;
-  readonly method: string;
+  readonly method: Option.Option<HttpMethod.HttpMethod>;
   readonly remoteAddress: Option.Option<string>;
   readonly url: string;
 }

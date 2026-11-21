@@ -1,5 +1,5 @@
 import { Array, Option, String } from 'effect';
-import { Headers } from 'effect/http';
+import { Headers, HttpMethod } from 'effect/http';
 import type { Connect } from 'vite-plus';
 
 import type { HeaderEdit } from '#src/sign-in-outcome.ts';
@@ -23,9 +23,7 @@ interface BareResponse {
 export const siteRequest = (request: IncomingMessage): SiteRequest => {
   return {
     headers: Headers.fromInput(request.headers),
-    method: Option.getOrElse(Option.fromUndefinedOr(request.method), () => {
-      return String.empty;
-    }),
+    method: Option.filter(Option.fromUndefinedOr(request.method), HttpMethod.isHttpMethod),
     remoteAddress: Option.fromUndefinedOr(request.socket.remoteAddress),
     url: Option.getOrElse(Option.fromUndefinedOr(request.url), () => {
       return '/';

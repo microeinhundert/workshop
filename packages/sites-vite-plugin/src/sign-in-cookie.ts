@@ -60,15 +60,22 @@ export const isSignedIn = (cookies: RequestCookies) => {
 };
 
 /**
- * The `Set-Cookie` value that signs the browser in, or out by expiring the cookie: site-wide, unreadable by scripts,
+ * The `Set-Cookie` values that sign the browser in and out.
+ */
+export interface SignInCookies {
+  readonly signIn: string;
+  readonly signOut: string;
+}
+
+/**
+ * The `Set-Cookie` values that sign the browser in, and out by expiring the cookie: site-wide, unreadable by scripts,
  * sent on top-level navigations from other sites, and over HTTPS only when the server uses it.
  */
-export const signInCookie = (signedIn: boolean, secure: boolean) => {
+export const signInCookies = (secure: boolean): Result.Result<SignInCookies, Cookies.CookiesError> => {
   const options: NonNullable<Cookies.Cookie['options']> = { httpOnly: true, path: '/', sameSite: 'lax', secure };
 
-  if (!signedIn) {
-    return Cookies.makeCookie(SIGN_IN_COOKIE, '', { ...options, maxAge: 0 }).pipe(Result.map(Cookies.serializeCookie));
-  }
-
-  return Cookies.makeCookie(SIGN_IN_COOKIE, SIGNED_IN, options).pipe(Result.map(Cookies.serializeCookie));
+  return Result.all({
+    signIn: Cookies.makeCookie(SIGN_IN_COOKIE, SIGNED_IN, options).pipe(Result.map(Cookies.serializeCookie)),
+    signOut: Cookies.makeCookie(SIGN_IN_COOKIE, '', { ...options, maxAge: 0 }).pipe(Result.map(Cookies.serializeCookie)),
+  });
 };

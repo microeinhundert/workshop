@@ -1,4 +1,4 @@
-import { Effect, type FileSystem, Option, type Path, Ref, Schema } from 'effect';
+import { Array, Effect, type FileSystem, Option, type Path, Ref, Schema } from 'effect';
 
 import { AUTHORING_INSTRUCTIONS } from '#src/authoring/authoring-instructions.ts';
 import type { CaseAuthor, Judgement } from '#src/authoring/case-author.ts';
@@ -56,6 +56,36 @@ const keptFiles = (outcome: SpecOutcome) => {
 };
 
 /**
+ * Separates the sections of a prompt by a blank line.
+ */
+const PROMPT_SECTION_SEPARATOR = '\n\n';
+
+/**
+ * What Claude reads when it writes the first spec of a case.
+ */
+const firstSpecPrompt = (caseJson: string) => {
+  return Array.join(['Write the spec for this case:', caseJson], PROMPT_SECTION_SEPARATOR);
+};
+
+/**
+ * A failed run of a spec as Claude judges it: the spec's file, the case as JSON, what Playwright reported and what
+ * the browser kept.
+ */
+interface FailedRun {
+  readonly caseJson: string;
+  readonly failure: string;
+  readonly outcome: SpecOutcome;
+  readonly specFile: string;
+}
+
+/**
+ * What Claude reads when it judges a failed run of a spec.
+ */
+const judgePrompt = ({ caseJson, failure, outcome, specFile }: FailedRun) => {
+  return Array.join([`The spec ${specFile} failed for this case:`, caseJson, 'Playwright reported:', failure, keptFiles(outcome), 'Judge who is at fault.'], PROMPT_SECTION_SEPARATOR);
+};
+
+/**
  * Claude as the author of one case's spec: it writes the first spec from the planned case and, after a failed run,
  * judges whether the app or the spec is at fault and repairs a faulty spec. Each spec is saved in the workspace
  * under the case's id and the number of the attempt.
@@ -82,7 +112,7 @@ export const claudeAuthor = Effect.fnUntraced(function* ({ model, planned, works
    * Has Claude write the first spec of the case and saves it.
    */
   const firstSpec = Effect.gen(function* () {
-    const answer = yield* claude.runTask({ ...task, answer: FirstSpecAnswerSchema, prompt: `Write the spec for this case:\n\n${caseJson}` });
+    const answer = yield* claude.runTask({ ...task, answer: FirstSpecAnswerSchema, prompt: firstSpecPrompt(caseJson) });
 
     return yield* save(answer.spec);
   });
@@ -91,8 +121,7 @@ export const claudeAuthor = Effect.fnUntraced(function* ({ model, planned, works
    * Has Claude judge a failed run of a spec and saves the repaired spec when the spec was at fault.
    */
   const judge = Effect.fnUntraced(function* (spec: string, outcome: SpecOutcome, failure: string) {
-    const prompt = `The spec ${workspace.access.checkout}/browser-tests/${spec} failed for this case:\n\n${caseJson}\n\nPlaywright reported:\n\n${failure}\n\n${keptFiles(outcome)}\n\nJudge who is at fault.`;
-    const answer = yield* claude.runTask({ ...task, answer: JudgementAnswerSchema, prompt });
+    const answer = yield* claude.runTask({ ...task, answer: JudgementAnswerSchema, prompt: judgePrompt({ caseJson, failure, outcome, specFile: `${workspace.packageRoot}/${spec}` }) });
 
     if (answer.fault === 'app') {
       const blamed: Judgement = { explanation: answer.explanation, fault: 'app' };

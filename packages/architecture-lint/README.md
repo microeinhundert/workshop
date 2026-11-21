@@ -4,11 +4,11 @@ The hexagonal-architecture Oxlint rule. A package declares its architecture (lay
 
 ## Exports
 
-| Export                                           | Module                        | What it is                                                                                                                                                                                                |
-| ------------------------------------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@studio/architecture-lint/architecture`         | `src/architecture.ts`         | `Architecture<Role>`, `RoleRule<Role>` and `SourceModule<Role>`: the declaration a package writes.                                                                                                        |
-| `@studio/architecture-lint/dependency-violation` | `src/dependency-violation.ts` | `classifySource(architecture, path)` (a source path's layer and role) and `dependencyViolation(architecture, sourcePath, specifier)` (why an import breaks the architecture), for dependency-graph tests. |
-| `@studio/architecture-lint/plugin`               | `src/architecture-plugin.ts`  | `architecturePlugin(name, architecture)`: an Oxlint plugin with the one rule `<name>/hexagonal-architecture`.                                                                                             |
+| Export                                           | Module                        | What it is                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@studio/architecture-lint/architecture`         | `src/architecture.ts`         | `Architecture<Role>`, `RoleRule<Role>` and `SourceModule<Role>`: the declaration a package writes.                                                                                                                                                                                      |
+| `@studio/architecture-lint/dependency-violation` | `src/dependency-violation.ts` | `classifySource(architecture, path)` (a source path's layer and role), `workspaceRole(architecture, specifier)` (the role a workspace module plays) and `dependencyViolation(architecture, sourcePath, specifier)` (why an import breaks the architecture), for dependency-graph tests. |
+| `@studio/architecture-lint/plugin`               | `src/architecture-plugin.ts`  | `architecturePlugin(name, architecture)`: an Oxlint plugin with the one rule `<name>/hexagonal-architecture`.                                                                                                                                                                           |
 
 ## Declaring an architecture
 
@@ -24,11 +24,11 @@ A package lints with its architecture by default-exporting `architecturePlugin('
 
 ## Development
 
-The package follows the code rules of `apps/site/CONVENTIONS.md`. Oxlint loads its modules before any subpath import resolves, so `src/` imports its neighbours relatively; `vite.config.ts` lifts `eslint/no-restricted-imports` and the rules that assume an application runtime for `src/**`. `tests/dependency-violation.test.ts` and `tests/hexagonal-architecture-rule.test.ts` (Oxlint's `RuleTester`) run against the small fixture architecture in `tests/helpers/layered-architecture.ts`.
+The package follows the code rules of `apps/site/CONVENTIONS.md`. Oxlint loads its modules before any subpath import resolves, so `src/` imports its neighbours relatively; `vite.config.ts` lifts `eslint/no-restricted-imports` and the rules that assume an application runtime for `src/**`. `tests/dependency-violation.test.ts` and `tests/hexagonal-architecture-rule.test.ts` (`ruleTester` of `@studio/oxlint-config/rule-tester`) run against the small fixture architecture in `tests/helpers/layered-architecture.ts`; Vitest runs with `globals: true`, because `RuleTester` reports its cases through the global `describe` and `it`. Tests mirror `src/` in `tests/`, which the Site's `tests/tooling/test-layout.test.ts` checks.
 
 ```sh
 npm run fmt          # format
 npm run fmt:check    # format check
 npm run lint         # house rules, the Effect language service and the type check
-npm test             # the rule suites
+npm test             # every suite
 ```

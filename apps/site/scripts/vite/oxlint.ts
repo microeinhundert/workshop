@@ -1,7 +1,7 @@
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import type { OxlintConfig } from 'vite-plus/lint';
 
-import { GENERATED_PATHS, VENDORED_PATHS } from './project-paths.ts';
+import { GENERATED_PATHS } from './project-paths.ts';
 
 /**
  * Site files where a house rule or an Effect replacement does not apply, each with its reason.
@@ -41,11 +41,11 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 
 /**
  * The Site's Oxlint configuration: the Studio's shared preset, the Site's architecture rule (the `site` plugin in
- * `tooling/lint/`) and the Site's own exemptions. Generated and vendored files are not linted.
+ * `tooling/lint/`) and the Site's own exemptions. Generated files are not linted.
  */
 export const SITE_LINT: OxlintConfig = {
   ...STUDIO_LINT,
-  ignorePatterns: [...GENERATED_PATHS, ...VENDORED_PATHS],
+  ignorePatterns: GENERATED_PATHS,
   jsPlugins: [...(STUDIO_LINT.jsPlugins ?? []), './tooling/lint/site-plugin.ts'],
   overrides: [...(STUDIO_LINT.overrides ?? []), ...SITE_EXEMPTIONS],
   rules: { ...STUDIO_LINT.rules, 'site/hexagonal-architecture': 'error' },

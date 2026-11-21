@@ -16,6 +16,35 @@ The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`,
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repository root, created when the first term or decision is recorded. See `docs/agents/domain.md`.
 
+## Agent resources
+
+The agent harness lives here, at the repository root, for agents started anywhere in the repository; a package keeps only its own `AGENTS.md` (with a `CLAUDE.md` symlink to it), such as [`apps/site/AGENTS.md`](apps/site/AGENTS.md). The repository follows the open Agents conventions read by ChatGPT and Codex; Claude Code reads the same files through symlinks (`CLAUDE.md` → `AGENTS.md`, `.claude/skills` → `.agents/skills`, `.claude/agents` → `.agents/agents`). Edit only the canonical files.
+
+- **Skills** in `.agents/skills/`:
+
+  | Skill                                                                      | Use for                                                                  |
+  | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+  | [`effect`](.agents/skills/effect/SKILL.md)                                 | Studio's Effect playbook (official docs and community)                   |
+  | [`effect-ts`](.agents/skills/effect-ts/SKILL.md)                           | Official Effect setup guidance                                           |
+  | [`remix`](.agents/skills/remix/SKILL.md)                                   | Official Remix 3 app development                                         |
+  | [`remix-playbook`](.agents/skills/remix-playbook/SKILL.md)                 | Studio's Remix web layer playbook (router, middleware)                   |
+  | [`cloudflare`](.agents/skills/cloudflare/SKILL.md)                         | Official Cloudflare platform reference (R2, bindings, ...)               |
+  | [`workers-best-practices`](.agents/skills/workers-best-practices/SKILL.md) | Official Workers code review and production patterns                     |
+  | [`workers-development`](.agents/skills/workers-development/SKILL.md)       | Official Workers development workflow                                    |
+  | [`wrangler`](.agents/skills/wrangler/SKILL.md)                             | Official Wrangler and local Workers runtime configuration                |
+  | [`grilling`](.agents/skills/grilling/SKILL.md)                             | Stress-testing a plan or design through a relentless interview           |
+  | [`implement`](.agents/skills/implement/SKILL.md)                           | Implementing a spec or tickets test-first, then reviewing and committing |
+  | [`tdd`](.agents/skills/tdd/SKILL.md)                                       | Red-green-refactor at agreed seams (used by `implement`)                 |
+  | [`codebase-design`](.agents/skills/codebase-design/SKILL.md)               | Deep-module vocabulary: modules, interfaces, seams (used by `tdd`)       |
+
+  Third-party skills are installed from skills.sh with the skills CLI (`npx skills add`, run from the repository root), never copied in by hand; [`skills-lock.json`](skills-lock.json) pins them and [`.agents/VENDORED.md`](.agents/VENDORED.md) lists their sources, licenses and the install, pin and update commands. Do not edit them; reinstall or update them through the CLI. `effect` and `remix-playbook` are the Studio's own playbooks. The ChatGPT Sites skill comes with the Sites plugin in ChatGPT and Codex and is not installed here.
+
+- **Rules**: the vendored Cloudflare Workers rule [`.agents/rules/cloudflare-workers.md`](.agents/rules/cloudflare-workers.md), pinned in `.agents/VENDORED.md`.
+
+- **Agents** in `.agents/agents/`, one Markdown file each (name, description and tools in its front matter, its instructions below): [`effect-auditor`](.agents/agents/effect-auditor.md) audits Effect usage in any workspace package, read-only, against the documentation and source of the installed Effect version and reports what does not hold, what holds partially and where the Effect playbook has drifted. Run it after larger Effect changes and before relying on the playbook for a new pattern.
+
+- **MCP servers** for current documentation, configured in [`.codex/config.toml`](.codex/config.toml) (Codex and ChatGPT agents) and [`.mcp.json`](.mcp.json) (Claude Code); keep both in sync, since the formats differ and cannot be symlinked: `openai-docs` (ChatGPT Sites, plugins, Codex), `cloudflare-docs` (Workers, R2, Wrangler) and `effect-docs` (Effect).
+
 <!-- BEGIN:turborepo-agent-rules -->
 
 # This is NOT the Turborepo you know

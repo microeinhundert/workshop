@@ -1,21 +1,10 @@
-import { Array, Effect, Option, String } from 'effect';
+import { Array, Option, String } from 'effect';
 import { Headers } from 'effect/http';
 
-import { SIGN_IN_PATH } from '#src/auth-routes.ts';
 import { returnPath } from '#src/return-path.ts';
-import { signInCookie } from '#src/sign-in-cookie.ts';
 import { bareAnswer, PRIVATE_NO_STORE, SIGN_IN_OUTCOME, type SignInOutcome } from '#src/sign-in-outcome.ts';
+import type { SignInAction } from '#src/sign-in-server.ts';
 import type { SiteRequest } from '#src/site-request.ts';
-
-/**
- * Methods the sign-in path answers: a navigation only.
- */
-const SIGN_IN_METHODS: readonly string[] = ['GET'];
-
-/**
- * Methods the sign-out path answers: a navigation or a form post.
- */
-const SIGN_OUT_METHODS: readonly string[] = ['GET', 'POST'];
 
 /**
  * Query parameter naming the path a sign-in or sign-out returns to.
@@ -55,9 +44,7 @@ const isPrefetch = (request: SiteRequest) => {
  * The answer to a request the sign-in or sign-out path does not act on: one from another site, a prefetch, or a method
  * the path does not allow, answered with the methods it does. None for a request it acts on.
  */
-const refusalOf = (request: SiteRequest, url: URL, signIn: boolean): Option.Option<SignInOutcome> => {
-  const methods = signIn ? SIGN_IN_METHODS : SIGN_OUT_METHODS;
-
+const refusalOf = (request: SiteRequest, url: URL, { methods }: SignInAction): Option.Option<SignInOutcome> => {
   if (isCrossSite(request, url)) {
     return Option.some(bareAnswer(403));
   }
@@ -66,7 +53,11 @@ const refusalOf = (request: SiteRequest, url: URL, signIn: boolean): Option.Opti
     return Option.some(bareAnswer(204));
   }
 
-  if (!Array.contains(methods, request.method)) {
+  const allowed = Option.exists(request.method, (method) => {
+    return Array.contains(methods, method);
+  });
+
+  if (!allowed) {
     return Option.some(SIGN_IN_OUTCOME.Respond({ headers: { ...PRIVATE_NO_STORE, allow: Array.join(methods, ', ') }, status: 405 }));
   }
 
@@ -78,17 +69,15 @@ const refusalOf = (request: SiteRequest, url: URL, signIn: boolean): Option.Opti
  * return path: `303 See Other` after a form post, `302 Found` otherwise. Requests from another site are refused,
  * prefetches are answered without effect and other methods are rejected with the methods the path allows.
  */
-export const signInExchange = Effect.fn('signInExchange')(function* (request: SiteRequest, url: URL, secure: boolean) {
-  const signIn = url.pathname === SIGN_IN_PATH;
-  const refusal = refusalOf(request, url, signIn);
+export const signInExchange = (request: SiteRequest, url: URL, action: SignInAction): SignInOutcome => {
+  const refusal = refusalOf(request, url, action);
 
   if (Option.isSome(refusal)) {
     return refusal.value;
   }
 
-  const cookie = yield* Effect.fromResult(signInCookie(signIn, secure));
   const location = returnPath(Option.fromNullOr(url.searchParams.get(RETURN_TO)));
-  const status = request.method === 'POST' ? 303 : 302;
+  const status = Option.contains(request.method, 'POST') ? 303 : 302;
 
-  return SIGN_IN_OUTCOME.Respond({ headers: { ...PRIVATE_NO_STORE, location, 'set-cookie': cookie }, status });
-});
+  return SIGN_IN_OUTCOME.Respond({ headers: { ...PRIVATE_NO_STORE, location, 'set-cookie': action.cookie }, status });
+};

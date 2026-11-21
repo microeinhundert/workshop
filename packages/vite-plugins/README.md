@@ -1,6 +1,6 @@
 # @studio/vite-plugins
 
-The Studio's own Vite plugins. The package carries the Turborepo tag `config`.
+The Studio's own Vite plugins: CSS module scoping with generated class-name typings, and the browser bundle embedded into the Worker as the virtual `studio:assets` module. The package carries the Turborepo tag `config`.
 
 ## Exports
 
@@ -15,7 +15,7 @@ The Site registers both plugins in `apps/site/vite.config.ts` and declares the `
 
 ## Development
 
-The package follows the code rules of `apps/site/CONVENTIONS.md`. Every module is build tooling that Vite runs, so `vite.config.ts` lifts the rules that assume an application runtime for `src/**` (`studio/no-detached-effect-run`, `studio/no-effect-promise`, `studio/no-encoded-failure-cause`). The Site's deployment-artifact suite (`apps/site/tests/app/worker.artifact.test.ts`) tests the plugins through the built Worker.
+The package follows the code rules of `apps/site/CONVENTIONS.md`. Every module is build tooling that Vite runs, so `vite.config.ts` lifts the rules that assume an application runtime for `src/**` (`studio/no-detached-effect-run`, `studio/no-effect-promise`, `studio/no-encoded-failure-cause`). The package has no suites of its own: the Site's deployment-artifact suite (`apps/site/tests/app/worker.artifact.test.ts`) tests the plugins through the built Worker.
 
 ```sh
 npm run fmt          # format
