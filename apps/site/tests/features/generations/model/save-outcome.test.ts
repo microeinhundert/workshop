@@ -3,7 +3,7 @@ import { assertFailure, assertSome, assertSuccess } from '@effect/vitest/utils';
 import { Option, Schema } from 'effect';
 
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
-import { refusedSave, requireWritten, SaveOutcomeSchema, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
+import { refusedSave, requireWritten, SAVE_OUTCOME, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { generation } from '#tests/helpers/generation-records.ts';
 
@@ -40,14 +40,14 @@ describe('Record replacement', () => {
 
     assertSome(
       refusal,
-      SaveOutcomeSchema.cases.Deleted.make({
+      SAVE_OUTCOME.Deleted({
         tombstone,
       }),
     );
   });
 
   it('fails a refused save as not found', () => {
-    const outcome = SaveOutcomeSchema.cases.Deleted.make({
+    const outcome = SAVE_OUTCOME.Deleted({
       tombstone: generation('Deleted'),
     });
 

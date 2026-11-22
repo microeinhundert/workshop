@@ -1,28 +1,32 @@
-import { Option, Result, Schema } from 'effect';
+import { Data, Option, Result } from 'effect';
 
-import { type GenerationRecord, GenerationRecordSchema } from '#src/features/generations/model/generation-record.ts';
+import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * What saving a generation record did: it was written, or it was refused because the stored record is a deletion
- * tombstone, which the outcome carries so callers need not read it again.
+ * tombstone, which the outcome carries so callers need not read it again. A plain tagged value, not a Schema union:
+ * it is never encoded, and a Schema constructor would rebuild a generation tombstone as the group class its fields
+ * also satisfy.
  */
-export const SaveOutcomeSchema = Schema.TaggedUnion({
-  Deleted: {
-    tombstone: GenerationRecordSchema,
-  },
-  Written: {},
-});
+export type SaveOutcome =
+  | {
+      readonly _tag: 'Deleted';
+      readonly tombstone: GenerationRecord;
+    }
+  | {
+      readonly _tag: 'Written';
+    };
 
 /**
- * What saving a generation record did.
+ * Constructors and matchers of {@link SaveOutcome}.
  */
-export type SaveOutcome = typeof SaveOutcomeSchema.Type;
+export const SAVE_OUTCOME = Data.taggedEnum<SaveOutcome>();
 
 /**
  * The outcome of a save that replaced the stored record.
  */
-export const WRITTEN = SaveOutcomeSchema.cases.Written.make({});
+export const WRITTEN = SAVE_OUTCOME.Written();
 
 /**
  * The outcome that refuses replacing the stored record with a candidate, or none when the candidate may replace it.
@@ -35,7 +39,7 @@ export const refusedSave = (stored: Option.Option<GenerationRecord>, candidate: 
     }
 
     return Option.some(
-      SaveOutcomeSchema.cases.Deleted.make({
+      SAVE_OUTCOME.Deleted({
         tombstone: current,
       }),
     );
@@ -45,7 +49,7 @@ export const refusedSave = (stored: Option.Option<GenerationRecord>, candidate: 
 /**
  * Fails with a not-found error unless the save was written, so a record deleted meanwhile ends the operation.
  */
-export const requireWritten = SaveOutcomeSchema.match({
+export const requireWritten = SAVE_OUTCOME.$match({
   Deleted: (): Result.Result<void, NotFoundError> => {
     return Result.fail(
       NotFoundError.make({
