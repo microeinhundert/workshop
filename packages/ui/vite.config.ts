@@ -9,7 +9,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
 const UI_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The browser has no application runtime: component programs start the page's effects.
-    files: ['src/binding/component-programs.ts'],
+    files: ['src/lib/component-programs.ts'],
     rules: {
       'studio/no-detached-effect-run': 'off',
     },

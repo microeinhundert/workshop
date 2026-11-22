@@ -1,4 +1,4 @@
-import type { ComponentProgram } from '@studio/ui/binding/component-programs.ts';
+import type { ComponentProgram } from '@studio/ui/lib/component-programs.ts';
 import { Effect, MutableRef, Option } from 'effect';
 import { SecureRandom, WebCrypto } from 'effect/crypto';
 

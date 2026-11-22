@@ -1,6 +1,6 @@
-import { onEvent } from '@studio/ui/binding/component-programs.ts';
-import { isBusy } from '@studio/ui/binding/mutation-progress.ts';
 import { Button, ButtonLink } from '@studio/ui/components/button/button.tsx';
+import { onEvent } from '@studio/ui/lib/component-programs.ts';
+import { isBusy } from '@studio/ui/lib/mutation-progress.ts';
 import { Function, Option } from 'effect';
 import type { Handle } from 'remix/component';
 

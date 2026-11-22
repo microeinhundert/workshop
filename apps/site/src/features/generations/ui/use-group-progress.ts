@@ -1,4 +1,4 @@
-import { useAtom, useQuery, useState } from '@studio/ui/binding/component-atoms.ts';
+import { useAtom, useQuery, useState } from '@studio/ui/lib/component-atoms.ts';
 import { Effect, Option, Struct } from 'effect';
 import { AsyncResult, Atom, type Hydration } from 'effect/reactivity';
 import type { Handle } from 'remix/component';
