@@ -60,7 +60,7 @@ const groupOf = (statuses: typeof MemberStatuses.Type) => {
 const summaryOf = (statuses: typeof MemberStatuses.Type) => {
   const { group, members } = groupOf(statuses);
 
-  return group.summary(members);
+  return group.summaryOf(members);
 };
 
 describe('Group summaries', () => {
@@ -181,6 +181,6 @@ describe('Group members', () => {
 
     const observed = group.observe(members).observe(grown);
 
-    assert.strictEqual(observed.summary().count, 3);
+    assert.strictEqual(observed.projection?.count, 3);
   });
 });

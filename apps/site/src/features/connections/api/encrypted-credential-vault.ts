@@ -6,6 +6,7 @@ import { findOneOption } from 'effect/sql/SqlSchema';
 
 import { requireEncryptionKey } from '#src/features/connections/api/encryption-key-guard.ts';
 import type { CredentialVault } from '#src/features/connections/model/credential-vault.ts';
+import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import type { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
@@ -35,14 +36,13 @@ export interface VaultCrypto {
 }
 
 /**
- * How a vault is bound: the crypto it seals with, the owning user, and how to read the worker's encryption key.
+ * How a vault seals: the crypto it seals with and how to read the worker's encryption key.
  * The key is read only when a credential is sealed or opened, so a missing or malformed key fails only the
  * operations that need it, and it stays redacted until it is imported for AES-GCM.
  */
 interface VaultOptions {
   readonly crypto: VaultCrypto;
   readonly encryptionKey: Effect.Effect<Option.Option<Redacted.Redacted>, CredentialConfigurationError>;
-  readonly userId: string;
 }
 
 /**
@@ -192,10 +192,10 @@ export class EncryptedCredentialVault implements CredentialVault {
   /**
    * Creates a vault over the user's credential rows with the worker's encryption key.
    */
-  constructor(sql: SqlClient, { crypto, encryptionKey, userId }: VaultOptions) {
+  constructor({ database, userId }: UserDatabase, { crypto, encryptionKey }: VaultOptions) {
     this.crypto = crypto;
     this.encryptionKey = encryptionKey;
-    this.sql = sql;
+    this.sql = database.sql;
     this.userId = userId;
   }
 

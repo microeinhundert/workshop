@@ -1,7 +1,6 @@
 import { Array } from 'effect';
 import type { Handle } from 'remix/component';
 
-import { newestFirst } from '#src/features/generations/model/gallery-display.ts';
 import type { GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { GenerationCard } from '#src/features/generations/ui/generation-card/generation-card.tsx';
 
@@ -15,13 +14,13 @@ interface GenerationGridProps {
 }
 
 /**
- * The grid of generation cards, newest first.
+ * The grid of generation cards, in the order of the page that lists them.
  */
 export const GenerationGrid = (handle: Handle<GenerationGridProps>) => {
   return () => {
     return (
       <div aria-busy="false" aria-label="Saved generations" class={styles.grid} id="grid">
-        {Array.map(newestFirst(handle.props.cards), (card) => {
+        {Array.map(handle.props.cards, (card) => {
           return <GenerationCard card={card} key={`${card.draftId}/${card.requestId}`} />;
         })}
       </div>

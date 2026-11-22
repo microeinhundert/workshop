@@ -2,10 +2,13 @@ import { Array, Effect, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
+import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
 import { recordBody, recordRow } from '#src/features/generations/api/generation-rows.ts';
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
+import type { GroupMembershipRepository } from '#src/features/generations/model/group-membership-repository.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
+import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import { type GenerationRef, GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
 
@@ -25,10 +28,11 @@ const GroupColumnSchema = Schema.Struct({
 
 /**
  * Keeps the group memberships of one user's generations in the `group_id` column of the `generations` table, its one
- * stored place: reads a group's members in the order they were created and moves a generation that is alone into a new
- * group. A member claimed into its group names it from the start; a save never changes the column.
+ * stored place: reads the group of a generation and a group's members in the order they were created, and moves a
+ * generation that is alone into a new group. A member claimed into its group names it from the start; a save never
+ * changes the column.
  */
-export class SqlGenerationGroups {
+export class SqlGenerationGroups implements GroupMembershipRepository {
   readonly database: RecordDatabase;
 
   /**
@@ -36,11 +40,26 @@ export class SqlGenerationGroups {
    */
   readonly groupRow = findOneOption({
     execute: (ref: typeof GenerationRefSchema.Encoded) => {
-      return this.sql`SELECT group_id FROM generations WHERE ${this.keyOf(ref)} AND group_id IS NOT NULL`;
+      return this.sql`SELECT group_id FROM generations WHERE ${generationRowKey(this, ref)} AND group_id IS NOT NULL`;
     },
     Request: GenerationRefSchema,
     Result: GroupColumnSchema,
   });
+
+  /**
+   * Answers the group a generation belongs to, or none when it belongs to none or does not exist.
+   */
+  readonly groupOf = Effect.fn('SqlGenerationGroups.groupOf')(
+    {
+      self: this,
+    },
+    function* (ref: GenerationRef) {
+      const row = yield* this.groupRow(ref);
+
+      return Option.map(row, Struct.get('groupId'));
+    },
+    Effect.mapError(failure),
+  );
 
   /**
    * Reads the rows of a group's members, in the order they were created and ties in the order their rows were
@@ -90,32 +109,23 @@ export class SqlGenerationGroups {
 
       yield* this.database.atomically([
         this.sql`UPDATE generations SET group_id = ${row.requestId}, is_listed = 0
-          WHERE ${this.keyOf(original)} AND kind = 'generation' AND status <> 'Deleted' AND group_id IS NULL`,
+          WHERE ${generationRowKey(this, original)} AND kind = 'generation' AND status <> 'Deleted' AND group_id IS NULL`,
         this.sql`INSERT INTO generations (user_id, draft_id, request_id, kind, status, is_listed, created, body)
           SELECT ${row.userId}, ${row.draftId}, ${row.requestId}, ${row.kind}, ${row.status}, ${row.isListed}, ${row.created}, ${row.body}
-          WHERE EXISTS (SELECT 1 FROM generations WHERE ${this.keyOf(original)} AND group_id = ${row.requestId})`,
+          WHERE EXISTS (SELECT 1 FROM generations WHERE ${generationRowKey(this, original)} AND group_id = ${row.requestId})`,
       ]);
 
-      const joined = yield* this.groupRow(original);
-
-      return Option.map(joined, Struct.get('groupId'));
+      return yield* this.groupOf(original);
     },
     Effect.mapError(failure),
   );
 
   /**
-   * Keeps the given user's group memberships in the given database.
+   * Keeps the group memberships of the given user's database.
    */
-  constructor(database: RecordDatabase, userId: string) {
+  constructor({ database, userId }: UserDatabase) {
     this.database = database;
     this.sql = database.sql;
     this.userId = userId;
-  }
-
-  /**
-   * The condition that selects the user's row under a key.
-   */
-  keyOf(ref: typeof GenerationRefSchema.Encoded) {
-    return this.sql`user_id = ${this.userId} AND draft_id = ${ref.draftId} AND request_id = ${ref.requestId}`;
   }
 }

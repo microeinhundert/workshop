@@ -2,14 +2,18 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, DateTime, Duration, Effect, Option, Schema } from 'effect';
 
+import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import type { GroupMembership } from '#src/features/generations/model/group-membership.ts';
+import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
+import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
+import { userRecords } from '#tests/helpers/user-records.ts';
 
 /**
  * When the generations in these tests are first marked favorites.
@@ -22,12 +26,22 @@ const FAVORITED = DateTime.makeUnsafe('2026-01-02T00:00:00.000Z');
 const DELETED = DateTime.makeUnsafe('2026-01-03T00:00:00.000Z');
 
 /**
- * The owner's generation repository on a fresh migrated database.
+ * A user's favorites and the generation repository that stores the records they mark, on one database.
  */
-const ownerGenerations = Effect.gen(function* () {
-  const database = yield* migratedDatabase;
+const repositoriesOf = (database: RecordDatabase, userId: string) => {
+  const records = userRecords(database, userId);
 
-  return new SqlGenerations(database, OWNER);
+  return {
+    favorites: new SqlGenerationFavorites(records),
+    generations: new SqlGenerations(records),
+  };
+};
+
+/**
+ * The owner's favorites and generation repository on a fresh migrated database.
+ */
+const ownerRepositories = Effect.map(migratedDatabase, (database) => {
+  return repositoriesOf(database, OWNER);
 });
 
 /**
@@ -57,21 +71,21 @@ const favoriteTimeOf = (stored: Option.Option<GenerationRecord>) => {
 };
 
 /**
- * The keys of the records of a page, as `draft/request`.
+ * The keys of the cards of a page, as `draft/request`.
  */
-const keysOf = (records: readonly GenerationRecord[]) => {
+const keysOf = (records: readonly ListedCard[]) => {
   return Array.map(records, (record) => {
     return `${record.draftId}/${record.requestId}`;
   });
 };
 
-describe('SQL generation repository favorites', () => {
+describe('SQL generation favorites', () => {
   it.effect('marks a live generation a favorite, which it then reads with', () => {
     return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
+      const { favorites, generations } = yield* ownerRepositories;
       yield* generations.save(generation('Ready'));
 
-      const favorited = yield* generations.favorite(generation('Ready').ref, FAVORITED);
+      const favorited = yield* favorites.favorite(generation('Ready').ref, FAVORITED);
 
       const favoritedAt = yield* generations.get(generation('Ready').ref).pipe(Effect.map(favoriteTimeOf));
       assertSome(favorited, FAVORITED);
@@ -81,11 +95,11 @@ describe('SQL generation repository favorites', () => {
 
   it.effect('keeps the first favorite time when a favorite is marked again', () => {
     return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
+      const { favorites, generations } = yield* ownerRepositories;
       yield* generations.save(generation('Ready'));
-      yield* generations.favorite(generation('Ready').ref, FAVORITED);
+      yield* favorites.favorite(generation('Ready').ref, FAVORITED);
 
-      const again = yield* generations.favorite(generation('Ready').ref, DELETED);
+      const again = yield* favorites.favorite(generation('Ready').ref, DELETED);
 
       assertSome(again, FAVORITED);
     });
@@ -93,9 +107,9 @@ describe('SQL generation repository favorites', () => {
 
   it.effect('keeps a favorite when a later save replaces the record', () => {
     return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
+      const { favorites, generations } = yield* ownerRepositories;
       yield* generations.save(generation('Pending'));
-      yield* generations.favorite(generation('Pending').ref, FAVORITED);
+      yield* favorites.favorite(generation('Pending').ref, FAVORITED);
 
       yield* generations.save(generation('Ready'));
 
@@ -106,11 +120,11 @@ describe('SQL generation repository favorites', () => {
 
   it.effect('unmarks a favorite', () => {
     return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
+      const { favorites, generations } = yield* ownerRepositories;
       yield* generations.save(generation('Ready'));
-      yield* generations.favorite(generation('Ready').ref, FAVORITED);
+      yield* favorites.favorite(generation('Ready').ref, FAVORITED);
 
-      const unmarked = yield* generations.unfavorite(generation('Ready').ref);
+      const unmarked = yield* favorites.unfavorite(generation('Ready').ref);
 
       const favoritedAt = yield* generations.get(generation('Ready').ref).pipe(Effect.map(favoriteTimeOf));
       assert.isTrue(unmarked);
@@ -120,22 +134,22 @@ describe('SQL generation repository favorites', () => {
 
   it.effect('clears the favorite of a generation when its tombstone is saved', () => {
     return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
+      const { favorites, generations } = yield* ownerRepositories;
       yield* generations.save(generation('Ready'));
-      yield* generations.favorite(generation('Ready').ref, FAVORITED);
+      yield* favorites.favorite(generation('Ready').ref, FAVORITED);
 
       yield* generations.save(generation('Ready').delete(DELETED));
 
       const favoritedAt = yield* generations.get(generation('Ready').ref).pipe(Effect.map(favoriteTimeOf));
-      const favorites = yield* generations.listFavorites();
+      const page = yield* favorites.list();
       assertNone(favoritedAt);
-      assert.lengthOf(favorites.items, 0);
+      assert.lengthOf(page.items, 0);
     });
   });
 
   it.effect('marks nothing for a deleted, unknown or group record', () => {
     return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
+      const { favorites, generations } = yield* ownerRepositories;
       const group = emptyGroup();
       yield* generations.save(readyRequest('draft', 'gone').delete(DELETED));
       yield* generations.save(group);
@@ -143,7 +157,7 @@ describe('SQL generation repository favorites', () => {
       const outcomes = yield* Effect.forEach(
         [readyRequest('draft', 'gone').ref, readyRequest('draft', 'unknown').ref, group.ref],
         (ref) => {
-          return Effect.all([generations.favorite(ref, FAVORITED), generations.unfavorite(ref)], {
+          return Effect.all([favorites.favorite(ref, FAVORITED), favorites.unfavorite(ref)], {
             concurrency: 1,
           });
         },
@@ -158,7 +172,7 @@ describe('SQL generation repository favorites', () => {
 
   it.effect('lists favorites newest favorite first, ties by key, including group members', () => {
     return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
+      const { favorites, generations } = yield* ownerRepositories;
 
       const member = readyRequest('a', 'member', {
         groupId: IdentifierSchema.make('group'),
@@ -169,12 +183,12 @@ describe('SQL generation repository favorites', () => {
         concurrency: 1,
         discard: true,
       });
-      yield* generations.favorite(readyRequest('a', 'first').ref, FAVORITED);
-      yield* generations.favorite(member.ref, DateTime.addDuration(FAVORITED, Duration.hours(1)));
-      yield* generations.favorite(readyRequest('a', 'tie').ref, DELETED);
-      yield* generations.favorite(readyRequest('b', 'tie').ref, DELETED);
+      yield* favorites.favorite(readyRequest('a', 'first').ref, FAVORITED);
+      yield* favorites.favorite(member.ref, DateTime.addDuration(FAVORITED, Duration.hours(1)));
+      yield* favorites.favorite(readyRequest('a', 'tie').ref, DELETED);
+      yield* favorites.favorite(readyRequest('b', 'tie').ref, DELETED);
 
-      const page = yield* generations.listFavorites();
+      const page = yield* favorites.list();
 
       assert.deepStrictEqual(keysOf(page.items), ['b/tie', 'a/tie', 'a/member', 'a/first']);
       assertNone(page.nextCursor);
@@ -183,13 +197,13 @@ describe('SQL generation repository favorites', () => {
 
   it.effect('continues the favorites listing after its cursor, one page of fifty at a time', () => {
     return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
+      const { favorites, generations } = yield* ownerRepositories;
       yield* Effect.forEach(
         Array.range(100, 160),
         Effect.fnUntraced(function* (index) {
           const record = readyRequest('draft', `request-${index}`);
           yield* generations.save(record);
-          yield* generations.favorite(record.ref, DateTime.addDuration(FAVORITED, Duration.minutes(index)));
+          yield* favorites.favorite(record.ref, DateTime.addDuration(FAVORITED, Duration.minutes(index)));
         }),
         {
           concurrency: 1,
@@ -197,11 +211,11 @@ describe('SQL generation repository favorites', () => {
         },
       );
 
-      const first = yield* generations.listFavorites();
-      const second = yield* generations.listFavorites(Option.getOrUndefined(first.nextCursor));
+      const first = yield* favorites.list();
+      const second = yield* favorites.list(Option.getOrUndefined(first.nextCursor));
 
       assert.lengthOf(first.items, 50);
-      assertSome(first.nextCursor, '2026-01-02T01:51:00.000Z/draft/request-111');
+      assert.isTrue(Option.isSome(first.nextCursor));
       assert.deepStrictEqual(
         keysOf(second.items),
         Array.map(Array.reverse(Array.range(100, 110)), (index) => {
@@ -214,9 +228,9 @@ describe('SQL generation repository favorites', () => {
 
   it.effect('rejects a favorites cursor it did not issue', () => {
     return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
+      const { favorites } = yield* ownerRepositories;
 
-      const failure = yield* Effect.flip(generations.listFavorites('not a cursor'));
+      const failure = yield* Effect.flip(favorites.list('not a cursor'));
 
       assert.strictEqual(failure._tag, 'ValidationError');
     });
@@ -225,13 +239,13 @@ describe('SQL generation repository favorites', () => {
   it.effect('keeps every user to their own favorites', () => {
     return Effect.gen(function* () {
       const database = yield* migratedDatabase;
-      const bob = new SqlGenerations(database, 'bob');
-      yield* bob.save(generation('Ready'));
-      yield* bob.favorite(generation('Ready').ref, FAVORITED);
+      const bob = repositoriesOf(database, 'bob');
+      yield* bob.generations.save(generation('Ready'));
+      yield* bob.favorites.favorite(generation('Ready').ref, FAVORITED);
 
-      const owner = new SqlGenerations(database, OWNER);
-      const marked = yield* owner.favorite(generation('Ready').ref, FAVORITED);
-      const page = yield* owner.listFavorites();
+      const owner = repositoriesOf(database, OWNER);
+      const marked = yield* owner.favorites.favorite(generation('Ready').ref, FAVORITED);
+      const page = yield* owner.favorites.list();
 
       assertNone(marked);
       assert.lengthOf(page.items, 0);

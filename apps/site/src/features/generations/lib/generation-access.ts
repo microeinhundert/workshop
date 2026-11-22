@@ -1,9 +1,9 @@
 import { Context, Effect, Layer, type Option, Result } from 'effect';
 
 import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
+import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { type GenerationRecord, requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
-import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 
@@ -30,9 +30,7 @@ const make = Effect.gen(function* () {
    * replaces the default not-found text.
    */
   const generation = Effect.fn('GenerationAccess.generation')(function* (ref: GenerationRef, message?: string) {
-    yield* draftAccess.composition(ref.draftId);
-    const generations = yield* Generations;
-    const found = yield* generations.get(ref);
+    const found = yield* findAddressedRecord(draftAccess, ref);
 
     return yield* domain(() => {
       return requireVisibleSingleGeneration(found, message);

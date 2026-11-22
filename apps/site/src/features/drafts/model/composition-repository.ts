@@ -8,6 +8,7 @@ import type { Operation } from '#src/shared/model/operation.ts';
  */
 export interface CompositionRepository {
   readonly get: (id: string) => Operation<Option.Option<Composition>>;
+  readonly has: (id: string) => Operation<boolean>;
   readonly list: Operation<readonly Composition[]>;
   readonly markSubmitted: (id: string, requestId: string, now: DateTime.Utc) => Operation<void>;
   readonly save: (value: Composition) => Operation<void>;

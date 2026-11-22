@@ -4,6 +4,7 @@ import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
+import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import { IdentifierSchema, requireIdentifier } from '#src/shared/model/identifiers.ts';
@@ -112,6 +113,29 @@ export class SqlCompositions implements CompositionRepository {
     Effect.mapError(failure),
   );
 
+  readonly sql: SqlClient;
+
+  readonly userId: string;
+
+  /**
+   * Answers whether the user has a draft under the id, reading none of its body.
+   */
+  readonly has = Effect.fn('SqlCompositions.has')(
+    {
+      self: this,
+    },
+    function* (id: string) {
+      const draftId = yield* domain(() => {
+        return requireIdentifier(id);
+      });
+
+      const found = yield* this.sql`SELECT 1 FROM drafts WHERE user_id = ${this.userId} AND id = ${draftId}`;
+
+      return Array.isReadonlyArrayNonEmpty(found);
+    },
+    Effect.mapError(failure),
+  );
+
   /**
    * Reads the user's draft rows in id order, up to the listing limit.
    */
@@ -122,10 +146,6 @@ export class SqlCompositions implements CompositionRepository {
     Request: Schema.Void,
     Result: DraftRowSchema,
   });
-
-  readonly sql: SqlClient;
-
-  readonly userId: string;
 
   /**
    * Records a submitted generation on the stored draft: it applies the domain change to the draft as read and swaps
@@ -195,10 +215,10 @@ export class SqlCompositions implements CompositionRepository {
   }
 
   /**
-   * Stores the given user's drafts through the given SQL client.
+   * Stores the drafts of the given user's database.
    */
-  constructor(sql: SqlClient, userId: string) {
-    this.sql = sql;
+  constructor({ database, userId }: UserDatabase) {
+    this.sql = database.sql;
     this.userId = userId;
   }
 }

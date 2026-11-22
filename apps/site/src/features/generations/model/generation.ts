@@ -260,14 +260,6 @@ export class Generation extends Schema.Class<
   }
 
   /**
-   * The card the gallery and the draft's history show for this generation: its identity, creation, settings, status
-   * and favorite time, with the input it was generated from, which each card narrows to what it shows.
-   */
-  summary() {
-    return Struct.pick(this, ['created', 'draftId', 'favoritedAt', 'input', 'requestId', 'resolution', 'status']);
-  }
-
-  /**
    * Marks the submission outcome as unknown after a failure, so nobody pays for a duplicate by resubmitting.
    */
   uncertain() {

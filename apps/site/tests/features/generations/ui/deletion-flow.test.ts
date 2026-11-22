@@ -48,6 +48,7 @@ const GALLERY_PAGE: typeof GalleryPageSchema.Type = {
       input: {
         prompt: 'A saved composition',
       },
+      kind: 'single',
       requestId: IdentifierSchema.make('job'),
       resolution: '2k',
       status: 'Ready',

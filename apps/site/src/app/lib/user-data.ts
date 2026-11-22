@@ -3,14 +3,16 @@ import { Context, Effect, Stream } from 'effect';
 import type { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import type { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Images } from '#src/features/drafts/model/image-store.ts';
+import type { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import type { Generations } from '#src/features/generations/model/generation-repository.ts';
+import type { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import type { Results } from '#src/shared/model/result-store.ts';
 import type { SchemaUpdatingError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The signed-in user's request-scoped repositories, which every request provides for its own user.
  */
-export type UserPorts = Compositions | Credentials | Generations | Images | Results;
+export type UserPorts = Compositions | Credentials | Favorites | Generations | GroupMemberships | Images | Results;
 
 /**
  * Opens the repositories of one signed-in user.

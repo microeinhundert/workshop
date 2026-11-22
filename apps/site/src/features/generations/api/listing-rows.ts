@@ -1,0 +1,93 @@
+import { Array, Effect, Option, Schema, Struct } from 'effect';
+import type { SqlClient } from 'effect/sql/SqlClient';
+
+import { listingCursor, ListingPositionSchema } from '#src/features/generations/api/listing-cursor.ts';
+import { groupCard, type ListedCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
+import type { Page } from '#src/shared/model/operation.ts';
+
+/**
+ * Records listed per page, matching the gallery and history page size.
+ */
+const PAGE_LIMIT = 50;
+
+/**
+ * Rows a listing reads for one page: a page and one more, whose presence says that another page follows.
+ */
+export const ROWS_PER_PAGE = PAGE_LIMIT + 1;
+
+/**
+ * Where a listing continues: after a position, or from its start.
+ */
+export const ListingAfterSchema = Schema.Option(ListingPositionSchema);
+
+/**
+ * The condition that continues a listing, ordered newest first by its time column and then by key, after its
+ * position: none at the listing's start.
+ */
+export const rowsAfter = (sql: SqlClient, timeColumn: string, after: typeof ListingAfterSchema.Encoded) => {
+  return Option.toArray(
+    Option.map(after, (position) => {
+      return sql`(${sql(timeColumn)}, draft_id, request_id) < (${position.time}, ${position.draftId}, ${position.requestId})`;
+    }),
+  );
+};
+
+/**
+ * A listed group's row: its card fields decoded from its body, with the position a listing continues after.
+ */
+const GroupRowSchema = Schema.Struct({
+  ...ListingPositionSchema.fields,
+  body: Schema.fromJsonString(ListedGroupSchema),
+  kind: Schema.Literal('group'),
+});
+
+/**
+ * A listed generation's row: its card fields decoded from its body, with the position a listing continues after.
+ */
+const GenerationRowSchema = Schema.Struct({
+  ...ListingPositionSchema.fields,
+  body: Schema.fromJsonString(ListedGenerationSchema),
+  kind: Schema.Literal('generation'),
+});
+
+/**
+ * A row a listing reads, told apart by its `kind` column: a selected `body`, its keys and its ordering `time`.
+ */
+export const ListingRowSchema = Schema.Union([GroupRowSchema, GenerationRowSchema]).pipe(Schema.toTaggedUnion('kind'));
+
+/**
+ * A row a listing reads.
+ */
+type ListingRow = typeof ListingRowSchema.Type;
+
+/**
+ * The card a listing shows for a row.
+ */
+const rowCard = ListingRowSchema.match({
+  generation: Struct.get('body'),
+  group: (row) => {
+    return groupCard(row.body);
+  },
+});
+
+/**
+ * One page of listing rows: at most a page of cards, and the cursor after the last one when more rows follow.
+ */
+export const pageOf = Effect.fnUntraced(function* (rows: readonly ListingRow[]) {
+  const items = Array.take(rows, PAGE_LIMIT);
+
+  const last = Option.filter(Array.last(items), () => {
+    return rows.length > PAGE_LIMIT;
+  });
+
+  const page: Page<ListedCard> = {
+    items: Array.map(items, rowCard),
+    nextCursor: yield* Effect.transposeOption(
+      Option.map(last, (row) => {
+        return listingCursor(Struct.pick(row, ['draftId', 'requestId', 'time']));
+      }),
+    ),
+  };
+
+  return page;
+});

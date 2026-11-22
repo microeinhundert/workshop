@@ -9,6 +9,7 @@ import { OperationError, StorageConflictError } from '#src/shared/model/studio-f
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { draft } from '#tests/helpers/complete-draft.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
+import { userRecords } from '#tests/helpers/user-records.ts';
 
 /**
  * When the draft in these tests is marked as submitted.
@@ -27,7 +28,7 @@ const AttemptCountSchema = Schema.Struct({
  */
 const storedDraft = Effect.gen(function* () {
   const database = yield* migratedDatabase;
-  const compositions = new SqlCompositions(database.sql, OWNER);
+  const compositions = new SqlCompositions(userRecords(database, OWNER));
   yield* compositions.save(draft());
 
   return {
@@ -75,6 +76,18 @@ const updateAttempts = (sql: SqlClient) => {
 };
 
 describe('SQL composition repository', () => {
+  it.effect('answers whether the user has a draft under an id', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+
+      const stored = yield* compositions.has('draft');
+      const unknown = yield* compositions.has('unknown');
+
+      assert.isTrue(stored);
+      assert.isFalse(unknown);
+    });
+  });
+
   it.effect('records the submitted request on the stored draft', () => {
     return Effect.gen(function* () {
       const { compositions } = yield* storedDraft;

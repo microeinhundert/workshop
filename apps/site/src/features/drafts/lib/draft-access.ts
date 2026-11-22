@@ -6,15 +6,31 @@ import { domain } from '#src/shared/lib/domain-effect.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
+ * The failure of addressing a draft the signed-in user does not have.
+ */
+const compositionNotFound = () => {
+  return NotFoundError.make({
+    message: 'Composition not found',
+  });
+};
+
+/**
  * Turns a repository lookup into a Result that fails with NotFoundError when the draft
  * does not exist, so callers can treat a missing draft as a typed failure.
  */
 const requireComposition = (value: Option.Option<Composition>): Result.Result<Composition, NotFoundError> => {
-  return Result.fromOption(value, () => {
-    return NotFoundError.make({
-      message: 'Composition not found',
-    });
-  });
+  return Result.fromOption(value, compositionNotFound);
+};
+
+/**
+ * Fails with NotFoundError unless the draft exists.
+ */
+const requireExistingDraft = (exists: boolean): Result.Result<void, NotFoundError> => {
+  if (!exists) {
+    return Result.fail(compositionNotFound());
+  }
+
+  return Result.void;
 };
 
 /**
@@ -31,10 +47,24 @@ const composition = Effect.fn('DraftAccess.composition')(function* (id: string) 
 });
 
 /**
- * Resolves draft ids to stored compositions of the signed-in user.
+ * Confirms that the signed-in user has a draft, reading none of it, and fails with NotFoundError when they do not; a
+ * use case that only addresses a draft's generations checks the draft this way.
+ */
+const confirm = Effect.fn('DraftAccess.confirm')(function* (id: string) {
+  const compositions = yield* Compositions;
+  const exists = yield* compositions.has(id);
+
+  return yield* domain(() => {
+    return requireExistingDraft(exists);
+  });
+});
+
+/**
+ * Resolves draft ids to stored compositions of the signed-in user, or only confirms that they exist.
  */
 interface DraftLookup {
   readonly composition: typeof composition;
+  readonly confirm: typeof confirm;
 }
 
 /**
@@ -45,6 +75,7 @@ export class DraftAccess extends Context.Service<DraftAccess, DraftLookup>()('@s
     DraftAccess,
     DraftAccess.of({
       composition,
+      confirm,
     }),
   );
 }

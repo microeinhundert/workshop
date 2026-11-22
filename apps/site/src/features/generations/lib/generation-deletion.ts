@@ -1,5 +1,6 @@
 import { Array, DateTime, Effect } from 'effect';
 
+import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import { loadGroup, loadMembers, type RecordServices, refreshGroupOf } from '#src/features/generations/lib/group-records.ts';
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { requireStoredGeneration } from '#src/features/generations/model/generation-guards.ts';
@@ -13,15 +14,14 @@ import { Results } from '#src/shared/model/result-store.ts';
  * refund a running BFL job.
  */
 const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: RecordServices, ref: GenerationRef) {
-  yield* services.draftAccess.composition(ref.draftId);
-  const generations = yield* Generations;
-  const found = yield* generations.get(ref);
+  const found = yield* findAddressedRecord(services.draftAccess, ref);
 
   const generation = yield* domain(() => {
     return requireStoredGeneration(found);
   });
 
   const now = yield* DateTime.now;
+  const generations = yield* Generations;
   yield* generations.save(generation.delete(now));
   const results = yield* Results;
   yield* results.remove(ref);

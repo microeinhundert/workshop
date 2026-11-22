@@ -5,13 +5,16 @@ import { Array, DateTime, Effect, Option, Schema, Struct } from 'effect';
 import { Reactivity } from 'effect/reactivity';
 
 import { openD1Database } from '#src/app/d1-database.ts';
+import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
+import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
-import { Generation } from '#src/features/generations/model/generation.ts';
+import { ListedGenerationSchema } from '#src/features/generations/model/listed-generations.ts';
 import { SQL_NAMING } from '#src/shared/api/database/sql-naming.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 import { localD1 } from '#tests/helpers/local-d1.ts';
 import { tableNames } from '#tests/helpers/table-names.ts';
+import { userRecords } from '#tests/helpers/user-records.ts';
 
 /**
  * When the generation of the favorites case is marked a favorite.
@@ -79,15 +82,17 @@ layer(NodeServices.layer, {
         const binding = yield* localD1;
         const database = yield* openD1Database(binding);
         yield* database.migrator.migrate;
-        const generations = new SqlGenerations(database, OWNER);
+        const records = userRecords(database, OWNER);
+        const generations = new SqlGenerations(records);
+        const favorites = new SqlGenerationFavorites(records);
         yield* generations.save(generation('Ready'));
 
-        yield* generations.favorite(generation('Ready').ref, FAVORITED);
+        yield* favorites.favorite(generation('Ready').ref, FAVORITED);
 
-        const favorites = yield* generations.listFavorites();
+        const page = yield* favorites.list();
         yield* generations.save(generation('Ready').delete(FAVORITED));
-        const afterDeletion = yield* generations.listFavorites();
-        assert.deepStrictEqual(Array.map(Array.filter(favorites.items, Schema.is(Generation)), Struct.get('favoritedAt')), [FAVORITED]);
+        const afterDeletion = yield* favorites.list();
+        assert.deepStrictEqual(Array.map(Array.filter(page.items, Schema.is(ListedGenerationSchema)), Struct.get('favoritedAt')), [FAVORITED]);
         assert.lengthOf(afterDeletion.items, 0);
       });
     },
@@ -101,12 +106,14 @@ layer(NodeServices.layer, {
         const binding = yield* localD1;
         const database = yield* openD1Database(binding);
         yield* database.migrator.migrate;
-        const generations = new SqlGenerations(database, OWNER);
+        const records = userRecords(database, OWNER);
+        const generations = new SqlGenerations(records);
+        const groups = new SqlGenerationGroups(records);
         yield* generations.save(generation('Ready'));
 
-        const joined = yield* generations.startGroup(generation('Ready').ref, emptyGroup());
+        const joined = yield* groups.start(generation('Ready').ref, emptyGroup());
 
-        const members = yield* generations.members(emptyGroup().ref);
+        const members = yield* groups.members(emptyGroup().ref);
         const page = yield* generations.listAll();
         assert.deepStrictEqual(Option.getOrUndefined(joined), emptyGroup().requestId);
         assert.deepStrictEqual(Array.map(members, Struct.get('requestId')), [generation('Ready').requestId]);

@@ -3,8 +3,8 @@ import { Array, type DateTime, Option, Result, Schema, Struct } from 'effect';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
-import { GroupCountsSchema } from '#src/features/generations/model/group-counts.ts';
-import { countStatuses, groupStatus, GroupStatusSchema } from '#src/features/generations/model/group-status.ts';
+import { GroupProjectionSchema, projectMembers } from '#src/features/generations/model/group-projection.ts';
+import { GroupStatusSchema } from '#src/features/generations/model/group-status.ts';
 import { pollingGuidance } from '#src/features/generations/model/polling-policy.ts';
 import { isPresentText, presentText } from '#src/shared/lib/present-text.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
@@ -15,15 +15,6 @@ import { NotFoundError } from '#src/shared/model/studio-failures.ts';
  * The members of a group in the order they were created.
  */
 export type GroupMembers = readonly Generation[];
-
-/**
- * The first ready member, whose image represents the group in the gallery, or none while none is ready.
- */
-const firstReadyRequestId = (members: GroupMembers) => {
-  return Array.findFirst(members, (member) => {
-    return member.isReady;
-  }).pipe(Option.map(Struct.get('requestId')));
-};
 
 /**
  * The error a member shows, if any: its provider error, else its status message.
@@ -59,14 +50,7 @@ export class GenerationGroup extends Schema.Class<
   deletedAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
   input: Schema.optionalKey(Composition),
   kind: Schema.tag('group'),
-  projection: Schema.optionalKey(
-    Schema.Struct({
-      count: Schema.Int,
-      counts: GroupCountsSchema,
-      coverRequestId: Schema.OptionFromOptionalKey(Schema.String),
-      status: GroupStatusSchema,
-    }),
-  ),
+  projection: Schema.optionalKey(GroupProjectionSchema),
   resolution: ResolutionSchema,
   status: GroupStatusSchema,
   submittedPrompt: Schema.optionalKey(Schema.String),
@@ -119,7 +103,7 @@ export class GenerationGroup extends Schema.Class<
    * The full group view: summary, per-member items, prompt and whether clients should keep polling.
    */
   detail(members: GroupMembers) {
-    const summary = this.summary(members);
+    const summary = this.summaryOf(members);
 
     return {
       ...summary,
@@ -155,7 +139,7 @@ export class GenerationGroup extends Schema.Class<
     }
 
     return replaceFields(GenerationGroup, this, {
-      projection: Struct.pick(this.summary(members), ['count', 'counts', 'coverRequestId', 'status']),
+      projection: projectMembers(members),
     });
   }
 
@@ -171,29 +155,18 @@ export class GenerationGroup extends Schema.Class<
   }
 
   /**
-   * Summarises the group from the given members, or from the last projection when none are given, as the card the
-   * gallery and the draft's history show for it.
+   * Summarises the group from its members, given in the order they were created: its identity, creation, input and
+   * resolution with the projection of its members; a deleted group reports its deletion as its status.
    */
-  summary(members?: GroupMembers) {
-    if (members === undefined && this.projection !== undefined) {
-      return Struct.assign(this.memberSummary([]), this.projection);
+  summaryOf(members: GroupMembers) {
+    const summary = Struct.assign(Struct.pick(this, ['created', 'draftId', 'input', 'kind', 'requestId', 'resolution']), projectMembers(members));
+
+    if (!this.isDeleted) {
+      return summary;
     }
 
-    return this.memberSummary(members ?? []);
-  }
-
-  /**
-   * Summarises the group from the given members.
-   */
-  private memberSummary(members: GroupMembers) {
-    const counts = countStatuses(members);
-
-    return {
-      ...Struct.pick(this, ['created', 'draftId', 'input', 'kind', 'requestId', 'resolution']),
-      count: Array.length(members),
-      counts,
-      coverRequestId: firstReadyRequestId(members),
-      status: this.isDeleted ? 'Deleted' : groupStatus(counts),
-    };
+    return Struct.assign(summary, {
+      status: 'Deleted' as const,
+    });
   }
 }

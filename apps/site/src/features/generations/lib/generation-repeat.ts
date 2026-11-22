@@ -2,6 +2,7 @@ import { DateTime, Effect, Option, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
+import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import type { MemberSubmission } from '#src/features/generations/lib/generation-submission.ts';
 import { loadGroup, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
@@ -9,6 +10,7 @@ import { requireStoredGeneration, requireVisibleGeneration } from '#src/features
 import { requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
+import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema, newIdentifier, requireGenerationRef } from '#src/shared/model/identifiers.ts';
@@ -76,8 +78,8 @@ const startGroup = Effect.fn('Generations.startGroup')(function* (random: Secure
     });
   });
 
-  const generations = yield* Generations;
-  const joined = yield* generations.startGroup(original.ref, candidate);
+  const groupMemberships = yield* GroupMemberships;
+  const joined = yield* groupMemberships.start(original.ref, candidate);
 
   return yield* domain(() => {
     return Result.fromOption(joined, () => {
@@ -148,9 +150,7 @@ export const repeatOperation = <Failure, Requirements>(services: RepeatServices<
       return requireRepeatRef(ref, repeatRequestId);
     });
 
-    yield* services.draftAccess.composition(ref.draftId);
-    const generations = yield* Generations;
-    const existing = yield* generations.get(repeatRef);
+    const existing = yield* findAddressedRecord(services.draftAccess, repeatRef);
 
     if (Option.isSome(existing)) {
       return yield* domain(() => {

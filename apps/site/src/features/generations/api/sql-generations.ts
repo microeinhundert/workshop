@@ -1,35 +1,45 @@
-import { Array, type DateTime, Effect, Option } from 'effect';
+import { Array, Effect, Option, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
-import { generationListingCursor, ListingPositionSchema, requireListingPosition } from '#src/features/generations/api/generation-listing-cursor.ts';
-import { PAGE_LIMIT, pageOf, recordBody, recordRow, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
-import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
-import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
-import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
+import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
+import { recordBody, recordRow, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
+import { requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
+import { ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
 import { SAVE_OUTCOME, type SaveOutcome, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
-import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
+import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
-import { type GenerationRef, GenerationRefSchema, requireIdentifier } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, GenerationRefSchema, IdentifierSchema, requireIdentifier } from '#src/shared/model/identifiers.ts';
+
+/**
+ * Where one draft's history continues: the draft, and the position after which its next page starts.
+ */
+const DraftAfterSchema = Schema.Struct({
+  after: ListingAfterSchema,
+  draftId: IdentifierSchema,
+});
 
 /**
  * Stores generation and group records in the `generations` table, scoped to one user. A request id names either a
- * generation or a group, never both, since both share the table's key. Favorites and group memberships live in
- * their own columns, which `SqlGenerationFavorites` and `SqlGenerationGroups` keep.
+ * generation or a group, never both, since both share the table's key. Favorites and group memberships live in their
+ * own columns, which `SqlGenerationFavorites` and `SqlGenerationGroups` keep.
  */
 export class SqlGenerations implements GenerationRepository {
   /**
-   * Reads up to a page and one more of the listed rows across all drafts in key order, after the position.
+   * Reads up to a page and one more of the cards of the listed rows across all drafts, newest first, after the
+   * position.
    */
   readonly allRows = findAll({
-    execute: (after: typeof ListingPositionSchema.Encoded) => {
-      return this.sql`SELECT ${recordBody(this.sql)} AS body, draft_id, request_id FROM generations WHERE user_id = ${this.userId} AND is_listed = 1 AND (draft_id, request_id) > (${after.draftId}, ${after.requestId}) ORDER BY draft_id, request_id LIMIT ${PAGE_LIMIT + 1}`;
+    execute: (after: typeof ListingAfterSchema.Encoded) => {
+      return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, created AS time FROM generations
+        WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, this.sql`is_listed = 1`, ...rowsAfter(this.sql, 'created', after)])}
+        ORDER BY created DESC, draft_id DESC, request_id DESC LIMIT ${ROWS_PER_PAGE}`;
     },
-    Request: ListingPositionSchema,
-    Result: RecordRowSchema,
+    Request: ListingAfterSchema,
+    Result: ListingRowSchema,
   });
 
   readonly sql: SqlClient;
@@ -53,39 +63,31 @@ export class SqlGenerations implements GenerationRepository {
   );
 
   /**
-   * Reads up to a page and one more of one draft's listed rows in key order, after the position's request id.
+   * Reads up to a page and one more of the cards of one draft's listed rows, newest first, after the position.
    */
   readonly draftRows = findAll({
-    execute: (after: typeof ListingPositionSchema.Encoded) => {
-      return this.sql`SELECT ${recordBody(this.sql)} AS body, draft_id, request_id FROM generations WHERE user_id = ${this.userId} AND is_listed = 1 AND draft_id = ${after.draftId} AND request_id > ${after.requestId} ORDER BY request_id LIMIT ${PAGE_LIMIT + 1}`;
+    execute: ({ after, draftId }: typeof DraftAfterSchema.Encoded) => {
+      return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, created AS time FROM generations
+        WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, this.sql`draft_id = ${draftId}`, this.sql`is_listed = 1`, ...rowsAfter(this.sql, 'created', after)])}
+        ORDER BY created DESC, draft_id DESC, request_id DESC LIMIT ${ROWS_PER_PAGE}`;
     },
-    Request: ListingPositionSchema,
-    Result: RecordRowSchema,
+    Request: DraftAfterSchema,
+    Result: ListingRowSchema,
   });
-
-  /**
-   * The favorite marks and listing of the same user's generations.
-   */
-  readonly favorites: SqlGenerationFavorites;
 
   /**
    * Reads the row of one record, or none.
    */
   readonly findRow = findOneOption({
     execute: (ref: typeof GenerationRefSchema.Encoded) => {
-      return this.sql`SELECT ${recordBody(this.sql)} AS body, draft_id, request_id FROM generations WHERE user_id = ${this.userId} AND draft_id = ${ref.draftId} AND request_id = ${ref.requestId}`;
+      return this.sql`SELECT ${recordBody(this.sql)} AS body FROM generations WHERE ${generationRowKey(this, ref)}`;
     },
     Request: GenerationRefSchema,
     Result: RecordRowSchema,
   });
 
   /**
-   * The group memberships of the same user's generations.
-   */
-  readonly groups: SqlGenerationGroups;
-
-  /**
-   * Lists one draft's listed records.
+   * Lists the cards of one draft's listed records, newest first.
    */
   readonly list = Effect.fn('SqlGenerations.list')(
     {
@@ -99,16 +101,16 @@ export class SqlGenerations implements GenerationRepository {
       const after = yield* this.cursorAfter(cursor);
 
       const rows = yield* this.draftRows({
+        after,
         draftId,
-        requestId: after.requestId,
       }).pipe(Effect.mapError(failure));
 
-      return pageOf(rows, generationListingCursor);
+      return yield* pageOf(rows).pipe(Effect.mapError(failure));
     },
   );
 
   /**
-   * Lists listed records across all drafts.
+   * Lists the cards of the listed records across all drafts, newest first.
    */
   readonly listAll = Effect.fn('SqlGenerations.listAll')(
     {
@@ -116,10 +118,9 @@ export class SqlGenerations implements GenerationRepository {
     },
     function* (cursor?: string) {
       const after = yield* this.cursorAfter(cursor);
-
       const rows = yield* this.allRows(after).pipe(Effect.mapError(failure));
 
-      return pageOf(rows, generationListingCursor);
+      return yield* pageOf(rows).pipe(Effect.mapError(failure));
     },
   );
 
@@ -153,29 +154,20 @@ export class SqlGenerations implements GenerationRepository {
   );
 
   /**
-   * Stores the given user's records in the given database.
+   * Stores the records of the given user's database.
    */
-  constructor(database: RecordDatabase, userId: string) {
-    this.favorites = new SqlGenerationFavorites(database.sql, userId);
-    this.groups = new SqlGenerationGroups(database, userId);
+  constructor({ database, userId }: UserDatabase) {
     this.sql = database.sql;
     this.userId = userId;
   }
 
   /**
-   * The position a listing continues after: the decoded cursor, or the start.
+   * The position a listing continues after: the decoded cursor, or none at the start.
    */
   cursorAfter(cursor: string | undefined) {
     return domain(() => {
       return requireListingPosition(cursor);
     });
-  }
-
-  /**
-   * Marks a live individual generation a favorite, answering its favorite time.
-   */
-  favorite(ref: GenerationRef, now: DateTime.Utc) {
-    return this.favorites.favorite(ref, now);
   }
 
   /**
@@ -193,20 +185,6 @@ export class SqlGenerations implements GenerationRepository {
   }
 
   /**
-   * Lists the favorites, newest favorite first.
-   */
-  listFavorites(cursor?: string) {
-    return this.favorites.list(cursor);
-  }
-
-  /**
-   * Lists a group's members, tombstones included, in the order they were created.
-   */
-  members(group: GenerationRef) {
-    return this.groups.members(group);
-  }
-
-  /**
    * The outcome of a save the stored tombstone refused, carrying that tombstone.
    */
   refusal(ref: GenerationRef) {
@@ -221,20 +199,5 @@ export class SqlGenerations implements GenerationRepository {
         },
       }),
     );
-  }
-
-  /**
-   * Moves a live generation that belongs to no group into the new group, storing the group in the same atomic write,
-   * and answers the group it belongs to afterwards.
-   */
-  startGroup(original: GenerationRef, group: GenerationGroup) {
-    return this.groups.start(original, group);
-  }
-
-  /**
-   * Unmarks a favorite, answering whether the record is a live individual generation.
-   */
-  unfavorite(ref: GenerationRef) {
-    return this.favorites.unfavorite(ref);
   }
 }

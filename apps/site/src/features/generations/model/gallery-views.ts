@@ -4,8 +4,7 @@ import { COMPOSITION_FIELDS } from '#src/features/drafts/model/composition-field
 import { GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { GroupCountsSchema } from '#src/features/generations/model/group-counts.ts';
-import { GroupStatusSchema } from '#src/features/generations/model/group-status.ts';
+import { GroupProjectionSchema } from '#src/features/generations/model/group-projection.ts';
 
 /**
  * The input a card shows of what its generation was made from, narrowed to the given input fields.
@@ -31,11 +30,8 @@ const CARD_FIELDS = {
  */
 export const GroupCardSchema = Schema.Struct({
   ...CARD_FIELDS,
-  count: Schema.Int,
-  counts: GroupCountsSchema,
-  coverRequestId: Schema.OptionFromOptionalKey(Schema.String),
+  ...GroupProjectionSchema.fields,
   kind: Schema.Literal('group'),
-  status: GroupStatusSchema,
   viewUrl: Schema.String,
 });
 
@@ -46,13 +42,13 @@ export const GroupCardSchema = Schema.Struct({
 export const SingleCardSchema = Schema.Struct({
   ...CARD_FIELDS,
   ...FAVORITE_FIELDS,
-  kind: Schema.optionalKey(Schema.Literal('single')),
+  kind: Schema.Literal('single'),
 });
 
 /**
- * Any gallery card: a group or a single generation.
+ * Any gallery card: a group or a single generation, told apart by its `kind`.
  */
-export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSchema]);
+export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSchema]).pipe(Schema.toTaggedUnion('kind'));
 
 /**
  * Longest listing cursor accepted, rejecting oversized values before they reach storage listing.
@@ -94,6 +90,7 @@ export const GalleryPageSchema = Schema.Struct({
 const HistoryEntrySchema = Schema.Struct({
   ...CARD_FIELDS,
   input: shownInput(['boxes', 'parent', 'prompt']),
+  kind: Schema.Literal('single'),
 });
 
 /**

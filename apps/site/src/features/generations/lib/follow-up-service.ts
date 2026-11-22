@@ -1,7 +1,6 @@
 import { Context, DateTime, Effect, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
-import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
@@ -14,10 +13,9 @@ import { type GenerationRef, newIdentifier } from '#src/shared/model/identifiers
 const SELECT_COMPLETED = 'Select a completed generation from this draft';
 
 /**
- * Builds the follow-up service from draft and generation access plus the secure random source for new ids.
+ * Builds the follow-up service from the draft service and generation access plus the secure random source for new ids.
  */
 const make = Effect.gen(function* () {
-  const draftAccess = yield* DraftAccess;
   const drafts = yield* DraftService;
   const generationAccess = yield* GenerationAccess;
   const random = yield* SecureRandom.SecureRandom;
@@ -28,7 +26,6 @@ const make = Effect.gen(function* () {
    * compound artefacts from generated images.
    */
   const edit = Effect.fn('FollowUps.edit')(function* (ref: GenerationRef, instruction: string) {
-    yield* draftAccess.composition(ref.draftId);
     const generation = yield* generationAccess.generation(ref, SELECT_COMPLETED);
 
     const source = yield* domain(() => {

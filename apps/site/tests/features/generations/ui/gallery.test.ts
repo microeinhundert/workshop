@@ -36,6 +36,7 @@ const entry = (requestId: string, created: string, status: typeof GenerationStat
     input: {
       prompt: 'A saved composition',
     },
+    kind: 'single',
     requestId: IdentifierSchema.make(requestId),
     resolution: '2k',
     status,
@@ -69,9 +70,9 @@ const textsOf = (view: RenderResult, selector: string) => {
 };
 
 describe('Gallery page', () => {
-  it('shows one card per saved generation, newest first', () => {
+  it('shows one card per saved generation, in the order of its page', () => {
     const page = {
-      generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')],
+      generations: [entry('later', '2026-11-18'), entry('earlier', '2026-11-15')],
       nextCursor: Option.none(),
     };
 

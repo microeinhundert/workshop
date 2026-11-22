@@ -24,8 +24,9 @@ import {
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
 import { loadDraftImages } from '#src/app/views/draft-image-loading.ts';
+import type { StudioLinks } from '#src/app/views/studio-links.ts';
 import { linkGallery, linkGroup, linkGroupDeletion, linkGroupSubmission, linkHistory, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '#src/app/views/view-links.ts';
-import { Viewer } from '#src/app/views/viewer.ts';
+import { viewerLinks } from '#src/app/views/viewer.ts';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { AttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { STAGE_CATALOG } from '#src/features/drafts/model/stage-catalog.ts';
@@ -39,7 +40,7 @@ import { AddToGroup, Disconnect, Favorite, ListFavorites, ResultInfo, Unfavorite
  */
 export interface LinkedView<Input, Value, View> {
   readonly input: Schema.Decoder<Input>;
-  readonly present: (value: Value, origin: string) => Effect.Effect<View, StudioFailure>;
+  readonly present: (value: Value, links: StudioLinks) => Effect.Effect<View, StudioFailure>;
   readonly run: (studio: Studio, input: Input) => Effect.Effect<Value, StudioFailure, UserPorts>;
 }
 
@@ -52,7 +53,7 @@ type ViewSpec<Input, Value> = Pick<LinkedView<Input, Value, Value>, 'input' | 'r
  * A view whose presentation only adds links on the viewer's origin, which needs no effect.
  */
 interface LinkSpec<Input, Value, View> extends Pick<LinkedView<Input, Value, View>, 'input' | 'run'> {
-  readonly link: (value: Value, origin: string) => View;
+  readonly link: (value: Value, links: StudioLinks) => View;
 }
 
 /**
@@ -268,9 +269,9 @@ export const LINKED_VIEWS = {
  * presented on the viewer's origin. The program runs within `asViewer`, which opens the viewer's repositories.
  */
 export const view = Effect.fnUntraced(function* <Input, Value, View>(linked: LinkedView<Input, Value, View>, input: Input) {
-  const viewer = yield* Viewer;
+  const links = yield* viewerLinks;
   const studio = yield* StudioService;
   const value = yield* linked.run(studio, input);
 
-  return yield* linked.present(value, viewer.origin);
+  return yield* linked.present(value, links);
 });

@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, DateTime, Equal, Number, Option, Order, Schema, String } from 'effect';
+import { DateTime, Number, Option, Schema, String } from 'effect';
 
-import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '#src/features/generations/model/gallery-display.ts';
+import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, promptPreview, viewLabel } from '#src/features/generations/model/gallery-display.ts';
 import type { GenerationCardSchema, GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
@@ -11,16 +11,6 @@ import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
  * Longest prompt excerpt a card shows.
  */
 const PROMPT_PREVIEW_LENGTH = 180;
-
-/**
- * Creation times of cards, in epoch milliseconds between 2001 and 2033.
- */
-const CreatedMillis = Schema.Int.check(
-  Schema.isBetween({
-    maximum: 2_000_000_000_000,
-    minimum: 1_000_000_000_000,
-  }),
-);
 
 /**
  * Prompts up to well past the preview length, blank or not.
@@ -44,6 +34,7 @@ const singleCard = ({
     input: {
       prompt,
     },
+    kind: 'single',
     requestId: IdentifierSchema.make('job'),
     resolution: '2k',
     status: 'Ready',
@@ -78,30 +69,7 @@ const groupCard = (): typeof GroupCardSchema.Type => {
   };
 };
 
-/**
- * When a card was created, in epoch milliseconds.
- */
-const createdMillis = (card: typeof GenerationCardSchema.Type) => {
-  return DateTime.toEpochMillis(card.created);
-};
-
 describe('Gallery display', () => {
-  it.prop(
-    'orders any cards newest first without dropping or adding one',
-    {
-      times: Schema.Array(CreatedMillis),
-    },
-    ({ times }) => {
-      const cards = Array.map(times, (time) => {
-        return singleCard({
-          created: DateTime.makeUnsafe(time),
-        });
-      });
-
-      return Equal.equals(Array.map(newestFirst(cards), createdMillis), Array.sort(times, Order.flip(Order.Number)));
-    },
-  );
-
   it.prop(
     'previews the start of any saved prompt, cut at the preview length',
     {

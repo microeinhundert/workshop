@@ -24,6 +24,7 @@ const favorite = (requestId: string, favoritedAt: string) => {
     input: {
       prompt: 'A favorite composition',
     },
+    kind: 'single',
     requestId: IdentifierSchema.make(requestId),
     resolution: '2k',
     status: 'Ready',
