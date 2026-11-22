@@ -39,4 +39,10 @@ export default defineConfig({
     ...STUDIO_LINT,
     overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
   },
+  test: {
+    include: ['tests/**/*.test.ts'],
+    isolate: false,
+    restoreMocks: true,
+    unstubGlobals: true,
+  },
 });
