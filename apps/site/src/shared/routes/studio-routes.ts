@@ -40,5 +40,6 @@ export const studioRoutes = route({
   },
   r2Copy: {
     copy: post('/admin/copy-r2'),
+    deleteRecords: post('/admin/delete-r2-records'),
   },
 });

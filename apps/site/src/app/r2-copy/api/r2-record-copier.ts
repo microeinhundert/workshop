@@ -24,7 +24,7 @@ const STORAGE_CONCURRENCY = 6;
 /**
  * The cursor the next page continues after, or none when the page completed the listing.
  */
-const nextCursor = (listing: ObjectListing): Option.Option<string> => {
+export const nextCursor = (listing: ObjectListing): Option.Option<string> => {
   if (!listing.truncated || listing.cursor === '') {
     return Option.none();
   }
@@ -38,7 +38,7 @@ const nextCursor = (listing: ObjectListing): Option.Option<string> => {
  * first page it did not finish and counts no record twice. Rows are only inserted, never replaced, and the bucket is
  * only read.
  */
-export class R2RecordCopier implements R2Copier {
+export class R2RecordCopier implements Pick<R2Copier, 'copyPage'> {
   readonly bucket: ObjectBucket;
 
   /**

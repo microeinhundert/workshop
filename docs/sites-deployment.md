@@ -135,8 +135,28 @@ written before it are JSON objects in R2. Copy them once, in this order:
    `users/*/previews/*/*/*/info`, review every unconvertible record, and open the
    gallery, a detail page and a group page as the owner.
 
-Issue #71 removes this step, its code and the R2 JSON records once the owner has
-verified the copy.
+5. **Delete the R2 JSON records**, only after the owner has verified the copy, and
+   from `apps/site/` with the same environment:
+
+   ```sh
+   npm run db -- delete-r2-records --target hosted
+   ```
+
+   This dry run lists every key with the exact shape of a copied record
+   (`users/*/credential`, `users/*/drafts/*`, `users/*/jobs/*/*` and
+   `users/*/previews/*/*/*/info`), prints the counts per kind, the total and a
+   sample of keys, and deletes nothing; image bytes are never listed. Report the
+   counts to the owner and delete only after their explicit approval of them:
+
+   ```sh
+   npm run db -- delete-r2-records --target hosted --delete --expected-total <approved total>
+   ```
+
+   The delete repeats the dry run and refuses unless its total equals the approved
+   one, then prints the records deleted per kind and how many remain, and fails
+   unless it deleted exactly the approved total and none remain.
+
+Issue #71 removes these steps and their code once the R2 JSON records are deleted.
 
 The November 21, 2026 deployment of GitHub revision
 `3e0552fafccdd754b0b755c8a4f9d0a0f86f6fe7` built successfully, passed all ten
