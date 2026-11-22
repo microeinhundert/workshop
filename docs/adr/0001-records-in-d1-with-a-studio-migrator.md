@@ -8,8 +8,9 @@
 
 The Site kept every record as a JSON object in R2: drafts under `drafts/`, generation and group records under
 `jobs/`, preview dimensions under `previews/…/info` and the sealed BFL key as `credential`. Concurrent writers were
-kept apart with ETag-conditional writes and retries, and listings read one object per record. The in-site chat (#68)
-adds conversations, messages, favorites and growing groups, which need queries R2 cannot answer.
+kept apart with ETag-conditional writes and retries, and listings read one object per record. #68 adds favorites,
+listed newest favorite first, and groups that grow as members join; both need queries and multi-record writes that R2
+cannot answer without reading every record.
 
 ChatGPT Sites binds a D1 database to the Worker (`"d1": "DB"` in `.openai/hosting.json`) but gives no access to the
 hosted database from outside the Worker. Its guidance is not to change the schema while handling requests; that
