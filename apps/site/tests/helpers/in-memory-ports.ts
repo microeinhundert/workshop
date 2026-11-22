@@ -95,7 +95,7 @@ interface ScriptedGenerator {
  */
 interface ScriptedPreviewRenderer {
   readonly inspect: ScriptedOperation<Parameters<PreviewRenderer['inspect']>, Operation<Dimensions>>;
-  readonly render: ScriptedOperation<Parameters<PreviewRenderer['render']>, Operation<ImageBytes>>;
+  readonly render: ScriptedOperation<Parameters<PreviewRenderer['render']>, Operation<Option.Option<ImageBytes>>>;
 }
 
 /**
@@ -214,10 +214,10 @@ const fixedDimensions: PreviewRenderer['inspect'] = () => {
  */
 const leadingBytes: PreviewRenderer['render'] = (source) => {
   return Effect.map(source.read(0, PREVIEW_BYTES), (data) => {
-    return {
+    return Option.some({
       data,
       mime: 'image/jpeg',
-    };
+    });
   });
 };
 
