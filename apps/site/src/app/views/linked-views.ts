@@ -20,6 +20,7 @@ import {
   ComposeRepeat,
   ComposeResult,
   ComposeResultChunk,
+  ComposeStageCatalog,
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
 import { loadDraftImages } from '#src/app/views/draft-image-loading.ts';
@@ -27,6 +28,7 @@ import { linkGallery, linkGroup, linkGroupDeletion, linkGroupSubmission, linkHis
 import { Viewer } from '#src/app/views/viewer.ts';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { AttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
+import { STAGE_CATALOG } from '#src/features/drafts/model/stage-catalog.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { AddToGroup, Disconnect, Favorite, ListFavorites, ResultInfo, Unfavorite } from '#src/shared/rpc/studio-rpcs.ts';
 
@@ -216,6 +218,14 @@ export const LINKED_VIEWS = {
     link: linkResultInfo,
     run: (studio, ref) => {
       return studio.resultInfo(ref);
+    },
+  }),
+  stageCatalog: plainView({
+    input: ComposeStageCatalog.parametersSchema,
+    run: () => {
+      return Effect.succeed({
+        stages: STAGE_CATALOG,
+      });
     },
   }),
   status: linkedView({

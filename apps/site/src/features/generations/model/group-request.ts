@@ -1,12 +1,8 @@
 import { Array, Result, Schema, String } from 'effect';
 
+import { GroupRequestCountSchema, MAX_GROUP_REQUEST_COUNT } from '#src/features/drafts/model/group-request-count.ts';
 import { type GenerationRef, requireGenerationRef } from '#src/shared/model/identifiers.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
-
-/**
- * Most images one request adds to a group, bounding the paid BFL submissions per request ID.
- */
-export const MAX_GROUP_REQUEST_COUNT = 50;
 
 /**
  * Request ID prefix reserved for the images a group request adds, so they can only be submitted through that request.
@@ -31,14 +27,7 @@ export interface GroupRequest {
 /**
  * Whether a requested number of images is a whole number within the allowed range.
  */
-const isGroupRequestCount = Schema.is(
-  Schema.Int.check(
-    Schema.isBetween({
-      maximum: MAX_GROUP_REQUEST_COUNT,
-      minimum: 1,
-    }),
-  ),
-);
+const isGroupRequestCount = Schema.is(GroupRequestCountSchema);
 
 /**
  * Fails unless the requested number of images is a whole number within the allowed range.

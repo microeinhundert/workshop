@@ -15,3 +15,7 @@ _Avoid_: Batch, bulk, set, collection
 **Repeat**:
 A new paid generation of a finished generation's saved input under its own request ID; it joins the original's group, or forms a new group with a standalone original.
 _Avoid_: Retry, rerun, regenerate, duplicate
+
+**Stage catalog**:
+The ordered list of questionnaire stages a composition asks, with the conditions under which each applies and the shape of its confirmed answer; a draft stores its confirmed answers by stage and derives the stage it asks next from it.
+_Avoid_: Workflow, wizard, step list, choices

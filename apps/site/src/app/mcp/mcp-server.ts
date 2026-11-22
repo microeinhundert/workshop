@@ -15,6 +15,7 @@ import {
   ComposePoll,
   ComposeRemoveReference,
   ComposeRepeat,
+  ComposeStageCatalog,
   ComposeStatus,
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
@@ -37,6 +38,7 @@ const JsonTools = Toolkit.make(
   ComposeRepeat,
   ComposePoll,
   ComposeDeleteGroup,
+  ComposeStageCatalog,
 );
 
 /**
@@ -75,6 +77,9 @@ const jsonToolHandlers = JsonTools.toLayer({
   },
   compose_repeat: (input) => {
     return respond(LINKED_VIEWS.repeat, input);
+  },
+  compose_stage_catalog: (input) => {
+    return respond(LINKED_VIEWS.stageCatalog, input);
   },
   compose_status: (input) => {
     return respond(LINKED_VIEWS.status, input);

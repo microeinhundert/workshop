@@ -17,16 +17,17 @@ export const image = (id: string) => {
 };
 
 /**
- * Complete draft with layout, choices and both references.
+ * Complete draft with layout, a confirmed operation and both references.
  */
 export const draft = () => {
   return Composition.make({
-    boxes: layout(),
-    choices: {
-      pose: {
-        id: 'seated',
+    answers: {
+      operation: {
+        id: 'replace',
+        label: 'Replace',
       },
     },
+    boxes: layout(),
     id: IdentifierSchema.make('draft'),
     outfits: [],
     person: image('person-image'),

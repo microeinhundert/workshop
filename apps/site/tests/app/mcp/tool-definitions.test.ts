@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertInclude } from '@effect/vitest/utils';
-import { Array, Effect, Schema, String } from 'effect';
+import { Array, Effect, Record, Schema, String } from 'effect';
 
 import { RESOLUTIONS } from '#src/features/drafts/model/resolution.ts';
 import { publishedTools, toolContract } from '#tests/helpers/tool-contracts.ts';
@@ -35,6 +35,15 @@ const decodeObjectProperties = Schema.decodeUnknownEffect(
 );
 
 /**
+ * Decodes the published JSON schema of an object whose properties are all optional down to its properties.
+ */
+const decodeOptionalProperties = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    properties: Schema.Record(Schema.String, Schema.Unknown),
+  }),
+);
+
+/**
  * Encodes a published JSON schema as its JSON text.
  */
 const encodeJsonText = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
@@ -61,6 +70,7 @@ const STUDIO_TOOLS = [
   'compose_repeat',
   'compose_result',
   'compose_result_chunk',
+  'compose_stage_catalog',
   'compose_status',
   'compose_update',
 ];
@@ -158,6 +168,38 @@ describe('Public tool contracts', () => {
 
       assert.property(row.properties, 'faceBbox');
       assert.notInclude(row.required, 'faceBbox');
+    });
+  });
+
+  it.effect('publishes an answer for every choice stage on the update tool', () => {
+    return Effect.gen(function* () {
+      const update = yield* contractOf('compose_update');
+
+      const answers = yield* decodeOptionalProperties(update.inputSchema.properties?.answers);
+
+      assert.deepStrictEqual(Array.sort(Record.keys(answers.properties), String.Order), [
+        'accessories',
+        'clothing',
+        'expression',
+        'framing',
+        'gaze',
+        'groupCount',
+        'hairDrape',
+        'hairstyle',
+        'lighting',
+        'operation',
+        'placement',
+        'pose',
+        'target',
+      ]);
+    });
+  });
+
+  it.effect('marks the stage catalog as read-only', () => {
+    return Effect.gen(function* () {
+      const catalog = yield* contractOf('compose_stage_catalog');
+
+      assert.isTrue(catalog.annotations?.readOnlyHint);
     });
   });
 

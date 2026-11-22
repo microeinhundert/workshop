@@ -12,6 +12,6 @@ Normal preflight still applies: use the existing Studio tools, require BFL conne
 
 ## Configuration boundary
 
-The server constructs the BFL request. Keep `grounding:false` there alongside the existing ordered references, prompt, the draft's validated output resolution (2k by default) and automatic aspect ratio. The exposed `compose_generate({draftId,requestId})` contract has no grounding argument. Do not invent a grounding argument or treat prompt prose / choices.grounding as grounding configuration. Output resolution is separately supported through compose_update.resolution.
+The server constructs the BFL request. Keep `grounding:false` there alongside the existing ordered references, prompt, the draft's validated output resolution (2k by default) and automatic aspect ratio. The exposed `compose_generate({draftId,requestId})` contract has no grounding argument. Do not invent a grounding argument or treat prompt prose or a confirmed answer's details as grounding configuration. Output resolution is separately supported through compose_update.resolution.
 
 This plugin update removes conversational verification requirements; it does not change backend configuration, image references, generation intent, or idempotency rules.

@@ -4,11 +4,11 @@ Every image uses the existing Studio/BFL connection and may incur one BFL image 
 
 ## Exact user-supplied count
 
-“Generate 6 variations” requests six images. A request for several images without a number leaves quantity missing: use the one-question selectable `group_count` stage. Never choose or increase the paid count yourself. Persist an explicit count in the merged `choices.workflow.group_count`. Support 1–50 images per request; never silently clamp. For larger requests, explain the limit and ask for a supported count or a user-specified split into separate requests. A settings-only count change does not request paid submission.
+“Generate 6 variations” requests six images. A request for several images without a number leaves quantity missing: use the one-question selectable `groupCount` stage of the stage catalog. Never choose or increase the paid count yourself. Persist an explicit count as the confirmed `groupCount` answer, whose `count` holds the number. Support 1–50 images per request; never silently clamp. For larger requests, explain the limit and ask for a supported count or a user-specified split into separate requests. A settings-only count change does not request paid submission.
 
 A group keeps one prompt, original references, layout and resolution, saved when it starts. Independent runs can vary naturally; no degree of diversity is guaranteed. Do not invent per-image poses/outfits or different prompts. Settle distinct creative directions through the ordinary staged workflow.
 
-Without a request for several images, use one ordinary generation. Follow-up changes default to one new version; an old group_count is not authority for another counted set unless the user explicitly asks for it. Honor hold, draft-only and stop-submitting instructions.
+Without a request for several images, use one ordinary generation. Follow-up changes default to one new version; an old `groupCount` answer is not authority for another counted set unless the user explicitly asks for it. Honor hold, draft-only and stop-submitting instructions.
 
 ## Submit and resume
 
