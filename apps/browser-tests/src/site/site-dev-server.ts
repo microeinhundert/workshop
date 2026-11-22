@@ -1,9 +1,9 @@
 import { Array, Duration, Effect, Function, Ref, Schedule, Stream } from 'effect';
-import { HttpClient } from 'effect/http';
+import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { packagePath, sitePath } from '#src/package-paths.ts';
-import { siteEnvironment } from '#src/site/site-environment.ts';
+import { siteEnvironment, TEST_MIGRATION_TOKEN } from '#src/site/site-environment.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
 import { TOOL_SHUTDOWN_GRACE } from '#src/tools/tool-run.ts';
 import { VP } from '#src/tools/vite-plus.ts';
@@ -128,8 +128,24 @@ const awaitStart = (handle: ChildProcessSpawner.ChildProcessHandle, output: Ref.
 };
 
 /**
+ * Applies the Site's schema migrations to the dev server's fresh database, as `studio-db migrate` does, so its pages
+ * serve instead of answering 503 while migrations are pending.
+ */
+const migrateDatabase = Effect.fnUntraced(function* (origin: string, output: Ref.Ref<readonly string[]>) {
+  const request = HttpClientRequest.post(`${origin}/admin/migrate`).pipe(HttpClientRequest.setHeader('studio-migration-token', TEST_MIGRATION_TOKEN));
+
+  yield* HttpClient.execute(request).pipe(
+    Effect.flatMap(HttpClientResponse.filterStatusOk),
+    Effect.catch(() => {
+      return startFailed(output, 'its database could not be migrated');
+    }),
+  );
+});
+
+/**
  * Runs the Site's dev server for as long as the calling scope lives and returns its origin once it answers: the
- * Worker in workerd with the mock sign-in, local R2, and every outbound request sent to the stand-in.
+ * Worker in workerd with the mock sign-in, local R2, a migrated local D1, and every outbound request sent to the
+ * stand-in.
  */
 export const siteDevServer = Effect.fn('siteDevServer')(function* (options: SiteDevServerOptions) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -145,6 +161,7 @@ export const siteDevServer = Effect.fn('siteDevServer')(function* (options: Site
 
   yield* Effect.forkScoped(recordOutput(handle, output));
   yield* awaitStart(handle, output, origin);
+  yield* migrateDatabase(origin, output);
 
   return {
     origin,

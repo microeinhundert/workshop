@@ -69,6 +69,35 @@ export const runStudioProgram = (boundary: EffectBoundary, target: ProgramReques
 };
 
 /**
+ * A program an operator runs without a signed-in viewer, such as a schema migration, answering one response.
+ */
+export type OperatorProgram = Effect.Effect<Response, InboundFailure | StudioFailure, RequestServices>;
+
+/**
+ * The request an operator program answers: the native request and the route pattern its logs name.
+ */
+type OperatorRequest = Omit<ProgramRequest, 'viewer'>;
+
+/**
+ * Runs an operator program at the Remix boundary, in its own span with the method and route on its logs. Typed
+ * failures become their error responses, defects an opaque 500, as for Studio programs.
+ */
+export const runOperatorProgram = (boundary: EffectBoundary, { request, route }: OperatorRequest, program: OperatorProgram) => {
+  const answer = program.pipe(
+    answerFailures,
+    Effect.catchCause(defectWebResponse),
+    Effect.annotateLogs({
+      method: request.method,
+      route,
+    }),
+    Effect.withLogSpan('request'),
+    Effect.withSpan('Studio.operatorRequest'),
+  );
+
+  return boundary.run(answer, request.signal);
+};
+
+/**
  * Answers a request through the router; an error thrown by middleware or rendering setup is a defect of the request
  * and becomes the reported, opaque 500 instead of a rejected Worker response.
  */

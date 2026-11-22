@@ -2,6 +2,7 @@ import { Layer } from 'effect';
 import { Aead } from 'effect/crypto';
 
 import { platformLayer } from '#src/app/platform-layer.ts';
+import { Databases } from '#src/app/request-database.ts';
 import { studioLayer } from '#src/app/studio-layer.ts';
 import { measuredKeyVerifier } from '#src/features/connections/lib/measured-key-verifier.ts';
 import { ConnectionEvents, ConnectionEventSchema } from '#src/features/connections/model/connection-events.ts';
@@ -48,6 +49,6 @@ export const applicationLayer = (replacements: Layer.Layer<never> = Layer.empty)
   return studioLayer.pipe(
     Layer.provide(Layer.mergeAll(ADAPTERS, DOMAIN_EVENTS, replacements)),
     Layer.provideMerge(Layer.merge(Aead.layerWebCrypto, replacements)),
-    Layer.provideMerge(Layer.merge(platformLayer, replacements)),
+    Layer.provideMerge(Layer.mergeAll(platformLayer, Databases.layer, replacements)),
   );
 };

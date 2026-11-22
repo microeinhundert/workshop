@@ -1,5 +1,6 @@
 import { createRouter } from 'remix/router';
 
+import { adminController } from '#src/app/http/admin-controller.ts';
 import { assetsController } from '#src/app/http/assets-controller.ts';
 import { dataController, type RpcHandler } from '#src/app/http/data-controller.ts';
 import { answerSafely } from '#src/app/http/effect-boundary.ts';
@@ -31,6 +32,7 @@ const createStudioRouter = (options: StudioRouterOptions) => {
     middleware: studioMiddleware(options),
   });
 
+  router.map(studioRoutes.admin, adminController(options.boundary));
   router.map(studioRoutes.assets, assetsController(options.assets));
   router.map(studioRoutes.data, dataController(options.rpc));
   router.map(studioRoutes.files, filesController(options));

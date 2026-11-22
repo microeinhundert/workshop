@@ -38,7 +38,9 @@ npx turbo run test                # css:types and build, then every suite
 npx turbo run test:artifact       # css:types and build, then only the artifact suite
 npx turbo run build               # css:types, then vp build: dist/server/index.js and dist/.openai/hosting.json
 npm run fmt                       # format everything
-npm run dev                       # vp dev: the Worker in workerd with local R2 and emulated sign-in
+npm run dev                       # vp dev: the Worker in workerd with local R2 and D1 and emulated sign-in
+npm run db -- migrate             # studio-db: apply pending schema migrations (--target local|hosted, default local)
+npm run db -- status              # studio-db: list applied and pending schema migrations
 ```
 
 A task whose inputs did not change replays its logs and outputs from the cache in `.turbo/cache` of the repository root. The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` reads whatever `dist/` holds.
@@ -51,7 +53,7 @@ Lint runs `SITE_LINT` (`scripts/vite/oxlint.ts`): the shared preset and house ru
 
 `npx turbo run test` rebuilds the Worker when its inputs changed and runs every suite with `vp test`. Most suites import the Worker from source; a Vite plugin supplies the compiled browser assets through the `studio:assets` module. The artifact suite checks the built `dist/` output. Each test creates fresh storage and provider fixtures, mocks restore automatically, and no test contacts BFL or production storage.
 
-`npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket persisted in the untracked `.wrangler/` directory; it cannot access production images or saved credentials. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user. Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` go in an untracked `.env` copied from `.env.example`. Production publication goes through ChatGPT Sites with a checkout of this subtree prepared by the repository's `scripts/prepare-sites-checkout.sh`; see [Installing into ChatGPT](../../README.md#installing-into-chatgpt).
+`npm run dev` needs no prior build. It runs the Worker in workerd through `@cloudflare/vite-plugin`, with a local R2 bucket and D1 database persisted in the untracked `.wrangler/` directory; it cannot access production images, records or saved credentials. Its pages answer 503 until `npm run db -- migrate` has applied the schema. Open `/signin-with-chatgpt?return_to=/` to sign in as the emulated local user. Local secrets such as `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` go in an untracked `.env` copied from `.env.example`; `npm run db` reads the same file. Production publication goes through ChatGPT Sites with a checkout of this subtree prepared by the repository's `scripts/prepare-sites-checkout.sh`; see [Installing into ChatGPT](../../README.md#installing-into-chatgpt).
 
 ## Remix frontend
 
@@ -80,9 +82,11 @@ are not cached and unknown versions return 404.
 
 ## Runtime configuration
 
-Set `CREDENTIAL_ENCRYPTION_KEY` through the hosted secret settings. BFL API keys
+Set `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` through the hosted secret settings. BFL API keys
 are entered privately through `/connect`, verified with BFL, and stored encrypted
-per user. Do not place credentials in source, hosting manifests, logs or prompts.
+per user in D1. Records (drafts, generations, groups, preview dimensions, sealed keys) live in the D1 database
+`DB`; R2 (`BUCKET`) holds only uploaded images, results and previews. `MIGRATION_TOKEN` admits the `studio-db` CLI to
+`/admin/migrate` and `/admin/migrations`; without it (or with an empty value) those endpoints answer 404, and with surrounding whitespace, which no request header can match, 500. Do not place credentials in source, hosting manifests, logs or prompts.
 
 Completed results include a private `result.viewUrl` pointing to
 `/results/:draftId/:requestId`, a mobile-friendly Studio detail page with an image
@@ -212,7 +216,7 @@ original file, preserving its MIME type, resolution and byte content.
 The pinned purejsimage codec runs inside the existing Worker with bounded input,
 pixel and memory limits. R2 range reads are buffered in small blocks; expensive
 codec pipelines run serially per isolate. No external image service or public
-source URL is used. Variants and dimensions are cached privately under the owning
+source URL is used. Variants are cached privately in R2 and their dimensions in D1, under the owning
 user and generation. Preview widths/view types are allowlisted. Browser caching
 uses private revalidation and ETags, with ownership/deletion checks before a 304.
 Deleting a generation purges all preview variants and metadata; late writes are

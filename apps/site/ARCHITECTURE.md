@@ -64,9 +64,9 @@ Controller actions run their programs on the shared runtime through the request'
 - Submission resolves every input and claims a request ID before calling the provider, so missing or excessive inputs never reserve or submit a paid job. Repeating a request reuses its job, including after an uncertain outcome. Paid requests are never retried automatically, and polling never enters the paid submission path.
 - Work that only improves a submission (the scene face blur) falls back to the input as stored on any failure or crash and never blocks the paid request; the reference budget is checked on the bytes actually sent.
 - Waits are bounded and awaited, never detached background work. No hidden server process continues work after a response.
-- Deletion writes a tombstone before removing bytes. A tombstone is never replaced by a live record, and ETag-conditional writes keep that rule under concurrent writers and late polling or preview work.
+- Deletion writes a tombstone before removing bytes. A tombstone is never replaced by a live record: a save is one SQL upsert whose condition refuses that replacement, so the rule holds under concurrent writers and late polling or preview work.
 - Every read of a stored result checks access first, and every live record save goes through one helper that respects tombstones. Original files are never overwritten or re-encoded for download.
-- Storage adapters each own one repository or store concern. Only `UserStorage` touches the raw bucket and the user-key prefix.
+- Storage adapters each own one repository or store concern. Records live in D1 and image bytes in R2: the record adapters (`Sql*` in each slice's `api/`) query only their user's rows, and only `UserStorage` touches the raw bucket and the user-key prefix.
 
 ## Hosting platform: ChatGPT Sites
 
@@ -74,9 +74,10 @@ Studio is a server-backed ChatGPT Site:
 
 - **Runtime:** a Cloudflare Worker. `src/` uses Web-standard and Workers APIs only; Node.js runs only local tooling.
 - **Artifact:** the build produces `dist/server/index.js` (an ES module whose default export has `fetch`) and `dist/.openai/hosting.json`. Browser assets are embedded in the Worker and served from it at content-hashed URLs, so the deploy is that one module.
-- **Manifest:** `.openai/hosting.json` holds the project id, the bindings (`"r2": "BUCKET"`) and the capabilities. Secrets never go into it; local values live in an untracked `.env` documented by `.env.example`.
+- **Manifest:** `.openai/hosting.json` holds the project id, the bindings (`"d1": "DB"`, `"r2": "BUCKET"`) and the capabilities. Secrets never go into it; local values live in an untracked `.env` documented by `.env.example`.
+- **Database schema:** Studio migrates D1 itself (`docs/adr/0001-records-in-d1-with-a-studio-migrator.md` at the repository root). Migrations are Effect modules in `src/shared/api/database/migrations/`, listed in `SCHEMA_MIGRATIONS`; `SqlSchemaMigrator` applies each one atomically with its ledger row. The operator endpoints `POST /admin/migrate` and `GET /admin/migrations` (`app/http/admin-controller.ts`, guarded by `MIGRATION_TOKEN`) run it, and the `studio-db` CLI (`scripts/studio-db.ts`) calls them. Until no migration is pending, the schema gate (`app/schema-gate.ts`) keeps user data closed: pages and RPCs answer 503 and MCP tools fail with `SchemaUpdatingError`.
 - **Identity:** private Sites admit only signed-in callers, identified by `oai-authenticated-user-id`, the key for user-owned data. The platform owns the sign-in routes; Studio never implements them and authorizes every operation server-side.
-- **Local development:** Vite+ with `@cloudflare/vite-plugin` (workerd with a local R2 bucket) and `sites()` from [`@studio/sites-vite-plugin`](../../packages/sites-vite-plugin/README.md), which emulates ChatGPT sign-in. Unit tests run in Node with an in-memory bucket.
+- **Local development:** Vite+ with `@cloudflare/vite-plugin` (workerd with a local R2 bucket and D1 database) and `sites()` from [`@studio/sites-vite-plugin`](../../packages/sites-vite-plugin/README.md), which emulates ChatGPT sign-in; `npm run db -- migrate` migrates the local database. Unit tests run in Node with an in-memory bucket and an in-memory SQLite database.
 
 ## Browser response policy
 
@@ -90,4 +91,4 @@ The page CSP authorizes only same-origin assets, connections and forms, and nonc
 
 ## Verification
 
-Behaviour is tested at the level where it lives. Domain rules and use cases are tested through the application harness at the facade, over the real repositories on an in-memory bucket, so they exercise production claim, tombstone and listing rules. The Worker suites keep only routing, ownership and wire-contract cases. Tests use mocked providers and real image fixtures and never buy generations; `@effect/vitest` and `TestClock` verify interruption, deadlines and cleanup. `npm run check` runs formatting, lint, the type check, the build and every suite through Turborepo. Never hand-edit the build output in `dist/`.
+Behaviour is tested at the level where it lives. Domain rules and use cases are tested through the application harness at the facade, over the real repositories on an in-memory bucket and a migrated in-memory SQLite database, so they exercise production claim, tombstone and listing rules; `tests/app/d1-database.test.ts` runs the migrator and a batch on D1 in workerd. The Worker suites keep only routing, ownership and wire-contract cases. Tests use mocked providers and real image fixtures and never buy generations; `@effect/vitest` and `TestClock` verify interruption, deadlines and cleanup. `npm run check` runs formatting, lint, the type check, the build and every suite through Turborepo. Never hand-edit the build output in `dist/`.

@@ -4,6 +4,7 @@ import { Array, Effect } from 'effect';
 
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { storedKeys, storeObject } from '#tests/helpers/bucket.ts';
+import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 import { ownerAdapters } from '#tests/helpers/owner-storage.ts';
 import { scriptedBucket, type StoredBucket } from '#tests/helpers/scripted-bucket.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
@@ -37,13 +38,22 @@ const storeThreePagesOfPreviews = (bucket: StoredBucket) => {
   );
 };
 
+/**
+ * The owner's result store over a bucket and a fresh migrated database.
+ */
+const ownerResults = Effect.fn('ownerResults')(function* (bucket: StoredBucket) {
+  const database = yield* migratedDatabase;
+
+  return ownerAdapters(bucket, database.sql).results;
+});
+
 describe('Scoped preview storage cleanup', () => {
   it.effect('removes variants beyond the first storage page', () => {
     return Effect.gen(function* () {
       const bucket = scriptedBucket();
       yield* storeThreePagesOfPreviews(bucket);
 
-      yield* ownerAdapters(bucket).results.removePreviews(REF);
+      yield* (yield* ownerResults(bucket)).removePreviews(REF);
 
       assert.deepStrictEqual(storedKeys(bucket), []);
     });
@@ -54,7 +64,7 @@ describe('Scoped preview storage cleanup', () => {
       const bucket = scriptedBucket();
       yield* storeThreePagesOfPreviews(bucket);
 
-      yield* ownerAdapters(bucket).results.removePreviews(REF);
+      yield* (yield* ownerResults(bucket)).removePreviews(REF);
 
       assert.lengthOf(recordedCalls(bucket.deletes), 3);
     });
@@ -66,7 +76,7 @@ describe('Scoped preview storage cleanup', () => {
       const other = `${previewPrefix(WIRE_REF, 'bob')}v1/gallery-480`;
       yield* storeObject(bucket, other, 'preview');
 
-      yield* ownerAdapters(bucket).results.removePreviews(REF);
+      yield* (yield* ownerResults(bucket)).removePreviews(REF);
 
       assert.include(storedKeys(bucket), other);
     });
@@ -78,7 +88,7 @@ describe('Scoped preview storage cleanup', () => {
       yield* storeObject(bucket, resultKey(WIRE_REF), 'original');
       yield* storeObject(bucket, `${previewPrefix(WIRE_REF)}v1/gallery-480`, 'preview');
 
-      yield* ownerAdapters(bucket).results.removePreviews(REF);
+      yield* (yield* ownerResults(bucket)).removePreviews(REF);
 
       assert.include(storedKeys(bucket), resultKey(WIRE_REF));
     });

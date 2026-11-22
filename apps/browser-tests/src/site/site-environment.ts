@@ -13,6 +13,11 @@ export const STAND_IN_ORIGIN_VARIABLE = 'BROWSER_TESTS_STAND_IN_ORIGIN';
 const TEST_ENCRYPTION_KEY = '00112233445566778899aabbccddeeff';
 
 /**
+ * Migration token of the dev server, which the runner sends to migrate the Site's fresh database.
+ */
+export const TEST_MIGRATION_TOKEN = 'browser-tests-migration-token';
+
+/**
  * The environment the Site's dev server runs with under browser testing, on top of the caller's without its secrets
  * (`WITHHELD_SECRETS`): the stand-in's origin for the overlay, the test encryption key, and the switch that hands process variables to the Worker. It
  * never carries `VITEST`: the Site's configuration leaves the Worker out when Vitest loads it, and a suite of this
@@ -23,6 +28,7 @@ export const siteEnvironment = (standInOrigin: string) => {
     ...WITHHELD_SECRETS,
     CLOUDFLARE_INCLUDE_PROCESS_ENV: 'true',
     CREDENTIAL_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
+    MIGRATION_TOKEN: TEST_MIGRATION_TOKEN,
     [STAND_IN_ORIGIN_VARIABLE]: standInOrigin,
     VITEST: undefined,
   };

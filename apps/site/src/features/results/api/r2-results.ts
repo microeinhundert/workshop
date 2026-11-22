@@ -1,17 +1,12 @@
 import { Effect, Option } from 'effect';
 
+import type { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
 import { asset, assetMetadata } from '#src/shared/api/r2-asset.ts';
 import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
-import { storedRecord } from '#src/shared/api/stored-record.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
-import { type Dimensions, DimensionsSchema, type ImageBytes } from '#src/shared/model/images.ts';
+import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { ResultStore } from '#src/shared/model/result-store.ts';
 import type { ByteRange } from '#src/shared/model/stored-asset.ts';
-
-/**
- * The stored dimensions of a preview, as a JSON record.
- */
-const DIMENSIONS_RECORD = storedRecord(DimensionsSchema);
 
 /**
  * Read options for an optional byte range; a full read passes none.
@@ -27,7 +22,8 @@ const rangeOptions = (range: ByteRange | undefined) => {
 };
 
 /**
- * Stores generation originals, cached previews and their dimensions under draft-scoped keys.
+ * Stores generation originals and cached previews in R2 under draft-scoped keys, and the dimensions of each preview
+ * version in the database.
  */
 export class R2Results implements ResultStore {
   readonly storage: UserStorage;
@@ -60,6 +56,8 @@ export class R2Results implements ResultStore {
     },
   );
 
+  readonly previewDimensions: SqlPreviewDimensions;
+
   /**
    * Deletes the original and its previews.
    */
@@ -74,9 +72,10 @@ export class R2Results implements ResultStore {
   );
 
   /**
-   * Binds the store to one user's storage namespace.
+   * Binds the store to one user's storage namespace and preview dimensions.
    */
-  constructor(storage: UserStorage) {
+  constructor(storage: UserStorage, previewDimensions: SqlPreviewDimensions) {
+    this.previewDimensions = previewDimensions;
     this.storage = storage;
   }
 
@@ -98,7 +97,7 @@ export class R2Results implements ResultStore {
    * Reads the cached dimensions of an original for one preview version.
    */
   previewInfo(ref: GenerationRef, version: string) {
-    return this.storage.read(`${this.previewPrefix(ref)}${version}/info`, DIMENSIONS_RECORD);
+    return this.previewDimensions.get(ref, version);
   }
 
   /**
@@ -123,22 +122,16 @@ export class R2Results implements ResultStore {
   }
 
   /**
-   * Deletes every cached preview of a generation.
+   * Deletes every cached preview of a generation and forgets their dimensions.
    */
   removePreviews(ref: GenerationRef) {
-    return this.storage.removePrefix(this.previewPrefix(ref));
+    return this.storage.removePrefix(this.previewPrefix(ref)).pipe(Effect.andThen(this.previewDimensions.remove(ref)));
   }
 
   /**
    * Caches the dimensions of an original for one preview version.
    */
   savePreviewInfo(ref: GenerationRef, version: string, value: Dimensions) {
-    return this.storage
-      .write({
-        path: `${this.previewPrefix(ref)}${version}/info`,
-        record: DIMENSIONS_RECORD,
-        value,
-      })
-      .pipe(Effect.asVoid);
+    return this.previewDimensions.save(ref, version, value);
   }
 }

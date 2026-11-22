@@ -1,19 +1,19 @@
 import { Effect, Function, Match, Option, Redacted, Schema } from 'effect';
 import { Aead, type SecureRandom } from 'effect/crypto';
 import { Hex } from 'effect/encoding';
+import type { SqlClient } from 'effect/sql/SqlClient';
+import { findOneOption } from 'effect/sql/SqlSchema';
 
 import { requireEncryptionKey } from '#src/features/connections/api/encryption-key-guard.ts';
 import type { CredentialVault } from '#src/features/connections/model/credential-vault.ts';
-import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
-import { storedRecord } from '#src/shared/api/stored-record.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import type { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
 
 /**
- * Storage path of the encrypted BFL key inside the user's private storage.
+ * The provider whose key the vault keeps, naming its row among the user's credentials.
  */
-const CREDENTIAL_PATH = 'credential';
+const PROVIDER = 'bfl';
 
 /**
  * Nonce length of AES-GCM; the stored IV has exactly this many bytes.
@@ -54,9 +54,9 @@ const EncryptedCredential = Schema.Struct({
 });
 
 /**
- * A sealed credential as its stored JSON record.
+ * Encodes a sealed credential into its Base64 row columns.
  */
-const CREDENTIAL_RECORD = storedRecord(EncryptedCredential);
+const encodeEncryptedCredential = Schema.encodeEffect(EncryptedCredential);
 
 /**
  * Picks the AES-GCM variant matching the length of the configured key bytes.
@@ -66,7 +66,7 @@ const aesAlgorithm = (keyBytes: Uint8Array) => {
 };
 
 /**
- * Credential vault that stores the user's BFL key AES-GCM encrypted in their storage,
+ * Credential vault that stores the user's BFL key AES-GCM encrypted in their `credentials` row,
  * bound to the user id so a ciphertext cannot be replayed for another user.
  */
 export class EncryptedCredentialVault implements CredentialVault {
@@ -95,8 +95,6 @@ export class EncryptedCredentialVault implements CredentialVault {
     },
   );
 
-  readonly storage: UserStorage;
-
   /**
    * Reads and decrypts the saved key, or returns none when the user has none. The key stays redacted until it is
    * placed in a provider request header.
@@ -106,7 +104,7 @@ export class EncryptedCredentialVault implements CredentialVault {
       self: this,
     },
     function* () {
-      const saved = yield* this.storage.read(CREDENTIAL_PATH, CREDENTIAL_RECORD);
+      const saved = yield* this.readSealed();
 
       if (Option.isNone(saved)) {
         return Option.none();
@@ -142,6 +140,10 @@ export class EncryptedCredentialVault implements CredentialVault {
     Effect.mapError(failure),
   );
 
+  readonly sql: SqlClient;
+
+  readonly userId: string;
+
   /**
    * Encrypts the key with a fresh random IV and saves the Base64 ciphertext with that IV.
    */
@@ -152,37 +154,48 @@ export class EncryptedCredentialVault implements CredentialVault {
     function* (value: Redacted.Redacted) {
       const key = yield* this.key();
       const sealed = yield* this.seal(key, new TextEncoder().encode(Redacted.value(value)));
-      yield* this.storage.write({
-        path: CREDENTIAL_PATH,
-        record: CREDENTIAL_RECORD,
-        value: sealed,
-      });
+      const row = yield* encodeEncryptedCredential(sealed).pipe(Effect.mapError(failure));
+
+      yield* this.sql`INSERT INTO credentials ${this.sql.insert({
+        ...row,
+        provider: PROVIDER,
+        userId: this.userId,
+      })} ON CONFLICT (user_id, provider) DO UPDATE SET data = excluded.data, iv = excluded.iv`.pipe(Effect.mapError(failure));
     },
   );
 
-  readonly userId: string;
+  /**
+   * Reads the user's sealed credential row, or none.
+   */
+  readonly sealedCredential = findOneOption({
+    execute: (userId: string) => {
+      return this.sql`SELECT data, iv FROM credentials WHERE user_id = ${userId} AND provider = ${PROVIDER}`;
+    },
+    Request: Schema.String,
+    Result: EncryptedCredential,
+  });
 
   /**
    * Reports whether an encrypted key is saved, without decrypting it.
    */
   get configured() {
-    return this.storage.read(CREDENTIAL_PATH, CREDENTIAL_RECORD).pipe(Effect.map(Option.isSome));
+    return this.readSealed().pipe(Effect.map(Option.isSome));
   }
 
   /**
    * Deletes the saved key.
    */
   get remove() {
-    return this.storage.remove(CREDENTIAL_PATH);
+    return this.sql`DELETE FROM credentials WHERE user_id = ${this.userId} AND provider = ${PROVIDER}`.pipe(Effect.asVoid, Effect.mapError(failure));
   }
 
   /**
-   * Creates a vault over the user's storage with the worker's encryption key.
+   * Creates a vault over the user's credential rows with the worker's encryption key.
    */
-  constructor(storage: UserStorage, { crypto, encryptionKey, userId }: VaultOptions) {
+  constructor(sql: SqlClient, { crypto, encryptionKey, userId }: VaultOptions) {
     this.crypto = crypto;
     this.encryptionKey = encryptionKey;
-    this.storage = storage;
+    this.sql = sql;
     this.userId = userId;
   }
 
@@ -203,5 +216,12 @@ export class EncryptedCredentialVault implements CredentialVault {
         nonce: sealed.iv,
       })
       .pipe(Effect.mapError(failure));
+  }
+
+  /**
+   * Reads the user's sealed credential, or none.
+   */
+  readSealed() {
+    return this.sealedCredential(this.userId).pipe(Effect.mapError(failure));
   }
 }

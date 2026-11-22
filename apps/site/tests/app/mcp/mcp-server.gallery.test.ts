@@ -4,10 +4,9 @@ import { forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, String, Struct } from 'effect';
 
 import { decodeRef, viewUrl } from '#tests/helpers/addresses.ts';
-import { storeJson } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
-import { jobRecord } from '#tests/helpers/storage-keys.ts';
+import { storeGeneration } from '#tests/helpers/stored-records.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import type { ToolSuccess } from '#tests/helpers/tool-success.ts';
 
@@ -41,20 +40,13 @@ const distinctDraftIds = (items: readonly GalleryEntry[]) => {
 const storePendingJob = (fixture: Studio, index: number) => {
   const draftId = `draft-${index}`;
 
-  return storeJson(
-    fixture.bucket,
-    jobRecord({
-      draftId,
-      requestId: 'request',
-    }),
-    {
-      created: '2026-01-01T00:00:00.000Z',
-      draftId,
-      requestId: 'request',
-      resolution: '2k',
-      status: 'Pending',
-    },
-  );
+  return storeGeneration(fixture, {
+    created: '2026-01-01T00:00:00.000Z',
+    draftId,
+    requestId: 'request',
+    resolution: '2k',
+    status: 'Pending',
+  });
 };
 
 describe('Generation gallery', () => {
