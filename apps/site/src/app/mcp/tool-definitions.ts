@@ -126,7 +126,7 @@ export const ComposeRead = Tool.make('compose_read', {
  */
 export const ComposeAttachImage = Tool.make('compose_attach_image', {
   description:
-    'Attach a user-uploaded chat photo to an existing draft as scene, person or an optional named reference (role reference, referenceKey and purpose) using the native file input. Downloads a JPEG or PNG and stores it as an upright JPEG (EXIF orientation applied, metadata other than the color profile removed), returns saved image ID and dimensions. Never generates or charges.',
+    'Attach a user-uploaded chat photo to an existing draft as scene, person or an optional named reference (role reference, referenceKey and purpose) using the native file input. Downloads an image in any common format (JPEG, PNG, HEIC, WebP, AVIF, GIF, TIFF and more; first frame of an animated or multi-page file) and stores it as an upright JPEG (EXIF orientation applied, metadata other than the color profile removed), returns saved image ID and dimensions. Never generates or charges.',
   failure: ToolFailureSchema,
   parameters: attachmentRequest(NativeFileSchema),
   success: DraftViewSchema,

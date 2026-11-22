@@ -6,6 +6,7 @@ import type { Image } from 'purejsimage/browser';
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { PreviewKeySchema } from '#src/shared/model/preview-key.ts';
+import { codecCall } from '#tests/helpers/codec-call.ts';
 import { dimensionsOf, metadataOf, openImage } from '#tests/helpers/image-inspection.ts';
 
 /**
@@ -75,12 +76,12 @@ type SourceFormat = 'jpeg' | 'png' | 'webp';
 const encode = (format: SourceFormat, input: Image) => {
   return Match.value(format).pipe(
     Match.when('png', () => {
-      return Effect.promise(() => {
+      return codecCall(() => {
         return input.png().toBuffer();
       });
     }),
     Match.when('jpeg', () => {
-      return Effect.promise(() => {
+      return codecCall(() => {
         return input
           .jpeg({
             quality: 95,
@@ -89,7 +90,7 @@ const encode = (format: SourceFormat, input: Image) => {
       });
     }),
     Match.when('webp', () => {
-      return Effect.promise(() => {
+      return codecCall(() => {
         return input
           .webp({
             lossless: true,
@@ -112,7 +113,7 @@ const rotatedJpeg = Effect.gen(function* () {
     }),
   );
 
-  const jpeg = yield* Effect.promise(() => {
+  const jpeg = yield* codecCall(() => {
     return image
       .jpeg({
         quality: 90,

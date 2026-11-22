@@ -71,7 +71,7 @@ describe('Chat image source decoding', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(downloadServing(data()));
 
-      assert.match(failure.message, /valid JPEG or PNG/u);
+      assert.strictEqual(failure.message, 'Use a complete, valid still image.');
     });
   });
 

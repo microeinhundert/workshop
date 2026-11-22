@@ -17,22 +17,36 @@ const UPRIGHT_JPEG: JpegEncodeOptions = {
 };
 
 /**
- * Re-encodes an opened image as an upright JPEG: the EXIF orientation is applied to the pixels, transparency becomes
- * white and the ICC profile is kept unconverted, while every other metadata segment (EXIF, XMP, IPTC) is left out.
- * Returns the bytes with their displayed dimensions; a codec rejection becomes the caller's failure.
+ * The image's pipeline with its EXIF orientation applied, keeping the ICC profile the source embeds when its codec can
+ * preserve one; the BMP, Netpbm, QOI, TGA, GIF and other codecs without metadata preservation keep none.
  */
-export const encodeUprightJpeg = Effect.fnUntraced(function* <Failure>({ image, size }: OpenedImage, failure: (cause: unknown) => Failure) {
+const uprightPipeline = ({ image, keepsMetadata }: OpenedImage) => {
+  const upright = image.autoOrient();
+
+  if (!keepsMetadata) {
+    return upright;
+  }
+
+  return upright.keepIcc();
+};
+
+/**
+ * Re-encodes an opened image as an upright JPEG: the EXIF orientation is applied to the pixels, transparency becomes
+ * white and an embedded ICC profile is kept unconverted, while every other metadata segment (EXIF, XMP, IPTC) is left
+ * out. Returns the bytes with their displayed dimensions; a codec rejection becomes the caller's failure.
+ */
+export const encodeUprightJpeg = Effect.fnUntraced(function* <Failure>(opened: OpenedImage, failure: (cause: unknown) => Failure) {
   const data = yield* Effect.tryPromise({
     catch: failure,
     try: (signal) => {
-      return image.autoOrient().keepIcc().jpeg(UPRIGHT_JPEG).toBuffer({
+      return uprightPipeline(opened).jpeg(UPRIGHT_JPEG).toBuffer({
         signal,
       });
     },
   });
 
   return {
-    ...size,
+    ...opened.size,
     data,
   };
 });

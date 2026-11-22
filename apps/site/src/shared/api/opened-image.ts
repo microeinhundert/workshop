@@ -1,16 +1,23 @@
-import { Effect, HashSet } from 'effect';
+import { Array, Effect, HashSet } from 'effect';
 import { createImageLibrary, type Image, type ImageInput, type ImageMetadata, type ImageOpenOptions } from 'purejsimage/browser';
-import { jpegCodec } from 'purejsimage/codecs/jpeg';
-import { pngCodec } from 'purejsimage/codecs/png';
-import { webpCodec } from 'purejsimage/codecs/webp';
+import { allCodecs } from 'purejsimage/codecs/all';
+import { experimentalHeicCodec } from 'purejsimage/codecs/experimental/heic';
 
 import type { Dimensions } from '#src/shared/model/images.ts';
 
 /**
- * The codec library, limited to the formats uploads and the generator produce.
+ * The registered codecs: every stable purejsimage codec (`allCodecs`) and its experimental HEIC/HEIF codec, so images open
+ * in any format a phone, camera or browser saves. HEIC images commonly carry HEVC/H.265 content that may be subject to
+ * third-party patent rights, and purejsimage's MIT license grants no patent rights (purejsimage README, "HEIF / HEIC
+ * (experimental)").
+ */
+const CODECS = [...allCodecs, experimentalHeicCodec];
+
+/**
+ * The library that opens images with every registered codec.
  */
 const IMAGES = createImageLibrary({
-  codecs: [jpegCodec, pngCodec, webpCodec],
+  codecs: CODECS,
 });
 
 /**
@@ -19,10 +26,12 @@ const IMAGES = createImageLibrary({
 const SWAPPED_ORIENTATIONS = HashSet.make(5, 6, 7, 8);
 
 /**
- * An image opened for processing: its pipeline, its metadata and its displayed size after the EXIF orientation.
+ * An image opened for processing: its pipeline, its metadata, its displayed size after the EXIF orientation and whether
+ * its codec can carry its embedded metadata, such as an ICC profile, into an encoded copy.
  */
 export interface OpenedImage {
   readonly image: Image;
+  readonly keepsMetadata: boolean;
   readonly metadata: ImageMetadata;
   readonly size: Dimensions;
 }
@@ -42,6 +51,15 @@ const orientedDimensions = (metadata: ImageMetadata): Dimensions => {
     height: metadata.width,
     width: metadata.height,
   };
+};
+
+/**
+ * Whether the codec of the image's format can preserve its embedded metadata.
+ */
+const codecKeepsMetadata = (metadata: ImageMetadata) => {
+  return Array.some(CODECS, (codec) => {
+    return codec.format === metadata.format && codec.preservedMetadata !== undefined;
+  });
 };
 
 /**
@@ -70,6 +88,7 @@ export const openImage = Effect.fnUntraced(function* <Failure>(input: ImageInput
 
   const opened: OpenedImage = {
     image,
+    keepsMetadata: codecKeepsMetadata(metadata),
     metadata,
     size: orientedDimensions(metadata),
   };

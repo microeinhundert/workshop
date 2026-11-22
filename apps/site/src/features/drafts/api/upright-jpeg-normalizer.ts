@@ -18,7 +18,7 @@ export class UprightJpegNormalizer implements UprightImages {
   /**
    * Re-encodes an image as an upright JPEG 95 that keeps its ICC profile, under the shared codec permit.
    */
-  normalize({ data, mime }: ImageBytes) {
-    return Effect.map(normalizeImage(data, mime), Struct.get('data'));
+  normalize({ data }: ImageBytes) {
+    return Effect.map(normalizeImage(data), Struct.get('data'));
   }
 }

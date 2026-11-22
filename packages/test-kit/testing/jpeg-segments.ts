@@ -47,6 +47,19 @@ export const exifOrientation = (orientation: number): JpegSegment => {
 };
 
 /**
+ * An APP2 Multi-Picture Format index, as phone cameras write for a depth or gain map, holding one big-endian IFD
+ * entry that sets the number of images the file contains.
+ */
+export const multiPictureIndex = (imageCount: number): JpegSegment => {
+  const tiff = Uint8Array.of(0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 0xb0, 0x01, 0, 4, 0, 0, 0, 1, 0, 0, 0, imageCount, 0, 0, 0, 0);
+
+  return {
+    marker: 0xe2,
+    payload: Bytes.concat([new TextEncoder().encode('MPF\0'), tiff]),
+  };
+};
+
+/**
  * An APP1 XMP packet that carries GPS coordinates.
  */
 export const XMP_WITH_GPS: JpegSegment = {

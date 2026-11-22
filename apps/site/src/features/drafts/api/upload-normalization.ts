@@ -1,53 +1,109 @@
-import { Effect, Option, Result } from 'effect';
+import { Effect, Schema } from 'effect';
 
 import { ATTACHMENT_LIMIT } from '#src/features/drafts/api/attachment-download-limit.ts';
-import { MAX_IMAGE_PIXELS, requireImageSize } from '#src/features/drafts/model/image-size-limits.ts';
+import { imageSizeOutOfLimits, MAX_IMAGE_PIXELS, requireImageDimensions } from '#src/features/drafts/model/image-size-limits.ts';
 import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { openImage } from '#src/shared/api/opened-image.ts';
 import { encodeUprightJpeg } from '#src/shared/api/upright-jpeg.ts';
-import { AttachmentError, AttachmentImageInvalid, AttachmentValidationBusy } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError, AttachmentFormatUnsupported, AttachmentImageInvalid, AttachmentValidationBusy } from '#src/shared/model/attachment-errors.ts';
 
 /**
- * Decoder limits that keep a hostile image from exhausting worker memory or time; decoding is strict, so truncated
- * or corrupt images are rejected.
+ * Longest image side, in pixels, the decoder reads.
+ */
+const MAX_SIDE = 65_535;
+
+/**
+ * Decoder limits that keep a hostile image from exhausting worker memory or time. Files of up to 1,000 frames, pages
+ * or embedded images (an animated GIF, a multi-page TIFF, a phone JPEG with a depth or gain map) open, and only the
+ * first is decoded.
+ */
+const DECODE_LIMITS = {
+  maxDecodedBytes: 64 * 1024 * 1024,
+  maxFrames: 1000,
+  maxHeight: MAX_SIDE,
+  maxInputBytes: ATTACHMENT_LIMIT.maxBytes,
+  maxPixels: MAX_IMAGE_PIXELS,
+  maxWidth: MAX_SIDE,
+};
+
+/**
+ * Opens the first frame of an image within the decoder limits; decoding is strict, so truncated or corrupt images are
+ * rejected.
  */
 const DECODE_OPTIONS = {
-  limits: {
-    maxDecodedBytes: 64 * 1024 * 1024,
-    maxFrames: 1,
-    maxHeight: 65_535,
-    maxInputBytes: ATTACHMENT_LIMIT.maxBytes,
-    maxPixels: MAX_IMAGE_PIXELS,
-    maxWidth: 65_535,
-  },
+  frame: 0,
+  limits: DECODE_LIMITS,
   tolerantDecoding: false,
 };
 
 /**
- * Failure for an image that does not decode completely as a single still frame or cannot be re-encoded as JPEG.
+ * Opens an image's header within the decoder limits except for the pixel count, which the side limits bound instead,
+ * so that Studio's size limits rather than the decoder judge an image over 16 megapixels.
  */
-const invalidImage = (cause?: unknown) => {
+const HEADER_OPTIONS = {
+  ...DECODE_OPTIONS,
+  limits: {
+    ...DECODE_LIMITS,
+    maxPixels: MAX_SIDE * MAX_SIDE,
+  },
+};
+
+/**
+ * The codec rejection of an image whose header exceeds a decoder limit, such as one whose decoded bitmap would not
+ * fit in the decoded-size bound.
+ */
+const isLimitExceeded = Schema.is(
+  Schema.Struct({
+    code: Schema.Literal('LIMIT_EXCEEDED'),
+  }),
+);
+
+/**
+ * The codec rejection of bytes in no image format a registered codec recognizes.
+ */
+const isUnsupportedFormat = Schema.is(
+  Schema.Struct({
+    code: Schema.Literal('UNSUPPORTED_FORMAT'),
+  }),
+);
+
+/**
+ * Failure for an image that does not decode completely or cannot be re-encoded as JPEG.
+ */
+const invalidImage = (cause: unknown) => {
   return AttachmentError.make({
     cause,
-    message: 'Use a complete, valid JPEG or PNG still photo in RGB or grayscale.',
+    message: 'Use a complete, valid still image.',
     reason: AttachmentImageInvalid.make(),
   });
 };
 
 /**
- * Fails for animated images, which the provider cannot use; a codec that reports no frame
- * count decodes a still image.
+ * Failure for an image that cannot be opened: bytes in no format Studio reads fail as an unsupported format, any
+ * other codec rejection as an invalid image.
  */
-const requireSingleFrame = (frames: number | undefined): Result.Result<void, AttachmentError> => {
-  const isAnimated = Option.exists(Option.fromUndefinedOr(frames), (count) => {
-    return count !== 1;
-  });
-
-  if (isAnimated) {
-    return Result.fail(invalidImage());
+const unreadableImage = (cause: unknown) => {
+  if (isUnsupportedFormat(cause)) {
+    return AttachmentError.make({
+      cause,
+      message: "Studio can't read this image format. Attach a JPEG, PNG, HEIC, WebP, AVIF, GIF or TIFF image, or convert it to JPEG first.",
+      reason: AttachmentFormatUnsupported.make(),
+    });
   }
 
-  return Result.void;
+  return invalidImage(cause);
+};
+
+/**
+ * Failure for an image whose header cannot be read: one too large for the decoder limits fails the size limits, any
+ * other rejection as an unreadable image.
+ */
+const unreadableHeader = (cause: unknown) => {
+  if (isLimitExceeded(cause)) {
+    return imageSizeOutOfLimits();
+  }
+
+  return unreadableImage(cause);
 };
 
 /**
@@ -61,24 +117,41 @@ const codecBusy = () => {
 };
 
 /**
- * Decodes every pixel of a still image and re-encodes it as an upright JPEG, which both proves the file complete and
- * gives the provider one format without EXIF, XMP or IPTC metadata.
+ * Reads an image's displayed size from its header and checks it against the size limits, whatever its format.
+ */
+const requireUsableSize = Effect.fnUntraced(function* (data: Uint8Array) {
+  const { size } = yield* openImage(data, HEADER_OPTIONS, unreadableHeader);
+
+  return yield* Effect.fromResult(requireImageDimensions([size.width, size.height]));
+});
+
+/**
+ * Decodes every pixel of the image's first frame and re-encodes it as an upright JPEG, which both proves the file
+ * complete and gives the provider one format without EXIF, XMP or IPTC metadata.
  */
 const decodeUpright = Effect.fnUntraced(function* (data: Uint8Array) {
-  const opened = yield* openImage(data, DECODE_OPTIONS, invalidImage);
-  yield* Effect.fromResult(requireSingleFrame(opened.metadata.frames));
+  const opened = yield* openImage(data, DECODE_OPTIONS, unreadableImage);
 
   return yield* encodeUprightJpeg(opened, invalidImage);
 });
 
 /**
- * Normalizes an uploaded JPEG or PNG under the codec permit: checks its size, then stores an upright JPEG with the
- * source's ICC profile instead of the original bytes, whatever format it arrived in. Only the wait for the permit is
- * interruptible; the codec work runs to its end so the permit is never released while a bitmap is still in memory.
+ * Checks the image's size from its header, then decodes its first frame into an upright JPEG.
  */
-export const normalizeImage = Effect.fn('Attachments.normalizeImage')(function* (data: Uint8Array, mime: string) {
-  yield* Effect.fromResult(requireImageSize(data, mime));
-  const upright = yield* Effect.uninterruptible(decodeUpright(data)).pipe(withCodecPermit(codecBusy));
+const checkedUpright = Effect.fnUntraced(function* (data: Uint8Array) {
+  yield* requireUsableSize(data);
+
+  return yield* decodeUpright(data);
+});
+
+/**
+ * Normalizes an uploaded image of any format the codec library reads: under the codec permit it checks the image's
+ * size from its header and then stores an upright JPEG of its first frame with the source's ICC profile instead of the
+ * original bytes. Only the wait for the permit is interruptible; the header check and the codec work run to their end
+ * so the permit is never released while a codec is still reading the image or a bitmap is still in memory.
+ */
+export const normalizeImage = Effect.fn('Attachments.normalizeImage')(function* (data: Uint8Array) {
+  const upright = yield* Effect.uninterruptible(checkedUpright(data)).pipe(withCodecPermit(codecBusy));
 
   return {
     data: upright.data,
