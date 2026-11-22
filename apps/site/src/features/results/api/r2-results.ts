@@ -1,4 +1,4 @@
-import { Effect, Option } from 'effect';
+import { Effect, Option, String } from 'effect';
 
 import type { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
 import { asset, assetMetadata } from '#src/shared/api/r2-asset.ts';
@@ -50,7 +50,7 @@ export class R2Results implements ResultStore {
       self: this,
     },
     function* (ref: GenerationRef, key: string) {
-      const found = yield* this.storage.blob(`${this.previewPrefix(ref)}${key}`);
+      const found = yield* this.storage.blob(String.concat(this.previewPrefix(ref), key));
 
       return yield* asset(found);
     },
@@ -118,7 +118,7 @@ export class R2Results implements ResultStore {
    * Caches a rendered preview under its versioned key.
    */
   putPreview(ref: GenerationRef, key: string, image: ImageBytes) {
-    return this.storage.putBlob(`${this.previewPrefix(ref)}${key}`, image);
+    return this.storage.putBlob(String.concat(this.previewPrefix(ref), key), image);
   }
 
   /**

@@ -96,7 +96,7 @@ export interface ImageSlot {
 const slotAt = (position: number): ImageSlot => {
   return {
     imageNumber: position + 1,
-    tag: `${REFERENCE_TAG_PREFIX}${position}`,
+    tag: String.concat(REFERENCE_TAG_PREFIX, `${position}`),
   };
 };
 

@@ -1,5 +1,5 @@
 import { stubClient } from '@studio/test-kit/http-client-stub.ts';
-import { Effect, flow, Function, Option, type Scope } from 'effect';
+import { Effect, flow, Function, Option, type Scope, String } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, type RpcClientError, RpcSerialization } from 'effect/rpc';
 
@@ -24,7 +24,7 @@ interface RpcCallerOptions {
 /**
  * Absolute URL of the Studio RPC endpoint on the fixture origin.
  */
-const RPC_URL = `${ORIGIN}${studioRoutes.data.rpc.href()}`;
+const RPC_URL = String.concat(ORIGIN, studioRoutes.data.rpc.href());
 
 /**
  * The headers a browser and the Sites platform add to an RPC request from a Studio page.

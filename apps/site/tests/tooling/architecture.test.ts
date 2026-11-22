@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { classifySource, dependencyViolation, workspaceRole } from '@studio/architecture-lint/dependency-violation';
-import { Array, Effect, HashMap, HashSet, MutableHashSet, Option, Record, String } from 'effect';
+import { Array, Effect, HashMap, HashSet, MutableHashSet, Option, pipe, Record, String } from 'effect';
 import { parseSync } from 'oxc-parser';
 
 import { type AnalyzedProject, isProductionPath, Project, projectLayer, workspaceSpecifierOf } from '#tests/helpers/production-project.ts';
@@ -213,7 +213,7 @@ const parsedSource = (project: AnalyzedProject, file: string) => {
   const { comments } = parseSync(file, source);
 
   const code = Array.reduce(comments, source, (text, comment) => {
-    return `${String.slice(0, comment.start)(text)}${String.repeat(comment.end - comment.start)(' ')}${String.slice(comment.end)(text)}`;
+    return pipe(String.slice(0, comment.start)(text), String.concat(String.repeat(comment.end - comment.start)(' ')), String.concat(String.slice(comment.end)(text)));
   });
 
   return {

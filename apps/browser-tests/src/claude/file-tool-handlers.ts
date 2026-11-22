@@ -181,7 +181,7 @@ const searchArguments = (pattern: string, folder: string, ignoresGitIgnored: boo
  */
 const matchList = (stdout: string, pathPrefix: string) => {
   const lines = Array.map(String.split(String.trimEnd(stdout), '\n'), (line) => {
-    return `${pathPrefix}${line}`;
+    return String.concat(pathPrefix, line);
   });
 
   if (lines.length <= MATCH_LIMIT) {

@@ -57,7 +57,7 @@ const runSync = Effect.fnUntraced(function* (root: string) {
 
   const run: SyncRun = {
     exitCode: yield* handle.exitCode,
-    output: String.trim(`${stdout}${stderr}`),
+    output: String.trim(String.concat(stdout, stderr)),
   };
 
   return run;

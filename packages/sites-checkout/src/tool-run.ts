@@ -1,4 +1,4 @@
-import { Duration, Effect, Stream } from 'effect';
+import { Duration, Effect, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { PreparationFailed, preparationFailed } from '#src/preparation-failed.ts';
@@ -48,7 +48,7 @@ export const runTool = Effect.fn('runTool')(
     if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
       return yield* PreparationFailed.make({
         message: `${tool} ${args[0] ?? ''} failed with exit code ${exitCode} in ${cwd}.`,
-        output: `${stdout}${stderr}`,
+        output: String.concat(stdout, stderr),
       });
     }
 

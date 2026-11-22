@@ -1,3 +1,5 @@
+import { String } from 'effect';
+
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
@@ -26,7 +28,7 @@ export const studioLinks = (origin: string): StudioLinks => {
    * The absolute URL of a Studio path on the origin.
    */
   const absolute = (path: string) => {
-    return `${origin}${path}`;
+    return String.concat(origin, path);
   };
 
   return {
