@@ -1,6 +1,7 @@
 import { Array, Option, Predicate, Result } from 'effect';
 
 import { type BoundingBox, boxArea, GRID_SIZE, isValidBox } from '#src/features/drafts/model/bounding-box.ts';
+import type { LayoutElementId } from '#src/features/drafts/model/layout-element-id.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -24,7 +25,7 @@ const MIN_FACE_BOX_AREA = (GRID_SIZE * GRID_SIZE) / 100;
 interface FaceBoxRow {
   readonly faceBbox?: BoundingBox;
   readonly from: null | string;
-  readonly id: string;
+  readonly id: LayoutElementId;
   readonly tgtBbox: BoundingBox | null;
 }
 

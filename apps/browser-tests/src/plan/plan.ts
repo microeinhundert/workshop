@@ -1,6 +1,7 @@
 import { Schema, SchemaTransformation } from 'effect';
 
 import { BflBehaviourSchema } from '#src/bfl/bfl-behaviour.ts';
+import { CaseIdSchema } from '#src/plan/case-id.ts';
 import { NothingToTestSchema, NotTestedSchema, StepsSchema } from '#src/results/manifest.ts';
 import { ScenarioSchema } from '#src/scenarios/scenario.ts';
 
@@ -13,11 +14,7 @@ export const PlannedCaseSchema = Schema.Struct({
     description:
       'How the fake BFL treats generations while the steps run: success, pending, failed, moderated, insufficient-credits (submissions are refused), or invalid-key (the case enters the key "invalid-bfl-test-key", which BFL rejects).',
   }),
-  id: Schema.String.check(
-    Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u, {
-      message: 'Expected a lowercase kebab-case id',
-    }),
-  ).annotate({
+  id: CaseIdSchema.annotate({
     description: 'A short kebab-case name of the case, unique in the plan, used as a file name.',
   }),
   scenario: ScenarioSchema,

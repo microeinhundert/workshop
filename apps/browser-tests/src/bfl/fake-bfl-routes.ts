@@ -4,6 +4,7 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { CreditsAnswerSchema, RefusalAnswerSchema, StatusAnswerSchema, SubmissionAnswerSchema } from '#src/bfl/bfl-answers.ts';
 import { INVALID_BFL_KEY } from '#src/bfl/bfl-behaviour.ts';
 import { BflScript } from '#src/bfl/bfl-script.ts';
+import { FakeJobIdSchema } from '#src/bfl/fake-job-id.ts';
 import { jobStatus } from '#src/bfl/job-status.ts';
 import { cannedImageResponse } from '#src/site/canned-image.ts';
 
@@ -21,7 +22,7 @@ const CREDITS = 1000;
  * The query of a status poll: the job it asks about.
  */
 const JobQuerySchema = Schema.Struct({
-  id: Schema.String,
+  id: FakeJobIdSchema,
 });
 
 /**

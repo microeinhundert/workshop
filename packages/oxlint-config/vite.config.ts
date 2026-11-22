@@ -18,6 +18,8 @@ const TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
     'studio/no-detached-effect-run': 'off',
     'studio/no-effect-promise': 'off',
     'studio/no-encoded-failure-cause': 'off',
+    // A rule's `messageId` names one of its messages in the lint plugin API, not an id of the domain.
+    'studio/require-branded-ids': 'off',
   },
 };
 

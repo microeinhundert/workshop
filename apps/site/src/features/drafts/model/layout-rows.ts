@@ -2,6 +2,7 @@ import { Array, HashSet, Number, Option, Predicate, Result, Schema, String } fro
 
 import { type BoundingBox, BoundingBoxSchema, isValidBox } from '#src/features/drafts/model/bounding-box.ts';
 import { requireFaceBox } from '#src/features/drafts/model/face-box.ts';
+import { type LayoutElementId, LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
 import { ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -28,7 +29,7 @@ export const LayoutRowSchema = Schema.Struct({
   desc: Schema.String,
   faceBbox: Schema.optionalKey(BoundingBoxSchema),
   from: Schema.NullOr(Schema.String),
-  id: Schema.String,
+  id: LayoutElementIdSchema,
   srcBbox: Schema.NullOr(BoundingBoxSchema),
   tgtBbox: Schema.NullOr(BoundingBoxSchema),
 });
@@ -68,7 +69,7 @@ const OPTIONAL_BOX_EQUIVALENCE = Option.makeEquivalence(Array.makeEquivalence(Nu
 /**
  * Whether a row id is well formed, not an image tag and not used by an earlier row.
  */
-const isFreshElementId = (id: string, seenIds: HashSet.HashSet<string>) => {
+const isFreshElementId = (id: LayoutElementId, seenIds: HashSet.HashSet<LayoutElementId>) => {
   return ELEMENT_ID_PATTERN.test(id) && !ReferenceImages.isReservedName(id) && !HashSet.has(seenIds, id);
 };
 
@@ -126,7 +127,7 @@ const requireChangedRegion = (row: LayoutRow, images: ReferenceImages) => {
 /**
  * Validates one layout row against the attached images and the ids of earlier rows.
  */
-const requireRow = (row: LayoutRow, images: ReferenceImages, seenIds: HashSet.HashSet<string>) => {
+const requireRow = (row: LayoutRow, images: ReferenceImages, seenIds: HashSet.HashSet<LayoutElementId>) => {
   return Result.gen(function* () {
     yield* check(isFreshElementId(row.id, seenIds), 'Use unique lowercase element IDs ending in _1, _2, etc.');
     yield* check(isConcreteDescription(row.desc), 'Each box needs a concrete description');
@@ -144,7 +145,7 @@ const requireRow = (row: LayoutRow, images: ReferenceImages, seenIds: HashSet.Ha
  * Validates every layout row in order, each against the ids of the rows before it.
  */
 const requireRowsInOrder = (rows: readonly LayoutRow[], images: ReferenceImages) => {
-  const noIds: Result.Result<HashSet.HashSet<string>, ValidationError> = Result.succeed(HashSet.empty());
+  const noIds: Result.Result<HashSet.HashSet<LayoutElementId>, ValidationError> = Result.succeed(HashSet.empty());
 
   return Array.reduce(rows, noIds, (seenIds, row) => {
     return Result.flatMap(seenIds, (ids) => {

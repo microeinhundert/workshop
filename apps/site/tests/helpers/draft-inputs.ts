@@ -1,5 +1,6 @@
 import type { WireArguments } from '@studio/test-kit/wire.ts';
 
+import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
 import type { LayoutRow } from '#src/features/drafts/model/layout-rows.ts';
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
 
@@ -31,14 +32,14 @@ export const layout = (): readonly [person: LayoutWireRow, hair: LayoutWireRow] 
     {
       desc: 'The reference person wearing a blue jacket',
       from: 'ref_image_1',
-      id: 'person_1',
+      id: LayoutElementIdSchema.make('person_1'),
       srcBbox: [50, 100, 950, 900],
       tgtBbox: [100, 300, 900, 700],
     },
     {
       desc: 'Hair hanging to the knees behind the shoulders',
       from: null,
-      id: 'hair_1',
+      id: LayoutElementIdSchema.make('hair_1'),
       srcBbox: null,
       tgtBbox: [150, 330, 850, 680],
     },
@@ -62,7 +63,7 @@ export const REPLACEMENT_ROW: LayoutWireRow = {
   desc: 'The person from <ref_image_1> standing in the replaced person’s place',
   faceBbox: REPLACEMENT_FACE_BOX,
   from: null,
-  id: 'person_1',
+  id: LayoutElementIdSchema.make('person_1'),
   srcBbox: null,
   tgtBbox: [100, 300, 900, 700],
 };

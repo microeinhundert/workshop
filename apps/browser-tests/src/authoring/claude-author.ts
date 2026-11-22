@@ -5,6 +5,7 @@ import type { CaseAuthor, Judgement } from '#src/authoring/case-author.ts';
 import { type SpecWorkspace, writeSpec } from '#src/authoring/spec-workspace.ts';
 import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
 import { Claude, type ClaudeTask } from '#src/claude/claude.ts';
+import type { CaseId } from '#src/plan/case-id.ts';
 import { type PlannedCase, PlannedCaseSchema } from '#src/plan/plan.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
 
@@ -96,7 +97,7 @@ const judgePrompt = ({ caseJson, failure, outcome, specFile }: FailedRun) => {
 /**
  * The failure of a spec that could not be saved, as a tool failure of the case.
  */
-const saveFailed = (caseId: string) => {
+const saveFailed = (caseId: CaseId) => {
   return (cause: PlatformError.PlatformError) => {
     return ToolFailed.make({
       message: `Could not save the spec of case ${caseId}: ${cause.message}`,

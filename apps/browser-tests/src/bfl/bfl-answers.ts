@@ -1,5 +1,7 @@
 import { Schema } from 'effect';
 
+import { FakeJobIdSchema } from '#src/bfl/fake-job-id.ts';
+
 /**
  * BFL's answer to a credits read, which the Site uses to verify a key.
  */
@@ -18,7 +20,7 @@ export const RefusalAnswerSchema = Schema.Struct({
  * BFL's answer to an accepted submission: the job and the URL its status is polled at.
  */
 export const SubmissionAnswerSchema = Schema.Struct({
-  id: Schema.String,
+  id: FakeJobIdSchema,
   pollingUrl: Schema.String,
 }).pipe(
   Schema.encodeKeys({
@@ -36,7 +38,7 @@ export const StatusAnswerSchema = Schema.Struct({
       error: Schema.String,
     }),
   ),
-  id: Schema.String,
+  id: FakeJobIdSchema,
   result: Schema.optionalKey(
     Schema.Struct({
       sample: Schema.String,

@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, Result, Schema, String } from 'effect';
 
 import { FluxPromptLayoutSchema } from '#src/features/drafts/model/flux-prompt-layout.ts';
+import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
 import type { LayoutRow } from '#src/features/drafts/model/layout-rows.ts';
 import { requireReplacementLayout, type SceneFace } from '#src/features/drafts/model/replacement-layout.ts';
 import { CAPTION, layout, PERSON_ROW, PRIMARY_IMAGES, REPLACEMENT_ROW } from '#tests/helpers/draft-inputs.ts';
@@ -74,7 +75,7 @@ describe('Replacement layout', () => {
       row: {
         desc: 'Hair to the knees',
         from: null,
-        id: 'hair_1',
+        id: LayoutElementIdSchema.make('hair_1'),
         srcBbox: null,
         tgtBbox: [150, 330, 850, 680],
       },
@@ -84,7 +85,7 @@ describe('Replacement layout', () => {
       row: {
         desc: 'A floor lamp',
         from: 'ref_image_0',
-        id: 'lamp_1',
+        id: LayoutElementIdSchema.make('lamp_1'),
         srcBbox: [0, 0, 100, 400],
         tgtBbox: null,
       },

@@ -1,13 +1,14 @@
 import { Context, Effect, HashMap, Layer, Ref } from 'effect';
 
 import type { BflBehaviour } from '#src/bfl/bfl-behaviour.ts';
+import { type FakeJobId, FakeJobIdSchema } from '#src/bfl/fake-job-id.ts';
 
 /**
  * The fake BFL's script: the behaviour new generations get, and the behaviour every submitted job was given.
  */
 interface BflScriptState {
   readonly current: BflBehaviour;
-  readonly jobs: HashMap.HashMap<string, BflBehaviour>;
+  readonly jobs: HashMap.HashMap<FakeJobId, BflBehaviour>;
 }
 
 /**
@@ -21,8 +22,8 @@ const SUCCESS_SCRIPT: BflScriptState = {
 /**
  * The script with one more job, which keeps the behaviour that is current now.
  */
-const withNextJob = (script: BflScriptState): readonly [string, BflScriptState] => {
-  const id = `fake-job-${HashMap.size(script.jobs) + 1}`;
+const withNextJob = (script: BflScriptState): readonly [FakeJobId, BflScriptState] => {
+  const id = FakeJobIdSchema.make(`fake-job-${HashMap.size(script.jobs) + 1}`);
 
   return [
     id,
@@ -43,7 +44,7 @@ const makeBflScript = Effect.gen(function* () {
     /**
      * The behaviour a job was submitted under, or none for a job the fake never accepted.
      */
-    behaviourOf: (id: string) => {
+    behaviourOf: (id: FakeJobId) => {
       return Effect.map(Ref.get(state), (script) => {
         return HashMap.get(script.jobs, id);
       });

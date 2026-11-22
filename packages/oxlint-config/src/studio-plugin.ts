@@ -43,6 +43,7 @@ import { preferStringConcat } from './rules/prefer-string-concat.ts';
 import { preferStructAssign } from './rules/prefer-struct-assign.ts';
 import { readonlyTypes } from './rules/readonly-types.ts';
 import { requireBlockComments } from './rules/require-block-comments.ts';
+import { requireBrandedIds } from './rules/require-branded-ids.ts';
 import { requireChildProcessForceKill } from './rules/require-child-process-force-kill.ts';
 import { requireMultilineObjects } from './rules/require-multiline-objects.ts';
 import { requireReadableSpacing } from './rules/require-readable-spacing.ts';
@@ -101,6 +102,7 @@ export default definePlugin({
     'prefer-struct-assign': preferStructAssign,
     'readonly-types': readonlyTypes,
     'require-block-comments': requireBlockComments,
+    'require-branded-ids': requireBrandedIds,
     'require-child-process-force-kill': requireChildProcessForceKill,
     'require-multiline-objects': requireMultilineObjects,
     'require-readable-spacing': requireReadableSpacing,

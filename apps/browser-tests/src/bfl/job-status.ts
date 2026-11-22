@@ -2,6 +2,7 @@ import { Option } from 'effect';
 
 import type { StatusAnswer } from '#src/bfl/bfl-answers.ts';
 import type { BflBehaviour } from '#src/bfl/bfl-behaviour.ts';
+import type { FakeJobId } from '#src/bfl/fake-job-id.ts';
 
 /**
  * Origin the Site downloads results from; the Site's URL guard accepts only BFL's delivery hosts.
@@ -16,7 +17,7 @@ const FAILURE = 'The fake BFL failed this generation.';
 /**
  * The status of a finished job, with its image at BFL's delivery host.
  */
-const readyStatus = (id: string): StatusAnswer => {
+const readyStatus = (id: FakeJobId): StatusAnswer => {
   return {
     id,
     result: {
@@ -61,13 +62,13 @@ const STATUS_BY_BEHAVIOUR = {
   success: (id) => {
     return readyStatus(id);
   },
-} satisfies Record<BflBehaviour, (id: string) => StatusAnswer>;
+} satisfies Record<BflBehaviour, (id: FakeJobId) => StatusAnswer>;
 
 /**
  * What a poll reports for a job: the status its behaviour gives it, or `Task not found` for a job the fake never
  * accepted.
  */
-export const jobStatus = (id: string, behaviour: Option.Option<BflBehaviour>): StatusAnswer => {
+export const jobStatus = (id: FakeJobId, behaviour: Option.Option<BflBehaviour>): StatusAnswer => {
   return Option.match(behaviour, {
     onNone: () => {
       return {

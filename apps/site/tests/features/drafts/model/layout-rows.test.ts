@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option, Result } from 'effect';
 
+import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element-id.ts';
 import { type LayoutRow, requireLayoutRows } from '#src/features/drafts/model/layout-rows.ts';
 import { PERSON_ROW, PRIMARY_IMAGES, REPLACEMENT_ROW } from '#tests/helpers/draft-inputs.ts';
 
@@ -85,7 +86,7 @@ describe('Bounding-box validation', () => {
         {
           desc: 'Preserve background',
           from: 'ref_image_0',
-          id: 'keep_1',
+          id: LayoutElementIdSchema.make('keep_1'),
           srcBbox: [0, 0, 200, 200],
           tgtBbox: [0, 0, 200, 200],
         },
@@ -134,7 +135,7 @@ describe('Bounding-box validation', () => {
     {
       invalid: {
         ...REPLACEMENT_ROW,
-        id: 'hair_1',
+        id: LayoutElementIdSchema.make('hair_1'),
       },
       message: /only on the person_1 replacement row/u,
       name: 'a face box on another synthesized row',

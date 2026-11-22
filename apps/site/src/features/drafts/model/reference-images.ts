@@ -2,6 +2,7 @@ import { Array, Iterable, Option, pipe, Predicate, Result, Schema, String, Struc
 
 import type { ImageRole } from '#src/features/drafts/model/image-role.ts';
 import { textOr } from '#src/shared/lib/present-text.ts';
+import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
 import { type ImageReference, ImageReferenceSchema } from '#src/shared/model/images.ts';
 import { MissingReferenceError, ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -109,7 +110,7 @@ export type ReferenceSet = typeof ReferenceSetSchema.Type;
  * `person` or, for an optional reference, its tag.
  */
 export const ReferenceMapEntrySchema = Schema.Struct({
-  id: Schema.String,
+  id: ImageIdSchema,
   imageNumber: Schema.Int,
   key: Schema.String,
   purpose: Schema.String,

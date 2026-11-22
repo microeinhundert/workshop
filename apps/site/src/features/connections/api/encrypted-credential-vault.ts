@@ -169,7 +169,7 @@ export class EncryptedCredentialVault implements CredentialVault {
    * Reads the user's sealed credential row, or none.
    */
   readonly sealedCredential = findOneOption({
-    execute: (userId: string) => {
+    execute: (userId: typeof UserIdSchema.Encoded) => {
       return this.sql`SELECT data, iv FROM credentials WHERE user_id = ${userId} AND provider = ${PROVIDER}`;
     },
     Request: UserIdSchema,

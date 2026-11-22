@@ -63,6 +63,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-struct-assign': 'error',
   'studio/readonly-types': 'error',
   'studio/require-block-comments': 'error',
+  'studio/require-branded-ids': 'error',
   'studio/require-child-process-force-kill': 'error',
   'studio/require-multiline-objects': 'error',
   'studio/require-readable-spacing': 'error',
@@ -97,6 +98,15 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-unsafe-effect-apis': 'off',
       'studio/no-unscoped-atom-registry': 'error',
       'studio/no-vitest-spies': 'error',
+      // Test helpers take fixture ids as literals and brand them where they build the value under test.
+      'studio/require-branded-ids': 'off',
+    },
+  },
+  {
+    files: ['**/*.tsx'],
+    rules: {
+      // Component props named `id` are HTML element ids, an attribute of the DOM rather than an id of the domain.
+      'studio/require-branded-ids': 'off',
     },
   },
 ];

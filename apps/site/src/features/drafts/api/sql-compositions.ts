@@ -83,7 +83,7 @@ export class SqlCompositions implements CompositionRepository {
    * Reads the row of one draft with its body as stored, or none.
    */
   readonly findRow = findOneOption({
-    execute: (draftId: string) => {
+    execute: (draftId: typeof DraftIdSchema.Encoded) => {
       return this.sql`SELECT body FROM drafts WHERE user_id = ${this.userId} AND id = ${draftId}`;
     },
     Request: DraftIdSchema,
