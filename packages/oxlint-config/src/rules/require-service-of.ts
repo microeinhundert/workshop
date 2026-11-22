@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isQualifiedMember } from '../shared/qualified-member.ts';
@@ -14,6 +14,33 @@ const SERVICE_VALUE_CALLS = ['Context.add', 'Context.make', 'Effect.provideServi
 const SERVICE_THUNK_CALLS = ['Layer.sync'];
 
 /**
+ * The value a statement returns, or none when it is not a `return` statement with an argument.
+ */
+const returnedValue = (statement: ESTree.Directive | ESTree.Statement): Option.Option<ESTree.Expression> => {
+  return Match.value(statement).pipe(
+    Match.discriminator('type')('ReturnStatement', (returned) => {
+      return Option.fromNullishOr(returned.argument);
+    }),
+    Match.orElse(Option.none<ESTree.Expression>),
+  );
+};
+
+/**
+ * The object literal a function body returns, from an expression body or a body of one `return` statement.
+ */
+const bodyLiteral = (body: ESTree.Expression | ESTree.FunctionBody): Option.Option<ESTree.ObjectExpression> => {
+  return Match.value(body).pipe(
+    Match.discriminator('type')('ObjectExpression', Option.some<ESTree.ObjectExpression>),
+    Match.discriminator('type')('BlockStatement', (block) => {
+      return Option.filter(Option.flatMap(Array.head(block.body), returnedValue), (argument): argument is ESTree.ObjectExpression => {
+        return argument.type === 'ObjectExpression';
+      });
+    }),
+    Match.orElse(Option.none<ESTree.ObjectExpression>),
+  );
+};
+
+/**
  * The object literal a function returns directly, from an expression body or a body of one `return` statement.
  */
 const returnedLiteral = (node: ESTree.Node): Option.Option<ESTree.ObjectExpression> => {
@@ -21,28 +48,7 @@ const returnedLiteral = (node: ESTree.Node): Option.Option<ESTree.ObjectExpressi
     return Option.none();
   }
 
-  const { body } = node;
-
-  if (body?.type === 'ObjectExpression') {
-    return Option.some(body);
-  }
-
-  if (body?.type !== 'BlockStatement') {
-    return Option.none();
-  }
-
-  return Option.filter(
-    Option.flatMapNullishOr(Array.head(body.body), (statement) => {
-      if (statement.type !== 'ReturnStatement') {
-        return null;
-      }
-
-      return statement.argument;
-    }),
-    (argument): argument is ESTree.ObjectExpression => {
-      return argument.type === 'ObjectExpression';
-    },
-  );
+  return Option.flatMap(Option.fromNullishOr(node.body), bodyLiteral);
 };
 
 /**

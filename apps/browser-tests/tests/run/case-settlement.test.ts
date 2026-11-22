@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, Effect, Option, Ref } from 'effect';
+import { Array, Effect, Match, Option, Ref } from 'effect';
 
 import type { CaseAuthor, Judgement } from '#src/authoring/case-author.ts';
 import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
@@ -57,18 +57,22 @@ const author = (fault: Judgement['fault']): CaseAuthor => {
   return {
     firstSpec: Effect.succeed('spec'),
     judge: (spec) => {
-      if (fault === 'app') {
-        return Effect.succeed({
-          explanation: 'The gallery is empty although a generation exists.',
-          fault,
-        });
-      }
-
-      return Effect.succeed({
-        explanation: `The selector in ${spec} was wrong.`,
-        fault,
-        repairedSpec: `${spec}+`,
-      });
+      return Match.value(fault).pipe(
+        Match.when('app', (app) => {
+          return Effect.succeed<Judgement>({
+            explanation: 'The gallery is empty although a generation exists.',
+            fault: app,
+          });
+        }),
+        Match.when('spec', (blamed) => {
+          return Effect.succeed<Judgement>({
+            explanation: `The selector in ${spec} was wrong.`,
+            fault: blamed,
+            repairedSpec: `${spec}+`,
+          });
+        }),
+        Match.exhaustive,
+      );
     },
   };
 };

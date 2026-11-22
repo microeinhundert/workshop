@@ -1,6 +1,7 @@
 import { Option, Result, String } from 'effect';
 import { Url } from 'effect/http';
 
+import { BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { hasCredentials, hasHostSuffix } from '#src/shared/api/url-checks.ts';
 import { BflError, BflResponseInvalid } from '#src/shared/model/bfl-errors.ts';
 
@@ -61,7 +62,7 @@ const requireUrl = (value: string | undefined, message: string): Result.Result<U
 
 /**
  * Accepts only HTTPS polling URLs on BFL hosts without embedded credentials, since the API key is sent to
- * them.
+ * them, and returns the accepted URL as a BFL polling URL.
  */
 export const requirePollingUrl = (value: string) => {
   return Result.gen(function* () {
@@ -76,7 +77,7 @@ export const requirePollingUrl = (value: string) => {
       );
     }
 
-    return url.href;
+    return BflPollingUrlSchema.make(url.href);
   });
 };
 

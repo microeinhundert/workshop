@@ -1,13 +1,14 @@
-import { HashSet, Option } from 'effect';
+import { Array, Function, HashSet, Match, Option } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { EQUALITY_OPERATORS } from '../shared/tagged-values.ts';
+import { EQUALITY_OPERATORS, isStringLiteral } from '../shared/tagged-values.ts';
 
 /**
- * Whether a node is a literal, including a template literal without substitutions.
+ * Whether a node is a string literal, including a template literal without substitutions: a member of a closed
+ * literal union, such as a discriminator.
  */
 const isLiteral = (node: ESTree.Node): boolean => {
-  return node.type === 'Literal' || (node.type === 'TemplateLiteral' && node.expressions.length === 0);
+  return isStringLiteral(node) || (node.type === 'TemplateLiteral' && node.expressions.length === 0);
 };
 
 /**
@@ -30,44 +31,55 @@ const comparedValue = (sourceCode: SourceCode, test: ESTree.Expression): Option.
 };
 
 /**
- * Number of literal checks a ternary chain makes on `value`, or none when a nested ternary tests anything else.
+ * Whether a statement ends by leaving the function: a `return` or `throw`, or a block whose last statement does.
  */
-const literalCheckCount = (sourceCode: SourceCode, conditional: ESTree.ConditionalExpression, value: string): Option.Option<number> => {
-  const { alternate } = conditional;
-
-  if (alternate.type !== 'ConditionalExpression') {
-    return Option.some(1);
-  }
-
-  if (!Option.contains(comparedValue(sourceCode, alternate.test), value)) {
-    return Option.none();
-  }
-
-  return Option.map(literalCheckCount(sourceCode, alternate, value), (count) => {
-    return count + 1;
-  });
+const leaves = (statement: ESTree.Statement): boolean => {
+  return Match.value(statement).pipe(
+    Match.discriminator('type')('BlockStatement', (block) => {
+      return Option.exists(Array.last(block.body), leaves);
+    }),
+    Match.discriminator('type')('ReturnStatement', 'ThrowStatement', Function.constTrue),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
- * Requires `Match` for ternary chains that compare one value against several literals.
+ * Whether code follows an `if` statement in its block, so the statement chooses between two ways of going on.
+ */
+const hasFollowingStatement = (node: ESTree.IfStatement): boolean => {
+  const { parent } = node;
+
+  if (parent.type !== 'BlockStatement' && parent.type !== 'Program') {
+    return false;
+  }
+
+  return Option.exists(
+    Array.findFirstIndex(parent.body, (statement) => {
+      return statement === node;
+    }),
+    (index) => {
+      return index < parent.body.length - 1;
+    },
+  );
+};
+
+/**
+ * Whether an `if` statement picks the way on by comparing a value against a literal: it leaves the function when the
+ * comparison holds and continues with an `else` branch or further statements otherwise.
+ */
+const isLiteralDispatch = (sourceCode: SourceCode, node: ESTree.IfStatement): boolean => {
+  return Option.isSome(comparedValue(sourceCode, node.test)) && leaves(node.consequent) && (node.alternate !== null || hasFollowingStatement(node));
+};
+
+/**
+ * Requires `Match` for branching that compares one value against literals: a ternary over a literal comparison and an
+ * `if` statement that returns when a value equals a literal and goes on otherwise.
  */
 export const preferEffectMatch = defineRule({
   create: (context) => {
     return {
       ConditionalExpression: (node) => {
-        if (node.parent.type === 'ConditionalExpression') {
-          return;
-        }
-
-        const checks = Option.flatMap(comparedValue(context.sourceCode, node.test), (value) => {
-          return literalCheckCount(context.sourceCode, node, value);
-        });
-
-        if (
-          !Option.exists(checks, (count) => {
-            return count > 1;
-          })
-        ) {
+        if (node.parent.type === 'ConditionalExpression' || Option.isNone(comparedValue(context.sourceCode, node.test))) {
           return;
         }
 
@@ -76,14 +88,27 @@ export const preferEffectMatch = defineRule({
           node,
         });
       },
+      IfStatement: (node) => {
+        if (node.parent.type === 'IfStatement' || !isLiteralDispatch(context.sourceCode, node)) {
+          return;
+        }
+
+        context.report({
+          messageId: 'preferMatchStatement',
+          node,
+        });
+      },
     };
   },
   meta: {
     docs: {
-      description: 'Use Match from Effect for chained literal ternaries over the same value.',
+      description: 'Use Match from Effect for branching that compares a value against string literals.',
     },
     messages: {
-      preferMatch: 'Use Match from Effect instead of a chained literal ternary.',
+      preferMatch:
+        'Use Match from Effect instead of a ternary over a literal comparison: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union.',
+      preferMatchStatement:
+        'Use Match from Effect instead of an `if` that returns when a value equals a literal: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union.',
     },
     type: 'problem',
   },

@@ -1,9 +1,12 @@
 import { Array, DateTime, Effect } from 'effect';
 
+import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import { loadGroup, loadMembers, type RecordServices, refreshGroupOf } from '#src/features/generations/lib/group-records.ts';
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { requireStoredGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import { GenerationDeletionSchema } from '#src/features/generations/model/generation-views.ts';
+import type { GroupDeletionSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
@@ -13,15 +16,14 @@ import { Results } from '#src/shared/model/result-store.ts';
  * refund a running BFL job.
  */
 const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: RecordServices, ref: GenerationRef) {
-  yield* services.draftAccess.composition(ref.draftId);
-  const generations = yield* Generations;
-  const found = yield* generations.get(ref);
+  const found = yield* findAddressedRecord(services.draftAccess, ref);
 
   const generation = yield* domain(() => {
     return requireStoredGeneration(found);
   });
 
   const now = yield* DateTime.now;
+  const generations = yield* Generations;
   yield* generations.save(generation.delete(now));
   const results = yield* Results;
   yield* results.remove(ref);
@@ -41,11 +43,11 @@ export const deleteOperation = (services: RecordServices) => {
     yield* deleteRecord(services, ref);
     yield* refreshGroupOf(services, ref);
 
-    return {
+    return GenerationDeletionSchema.make({
       ...ref,
-      deleted: true as const,
-      status: 'Deleted' as const,
-    };
+      deleted: true,
+      status: 'Deleted',
+    });
   });
 };
 
@@ -72,12 +74,14 @@ export const deleteGroupOperation = (services: RecordServices) => {
       },
     );
 
-    return {
+    const deletion: Omit<typeof GroupDeletionSchema.Type, 'viewUrl'> = {
       ...ref,
       count: Array.length(members),
-      deleted: true as const,
-      kind: 'group' as const,
-      status: 'Deleted' as const,
+      deleted: true,
+      kind: 'group',
+      status: 'Deleted',
     };
+
+    return deletion;
   });
 };

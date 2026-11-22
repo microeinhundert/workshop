@@ -6,7 +6,7 @@ import { ConnectionStateSchema } from '#src/features/connections/model/connectio
 import { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GalleryPageSchema, GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
 import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
-import { GroupAdditionSchema, GroupDeletionSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
+import { GroupAdditionRequestSchema, GroupDeletionSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
@@ -93,7 +93,7 @@ export const Repeat = Rpc.make('Repeat', {
 export const AddToGroup = Rpc.make('AddToGroup', {
   defect: RPC_DEFECT,
   error: StudioFailureSchema,
-  payload: GroupAdditionSchema,
+  payload: GroupAdditionRequestSchema,
   success: GroupSubmissionSchema,
 });
 

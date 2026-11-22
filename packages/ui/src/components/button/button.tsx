@@ -1,3 +1,4 @@
+import { Match } from 'effect';
 import type { Handle, Props, RemixNode } from 'remix/component';
 
 import { classNames } from '#src/lib/class-names.ts';
@@ -36,17 +37,20 @@ interface ButtonLinkProps extends ButtonLook {
  * The classes of a button with the given look.
  */
 const buttonClass = (look: ButtonLook) => {
-  if (look.variant === 'text') {
-    return classNames(styles.text, look.class);
-  }
-
-  return classNames(
-    styles.button,
-    styles[look.variant],
-    {
-      [styles.wide]: look.wide,
-    },
-    look.class,
+  return Match.value(look.variant).pipe(
+    Match.when('text', () => {
+      return classNames(styles.text, look.class);
+    }),
+    Match.orElse((variant) => {
+      return classNames(
+        styles.button,
+        styles[variant],
+        {
+          [styles.wide]: look.wide,
+        },
+        look.class,
+      );
+    }),
   );
 };
 

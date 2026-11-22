@@ -6,6 +6,28 @@ import { Effect, Option, Predicate, Schema } from 'effect';
 export const ProviderStatusSchema = Schema.Literals(['Pending', 'Reasoning', 'Generating', 'Ready', 'Error', 'Failed', 'Content Moderated', 'Request Moderated', 'Task not found']);
 
 /**
+ * The id BFL gave a submitted job.
+ */
+export const BflJobIdSchema = Schema.String.pipe(Schema.brand('BflJobId'));
+
+/**
+ * The id BFL gave a submitted job.
+ */
+export type BflJobId = typeof BflJobIdSchema.Type;
+
+/**
+ * The URL a submitted job's status is polled at, as BFL reported it. The brand marks where the URL came from, not that
+ * it was checked: the BFL adapter's `requirePollingUrl` checks it is an HTTPS URL on a BFL host without embedded
+ * credentials before every request that carries the API key, including for a URL read back from storage.
+ */
+export const BflPollingUrlSchema = Schema.String.pipe(Schema.brand('BflPollingUrl'));
+
+/**
+ * The URL BFL polls a submitted job's status at, as the BFL adapter accepted it.
+ */
+export type BflPollingUrl = typeof BflPollingUrlSchema.Type;
+
+/**
  * A value the provider may not have reported: none until it reports one.
  */
 const ReportedValueSchema = Schema.Option(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone));
@@ -15,23 +37,25 @@ const ReportedValueSchema = Schema.Option(Schema.Unknown).pipe(Schema.withConstr
  * `Pending` status every accepted job starts in.
  */
 export const AcceptedSubmissionSchema = Schema.Struct({
-  bflId: Schema.String,
+  bflId: BflJobIdSchema,
   cost: ReportedValueSchema,
-  pollingUrl: Schema.String,
+  pollingUrl: BflPollingUrlSchema,
   status: Schema.tag('Pending'),
+});
+
+/**
+ * A submission BFL rejected before any paid work started, with the reason shown to the user.
+ */
+export const RejectedSubmissionSchema = Schema.Struct({
+  message: Schema.String,
+  status: Schema.Literal('Rejected'),
 });
 
 /**
  * The outcome of a submission: BFL accepted it and returned its polling URL, or rejected it before any paid
  * work started.
  */
-const ProviderSubmissionSchema = Schema.Union([
-  AcceptedSubmissionSchema,
-  Schema.Struct({
-    message: Schema.String,
-    status: Schema.Literal('Rejected'),
-  }),
-]);
+const ProviderSubmissionSchema = Schema.Union([AcceptedSubmissionSchema, RejectedSubmissionSchema]);
 
 /**
  * The outcome of a submission: BFL accepted it or rejected it before any paid work started.

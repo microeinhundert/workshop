@@ -1,7 +1,7 @@
 import { DateTime, Option } from 'effect';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * A group's state.
@@ -31,9 +31,9 @@ export const group = (changes: Partial<GroupState> = {}): GroupState => {
     counts: counts({
       ready: 4,
     }),
-    coverRequestId: Option.some('job-1'),
+    coverRequestId: Option.some(RequestIdSchema.make('job-1')),
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     input: {
       prompt: 'A person in the scene',
     },
@@ -46,7 +46,7 @@ export const group = (changes: Partial<GroupState> = {}): GroupState => {
       source: 'submitted',
       text: 'A person in the scene',
     },
-    requestId: IdentifierSchema.make('group'),
+    requestId: RequestIdSchema.make('group'),
     resolution: '2k',
     status: 'Ready',
     viewUrl: '/groups/group',

@@ -3,7 +3,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { isListedRecord } from '#src/features/generations/model/generation-record.ts';
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 
 describe('Record listings', () => {
@@ -20,11 +20,11 @@ describe('Record listings', () => {
   it('hides group members, which show through their group', () => {
     const member = Generation.make({
       created: CREATED,
-      draftId: IdentifierSchema.make('draft'),
-      groupId: IdentifierSchema.make('group'),
+      draftId: DraftIdSchema.make('draft'),
+      groupId: RequestIdSchema.make('group'),
       origin: 'repeat',
-      repeatOf: IdentifierSchema.make('request'),
-      requestId: IdentifierSchema.make('repeat'),
+      repeatOf: RequestIdSchema.make('request'),
+      requestId: RequestIdSchema.make('repeat'),
       resolution: '2k',
       status: 'Ready',
     });

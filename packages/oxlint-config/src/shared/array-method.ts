@@ -1,4 +1,4 @@
-import { Array, Data, HashSet, Option } from 'effect';
+import { Array, Data, HashSet, Match, Option } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
@@ -74,31 +74,33 @@ export const unwrapArrayExpression = (node: ESTree.Argument): ESTree.Argument =>
  * Local binding an expression names, resolved by scope rather than by identifier spelling.
  */
 export const resolveArrayBinding = (sourceCode: SourceCode, node: ESTree.Argument): Option.Option<Variable> => {
-  const expression = unwrapArrayExpression(node);
-
-  if (expression.type !== 'Identifier') {
-    return Option.none();
-  }
-
-  return resolveVariable(sourceCode, expression);
+  return Match.value(unwrapArrayExpression(node)).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return resolveVariable(sourceCode, identifier);
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };
 
 /**
  * Statically named method a call target accesses, including computed string literals, without evaluating expressions.
  */
 export const arrayMethodTarget = (node: ESTree.Argument): Option.Option<ArrayMethodTarget> => {
-  const expression = unwrapArrayExpression(node);
-
-  if (expression.type !== 'MemberExpression') {
-    return Option.none();
-  }
-
-  return Option.map(memberName(expression), (name) => {
-    return {
-      name,
-      object: expression.object,
-    };
-  });
+  return Match.value(unwrapArrayExpression(node)).pipe(
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return Option.map(memberName(member), (name) => {
+        return {
+          name,
+          object: member.object,
+        };
+      });
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };
 
 /**
@@ -200,25 +202,24 @@ const bindingEvidence = (sourceCode: SourceCode, identifier: ESTree.IdentifierRe
  * Local evidence about whether an expression is an array: array literals, array-returning methods and array bindings.
  */
 const arrayEvidence = (sourceCode: SourceCode, node: ESTree.Argument, visited: readonly Variable[]): ArrayEvidence => {
-  const expression = unwrapArrayExpression(node);
-
-  if (expression.type === 'ArrayExpression') {
-    return Decided({
-      isArray: true,
-    });
-  }
-
-  if (expression.type === 'CallExpression') {
-    return callEvidence(expression, visited);
-  }
-
-  if (expression.type === 'Identifier') {
-    return bindingEvidence(sourceCode, expression, visited);
-  }
-
-  return Decided({
-    isArray: false,
-  });
+  return Match.value(unwrapArrayExpression(node)).pipe(
+    Match.discriminator('type')('ArrayExpression', () => {
+      return Decided({
+        isArray: true,
+      });
+    }),
+    Match.discriminator('type')('CallExpression', (call) => {
+      return callEvidence(call, visited);
+    }),
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return bindingEvidence(sourceCode, identifier, visited);
+    }),
+    Match.orElse(() => {
+      return Decided({
+        isArray: false,
+      });
+    }),
+  );
 };
 
 /**

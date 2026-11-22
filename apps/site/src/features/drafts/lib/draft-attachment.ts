@@ -1,4 +1,4 @@
-import { Effect, Result } from 'effect';
+import { Effect, Match, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
@@ -12,7 +12,7 @@ import type { Images } from '#src/features/drafts/model/image-store.ts';
 import { ImageUpload } from '#src/features/drafts/model/image-upload.ts';
 import { requireReferenceBudget } from '#src/features/drafts/model/reference-budget.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import { newIdentifier } from '#src/shared/model/identifiers.ts';
+import { ImageIdSchema, newId } from '#src/shared/model/identifiers.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
 
 /**
@@ -32,11 +32,14 @@ interface AttachmentServices {
  * reference under the requested key and purpose.
  */
 const placeImage = (composition: Composition, request: AttachmentRequest, image: ImageReference) => {
-  if (request.role === 'reference') {
-    return composition.attachReference(request.referenceKey, request.purpose, image);
-  }
-
-  return Result.succeed(composition.attach(request.role, image));
+  return Match.value(request.role).pipe(
+    Match.when('reference', () => {
+      return composition.attachReference(request.referenceKey, request.purpose, image);
+    }),
+    Match.orElse((role) => {
+      return Result.succeed(composition.attach(role, image));
+    }),
+  );
 };
 
 /**
@@ -57,7 +60,7 @@ const downloadImage = Effect.fnUntraced(function* (attachments: AttachmentServic
  * Stores a validated upload under a fresh image id and returns the reference the draft keeps.
  */
 const storeImage = Effect.fnUntraced(function* (services: AttachmentServices, image: ImageUpload) {
-  const imageId = yield* newIdentifier(services.random);
+  const imageId = yield* newId(ImageIdSchema, services.random);
   yield* services.images.put(imageId, image);
 
   return image.reference(imageId);

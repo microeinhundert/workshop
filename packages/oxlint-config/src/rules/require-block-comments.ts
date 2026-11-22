@@ -1,4 +1,4 @@
-import { Array, HashSet, Option, String } from 'effect';
+import { Array, Function, HashSet, Match, Option, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -13,18 +13,27 @@ const FUNCTION_TYPES = HashSet.make('ArrowFunctionExpression', 'FunctionExpressi
 const FUNCTION_FACTORIES = HashSet.make('clientEntry', 'Effect.fn', 'Effect.fnUntraced');
 
 /**
- * Qualified name of a callee (`clientEntry`, `Effect.fn`), or none when it is not a plain or static member reference.
+ * Qualified name of a static member reference (`Effect.fn`), or none when either side is not a plain name.
  */
-const calleeName = (callee: ESTree.Expression): Option.Option<string> => {
-  if (callee.type === 'Identifier') {
-    return Option.some(callee.name);
-  }
-
-  if (callee.type !== 'MemberExpression' || callee.object.type !== 'Identifier' || callee.property.type !== 'Identifier') {
+const memberName = (member: ESTree.MemberExpression): Option.Option<string> => {
+  if (member.object.type !== 'Identifier' || member.property.type !== 'Identifier') {
     return Option.none();
   }
 
-  return Option.some(`${callee.object.name}.${callee.property.name}`);
+  return Option.some(`${member.object.name}.${member.property.name}`);
+};
+
+/**
+ * Qualified name of a callee (`clientEntry`, `Effect.fn`), or none when it is not a plain or static member reference.
+ */
+const calleeName = (callee: ESTree.Expression): Option.Option<string> => {
+  return Match.value(callee).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.some(identifier.name);
+    }),
+    Match.discriminator('type')('MemberExpression', memberName),
+    Match.orElse(Option.none<string>),
+  );
 };
 
 /**
@@ -72,11 +81,7 @@ const isFunctionValue = (node: ESTree.Expression | null): boolean => {
     return true;
   }
 
-  if (node.type !== 'CallExpression') {
-    return false;
-  }
-
-  return isFunctionWrapper(node);
+  return Match.value(node).pipe(Match.discriminator('type')('CallExpression', isFunctionWrapper), Match.orElse(Function.constFalse));
 };
 
 /**
@@ -84,13 +89,13 @@ const isFunctionValue = (node: ESTree.Expression | null): boolean => {
  * Module-level constants need a comment even when they hold plain data.
  */
 const isModuleLevel = (declaration: ESTree.VariableDeclaration): boolean => {
-  const { parent } = declaration;
-
-  if (parent.type === 'ExportNamedDeclaration') {
-    return parent.parent.type === 'Program';
-  }
-
-  return parent.type === 'Program';
+  return Match.value(declaration.parent).pipe(
+    Match.discriminator('type')('ExportNamedDeclaration', (exported) => {
+      return exported.parent.type === 'Program';
+    }),
+    Match.discriminator('type')('Program', Function.constTrue),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**

@@ -1,7 +1,7 @@
 import { Array, Option, Schema } from 'effect';
 
 import type { Generation } from '#src/features/generations/model/generation.ts';
-import { type GenerationRef, GenerationRefSchema, type Identifier } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, GenerationRefSchema, type RequestId } from '#src/shared/model/identifiers.ts';
 
 /**
  * How a generation relates to another one: the generation its draft was edited from, the generation it repeats, or the
@@ -25,7 +25,7 @@ export interface Lineage {
 /**
  * A relation to a request of the generation's own draft, when the generation names one.
  */
-const sameDraft = (generation: Generation, relation: LineageRelation, requestId: Identifier | undefined) => {
+const sameDraft = (generation: Generation, relation: LineageRelation, requestId: RequestId | undefined) => {
   return Option.map(Option.fromUndefinedOr(requestId), (id): Lineage => {
     return {
       ref: GenerationRefSchema.make({

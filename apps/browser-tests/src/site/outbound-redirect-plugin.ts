@@ -99,7 +99,7 @@ export const outboundRedirectPlugin = Effect.fnUntraced(function* (standInOrigin
       }
 
       return {
-        code: `${installerImport}${code}`,
+        code: String.concat(installerImport, code),
         map: null,
       };
     },

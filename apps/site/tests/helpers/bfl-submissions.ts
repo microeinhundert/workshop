@@ -1,5 +1,5 @@
 import { bodyText, type RequestsMatching } from '@studio/test-kit/fetch-stub.ts';
-import { Array, Effect, Schema } from 'effect';
+import { Array, Effect, Match, Schema } from 'effect';
 
 import { BflSubmissionBodySchema } from '#src/features/generations/api/bfl-requests.ts';
 import { BFL_SUBMIT_URL } from '#tests/helpers/bfl-api.ts';
@@ -42,7 +42,16 @@ export const submission = Effect.fn('submission')(function* (
   position: 'first' | 'last',
 ) {
   const submissions = yield* fixture.submissions;
-  const selected = position === 'first' ? Array.head(submissions) : Array.last(submissions);
+
+  const selected = Match.value(position).pipe(
+    Match.when('first', () => {
+      return Array.head(submissions);
+    }),
+    Match.when('last', () => {
+      return Array.last(submissions);
+    }),
+    Match.exhaustive,
+  );
 
   return yield* Effect.orDie(Effect.fromOption(selected));
 });

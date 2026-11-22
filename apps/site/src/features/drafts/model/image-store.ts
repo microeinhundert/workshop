@@ -1,5 +1,6 @@
 import { Context, type Option } from 'effect';
 
+import type { ImageId } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
@@ -8,8 +9,8 @@ import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
  * Port that stores the signed-in user's uploaded reference images by id.
  */
 export interface ImageStore {
-  readonly get: (id: string) => Operation<Option.Option<StoredAsset>>;
-  readonly put: (id: string, value: ImageBytes) => Operation<void>;
+  readonly get: (id: ImageId) => Operation<Option.Option<StoredAsset>>;
+  readonly put: (id: ImageId, value: ImageBytes) => Operation<void>;
 }
 
 /**

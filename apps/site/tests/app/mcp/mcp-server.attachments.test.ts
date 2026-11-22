@@ -174,6 +174,21 @@ describe('Draft image attachments', () => {
     });
   });
 
+  it.effect('rejects a draft id that is not an identifier before downloading an attachment', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const failure = yield* fixture.toolError('compose_attach_image', {
+        draftId: '../other',
+        file: imageFile(),
+        role: 'scene',
+      });
+
+      assert.match(failure.message, /draftId/u);
+      assert.lengthOf(fixture.requests(''), 0);
+    });
+  });
+
   it.effect('rejects an invalid role before downloading', () => {
     return Effect.gen(function* () {
       const { failure, fixture } = yield* attachmentAttempt('alice', 'invalid');

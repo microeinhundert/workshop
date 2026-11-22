@@ -2,7 +2,7 @@ import { DateTime, Option } from 'effect';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { type GenerationRef, IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Status counts of a group whose single member is ready.
@@ -24,7 +24,7 @@ const readyMember = (address: GenerationRef): (typeof GroupStateSchema.Type)['it
     draftId: address.draftId,
     error: Option.none(),
     index: 1,
-    requestId: IdentifierSchema.make('member'),
+    requestId: RequestIdSchema.make('member'),
     status: 'Ready',
   };
 };
@@ -37,7 +37,7 @@ export const finishedGroup = (address: GenerationRef): typeof GroupStateSchema.T
     ...address,
     count: 1,
     counts: ONE_READY,
-    coverRequestId: Option.some('member'),
+    coverRequestId: Option.some(RequestIdSchema.make('member')),
     created: DateTime.makeUnsafe('2026-11-18'),
     input: {
       prompt: 'A saved composition',

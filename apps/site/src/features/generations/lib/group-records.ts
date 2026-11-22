@@ -1,12 +1,14 @@
-import { Effect, Option, Result, Struct } from 'effect';
+import { Effect, Option, Result } from 'effect';
 
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
+import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import { saveLiveRecord } from '#src/features/generations/lib/live-records.ts';
 import { type GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
-import { type GenerationRecord, isSingleGeneration, requireGenerationGroup } from '#src/features/generations/model/generation-record.ts';
+import { type GenerationRecord, requireGenerationGroup } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
@@ -39,9 +41,7 @@ const requireGroup = (found: Option.Option<GenerationRecord>, includeDeleted: bo
  * Loads a group after confirming its draft is accessible, optionally including deleted groups.
  */
 export const loadGroup = Effect.fn('Generations.loadGroup')(function* (draftAccess: RecordServices['draftAccess'], ref: GenerationRef, includeDeleted?: boolean) {
-  yield* draftAccess.composition(ref.draftId);
-  const generations = yield* Generations;
-  const found = yield* generations.get(ref);
+  const found = yield* findAddressedRecord(draftAccess, ref);
 
   return yield* domain(() => {
     return requireGroup(found, includeDeleted ?? false);
@@ -52,9 +52,9 @@ export const loadGroup = Effect.fn('Generations.loadGroup')(function* (draftAcce
  * Loads the members of a group in the order they were created.
  */
 export const loadMembers = Effect.fn('Generations.loadMembers')(function* (group: GenerationGroup) {
-  const generations = yield* Generations;
+  const groupMemberships = yield* GroupMemberships;
 
-  return yield* generations.members(group.ref);
+  return yield* groupMemberships.members(group.ref);
 });
 
 /**
@@ -78,25 +78,29 @@ export const projectGroup = Effect.fn('Generations.projectGroup')(function* (eve
 
 /**
  * Re-projects the group a generation belongs to after the generation changed, so the group's listing stays current
- * without the group being polled itself. Individual generations and deleted groups are left alone.
+ * without the group being polled itself. The caller has already confirmed the generation's draft, so the group is read
+ * directly; individual generations and deleted groups are left alone.
  */
 export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* (services: RecordServices, ref: GenerationRef) {
-  const generations = yield* Generations;
-  const job = yield* generations.get(ref);
-  const groupId = Option.flatMapNullishOr(Option.filter(job, isSingleGeneration), Struct.get('groupId'));
+  const groupMemberships = yield* GroupMemberships;
+  const groupId = yield* groupMemberships.groupOf(ref);
 
   if (Option.isNone(groupId)) {
     return;
   }
 
-  const group = yield* loadGroup(
-    services.draftAccess,
+  const generations = yield* Generations;
+
+  const found = yield* generations.get(
     GenerationRefSchema.make({
       draftId: ref.draftId,
       requestId: groupId.value,
     }),
-    true,
   );
+
+  const group = yield* domain(() => {
+    return requireGroup(found, true);
+  });
 
   if (group.isDeleted) {
     return;

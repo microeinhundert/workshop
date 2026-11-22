@@ -17,6 +17,7 @@ import { refreshGroupOf } from '#src/features/generations/lib/group-records.ts';
 import { groupRequestOperations } from '#src/features/generations/lib/group-submission.ts';
 import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { GenerationEvents } from '#src/features/generations/model/generation-events.ts';
+import type { PollRequestSchema } from '#src/features/generations/model/generation-views.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -65,18 +66,21 @@ type Steps = Effect.Success<typeof STEPS>;
  */
 const checkOperations = (steps: Steps) => {
   /**
-   * Waits for the generation within the given seconds, then refreshes its group.
+   * Waits for the requested generation within the request's seconds, then refreshes its group.
    */
-  const wait = Effect.fn('Generations.wait')(function* (ref: GenerationRef, seconds: number) {
-    const response = yield* waitForGeneration(ref, seconds, steps.observe);
-    yield* refreshGroupOf(steps.records, ref);
+  const wait = Effect.fn('Generations.wait')(function* (request: typeof PollRequestSchema.Type) {
+    const response = yield* waitForGeneration(request, request.waitSeconds, steps.observe);
+    yield* refreshGroupOf(steps.records, request);
 
     return response;
   });
 
   return {
     generationProgress: generationProgressOperation((ref) => {
-      return wait(ref, 0);
+      return wait({
+        ...ref,
+        waitSeconds: 0,
+      });
     }),
     poll: Effect.fn('Generations.poll')(function* (ref: GenerationRef, timeout?: Duration.Duration) {
       const state = yield* steps.observe(ref, timeout);

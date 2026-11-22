@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Record, Result, String } from 'effect';
+import { Array, Option, pipe, Record, Result, String, Tuple } from 'effect';
 
 import { type Dependencies, type ManifestJson, type PackageManifest, studioDependencies } from '#src/package-manifest.ts';
 import { type PreparationFailed, preparationFailed } from '#src/preparation-failed.ts';
@@ -75,7 +75,7 @@ const meet = (workspace: Workspace, requirement: Requirement) => {
         section: requirement.section,
       };
 
-      return [vendored, requirements(manifest.fields.dependencies, name, 'indirect')] as const;
+      return Tuple.make(vendored, requirements(manifest.fields.dependencies, name, 'indirect'));
     },
   );
 };

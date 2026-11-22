@@ -1,4 +1,4 @@
-import { Duration, Effect, Stream } from 'effect';
+import { Duration, Effect, Stream, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ToolFailed } from '#src/tools/tool-failed.ts';
@@ -43,7 +43,7 @@ export const runTool = Effect.fn('runTool')(
 
     return {
       exitCode,
-      output: `${stdout}${stderr}`,
+      output: String.concat(stdout, stderr),
       stdout,
       tool,
     };

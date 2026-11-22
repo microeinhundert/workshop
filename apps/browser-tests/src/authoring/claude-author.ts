@@ -1,10 +1,11 @@
-import { Array, Context, Effect, FileSystem, Function, Option, Path, type PlatformError, Ref, Schema } from 'effect';
+import { Array, Context, Effect, FileSystem, Function, Match, Option, Path, type PlatformError, Ref, Schema } from 'effect';
 
 import { AUTHORING_INSTRUCTIONS } from '#src/authoring/authoring-instructions.ts';
 import type { CaseAuthor, Judgement } from '#src/authoring/case-author.ts';
 import { type SpecWorkspace, writeSpec } from '#src/authoring/spec-workspace.ts';
 import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
 import { Claude, type ClaudeTask } from '#src/claude/claude.ts';
+import type { CaseId } from '#src/plan/case-id.ts';
 import { type PlannedCase, PlannedCaseSchema } from '#src/plan/plan.ts';
 import { ToolFailed } from '#src/tools/tool-failed.ts';
 
@@ -96,7 +97,7 @@ const judgePrompt = ({ caseJson, failure, outcome, specFile }: FailedRun) => {
 /**
  * The failure of a spec that could not be saved, as a tool failure of the case.
  */
-const saveFailed = (caseId: string) => {
+const saveFailed = (caseId: CaseId) => {
   return (cause: PlatformError.PlatformError) => {
     return ToolFailed.make({
       message: `Could not save the spec of case ${caseId}: ${cause.message}`,
@@ -165,28 +166,46 @@ const writeFirstSpec = Effect.fnUntraced(function* (session: AuthoringSession) {
 });
 
 /**
- * Turns Claude's judgement of a failed run into the author's, saving the repaired spec when the spec was at fault.
+ * What Claude says when it blames the spec: why, and the repaired source.
  */
-const judgementOf = Effect.fnUntraced(function* (answer: typeof JudgementAnswerSchema.Type, save: SaveSpec) {
-  if (answer.fault === 'app') {
-    const blamed: Judgement = {
-      explanation: answer.explanation,
-      fault: 'app',
-    };
+interface SpecBlame {
+  readonly explanation: string;
+  readonly spec: string;
+}
 
-    return blamed;
-  }
-
-  const repairedSpec = yield* save(answer.spec);
+/**
+ * Saves the spec Claude repaired and judges the spec at fault.
+ */
+const repairedJudgement = Effect.fnUntraced(function* ({ explanation, spec }: SpecBlame, save: SaveSpec) {
+  const repairedSpec = yield* save(spec);
 
   const repaired: Judgement = {
-    explanation: answer.explanation,
+    explanation,
     fault: 'spec',
     repairedSpec,
   };
 
   return repaired;
 });
+
+/**
+ * Turns Claude's judgement of a failed run into the author's, saving the repaired spec when the spec was at fault.
+ */
+const judgementOf = (answer: typeof JudgementAnswerSchema.Type, save: SaveSpec) => {
+  return Match.value(answer).pipe(
+    Match.discriminatorsExhaustive('fault')({
+      app: ({ explanation }) => {
+        return Effect.succeed<Judgement>({
+          explanation,
+          fault: 'app',
+        });
+      },
+      spec: (blame) => {
+        return repairedJudgement(blame, save);
+      },
+    }),
+  );
+};
 
 /**
  * Creates the judge of the case's failed runs: Claude judges a failed run of a spec, and the repaired spec is saved

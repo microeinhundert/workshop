@@ -1,4 +1,4 @@
-import { Array, HashSet, Option } from 'effect';
+import { Array, HashSet, Match, Option } from 'effect';
 import type { Definition, ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { parameterBindingName, parameterTypeAnnotation } from './function-parameters.ts';
@@ -87,11 +87,14 @@ export const localFunctionForCall = (sourceCode: SourceCode, callee: ESTree.Expr
     return Option.some(unwrapped);
   }
 
-  if (unwrapped.type !== 'Identifier') {
-    return Option.none();
-  }
-
-  return Option.flatMap(Option.flatMap(resolveVariable(sourceCode, unwrapped), singleDefinition), definedFunction);
+  return Match.value(unwrapped).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.flatMap(Option.flatMap(resolveVariable(sourceCode, identifier), singleDefinition), definedFunction);
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };
 
 /**

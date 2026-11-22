@@ -43,7 +43,7 @@ export const mirroredSources = (testPath: string): Option.Option<readonly string
       return Option.all([Array.get(match, 1), Array.get(match, 2)]);
     }),
     Option.map(([directory, module]) => {
-      return moduleFiles(`${directory}${module}`);
+      return moduleFiles(String.concat(directory, module));
     }),
   );
 };

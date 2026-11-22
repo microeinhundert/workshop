@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * How a generation joined its group: as one image of a request for several, or as the repeat of another generation.
@@ -17,9 +17,9 @@ export type GroupOrigin = typeof GroupOriginSchema.Type;
  * request id of the generation it repeats, which belongs to the same draft.
  */
 export const GroupMembershipSchema = Schema.Struct({
-  groupId: IdentifierSchema,
+  groupId: RequestIdSchema,
   origin: GroupOriginSchema,
-  repeatOf: Schema.optionalKey(IdentifierSchema),
+  repeatOf: Schema.optionalKey(RequestIdSchema),
 });
 
 /**

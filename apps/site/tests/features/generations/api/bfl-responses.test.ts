@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Effect, Schema } from 'effect';
+import { Effect, Schema, Tuple } from 'effect';
 
 import { BflObservationSchema } from '#src/features/generations/api/bfl-responses.ts';
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
@@ -11,25 +11,27 @@ import { ProviderObservationSchema } from '#src/features/generations/model/provi
 const decodeObservation = Schema.decodeUnknownEffect(BflObservationSchema);
 
 describe('BFL status answer', () => {
-  it.effect.each([
-    {
-      answer: {
-        details: null,
-        id: 'bfl-test',
-        preview: null,
-        progress: null,
-        result: null,
-        status: 'Pending',
+  it.effect.each(
+    Tuple.make(
+      {
+        answer: {
+          details: null,
+          id: 'bfl-test',
+          preview: null,
+          progress: null,
+          result: null,
+          status: 'Pending',
+        },
+        case: 'as null',
       },
-      case: 'as null',
-    },
-    {
-      answer: {
-        status: 'Pending',
+      {
+        answer: {
+          status: 'Pending',
+        },
+        case: 'left out',
       },
-      case: 'left out',
-    },
-  ] as const)('reads result, progress and details reported $case as none', ({ answer }) => {
+    ),
+  )('reads result, progress and details reported $case as none', ({ answer }) => {
     return Effect.gen(function* () {
       const observation = yield* decodeObservation(answer);
 
@@ -60,24 +62,26 @@ describe('BFL status answer', () => {
     });
   });
 
-  it.effect.each([
-    {
-      case: 'a null error',
-      details: {
-        error: null,
+  it.effect.each(
+    Tuple.make(
+      {
+        case: 'a null error',
+        details: {
+          error: null,
+        },
       },
-    },
-    {
-      case: 'no error',
-      details: {},
-    },
-    {
-      case: 'an error',
-      details: {
-        error: 'Provider task failed',
+      {
+        case: 'no error',
+        details: {},
       },
-    },
-  ] as const)('reads failure details with $case unchanged', ({ details }) => {
+      {
+        case: 'an error',
+        details: {
+          error: 'Provider task failed',
+        },
+      },
+    ),
+  )('reads failure details with $case unchanged', ({ details }) => {
     return Effect.gen(function* () {
       const observation = yield* decodeObservation({
         details,

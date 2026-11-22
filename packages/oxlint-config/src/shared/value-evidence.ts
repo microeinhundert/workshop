@@ -1,4 +1,4 @@
-import { Array, Function, Option, Result } from 'effect';
+import { Array, Function, Match, Option, Result } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { isKnownEvidenceExpression } from './expression-evidence.ts';
@@ -33,21 +33,20 @@ export const hasKnownEvidence = (sourceCode: SourceCode, expression: ESTree.Expr
     return true;
   }
 
-  const unwrapped = unwrapTypedExpression(expression);
+  return Match.value(unwrapTypedExpression(expression)).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.exists(resolveVariable(sourceCode, identifier), (variable) => {
+        if (isVisited(visited, variable)) {
+          return false;
+        }
 
-  if (unwrapped.type !== 'Identifier') {
-    return false;
-  }
-
-  return Option.exists(resolveVariable(sourceCode, unwrapped), (variable) => {
-    if (isVisited(visited, variable)) {
-      return false;
-    }
-
-    return Option.exists(stableConstInitializer(variable), (initializer) => {
-      return hasKnownEvidence(sourceCode, initializer, [...visited, variable]);
-    });
-  });
+        return Option.exists(stableConstInitializer(variable), (initializer) => {
+          return hasKnownEvidence(sourceCode, initializer, [...visited, variable]);
+        });
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
@@ -111,26 +110,26 @@ const hasInformativeReturnType = (evidence: EvidenceContext, call: ESTree.CallEx
  * Whether an argument already carries type evidence: an informative assertion, return type or annotation, or a known value.
  */
 export const hasKnownCallArgumentEvidence = (evidence: EvidenceContext, expression: ESTree.Expression, visited: readonly Variable[] = []): boolean => {
-  if (expression.type === 'ParenthesizedExpression' || expression.type === 'TSNonNullExpression' || expression.type === 'TSSatisfiesExpression') {
-    return hasKnownCallArgumentEvidence(evidence, expression.expression, visited);
-  }
-
-  if (expression.type === 'TSAsExpression' || expression.type === 'TSTypeAssertion') {
-    return hasInformativeType(expression.typeAnnotation, evidence.environment);
-  }
-
-  if (expression.type === 'CallExpression') {
-    return hasInformativeReturnType(evidence, expression);
-  }
-
-  if (expression.type !== 'Identifier') {
-    return isKnownEvidenceExpression(expression);
-  }
-
-  return Result.match(bindingEvidenceStep(evidence, expression, visited), {
-    onFailure: Function.identity,
-    onSuccess: (next) => {
-      return hasKnownCallArgumentEvidence(evidence, next.expression, next.visited);
-    },
-  });
+  return Match.value(expression).pipe(
+    Match.discriminator('type')('ParenthesizedExpression', 'TSNonNullExpression', 'TSSatisfiesExpression', (wrapper) => {
+      return hasKnownCallArgumentEvidence(evidence, wrapper.expression, visited);
+    }),
+    Match.discriminator('type')('TSAsExpression', 'TSTypeAssertion', (assertion) => {
+      return hasInformativeType(assertion.typeAnnotation, evidence.environment);
+    }),
+    Match.discriminator('type')('CallExpression', (call) => {
+      return hasInformativeReturnType(evidence, call);
+    }),
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Result.match(bindingEvidenceStep(evidence, identifier, visited), {
+        onFailure: Function.identity,
+        onSuccess: (next) => {
+          return hasKnownCallArgumentEvidence(evidence, next.expression, next.visited);
+        },
+      });
+    }),
+    Match.orElse((other) => {
+      return isKnownEvidenceExpression(other);
+    }),
+  );
 };

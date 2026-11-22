@@ -1,4 +1,4 @@
-import { Cause, Effect, ErrorReporter, Layer, Number, Struct } from 'effect';
+import { Cause, Effect, ErrorReporter, Layer, Match, Number, Struct } from 'effect';
 import type { Image, ImageMetadata } from 'purejsimage/browser';
 
 import { MAX_RESULT_BYTES } from '#src/features/generations/api/bfl-result-download-limit.ts';
@@ -88,19 +88,23 @@ const galleryCrop = (size: Dimensions) => {
  * Crops gallery previews to their 4:5 frame and reports the width left to scale from.
  */
 const framePreview = (image: Image, size: Dimensions, spec: PreviewSpec) => {
-  if (spec.view !== 'gallery') {
-    return {
-      availableWidth: size.width,
-      framed: image,
-    };
-  }
+  return Match.value(spec.view).pipe(
+    Match.when('detail', () => {
+      return {
+        availableWidth: size.width,
+        framed: image,
+      };
+    }),
+    Match.when('gallery', () => {
+      const region = galleryCrop(size);
 
-  const region = galleryCrop(size);
-
-  return {
-    availableWidth: region.width,
-    framed: image.crop(region),
-  };
+      return {
+        availableWidth: region.width,
+        framed: image.crop(region),
+      };
+    }),
+    Match.exhaustive,
+  );
 };
 
 /**

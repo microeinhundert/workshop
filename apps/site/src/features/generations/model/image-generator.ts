@@ -1,7 +1,7 @@
 import { Context, type Duration, type Redacted } from 'effect';
 
 import type { Resolution } from '#src/features/drafts/model/resolution.ts';
-import type { ProviderObservation, ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
+import type { BflPollingUrl, ProviderObservation, ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
 import type { ImageBytes, ImageReference } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
@@ -31,7 +31,7 @@ export interface SubmissionInput {
  */
 export interface ImageGenerator {
   readonly download: (url: string | undefined) => Operation<ImageBytes>;
-  readonly poll: (url: string, key: Redacted.Redacted, timeout?: Duration.Duration) => Operation<ProviderObservation>;
+  readonly poll: (url: BflPollingUrl, key: Redacted.Redacted, timeout?: Duration.Duration) => Operation<ProviderObservation>;
   readonly submit: (input: SubmissionInput, key: Redacted.Redacted) => Operation<ProviderSubmission>;
 }
 

@@ -1,12 +1,13 @@
-import { Array, type DateTime, Effect, Option, Predicate, Result, Schema } from 'effect';
+import { Array, type DateTime, Effect, Option, Predicate, Result, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
+import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
-import { IdentifierSchema, requireIdentifier } from '#src/shared/model/identifiers.ts';
+import { type DraftId, DraftIdSchema, type RequestId, type UserId } from '#src/shared/model/identifiers.ts';
 import { NotFoundError, StorageConflictError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -82,10 +83,10 @@ export class SqlCompositions implements CompositionRepository {
    * Reads the row of one draft with its body as stored, or none.
    */
   readonly findRow = findOneOption({
-    execute: (draftId: string) => {
+    execute: (draftId: typeof DraftIdSchema.Encoded) => {
       return this.sql`SELECT body FROM drafts WHERE user_id = ${this.userId} AND id = ${draftId}`;
     },
-    Request: IdentifierSchema,
+    Request: DraftIdSchema,
     Result: StoredRowSchema,
   });
 
@@ -96,11 +97,7 @@ export class SqlCompositions implements CompositionRepository {
     {
       self: this,
     },
-    function* (id: string) {
-      const draftId = yield* domain(() => {
-        return requireIdentifier(id);
-      });
-
+    function* (draftId: DraftId) {
       const row = yield* this.findRow(draftId);
 
       return yield* Effect.transposeOption(
@@ -108,6 +105,25 @@ export class SqlCompositions implements CompositionRepository {
           return decodeBody(found.body);
         }),
       );
+    },
+    Effect.mapError(failure),
+  );
+
+  readonly sql: SqlClient;
+
+  readonly userId: UserId;
+
+  /**
+   * Answers whether the user has a draft under the id, reading none of its body.
+   */
+  readonly has = Effect.fn('SqlCompositions.has')(
+    {
+      self: this,
+    },
+    function* (draftId: DraftId) {
+      const found = yield* this.sql`SELECT 1 FROM drafts WHERE user_id = ${this.userId} AND id = ${draftId}`;
+
+      return Array.isReadonlyArrayNonEmpty(found);
     },
     Effect.mapError(failure),
   );
@@ -123,10 +139,6 @@ export class SqlCompositions implements CompositionRepository {
     Result: DraftRowSchema,
   });
 
-  readonly sql: SqlClient;
-
-  readonly userId: string;
-
   /**
    * Records a submitted generation on the stored draft: it applies the domain change to the draft as read and swaps
    * the row only while it still holds that body, retrying when another request changed the draft meanwhile.
@@ -135,11 +147,7 @@ export class SqlCompositions implements CompositionRepository {
     {
       self: this,
     },
-    function* (id: string, requestId: string, now: DateTime.Utc) {
-      const draftId = yield* domain(() => {
-        return requireIdentifier(id);
-      });
-
+    function* (draftId: DraftId, requestId: RequestId, now: DateTime.Utc) {
       const stored = yield* this.findRow(draftId).pipe(Effect.mapError(failure));
 
       const row = yield* domain(() => {
@@ -187,18 +195,16 @@ export class SqlCompositions implements CompositionRepository {
     return this.listRows().pipe(
       Effect.mapBoth({
         onFailure: failure,
-        onSuccess: Array.map((row) => {
-          return row.body;
-        }),
+        onSuccess: Array.map(Struct.get('body')),
       }),
     );
   }
 
   /**
-   * Stores the given user's drafts through the given SQL client.
+   * Stores the drafts of the given user's database.
    */
-  constructor(sql: SqlClient, userId: string) {
-    this.sql = sql;
+  constructor({ database, userId }: UserDatabase) {
+    this.sql = database.sql;
     this.userId = userId;
   }
 }

@@ -6,6 +6,7 @@ import { claudeAuthor } from '#src/authoring/claude-author.ts';
 import { specWorkspace } from '#src/authoring/spec-workspace.ts';
 import { Claude, type ClaudeTask } from '#src/claude/claude.ts';
 import { packagePath } from '#src/package-paths.ts';
+import { CaseIdSchema } from '#src/plan/case-id.ts';
 import type { PlannedCase } from '#src/plan/plan.ts';
 
 /**
@@ -13,7 +14,7 @@ import type { PlannedCase } from '#src/plan/plan.ts';
  */
 const PLANNED: PlannedCase = {
   bflBehaviour: 'success',
-  id: 'open-gallery',
+  id: CaseIdSchema.make('open-gallery'),
   scenario: [
     {
       builder: 'completed-generations',

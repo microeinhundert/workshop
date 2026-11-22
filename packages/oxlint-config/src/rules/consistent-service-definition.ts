@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isQualifiedMember } from '../shared/qualified-member.ts';
@@ -25,13 +25,14 @@ const serviceTypeCall = (call: ESTree.CallExpression): Option.Option<ESTree.Call
  * Whether an options argument passes a `make` property.
  */
 const passesMake = (options: ESTree.Node | undefined): boolean => {
-  if (options?.type !== 'ObjectExpression') {
-    return false;
-  }
-
-  return Array.some(options.properties, (property) => {
-    return property.type === 'Property' && property.key.type === 'Identifier' && property.key.name === 'make';
-  });
+  return Match.value(options).pipe(
+    Match.discriminator('type')('ObjectExpression', (object) => {
+      return Array.some(object.properties, (property) => {
+        return property.type === 'Property' && property.key.type === 'Identifier' && property.key.name === 'make';
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
@@ -50,11 +51,7 @@ const namedContractProblem = (contract: ESTree.TSType): Option.Option<Definition
     return Option.some('successOfMake');
   }
 
-  if (contract.type !== 'TSTypeReference') {
-    return Option.some('inlineContract');
-  }
-
-  return Option.none();
+  return Match.value(contract).pipe(Match.discriminator('type')('TSTypeReference', Option.none<DefinitionProblem>), Match.orElse(Function.constant(Option.some<DefinitionProblem>('inlineContract'))));
 };
 
 /**

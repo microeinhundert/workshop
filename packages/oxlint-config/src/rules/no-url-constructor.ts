@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Match, Option } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../shared/member-name.ts';
@@ -30,11 +30,14 @@ const isGlobalIdentifier = (sourceCode: SourceCode, expression: ESTree.Expressio
  * Whether an expression is the global `URL` class, written as `URL` or `globalThis.URL`.
  */
 const isGlobalUrl = (sourceCode: SourceCode, expression: ESTree.Expression): boolean => {
-  if (expression.type === 'MemberExpression') {
-    return isGlobalIdentifier(sourceCode, expression.object, 'globalThis') && isMemberNamed(expression, 'URL');
-  }
-
-  return isGlobalIdentifier(sourceCode, expression, 'URL');
+  return Match.value(expression).pipe(
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return isGlobalIdentifier(sourceCode, member.object, 'globalThis') && isMemberNamed(member, 'URL');
+    }),
+    Match.orElse((identifier) => {
+      return isGlobalIdentifier(sourceCode, identifier, 'URL');
+    }),
+  );
 };
 
 /**

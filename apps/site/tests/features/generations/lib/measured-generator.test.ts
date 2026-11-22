@@ -2,11 +2,12 @@ import { describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { withFreshMetrics } from '@studio/test-kit/metric-registry.ts';
 import { counted } from '@studio/test-kit/metrics.ts';
-import { Effect, Redacted } from 'effect';
+import { Effect, Redacted, Tuple } from 'effect';
 
 import { DEFAULT_RESOLUTION } from '#src/features/drafts/model/resolution.ts';
 import { measuredGenerator } from '#src/features/generations/lib/measured-generator.ts';
 import type { ImageGenerator } from '#src/features/generations/model/image-generator.ts';
+import { BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -34,7 +35,7 @@ const REJECTING_PROVIDER: ImageGenerator = {
  */
 const CALLS = {
   download: Effect.asVoid(measuredGenerator(REJECTING_PROVIDER).download('https://provider.example/result.png')),
-  poll: Effect.asVoid(measuredGenerator(REJECTING_PROVIDER).poll('https://provider.example/poll', Redacted.make('key'))),
+  poll: Effect.asVoid(measuredGenerator(REJECTING_PROVIDER).poll(BflPollingUrlSchema.make('https://provider.example/poll'), Redacted.make('key'))),
   submit: Effect.asVoid(
     measuredGenerator(REJECTING_PROVIDER).submit(
       {
@@ -48,17 +49,19 @@ const CALLS = {
 };
 
 describe('Measured image provider', () => {
-  it.effect.each([
-    {
-      operation: 'download',
-    },
-    {
-      operation: 'poll',
-    },
-    {
-      operation: 'submit',
-    },
-  ] as const)('counts a failed $operation call under its operation', ({ operation }) => {
+  it.effect.each(
+    Tuple.make(
+      {
+        operation: 'download',
+      },
+      {
+        operation: 'poll',
+      },
+      {
+        operation: 'submit',
+      },
+    ),
+  )('counts a failed $operation call under its operation', ({ operation }) => {
     return Effect.gen(function* () {
       yield* Effect.flip(CALLS[operation]);
 

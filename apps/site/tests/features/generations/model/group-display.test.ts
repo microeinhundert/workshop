@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option, Predicate, Schema } from 'effect';
+import { Option, Predicate, Schema, Tuple } from 'effect';
 
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { isLiveMember, itemStatusNote, memberTone, previewUrl } from '#src/features/generations/model/group-display.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * A group member's state.
@@ -25,10 +25,10 @@ const Member = Schema.Struct({
  */
 const member = (fields: Partial<GroupItem> & Pick<GroupItem, 'status'>): GroupItem => {
   return {
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     error: Option.none(),
     index: 0,
-    requestId: IdentifierSchema.make('job-1'),
+    requestId: RequestIdSchema.make('job-1'),
     ...fields,
   };
 };
@@ -91,36 +91,38 @@ describe('Group member display', () => {
     assert.strictEqual(itemStatusNote(item), note);
   });
 
-  it.each([
-    {
-      status: 'Ready',
-      tone: 'ready',
-    },
-    {
-      status: 'Generating',
-      tone: 'neutral',
-    },
-    {
-      status: 'Submitting',
-      tone: 'neutral',
-    },
-    {
-      status: 'Deleted',
-      tone: 'neutral',
-    },
-    {
-      status: 'Content Moderated',
-      tone: 'error',
-    },
-    {
-      status: 'Rejected',
-      tone: 'error',
-    },
-    {
-      status: 'Unknown',
-      tone: 'error',
-    },
-  ] as const)('shows a $status member in the $tone tone', ({ status, tone }) => {
+  it.each(
+    Tuple.make(
+      {
+        status: 'Ready',
+        tone: 'ready',
+      },
+      {
+        status: 'Generating',
+        tone: 'neutral',
+      },
+      {
+        status: 'Submitting',
+        tone: 'neutral',
+      },
+      {
+        status: 'Deleted',
+        tone: 'neutral',
+      },
+      {
+        status: 'Content Moderated',
+        tone: 'error',
+      },
+      {
+        status: 'Rejected',
+        tone: 'error',
+      },
+      {
+        status: 'Unknown',
+        tone: 'error',
+      },
+    ),
+  )('shows a $status member in the $tone tone', ({ status, tone }) => {
     assert.strictEqual(
       memberTone(
         member({

@@ -1,4 +1,4 @@
-import { Array, Console, DateTime, Duration, Effect, Function, Option, Path } from 'effect';
+import { Array, Console, DateTime, Duration, Effect, Function, Match, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { claudeAuthor } from '#src/authoring/claude-author.ts';
@@ -8,11 +8,11 @@ import { FIXED_CASE, FIXED_SPEC } from '#src/cases/fixed-case.ts';
 import { maxCasesFlag, modelFlag, PositiveIntSchema, pullRequestFlag } from '#src/commands/planning-flags.ts';
 import { portFlag } from '#src/commands/port-flag.ts';
 import { resultsFlag } from '#src/commands/results-flag.ts';
-import type { Plan, PlannedCase } from '#src/plan/plan.ts';
+import type { CasesPlan, Plan, PlannedCase } from '#src/plan/plan.ts';
 import { planPullRequest } from '#src/plan/planner.ts';
 import { requireCheckoutOf } from '#src/pull-request/pull-request-checkout.ts';
 import { PullRequests } from '#src/pull-request/pull-requests.ts';
-import type { Manifest } from '#src/results/manifest.ts';
+import type { CasesManifest, Manifest } from '#src/results/manifest.ts';
 import { prepareResultsFolder, writeManifest } from '#src/results/results-folder.ts';
 import { runCases, timeLeft } from '#src/run/plan-run.ts';
 import { standInServerLayer } from '#src/site/stand-in-server.ts';
@@ -80,22 +80,33 @@ const authorOf = ({ model, pr }: RunCommandOptions, workspace: SpecWorkspace) =>
 };
 
 /**
- * What the run prints about its manifest: one line per case, or the reason nothing was tested.
+ * What the run prints about a manifest that tested something: one line per case, then one per planned case that did
+ * not run.
  */
-const summary = (manifest: Manifest) => {
-  if (manifest.kind === 'nothing-to-test') {
-    return `Nothing to test: ${manifest.reason}`;
-  }
-
-  const ran = Array.map(manifest.cases, (result) => {
+const casesSummary = ({ cases, notTested }: CasesManifest) => {
+  const ran = Array.map(cases, (result) => {
     return `${result.verdict}: ${result.id}`;
   });
 
-  const left = Array.map(manifest.notTested, (planned) => {
+  const left = Array.map(notTested, (planned) => {
     return `not tested: ${planned.userStory}`;
   });
 
   return Array.join([...ran, ...left], '\n');
+};
+
+/**
+ * What the run prints about its manifest: one line per case, or the reason nothing was tested.
+ */
+const summary = (manifest: Manifest) => {
+  return Match.value(manifest).pipe(
+    Match.discriminatorsExhaustive('kind')({
+      cases: casesSummary,
+      'nothing-to-test': ({ reason }) => {
+        return `Nothing to test: ${reason}`;
+      },
+    }),
+  );
 };
 
 /**
@@ -128,15 +139,9 @@ const planWithin = Effect.fnUntraced(function* (options: RunCommandOptions, dead
 });
 
 /**
- * Executes a plan into its manifest before the deadline. A plan with nothing to test starts no Site and no browser.
+ * Executes the cases of a plan into its manifest before the deadline.
  */
-const executePlan = Effect.fnUntraced(function* (plan: Plan, options: RunCommandOptions, { deadline, results }: RunTarget) {
-  if (plan.kind === 'nothing-to-test') {
-    const nothing: Manifest = plan;
-
-    return nothing;
-  }
-
+const executeCases = Effect.fnUntraced(function* (plan: CasesPlan, options: RunCommandOptions, { deadline, results }: RunTarget) {
   const workspace = yield* specWorkspace;
 
   const ran = yield* runCases(plan.cases, {
@@ -155,6 +160,22 @@ const executePlan = Effect.fnUntraced(function* (plan: Plan, options: RunCommand
 
   return manifest;
 });
+
+/**
+ * Executes a plan into its manifest before the deadline. A plan with nothing to test starts no Site and no browser.
+ */
+const executePlan = (plan: Plan, options: RunCommandOptions, target: RunTarget) => {
+  return Match.value(plan).pipe(
+    Match.discriminatorsExhaustive('kind')({
+      cases: (cases) => {
+        return executeCases(cases, options, target);
+      },
+      'nothing-to-test': (nothing) => {
+        return Effect.succeed<Manifest>(nothing);
+      },
+    }),
+  );
+};
 
 /**
  * Plans, runs and writes the results folder: the manifest and one recording per case. A case that fails or stays

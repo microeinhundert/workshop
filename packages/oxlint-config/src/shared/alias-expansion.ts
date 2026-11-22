@@ -1,4 +1,4 @@
-import { Array, Function, HashMap, HashSet, Option } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { visibleTypeAlias } from './type-alias-resolution.ts';
@@ -80,23 +80,22 @@ export const substitutedType = (substitutions: Substitutions, name: string): Opt
  * Type argument with references to already bound type parameters replaced by their bindings.
  */
 const resolvedSubstitutionArgument = (type: ESTree.TSType, substitutions: Substitutions, resolving: HashSet.HashSet<string>): ESTree.TSType => {
-  const unwrapped = unwrapTransparentType(type);
+  return Match.value(unwrapTransparentType(type)).pipe(
+    Match.discriminator('type')('TSTypeReference', (reference) => {
+      const resolved = Option.flatMap(typeReferenceName(reference), (name) => {
+        if (HashSet.has(resolving, name)) {
+          return Option.none();
+        }
 
-  if (unwrapped.type !== 'TSTypeReference') {
-    return type;
-  }
+        return Option.map(HashMap.get(substitutions, name), (bound) => {
+          return resolvedSubstitutionArgument(bound, substitutions, HashSet.add(resolving, name));
+        });
+      });
 
-  const resolved = Option.flatMap(typeReferenceName(unwrapped), (name) => {
-    if (HashSet.has(resolving, name)) {
-      return Option.none();
-    }
-
-    return Option.map(HashMap.get(substitutions, name), (bound) => {
-      return resolvedSubstitutionArgument(bound, substitutions, HashSet.add(resolving, name));
-    });
-  });
-
-  return Option.getOrElse(resolved, Function.constant(type));
+      return Option.getOrElse(resolved, Function.constant(type));
+    }),
+    Match.orElse(Function.constant(type)),
+  );
 };
 
 /**

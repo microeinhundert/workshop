@@ -1,4 +1,4 @@
-import { Schema, Struct } from 'effect';
+import { Effect, Schema, Struct } from 'effect';
 
 import { GroupRequestCountSchema } from '#src/features/drafts/model/group-request-count.ts';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
@@ -7,7 +7,7 @@ import { GenerationStatusSchema } from '#src/features/generations/model/generati
 import { PollingGuidanceSchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupOriginSchema } from '#src/features/generations/model/group-membership.ts';
 import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
-import { addressedInput, GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { addressedInput, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * One member of a generation group as shown on its group page, in creation order: how it joined and, for a repeat, the
@@ -22,7 +22,7 @@ export const GroupItemSchema = Schema.Struct({
   imageUrl: Schema.optionalKey(Schema.String),
   index: Schema.Int,
   origin: Schema.optionalKey(GroupOriginSchema),
-  repeatOf: Schema.optionalKey(IdentifierSchema),
+  repeatOf: Schema.optionalKey(RequestIdSchema),
   status: GenerationStatusSchema,
 });
 
@@ -63,12 +63,28 @@ export const GroupSubmissionSchema = GroupProgressSchema.mapFields(
 );
 
 /**
+ * A request that starts a group of images from a draft, or submits its next images: the group, whose request ID names
+ * it and which repeating the request reuses, and how many images it holds.
+ */
+export const GroupStartRequestSchema = addressedInput({
+  count: GroupRequestCountSchema,
+});
+
+/**
  * A request to add images to a group: the group, the request ID of the addition, which repeating the request reuses,
  * and how many images it adds.
  */
-export const GroupAdditionSchema = addressedInput({
-  additionRequestId: IdentifierSchema,
+export const GroupAdditionRequestSchema = addressedInput({
+  additionRequestId: RequestIdSchema,
   count: GroupRequestCountSchema,
+});
+
+/**
+ * A request to check a group's generating members: the group, and the member position the check starts at, the first
+ * unless the request names one.
+ */
+export const GroupPollRequestSchema = addressedInput({
+  pollCursor: Schema.Natural.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0))),
 });
 
 /**

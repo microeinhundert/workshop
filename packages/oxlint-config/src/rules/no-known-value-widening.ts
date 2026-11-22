@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Match, Option } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { enclosingFunctionName, functionName, sourceKeyName } from '../shared/function-names.ts';
@@ -263,18 +263,27 @@ const checkReturn = (widening: WideningContext) => {
 };
 
 /**
+ * Expression an arrow function returns directly, or none for a block body.
+ */
+const expressionBody = (arrow: ESTree.ArrowFunctionExpression): Option.Option<ESTree.Expression> => {
+  return Match.value(arrow.body).pipe(Match.discriminator('type')('BlockStatement', Option.none<ESTree.Expression>), Match.orElse(Option.some<ESTree.Expression>));
+};
+
+/**
  * Checks the expression body of an arrow function against its return type.
  */
 const checkArrowBody = (widening: WideningContext) => {
   return (arrow: ESTree.ArrowFunctionExpression) => {
-    if (arrow.body.type === 'BlockStatement') {
+    const body = expressionBody(arrow);
+
+    if (Option.isNone(body)) {
       return;
     }
 
     const subject = `return value of \`${functionName(widening.context.sourceCode, arrow)}\``;
 
     reportFlow(widening, {
-      expression: arrow.body,
+      expression: body.value,
       subject,
       target: annotationTarget(widening, arrow.returnType),
     });

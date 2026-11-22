@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Match, Option } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { isModuleStatement, isOverloadOrImplementation, isOverloadSignature, isSinglelineBinding, isUndocumentedSinglelineBinding } from './module-statements.ts';
@@ -85,11 +85,14 @@ const SPACING_POLICY: readonly SpacingEntry[] = [
  * Statement inside any labels (`outer: for (…)`), which is what the policy classifies.
  */
 const unlabeled = (statement: ESTree.Node): ESTree.Node => {
-  if (statement.type === 'LabeledStatement') {
-    return unlabeled(statement.body);
-  }
-
-  return statement;
+  return Match.value(statement).pipe(
+    Match.discriminator('type')('LabeledStatement', (labeled) => {
+      return unlabeled(labeled.body);
+    }),
+    Match.orElse((unlabeledStatement) => {
+      return unlabeledStatement;
+    }),
+  );
 };
 
 /**

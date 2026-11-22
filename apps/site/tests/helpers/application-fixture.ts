@@ -13,13 +13,15 @@ import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-nor
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
+import { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import { GenerationEvents } from '#src/features/generations/model/generation-events.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
 import { domainEventBus } from '#src/shared/lib/domain-event-bus.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { createPorts, type Ports } from '#tests/helpers/in-memory-ports.ts';
@@ -30,7 +32,9 @@ import { migratedDatabase } from '#tests/helpers/memory-database.ts';
  */
 const userContext = (ports: Ports) => {
   return Context.make(Compositions, ports.compositions).pipe(
+    Context.add(Favorites, ports.favorites),
     Context.add(Generations, ports.generations),
+    Context.add(GroupMemberships, ports.groupMemberships),
     Context.add(Images, ports.images),
     Context.add(Results, ports.results),
     Context.add(Credentials, ports.credentials),
@@ -56,7 +60,7 @@ const requestLayer = (ports: Ports) => {
       Viewer,
       Viewer.of({
         origin: ORIGIN,
-        userId: IdentifierSchema.make('alice'),
+        userId: UserIdSchema.make('alice'),
       }),
     ),
   );

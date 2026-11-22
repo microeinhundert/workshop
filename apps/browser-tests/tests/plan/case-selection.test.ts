@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
 import { Option, Result } from 'effect';
 
+import { CaseIdSchema } from '#src/plan/case-id.ts';
 import { selectCases } from '#src/plan/case-selection.ts';
 import type { CandidatePlan, PlannedCase } from '#src/plan/plan.ts';
 
@@ -11,7 +12,7 @@ import type { CandidatePlan, PlannedCase } from '#src/plan/plan.ts';
 const planned = (id: string, testPlanItem: Option.Option<string> = Option.none()): PlannedCase => {
   return {
     bflBehaviour: 'success',
-    id,
+    id: CaseIdSchema.make(id),
     scenario: [
       {
         builder: 'completed-generations',

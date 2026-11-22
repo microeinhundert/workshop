@@ -1,7 +1,8 @@
-import { Array, Effect, Option, Stream } from 'effect';
+import { Array, Effect, Option, Stream, Tuple } from 'effect';
 
 import type { ObjectBucket, ObjectListing, ObjectListOptions, ObjectReadOptions } from '#src/shared/api/object-bucket.ts';
 import { io } from '#src/shared/lib/studio-io.ts';
+import type { UserId } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 
 /**
@@ -80,7 +81,7 @@ const keysUnder = (bucket: ObjectBucket, prefix: string) => {
 
   return Stream.paginate(firstPage, (options) => {
     return Effect.map(listPage(bucket, options), (page) => {
-      return [listedKeys(page), nextPageOptions(options, page)] as const;
+      return Tuple.make(listedKeys(page), nextPageOptions(options, page));
     });
   });
 };
@@ -103,7 +104,7 @@ export class UserStorage {
   /**
    * Scopes the shared bucket to the authenticated user's key prefix.
    */
-  constructor(bucket: ObjectBucket, userId: string) {
+  constructor(bucket: ObjectBucket, userId: UserId) {
     this.#bucket = bucket;
     this.#root = `users/${userId}/`;
   }

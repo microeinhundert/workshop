@@ -1,26 +1,17 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, DateTime, Equal, Number, Option, Order, Schema, String } from 'effect';
+import { DateTime, Number, Option, Schema, String, Tuple } from 'effect';
 
-import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, newestFirst, promptPreview, viewLabel } from '#src/features/generations/model/gallery-display.ts';
+import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, promptPreview, viewLabel } from '#src/features/generations/model/gallery-display.ts';
 import type { GenerationCardSchema, GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 
 /**
  * Longest prompt excerpt a card shows.
  */
 const PROMPT_PREVIEW_LENGTH = 180;
-
-/**
- * Creation times of cards, in epoch milliseconds between 2001 and 2033.
- */
-const CreatedMillis = Schema.Int.check(
-  Schema.isBetween({
-    maximum: 2_000_000_000_000,
-    minimum: 1_000_000_000_000,
-  }),
-);
 
 /**
  * Prompts up to well past the preview length, blank or not.
@@ -40,11 +31,12 @@ const singleCard = ({
 } = {}): typeof GenerationCardSchema.Type => {
   return {
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     input: {
       prompt,
     },
-    requestId: IdentifierSchema.make('job'),
+    kind: 'single',
+    requestId: RequestIdSchema.make('job'),
     resolution: '2k',
     status: 'Ready',
     ...overrides,
@@ -64,44 +56,21 @@ const groupCard = (): typeof GroupCardSchema.Type => {
       ready: 4,
       unknown: 0,
     },
-    coverRequestId: Option.some('job-1'),
+    coverRequestId: Option.some(RequestIdSchema.make('job-1')),
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     input: {
       prompt: 'A person in the scene',
     },
     kind: 'group',
-    requestId: IdentifierSchema.make('group'),
+    requestId: RequestIdSchema.make('group'),
     resolution: '2k',
     status: 'Ready',
     viewUrl: '/groups/group',
   };
 };
 
-/**
- * When a card was created, in epoch milliseconds.
- */
-const createdMillis = (card: typeof GenerationCardSchema.Type) => {
-  return DateTime.toEpochMillis(card.created);
-};
-
 describe('Gallery display', () => {
-  it.prop(
-    'orders any cards newest first without dropping or adding one',
-    {
-      times: Schema.Array(CreatedMillis),
-    },
-    ({ times }) => {
-      const cards = Array.map(times, (time) => {
-        return singleCard({
-          created: DateTime.makeUnsafe(time),
-        });
-      });
-
-      return Equal.equals(Array.map(newestFirst(cards), createdMillis), Array.sort(times, Order.flip(Order.Number)));
-    },
-  );
-
   it.prop(
     'previews the start of any saved prompt, cut at the preview length',
     {
@@ -122,40 +91,42 @@ describe('Gallery display', () => {
     },
   );
 
-  it.each([
-    {
-      state: 'ready',
-      status: 'Ready',
-    },
-    {
-      state: 'pending',
-      status: 'Pending',
-    },
-    {
-      state: 'pending',
-      status: 'Reasoning',
-    },
-    {
-      state: 'pending',
-      status: 'Generating',
-    },
-    {
-      state: 'pending',
-      status: 'Submitting',
-    },
-    {
-      state: 'error',
-      status: 'Failed',
-    },
-    {
-      state: 'error',
-      status: 'Content Moderated',
-    },
-    {
-      state: 'error',
-      status: 'Unknown',
-    },
-  ] as const)('shows a $state pill for a $status generation', ({ state, status }) => {
+  it.each(
+    Tuple.make(
+      {
+        state: 'ready',
+        status: 'Ready',
+      },
+      {
+        state: 'pending',
+        status: 'Pending',
+      },
+      {
+        state: 'pending',
+        status: 'Reasoning',
+      },
+      {
+        state: 'pending',
+        status: 'Generating',
+      },
+      {
+        state: 'pending',
+        status: 'Submitting',
+      },
+      {
+        state: 'error',
+        status: 'Failed',
+      },
+      {
+        state: 'error',
+        status: 'Content Moderated',
+      },
+      {
+        state: 'error',
+        status: 'Unknown',
+      },
+    ),
+  )('shows a $state pill for a $status generation', ({ state, status }) => {
     assert.strictEqual(
       cardState(
         singleCard({
@@ -213,7 +184,7 @@ describe('Gallery display', () => {
     },
     {
       count: 1,
-      nextCursor: Option.some('next'),
+      nextCursor: Option.some(ListingCursorSchema.make('next')),
       notice: '1 generation shown · more available',
     },
     {
@@ -223,7 +194,7 @@ describe('Gallery display', () => {
     },
     {
       count: 3,
-      nextCursor: Option.some('next'),
+      nextCursor: Option.some(ListingCursorSchema.make('next')),
       notice: '3 generations shown · more available',
     },
   ])('summarises $count shown generations as "$notice"', ({ count, nextCursor, notice }) => {

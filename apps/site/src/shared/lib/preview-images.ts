@@ -1,4 +1,4 @@
-import { Array, String } from 'effect';
+import { Array, Function, Match, String } from 'effect';
 
 /**
  * Every width, in pixels, at which a preview rendition of an image can be requested.
@@ -32,11 +32,7 @@ export const PREVIEW_VERSION = 'v1';
  * The preview widths offered for a view: the gallery's smaller set, or every width for detail views.
  */
 const previewWidthsFor = (view: string) => {
-  if (view === 'gallery') {
-    return GALLERY_PREVIEW_WIDTHS;
-  }
-
-  return PREVIEW_WIDTHS;
+  return Match.value(view).pipe(Match.when('gallery', Function.constant(GALLERY_PREVIEW_WIDTHS)), Match.orElse(Function.constant(PREVIEW_WIDTHS)));
 };
 
 /**

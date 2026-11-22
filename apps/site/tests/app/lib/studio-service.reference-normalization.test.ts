@@ -3,10 +3,12 @@ import { iccProfile } from '@studio/test-kit/icc-profiles.ts';
 import { exifOrientation, withJpegSegments } from '@studio/test-kit/jpeg-segments.ts';
 import { png } from '@studio/test-kit/png-images.ts';
 import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
-import { Array, Effect, Record, Schema } from 'effect';
+import { Array, Effect, Record, Schema, Tuple } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
+import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
 import { AttachmentError } from '#src/shared/model/attachment-errors.ts';
+import type { DraftId } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
@@ -41,9 +43,12 @@ const grayTaggedPng = () => {
  * Replaces the stored bytes of a draft's images in the given roles, as uploads stored before normalization would be.
  * The draft is read once, before any image changes.
  */
-const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: string, images: Record.ReadonlyRecord<string, ImageBytes>) {
+const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: DraftId, images: Record.ReadonlyRecord<string, ImageBytes>) {
   const fixture = yield* ApplicationFixture;
-  const read = yield* app.read(draftId);
+
+  const read = yield* app.read({
+    draftId,
+  });
 
   yield* Effect.forEach(
     Record.toEntries(images),
@@ -62,7 +67,7 @@ const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: st
 /**
  * Attaches optional references under the given keys and saves the prompt and layout again, so the draft can generate.
  */
-const attachReferences = Effect.fn('attachReferences')(function* (app: Studio, draftId: string, keys: readonly string[]) {
+const attachReferences = Effect.fn('attachReferences')(function* (app: Studio, draftId: DraftId, keys: readonly string[]) {
   yield* Effect.forEach(
     keys,
     (key) => {
@@ -70,7 +75,7 @@ const attachReferences = Effect.fn('attachReferences')(function* (app: Studio, d
         draftId,
         file: {},
         purpose: 'Use the clothing cut and fabric',
-        referenceKey: key,
+        referenceKey: ReferenceKeySchema.make(key),
         role: 'reference',
       });
     },
@@ -80,8 +85,9 @@ const attachReferences = Effect.fn('attachReferences')(function* (app: Studio, d
     },
   );
 
-  yield* app.update(draftId, {
+  yield* app.update({
     boxes: layout(),
+    draftId,
     prompt: CAPTION,
   });
 });
@@ -92,13 +98,10 @@ const attachReferences = Effect.fn('attachReferences')(function* (app: Studio, d
 const noisyPhotos = (roles: readonly string[]) => {
   return Record.fromEntries(
     Array.map(roles, (role) => {
-      return [
-        role,
-        {
-          data: NOISY_PHOTO,
-          mime: 'image/png',
-        },
-      ] as const;
+      return Tuple.make(role, {
+        data: NOISY_PHOTO,
+        mime: 'image/png',
+      });
     }),
   );
 };

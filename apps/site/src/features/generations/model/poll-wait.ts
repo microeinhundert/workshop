@@ -4,16 +4,19 @@ import { MAX_POLL_WAIT_SECONDS } from '#src/features/generations/model/polling-p
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
+ * How many seconds one poll may wait for a generation to settle: a whole number within the allowed window.
+ */
+export const PollWaitSecondsSchema = Schema.Int.check(
+  Schema.isBetween({
+    maximum: MAX_POLL_WAIT_SECONDS,
+    minimum: 0,
+  }),
+);
+
+/**
  * Whether a polling wait is a whole number of seconds within the allowed window.
  */
-const isPollWait = Schema.is(
-  Schema.Int.check(
-    Schema.isBetween({
-      maximum: MAX_POLL_WAIT_SECONDS,
-      minimum: 0,
-    }),
-  ),
-);
+const isPollWait = Schema.is(PollWaitSecondsSchema);
 
 /**
  * The requested polling wait as a duration, failing unless it is a whole number of seconds within the allowed window.

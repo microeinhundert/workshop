@@ -1,5 +1,5 @@
-import { Array, String } from 'effect';
-import { defineRule } from 'vite-plus/lint/plugins';
+import { Array, Function, Match, String } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
  * Class-name suffixes whose instances have no structural check, so `instanceof` stays their narrowing.
@@ -16,6 +16,20 @@ const isErrorClassName = (name: string) => {
 };
 
 /**
+ * Whether a binary expression is an `instanceof` test against something other than a named error class.
+ */
+const isBannedInstanceof = (node: ESTree.BinaryExpression): boolean => {
+  const { right } = node;
+
+  return Match.value(node.operator).pipe(
+    Match.when('instanceof', () => {
+      return right.type !== 'Identifier' || !isErrorClassName(right.name);
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
  * Bans `instanceof`, which breaks across realms and module copies; values are narrowed with `Schema.is`, `Predicate`
  * or `Match`. Error classes stay exempt, since an exception has no other check.
  */
@@ -23,11 +37,7 @@ export const noInstanceof = defineRule({
   create: (context) => {
     return {
       BinaryExpression: (node) => {
-        if (node.operator !== 'instanceof') {
-          return;
-        }
-
-        if (node.right.type === 'Identifier' && isErrorClassName(node.right.name)) {
+        if (!isBannedInstanceof(node)) {
           return;
         }
 

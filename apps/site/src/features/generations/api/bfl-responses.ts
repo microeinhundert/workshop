@@ -3,19 +3,20 @@ import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { downloadFailed, requireResultMime, RESULT_LIMIT } from '#src/features/generations/api/bfl-result-download-limit.ts';
 import { requirePollingUrl } from '#src/features/generations/api/bfl-url-guard.ts';
-import { AcceptedSubmissionSchema, ProviderFailureDetailsSchema, ProviderObservationSchema, ProviderResultSchema } from '#src/features/generations/model/provider-outcome.ts';
+import { AcceptedSubmissionSchema, ProviderFailureDetailsSchema, ProviderObservationSchema, ProviderResultSchema, RejectedSubmissionSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { checkDownload, readDownload } from '#src/shared/api/bounded-download.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '#src/shared/model/bfl-errors.ts';
 
 /**
  * BFL's answer to an accepted submission, decoded straight into the accepted submission: BFL's job `id` is the
- * `bflId` and its `polling_url` the `pollingUrl`, a cost BFL leaves out or reports as `null` is none, and the
- * `Pending` status BFL does not send is filled in.
+ * `bflId` and its `polling_url` the `pollingUrl`, which stays text until the polling URL guard accepts it, a cost BFL
+ * leaves out or reports as `null` is none, and the `Pending` status BFL does not send is filled in.
  */
 export const BflAcceptedSubmissionSchema = AcceptedSubmissionSchema.mapFields(
   Struct.assign({
     cost: Schema.OptionFromOptionalNullOr(Schema.Unknown),
+    pollingUrl: Schema.String,
     status: Schema.tagDefaultOmit('Pending'),
   }),
 ).pipe(
@@ -67,10 +68,12 @@ const acceptedSubmission = Effect.fnUntraced(function* (response: HttpClientResp
  * A refused submission: BFL accepted no paid work, so it is a `Rejected` status rather than a failure.
  */
 const rejectedSubmission = (response: HttpClientResponse.HttpClientResponse) => {
-  return Effect.succeed({
-    message: `BFL returned HTTP ${response.status}. Check the connection, credits or request.`,
-    status: 'Rejected' as const,
-  });
+  return Effect.succeed(
+    RejectedSubmissionSchema.make({
+      message: `BFL returned HTTP ${response.status}. Check the connection, credits or request.`,
+      status: 'Rejected',
+    }),
+  );
 };
 
 /**

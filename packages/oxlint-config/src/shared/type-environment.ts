@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { createTypeAliasEnvironment, type TypeAliasEnvironment } from './type-alias-resolution.ts';
@@ -27,11 +27,14 @@ const declaredNode = (statement: ESTree.Statement): Option.Option<ESTree.Node> =
  */
 const declaredInterface = (statement: ESTree.Statement): Option.Option<ESTree.TSInterfaceDeclaration> => {
   return Option.flatMap(declaredNode(statement), (node) => {
-    if (node.type !== 'TSInterfaceDeclaration') {
-      return Option.none();
-    }
-
-    return Option.some(node);
+    return Match.value(node).pipe(
+      Match.discriminator('type')('TSInterfaceDeclaration', (declaration) => {
+        return Option.some(declaration);
+      }),
+      Match.orElse(() => {
+        return Option.none();
+      }),
+    );
   });
 };
 

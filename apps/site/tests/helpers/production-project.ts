@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, String } from 'effect';
+import { Array, Context, Effect, FileSystem, HashMap, Layer, Option, Path, String, Tuple } from 'effect';
 import { Url } from 'effect/http';
 import type { Metafile } from 'esbuild';
 
@@ -118,7 +118,7 @@ const readSources = Effect.fn('readSources')(function* (root: string, modules: r
     modules,
     (file) => {
       return Effect.map(fileSystem.readFileString(path.resolve(root, file)), (source) => {
-        return [file, source] as const;
+        return Tuple.make(file, source);
       });
     },
     {

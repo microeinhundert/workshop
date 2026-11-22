@@ -1,4 +1,4 @@
-import { Array, HashSet, Option } from 'effect';
+import { Array, HashSet, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { hasVisibleTypeBinding } from './type-alias-resolution.ts';
@@ -18,11 +18,14 @@ const TRANSPARENT_WRAPPERS = HashSet.make('NonNullable', 'Partial', 'Readonly', 
  * Name of a type reference, when it is a plain identifier rather than a qualified name.
  */
 export const typeReferenceName = (reference: ESTree.TSTypeReference): Option.Option<string> => {
-  if (reference.typeName.type !== 'Identifier') {
-    return Option.none();
-  }
-
-  return Option.some(reference.typeName.name);
+  return Match.value(reference.typeName).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return Option.some(identifier.name);
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };
 
 /**
@@ -50,13 +53,21 @@ export const isTransparentWrapper = (name: string, reference: ESTree.TSTypeRefer
  * Type inside parentheses and `readonly` operators, which change neither its keys nor its values.
  */
 export const unwrapTransparentType = (type: ESTree.TSType): ESTree.TSType => {
-  if (type.type === 'TSParenthesizedType') {
-    return unwrapTransparentType(type.typeAnnotation);
-  }
-
-  if (type.type === 'TSTypeOperator' && type.operator === 'readonly') {
-    return unwrapTransparentType(type.typeAnnotation);
-  }
-
-  return type;
+  return Match.value(type).pipe(
+    Match.discriminator('type')('TSParenthesizedType', (parenthesized) => {
+      return unwrapTransparentType(parenthesized.typeAnnotation);
+    }),
+    Match.when(
+      {
+        operator: 'readonly',
+        type: 'TSTypeOperator',
+      },
+      (readonlyOperator) => {
+        return unwrapTransparentType(readonlyOperator.typeAnnotation);
+      },
+    ),
+    Match.orElse((unwrapped) => {
+      return unwrapped;
+    }),
+  );
 };

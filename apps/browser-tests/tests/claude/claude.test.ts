@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, Ref, Schema, Stream } from 'effect';
+import { Array, Effect, FileSystem, Function, Match, Path, Ref, Schema, Stream } from 'effect';
 import { LanguageModel, type Prompt } from 'effect/ai';
 
 import { answerTask } from '#src/claude/claude.ts';
@@ -30,20 +30,31 @@ const hasToolResult = (prompt: Prompt.Prompt) => {
 };
 
 /**
+ * The text of one part of a tool result's model output: a text part's text, nothing for a file.
+ */
+const outputTexts = (output: Prompt.ToolModelOutputPart): readonly string[] => {
+  return Match.value(output).pipe(
+    Match.discriminatorsExhaustive('type')({
+      file: Function.constant([]),
+      text: ({ text }) => {
+        return [text];
+      },
+    }),
+  );
+};
+
+/**
  * The text a tool result showed the model.
  */
-const shownTexts = (part: Prompt.ToolMessagePart) => {
-  if (part.type !== 'tool-result') {
-    return [];
-  }
-
-  return Array.flatMap(part.modelOutput ?? [], (output) => {
-    if (output.type !== 'text') {
-      return [];
-    }
-
-    return [output.text];
-  });
+const shownTexts = (part: Prompt.ToolMessagePart): readonly string[] => {
+  return Match.value(part).pipe(
+    Match.discriminatorsExhaustive('type')({
+      'tool-approval-response': Function.constant([]),
+      'tool-result': ({ modelOutput }) => {
+        return Array.flatMap(modelOutput ?? [], outputTexts);
+      },
+    }),
+  );
 };
 
 /**
@@ -51,11 +62,16 @@ const shownTexts = (part: Prompt.ToolMessagePart) => {
  */
 const toolResultTexts = (prompt: Prompt.Prompt) => {
   return Array.flatMap(prompt.content, (message) => {
-    if (message.role !== 'tool') {
-      return [];
-    }
-
-    return Array.flatMap(message.content, shownTexts);
+    return Match.value(message).pipe(
+      Match.discriminatorsExhaustive('role')({
+        assistant: Function.constant([]),
+        system: Function.constant([]),
+        tool: ({ content }) => {
+          return Array.flatMap(content, shownTexts);
+        },
+        user: Function.constant([]),
+      }),
+    );
   });
 };
 
@@ -69,15 +85,15 @@ const scriptedModel = (seen: Ref.Ref<readonly string[]>) => {
       return Effect.as(Ref.set(seen, toolResultTexts(options.prompt)), [
         {
           text: '{"verdict":"passed"}',
-          type: 'text' as const,
+          type: 'text',
         },
       ]);
     },
     streamText: (options) => {
       if (hasToolResult(options.prompt)) {
         return Stream.make({
-          reason: 'stop' as const,
-          type: 'finish' as const,
+          reason: 'stop',
+          type: 'finish',
           usage: NO_USAGE,
         });
       }
@@ -89,11 +105,11 @@ const scriptedModel = (seen: Ref.Ref<readonly string[]>) => {
           params: {
             path: 'site/gallery.tsx',
           },
-          type: 'tool-call' as const,
+          type: 'tool-call',
         },
         {
-          reason: 'tool-calls' as const,
-          type: 'finish' as const,
+          reason: 'tool-calls',
+          type: 'finish',
           usage: NO_USAGE,
         },
       );

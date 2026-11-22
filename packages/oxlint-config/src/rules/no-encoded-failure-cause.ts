@@ -1,4 +1,4 @@
-import { Array, Option } from 'effect';
+import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { ancestorsBelowProgram } from '../shared/node-ancestors.ts';
@@ -8,13 +8,12 @@ import { isQualifiedMember } from '../shared/qualified-member.ts';
  * Whether a node is the object property `cause`.
  */
 const isCauseProperty = (node: ESTree.Node): boolean => {
-  if (node.type !== 'Property') {
-    return false;
-  }
-
-  const { key } = node;
-
-  return (key.type === 'Identifier' && key.name === 'cause') || (key.type === 'Literal' && key.value === 'cause');
+  return Match.value(node).pipe(
+    Match.discriminator('type')('Property', ({ key }) => {
+      return (key.type === 'Identifier' && key.name === 'cause') || (key.type === 'Literal' && key.value === 'cause');
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**

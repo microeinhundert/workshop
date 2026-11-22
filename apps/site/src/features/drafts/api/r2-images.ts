@@ -1,27 +1,16 @@
-import { Effect, Result } from 'effect';
+import { Effect } from 'effect';
 
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { asset } from '#src/shared/api/r2-asset.ts';
 import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
-import { requireIdentifier } from '#src/shared/model/identifiers.ts';
+import type { ImageId } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 
 /**
- * Storage path of an uploaded image.
+ * Storage path of an uploaded image, which its id keeps inside the images prefix.
  */
-const imagePath = (imageId: string) => {
+const imagePath = (imageId: ImageId) => {
   return `images/${imageId}`;
-};
-
-/**
- * Validates an image id and returns its storage path, so untrusted ids cannot escape the
- * images prefix.
- */
-const requireImagePath = (id: string) => {
-  return domain(() => {
-    return Result.map(requireIdentifier(id), imagePath);
-  });
 };
 
 /**
@@ -37,9 +26,8 @@ export class R2Images implements ImageStore {
     {
       self: this,
     },
-    function* (id: string) {
-      const path = yield* requireImagePath(id);
-      const object = yield* this.storage.blob(path);
+    function* (id: ImageId) {
+      const object = yield* this.storage.blob(imagePath(id));
 
       return yield* asset(object);
     },
@@ -52,9 +40,8 @@ export class R2Images implements ImageStore {
     {
       self: this,
     },
-    function* (id: string, image: ImageBytes) {
-      const path = yield* requireImagePath(id);
-      yield* this.storage.putBlob(path, image);
+    function* (id: ImageId, image: ImageBytes) {
+      yield* this.storage.putBlob(imagePath(id), image);
     },
   );
 

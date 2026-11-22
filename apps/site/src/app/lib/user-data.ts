@@ -3,20 +3,23 @@ import { Context, Effect, Stream } from 'effect';
 import type { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import type { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Images } from '#src/features/drafts/model/image-store.ts';
+import type { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import type { Generations } from '#src/features/generations/model/generation-repository.ts';
+import type { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
+import type { UserId } from '#src/shared/model/identifiers.ts';
 import type { Results } from '#src/shared/model/result-store.ts';
 import type { SchemaUpdatingError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The signed-in user's request-scoped repositories, which every request provides for its own user.
  */
-export type UserPorts = Compositions | Credentials | Generations | Images | Results;
+export type UserPorts = Compositions | Credentials | Favorites | Generations | GroupMemberships | Images | Results;
 
 /**
  * Opens the repositories of one signed-in user.
  */
 interface UserDataOpener {
-  readonly open: (userId: string) => Effect.Effect<Context.Context<UserPorts>, SchemaUpdatingError>;
+  readonly open: (userId: UserId) => Effect.Effect<Context.Context<UserPorts>, SchemaUpdatingError>;
 }
 
 /**
@@ -30,7 +33,7 @@ export class UserData extends Context.Service<UserData, UserDataOpener>()('@stud
  * Runs a Studio program as the given signed-in user, on that user's repositories in the current request's storage.
  */
 export const asUser = Effect.fn('Studio.asUser')(function* <Value, Failure, Requirements>(
-  userId: string,
+  userId: UserId,
   program: Effect.Effect<Value, Failure, Requirements>,
 ): Effect.fn.Return<Value, Failure | SchemaUpdatingError, Exclude<Requirements, UserPorts> | UserData> {
   const userData = yield* UserData;
@@ -44,7 +47,7 @@ export const asUser = Effect.fn('Studio.asUser')(function* <Value, Failure, Requ
  * and serve every element it pulls.
  */
 export const streamAsUser = <Value, Failure, Requirements>(
-  userId: string,
+  userId: UserId,
   stream: Stream.Stream<Value, Failure, Requirements>,
 ): Stream.Stream<Value, Failure | SchemaUpdatingError, Exclude<Requirements, UserPorts> | UserData> => {
   return Stream.unwrap(

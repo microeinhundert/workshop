@@ -6,10 +6,11 @@ import { Array, DateTime, Effect, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
-import type { GalleryPageSchema } from '#src/features/generations/model/gallery-views.ts';
+import { type GalleryPageSchema, SingleCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { galleryQuery } from '#src/shared/rpc/studio-queries.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
@@ -30,16 +31,17 @@ type GalleryPage = typeof GalleryPageSchema.Type;
  * A saved single generation created on the given day.
  */
 const entry = (requestId: string, created: string, status: typeof GenerationStatusSchema.Type = 'Ready') => {
-  return {
+  return SingleCardSchema.make({
     created: DateTime.makeUnsafe(created),
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     input: {
       prompt: 'A saved composition',
     },
-    requestId: IdentifierSchema.make(requestId),
+    kind: 'single',
+    requestId: RequestIdSchema.make(requestId),
     resolution: '2k',
     status,
-  } as const;
+  });
 };
 
 /**
@@ -50,7 +52,7 @@ const renderGallery = (page: GalleryPage) => {
   const view = render(
     createElement(Gallery, {
       hydration: galleryQuery.seed({}, page),
-      position: {},
+      query: {},
     }),
   );
 
@@ -69,9 +71,9 @@ const textsOf = (view: RenderResult, selector: string) => {
 };
 
 describe('Gallery page', () => {
-  it('shows one card per saved generation, newest first', () => {
+  it('shows one card per saved generation, in the order of its page', () => {
     const page = {
-      generations: [entry('earlier', '2026-11-15'), entry('later', '2026-11-18')],
+      generations: [entry('later', '2026-11-18'), entry('earlier', '2026-11-15')],
       nextCursor: Option.none(),
     };
 
@@ -94,7 +96,7 @@ describe('Gallery page', () => {
   it('links to the next page through its cursor when more generations exist', () => {
     const page = {
       generations: [entry('job', '2026-11-18')],
-      nextCursor: Option.some('next'),
+      nextCursor: Option.some(ListingCursorSchema.make('next')),
     };
 
     const view = renderGallery(page);
@@ -126,7 +128,7 @@ describe('Gallery page', () => {
       const view = yield* renderScoped(
         createElement(Gallery, {
           hydration: galleryQuery.seed({}, page),
-          position: {},
+          query: {},
         }),
       );
 

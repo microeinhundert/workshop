@@ -1,4 +1,4 @@
-import { Effect, Function, Option, Struct } from 'effect';
+import { Effect, Function, Match, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { createController } from 'remix/router';
 
@@ -11,11 +11,12 @@ import { StudioService } from '#src/app/lib/studio-service.ts';
 import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
 import { connectionNotice } from '#src/features/connections/model/connection-view.ts';
 import { Connection } from '#src/features/connections/ui/connection/connection.tsx';
-import { type GalleryFilterSchema, GalleryQuerySchema } from '#src/features/generations/model/gallery-views.ts';
+import { type GalleryFilterSchema, galleryPosition, GalleryQuerySchema } from '#src/features/generations/model/gallery-views.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
 import { Group } from '#src/features/generations/ui/group.tsx';
 import { Result } from '#src/features/results/ui/result.tsx';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
+import type { ActivePage } from '#src/shared/ui/studio-sidebar/studio-sidebar.tsx';
 
 /**
  * The confirmation named by the connection page's `notice` query parameter, if it is a known one.
@@ -33,20 +34,32 @@ const galleryQuery = decodeQuery(GalleryQuerySchema, 'Invalid generations query'
  * How a gallery page is rendered for its filter: its sidebar entry and title, and the hydration of its listing at a
  * position.
  */
-const galleryListing = (filter: typeof GalleryFilterSchema.Type | undefined) => {
-  if (filter === 'favorites') {
-    return {
-      active: 'favorites' as const,
-      hydration: PAGE_HYDRATION.favorites,
-      title: 'Your favorites',
-    };
-  }
+interface GalleryListing {
+  readonly active: ActivePage;
+  readonly hydration: typeof PAGE_HYDRATION.gallery;
+  readonly title: string;
+}
 
-  return {
-    active: 'library' as const,
-    hydration: PAGE_HYDRATION.gallery,
-    title: 'Your generations',
-  };
+/**
+ * How a gallery page is rendered for its filter.
+ */
+const galleryListing = (filter: typeof GalleryFilterSchema.Type | undefined) => {
+  return Match.value(filter).pipe(
+    Match.when('favorites', (): GalleryListing => {
+      return {
+        active: 'favorites',
+        hydration: PAGE_HYDRATION.favorites,
+        title: 'Your favorites',
+      };
+    }),
+    Match.orElse((): GalleryListing => {
+      return {
+        active: 'library',
+        hydration: PAGE_HYDRATION.gallery,
+        title: 'Your generations',
+      };
+    }),
+  );
 };
 
 /**
@@ -56,13 +69,11 @@ const galleryListing = (filter: typeof GalleryFilterSchema.Type | undefined) => 
 const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
   const query = yield* galleryQuery(page.url);
   const listing = galleryListing(query.filter);
-  const position = Struct.omit(query, ['filter']);
-  const hydration = yield* listing.hydration(position);
+  const hydration = yield* listing.hydration(galleryPosition(query));
 
   const node = createElement(Gallery, {
-    ...Struct.pick(query, ['filter']),
     hydration,
-    position,
+    query,
   });
 
   return yield* renderDocument(page, {

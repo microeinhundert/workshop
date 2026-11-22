@@ -1,7 +1,7 @@
-import { Array, HashMap, Option, pipe, String } from 'effect';
+import { Array, Function, HashMap, Match, Option, pipe, String } from 'effect';
 
 import type { VideoPlacement } from '#src/report/video-placement.ts';
-import type { CaseResult, Manifest, NotTested, Verdict } from '#src/results/manifest.ts';
+import type { CaseResult, CasesManifest, Manifest, NotTested, Verdict } from '#src/results/manifest.ts';
 
 /**
  * The hidden first line of the report comment, by which a later run finds the comment to update.
@@ -76,18 +76,30 @@ const verdictLine = (result: CaseResult) => {
 };
 
 /**
+ * The line that points to the recording of a case in the run's workflow artifact at the given URL.
+ */
+const artifactLink = (result: CaseResult, url: string) => {
+  return `Recording: \`${Option.getOrElse(result.video, () => {
+    return `${result.id}.mp4`;
+  })}\` in the [workflow artifact](${url}).`;
+};
+
+/**
  * The recording of a case as its own paragraph. GitHub renders a player only for a video URL that stands alone in a
  * paragraph, so an inline recording is the bare URL; a recording that is not inline is a link to the run's artifact.
  */
 const videoParagraph = (result: CaseResult, placement: Option.Option<VideoPlacement>) => {
   return Option.map(placement, (placed) => {
-    if (placed.kind === 'inline') {
-      return placed.url;
-    }
-
-    return `Recording: \`${Option.getOrElse(result.video, () => {
-      return `${result.id}.mp4`;
-    })}\` in the [workflow artifact](${placed.url}).`;
+    return Match.value(placed).pipe(
+      Match.discriminatorsExhaustive('kind')({
+        artifact: ({ url }) => {
+          return artifactLink(result, url);
+        },
+        inline: ({ url }) => {
+          return url;
+        },
+      }),
+    );
   });
 };
 
@@ -105,7 +117,7 @@ const oneOffNote = (result: CaseResult) => {
  * the verdict with its explanation and the recording. A failed case is expanded; every other case is collapsed.
  */
 const caseSection = (result: CaseResult, placement: Option.Option<VideoPlacement>) => {
-  const opening = result.verdict === 'failed' ? '<details open>' : '<details>';
+  const opening = Match.value(result.verdict).pipe(Match.when('failed', Function.constant('<details open>')), Match.whenOr('inconclusive', 'passed', Function.constant('<details>')), Match.exhaustive);
 
   const paragraphs = [`**Seeded state:** ${result.seededState}`, ...Option.toArray(oneOffNote(result)), `**Steps**\n\n${stepList(result)}`, verdictLine(result), ...Option.toArray(videoParagraph(result, placement))];
 
@@ -113,17 +125,29 @@ const caseSection = (result: CaseResult, placement: Option.Option<VideoPlacement
 };
 
 /**
+ * The report of a run that tested something: a summary table of all cases, then one collapsible section per case.
+ */
+const casesReport = (run: CasesManifest, placements: VideoPlacements) => {
+  const sections = Array.map(run.cases, (result) => {
+    return caseSection(result, HashMap.get(placements, result.id));
+  });
+
+  return `${Array.join([`${REPORT_MARKER}\n## Browser tests`, summaryTable(run.cases, run.notTested), ...sections], '\n\n')}\n`;
+};
+
+/**
  * The report of a run as the body of a pull request comment: a summary table of all cases, then one collapsible
  * section per case; for a run with nothing to test, one line that says so. The body starts with `REPORT_MARKER`.
  */
 export const reportComment = (manifest: Manifest, placements: VideoPlacements) => {
-  if (manifest.kind === 'nothing-to-test') {
-    return `${REPORT_MARKER}\n**Browser tests:** nothing to test. ${manifest.reason}\n`;
-  }
-
-  const sections = Array.map(manifest.cases, (result) => {
-    return caseSection(result, HashMap.get(placements, result.id));
-  });
-
-  return `${Array.join([`${REPORT_MARKER}\n## Browser tests`, summaryTable(manifest.cases, manifest.notTested), ...sections], '\n\n')}\n`;
+  return Match.value(manifest).pipe(
+    Match.discriminatorsExhaustive('kind')({
+      cases: (run) => {
+        return casesReport(run, placements);
+      },
+      'nothing-to-test': ({ reason }) => {
+        return `${REPORT_MARKER}\n**Browser tests:** nothing to test. ${reason}\n`;
+      },
+    }),
+  );
 };

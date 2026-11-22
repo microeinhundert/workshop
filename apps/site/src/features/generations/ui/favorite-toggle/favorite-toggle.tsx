@@ -8,7 +8,7 @@ import type { Handle } from 'remix/component';
 import { favoriteLabel, isFavorite, shownFavorite } from '#src/features/generations/model/favorite-display.ts';
 import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
-import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
+import { FAVORITE_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
 import { StarIcon } from '#src/shared/ui/star-icon.tsx';
 import { useStudioMutation } from '#src/shared/ui/studio-mutation.ts';
 
@@ -24,17 +24,17 @@ interface FavoriteToggleProps {
 /**
  * The Studio RPC that saves the chosen favorite state.
  */
-const favoriteRpc = (isChosenFavorite: boolean) => {
+const favoriteRpc = (isChosenFavorite: boolean): 'Favorite' | 'Unfavorite' => {
   if (isChosenFavorite) {
-    return 'Favorite' as const;
+    return 'Favorite';
   }
 
-  return 'Unfavorite' as const;
+  return 'Unfavorite';
 };
 
 /**
  * The star that marks a generation a favorite or unmarks it. It shows the chosen state at once and saves it through
- * its Studio RPC, refreshing every query that shows generations; when the save fails, it shows the saved state again
+ * its Studio RPC, refreshing every query that shows favorites; when the save fails, it shows the saved state again
  * and names the failure in its title. Presses while a save is in flight are ignored.
  */
 export const FavoriteToggle = (handle: Handle<FavoriteToggleProps>) => {
@@ -56,7 +56,7 @@ export const FavoriteToggle = (handle: Handle<FavoriteToggleProps>) => {
 
     const input = {
       payload: Struct.pick(handle.props.generation, GENERATION_REF_KEYS),
-      reactivityKeys: GENERATION_KEYS,
+      reactivityKeys: FAVORITE_KEYS,
     };
 
     return Effect.andThen(Atom.set(choice.atom, Option.some(isChosenFavorite)), saving.run(StudioClient.mutation(favoriteRpc(isChosenFavorite)), input, Function.constant(Effect.void)));

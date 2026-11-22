@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Option, Predicate } from 'effect';
+import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type Scope, type Variable } from 'vite-plus/lint/plugins';
 
 import { type BroadTypeKind, broadTypeKind, isDefinitelyNarrowerRecordType, isDefinitelyObjectType } from '../shared/broad-types.ts';
@@ -164,6 +164,18 @@ const stableInitializer = (variable: Variable, boundary: ESTree.Node): Option.Op
 };
 
 /**
+ * Variable an expression refers to when it is an identifier, or none for any other expression.
+ */
+const referencedVariable = (scopes: readonly Scope[], expression: ESTree.Expression): Option.Option<Variable> => {
+  return Match.value(expression).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return resolvedVariable(scopes, identifier);
+    }),
+    Match.orElse(Option.none<Variable>),
+  );
+};
+
+/**
  * Evidence that an expression holds a known value: a non-broad assertion, self-evident syntax, or a binding traced to one.
  * A binding counts through its own non-broad annotation, or else through the stable `const` initializer it was bound to.
  */
@@ -180,11 +192,7 @@ const knownValueEvidence = (expression: ESTree.Expression, search: EvidenceSearc
     });
   }
 
-  if (unwrapped.type !== 'Identifier') {
-    return Option.none();
-  }
-
-  return Option.flatMap(resolvedVariable(search.scopes, unwrapped), (variable) => {
+  return Option.flatMap(referencedVariable(search.scopes, unwrapped), (variable) => {
     if (isVisited(search, variable)) {
       return Option.none();
     }
@@ -280,6 +288,15 @@ const widenedBinding = (variable: Variable, scopes: readonly Scope[]): Option.Op
 };
 
 /**
+ * Whether an asserted type is written exactly as the type the binding's known value had.
+ */
+const restatesKnownType = (sourceText: string, binding: WidenedBinding, assertedType: ESTree.TSType): boolean => {
+  return Option.exists(binding.evidence.type, (knownType) => {
+    return typesHaveSameSyntax(sourceText, knownType, assertedType);
+  });
+};
+
+/**
  * Whether an assertion narrows a widened binding back to a type its known value already had.
  * After a top type any non-broad assertion recreates evidence; after `object` or an open record, only object or narrower record types do.
  */
@@ -288,23 +305,15 @@ const assertionIsNarrower = (sourceText: string, binding: WidenedBinding, assert
     return false;
   }
 
-  if (binding.broadKind === 'top') {
-    return true;
-  }
-
-  if (
-    Option.exists(binding.evidence.type, (knownType) => {
-      return typesHaveSameSyntax(sourceText, knownType, assertedType);
-    })
-  ) {
-    return true;
-  }
-
-  if (binding.broadKind === 'object') {
-    return isDefinitelyObjectType(assertedType);
-  }
-
-  return isDefinitelyNarrowerRecordType(assertedType);
+  return Match.value(binding.broadKind).pipe(
+    Match.when('top', Function.constTrue),
+    Match.when('object', () => {
+      return restatesKnownType(sourceText, binding, assertedType) || isDefinitelyObjectType(assertedType);
+    }),
+    Match.orElse(() => {
+      return restatesKnownType(sourceText, binding, assertedType) || isDefinitelyNarrowerRecordType(assertedType);
+    }),
+  );
 };
 
 /**
@@ -323,19 +332,14 @@ export const noWidenThenAssert = defineRule({
      * Reports an assertion on a widened binding that narrows it back.
      */
     const checkAssertion = (assertion: TypeAssertion) => {
-      const expression = unwrapParentheses(assertion.expression);
+      const variable = referencedVariable(context.sourceCode.scopeManager.scopes, unwrapParentheses(assertion.expression));
 
-      if (expression.type !== 'Identifier') {
-        return;
-      }
-
-      const { scopes } = context.sourceCode.scopeManager;
-
-      const widened = Option.flatMap(resolvedVariable(scopes, expression), (variable) => {
-        return widenedBinding(variable, scopes);
+      const widened = Option.flatMap(variable, (resolved) => {
+        return widenedBinding(resolved, context.sourceCode.scopeManager.scopes);
       });
 
       if (
+        Option.isNone(variable) ||
         !Option.exists(widened, (binding) => {
           return recreatesEvidence(context.sourceCode.text, assertion, binding);
         })
@@ -345,7 +349,7 @@ export const noWidenThenAssert = defineRule({
 
       context.report({
         data: {
-          name: expression.name,
+          name: variable.value.name,
         },
         messageId: 'widenThenAssert',
         node: assertion,

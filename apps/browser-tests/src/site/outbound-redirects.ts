@@ -1,3 +1,5 @@
+import { pipe, String } from 'effect';
+
 /**
  * One redirected destination: requests to a host with this suffix are answered by the stand-in below this path.
  */
@@ -46,6 +48,6 @@ export const redirectedFetch = (upstream: typeof globalThis.fetch, { redirects, 
       return blocked(url);
     }
 
-    return upstream(new Request(new URL(`${redirect.pathPrefix}${url.pathname}${url.search}`, standInOrigin), request));
+    return upstream(new Request(new URL(pipe(redirect.pathPrefix, String.concat(url.pathname), String.concat(url.search)), standInOrigin), request));
   };
 };

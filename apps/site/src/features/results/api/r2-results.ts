@@ -1,10 +1,11 @@
-import { Effect, Option } from 'effect';
+import { Effect, Option, String } from 'effect';
 
 import type { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
 import { asset, assetMetadata } from '#src/shared/api/r2-asset.ts';
 import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
+import type { PreviewKey } from '#src/shared/model/preview-key.ts';
 import type { ResultStore } from '#src/shared/model/result-store.ts';
 import type { ByteRange } from '#src/shared/model/stored-asset.ts';
 
@@ -49,8 +50,8 @@ export class R2Results implements ResultStore {
     {
       self: this,
     },
-    function* (ref: GenerationRef, key: string) {
-      const found = yield* this.storage.blob(`${this.previewPrefix(ref)}${key}`);
+    function* (ref: GenerationRef, key: PreviewKey) {
+      const found = yield* this.storage.blob(String.concat(this.previewPrefix(ref), key));
 
       return yield* asset(found);
     },
@@ -117,8 +118,8 @@ export class R2Results implements ResultStore {
   /**
    * Caches a rendered preview under its versioned key.
    */
-  putPreview(ref: GenerationRef, key: string, image: ImageBytes) {
-    return this.storage.putBlob(`${this.previewPrefix(ref)}${key}`, image);
+  putPreview(ref: GenerationRef, key: PreviewKey, image: ImageBytes) {
+    return this.storage.putBlob(String.concat(this.previewPrefix(ref), key), image);
   }
 
   /**

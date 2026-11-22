@@ -4,7 +4,9 @@ import { Effect } from 'effect';
 
 import { EncryptedCredentialVault } from '#src/features/connections/api/encrypted-credential-vault.ts';
 import { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
+import { OWNER } from '#tests/helpers/addresses.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
+import { userRecords } from '#tests/helpers/user-records.ts';
 
 describe('Encrypted credential vault', () => {
   it.effect('identifies a missing encryption key as a configuration failure', () => {
@@ -12,10 +14,9 @@ describe('Encrypted credential vault', () => {
       const crypto = yield* unusedCrypto;
       const database = yield* migratedDatabase;
 
-      const vault = new EncryptedCredentialVault(database.sql, {
+      const vault = new EncryptedCredentialVault(userRecords(database, OWNER), {
         crypto,
         encryptionKey: Effect.succeedNone,
-        userId: 'alice',
       });
 
       const failure = yield* Effect.flip(vault.key());

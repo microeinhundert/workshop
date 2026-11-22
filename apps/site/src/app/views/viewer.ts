@@ -2,14 +2,15 @@ import { Context, type Effect, Stream } from 'effect';
 
 import type { StudioRequirements } from '#src/app/lib/studio-requirements.ts';
 import { asUser, streamAsUser } from '#src/app/lib/user-data.ts';
-import type { Identifier } from '#src/shared/model/identifiers.ts';
+import { studioLinks } from '#src/app/views/studio-links.ts';
+import type { UserId } from '#src/shared/model/identifiers.ts';
 
 /**
  * The signed-in user a request runs as and the public origin its links are built on.
  */
 interface RequestViewer {
   readonly origin: string;
-  readonly userId: Identifier;
+  readonly userId: UserId;
 }
 
 /**
@@ -17,6 +18,13 @@ interface RequestViewer {
  * are built on. Every inbound adapter provides it for the request it answers.
  */
 export class Viewer extends Context.Service<Viewer, RequestViewer>()('@studio/site/app/views/viewer') {}
+
+/**
+ * The links of the Studio on the viewer's origin, which every view the viewer receives is linked with.
+ */
+export const viewerLinks = Viewer.useSync((viewer) => {
+  return studioLinks(viewer.origin);
+});
 
 /**
  * Runs a Studio program as the viewer's user, on that user's repositories in the current request's storage.

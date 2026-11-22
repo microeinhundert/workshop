@@ -1,4 +1,4 @@
-import { Array, Effect, Function, HashSet, Option, Record, String } from 'effect';
+import { Array, Effect, Function, HashSet, Match, Option, Record, String, Tuple } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import type { BrowserEntry, BundleFile } from '#src/browser-bundle.ts';
@@ -9,18 +9,30 @@ import type { BrowserEntry, BundleFile } from '#src/browser-bundle.ts';
 const VERSION_LENGTH = 16;
 
 /**
+ * Source text of an asset, decoding a binary source as UTF-8.
+ */
+const assetText = (source: string | Uint8Array) => {
+  if (String.isString(source)) {
+    return source;
+  }
+
+  return new TextDecoder().decode(source);
+};
+
+/**
  * Contents of one output file: a chunk's code or an asset's source text.
  */
 const contentsOf = (file: BundleFile) => {
-  if (file.type === 'chunk') {
-    return file.code;
-  }
-
-  if (String.isString(file.source)) {
-    return file.source;
-  }
-
-  return new TextDecoder().decode(file.source);
+  return Match.value(file).pipe(
+    Match.discriminatorsExhaustive('type')({
+      asset: ({ source }) => {
+        return assetText(source);
+      },
+      chunk: ({ code }) => {
+        return code;
+      },
+    }),
+  );
 };
 
 /**
@@ -61,7 +73,7 @@ const isServedFile = (file: BundleFile) => {
 export const servedFiles = (files: readonly BundleFile[]) => {
   return Record.fromEntries(
     Array.map(Array.filter(files, isServedFile), (file) => {
-      return [file.fileName, contentsOf(file)] as const;
+      return Tuple.make(file.fileName, contentsOf(file));
     }),
   );
 };
@@ -89,11 +101,14 @@ export const stylesheetName = (files: readonly BundleFile[]) => {
 export const bundledModules = (files: readonly BundleFile[]) => {
   return HashSet.fromIterable(
     Array.flatMap(files, (file) => {
-      if (file.type === 'chunk') {
-        return file.moduleIds;
-      }
-
-      return [];
+      return Match.value(file).pipe(
+        Match.discriminatorsExhaustive('type')({
+          asset: Function.constant([]),
+          chunk: ({ moduleIds }) => {
+            return moduleIds;
+          },
+        }),
+      );
     }),
   );
 };

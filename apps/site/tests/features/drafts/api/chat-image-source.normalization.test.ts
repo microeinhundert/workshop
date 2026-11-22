@@ -10,6 +10,7 @@ import { Array, Effect, Number, Option, Result } from 'effect';
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
 import { ImageUpload } from '#src/features/drafts/model/image-upload.ts';
 import { AttachmentError, AttachmentImageInvalid } from '#src/shared/model/attachment-errors.ts';
+import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { dimensionsOf, iccProfileOf, jpegOf, metadataOf, pixelAt, pixelsOf } from '#tests/helpers/image-inspection.ts';
 
@@ -37,6 +38,11 @@ const DEFINE_QUANTIZATION_TABLE = 0xdb;
  * The luminance DC quantizer of the standard tables scaled to quality 95.
  */
 const QUALITY_95_DC_QUANTIZER = 2;
+
+/**
+ * The id a normalized upload is stored under.
+ */
+const IMAGE = ImageIdSchema.make('image-1');
 
 /**
  * A display profile with a gamma that differs from sRGB, standing in for a wide-gamut camera profile.
@@ -108,9 +114,9 @@ describe('Chat image source normalization', () => {
         }),
       );
 
-      assert.deepStrictEqual(upload.reference('image-1'), {
+      assert.deepStrictEqual(upload.reference(IMAGE), {
         height: 384,
-        id: 'image-1',
+        id: IMAGE,
         mime: 'image/jpeg',
         size: download.data.length,
         width: 512,

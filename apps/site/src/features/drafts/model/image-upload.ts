@@ -2,6 +2,7 @@ import { HashSet, Result } from 'effect';
 
 import { requireImageRole } from '#src/features/drafts/model/image-role.ts';
 import { requireImageSize } from '#src/features/drafts/model/image-size-limits.ts';
+import type { ImageId } from '#src/shared/model/identifiers.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -79,7 +80,7 @@ export class ImageUpload {
   /**
    * Metadata the draft stores for this image once it is saved under the given id.
    */
-  reference(id: string) {
+  reference(id: ImageId) {
     return {
       height: this.height,
       id,

@@ -1,4 +1,4 @@
-import { Option } from 'effect';
+import { Match, Option, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { arrayMethodTarget, type ArrayMethodTarget, isKnownArrayExpression, unwrapArrayExpression } from '../shared/array-method.ts';
@@ -21,21 +21,21 @@ const adjacentPasses = (call: ESTree.CallExpression): Option.Option<readonly [Ar
     return Option.none();
   }
 
-  const innerCall = unwrapArrayExpression(outer.value.object);
-
-  if (innerCall.type !== 'CallExpression') {
-    return Option.none();
-  }
-
   const expectedInnerName = PRECEDING_PASS[outer.value.name];
+  const outerPass = outer.value;
 
-  return Option.map(
-    Option.filter(arrayMethodTarget(innerCall.callee), (inner) => {
-      return inner.name === expectedInnerName;
+  return Match.value(unwrapArrayExpression(outerPass.object)).pipe(
+    Match.discriminator('type')('CallExpression', (innerCall) => {
+      return Option.map(
+        Option.filter(arrayMethodTarget(innerCall.callee), (inner) => {
+          return inner.name === expectedInnerName;
+        }),
+        (inner) => {
+          return Tuple.make(inner, outerPass);
+        },
+      );
     }),
-    (inner) => {
-      return [inner, outer.value] as const;
-    },
+    Match.orElse(Option.none<readonly [ArrayMethodTarget, ArrayMethodTarget]>),
   );
 };
 

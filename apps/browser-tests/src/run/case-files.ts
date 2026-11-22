@@ -1,13 +1,14 @@
 import { Effect, FileSystem, Option, Path } from 'effect';
 
 import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
+import type { CaseId } from '#src/plan/case-id.ts';
 import { encodeMp4 } from '#src/video/mp4-encoding.ts';
 
 /**
  * Where the files of one case go: the results folder and the case whose name they carry.
  */
 interface CaseFolder {
-  readonly caseId: string;
+  readonly caseId: CaseId;
   readonly folder: string;
 }
 

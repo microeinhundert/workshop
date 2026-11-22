@@ -2,6 +2,7 @@ import { Context, Effect, Layer } from 'effect';
 
 import { requireBflKey } from '#src/features/connections/model/bfl-key-input.ts';
 import { ConnectionEvents, ConnectionEventSchema } from '#src/features/connections/model/connection-events.ts';
+import type { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { KeyVerification } from '#src/features/connections/model/key-verification.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
@@ -29,12 +30,12 @@ const make = Effect.gen(function* () {
   const verification = yield* KeyVerification;
 
   /**
-   * Validates a BFL key, verifies it with the provider and stores it encrypted, so only
+   * Validates the BFL key of a connection request, verifies it with the provider and stores it encrypted, so only
    * working keys are ever saved.
    */
-  const connect = Effect.fn('Connections.connect')(function* (key: string) {
+  const connect = Effect.fn('Connections.connect')(function* (request: typeof ConnectionRequestSchema.Type) {
     const validatedKey = yield* domain(() => {
-      return requireBflKey(key);
+      return requireBflKey(request.key);
     });
 
     yield* verification.verify(validatedKey);

@@ -20,7 +20,7 @@ layer(applicationLayer, {
 
       const state = yield* app.favorite(ref);
 
-      const gallery = yield* app.listGenerations();
+      const gallery = yield* app.listGenerations({});
       const info = yield* app.resultInfo(ref);
       assert.deepStrictEqual(state, {
         ...ref,
@@ -41,7 +41,7 @@ layer(applicationLayer, {
 
       const state = yield* app.unfavorite(ref);
 
-      const favorites = yield* app.listFavorites();
+      const favorites = yield* app.listFavorites({});
       assert.deepStrictEqual(state, ref);
       assert.lengthOf(favorites.generations, 0);
     });
@@ -55,7 +55,7 @@ layer(applicationLayer, {
       yield* TestClock.adjust('1 minute');
       yield* first.app.favorite(first.ref);
 
-      const favorites = yield* first.app.listFavorites();
+      const favorites = yield* first.app.listFavorites({});
 
       assert.deepStrictEqual(Array.map(favorites.generations, Struct.get('draftId')), [first.ref.draftId, second.ref.draftId]);
     });
@@ -69,7 +69,7 @@ layer(applicationLayer, {
       yield* app.favorite(member);
 
       const status = yield* app.groupStatus(ref);
-      const favorites = yield* app.listFavorites();
+      const favorites = yield* app.listFavorites({});
       assert.deepStrictEqual(Array.map(status.items, Struct.get('favoritedAt')), [undefined, FAVORITED]);
       assert.deepStrictEqual(Array.map(favorites.generations, Struct.get('requestId')), [member.requestId]);
     });
@@ -83,7 +83,7 @@ layer(applicationLayer, {
       yield* app.deleteGeneration(ref);
 
       const failure = yield* Effect.flip(app.favorite(ref));
-      const favorites = yield* app.listFavorites();
+      const favorites = yield* app.listFavorites({});
       assert.deepStrictEqual([failure._tag, failure.message], ['NotFoundError', 'Generation not found']);
       assert.lengthOf(favorites.generations, 0);
     });

@@ -3,7 +3,7 @@ import { DateTime, Option, Result } from 'effect';
 
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { draft } from '#tests/helpers/complete-draft.ts';
 
 /**
@@ -14,9 +14,9 @@ const generation = () => {
 
   return Generation.make({
     created: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     input: snapshot,
-    requestId: IdentifierSchema.make('request'),
+    requestId: RequestIdSchema.make('request'),
     resolution: '2k',
     status: 'Pending',
   });

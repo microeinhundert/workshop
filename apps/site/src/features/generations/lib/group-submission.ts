@@ -11,8 +11,9 @@ import { type GenerationRecord, requireGenerationGroup } from '#src/features/gen
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GROUP_WORK_PER_CALL } from '#src/features/generations/model/group-members.ts';
 import { type GroupRequest, groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import type { GroupAdditionRequestSchema, GroupStartRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import { type GenerationRef, requireGenerationRef } from '#src/shared/model/identifiers.ts';
+import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
  * The collaborators a group request uses: the record steps, draft references for the pre-claim checks, the digests
@@ -27,16 +28,13 @@ interface GroupSubmissionServices<Failure, Requirements> extends RecordServices 
 /**
  * Fails unless a group request asks for a valid number of images under a request ID a caller may use.
  */
-const requireGroupRequest = (draftId: string, request: GroupRequest) => {
+const requireGroupRequest = (draftId: DraftId, request: GroupRequest) => {
   return Result.gen(function* () {
     yield* requireGroupRequestCount(request.count);
-
-    const ref = yield* requireGenerationRef({
+    yield* requireUnreservedRequestId({
       draftId,
       requestId: request.requestId,
     });
-
-    yield* requireUnreservedRequestId(ref);
   });
 };
 
@@ -168,30 +166,35 @@ const growGroup = Effect.fn('Generations.growGroup')(function* <Failure, Require
 });
 
 /**
- * Builds the group requests: starting a group of images from a draft, whose request ID names the group, and adding
- * images to an existing group under a request ID of their own. Repeating either request with its ID submits only the
- * images that have not joined yet.
+ * Builds the group requests, each taking its decoded request: starting a group of images from a draft, whose request
+ * ID names the group, and adding images to an existing group under a request ID of their own. Repeating either request
+ * with its ID submits only the images that have not joined yet.
  */
 export const groupRequestOperations = <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>) => {
   return {
-    addToGroup: Effect.fn('Generations.addToGroup')(function* (ref: GenerationRef, request: GroupRequest) {
-      yield* domain(() => {
-        return requireGroupRequest(ref.draftId, request);
-      });
-      const group = yield* loadGroup(services.draftAccess, ref);
-
-      return yield* growGroup(services, group, request);
-    }),
-    submitGroup: Effect.fn('Generations.submitGroup')(function* (ref: GenerationRef, count: number) {
+    addToGroup: Effect.fn('Generations.addToGroup')(function* (addition: typeof GroupAdditionRequestSchema.Type) {
       const request = {
-        count,
-        requestId: ref.requestId,
+        count: addition.count,
+        requestId: addition.additionRequestId,
       };
 
       yield* domain(() => {
-        return requireGroupRequest(ref.draftId, request);
+        return requireGroupRequest(addition.draftId, request);
       });
-      const group = yield* findOrClaim(services, ref);
+      const group = yield* loadGroup(services.draftAccess, addition);
+
+      return yield* growGroup(services, group, request);
+    }),
+    submitGroup: Effect.fn('Generations.submitGroup')(function* (start: typeof GroupStartRequestSchema.Type) {
+      const request = {
+        count: start.count,
+        requestId: start.requestId,
+      };
+
+      yield* domain(() => {
+        return requireGroupRequest(start.draftId, request);
+      });
+      const group = yield* findOrClaim(services, start);
 
       return yield* growGroup(services, group, request);
     }),

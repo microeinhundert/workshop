@@ -2,8 +2,9 @@ import { Effect, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findOneOption } from 'effect/sql/SqlSchema';
 
+import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
-import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, GenerationRefSchema, type UserId } from '#src/shared/model/identifiers.ts';
 import { type Dimensions, DimensionsSchema } from '#src/shared/model/images.ts';
 
 /**
@@ -33,7 +34,7 @@ export class SqlPreviewDimensions {
 
   readonly sql: SqlClient;
 
-  readonly userId: string;
+  readonly userId: UserId;
 
   /**
    * Caches the dimensions for one preview version, replacing what was cached.
@@ -54,10 +55,10 @@ export class SqlPreviewDimensions {
   );
 
   /**
-   * Stores the given user's preview dimensions through the given SQL client.
+   * Stores the preview dimensions of the given user's database.
    */
-  constructor(sql: SqlClient, userId: string) {
-    this.sql = sql;
+  constructor({ database, userId }: UserDatabase) {
+    this.sql = database.sql;
     this.userId = userId;
   }
 

@@ -3,7 +3,7 @@ import { Effect, Schema } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
-import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
@@ -34,7 +34,11 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const app = yield* StudioService;
 
-      const failure = yield* Effect.flip(app.read('missing'));
+      const failure = yield* Effect.flip(
+        app.read({
+          draftId: DraftIdSchema.make('missing'),
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'NotFoundError');
     });

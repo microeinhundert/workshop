@@ -1,4 +1,4 @@
-import { Effect, Record } from 'effect';
+import { Effect, Record, Tuple } from 'effect';
 
 import { textOr } from '#src/shared/lib/present-text.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
@@ -17,14 +17,11 @@ type StoredReference = ImageReference & {
 const loadImage = Effect.fnUntraced(function* ([slot, { asset, ...reference }]: readonly [string, StoredReference]) {
   const bytes = yield* asset.readBytes;
 
-  return [
-    slot,
-    {
-      ...reference,
-      data: bytes,
-      mime: textOr(reference.mime, asset.mime),
-    },
-  ] as const;
+  return Tuple.make(slot, {
+    ...reference,
+    data: bytes,
+    mime: textOr(reference.mime, asset.mime),
+  });
 });
 
 /**

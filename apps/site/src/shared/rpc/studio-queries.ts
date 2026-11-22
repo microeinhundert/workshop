@@ -1,10 +1,10 @@
-import { Stream } from 'effect';
+import { Array, Stream } from 'effect';
 import { Atom } from 'effect/reactivity';
 
 import type { GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { pageQuery } from '#src/shared/rpc/page-query.ts';
-import { GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
+import { FAVORITE_KEYS, GENERATION_KEYS, StudioClient } from '#src/shared/rpc/studio-client.ts';
 import { GroupStatus, ListFavorites, ListGenerations, ResultInfo } from '#src/shared/rpc/studio-rpcs.ts';
 
 /**
@@ -13,11 +13,16 @@ import { GroupStatus, ListFavorites, ListGenerations, ResultInfo } from '#src/sh
 export type GalleryPosition = typeof GalleryPositionSchema.Type;
 
 /**
+ * Reactivity keys of the saved queries that show generations with their favorite state.
+ */
+const SAVED_GENERATION_KEYS = Array.appendAll(GENERATION_KEYS, FAVORITE_KEYS);
+
+/**
  * The gallery page at a position; favorite changes and deletions refresh it.
  */
 export const galleryQuery = pageQuery(ListGenerations, (position) => {
   return StudioClient.query(ListGenerations._tag, position, {
-    reactivityKeys: GENERATION_KEYS,
+    reactivityKeys: SAVED_GENERATION_KEYS,
   });
 });
 
@@ -26,16 +31,16 @@ export const galleryQuery = pageQuery(ListGenerations, (position) => {
  */
 export const favoritesQuery = pageQuery(ListFavorites, (position) => {
   return StudioClient.query(ListFavorites._tag, position, {
-    reactivityKeys: GENERATION_KEYS,
+    reactivityKeys: SAVED_GENERATION_KEYS,
   });
 });
 
 /**
- * A group's saved state; deletions refresh it.
+ * A group's saved state; favorite changes and deletions refresh it.
  */
 export const groupStatusQuery = pageQuery(GroupStatus, (address) => {
   return StudioClient.query(GroupStatus._tag, address, {
-    reactivityKeys: GENERATION_KEYS,
+    reactivityKeys: SAVED_GENERATION_KEYS,
   });
 });
 
@@ -48,7 +53,7 @@ export const resultInfoQuery = pageQuery(ResultInfo, (address) => {
 
 /**
  * The live progress of a group while its members generate: the latest state of each poll the Worker streams until
- * the group settles. Deletions and refreshes restart it from a fresh poll.
+ * the group settles. Deletions and refreshes restart it from a fresh poll; favorite changes leave it running.
  */
 export const groupProgressQuery = Atom.family((address: GenerationRef) => {
   const progress = Stream.unwrap(

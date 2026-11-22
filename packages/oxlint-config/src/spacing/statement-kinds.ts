@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Option } from 'effect';
+import { Array, Function, HashSet, Match, Option } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { isClosingBrace, isNotSemicolon, isSingleLine } from './blank-lines.ts';
@@ -58,51 +58,59 @@ export const ANY_STATEMENT: StatementKind = Function.constTrue;
  * Last expression of a comma sequence, which is the callee a sequence-wrapped call invokes.
  */
 const sequenceTail = (expression: ESTree.Expression): ESTree.Expression => {
-  if (expression.type !== 'SequenceExpression') {
-    return expression;
-  }
-
-  return Option.match(Array.last(expression.expressions), {
-    onNone: Function.constant(expression),
-    onSome: sequenceTail,
-  });
+  return Match.value(expression).pipe(
+    Match.discriminator('type')('SequenceExpression', (sequence) => {
+      return Option.match(Array.last(sequence.expressions), {
+        onNone: Function.constant(sequence),
+        onSome: sequenceTail,
+      });
+    }),
+    Match.orElse((tail) => {
+      return tail;
+    }),
+  );
 };
 
 /**
  * Expression with an optional chain unwrapped.
  */
 const withoutChain = (expression: ESTree.Expression): ESTree.Expression => {
-  if (expression.type === 'ChainExpression') {
-    return expression.expression;
-  }
-
-  return expression;
+  return Match.value(expression).pipe(
+    Match.discriminator('type')('ChainExpression', (chain) => {
+      return chain.expression;
+    }),
+    Match.orElse((unchained) => {
+      return unchained;
+    }),
+  );
 };
 
 /**
  * Expression a statement evaluates, looking through optional chains and one unary operator (`!function () {}()`).
  */
 const evaluatedExpression = (statement: ESTree.ExpressionStatement): ESTree.Expression => {
-  const expression = withoutChain(statement.expression);
-
-  if (expression.type === 'UnaryExpression') {
-    return withoutChain(expression.argument);
-  }
-
-  return expression;
+  return Match.value(withoutChain(statement.expression)).pipe(
+    Match.discriminator('type')('UnaryExpression', (unary) => {
+      return withoutChain(unary.argument);
+    }),
+    Match.orElse((expression) => {
+      return expression;
+    }),
+  );
 };
 
 /**
  * Whether a statement calls a function expression immediately, which reads like a block.
  */
 const isImmediatelyInvokedFunction = (statement: ESTree.Node): boolean => {
-  if (statement.type !== 'ExpressionStatement') {
-    return false;
-  }
+  return Match.value(statement).pipe(
+    Match.discriminator('type')('ExpressionStatement', (expressionStatement) => {
+      const expression = evaluatedExpression(expressionStatement);
 
-  const expression = evaluatedExpression(statement);
-
-  return expression.type === 'CallExpression' && HashSet.has(FUNCTION_TYPES, sequenceTail(expression.callee).type);
+      return expression.type === 'CallExpression' && HashSet.has(FUNCTION_TYPES, sequenceTail(expression.callee).type);
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**

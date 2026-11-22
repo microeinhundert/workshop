@@ -1,15 +1,21 @@
-import { Array, DateTime, Option, Order, String } from 'effect';
+import { Array, DateTime, Function, Match, Option, String } from 'effect';
 
 import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
-import type { GalleryFilterSchema, GalleryPageSchema, GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
+import { type GalleryFilterSchema, type GalleryPageSchema, GenerationCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
+import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
 
 /**
  * A gallery card: one generation, or a group of them.
  */
 type GenerationCard = typeof GenerationCardSchema.Type;
+
+/**
+ * Whether a generation is a favorite, and since when.
+ */
+type FavoriteState = typeof FavoriteStateSchema.Type;
 
 /**
  * The filter a gallery page shows its generations by, absent while it shows all of them.
@@ -43,29 +49,6 @@ const CREATED_DATE_FORMAT = {
 };
 
 /**
- * Cards ordered by creation time, newest first.
- */
-const NEWEST_FIRST = Order.flip(
-  Order.mapInput(DateTime.Order, (card: GenerationCard) => {
-    return card.created;
-  }),
-);
-
-/**
- * Whether a card shows a group of generations.
- */
-const isGroupCard = (card: GenerationCard) => {
-  return card.kind === 'group';
-};
-
-/**
- * Orders cards by creation time, newest first.
- */
-export const newestFirst = (cards: readonly GenerationCard[]) => {
-  return Array.sort(cards, NEWEST_FIRST);
-};
-
-/**
  * The creation date shown on a card.
  */
 export const createdDate = (card: GenerationCard) => {
@@ -90,68 +73,66 @@ export const cardState = (card: GenerationCard) => {
 /**
  * The card's title, naming whether it shows a group or a single composition.
  */
-export const cardTitle = (card: GenerationCard) => {
-  if (isGroupCard(card)) {
-    return 'Generation group';
-  }
-
-  return 'Person composition';
-};
+export const cardTitle = GenerationCardSchema.match({
+  group: Function.constant('Generation group'),
+  single: Function.constant('Person composition'),
+});
 
 /**
  * The label of the card's view link.
  */
-export const viewLabel = (card: GenerationCard) => {
-  if (isGroupCard(card)) {
-    return 'View group';
-  }
-
-  return 'View composition';
-};
+export const viewLabel = GenerationCardSchema.match({
+  group: Function.constant('View group'),
+  single: Function.constant('View composition'),
+});
 
 /**
  * Accessible label of a card's delete button, naming its date so screen reader users can tell cards apart.
  */
-export const deleteLabel = (card: GenerationCard) => {
-  if (isGroupCard(card)) {
+export const deleteLabel = GenerationCardSchema.match({
+  group: (card) => {
     return `Delete group from ${createdDate(card)}`;
-  }
-
-  return `Delete generation from ${createdDate(card)}`;
-};
+  },
+  single: (card) => {
+    return `Delete generation from ${createdDate(card)}`;
+  },
+});
 
 /**
  * The generation a card's star marks, which only a single generation's card has.
  */
-export const cardFavorite = (card: GenerationCard): Option.Option<typeof FavoriteStateSchema.Type> => {
-  if (card.kind === 'group') {
-    return Option.none();
-  }
-
-  return Option.some(card);
-};
+export const cardFavorite = GenerationCardSchema.match({
+  group: () => {
+    return Option.none<FavoriteState>();
+  },
+  single: (card) => {
+    return Option.some<FavoriteState>(card);
+  },
+});
 
 /**
  * The image count a group card's preview shows; a single generation's card has none.
  */
-export const groupImageCount = (card: GenerationCard) => {
-  if (!isGroupCard(card)) {
+export const groupImageCount = GenerationCardSchema.match({
+  group: (card) => {
+    return Option.some(`${card.count} images`);
+  },
+  single: () => {
     return Option.none();
-  }
-
-  return Option.some(`${card.count} images`);
-};
+  },
+});
 
 /**
  * How many of a group card's images are ready; a single generation's card shows no progress.
  */
-export const groupProgress = (card: GenerationCard) => {
-  if (!isGroupCard(card)) {
+export const groupProgress = GenerationCardSchema.match({
+  group: (card) => {
+    return Option.some(`${card.counts.ready} of ${card.count} ready`);
+  },
+  single: () => {
     return Option.none();
-  }
-
-  return Option.some(`${card.counts.ready} of ${card.count} ready`);
-};
+  },
+});
 
 /**
  * The prompt excerpt shown on a card, from the input its generation was made from, or a placeholder when no caption
@@ -170,7 +151,7 @@ export const promptPreview = (card: GenerationCard) => {
 /**
  * Status line summarising how many generations a page shows and whether more exist.
  */
-export const collectionNotice = (count: number, nextCursor: Option.Option<string>) => {
+export const collectionNotice = (count: number, nextCursor: Option.Option<ListingCursor>) => {
   const more = Option.isSome(nextCursor) ? ' · more available' : '';
 
   return `${countedNoun(count, 'generation')} shown${more}`;
@@ -187,11 +168,7 @@ export const isEmptyCollection = (page: typeof GalleryPageSchema.Type) => {
  * The label above the grid, naming which generations the page shows.
  */
 export const collectionLabel = (filter: GalleryFilter) => {
-  if (filter === 'favorites') {
-    return 'FAVORITES';
-  }
-
-  return 'ALL GENERATIONS';
+  return Match.value(filter).pipe(Match.when('favorites', Function.constant('FAVORITES')), Match.orElse(Function.constant('ALL GENERATIONS')));
 };
 
 /**
@@ -199,17 +176,20 @@ export const collectionLabel = (filter: GalleryFilter) => {
  * to a first favorite.
  */
 export const emptyCollectionCopy = (filter: GalleryFilter): EmptyCollectionCopy => {
-  if (filter === 'favorites') {
-    return {
-      note: 'Star it. Find it here.',
-      text: 'Star a generation in the library, on its result page or in its group, and it will appear here.',
-      title: 'No favorites yet.',
-    };
-  }
-
-  return {
-    note: 'Create in chat. Collect here.',
-    text: 'Your saved compositions will appear here. Start with a scene and a person in your ChatGPT conversation.',
-    title: 'Your collection starts here.',
-  };
+  return Match.value(filter).pipe(
+    Match.when('favorites', () => {
+      return {
+        note: 'Star it. Find it here.',
+        text: 'Star a generation in the library, on its result page or in its group, and it will appear here.',
+        title: 'No favorites yet.',
+      };
+    }),
+    Match.orElse(() => {
+      return {
+        note: 'Create in chat. Collect here.',
+        text: 'Your saved compositions will appear here. Start with a scene and a person in your ChatGPT conversation.',
+        title: 'Your collection starts here.',
+      };
+    }),
+  );
 };

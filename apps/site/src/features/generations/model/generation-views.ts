@@ -1,7 +1,8 @@
-import { Schema, Struct } from 'effect';
+import { Effect, Schema, Struct } from 'effect';
 
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { addressedInput, GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { PollWaitSecondsSchema } from '#src/features/generations/model/poll-wait.ts';
+import { addressedInput, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ASSET_TYPE_AND_SIZE_FIELDS } from '#src/shared/model/stored-asset.ts';
 
 /**
@@ -20,7 +21,7 @@ export const PollingGuidanceSchema = Schema.Struct({
  */
 export const SubmittedGenerationSummarySchema = Schema.Struct({
   ...Struct.omit(Generation.fields, ['favoritedAt', 'groupId', 'pollingUrl', 'submittedPrompt']),
-  groupId: Schema.optionalKey(IdentifierSchema),
+  groupId: Schema.optionalKey(RequestIdSchema),
 });
 
 /**
@@ -28,7 +29,23 @@ export const SubmittedGenerationSummarySchema = Schema.Struct({
  * reuses.
  */
 export const RepeatRequestSchema = addressedInput({
-  repeatRequestId: IdentifierSchema,
+  repeatRequestId: RequestIdSchema,
+});
+
+/**
+ * A request to branch a fresh draft from a completed generation: the generation, and the instruction the new draft
+ * applies to it.
+ */
+export const EditRequestSchema = addressedInput({
+  instruction: Schema.String,
+});
+
+/**
+ * A request to check a generation: the generation, and how many seconds the check may wait for it to settle, none
+ * unless the request names a wait.
+ */
+export const PollRequestSchema = addressedInput({
+  waitSeconds: PollWaitSecondsSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0))),
 });
 
 /**

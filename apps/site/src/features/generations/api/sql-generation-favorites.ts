@@ -2,24 +2,14 @@ import { Array, type DateTime, Effect, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
-import { favoriteListingCursor, FavoritePositionSchema, requireFavoritePosition } from '#src/features/generations/api/favorite-listing-cursor.ts';
-import { PAGE_LIMIT, pageOf, recordBody, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
+import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
+import { recordBody } from '#src/features/generations/api/generation-rows.ts';
+import { listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
+import type { FavoriteRepository } from '#src/features/generations/model/favorite-repository.ts';
+import type { GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
+import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
-import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-
-/**
- * A favorite's row decoded into its record, with the favorite time and keys the favorites listing continues after.
- */
-const FavoriteRowSchema = Schema.Struct({
-  ...RecordRowSchema.fields,
-  favoritedAt: Schema.DateTimeUtcFromString,
-});
-
-/**
- * Where the favorites listing continues: after a favorite, or from the newest favorite.
- */
-const FavoritesAfterSchema = Schema.Option(FavoritePositionSchema);
+import { type GenerationRef, GenerationRefSchema, type UserId } from '#src/shared/model/identifiers.ts';
 
 /**
  * A generation to mark a favorite, and the favorite time it gets unless it already is one.
@@ -39,7 +29,7 @@ const FavoritedAtRowSchema = FavoriteMarkSchema.mapFields(Struct.pick(['favorite
  * stored place: marks and unmarks live individual generations and lists the favorites, newest favorite first. Each
  * mark is one statement whose condition refuses deleted, unknown and group records.
  */
-export class SqlGenerationFavorites {
+export class SqlGenerationFavorites implements FavoriteRepository {
   /**
    * Marks a live individual generation a favorite unless it already is one, reading back the favorite time it keeps.
    */
@@ -73,34 +63,34 @@ export class SqlGenerationFavorites {
   );
 
   /**
-   * Reads up to a page and one more of the favorites, newest favorite first and ties by key, after the position.
+   * Reads up to a page and one more of the favorites' cards, newest favorite first and ties by key, after the
+   * position.
    */
   readonly favoriteRows = findAll({
-    execute: (after: typeof FavoritesAfterSchema.Encoded) => {
-      return this.sql`SELECT ${recordBody(this.sql)} AS body, draft_id, request_id, favorited_at FROM generations
-        WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, this.sql`favorited_at IS NOT NULL`, ...this.favoritesAfter(after)])}
-        ORDER BY favorited_at DESC, draft_id DESC, request_id DESC LIMIT ${PAGE_LIMIT + 1}`;
+    execute: (after: typeof ListingAfterSchema.Encoded) => {
+      return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, favorited_at AS time FROM generations
+        WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, this.sql`favorited_at IS NOT NULL`, ...rowsAfter(this.sql, 'favorited_at', after)])}
+        ORDER BY favorited_at DESC, draft_id DESC, request_id DESC LIMIT ${ROWS_PER_PAGE}`;
     },
-    Request: FavoritesAfterSchema,
-    Result: FavoriteRowSchema,
+    Request: ListingAfterSchema,
+    Result: ListingRowSchema,
   });
 
   /**
-   * Lists the favorites, newest favorite first.
+   * Lists the favorites' cards from the position, newest favorite first.
    */
   readonly list = Effect.fn('SqlGenerationFavorites.list')(
     {
       self: this,
     },
-    function* (cursor?: string) {
-      const after = yield* domain(() => {
-        return requireFavoritePosition(cursor);
-      });
+    function* (position: GalleryPosition) {
+      const after = yield* listingAfter(position);
 
-      const rows = yield* this.favoriteRows(after).pipe(Effect.mapError(failure));
+      const rows = yield* this.favoriteRows(after);
 
-      return pageOf(rows, favoriteListingCursor);
+      return yield* pageOf(rows);
     },
+    Effect.mapError(failure),
   );
 
   readonly sql: SqlClient;
@@ -120,31 +110,20 @@ export class SqlGenerationFavorites {
     Effect.mapError(failure),
   );
 
-  readonly userId: string;
+  readonly userId: UserId;
 
   /**
-   * Keeps the given user's favorites through the given SQL client.
+   * Keeps the favorites of the given user's database.
    */
-  constructor(sql: SqlClient, userId: string) {
-    this.sql = sql;
+  constructor({ database, userId }: UserDatabase) {
+    this.sql = database.sql;
     this.userId = userId;
-  }
-
-  /**
-   * The condition that continues the favorites listing after its position: none at the newest favorite.
-   */
-  favoritesAfter(after: typeof FavoritesAfterSchema.Encoded) {
-    return Option.toArray(
-      Option.map(after, (position) => {
-        return this.sql`(favorited_at, draft_id, request_id) < (${position.favoritedAt}, ${position.draftId}, ${position.requestId})`;
-      }),
-    );
   }
 
   /**
    * The condition that selects the user's live individual generation under a key: never a tombstone or a group.
    */
   liveGeneration(ref: typeof GenerationRefSchema.Encoded) {
-    return this.sql`user_id = ${this.userId} AND draft_id = ${ref.draftId} AND request_id = ${ref.requestId} AND kind = 'generation' AND status <> 'Deleted'`;
+    return this.sql`${generationRowKey(this, ref)} AND kind = 'generation' AND status <> 'Deleted'`;
   }
 }

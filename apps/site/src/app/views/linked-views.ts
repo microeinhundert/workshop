@@ -24,8 +24,9 @@ import {
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
 import { loadDraftImages } from '#src/app/views/draft-image-loading.ts';
+import type { StudioLinks } from '#src/app/views/studio-links.ts';
 import { linkGallery, linkGroup, linkGroupDeletion, linkGroupSubmission, linkHistory, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '#src/app/views/view-links.ts';
-import { Viewer } from '#src/app/views/viewer.ts';
+import { viewerLinks } from '#src/app/views/viewer.ts';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { AttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { STAGE_CATALOG } from '#src/features/drafts/model/stage-catalog.ts';
@@ -39,7 +40,7 @@ import { AddToGroup, Disconnect, Favorite, ListFavorites, ResultInfo, Unfavorite
  */
 export interface LinkedView<Input, Value, View> {
   readonly input: Schema.Decoder<Input>;
-  readonly present: (value: Value, origin: string) => Effect.Effect<View, StudioFailure>;
+  readonly present: (value: Value, links: StudioLinks) => Effect.Effect<View, StudioFailure>;
   readonly run: (studio: Studio, input: Input) => Effect.Effect<Value, StudioFailure, UserPorts>;
 }
 
@@ -52,7 +53,7 @@ type ViewSpec<Input, Value> = Pick<LinkedView<Input, Value, Value>, 'input' | 'r
  * A view whose presentation only adds links on the viewer's origin, which needs no effect.
  */
 interface LinkSpec<Input, Value, View> extends Pick<LinkedView<Input, Value, View>, 'input' | 'run'> {
-  readonly link: (value: Value, origin: string) => View;
+  readonly link: (value: Value, links: StudioLinks) => View;
 }
 
 /**
@@ -85,10 +86,7 @@ export const LINKED_VIEWS = {
     input: AddToGroup.payloadSchema,
     link: linkGroupSubmission,
     run: (studio, input) => {
-      return studio.addToGroup(input, {
-        count: input.count,
-        requestId: input.additionRequestId,
-      });
+      return studio.addToGroup(input);
     },
   }),
   attachImage: plainView({
@@ -100,7 +98,7 @@ export const LINKED_VIEWS = {
   connect: plainView({
     input: ConnectionRequestSchema,
     run: (studio, input) => {
-      return studio.connect(input.key);
+      return studio.connect(input);
     },
   }),
   create: plainView({
@@ -130,8 +128,8 @@ export const LINKED_VIEWS = {
   }),
   edit: plainView({
     input: ComposeEdit.parametersSchema,
-    run: (studio, source) => {
-      return studio.edit(source, source.instruction);
+    run: (studio, input) => {
+      return studio.edit(input);
     },
   }),
   favorite: plainView({
@@ -157,47 +155,47 @@ export const LINKED_VIEWS = {
     input: ComposeHistory.parametersSchema,
     link: linkHistory,
     run: (studio, input) => {
-      return studio.history(input.draftId, input.cursor);
+      return studio.history(input);
     },
   }),
   listFavorites: linkedView({
     input: ListFavorites.payloadSchema,
     link: linkGallery,
     run: (studio, input) => {
-      return studio.listFavorites(input.cursor);
+      return studio.listFavorites(input);
     },
   }),
   listGenerations: linkedView({
     input: ComposeGenerations.parametersSchema,
     link: linkGallery,
     run: (studio, input) => {
-      return studio.listGenerations(input.cursor);
+      return studio.listGenerations(input);
     },
   }),
   pollGroup: linkedView({
     input: ComposePollGroup.parametersSchema,
     link: linkGroup,
     run: (studio, input) => {
-      return studio.pollGroup(input, input.pollCursor);
+      return studio.pollGroup(input);
     },
   }),
   read: {
     input: ComposeRead.parametersSchema,
     present: loadDraftImages,
     run: (studio: Studio, input: typeof ComposeRead.parametersSchema.Type) => {
-      return studio.read(input.draftId);
+      return studio.read(input);
     },
   },
   removeReference: plainView({
     input: ComposeRemoveReference.parametersSchema,
     run: (studio, input) => {
-      return studio.removeReference(input.draftId, input.referenceKey);
+      return studio.removeReference(input);
     },
   }),
   repeat: plainView({
     input: ComposeRepeat.parametersSchema,
     run: (studio, input) => {
-      return studio.repeat(input, input.repeatRequestId);
+      return studio.repeat(input);
     },
   }),
   result: linkedView({
@@ -210,7 +208,7 @@ export const LINKED_VIEWS = {
   resultChunk: plainView({
     input: ComposeResultChunk.parametersSchema,
     run: (studio, input) => {
-      return studio.resultChunk(input, input.offset);
+      return studio.resultChunk(input);
     },
   }),
   resultInfo: linkedView({
@@ -239,7 +237,7 @@ export const LINKED_VIEWS = {
     input: ComposeGenerateGroup.parametersSchema,
     link: linkGroupSubmission,
     run: (studio, input) => {
-      return studio.submitGroup(input, input.count);
+      return studio.submitGroup(input);
     },
   }),
   unfavorite: plainView({
@@ -251,14 +249,14 @@ export const LINKED_VIEWS = {
   update: plainView({
     input: ComposeUpdate.parametersSchema,
     run: (studio, input) => {
-      return studio.update(input.draftId, input);
+      return studio.update(input);
     },
   }),
   waitForGeneration: linkedView({
     input: ComposePoll.parametersSchema,
     link: linkPoll,
     run: (studio, input) => {
-      return studio.waitForGeneration(input, input.waitSeconds);
+      return studio.waitForGeneration(input);
     },
   }),
 };
@@ -268,9 +266,9 @@ export const LINKED_VIEWS = {
  * presented on the viewer's origin. The program runs within `asViewer`, which opens the viewer's repositories.
  */
 export const view = Effect.fnUntraced(function* <Input, Value, View>(linked: LinkedView<Input, Value, View>, input: Input) {
-  const viewer = yield* Viewer;
+  const links = yield* viewerLinks;
   const studio = yield* StudioService;
   const value = yield* linked.run(studio, input);
 
-  return yield* linked.present(value, viewer.origin);
+  return yield* linked.present(value, links);
 });

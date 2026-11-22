@@ -29,7 +29,7 @@ const seedingLayer = standInServerLayer.pipe(Layer.provideMerge(Layer.mergeAll(N
  * The text of a page of the app, loaded as the signed-in local user.
  */
 const pageText = Effect.fnUntraced(function* (siteOrigin: string, path: string) {
-  const response = yield* HttpClient.get(`${siteOrigin}${path}`, {
+  const response = yield* HttpClient.get(String.concat(siteOrigin, path), {
     headers: {
       cookie: SIGN_IN_COOKIE,
     },

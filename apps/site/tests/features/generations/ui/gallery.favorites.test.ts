@@ -4,9 +4,10 @@ import { Array, DateTime, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { render, type RenderResult } from 'remix/component/test';
 
-import type { GalleryPageSchema, GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
+import { type GalleryPageSchema, type GalleryPositionSchema, SingleCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { favoritesQuery } from '#src/shared/rpc/studio-queries.ts';
 
 import toolbar from '#src/features/generations/ui/collection-toolbar/collection-toolbar.module.css';
@@ -17,17 +18,18 @@ import pagination from '#src/features/generations/ui/gallery-pagination/gallery-
  * A favorite single generation, marked on the given day.
  */
 const favorite = (requestId: string, favoritedAt: string) => {
-  return {
+  return SingleCardSchema.make({
     created: DateTime.makeUnsafe('2026-11-01'),
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     favoritedAt: DateTime.makeUnsafe(favoritedAt),
     input: {
       prompt: 'A favorite composition',
     },
-    requestId: IdentifierSchema.make(requestId),
+    kind: 'single',
+    requestId: RequestIdSchema.make(requestId),
     resolution: '2k',
     status: 'Ready',
-  } as const;
+  });
 };
 
 /**
@@ -36,9 +38,11 @@ const favorite = (requestId: string, favoritedAt: string) => {
 const renderFavorites = (page: typeof GalleryPageSchema.Type, position: typeof GalleryPositionSchema.Type = {}) => {
   const view = render(
     createElement(Gallery, {
-      filter: 'favorites',
       hydration: favoritesQuery.seed(position, page),
-      position,
+      query: {
+        ...position,
+        filter: 'favorites',
+      },
     }),
   );
 
@@ -72,11 +76,11 @@ describe('Gallery favorites page', () => {
   it('keeps the favorites filter in its paging links', () => {
     const page = {
       generations: [favorite('job', '2026-11-20')],
-      nextCursor: Option.some('next'),
+      nextCursor: Option.some(ListingCursorSchema.make('next')),
     };
 
     const view = renderFavorites(page, {
-      cursor: 'start',
+      cursor: ListingCursorSchema.make('start'),
     });
 
     assert.deepStrictEqual(attributesOf(view, `.${pagination.pagination} a`, 'href'), ['/generations?filter=favorites', '/generations?cursor=next&filter=favorites']);

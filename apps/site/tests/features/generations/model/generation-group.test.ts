@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, DateTime, Equal, Function, Option, Schema } from 'effect';
+import { Array, DateTime, Equal, Function, Option, Schema, Tuple } from 'effect';
 
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
@@ -60,7 +60,7 @@ const groupOf = (statuses: typeof MemberStatuses.Type) => {
 const summaryOf = (statuses: typeof MemberStatuses.Type) => {
   const { group, members } = groupOf(statuses);
 
-  return group.summary(members);
+  return group.summaryOf(members);
 };
 
 describe('Group summaries', () => {
@@ -110,32 +110,34 @@ describe('Group summaries', () => {
     },
   );
 
-  it.each([
-    {
-      status: 'Needs attention',
-      statuses: ['Submitting', 'Failed', 'Ready'],
-    },
-    {
-      status: 'Partial',
-      statuses: ['Failed', 'Ready', 'Deleted'],
-    },
-    {
-      status: 'Failed',
-      statuses: ['Content Moderated', 'Deleted'],
-    },
-    {
-      status: 'Ready',
-      statuses: ['Ready', 'Deleted'],
-    },
-    {
-      status: 'Empty',
-      statuses: ['Deleted'],
-    },
-    {
-      status: 'Empty',
-      statuses: [],
-    },
-  ] as const)('reports a group as $status', ({ status, statuses }) => {
+  it.each(
+    Tuple.make(
+      {
+        status: 'Needs attention',
+        statuses: ['Submitting', 'Failed', 'Ready'],
+      },
+      {
+        status: 'Partial',
+        statuses: ['Failed', 'Ready', 'Deleted'],
+      },
+      {
+        status: 'Failed',
+        statuses: ['Content Moderated', 'Deleted'],
+      },
+      {
+        status: 'Ready',
+        statuses: ['Ready', 'Deleted'],
+      },
+      {
+        status: 'Empty',
+        statuses: ['Deleted'],
+      },
+      {
+        status: 'Empty',
+        statuses: [],
+      },
+    ),
+  )('reports a group as $status', ({ status, statuses }) => {
     const summary = summaryOf(statuses);
 
     assert.strictEqual(summary.status, status);
@@ -181,6 +183,6 @@ describe('Group members', () => {
 
     const observed = group.observe(members).observe(grown);
 
-    assert.strictEqual(observed.summary().count, 3);
+    assert.strictEqual(observed.projection?.count, 3);
   });
 });

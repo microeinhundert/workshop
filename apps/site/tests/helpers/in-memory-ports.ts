@@ -8,8 +8,10 @@ import type { ChatImages } from '#src/features/drafts/model/chat-images.ts';
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
+import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
+import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
 import type { ImageGenerator } from '#src/features/generations/model/image-generator.ts';
-import { AcceptedSubmissionSchema, type ProviderObservation, ProviderObservationSchema, type ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
+import { AcceptedSubmissionSchema, BflJobIdSchema, BflPollingUrlSchema, type ProviderObservation, ProviderObservationSchema, type ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
 import type { SceneFaceMasking } from '#src/features/generations/model/scene-face-mask.ts';
 import { R2Results } from '#src/features/results/api/r2-results.ts';
 import { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
@@ -19,8 +21,10 @@ import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
+import { OWNER } from '#tests/helpers/addresses.ts';
 import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ScriptedGenerations, scriptedGenerations } from '#tests/helpers/scripted-generations.ts';
+import { userRecords } from '#tests/helpers/user-records.ts';
 
 /**
  * MIME type of every fixture image.
@@ -57,8 +61,8 @@ const storedAsset = (image: ImageBytes): StoredAsset => {
 const pendingSubmission: ImageGenerator['submit'] = () => {
   return Effect.succeed(
     AcceptedSubmissionSchema.make({
-      bflId: 'test-job',
-      pollingUrl: 'test-poll',
+      bflId: BflJobIdSchema.make('test-job'),
+      pollingUrl: BflPollingUrlSchema.make('test-poll'),
     }),
   );
 };
@@ -111,8 +115,10 @@ export interface Ports {
   readonly compositions: CompositionRepository;
   readonly credentials: CredentialVault;
   readonly faceMask: ScriptedFaceMask;
+  readonly favorites: SqlGenerationFavorites;
   readonly generations: ScriptedGenerations;
   readonly generator: ScriptedGenerator;
+  readonly groupMemberships: SqlGenerationGroups;
   readonly images: ImageStore;
   readonly keyVerifier: KeyVerifier;
   readonly previewRenderer: ScriptedPreviewRenderer;
@@ -150,6 +156,11 @@ const createCompositions = (drafts: MutableHashMap.MutableHashMap<string, Compos
     get: (id) => {
       return Effect.sync(() => {
         return MutableHashMap.get(drafts, id);
+      });
+    },
+    has: (id) => {
+      return Effect.sync(() => {
+        return MutableHashMap.has(drafts, id);
       });
     },
     list: Effect.sync(() => {
@@ -271,7 +282,9 @@ const createCredentials = (): CredentialVault => {
  */
 export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports => {
   const bucket = scriptedBucket();
-  const storage = new UserStorage(bucket, 'alice');
+  const storage = new UserStorage(bucket, OWNER);
+
+  const records = userRecords(database, OWNER);
 
   return {
     bucket,
@@ -279,14 +292,16 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
     compositions: createCompositions(MutableHashMap.empty()),
     credentials: createCredentials(),
     faceMask: createFaceMask(),
-    generations: scriptedGenerations(database, 'alice'),
+    favorites: new SqlGenerationFavorites(records),
+    generations: scriptedGenerations(records),
     generator: createGenerator(bytes),
+    groupMemberships: new SqlGenerationGroups(records),
     images: createImages(MutableHashMap.empty()),
     keyVerifier: {
       verify: Function.constant(Effect.void),
     },
     previewRenderer: createPreviewRenderer(),
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
-    results: new R2Results(storage, new SqlPreviewDimensions(database.sql, 'alice')),
+    results: new R2Results(storage, new SqlPreviewDimensions(records)),
   };
 };

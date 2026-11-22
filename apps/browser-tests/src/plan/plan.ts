@@ -1,6 +1,7 @@
 import { Schema, SchemaTransformation } from 'effect';
 
 import { BflBehaviourSchema } from '#src/bfl/bfl-behaviour.ts';
+import { CaseIdSchema } from '#src/plan/case-id.ts';
 import { NothingToTestSchema, NotTestedSchema, StepsSchema } from '#src/results/manifest.ts';
 import { ScenarioSchema } from '#src/scenarios/scenario.ts';
 
@@ -13,11 +14,7 @@ export const PlannedCaseSchema = Schema.Struct({
     description:
       'How the fake BFL treats generations while the steps run: success, pending, failed, moderated, insufficient-credits (submissions are refused), or invalid-key (the case enters the key "invalid-bfl-test-key", which BFL rejects).',
   }),
-  id: Schema.String.check(
-    Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u, {
-      message: 'Expected a lowercase kebab-case id',
-    }),
-  ).annotate({
+  id: CaseIdSchema.annotate({
     description: 'A short kebab-case name of the case, unique in the plan, used as a file name.',
   }),
   scenario: ScenarioSchema,
@@ -66,10 +63,10 @@ const NothingToTestAnswerSchema = Schema.Struct({
     Schema.toType(NothingToTestSchema),
     SchemaTransformation.transform({
       decode: ({ nothingToTest }) => {
-        return {
-          kind: 'nothing-to-test' as const,
+        return NothingToTestSchema.make({
+          kind: 'nothing-to-test',
           reason: nothingToTest,
-        };
+        });
       },
       encode: ({ reason }) => {
         return {
@@ -92,10 +89,10 @@ const CasesAnswerSchema = Schema.Struct({
     Schema.toType(ProposedCasesSchema),
     SchemaTransformation.transform({
       decode: ({ cases }) => {
-        return {
+        return ProposedCasesSchema.make({
           cases,
-          kind: 'cases' as const,
-        };
+          kind: 'cases',
+        });
       },
       encode: ({ cases }) => {
         return {
@@ -121,16 +118,23 @@ export const CandidatePlanSchema = Schema.Union([NothingToTestAnswerSchema, Case
 export type CandidatePlan = typeof CandidatePlanSchema.Type;
 
 /**
+ * The plan of a run that tests something: the cases it executes and the planned cases it leaves out.
+ */
+const CasesPlanSchema = Schema.Struct({
+  ...ProposedCasesSchema.fields,
+  notTested: Schema.Array(NotTestedSchema),
+});
+
+/**
+ * The plan of a run that tests something.
+ */
+export type CasesPlan = typeof CasesPlanSchema.Type;
+
+/**
  * The plan of a run: the cases it executes and the planned cases it leaves out, or the finding that nothing is to
  * test.
  */
-const PlanSchema = Schema.Union([
-  NothingToTestSchema,
-  Schema.Struct({
-    ...ProposedCasesSchema.fields,
-    notTested: Schema.Array(NotTestedSchema),
-  }),
-]);
+const PlanSchema = Schema.Union([NothingToTestSchema, CasesPlanSchema]);
 
 /**
  * The plan of a run.

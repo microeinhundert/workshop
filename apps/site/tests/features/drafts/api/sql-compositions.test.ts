@@ -5,15 +5,27 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 import { findOne } from 'effect/sql/SqlSchema';
 
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { OperationError, StorageConflictError } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { draft } from '#tests/helpers/complete-draft.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
+import { userRecords } from '#tests/helpers/user-records.ts';
 
 /**
  * When the draft in these tests is marked as submitted.
  */
 const SUBMITTED = DateTime.makeUnsafe('2026-01-02T00:00:00.000Z');
+
+/**
+ * The id of the stored draft.
+ */
+const DRAFT = DraftIdSchema.make('draft');
+
+/**
+ * The request submitted from the stored draft.
+ */
+const REQUEST = RequestIdSchema.make('request');
 
 /**
  * The count of update attempts the attempt log recorded.
@@ -27,7 +39,7 @@ const AttemptCountSchema = Schema.Struct({
  */
 const storedDraft = Effect.gen(function* () {
   const database = yield* migratedDatabase;
-  const compositions = new SqlCompositions(database.sql, OWNER);
+  const compositions = new SqlCompositions(userRecords(database, OWNER));
   yield* compositions.save(draft());
 
   return {
@@ -75,19 +87,31 @@ const updateAttempts = (sql: SqlClient) => {
 };
 
 describe('SQL composition repository', () => {
+  it.effect('answers whether the user has a draft under an id', () => {
+    return Effect.gen(function* () {
+      const { compositions } = yield* storedDraft;
+
+      const stored = yield* compositions.has(DRAFT);
+      const unknown = yield* compositions.has(DraftIdSchema.make('unknown'));
+
+      assert.isTrue(stored);
+      assert.isFalse(unknown);
+    });
+  });
+
   it.effect('records the submitted request on the stored draft', () => {
     return Effect.gen(function* () {
       const { compositions } = yield* storedDraft;
 
-      yield* compositions.markSubmitted('draft', 'request', SUBMITTED);
+      yield* compositions.markSubmitted(DRAFT, REQUEST, SUBMITTED);
 
-      const stored = yield* compositions.get('draft');
+      const stored = yield* compositions.get(DRAFT);
 
       assertSome(
         Option.map(stored, (composition) => {
           return composition.lastJob;
         }),
-        'request',
+        REQUEST,
       );
     });
   });
@@ -97,7 +121,7 @@ describe('SQL composition repository', () => {
       const { compositions, sql } = yield* storedDraft;
       yield* losingEveryUpdate(sql);
 
-      const failure = yield* Effect.flip(compositions.markSubmitted('draft', 'request', SUBMITTED));
+      const failure = yield* Effect.flip(compositions.markSubmitted(DRAFT, REQUEST, SUBMITTED));
 
       assertInstanceOf(failure, StorageConflictError);
       const { attempts } = yield* updateAttempts(sql);
@@ -111,7 +135,7 @@ describe('SQL composition repository', () => {
       const { compositions, sql } = yield* storedDraft;
       yield* failingEveryUpdate(sql);
 
-      const failure = yield* Effect.flip(compositions.markSubmitted('draft', 'request', SUBMITTED));
+      const failure = yield* Effect.flip(compositions.markSubmitted(DRAFT, REQUEST, SUBMITTED));
 
       assertInstanceOf(failure, OperationError);
       const { attempts } = yield* updateAttempts(sql);

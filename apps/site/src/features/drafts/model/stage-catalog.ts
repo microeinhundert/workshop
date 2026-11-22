@@ -15,12 +15,17 @@ const ChoiceStageIdSchema = Schema.Literals(Struct.keys(STAGE_ANSWER_FIELDS));
 /**
  * The last stage, reached once every stage that applies is answered: the draft is prepared and submitted.
  */
-export const FINAL_STAGE = 'reviewAndGenerate' as const;
+const FinalStageIdSchema = Schema.Literal('reviewAndGenerate');
+
+/**
+ * The ID of the last stage, reached once every stage that applies is answered.
+ */
+export const FINAL_STAGE = FinalStageIdSchema.literal;
 
 /**
  * The ID of any stage of the questionnaire.
  */
-export const StageIdSchema = Schema.Union([UploadStageIdSchema, ChoiceStageIdSchema, Schema.Literal(FINAL_STAGE)]);
+export const StageIdSchema = Schema.Union([UploadStageIdSchema, ChoiceStageIdSchema, FinalStageIdSchema]);
 
 /**
  * The ID of any stage of the questionnaire.
@@ -58,7 +63,7 @@ export const StageDefinitionSchema = Schema.TaggedUnion({
   },
   Final: {
     guidance: Schema.String,
-    id: Schema.Literal(FINAL_STAGE),
+    id: FinalStageIdSchema,
   },
   Upload: {
     guidance: Schema.String,

@@ -7,6 +7,7 @@ import { favoritesMigration } from '#src/shared/api/database/migrations/0002-fav
 import { groupsMigration } from '#src/shared/api/database/migrations/0003-groups.ts';
 import { r2CopyProgressMigration } from '#src/shared/api/database/migrations/0004-r2-copy-progress.ts';
 import { dropR2CopyProgressMigration } from '#src/shared/api/database/migrations/0005-drop-r2-copy-progress.ts';
+import { newestFirstListingsMigration } from '#src/shared/api/database/migrations/0006-newest-first-listings.ts';
 import type { Migration } from '#src/shared/model/schema-migrations.ts';
 
 /**
@@ -45,5 +46,10 @@ export const SCHEMA_MIGRATIONS: readonly MigrationModule[] = [
     id: 5,
     name: 'drop-r2-copy-progress',
     statements: dropR2CopyProgressMigration,
+  },
+  {
+    id: 6,
+    name: 'newest-first-listings',
+    statements: newestFirstListingsMigration,
   },
 ];

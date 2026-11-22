@@ -1,11 +1,11 @@
 import type { Architecture, RoleRule } from '@studio/architecture-lint/architecture';
-import { HashMap, type Record } from 'effect';
+import { HashMap, type Record, Tuple } from 'effect';
 
 /**
  * Source layers from lowest to highest.
  * A module may depend only on its own layer and the layers listed before it.
  */
-const SOURCE_LAYERS = ['src/shared', 'src/features/connections', 'src/features/drafts', 'src/features/generations', 'src/features/results', 'src/app'] as const;
+const SOURCE_LAYERS = Tuple.make('src/shared', 'src/features/connections', 'src/features/drafts', 'src/features/generations', 'src/features/results', 'src/app');
 
 /**
  * Hexagonal role of a source module, derived from its path.

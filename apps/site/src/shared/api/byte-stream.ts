@@ -1,4 +1,4 @@
-import { Effect, Function, type Result, Stream } from 'effect';
+import { Effect, Function, type Result, Stream, Tuple } from 'effect';
 
 /**
  * Reads a byte stream into memory, failing as soon as `checkSize` rejects the running total.
@@ -17,7 +17,7 @@ export const readBounded = <StreamFailure, Failure, Requirements>(
         const size = received + chunk.byteLength;
         yield* Effect.fromResult(checkSize(size));
 
-        return [size, [chunk]] as const;
+        return Tuple.make(size, [chunk]);
       }),
     ),
     Stream.mkUint8Array,

@@ -4,6 +4,7 @@ import type { StudioDatabase } from '#src/app/request-database.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
+import type { DraftId } from '#src/shared/model/identifiers.ts';
 import { decodeRef, type WireRef } from '#tests/helpers/addresses.ts';
 import { ownerAdapters } from '#tests/helpers/owner-storage.ts';
 import type { StoredBucket } from '#tests/helpers/scripted-bucket.ts';
@@ -89,7 +90,7 @@ export const reviseGeneration = Effect.fn('reviseGeneration')(function* (stores:
 /**
  * The stored draft in its encoded wire form; a test that reads one expects it to exist.
  */
-export const storedDraftEncoded = Effect.fn('storedDraftEncoded')(function* (stores: OwnerStores, draftId: string) {
+export const storedDraftEncoded = Effect.fn('storedDraftEncoded')(function* (stores: OwnerStores, draftId: DraftId) {
   const stored = yield* repositories(stores).compositions.get(draftId);
   const draft = yield* Effect.fromOption(stored).pipe(Effect.orDie);
 

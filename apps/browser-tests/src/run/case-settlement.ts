@@ -1,4 +1,4 @@
-import { Effect, Option, Result } from 'effect';
+import { Effect, Match, Option, Result } from 'effect';
 
 import type { CaseAuthor, Judgement } from '#src/authoring/case-author.ts';
 import type { SpecOutcome } from '#src/browser/spec-outcome.ts';
@@ -66,19 +66,24 @@ const authorFailed = (context: string, outcome: SpecOutcome) => {
  * when the spec still is and no repair is left.
  */
 const settledBy = (judgement: Judgement, outcome: SpecOutcome): Settlement => {
-  if (judgement.fault === 'app') {
-    return {
-      explanation: Option.some(judgement.explanation),
-      outcome,
-      verdict: 'failed',
-    };
-  }
-
-  return {
-    explanation: Option.some(`${STILL_BROKEN} ${judgement.explanation}`),
-    outcome,
-    verdict: 'inconclusive',
-  };
+  return Match.value(judgement).pipe(
+    Match.discriminatorsExhaustive('fault')({
+      app: ({ explanation }): Settlement => {
+        return {
+          explanation: Option.some(explanation),
+          outcome,
+          verdict: 'failed',
+        };
+      },
+      spec: ({ explanation }): Settlement => {
+        return {
+          explanation: Option.some(`${STILL_BROKEN} ${explanation}`),
+          outcome,
+          verdict: 'inconclusive',
+        };
+      },
+    }),
+  );
 };
 
 /**

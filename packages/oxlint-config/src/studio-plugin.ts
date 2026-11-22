@@ -3,6 +3,7 @@ import { definePlugin } from 'vite-plus/lint/plugins';
 import { consistentServiceDefinition } from './rules/consistent-service-definition.ts';
 import { effectFnSpanName } from './rules/effect-fn-span-name.ts';
 import { noArrayFilterMap } from './rules/no-array-filter-map.ts';
+import { noAsConst } from './rules/no-as-const.ts';
 import { noCatchCause } from './rules/no-catch-cause.ts';
 import { noChainedTypeAssertions } from './rules/no-chained-type-assertions.ts';
 import { noConditionalEmptyObjectSpread } from './rules/no-conditional-empty-object-spread.ts';
@@ -38,9 +39,11 @@ import { noUrlConstructor } from './rules/no-url-constructor.ts';
 import { noVitestSpies } from './rules/no-vitest-spies.ts';
 import { noWidenThenAssert } from './rules/no-widen-then-assert.ts';
 import { preferEffectMatch } from './rules/prefer-effect-match.ts';
+import { preferStringConcat } from './rules/prefer-string-concat.ts';
 import { preferStructAssign } from './rules/prefer-struct-assign.ts';
 import { readonlyTypes } from './rules/readonly-types.ts';
 import { requireBlockComments } from './rules/require-block-comments.ts';
+import { requireBrandedIds } from './rules/require-branded-ids.ts';
 import { requireChildProcessForceKill } from './rules/require-child-process-force-kill.ts';
 import { requireMultilineObjects } from './rules/require-multiline-objects.ts';
 import { requireReadableSpacing } from './rules/require-readable-spacing.ts';
@@ -59,6 +62,7 @@ export default definePlugin({
     'consistent-service-definition': consistentServiceDefinition,
     'effect-fn-span-name': effectFnSpanName,
     'no-array-filter-map': noArrayFilterMap,
+    'no-as-const': noAsConst,
     'no-catch-cause': noCatchCause,
     'no-chained-type-assertions': noChainedTypeAssertions,
     'no-conditional-empty-object-spread': noConditionalEmptyObjectSpread,
@@ -94,9 +98,11 @@ export default definePlugin({
     'no-vitest-spies': noVitestSpies,
     'no-widen-then-assert': noWidenThenAssert,
     'prefer-effect-match': preferEffectMatch,
+    'prefer-string-concat': preferStringConcat,
     'prefer-struct-assign': preferStructAssign,
     'readonly-types': readonlyTypes,
     'require-block-comments': requireBlockComments,
+    'require-branded-ids': requireBrandedIds,
     'require-child-process-force-kill': requireChildProcessForceKill,
     'require-multiline-objects': requireMultilineObjects,
     'require-readable-spacing': requireReadableSpacing,

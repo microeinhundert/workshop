@@ -1,11 +1,13 @@
 import { Schema } from 'effect';
 
+import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
+
 /**
  * Reference to a stored image with its optional size and role metadata.
  */
 export const ImageReferenceSchema = Schema.Struct({
   height: Schema.optionalKey(Schema.Int),
-  id: Schema.String,
+  id: ImageIdSchema,
   key: Schema.optionalKey(Schema.String),
   mime: Schema.optionalKey(Schema.String),
   purpose: Schema.optionalKey(Schema.String),

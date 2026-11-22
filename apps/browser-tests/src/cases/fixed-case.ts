@@ -1,5 +1,6 @@
 import { Option } from 'effect';
 
+import { CaseIdSchema } from '#src/plan/case-id.ts';
 import type { PlannedCase } from '#src/plan/plan.ts';
 
 /**
@@ -8,7 +9,7 @@ import type { PlannedCase } from '#src/plan/plan.ts';
  */
 export const FIXED_CASE: PlannedCase = {
   bflBehaviour: 'success',
-  id: 'completed-generation-in-gallery',
+  id: CaseIdSchema.make('completed-generation-in-gallery'),
   scenario: [
     {
       builder: 'completed-generations',

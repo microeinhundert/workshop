@@ -1,4 +1,4 @@
-import { Array, HashSet, Option, Record } from 'effect';
+import { Array, Function, HashSet, Match, Option, Record } from 'effect';
 import { defineRule, type Definition, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../shared/member-name.ts';
@@ -23,18 +23,29 @@ const TEST_FRAMEWORK_EXPORTS: Record.ReadonlyRecord<string, string> = {
 };
 
 /**
+ * Name an import specifier imports, written as a name or a string literal.
+ */
+const specifierName = (specifier: ESTree.ImportSpecifier): string => {
+  return Match.value(specifier.imported).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return identifier.name;
+    }),
+    Match.orElse((literal) => {
+      return literal.value;
+    }),
+  );
+};
+
+/**
  * Name an import specifier imports, or none for default and namespace imports.
  */
 const importedName = (node: ESTree.Node): Option.Option<string> => {
-  if (node.type !== 'ImportSpecifier') {
-    return Option.none();
-  }
-
-  if (node.imported.type === 'Identifier') {
-    return Option.some(node.imported.name);
-  }
-
-  return Option.some(node.imported.value);
+  return Match.value(node).pipe(
+    Match.discriminator('type')('ImportSpecifier', (specifier) => {
+      return Option.some(specifierName(specifier));
+    }),
+    Match.orElse(Option.none<string>),
+  );
 };
 
 /**
@@ -53,13 +64,9 @@ const isFrameworkImport = (definition: Definition): boolean => {
 };
 
 /**
- * Whether an expression refers to the Vitest or Jest framework object, as a global or an import.
+ * Whether an identifier refers to the Vitest or Jest framework object, as a global or an import.
  */
-const isTestFrameworkObject = (sourceCode: SourceCode, expression: ESTree.Expression): boolean => {
-  if (expression.type !== 'Identifier') {
-    return false;
-  }
-
+const isTestFrameworkIdentifier = (sourceCode: SourceCode, expression: ESTree.IdentifierReference): boolean => {
   const hasFrameworkName = HashSet.has(TEST_FRAMEWORK_OBJECTS, expression.name);
 
   if (hasFrameworkName && sourceCode.isGlobalReference(expression)) {
@@ -75,6 +82,18 @@ const isTestFrameworkObject = (sourceCode: SourceCode, expression: ESTree.Expres
   }
 
   return Array.some(declared.value.defs, isFrameworkImport);
+};
+
+/**
+ * Whether an expression refers to the Vitest or Jest framework object, as a global or an import.
+ */
+const isTestFrameworkObject = (sourceCode: SourceCode, expression: ESTree.Expression): boolean => {
+  return Match.value(expression).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return isTestFrameworkIdentifier(sourceCode, identifier);
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**

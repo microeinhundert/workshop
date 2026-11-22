@@ -1,19 +1,24 @@
-import { Context, Effect, Schema, Struct } from 'effect';
+import { Context, Schema } from 'effect';
 import { Tool } from 'effect/ai';
 
 import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import { attachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
-import { CompositionChangesSchema } from '#src/features/drafts/model/composition.ts';
-import { DraftReadSummarySchema, DraftViewSchema } from '#src/features/drafts/model/draft-views.ts';
-import { GroupRequestCountSchema } from '#src/features/drafts/model/group-request-count.ts';
+import { DraftAddressSchema, DraftReadSummarySchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
-import { GalleryPageSchema, GalleryPositionSchema, HistoryPageSchema } from '#src/features/generations/model/gallery-views.ts';
-import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
-import { GroupDeletionSchema, GroupProgressSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
-import { MAX_POLL_WAIT_SECONDS } from '#src/features/generations/model/polling-policy.ts';
-import { ResultChunkSchema } from '#src/features/results/model/result-views.ts';
-import { addressedInput, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { GalleryPageSchema, GalleryPositionSchema, HistoryPageSchema, HistoryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
+import {
+  EditRequestSchema,
+  GenerationDeletionSchema,
+  PollOutcomeSchema,
+  PollRequestSchema,
+  RepeatRequestSchema,
+  StoredResultSchema,
+  SubmittedGenerationSummarySchema,
+} from '#src/features/generations/model/generation-views.ts';
+import { GroupDeletionSchema, GroupPollRequestSchema, GroupProgressSchema, GroupStartRequestSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
+import { ResultChunkRequestSchema, ResultChunkSchema } from '#src/features/results/model/result-views.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -46,25 +51,6 @@ const DELETING_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.Destructive, true), Cont
  * Hints of a tool that submits paid work to the external image provider.
  */
 const PROVIDER_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.OpenWorld, true));
-
-/**
- * An integer schema limited to an inclusive range.
- */
-const boundedInteger = (minimum: number, maximum: number) => {
-  return Schema.Int.check(
-    Schema.isBetween({
-      maximum,
-      minimum,
-    }),
-  );
-};
-
-/**
- * An integer schema limited to an inclusive range that decodes a missing key as its minimum.
- */
-const boundedIntegerFromMinimum = (minimum: number, maximum: number) => {
-  return boundedInteger(minimum, maximum).pipe(Schema.withDecodingDefaultKey(Effect.succeed(minimum)));
-};
 
 /**
  * The native file reference the ChatGPT host passes for an uploaded image.
@@ -131,9 +117,7 @@ export const ComposeDeleteGeneration = Tool.make('compose_delete_generation', {
 export const ComposeRead = Tool.make('compose_read', {
   description: 'Read a composition including all saved reference images and referenceMap, mapping each key/purpose to its exact prompt tag and image number',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({
-    draftId: Schema.String,
-  }),
+  parameters: DraftAddressSchema,
   success: DraftReadSummarySchema,
 }).annotateMerge(READING_TOOL);
 
@@ -159,10 +143,7 @@ export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
   description:
     'Detach one optional named reference from the current draft. Preserves scene/person, old versions and shared image assets. Rebuild the complete prompt and boxes using the returned referenceMap before generation. Does not generate or charge.',
   failure: ToolFailureSchema,
-  parameters: Schema.Struct({
-    draftId: Schema.String,
-    referenceKey: Schema.String,
-  }),
+  parameters: ReferenceRemovalSchema,
   success: DraftViewSchema,
 }).annotateMerge(STUDIO_TOOL);
 
@@ -183,11 +164,7 @@ export const ComposeUpdate = Tool.make('compose_update', {
   description:
     "Save confirmed questionnaire answers (answers: the selected option under its stage ID, in the stage catalog's order; an answer that skips a stage, a stage whose condition does not hold or a malformed option is rejected), output resolution, a complete final-image prompt and the measured layout rows (boxes); does not generate. Boxes are [top,left,bottom,right] integers on a 0–1000 grid of the scene. For a replacement, always add faceBbox to the person_1 row with from: null: a tight box around the face of the scene person being replaced, without hair, inside that row's tgtBbox. faceBbox is rejected on any other row.",
   failure: ToolFailureSchema,
-  parameters: CompositionChangesSchema.mapFields(
-    Struct.assign({
-      draftId: Schema.String,
-    }),
-  ),
+  parameters: DraftRevisionSchema,
   success: DraftViewSchema,
 }).annotateMerge(STUDIO_TOOL);
 
@@ -197,11 +174,7 @@ export const ComposeUpdate = Tool.make('compose_update', {
 export const ComposeHistory = Tool.make('compose_history', {
   description: 'List saved generations of a draft with request IDs and lineage; use these IDs to select any version for prompt revision',
   failure: ToolFailureSchema,
-  parameters: GalleryPositionSchema.mapFields(
-    Struct.assign({
-      draftId: Schema.String,
-    }),
-  ),
+  parameters: HistoryPositionSchema,
   success: HistoryPageSchema,
 }).annotateMerge(READING_TOOL);
 
@@ -212,9 +185,7 @@ export const ComposeEdit = Tool.make('compose_edit', {
   description:
     'Prepare a fresh-version draft from a completed version’s saved prompt and original uploaded scene/person references. Never uses the generated output as an input. Revise the complete prompt and boxes with compose_update before compose_generate. Does not generate or charge.',
   failure: ToolFailureSchema,
-  parameters: addressedInput({
-    instruction: Schema.String,
-  }),
+  parameters: EditRequestSchema,
   success: DraftViewSchema,
 }).annotateMerge(STUDIO_TOOL);
 
@@ -244,9 +215,7 @@ export const ComposeResult = Tool.make('compose_result', {
 export const ComposeResultChunk = Tool.make('compose_result_chunk', {
   description: 'Recover a stored image in bounded 48 KiB chunks when direct download is unavailable. Reassemble locally; do not print the data.',
   failure: ToolFailureSchema,
-  parameters: addressedInput({
-    offset: Schema.Natural,
-  }),
+  parameters: ResultChunkRequestSchema,
   success: ResultChunkSchema,
 }).annotateMerge(READING_TOOL);
 
@@ -257,9 +226,7 @@ export const ComposePoll = Tool.make('compose_poll', {
   description:
     'Poll an existing generation without submitting a new one. Set waitSeconds:20 to check periodically for up to 20 seconds. When polling.continuePolling is true, automatically call compose_poll again with the SAME IDs until Ready or a terminal failure; do not ask the user to refresh. At Ready, call compose_result and deliver its viewUrl.',
   failure: ToolFailureSchema,
-  parameters: addressedInput({
-    waitSeconds: boundedIntegerFromMinimum(0, MAX_POLL_WAIT_SECONDS),
-  }),
+  parameters: PollRequestSchema,
   success: PollOutcomeSchema,
 }).annotateMerge(STUDIO_TOOL);
 
@@ -281,9 +248,7 @@ export const ComposeGenerateGroup = Tool.make('compose_generate_group', {
   description:
     'Start a user-requested generation group of 1–50 paid BFL images from this draft’s current composition, which the group keeps for every image it adds. requestId names the group. Starts at most three images per call; when submissionRemaining is true, call again with the SAME draftId, requestId and count, which submits only the images not yet started. Never replace the group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
   failure: ToolFailureSchema,
-  parameters: addressedInput({
-    count: GroupRequestCountSchema,
-  }),
+  parameters: GroupStartRequestSchema,
   success: GroupSubmissionSchema,
 }).annotateMerge(PROVIDER_TOOL);
 
@@ -316,8 +281,6 @@ export const ComposePollGroup = Tool.make('compose_poll_group', {
   description:
     'Check up to three generating members of a group. Never submits or charges. Continue with nextPollCursor while polling.continuePolling is true. Images of a group request not started yet require compose_generate_group with the original requestId and count. Deliver the group viewUrl.',
   failure: ToolFailureSchema,
-  parameters: addressedInput({
-    pollCursor: Schema.Natural.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0))),
-  }),
+  parameters: GroupPollRequestSchema,
   success: GroupProgressSchema,
 }).annotateMerge(STUDIO_TOOL);

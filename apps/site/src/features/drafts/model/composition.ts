@@ -6,13 +6,13 @@ import { requirePrompt } from '#src/features/drafts/model/composition-prompt.ts'
 import { type GenerationInput, GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
 import { type ImageRole, requireImageRole } from '#src/features/drafts/model/image-role.ts';
 import { type LayoutRow, requireLayoutRows } from '#src/features/drafts/model/layout-rows.ts';
-import { type OptionalReference, type ReferenceImages, referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
+import { type OptionalReference, type ReferenceImages, referenceImagesOf, type ReferenceKey } from '#src/features/drafts/model/reference-images.ts';
 import { requireReplacementLayout } from '#src/features/drafts/model/replacement-layout.ts';
 import { DEFAULT_RESOLUTION, type Resolution } from '#src/features/drafts/model/resolution.ts';
 import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
 import { nextStage, requireStageAnswers } from '#src/features/drafts/model/stage-progress.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
-import type { GenerationRef, Identifier } from '#src/shared/model/identifiers.ts';
+import type { DraftId, GenerationRef, RequestId } from '#src/shared/model/identifiers.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -41,7 +41,7 @@ export type CompositionChanges = typeof CompositionChangesSchema.Type;
  * What a follow-up draft branches from: the completed generation, its saved input and the edit instruction.
  */
 interface BranchInput {
-  readonly id: Identifier;
+  readonly id: DraftId;
   readonly instruction: string;
   readonly now: DateTime.Utc;
   readonly parent: GenerationRef;
@@ -51,7 +51,7 @@ interface BranchInput {
 /**
  * Predicate matching the optional reference stored under the given key.
  */
-const hasKey = (key: string) => {
+const hasKey = (key: ReferenceKey) => {
   return (reference: OptionalReference) => {
     return reference.key === key;
   };
@@ -233,7 +233,7 @@ export class Composition extends Schema.Class<
   /**
    * Starts an empty draft with no images and no confirmed answers.
    */
-  static create(id: Identifier, now: DateTime.Utc) {
+  static create(id: DraftId, now: DateTime.Utc) {
     return Composition.make({
       answers: {},
       boxes: [],
@@ -250,7 +250,7 @@ export class Composition extends Schema.Class<
   /**
    * The draft a generation's saved input describes, ready to generate exactly that input again, as a repeat does.
    */
-  static fromInput(id: Identifier, input: GenerationInput, now: DateTime.Utc) {
+  static fromInput(id: DraftId, input: GenerationInput, now: DateTime.Utc) {
     return Composition.make({
       ...input,
       id,
@@ -273,16 +273,12 @@ export class Composition extends Schema.Class<
   }
 
   /**
-   * Attaches or replaces an optional reference image. The prompt must be revised to cite it, so the draft is
-   * marked as having a pending revision.
+   * Attaches or replaces an optional reference image under its key, which a request for a primary image leaves out.
+   * The prompt must be revised to cite it, so the draft is marked as having a pending revision.
    */
-  attachReference(key: string, purpose: string, image: ImageReference) {
+  attachReference(key: ReferenceKey | undefined, purpose: string, image: ImageReference) {
     return Result.gen(this, function* () {
-      const entry = {
-        ...image,
-        key,
-        purpose: yield* this.referenceImages.requireNewReference(key, purpose),
-      };
+      const entry = Struct.assign(image, yield* this.referenceImages.requireNewReference(key, purpose));
 
       return replaceFields(Composition, this, {
         references: upsertReference(this.references, entry),
@@ -317,7 +313,7 @@ export class Composition extends Schema.Class<
   /**
    * Records the request id of the generation submitted from this draft.
    */
-  markSubmitted(requestId: string, now: DateTime.Utc) {
+  markSubmitted(requestId: RequestId, now: DateTime.Utc) {
     return replaceFields(Composition, this, {
       lastJob: requestId,
       updated: now,
@@ -328,7 +324,7 @@ export class Composition extends Schema.Class<
    * Removes an optional reference. Image numbers shift, so the layout is cleared and the prompt must be
    * revised.
    */
-  removeReference(key: string) {
+  removeReference(key: ReferenceKey) {
     return Result.gen(this, function* () {
       yield* this.referenceImages.requireAttached(key);
 
@@ -377,10 +373,10 @@ export class Composition extends Schema.Class<
   }
 
   /**
-   * Checks, before any image is downloaded, that the role is valid and, for an optional reference, that its key
-   * and purpose are valid and the draft has room for it.
+   * Checks, before any image is downloaded, that the role is valid and, for an optional reference, that it names its
+   * key, its purpose is valid and the draft has room for it.
    */
-  validateAttachment(role: string, key: string, purpose: string) {
+  validateAttachment(role: string, key: ReferenceKey | undefined, purpose: string) {
     return Result.gen(this, function* () {
       yield* requireImageRole(role);
 

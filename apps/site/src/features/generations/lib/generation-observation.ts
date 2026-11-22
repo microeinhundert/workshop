@@ -8,7 +8,7 @@ import { type GenerationEvents, GenerationEventSchema } from '#src/features/gene
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import type { Generator } from '#src/features/generations/model/image-generator.ts';
 import { POLL_REQUEST_TIMEOUT } from '#src/features/generations/model/polling-policy.ts';
-import { deliveredSample } from '#src/features/generations/model/provider-outcome.ts';
+import { type BflPollingUrl, deliveredSample } from '#src/features/generations/model/provider-outcome.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 
@@ -31,7 +31,7 @@ interface ObservationServices {
  * One provider check: the BFL polling URL and the request timeout.
  */
 interface ProviderCheck {
-  readonly pollingUrl: string;
+  readonly pollingUrl: BflPollingUrl;
   readonly timeout: Duration.Duration;
 }
 

@@ -1,4 +1,4 @@
-import { Array, Function, HashMap, HashSet, Option, Result } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, Result } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { expandAlias, expandedAliasBody, initialResolution, readIn, type ResolvedType, substitutedType, type TypeResolution } from './alias-expansion.ts';
@@ -98,22 +98,22 @@ const isBroadMappedKey = (type: ESTree.TSType, resolution: TypeResolution): bool
     return true;
   }
 
-  if (unwrapped.type === 'TSUnionType') {
-    return Array.some(unwrapped.types, (member) => {
-      return isBroadMappedKey(member, resolution);
-    });
-  }
-
-  if (unwrapped.type !== 'TSTypeReference') {
-    return false;
-  }
-
-  return Result.match(keyReferenceStep(unwrapped, resolution), {
-    onFailure: Function.identity,
-    onSuccess: (next) => {
-      return isBroadMappedKey(next.type, next.resolution);
-    },
-  });
+  return Match.value(unwrapped).pipe(
+    Match.discriminator('type')('TSUnionType', (union) => {
+      return Array.some(union.types, (member) => {
+        return isBroadMappedKey(member, resolution);
+      });
+    }),
+    Match.discriminator('type')('TSTypeReference', (reference) => {
+      return Result.match(keyReferenceStep(reference, resolution), {
+        onFailure: Function.identity,
+        onSuccess: (next) => {
+          return isBroadMappedKey(next.type, next.resolution);
+        },
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**
@@ -139,23 +139,24 @@ const hasBroadRecordKey = (reference: ESTree.TSTypeReference, resolution: TypeRe
  * Broad target a non-reference type in an alias body is: `unknown`, `object` or an open dictionary.
  */
 const structuralBroadTarget = (type: ESTree.TSType, resolution: TypeResolution): Option.Option<WideningTargetKind> => {
-  if (type.type === 'TSUnknownKeyword') {
-    return Option.some('unknown');
-  }
-
-  if (type.type === 'TSObjectKeyword') {
-    return Option.some('object');
-  }
-
-  if (type.type === 'TSTypeLiteral') {
-    return openDictionaryWhen(hasIndexSignature(type));
-  }
-
-  if (type.type === 'TSMappedType') {
-    return openDictionaryWhen(isBroadKey(type.constraint, resolution));
-  }
-
-  return Option.none();
+  return Match.value(type).pipe(
+    Match.withReturnType<Option.Option<WideningTargetKind>>(),
+    Match.discriminator('type')('TSUnknownKeyword', () => {
+      return Option.some('unknown');
+    }),
+    Match.discriminator('type')('TSObjectKeyword', () => {
+      return Option.some('object');
+    }),
+    Match.discriminator('type')('TSTypeLiteral', (literal) => {
+      return openDictionaryWhen(hasIndexSignature(literal));
+    }),
+    Match.discriminator('type')('TSMappedType', (mapped) => {
+      return openDictionaryWhen(isBroadKey(mapped.constraint, resolution));
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };
 
 /**
@@ -182,24 +183,26 @@ const aliasReferenceStep = (reference: ESTree.TSTypeReference, name: string, res
  * Broad target an alias body resolves to: `unknown`, `object` or an open dictionary.
  */
 const aliasBroadTarget = (type: ESTree.TSType, resolution: TypeResolution): Option.Option<WideningTargetKind> => {
-  const unwrapped = unwrapTransparentType(type);
+  return Match.value(unwrapTransparentType(type)).pipe(
+    Match.withReturnType<Option.Option<WideningTargetKind>>(),
+    Match.discriminator('type')('TSTypeReference', (reference) => {
+      const name = typeReferenceName(reference);
 
-  if (unwrapped.type !== 'TSTypeReference') {
-    return structuralBroadTarget(unwrapped, resolution);
-  }
+      if (Option.isNone(name)) {
+        return Option.none();
+      }
 
-  const name = typeReferenceName(unwrapped);
-
-  if (Option.isNone(name)) {
-    return Option.none();
-  }
-
-  return Result.match(aliasReferenceStep(unwrapped, name.value, resolution), {
-    onFailure: Function.identity,
-    onSuccess: (next) => {
-      return aliasBroadTarget(next.type, next.resolution);
-    },
-  });
+      return Result.match(aliasReferenceStep(reference, name.value, resolution), {
+        onFailure: Function.identity,
+        onSuccess: (next) => {
+          return aliasBroadTarget(next.type, next.resolution);
+        },
+      });
+    }),
+    Match.orElse((other) => {
+      return structuralBroadTarget(other, resolution);
+    }),
+  );
 };
 
 /**
@@ -264,45 +267,44 @@ const literalWideningTarget = (literal: ESTree.TSTypeLiteral): Option.Option<Wid
  * Target a non-reference type is: `unknown`, `object`, a type literal's target, or an open mapped type.
  */
 const structuralWideningTarget = (type: ESTree.TSType): Option.Option<WideningTargetKind> => {
-  if (type.type === 'TSUnknownKeyword') {
-    return Option.some('unknown');
-  }
-
-  if (type.type === 'TSObjectKeyword') {
-    return Option.some('object');
-  }
-
-  if (type.type === 'TSTypeLiteral') {
-    return literalWideningTarget(type);
-  }
-
-  if (type.type === 'TSMappedType') {
-    return Option.some('open dictionary');
-  }
-
-  return Option.none();
+  return Match.value(type).pipe(
+    Match.withReturnType<Option.Option<WideningTargetKind>>(),
+    Match.discriminator('type')('TSUnknownKeyword', () => {
+      return Option.some('unknown');
+    }),
+    Match.discriminator('type')('TSObjectKeyword', () => {
+      return Option.some('object');
+    }),
+    Match.discriminator('type')('TSTypeLiteral', literalWideningTarget),
+    Match.discriminator('type')('TSMappedType', () => {
+      return Option.some('open dictionary');
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };
 
 /**
  * Broad or anonymous target an explicit type is, if a known value flowing into it loses evidence.
  */
 export const classifyWideningTarget = (type: ESTree.TSType, environment: TypeEnvironment): Option.Option<WideningTargetKind> => {
-  const unwrapped = unwrapTransparentType(type);
+  return Match.value(unwrapTransparentType(type)).pipe(
+    Match.withReturnType<Option.Option<WideningTargetKind>>(),
+    Match.discriminator('type')('TSTypeReference', (reference) => {
+      const name = typeReferenceName(reference);
 
-  if (unwrapped.type !== 'TSTypeReference') {
-    return structuralWideningTarget(unwrapped);
-  }
+      if (Option.isNone(name)) {
+        return Option.none();
+      }
 
-  const name = typeReferenceName(unwrapped);
-
-  if (Option.isNone(name)) {
-    return Option.none();
-  }
-
-  return Result.match(wideningReferenceStep(unwrapped, name.value, environment), {
-    onFailure: Function.identity,
-    onSuccess: (wrapped) => {
-      return classifyWideningTarget(wrapped, environment);
-    },
-  });
+      return Result.match(wideningReferenceStep(reference, name.value, environment), {
+        onFailure: Function.identity,
+        onSuccess: (wrapped) => {
+          return classifyWideningTarget(wrapped, environment);
+        },
+      });
+    }),
+    Match.orElse(structuralWideningTarget),
+  );
 };

@@ -1,5 +1,5 @@
 import { encodeJson, type WireValue } from '@studio/test-kit/wire.ts';
-import { Effect, Option, Record, Schema } from 'effect';
+import { Effect, Option, Record, Schema, Tuple } from 'effect';
 
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
 
@@ -66,7 +66,7 @@ const encodeBody = (body: RequestBody) => {
 const headerEntry = (name: string, value: Option.Option<string>) => {
   return Option.toArray(
     Option.map(value, (present) => {
-      return [name, present] as const;
+      return Tuple.make(name, present);
     }),
   );
 };

@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { createRequests, type FetchStub, firstRequest, respondWith, scriptedFetch } from '@studio/test-kit/fetch-stub.ts';
 import { stubClient } from '@studio/test-kit/http-client-stub.ts';
 import { png } from '@studio/test-kit/png-images.ts';
-import { Array, Effect, MutableRef, Record } from 'effect';
+import { Array, Effect, MutableRef, Record, Tuple } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
 import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
@@ -98,14 +98,16 @@ describe('Chat image source', () => {
     });
   });
 
-  it.effect.each([
-    {
-      missing: 'file_id',
-    },
-    {
-      missing: 'download_url',
-    },
-  ] as const)('requires the native file’s $missing', ({ missing }) => {
+  it.effect.each(
+    Tuple.make(
+      {
+        missing: 'file_id',
+      },
+      {
+        missing: 'download_url',
+      },
+    ),
+  )('requires the native file’s $missing', ({ missing }) => {
     return Effect.gen(function* () {
       const file = Record.remove(imageFile(), missing);
 

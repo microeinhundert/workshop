@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Result, Schema, String } from 'effect';
 
-import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
+import { referenceImagesOf, ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
+import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Numbers of optional references a draft may carry next to the scene and person.
@@ -41,17 +42,15 @@ const WITHOUT_REFERENCES = referenceImagesOf({
 });
 
 /**
- * Validates a new optional reference under the given key with a valid purpose.
+ * Whether text decodes as a reference key.
  */
-const newReferenceKey = (key: string) => {
-  return WITHOUT_REFERENCES.requireNewReference(key, 'The jacket');
-};
+const isReferenceKey = Schema.is(ReferenceKeySchema);
 
 /**
  * Validates a new optional reference with the given purpose under a valid key.
  */
 const newReferencePurpose = (purpose: string) => {
-  return WITHOUT_REFERENCES.requireNewReference('outfit', purpose);
+  return WITHOUT_REFERENCES.requireNewReference(ReferenceKeySchema.make('outfit'), purpose);
 };
 
 /**
@@ -73,7 +72,7 @@ const positionsOf = (optionalCount: number) => {
  */
 const image = (id: string) => {
   return {
-    id,
+    id: ImageIdSchema.make(id),
     mime: 'image/png',
   };
 };
@@ -85,7 +84,7 @@ const collectionWith = (optionalCount: number) => {
   const references = Array.map(positionsOf(optionalCount), (position) => {
     return {
       ...image(`reference-${position}`),
-      key: `key-${position}`,
+      key: ReferenceKeySchema.make(`key-${position}`),
       purpose: `purpose ${position}`,
     };
   });
@@ -252,7 +251,7 @@ describe('Reference images', () => {
       key: String.repeat(41)('x'),
     },
   ])('rejects the optional reference key $key', ({ key }) => {
-    assert.isTrue(Result.isFailure(newReferenceKey(key)));
+    assert.isFalse(isReferenceKey(key));
   });
 
   it.prop(
@@ -261,9 +260,13 @@ describe('Reference images', () => {
       key: ReferenceKeyCandidate,
     },
     ({ key }) => {
-      return Result.isSuccess(newReferenceKey(key)) === !isReservedKey(key);
+      return isReferenceKey(key) === !isReservedKey(key);
     },
   );
+
+  it('requires the key of a new optional reference', () => {
+    assert.isTrue(Result.isFailure(WITHOUT_REFERENCES.requireNewReference(undefined, 'The jacket')));
+  });
 
   it.each([
     {

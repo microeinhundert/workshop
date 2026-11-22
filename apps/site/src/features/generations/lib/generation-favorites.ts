@@ -1,24 +1,23 @@
-import { Array, DateTime, Effect } from 'effect';
+import { DateTime, Effect } from 'effect';
 
 import type { RecordServices } from '#src/features/generations/lib/group-records.ts';
+import { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import { requireMarkedFavorite, requireUnmarkedFavorite } from '#src/features/generations/model/favorite.ts';
+import type { GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
-import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
- * Lists the favorites across all drafts for the gallery's favorites filter, newest favorite first, group members
- * included.
+ * Lists the favorites across all drafts for the gallery's favorites filter from the given position, newest favorite
+ * first, group members included.
  */
-const listFavorites = Effect.fn('Generations.listFavorites')(function* (cursor?: string) {
-  const generations = yield* Generations;
-  const page = yield* generations.listFavorites(cursor);
+const listFavorites = Effect.fn('Generations.listFavorites')(function* (position: GalleryPosition) {
+  const favorites = yield* Favorites;
+  const page = yield* favorites.list(position);
 
   return {
-    generations: Array.map(page.items, (record) => {
-      return record.summary();
-    }),
+    generations: page.items,
     nextCursor: page.nextCursor,
   };
 });
@@ -29,10 +28,10 @@ const listFavorites = Effect.fn('Generations.listFavorites')(function* (cursor?:
  */
 const favoriteOperation = (services: RecordServices) => {
   return Effect.fn('Generations.favorite')(function* (ref: GenerationRef) {
-    yield* services.draftAccess.composition(ref.draftId);
-    const generations = yield* Generations;
+    yield* services.draftAccess.confirm(ref.draftId);
+    const favorites = yield* Favorites;
     const now = yield* DateTime.now;
-    const marked = yield* generations.favorite(ref, now);
+    const marked = yield* favorites.favorite(ref, now);
 
     const favoritedAt = yield* domain(() => {
       return requireMarkedFavorite(marked);
@@ -56,9 +55,9 @@ const favoriteOperation = (services: RecordServices) => {
  */
 const unfavoriteOperation = (services: RecordServices) => {
   return Effect.fn('Generations.unfavorite')(function* (ref: GenerationRef) {
-    yield* services.draftAccess.composition(ref.draftId);
-    const generations = yield* Generations;
-    const unmarked = yield* generations.unfavorite(ref);
+    yield* services.draftAccess.confirm(ref.draftId);
+    const favorites = yield* Favorites;
+    const unmarked = yield* favorites.unfavorite(ref);
 
     yield* domain(() => {
       return requireUnmarkedFavorite(unmarked);

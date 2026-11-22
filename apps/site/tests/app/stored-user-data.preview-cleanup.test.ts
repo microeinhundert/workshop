@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect } from 'effect';
 
+import { UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { storedKeys, storeObject } from '#tests/helpers/bucket.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -73,7 +74,7 @@ describe('Scoped preview storage cleanup', () => {
   it.effect('preserves another owner’s variants', () => {
     return Effect.gen(function* () {
       const bucket = scriptedBucket();
-      const other = `${previewPrefix(WIRE_REF, 'bob')}v1/gallery-480`;
+      const other = `${previewPrefix(WIRE_REF, UserIdSchema.make('bob'))}v1/gallery-480`;
       yield* storeObject(bucket, other, 'preview');
 
       yield* (yield* ownerResults(bucket)).removePreviews(REF);

@@ -1,5 +1,5 @@
 import type { Handler } from '@studio/site/tests/helpers/worker-requests.ts';
-import { Result } from 'effect';
+import { Result, String } from 'effect';
 import { Url } from 'effect/http';
 
 import { SIGN_IN_COOKIE_NAME, SIGN_IN_COOKIE_VALUE } from '#src/site/sign-in-cookie.ts';
@@ -31,7 +31,7 @@ const forwardedHeaders = (incoming: Request, siteOrigin: string) => {
 export const siteHandler = (siteOrigin: string): Handler => {
   return (incoming) => {
     const target = Result.flatMap(Url.fromString(incoming.url), (url) => {
-      return Url.fromString(`${url.pathname}${url.search}`, siteOrigin);
+      return Url.fromString(String.concat(url.pathname, url.search), siteOrigin);
     });
 
     return Result.match(target, {

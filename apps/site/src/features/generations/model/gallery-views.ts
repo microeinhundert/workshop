@@ -1,18 +1,13 @@
 import { Schema, Struct } from 'effect';
 
 import { COMPOSITION_FIELDS } from '#src/features/drafts/model/composition-fields.ts';
-import { GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
+import { DraftAddressSchema } from '#src/features/drafts/model/draft-views.ts';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { GroupCountsSchema } from '#src/features/generations/model/group-counts.ts';
-import { GroupStatusSchema } from '#src/features/generations/model/group-status.ts';
-
-/**
- * The input a card shows of what its generation was made from, narrowed to the given input fields.
- */
-const shownInput = <const Keys extends readonly (keyof typeof GenerationInputSchema.fields)[]>(keys: Keys) => {
-  return Schema.optionalKey(Schema.Struct(Struct.pick(GenerationInputSchema.fields, keys)));
-};
+import { GroupProjectionSchema } from '#src/features/generations/model/group-projection.ts';
+import { shownInput } from '#src/features/generations/model/shown-input.ts';
+import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 
 /**
  * Fields every gallery and history card shows: the generation, when and how it was made, its status and prompt, plus
@@ -31,11 +26,8 @@ const CARD_FIELDS = {
  */
 export const GroupCardSchema = Schema.Struct({
   ...CARD_FIELDS,
-  count: Schema.Int,
-  counts: GroupCountsSchema,
-  coverRequestId: Schema.OptionFromOptionalKey(Schema.String),
+  ...GroupProjectionSchema.fields,
   kind: Schema.Literal('group'),
-  status: GroupStatusSchema,
   viewUrl: Schema.String,
 });
 
@@ -46,26 +38,31 @@ export const GroupCardSchema = Schema.Struct({
 export const SingleCardSchema = Schema.Struct({
   ...CARD_FIELDS,
   ...FAVORITE_FIELDS,
-  kind: Schema.optionalKey(Schema.Literal('single')),
+  kind: Schema.Literal('single'),
 });
 
 /**
- * Any gallery card: a group or a single generation.
+ * Any gallery card: a group or a single generation, told apart by its `kind`.
  */
-export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSchema]);
-
-/**
- * Longest listing cursor accepted, rejecting oversized values before they reach storage listing.
- */
-const MAX_CURSOR_LENGTH = 4096;
+export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSchema]).pipe(Schema.toTaggedUnion('kind'));
 
 /**
  * Where the gallery or a draft's history starts: after the cursor it names, or at the newest generation when it names
- * none. A cursor is never empty nor longer than any cursor storage issues.
+ * none.
  */
 export const GalleryPositionSchema = Schema.Struct({
-  cursor: Schema.optionalKey(Schema.NonEmptyString.check(Schema.isMaxLength(MAX_CURSOR_LENGTH))),
+  cursor: Schema.optionalKey(ListingCursorSchema),
 });
+
+/**
+ * Where the gallery or a draft's history starts.
+ */
+export type GalleryPosition = typeof GalleryPositionSchema.Type;
+
+/**
+ * Where a draft's history starts: the draft, and the position of its first entry.
+ */
+export const HistoryPositionSchema = GalleryPositionSchema.mapFields(Struct.assign(DraftAddressSchema.fields));
 
 /**
  * Which generations the gallery shows besides all of them: only the favorites.
@@ -81,11 +78,23 @@ export const GalleryQuerySchema = Schema.Struct({
 });
 
 /**
+ * What a gallery URL's query names.
+ */
+export type GalleryQuery = typeof GalleryQuerySchema.Type;
+
+/**
+ * Where the page a gallery query names starts, whichever generations it shows.
+ */
+export const galleryPosition = (query: GalleryQuery): GalleryPosition => {
+  return Struct.omit(query, ['filter']);
+};
+
+/**
  * One page of the gallery and the cursor of the next page.
  */
 export const GalleryPageSchema = Schema.Struct({
   generations: Schema.Array(GenerationCardSchema),
-  nextCursor: Schema.OptionFromOptionalKey(Schema.String),
+  nextCursor: Schema.OptionFromOptionalKey(ListingCursorSchema),
 });
 
 /**
@@ -94,14 +103,15 @@ export const GalleryPageSchema = Schema.Struct({
 const HistoryEntrySchema = Schema.Struct({
   ...CARD_FIELDS,
   input: shownInput(['boxes', 'parent', 'prompt']),
+  kind: Schema.Literal('single'),
 });
 
 /**
  * One page of a draft's generation history, with the draft's own parent and the cursor of the next page.
  */
 export const HistoryPageSchema = Schema.Struct({
-  draftId: Schema.String,
+  draftId: DraftIdSchema,
   generations: Schema.Array(Schema.Union([GroupCardSchema, HistoryEntrySchema])),
-  nextCursor: Schema.OptionFromOptionalKey(Schema.String),
+  nextCursor: Schema.OptionFromOptionalKey(ListingCursorSchema),
   parent: COMPOSITION_FIELDS.parent,
 });

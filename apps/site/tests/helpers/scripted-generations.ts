@@ -4,7 +4,7 @@ import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
 import type { SaveOutcome } from '#src/features/generations/model/save-outcome.ts';
-import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
+import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
@@ -18,45 +18,21 @@ export interface ScriptedGenerations extends GenerationRepository {
 }
 
 /**
- * The repository operations a scripted repository passes through to the production repository unchanged.
+ * The given user's SQL generation repository whose claims and saves run through scripted operations.
  */
-const passedThrough = (repository: SqlGenerations): Omit<GenerationRepository, 'claim' | 'save'> => {
+export const scriptedGenerations = (records: UserDatabase): ScriptedGenerations => {
+  const repository = new SqlGenerations(records);
+  const claims = scriptedOperation(repository.claim);
+  const saves = scriptedOperation(repository.save);
+
   return {
-    favorite: (ref, now) => {
-      return repository.favorite(ref, now);
-    },
+    claim: claims.run,
+    claims,
     get: (ref) => {
       return repository.get(ref);
     },
     list: repository.list,
     listAll: repository.listAll,
-    listFavorites: (cursor) => {
-      return repository.listFavorites(cursor);
-    },
-    members: (group) => {
-      return repository.members(group);
-    },
-    startGroup: (original, group) => {
-      return repository.startGroup(original, group);
-    },
-    unfavorite: (ref) => {
-      return repository.unfavorite(ref);
-    },
-  };
-};
-
-/**
- * The given user's SQL generation repository whose claims and saves run through scripted operations.
- */
-export const scriptedGenerations = (database: RecordDatabase, userId: string): ScriptedGenerations => {
-  const repository = new SqlGenerations(database, userId);
-  const claims = scriptedOperation(repository.claim);
-  const saves = scriptedOperation(repository.save);
-
-  return {
-    ...passedThrough(repository),
-    claim: claims.run,
-    claims,
     repository,
     save: saves.run,
     saves,

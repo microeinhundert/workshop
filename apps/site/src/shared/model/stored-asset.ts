@@ -1,4 +1,4 @@
-import { Effect, Schema, Struct } from 'effect';
+import { Effect, Schema, Struct, Tuple } from 'effect';
 
 import type { Operation } from '#src/shared/model/operation.ts';
 
@@ -20,7 +20,7 @@ export type AssetMetadata = typeof AssetMetadataSchema.Type;
 /**
  * The media type and size of a stored file, which the views describing it show.
  */
-export const ASSET_TYPE_AND_SIZE_KEYS = ['mime', 'size'] as const;
+export const ASSET_TYPE_AND_SIZE_KEYS = Tuple.make('mime', 'size');
 
 /**
  * The fields of a stored file's media type and size, which the views describing it spread.

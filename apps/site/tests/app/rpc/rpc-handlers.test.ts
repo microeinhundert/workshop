@@ -3,7 +3,7 @@ import { assertSome } from '@effect/vitest/utils';
 import { Array, Effect, Option, Stream, String } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRpcs } from '#src/shared/rpc/studio-rpcs.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { completed, requestedGroup, submitted } from '#tests/helpers/application-scenarios.ts';
@@ -45,7 +45,7 @@ layer(handlersLayer, {
 
       const repeat = yield* client.Repeat({
         ...ref,
-        repeatRequestId: IdentifierSchema.make('repeat-1'),
+        repeatRequestId: RequestIdSchema.make('repeat-1'),
       });
 
       assert.deepStrictEqual([repeat.requestId, repeat.repeatOf], ['repeat-1', ref.requestId]);
@@ -60,7 +60,7 @@ layer(handlersLayer, {
 
       const group = yield* client.AddToGroup({
         ...address,
-        additionRequestId: IdentifierSchema.make('more'),
+        additionRequestId: RequestIdSchema.make('more'),
         count: 2,
       });
 

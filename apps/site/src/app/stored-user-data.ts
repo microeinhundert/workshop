@@ -10,39 +10,59 @@ import { R2Images } from '#src/features/drafts/api/r2-images.ts';
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
+import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
+import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
+import { Favorites } from '#src/features/generations/model/favorite-repository.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { R2Results } from '#src/features/results/api/r2-results.ts';
 import { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
-import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
+import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import type { ObjectBucket } from '#src/shared/api/object-bucket.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import { credentialEncryptionKey } from '#src/shared/lib/credential-encryption-key.ts';
+import type { UserId } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Where one user's data lives: the shared R2 bucket for image bytes and the request's database for records.
  */
-interface UserStores {
+interface UserStores extends UserDatabase {
   readonly bucket: ObjectBucket;
-  readonly database: RecordDatabase;
-  readonly userId: string;
 }
 
 /**
  * Binds every repository to one user: record repositories query only that user's rows, and blob stores address only
  * that user's R2 key prefix, so no adapter can reach another user's data.
  */
-export const storageAdapters = ({ bucket, database, userId }: UserStores) => {
-  const storage = new UserStorage(bucket, userId);
+export const storageAdapters = (stores: UserStores) => {
+  const storage = new UserStorage(stores.bucket, stores.userId);
 
   return {
-    compositions: new SqlCompositions(database.sql, userId),
-    generations: new SqlGenerations(database, userId),
+    compositions: new SqlCompositions(stores),
+    favorites: new SqlGenerationFavorites(stores),
+    generations: new SqlGenerations(stores),
+    groupMemberships: new SqlGenerationGroups(stores),
     images: new R2Images(storage),
-    results: new R2Results(storage, new SqlPreviewDimensions(database.sql, userId)),
+    results: new R2Results(storage, new SqlPreviewDimensions(stores)),
   };
+};
+
+/**
+ * The context of one user's repositories on their stores.
+ */
+const userRepositories = (stores: UserStores) => {
+  const adapters = storageAdapters(stores);
+
+  return Context.make(Compositions, adapters.compositions).pipe(
+    Context.add(Favorites, adapters.favorites),
+    Context.add(Generations, adapters.generations),
+    Context.add(GroupMemberships, adapters.groupMemberships),
+    Context.add(Images, adapters.images),
+    Context.add(Results, adapters.results),
+  );
 };
 
 /**
@@ -74,30 +94,24 @@ interface UserDataSources {
  */
 export const storedUserData = ({ crypto, databases, environment, gate }: UserDataSources) => {
   return UserData.of({
-    open: Effect.fn('UserData.open')(function* (userId: string) {
+    open: Effect.fn('UserData.open')(function* (userId: UserId) {
       const configuration = yield* ConfigProvider.ConfigProvider;
       const encryptionKey = CREDENTIAL_KEY.pipe(Effect.provideService(ConfigProvider.ConfigProvider, configuration));
       const database = yield* databases.open(environment);
       yield* gate(database.migrator);
 
-      const adapters = storageAdapters({
+      const stores: UserStores = {
         bucket: environment.BUCKET,
         database,
         userId,
-      });
+      };
 
-      const credentials = new EncryptedCredentialVault(database.sql, {
+      const credentials = new EncryptedCredentialVault(stores, {
         crypto,
         encryptionKey,
-        userId,
       });
 
-      return Context.make(Compositions, adapters.compositions).pipe(
-        Context.add(Generations, adapters.generations),
-        Context.add(Images, adapters.images),
-        Context.add(Results, adapters.results),
-        Context.add(Credentials, credentials),
-      );
+      return Context.add(userRepositories(stores), Credentials, credentials);
     }),
   });
 };

@@ -1,7 +1,7 @@
 import { Array, Result, Schema, String } from 'effect';
 
 import { GroupRequestCountSchema, MAX_GROUP_REQUEST_COUNT } from '#src/features/drafts/model/group-request-count.ts';
-import { type GenerationRef, requireGenerationRef } from '#src/shared/model/identifiers.ts';
+import { type DraftId, type GenerationRef, type RequestId, requireGenerationRef } from '#src/shared/model/identifiers.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -21,7 +21,7 @@ const POSITION_DIGITS = 2;
  */
 export interface GroupRequest {
   readonly count: number;
-  readonly requestId: string;
+  readonly requestId: RequestId;
 }
 
 /**
@@ -63,7 +63,7 @@ export const requireUnreservedRequestId = (ref: GenerationRef): Result.Result<vo
  * The references of the images a group request adds, in order. Each derives from its position and the digest of the
  * group's and the request's IDs, so repeating the request names the same images and pays for none twice.
  */
-export const groupRequestMembers = (draftId: string, requestDigest: string, count: number) => {
+export const groupRequestMembers = (draftId: DraftId, requestDigest: string, count: number) => {
   return Result.all(
     Array.makeBy(count, (index) => {
       const position = String.padStart(POSITION_DIGITS, '0')(`${index + 1}`);

@@ -4,7 +4,7 @@ import { answerAlways, answerNext, recordedCalls } from '@studio/test-kit/script
 import { Array, Effect, Fiber, Function, MutableRef, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { AcceptedSubmissionSchema } from '#src/features/generations/model/provider-outcome.ts';
+import { AcceptedSubmissionSchema, BflJobIdSchema, BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
@@ -22,8 +22,8 @@ const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
 
     return Effect.succeed(
       AcceptedSubmissionSchema.make({
-        bflId: `job-${index}`,
-        pollingUrl: `poll-${index}`,
+        bflId: BflJobIdSchema.make(`job-${index}`),
+        pollingUrl: BflPollingUrlSchema.make(`poll-${index}`),
       }),
     );
   });
@@ -46,7 +46,10 @@ const checkedUrlsAfter = (earlier: number) => {
 const pendingSixMembers = Effect.gen(function* () {
   yield* numberPollingUrls;
   const started = yield* startedGroup(6);
-  yield* started.app.submitGroup(started.ref, 6);
+  yield* started.app.submitGroup({
+    ...started.ref,
+    count: 6,
+  });
   yield* keepPending;
 
   return started;
@@ -60,7 +63,7 @@ layer(applicationLayer, {
       return Effect.gen(function* () {
         const { app } = yield* startedGroup(3);
 
-        const { generations } = yield* app.listGenerations();
+        const { generations } = yield* app.listGenerations({});
 
         const listed = Array.map(generations, (card) => {
           return card.requestId;
@@ -74,7 +77,9 @@ layer(applicationLayer, {
       return Effect.gen(function* () {
         const { app, draft } = yield* startedGroup(3);
 
-        const { generations } = yield* app.history(draft.id);
+        const { generations } = yield* app.history({
+          draftId: draft.id,
+        });
 
         assert.lengthOf(generations, 1);
       });
@@ -95,7 +100,10 @@ layer(applicationLayer, {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(4);
 
-        yield* app.pollGroup(ref, 0);
+        yield* app.pollGroup({
+          ...ref,
+          pollCursor: 0,
+        });
 
         yield* expectSubmissions(3);
       });
@@ -105,7 +113,10 @@ layer(applicationLayer, {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(3);
 
-        const polled = yield* app.pollGroup(ref, 0);
+        const polled = yield* app.pollGroup({
+          ...ref,
+          pollCursor: 0,
+        });
 
         assert.strictEqual(polled.counts.ready, 3);
       });
@@ -114,9 +125,16 @@ layer(applicationLayer, {
     it.effect('resumes the next poll at the members after those already checked', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* pendingSixMembers;
-        const first = yield* app.pollGroup(ref, 0);
 
-        yield* app.pollGroup(ref, first.nextPollCursor);
+        const first = yield* app.pollGroup({
+          ...ref,
+          pollCursor: 0,
+        });
+
+        yield* app.pollGroup({
+          ...ref,
+          pollCursor: first.nextPollCursor,
+        });
 
         const checked = yield* checkedUrlsAfter(3);
         assert.deepStrictEqual(checked, ['poll-3', 'poll-4', 'poll-5']);
@@ -139,7 +157,10 @@ layer(applicationLayer, {
           ),
         );
 
-        const polled = yield* app.pollGroup(ref, 0);
+        const polled = yield* app.pollGroup({
+          ...ref,
+          pollCursor: 0,
+        });
 
         assert.strictEqual(polled.counts.ready, 2);
         assert.lengthOf(polled.pollErrors, 1);
@@ -163,7 +184,10 @@ layer(applicationLayer, {
         const { app, group } = yield* startedGroup(2);
         const member = yield* memberRef(group, 0);
 
-        yield* app.waitForGeneration(member, 0);
+        yield* app.waitForGeneration({
+          ...member,
+          waitSeconds: 0,
+        });
 
         const cover = yield* listedCover(app);
         assertSome(cover, member.requestId);
@@ -175,7 +199,10 @@ layer(applicationLayer, {
         const { app, ref } = yield* startedGroup(2);
         yield* keepPending;
 
-        const polled = yield* app.pollGroup(ref, 0);
+        const polled = yield* app.pollGroup({
+          ...ref,
+          pollCursor: 0,
+        });
 
         assert.isTrue(polled.polling.continuePolling);
       });
@@ -213,7 +240,10 @@ layer(applicationLayer, {
     it.effect('ends once the group settles', () => {
       return Effect.gen(function* () {
         const { app, ref } = yield* startedGroup(6);
-        yield* app.submitGroup(ref, 6);
+        yield* app.submitGroup({
+          ...ref,
+          count: 6,
+        });
 
         const following = yield* Effect.forkScoped(Stream.runCollect(app.groupProgress(ref)));
         yield* TestClock.adjust('2 seconds');
