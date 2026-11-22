@@ -1,4 +1,4 @@
-import { Context } from 'effect';
+import { Context, type Option } from 'effect';
 
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
@@ -6,11 +6,12 @@ import type { Operation } from '#src/shared/model/operation.ts';
 import type { RangeImageSource } from '#src/shared/model/stored-asset.ts';
 
 /**
- * Port that reads a stored result's dimensions and renders a resized preview of it.
+ * Port that reads a stored result's dimensions and renders a resized preview of it. A render asks `isNeeded` once it is
+ * about to start, after any wait for the codec, and renders nothing when another request has cached the preview since.
  */
 export interface PreviewRenderer {
   readonly inspect: (source: RangeImageSource) => Operation<Dimensions>;
-  readonly render: (source: RangeImageSource, spec: PreviewSpec) => Operation<ImageBytes>;
+  readonly render: (source: RangeImageSource, spec: PreviewSpec, isNeeded: Operation<boolean>) => Operation<Option.Option<ImageBytes>>;
 }
 
 /**

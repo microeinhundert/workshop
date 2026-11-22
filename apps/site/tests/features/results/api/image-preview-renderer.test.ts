@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { png } from '@studio/test-kit/png-images.ts';
-import { Bytes, Effect, Match, Ref } from 'effect';
+import { Bytes, Effect, Match, Option, Ref } from 'effect';
 import type { Image } from 'purejsimage/browser';
 
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
@@ -62,7 +62,7 @@ const detailSpec = (width: number): PreviewSpec => {
  * Renders a detail preview of the given bytes.
  */
 const renderDetail = (bytes: Uint8Array, width: number) => {
-  return new ImagePreviewRenderer().render(source(bytes), detailSpec(width));
+  return Effect.map(new ImagePreviewRenderer().render(source(bytes), detailSpec(width), Effect.succeed(true)), Option.getOrThrow);
 };
 
 /**
@@ -189,6 +189,14 @@ describe('Image preview renderer', () => {
       const preview = yield* renderDetail(bytes, 640);
 
       assert.deepStrictEqual(dimensionsOf(preview.data), [640, 640]);
+    });
+  });
+
+  it.effect('renders nothing when the preview is no longer needed once the codec is free', () => {
+    return Effect.gen(function* () {
+      const preview = yield* new ImagePreviewRenderer().render(source(png()), detailSpec(320), Effect.succeed(false));
+
+      assert.isTrue(Option.isNone(preview));
     });
   });
 

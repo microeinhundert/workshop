@@ -139,12 +139,12 @@ export const PreviewImageFallback = (
 
 /**
  * A preview image in one of Studio's layouts, with the responsive `srcset` and `sizes` of its variant; until there is
- * an image it shows the placeholder, and once the image fails to load it explains that the preview is unavailable. Every
+ * an image it shows the placeholder, and a failed load is tried again a few times before it explains that the preview is unavailable. Every
  * variant lays its image over a blurred copy of it, which loads the same rendition and fills the frame around the image
  * whatever its aspect ratio.
  */
 export const PreviewImage = (handle: Handle<PreviewImageProps>) => {
-  const { failed, markFailed } = useLoadFailure(handle);
+  const { failed, markFailed, retrying } = useLoadFailure(handle);
 
   return () => {
     const { props } = handle;
@@ -152,6 +152,10 @@ export const PreviewImage = (handle: Handle<PreviewImageProps>) => {
 
     if (failed()) {
       return <PreviewImageFallback variant={props.variant}>{unavailable}</PreviewImageFallback>;
+    }
+
+    if (retrying()) {
+      return <PreviewImageFrame variant={props.variant}>{null}</PreviewImageFrame>;
     }
 
     if (props.src === undefined) {

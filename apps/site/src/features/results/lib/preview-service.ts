@@ -48,10 +48,18 @@ const imageInfo = Effect.fn('Previews.imageInfo')(function* ({ renderer, results
 });
 
 /**
- * Renders a preview from the stored original and caches it, unless the generation was deleted while rendering.
+ * Renders a preview from the stored original and caches it, unless the generation was deleted while rendering. A
+ * request that waited for the codec while another one rendered the same preview finds it cached and renders nothing.
  */
-const renderAndCachePreview = Effect.fnUntraced(function* ({ renderer, storedResult }: PreviewDependencies, ready: ReadyResult, spec: PreviewSpec) {
-  const image = yield* renderer.render(ready.bytes, spec);
+const renderAndCachePreview = Effect.fnUntraced(function* ({ renderer, results, storedResult }: PreviewDependencies, ready: ReadyResult, spec: PreviewSpec) {
+  const isMissing = Effect.map(results.getPreview(ready.generation.ref, spec.key), Option.isNone);
+  const rendered = yield* renderer.render(ready.bytes, spec, isMissing);
+
+  if (Option.isNone(rendered)) {
+    return;
+  }
+
+  const image = rendered.value;
   yield* storedResult.store(
     DerivedFileSchema.cases.Preview.make({
       image,

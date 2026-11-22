@@ -1,4 +1,4 @@
-import { Cause, Effect, ErrorReporter, Layer, Match, Number, Struct } from 'effect';
+import { Cause, Effect, ErrorReporter, Layer, Match, Number, Option, Struct } from 'effect';
 import type { Image, ImageMetadata } from 'purejsimage/browser';
 
 import { MAX_RESULT_BYTES } from '#src/features/generations/api/bfl-result-download-limit.ts';
@@ -7,7 +7,8 @@ import { PreviewImages, type PreviewRenderer } from '#src/features/results/model
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { withCodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { openImage } from '#src/shared/api/opened-image.ts';
-import type { Dimensions } from '#src/shared/model/images.ts';
+import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
+import type { Operation } from '#src/shared/model/operation.ts';
 import type { RangeImageSource } from '#src/shared/model/stored-asset.ts';
 import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 
@@ -176,6 +177,19 @@ const renderPreview = Effect.fnUntraced(function* (source: RangeImageSource, spe
 });
 
 /**
+ * Renders a preview when `isNeeded` says so, failing with the typed preview failure when the render fails or crashes.
+ */
+const renderIfNeeded = Effect.fnUntraced(function* (source: RangeImageSource, spec: PreviewSpec, isNeeded: Operation<boolean>) {
+  if (!(yield* isNeeded)) {
+    return Option.none<ImageBytes>();
+  }
+
+  const image = yield* renderPreview(source, spec).pipe(Effect.mapError(previewUnavailable), Effect.catchDefect(reportedPreviewUnavailable));
+
+  return Option.some(image);
+});
+
+/**
  * Preview renderer that decodes images in the Worker with purejsimage.
  */
 export class ImagePreviewRenderer implements PreviewRenderer {
@@ -194,12 +208,13 @@ export class ImagePreviewRenderer implements PreviewRenderer {
   }
 
   /**
-   * Renders a preview under the shared codec permit; rendering is uninterruptible so codec memory is always released.
-   * A failed read or encode becomes the typed preview failure; a crash of the foreign codec is reported as a defect
-   * before it becomes that failure too, so the original stays downloadable without the bug going unseen.
+   * Renders a preview under the shared codec permit, unless `isNeeded` reports under it that the preview is no longer
+   * missing; rendering is uninterruptible so codec memory is always released. A failed read or encode becomes the typed
+   * preview failure; a crash of the foreign codec is reported as a defect before it becomes that failure too, so the
+   * original stays downloadable without the bug going unseen.
    */
-  render(source: RangeImageSource, spec: PreviewSpec) {
-    const rendered = renderPreview(source, spec).pipe(Effect.mapError(previewUnavailable), Effect.catchDefect(reportedPreviewUnavailable));
+  render(source: RangeImageSource, spec: PreviewSpec, isNeeded: Operation<boolean>) {
+    const rendered = renderIfNeeded(source, spec, isNeeded);
 
     return Effect.uninterruptible(rendered).pipe(withCodecPermit(previewBusy));
   }

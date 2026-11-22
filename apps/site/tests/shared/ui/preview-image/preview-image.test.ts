@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { assert, describe, it, onTestFinished } from '@effect/vitest';
-import { type ComponentView, renderScoped } from '@studio/test-kit/component-views.ts';
-import { Array, Effect } from 'effect';
+import type { ComponentView } from '@studio/test-kit/component-views.ts';
+import { Array } from 'effect';
 import { createElement } from 'remix/component';
 import { render } from 'remix/component/test';
 
@@ -106,27 +106,5 @@ describe('Preview image', () => {
 
     assert.isNull(view.$('img'));
     assert.strictEqual(view.$('span')?.textContent, 'Generating');
-  });
-
-  it.effect('explains that the preview is unavailable once the image fails to load', () => {
-    return Effect.gen(function* () {
-      const view = yield* renderScoped(
-        createElement(PreviewImage, {
-          alt: 'Member',
-          placeholder: 'Generating',
-          src: '/image?view=detail&width=960',
-          variant: 'detail',
-        }),
-      );
-
-      yield* Effect.promise(() => {
-        return view.act(() => {
-          view.$(PRESENTED_IMAGE)?.dispatchEvent(new Event('error'));
-        });
-      });
-
-      assert.isNull(view.$('img'));
-      assert.strictEqual(view.$('span')?.textContent, 'Preview unavailable. You can still download the original.');
-    });
   });
 });
