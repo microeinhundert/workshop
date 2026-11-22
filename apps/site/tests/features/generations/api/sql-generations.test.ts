@@ -6,7 +6,7 @@ import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts
 import { Generation } from '#src/features/generations/model/generation.ts';
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
 import { SAVE_OUTCOME, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema, UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { CREATED, generation } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -32,8 +32,8 @@ const ownerGenerations = Effect.gen(function* () {
 const pendingRequest = (draftId: string, requestId: string, minutes = 0) => {
   return Generation.make({
     created: DateTime.addDuration(CREATED, Duration.minutes(minutes)),
-    draftId: IdentifierSchema.make(draftId),
-    requestId: IdentifierSchema.make(requestId),
+    draftId: DraftIdSchema.make(draftId),
+    requestId: RequestIdSchema.make(requestId),
     resolution: '2k',
     status: 'Pending',
   });
@@ -193,9 +193,9 @@ describe('SQL generation repository', () => {
       yield* saveIndexed(generations, Function.constant('draft'));
       yield* generations.save(pendingRequest('other', 'request', 200));
 
-      const first = yield* generations.list('draft', {});
+      const first = yield* generations.list(DraftIdSchema.make('draft'), {});
 
-      const second = yield* generations.list('draft', {
+      const second = yield* generations.list(DraftIdSchema.make('draft'), {
         cursor: yield* Effect.fromOption(first.nextCursor),
       });
 
@@ -222,7 +222,7 @@ describe('SQL generation repository', () => {
   it.effect('keeps every user to their own records', () => {
     return Effect.gen(function* () {
       const database = yield* migratedDatabase;
-      yield* new SqlGenerations(userRecords(database, 'bob')).save(generation('Pending'));
+      yield* new SqlGenerations(userRecords(database, UserIdSchema.make('bob'))).save(generation('Pending'));
 
       const page = yield* new SqlGenerations(userRecords(database, OWNER)).listAll({});
 

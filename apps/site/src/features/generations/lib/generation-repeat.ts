@@ -1,4 +1,4 @@
-import { DateTime, Effect, Option, Result } from 'effect';
+import { DateTime, Effect, Function, Option, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
@@ -14,7 +14,7 @@ import type { Generation } from '#src/features/generations/model/generation.ts';
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import { type GenerationRef, GenerationRefSchema, newIdentifier, requireGenerationRef } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, GenerationRefSchema, newId, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -27,20 +27,16 @@ interface RepeatServices<Failure, Requirements> extends RecordServices {
 }
 
 /**
- * Fails unless the repeat's request ID is an identifier a caller may use, answering the repeat's reference in the
+ * Fails when the repeat's request ID is one reserved for group members, answering the repeat's reference in the
  * original's draft.
  */
-const requireRepeatRef = (original: GenerationRef, repeatRequestId: string) => {
-  return Result.gen(function* () {
-    const ref = yield* requireGenerationRef({
-      draftId: original.draftId,
-      requestId: repeatRequestId,
-    });
+const requireRepeatRef = (original: GenerationRef, repeatRequestId: RequestId) => {
+  const ref = {
+    draftId: original.draftId,
+    requestId: repeatRequestId,
+  };
 
-    yield* requireUnreservedRequestId(ref);
-
-    return ref;
-  });
+  return Result.map(requireUnreservedRequestId(ref), Function.constant(ref));
 };
 
 /**
@@ -65,7 +61,7 @@ const loadOriginal = Effect.fn('Generations.loadOriginal')(function* (ref: Gener
  * belongs to afterwards, the one a concurrent repeat started included.
  */
 const startGroup = Effect.fn('Generations.startGroup')(function* (random: SecureRandom.SecureRandom['Service'], original: Generation, composition: Composition) {
-  const requestId = yield* newIdentifier(random);
+  const requestId = yield* newId(RequestIdSchema, random);
   const now = yield* DateTime.now;
 
   const candidate = yield* domain(() => {

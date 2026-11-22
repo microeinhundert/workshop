@@ -9,8 +9,8 @@ import type { PollOutcomeSchema, StoredResultSchema, UnlinkedPollOutcome, Unlink
 import type { GroupDeletionSchema, GroupItemSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import type { PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
 import type { LineageLinkSchema, ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { presentText } from '#src/shared/lib/present-text.ts';
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, previewImageUrl } from '#src/shared/lib/preview-images.ts';
+import type { DraftId, RequestId } from '#src/shared/model/identifiers.ts';
 
 /**
  * A view as a facade operation returns it: its wire shape without the links this module adds to it.
@@ -48,7 +48,7 @@ type GroupItem = Unlinked<typeof GroupItemSchema.Type, 'downloadUrl' | 'imageUrl
  * renders in.
  */
 interface PreviewContext {
-  readonly draftId: string;
+  readonly draftId: DraftId;
   readonly links: StudioLinks;
   readonly view: typeof PreviewViewSchema.Type;
 }
@@ -56,7 +56,7 @@ interface PreviewContext {
 /**
  * The preview image link of a generation in a view, when it has an image.
  */
-const previewLink = (coverId: Option.Option<string>, { draftId, links, view }: PreviewContext) => {
+const previewLink = (coverId: Option.Option<RequestId>, { draftId, links, view }: PreviewContext) => {
   const width = Match.value(view).pipe(Match.when('detail', Function.constant(DETAIL_PREVIEW_WIDTH)), Match.when('gallery', Function.constant(GALLERY_PREVIEW_WIDTH)), Match.exhaustive);
 
   return Option.match(coverId, {
@@ -79,8 +79,8 @@ const previewLink = (coverId: Option.Option<string>, { draftId, links, view }: P
 /**
  * The generation whose image a card or member shows: its own, once it is ready.
  */
-const readyImageId = (shown: { readonly requestId: string; readonly status: string }) => {
-  return Option.filter(presentText(shown.requestId), () => {
+const readyImageId = (shown: { readonly requestId: RequestId; readonly status: string }) => {
+  return Option.liftPredicate(shown.requestId, () => {
     return isGenerationReady(shown.status);
   });
 };

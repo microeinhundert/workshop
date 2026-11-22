@@ -1,12 +1,12 @@
 import type { WireArguments } from '@studio/test-kit/wire.ts';
 import { Schema } from 'effect';
 
-import { GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, GenerationRefSchema, RequestIdSchema, UserIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Signed-in user every fixture request acts as unless a test names another.
  */
-export const OWNER = 'alice';
+export const OWNER = UserIdSchema.make('alice');
 
 /**
  * Origin the Studio fixture serves requests from.
@@ -43,7 +43,7 @@ export const viewUrl = (ref: WireRef) => {
  */
 export const generationRef = (draftId: string, requestId: string) => {
   return GenerationRefSchema.make({
-    draftId: IdentifierSchema.make(draftId),
-    requestId: IdentifierSchema.make(requestId),
+    draftId: DraftIdSchema.make(draftId),
+    requestId: RequestIdSchema.make(requestId),
   });
 };

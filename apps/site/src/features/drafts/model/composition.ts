@@ -12,7 +12,7 @@ import { DEFAULT_RESOLUTION, type Resolution } from '#src/features/drafts/model/
 import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
 import { nextStage, requireStageAnswers } from '#src/features/drafts/model/stage-progress.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
-import type { GenerationRef, Identifier } from '#src/shared/model/identifiers.ts';
+import type { DraftId, GenerationRef, RequestId } from '#src/shared/model/identifiers.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -41,7 +41,7 @@ export type CompositionChanges = typeof CompositionChangesSchema.Type;
  * What a follow-up draft branches from: the completed generation, its saved input and the edit instruction.
  */
 interface BranchInput {
-  readonly id: Identifier;
+  readonly id: DraftId;
   readonly instruction: string;
   readonly now: DateTime.Utc;
   readonly parent: GenerationRef;
@@ -233,7 +233,7 @@ export class Composition extends Schema.Class<
   /**
    * Starts an empty draft with no images and no confirmed answers.
    */
-  static create(id: Identifier, now: DateTime.Utc) {
+  static create(id: DraftId, now: DateTime.Utc) {
     return Composition.make({
       answers: {},
       boxes: [],
@@ -250,7 +250,7 @@ export class Composition extends Schema.Class<
   /**
    * The draft a generation's saved input describes, ready to generate exactly that input again, as a repeat does.
    */
-  static fromInput(id: Identifier, input: GenerationInput, now: DateTime.Utc) {
+  static fromInput(id: DraftId, input: GenerationInput, now: DateTime.Utc) {
     return Composition.make({
       ...input,
       id,
@@ -317,7 +317,7 @@ export class Composition extends Schema.Class<
   /**
    * Records the request id of the generation submitted from this draft.
    */
-  markSubmitted(requestId: string, now: DateTime.Utc) {
+  markSubmitted(requestId: RequestId, now: DateTime.Utc) {
     return replaceFields(Composition, this, {
       lastJob: requestId,
       updated: now,

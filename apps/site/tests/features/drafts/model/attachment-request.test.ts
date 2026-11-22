@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
 import { AttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
+import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Decodes the arguments of an attach call into an attach request.
@@ -18,7 +19,7 @@ describe('Attach requests', () => {
       });
 
       assert.deepStrictEqual(request, {
-        draftId: 'draft',
+        draftId: DraftIdSchema.make('draft'),
         file: {},
         purpose: '',
         referenceKey: '',
@@ -37,7 +38,7 @@ describe('Attach requests', () => {
       });
 
       assert.deepStrictEqual(request, {
-        draftId: 'draft',
+        draftId: DraftIdSchema.make('draft'),
         purpose: 'Wardrobe',
         referenceKey: 'jacket',
         role: 'reference',

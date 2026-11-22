@@ -2,6 +2,7 @@ import { Predicate, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 
 import { type GenerationRecord, GenerationRecordSchema, isListedRecord, isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
+import { DraftIdSchema, RequestIdSchema, type UserId, UserIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * A generation or group record encoded as the JSON text of its row.
@@ -16,13 +17,13 @@ export const RecordBodySchema = Schema.fromJsonString(GenerationRecordSchema);
 const RecordColumnsSchema = Schema.Struct({
   body: RecordBodySchema,
   created: Schema.DateTimeUtcFromString,
-  draftId: Schema.String,
-  groupId: Schema.optionalKey(Schema.String),
+  draftId: DraftIdSchema,
+  groupId: Schema.optionalKey(RequestIdSchema),
   isListed: Schema.BooleanFromBit,
   kind: Schema.Literals(['generation', 'group']),
-  requestId: Schema.String,
+  requestId: RequestIdSchema,
   status: Schema.String,
-  userId: Schema.String,
+  userId: UserIdSchema,
 });
 
 /**
@@ -47,7 +48,7 @@ const groupColumn = (record: GenerationRecord) => {
  * The row of a record, encoded through `RecordColumnsSchema`: its keys, the columns listings filter and order by and
  * its group, all derived from the record, and its body.
  */
-export const recordRow = (userId: string, record: GenerationRecord) => {
+export const recordRow = (userId: UserId, record: GenerationRecord) => {
   return encodeColumns({
     ...groupColumn(record),
     body: record,

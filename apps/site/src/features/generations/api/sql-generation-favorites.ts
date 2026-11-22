@@ -9,7 +9,7 @@ import type { FavoriteRepository } from '#src/features/generations/model/favorit
 import type { GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
-import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, GenerationRefSchema, type UserId } from '#src/shared/model/identifiers.ts';
 
 /**
  * A generation to mark a favorite, and the favorite time it gets unless it already is one.
@@ -110,7 +110,7 @@ export class SqlGenerationFavorites implements FavoriteRepository {
     Effect.mapError(failure),
   );
 
-  readonly userId: string;
+  readonly userId: UserId;
 
   /**
    * Keeps the favorites of the given user's database.

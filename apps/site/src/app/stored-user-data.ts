@@ -22,6 +22,7 @@ import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import type { ObjectBucket } from '#src/shared/api/object-bucket.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import { credentialEncryptionKey } from '#src/shared/lib/credential-encryption-key.ts';
+import type { UserId } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
 
@@ -93,7 +94,7 @@ interface UserDataSources {
  */
 export const storedUserData = ({ crypto, databases, environment, gate }: UserDataSources) => {
   return UserData.of({
-    open: Effect.fn('UserData.open')(function* (userId: string) {
+    open: Effect.fn('UserData.open')(function* (userId: UserId) {
       const configuration = yield* ConfigProvider.ConfigProvider;
       const encryptionKey = CREDENTIAL_KEY.pipe(Effect.provideService(ConfigProvider.ConfigProvider, configuration));
       const database = yield* databases.open(environment);

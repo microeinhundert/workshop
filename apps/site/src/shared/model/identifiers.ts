@@ -10,21 +10,64 @@ import { ValidationError } from '#src/shared/model/studio-failures.ts';
 const IDENTIFIER_PATTERN = /^[a-zA-Z0-9_-]{1,80}$/u;
 
 /**
- * A validated identifier of a user, draft, generation or image.
+ * Text matching the identifier pattern, which every id kind brands as its own.
  */
-export const IdentifierSchema = Schema.String.check(Schema.isPattern(IDENTIFIER_PATTERN)).pipe(Schema.brand('Identifier'));
+const IdentifierBase = Schema.String.check(Schema.isPattern(IDENTIFIER_PATTERN));
 
 /**
- * A validated identifier of a user, draft, generation or image.
+ * The validated id of a signed-in user, which namespaces the user's storage.
  */
-export type Identifier = typeof IdentifierSchema.Type;
+export const UserIdSchema = IdentifierBase.pipe(Schema.brand('UserId'));
 
 /**
- * A fresh random identifier for a new draft, generation or image: a UUIDv4 from the secure random source.
+ * The validated id of a signed-in user, which namespaces the user's storage.
  */
-export const newIdentifier = (random: SecureRandom.SecureRandom['Service']) => {
+export type UserId = typeof UserIdSchema.Type;
+
+/**
+ * The validated id of a draft.
+ */
+export const DraftIdSchema = IdentifierBase.pipe(Schema.brand('DraftId'));
+
+/**
+ * The validated id of a draft.
+ */
+export type DraftId = typeof DraftIdSchema.Type;
+
+/**
+ * The validated id of a generation request within its draft; a group is addressed by the request id that started it.
+ */
+export const RequestIdSchema = IdentifierBase.pipe(Schema.brand('RequestId'));
+
+/**
+ * The validated id of a generation request within its draft; a group is addressed by the request id that started it.
+ */
+export type RequestId = typeof RequestIdSchema.Type;
+
+/**
+ * The validated id of an uploaded reference image.
+ */
+export const ImageIdSchema = IdentifierBase.pipe(Schema.brand('ImageId'));
+
+/**
+ * The validated id of an uploaded reference image.
+ */
+export type ImageId = typeof ImageIdSchema.Type;
+
+/**
+ * The id schema a fresh id is made by: any id kind's schema.
+ */
+interface IdMaker<Id> {
+  readonly make: (uuid: string) => Id;
+}
+
+/**
+ * A fresh random id of the kind its schema brands, for a new draft, generation or image: a UUIDv4 from the secure
+ * random source.
+ */
+export const newId = <Id>(schema: IdMaker<Id>, random: SecureRandom.SecureRandom['Service']) => {
   return Effect.map(random.uuidV4(), (uuid) => {
-    return IdentifierSchema.make(uuid);
+    return schema.make(uuid);
   });
 };
 
@@ -38,16 +81,16 @@ const invalidIdentifier = () => {
 };
 
 /**
- * Accepts a short URL-safe identifier.
+ * Accepts the untrusted id of a signed-in user.
  */
-export const requireIdentifier: (value: string) => Result.Result<Identifier, ValidationError> = flow(Schema.decodeResult(IdentifierSchema), Result.mapError(invalidIdentifier));
+export const requireUserId: (value: string) => Result.Result<UserId, ValidationError> = flow(Schema.decodeResult(UserIdSchema), Result.mapError(invalidIdentifier));
 
 /**
  * Identifies one generation request within a draft by the ids of both.
  */
 export const GenerationRefSchema = Schema.Struct({
-  draftId: IdentifierSchema,
-  requestId: IdentifierSchema,
+  draftId: DraftIdSchema,
+  requestId: RequestIdSchema,
 });
 
 /**

@@ -7,7 +7,7 @@ import { Composition } from '#src/features/drafts/model/composition.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
-import { IdentifierSchema, requireIdentifier } from '#src/shared/model/identifiers.ts';
+import { type DraftId, DraftIdSchema, type RequestId, type UserId } from '#src/shared/model/identifiers.ts';
 import { NotFoundError, StorageConflictError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -86,7 +86,7 @@ export class SqlCompositions implements CompositionRepository {
     execute: (draftId: string) => {
       return this.sql`SELECT body FROM drafts WHERE user_id = ${this.userId} AND id = ${draftId}`;
     },
-    Request: IdentifierSchema,
+    Request: DraftIdSchema,
     Result: StoredRowSchema,
   });
 
@@ -97,11 +97,7 @@ export class SqlCompositions implements CompositionRepository {
     {
       self: this,
     },
-    function* (id: string) {
-      const draftId = yield* domain(() => {
-        return requireIdentifier(id);
-      });
-
+    function* (draftId: DraftId) {
       const row = yield* this.findRow(draftId);
 
       return yield* Effect.transposeOption(
@@ -115,7 +111,7 @@ export class SqlCompositions implements CompositionRepository {
 
   readonly sql: SqlClient;
 
-  readonly userId: string;
+  readonly userId: UserId;
 
   /**
    * Answers whether the user has a draft under the id, reading none of its body.
@@ -124,11 +120,7 @@ export class SqlCompositions implements CompositionRepository {
     {
       self: this,
     },
-    function* (id: string) {
-      const draftId = yield* domain(() => {
-        return requireIdentifier(id);
-      });
-
+    function* (draftId: DraftId) {
       const found = yield* this.sql`SELECT 1 FROM drafts WHERE user_id = ${this.userId} AND id = ${draftId}`;
 
       return Array.isReadonlyArrayNonEmpty(found);
@@ -155,11 +147,7 @@ export class SqlCompositions implements CompositionRepository {
     {
       self: this,
     },
-    function* (id: string, requestId: string, now: DateTime.Utc) {
-      const draftId = yield* domain(() => {
-        return requireIdentifier(id);
-      });
-
+    function* (draftId: DraftId, requestId: RequestId, now: DateTime.Utc) {
       const stored = yield* this.findRow(draftId).pipe(Effect.mapError(failure));
 
       const row = yield* domain(() => {

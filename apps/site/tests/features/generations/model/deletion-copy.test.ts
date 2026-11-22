@@ -2,14 +2,14 @@ import { assert, describe, it } from '@effect/vitest';
 
 import { deletionChoices, deletionDescription, deletionTitle } from '#src/features/generations/model/deletion-copy.ts';
 import { generationDeletion, groupDeletion } from '#src/features/generations/model/deletion-target.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 describe('Deletion copy', () => {
   it('names the group size and explains what deleting a group leaves alone', () => {
     const target = groupDeletion({
       count: 4,
-      draftId: IdentifierSchema.make('draft'),
-      requestId: IdentifierSchema.make('group'),
+      draftId: DraftIdSchema.make('draft'),
+      requestId: RequestIdSchema.make('group'),
     });
 
     assert.strictEqual(deletionTitle(target), 'Delete this 4-image group?');
@@ -22,8 +22,8 @@ describe('Deletion copy', () => {
 
   it('explains what deleting a single generation leaves alone', () => {
     const target = generationDeletion({
-      draftId: IdentifierSchema.make('draft'),
-      requestId: IdentifierSchema.make('job'),
+      draftId: DraftIdSchema.make('draft'),
+      requestId: RequestIdSchema.make('job'),
     });
 
     assert.strictEqual(deletionTitle(target), 'Delete this generation?');

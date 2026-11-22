@@ -10,16 +10,15 @@ import type { GenerationRecord } from '#src/features/generations/model/generatio
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
 import { SAVE_OUTCOME, type SaveOutcome, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
-import { type GenerationRef, GenerationRefSchema, IdentifierSchema, requireIdentifier } from '#src/shared/model/identifiers.ts';
+import { type DraftId, DraftIdSchema, type GenerationRef, GenerationRefSchema, type UserId } from '#src/shared/model/identifiers.ts';
 
 /**
  * Where one draft's history continues: the draft, and the position after which its next page starts.
  */
 const DraftAfterSchema = Schema.Struct({
   after: ListingAfterSchema,
-  draftId: IdentifierSchema,
+  draftId: DraftIdSchema,
 });
 
 /**
@@ -44,7 +43,7 @@ export class SqlGenerations implements GenerationRepository {
 
   readonly sql: SqlClient;
 
-  readonly userId: string;
+  readonly userId: UserId;
 
   /**
    * Inserts a new record only when none exists under its key, returning whether this caller won the claim.
@@ -93,11 +92,7 @@ export class SqlGenerations implements GenerationRepository {
     {
       self: this,
     },
-    function* (draft: string, position: GalleryPosition) {
-      const draftId = yield* domain(() => {
-        return requireIdentifier(draft);
-      });
-
+    function* (draftId: DraftId, position: GalleryPosition) {
       const after = yield* listingAfter(position);
 
       const rows = yield* this.draftRows({

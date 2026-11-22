@@ -7,6 +7,7 @@ import { Array, Effect, Record, Schema } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { AttachmentError } from '#src/shared/model/attachment-errors.ts';
+import type { DraftId } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
@@ -41,7 +42,7 @@ const grayTaggedPng = () => {
  * Replaces the stored bytes of a draft's images in the given roles, as uploads stored before normalization would be.
  * The draft is read once, before any image changes.
  */
-const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: string, images: Record.ReadonlyRecord<string, ImageBytes>) {
+const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: DraftId, images: Record.ReadonlyRecord<string, ImageBytes>) {
   const fixture = yield* ApplicationFixture;
 
   const read = yield* app.read({
@@ -65,7 +66,7 @@ const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: st
 /**
  * Attaches optional references under the given keys and saves the prompt and layout again, so the draft can generate.
  */
-const attachReferences = Effect.fn('attachReferences')(function* (app: Studio, draftId: string, keys: readonly string[]) {
+const attachReferences = Effect.fn('attachReferences')(function* (app: Studio, draftId: DraftId, keys: readonly string[]) {
   yield* Effect.forEach(
     keys,
     (key) => {

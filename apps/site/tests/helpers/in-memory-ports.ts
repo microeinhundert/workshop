@@ -21,6 +21,7 @@ import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
+import { OWNER } from '#tests/helpers/addresses.ts';
 import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ScriptedGenerations, scriptedGenerations } from '#tests/helpers/scripted-generations.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
@@ -281,9 +282,9 @@ const createCredentials = (): CredentialVault => {
  */
 export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports => {
   const bucket = scriptedBucket();
-  const storage = new UserStorage(bucket, 'alice');
+  const storage = new UserStorage(bucket, OWNER);
 
-  const records = userRecords(database, 'alice');
+  const records = userRecords(database, OWNER);
 
   return {
     bucket,

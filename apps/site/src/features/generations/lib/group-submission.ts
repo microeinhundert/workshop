@@ -13,7 +13,7 @@ import { GROUP_WORK_PER_CALL } from '#src/features/generations/model/group-membe
 import { type GroupRequest, groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { GroupAdditionRequestSchema, GroupStartRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import { type GenerationRef, requireGenerationRef } from '#src/shared/model/identifiers.ts';
+import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
  * The collaborators a group request uses: the record steps, draft references for the pre-claim checks, the digests
@@ -28,16 +28,13 @@ interface GroupSubmissionServices<Failure, Requirements> extends RecordServices 
 /**
  * Fails unless a group request asks for a valid number of images under a request ID a caller may use.
  */
-const requireGroupRequest = (draftId: string, request: GroupRequest) => {
+const requireGroupRequest = (draftId: DraftId, request: GroupRequest) => {
   return Result.gen(function* () {
     yield* requireGroupRequestCount(request.count);
-
-    const ref = yield* requireGenerationRef({
+    yield* requireUnreservedRequestId({
       draftId,
       requestId: request.requestId,
     });
-
-    yield* requireUnreservedRequestId(ref);
   });
 };
 

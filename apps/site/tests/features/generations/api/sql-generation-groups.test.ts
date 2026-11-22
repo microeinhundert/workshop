@@ -7,7 +7,7 @@ import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef, OWNER } from '#tests/helpers/addresses.ts';
 import { CREATED, generation } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -37,8 +37,8 @@ const ownerRepositories = Effect.map(migratedDatabase, (database) => {
 const groupNamed = (requestId: string) => {
   return GenerationGroup.make({
     created: LATER,
-    draftId: IdentifierSchema.make('draft'),
-    requestId: IdentifierSchema.make(requestId),
+    draftId: DraftIdSchema.make('draft'),
+    requestId: RequestIdSchema.make(requestId),
     resolution: '2k',
     status: 'Empty',
   });
@@ -50,11 +50,11 @@ const groupNamed = (requestId: string) => {
 const repeatOf = (requestId: string, created: DateTime.Utc) => {
   return Generation.make({
     created,
-    draftId: IdentifierSchema.make('draft'),
-    groupId: IdentifierSchema.make('group'),
+    draftId: DraftIdSchema.make('draft'),
+    groupId: RequestIdSchema.make('group'),
     origin: 'repeat',
-    repeatOf: IdentifierSchema.make('request'),
-    requestId: IdentifierSchema.make(requestId),
+    repeatOf: RequestIdSchema.make('request'),
+    requestId: RequestIdSchema.make(requestId),
     resolution: '2k',
     status: 'Ready',
   });
@@ -117,7 +117,7 @@ describe('SQL generation groups', () => {
 
       const members = yield* memberIds(groups, 'group');
       const group = yield* generations.get(generationRef('draft', 'group'));
-      assertSome(joined, IdentifierSchema.make('group'));
+      assertSome(joined, RequestIdSchema.make('group'));
       assert.deepStrictEqual(members, ['request']);
       assert.isTrue(Option.isSome(group));
     });
@@ -132,7 +132,7 @@ describe('SQL generation groups', () => {
       const member = yield* groups.groupOf(generationRef('draft', 'member'));
       const alone = yield* groups.groupOf(generation('Ready').ref);
 
-      assertSome(member, IdentifierSchema.make('group'));
+      assertSome(member, RequestIdSchema.make('group'));
       assertNone(alone);
     });
   });
@@ -159,7 +159,7 @@ describe('SQL generation groups', () => {
 
       const groupId = yield* storedGroupOf(generations, 'request');
       const page = yield* generations.listAll({});
-      assertSome(groupId, IdentifierSchema.make('group'));
+      assertSome(groupId, RequestIdSchema.make('group'));
       assert.deepStrictEqual(Array.map(page.items, Struct.get('requestId')), ['group']);
     });
   });
@@ -173,7 +173,7 @@ describe('SQL generation groups', () => {
       const joined = yield* groups.start(generation('Ready').ref, groupNamed('second'));
 
       const loser = yield* generations.get(generationRef('draft', 'second'));
-      assertSome(joined, IdentifierSchema.make('first'));
+      assertSome(joined, RequestIdSchema.make('first'));
       assertNone(loser);
     });
   });

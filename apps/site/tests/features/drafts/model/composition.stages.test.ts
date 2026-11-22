@@ -5,7 +5,7 @@ import { DateTime, Result } from 'effect';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 import { draft, image } from '#tests/helpers/complete-draft.ts';
 
@@ -86,7 +86,7 @@ const answered = (answers: StageAnswers) => {
  * An empty draft with no images and no answers.
  */
 const emptyDraft = () => {
-  return Composition.create(IdentifierSchema.make('empty'), DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'));
+  return Composition.create(DraftIdSchema.make('empty'), DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'));
 };
 
 /**

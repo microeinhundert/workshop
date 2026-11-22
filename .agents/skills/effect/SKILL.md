@@ -186,6 +186,9 @@ Verified in 4.1.4:
   `withDecodingDefaultTypeKey` takes a Type default but applies `toType` to the field, dropping its decoding
   transformation, so it fits only schemas whose Type and Encoded agree.
 - A partial update is `Schema.Struct(Struct.pick(FIELDS, [...])).mapFields(Struct.map(Schema.optionalKey))`.
+- Every id kind is its own brand built from the shared identifier pattern (`UserIdSchema`, `DraftIdSchema`,
+  `RequestIdSchema`, `ImageIdSchema` in `shared/model/identifiers.ts`), so ids of different kinds cannot be swapped and
+  an input decodes its ids into their brands at the boundary; fresh ids come from `newId(DraftIdSchema, random)`.
 - An absent optional echoed in an answer stays absent (`Schema.optionalKey` on both sides, spread the input), never
   `null`.
 
@@ -223,7 +226,7 @@ Lint interactions (`npm run check`):
 
 - Answer every failure of a program in one place with `Effect.match({ onFailure, onSuccess: Function.identity })`, `Effect.matchEffect` or `Effect.catchTags`; `Effect.catch` handles one typed failure channel as a whole (the Promise lint rules that would misread it, `promise/valid-params` and `promise/prefer-await-to-then`, are off).
 - `effecttsgo/missing-concurrency-option` requires an explicit `concurrency` on `Effect.forEach` and `Effect.all`, so `{ concurrency: 1 }` stays even though sequential is the default.
-- `typescript/unbound-method` rejects point-free schema constructors (`Effect.map(uuid, IdentifierSchema.make)`); keep the lambda.
+- `typescript/unbound-method` rejects point-free schema constructors (`Effect.map(uuid, schema.make)` in `newId`); keep the lambda.
 
 ## Rules from the Effect audit
 

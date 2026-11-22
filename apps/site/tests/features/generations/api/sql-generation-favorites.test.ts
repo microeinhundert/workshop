@@ -9,7 +9,7 @@ import { Generation } from '#src/features/generations/model/generation.ts';
 import type { GroupMembership } from '#src/features/generations/model/group-membership.ts';
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema, type UserId, UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -28,7 +28,7 @@ const DELETED = DateTime.makeUnsafe('2026-01-03T00:00:00.000Z');
 /**
  * A user's favorites and the generation repository that stores the records they mark, on one database.
  */
-const repositoriesOf = (database: RecordDatabase, userId: string) => {
+const repositoriesOf = (database: RecordDatabase, userId: UserId) => {
   const records = userRecords(database, userId);
 
   return {
@@ -51,8 +51,8 @@ const readyRequest = (draftId: string, requestId: string, membership?: GroupMemb
   return Generation.make({
     ...membership,
     created: CREATED,
-    draftId: IdentifierSchema.make(draftId),
-    requestId: IdentifierSchema.make(requestId),
+    draftId: DraftIdSchema.make(draftId),
+    requestId: RequestIdSchema.make(requestId),
     resolution: '2k',
     status: 'Ready',
   });
@@ -175,7 +175,7 @@ describe('SQL generation favorites', () => {
       const { favorites, generations } = yield* ownerRepositories;
 
       const member = readyRequest('a', 'member', {
-        groupId: IdentifierSchema.make('group'),
+        groupId: RequestIdSchema.make('group'),
         origin: 'bulk',
       });
 
@@ -246,7 +246,7 @@ describe('SQL generation favorites', () => {
   it.effect('keeps every user to their own favorites', () => {
     return Effect.gen(function* () {
       const database = yield* migratedDatabase;
-      const bob = repositoriesOf(database, 'bob');
+      const bob = repositoriesOf(database, UserIdSchema.make('bob'));
       yield* bob.generations.save(generation('Ready'));
       yield* bob.favorites.favorite(generation('Ready').ref, FAVORITED);
 

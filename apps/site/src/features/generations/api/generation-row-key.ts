@@ -1,13 +1,13 @@
 import type { SqlClient } from 'effect/sql/SqlClient';
 
-import type { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import type { GenerationRefSchema, UserId } from '#src/shared/model/identifiers.ts';
 
 /**
  * One user's rows of the `generations` table, as a repository addresses them.
  */
 interface UserRows {
   readonly sql: SqlClient;
-  readonly userId: string;
+  readonly userId: UserId;
 }
 
 /**

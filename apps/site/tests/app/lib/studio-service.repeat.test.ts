@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Option } from 'effect';
 
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
@@ -11,7 +11,7 @@ import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 /**
  * Request ID of the first repeat a test asks for.
  */
-const REPEAT = IdentifierSchema.make('repeat-1');
+const REPEAT = RequestIdSchema.make('repeat-1');
 
 /**
  * Each member of a group as `requestId: origin`, with the generation a repeat repeats.
@@ -144,11 +144,11 @@ layer(applicationLayer, {
         [
           app.repeat({
             ...ref,
-            repeatRequestId: IdentifierSchema.make('repeat-a'),
+            repeatRequestId: RequestIdSchema.make('repeat-a'),
           }),
           app.repeat({
             ...ref,
-            repeatRequestId: IdentifierSchema.make('repeat-b'),
+            repeatRequestId: RequestIdSchema.make('repeat-b'),
           }),
         ],
         {
@@ -223,7 +223,7 @@ layer(applicationLayer, {
       const failure = yield* Effect.flip(
         app.repeat({
           ...ref,
-          repeatRequestId: IdentifierSchema.make('grp_repeat'),
+          repeatRequestId: RequestIdSchema.make('grp_repeat'),
         }),
       );
 

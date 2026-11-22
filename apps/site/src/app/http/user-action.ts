@@ -6,7 +6,7 @@ import type { RoutePattern } from 'remix/route-pattern';
 import { type EffectBoundary, runStudioProgram, type StudioProgram } from '#src/app/http/effect-boundary.ts';
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import type { PageRequest } from '#src/app/http/page-render.ts';
-import type { Identifier } from '#src/shared/model/identifiers.ts';
+import type { UserId } from '#src/shared/model/identifiers.ts';
 
 /**
  * What the Studio actions need besides their request: the browser bundle and the request's Effect boundary.
@@ -20,7 +20,7 @@ export interface FrontendOptions {
  * The parts of a signed-in user's request context the Studio actions read, with the parsed form of a form action.
  */
 interface UserContext<Params> {
-  readonly auth: GoodAuth<Identifier>;
+  readonly auth: GoodAuth<UserId>;
   readonly formData?: FormData;
   readonly get: (key: typeof CspNonce) => string;
   readonly params: Params;

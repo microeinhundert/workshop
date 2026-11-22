@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Result, Schema, String } from 'effect';
 
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
+import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Numbers of optional references a draft may carry next to the scene and person.
@@ -73,7 +74,7 @@ const positionsOf = (optionalCount: number) => {
  */
 const image = (id: string) => {
   return {
-    id,
+    id: ImageIdSchema.make(id),
     mime: 'image/png',
   };
 };

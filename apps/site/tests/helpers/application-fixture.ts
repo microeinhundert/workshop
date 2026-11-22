@@ -21,7 +21,7 @@ import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
 import { domainEventBus } from '#src/shared/lib/domain-event-bus.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import { ORIGIN } from '#tests/helpers/addresses.ts';
 import { createPorts, type Ports } from '#tests/helpers/in-memory-ports.ts';
@@ -60,7 +60,7 @@ const requestLayer = (ports: Ports) => {
       Viewer,
       Viewer.of({
         origin: ORIGIN,
-        userId: IdentifierSchema.make('alice'),
+        userId: UserIdSchema.make('alice'),
       }),
     ),
   );

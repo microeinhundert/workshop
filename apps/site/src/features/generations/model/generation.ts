@@ -8,7 +8,7 @@ import { type GroupMembership, GroupOriginSchema } from '#src/features/generatio
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
 import { type ProviderObservation, type ProviderSubmission, reportedError } from '#src/features/generations/model/provider-outcome.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
-import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { GenerationNotReadyError, NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -39,8 +39,8 @@ const FavoritedAtFromColumn = Schema.optionalKey(Schema.DateTimeUtcFromString).p
  * repeat moves a generation that was alone into a new group: the repeat sets the column, the repository reads it into
  * the record, and encoding a record never writes it, so saving a record can neither set nor clear a membership.
  */
-const GroupIdFromColumn = Schema.optionalKey(IdentifierSchema).pipe(
-  Schema.decodeTo(Schema.optionalKey(IdentifierSchema), {
+const GroupIdFromColumn = Schema.optionalKey(RequestIdSchema).pipe(
+  Schema.decodeTo(Schema.optionalKey(RequestIdSchema), {
     decode: SchemaGetter.passthrough(),
     encode: SchemaGetter.omit(),
   }),
@@ -110,7 +110,7 @@ export class Generation extends Schema.Class<
   origin: Schema.optionalKey(GroupOriginSchema),
   pollingUrl: Schema.optionalKey(Schema.String),
   progress: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
-  repeatOf: Schema.optionalKey(IdentifierSchema),
+  repeatOf: Schema.optionalKey(RequestIdSchema),
   resolution: ResolutionSchema,
   resultSourceUrl: Schema.optionalKey(Schema.String),
   status: GenerationStatusSchema,

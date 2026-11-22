@@ -5,7 +5,7 @@ import { TestConsole } from 'effect/testing';
 
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 import type { EventBus } from '#src/shared/model/domain-events.ts';
-import { GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * The events of a slice under test: a generation completed or was deleted.
@@ -35,8 +35,8 @@ layer(loggedBus)('Domain event log', (it) => {
       const events = yield* SliceEvents;
 
       const ref = GenerationRefSchema.make({
-        draftId: IdentifierSchema.make('draft'),
-        requestId: IdentifierSchema.make('request'),
+        draftId: DraftIdSchema.make('draft'),
+        requestId: RequestIdSchema.make('request'),
       });
 
       const event = SliceEventSchema.cases.GenerationCompleted.make({

@@ -4,7 +4,7 @@ import { Option, Predicate, Schema } from 'effect';
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { isLiveMember, itemStatusNote, memberTone, previewUrl } from '#src/features/generations/model/group-display.ts';
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * A group member's state.
@@ -25,10 +25,10 @@ const Member = Schema.Struct({
  */
 const member = (fields: Partial<GroupItem> & Pick<GroupItem, 'status'>): GroupItem => {
   return {
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     error: Option.none(),
     index: 0,
-    requestId: IdentifierSchema.make('job-1'),
+    requestId: RequestIdSchema.make('job-1'),
     ...fields,
   };
 };

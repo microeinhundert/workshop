@@ -3,6 +3,7 @@ import { Context, Effect, Layer, type Option, Result } from 'effect';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import type { DraftId } from '#src/shared/model/identifiers.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -37,7 +38,7 @@ const requireExistingDraft = (exists: boolean): Result.Result<void, NotFoundErro
  * Loads a draft by id from the signed-in user's repository and fails with NotFoundError when it does not
  * exist, so use cases only ever operate on drafts that are actually stored.
  */
-const composition = Effect.fn('DraftAccess.composition')(function* (id: string) {
+const composition = Effect.fn('DraftAccess.composition')(function* (id: DraftId) {
   const compositions = yield* Compositions;
   const found = yield* compositions.get(id);
 
@@ -50,7 +51,7 @@ const composition = Effect.fn('DraftAccess.composition')(function* (id: string) 
  * Confirms that the signed-in user has a draft, reading none of it, and fails with NotFoundError when they do not; a
  * use case that only addresses a draft's generations checks the draft this way.
  */
-const confirm = Effect.fn('DraftAccess.confirm')(function* (id: string) {
+const confirm = Effect.fn('DraftAccess.confirm')(function* (id: DraftId) {
   const compositions = yield* Compositions;
   const exists = yield* compositions.has(id);
 

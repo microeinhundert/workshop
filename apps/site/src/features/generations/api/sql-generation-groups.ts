@@ -10,7 +10,7 @@ import type { GroupMembershipRepository } from '#src/features/generations/model/
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
-import { type GenerationRef, GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, GenerationRefSchema, RequestIdSchema, type UserId } from '#src/shared/model/identifiers.ts';
 
 /**
  * A member's row decoded into its generation.
@@ -23,7 +23,7 @@ const MemberRowSchema = Schema.Struct({
  * The group a generation's row names in its `group_id` column.
  */
 const GroupColumnSchema = Schema.Struct({
-  groupId: IdentifierSchema,
+  groupId: RequestIdSchema,
 });
 
 /**
@@ -92,7 +92,7 @@ export class SqlGenerationGroups implements GroupMembershipRepository {
 
   readonly sql: SqlClient;
 
-  readonly userId: string;
+  readonly userId: UserId;
 
   /**
    * Moves a live generation that belongs to no group into the new group and stores the group, in one atomic batch:

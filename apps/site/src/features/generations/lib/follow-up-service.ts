@@ -6,7 +6,7 @@ import { Composition } from '#src/features/drafts/model/composition.ts';
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
 import type { EditRequestSchema } from '#src/features/generations/model/generation-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import { newIdentifier } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, newId } from '#src/shared/model/identifiers.ts';
 
 /**
  * Shown when a follow-up edit targets a generation that is missing or not finished.
@@ -33,7 +33,7 @@ const make = Effect.gen(function* () {
       return generation.requireReadyInput(SELECT_COMPLETED);
     });
 
-    const id = yield* newIdentifier(random);
+    const id = yield* newId(DraftIdSchema, random);
     const now = yield* DateTime.now;
 
     const child = yield* domain(() => {

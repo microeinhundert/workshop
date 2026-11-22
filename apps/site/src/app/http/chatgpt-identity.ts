@@ -5,7 +5,7 @@ import { type AuthScheme, type AuthSchemeFailure, type BadAuth, requireAuth } fr
 import { requireAuthenticatedUser } from '#src/app/http/authenticated-user.ts';
 import { failureResponse } from '#src/app/http/error-responses.ts';
 import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
-import type { Identifier } from '#src/shared/model/identifiers.ts';
+import type { UserId } from '#src/shared/model/identifiers.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -31,9 +31,9 @@ const schemeFailure = (failure: AuthenticationError | ValidationError): AuthSche
 
 /**
  * Authenticates the ChatGPT user the Sites platform forwards in `oai-authenticated-user-id`, decoded as an
- * {@link Identifier} because it becomes the user's storage namespace. The platform owns sign-in and sign-out.
+ * {@link UserId} because it becomes the user's storage namespace. The platform owns sign-in and sign-out.
  */
-export const chatGptUserScheme: AuthScheme<Identifier> = {
+export const chatGptUserScheme: AuthScheme<UserId> = {
   authenticate: (context) => {
     return Result.match(requireAuthenticatedUser(Headers.fromInput(context.headers)), {
       onFailure: schemeFailure,
@@ -66,7 +66,7 @@ const authFailure = (auth: BadAuth) => {
 /**
  * Admits only signed-in ChatGPT users and answers everyone else with the typed failure's response.
  */
-export const requireChatGptUser = requireAuth<Identifier>({
+export const requireChatGptUser = requireAuth<UserId>({
   onFailure: (_context, auth) => {
     return failureResponse(authFailure(auth));
   },

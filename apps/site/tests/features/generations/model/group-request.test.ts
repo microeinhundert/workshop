@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, HashSet, Result, Schema, String } from 'effect';
 
 import { groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 /**
@@ -23,6 +24,11 @@ const RequestId = Schema.String.check(Schema.isPattern(/^(grp_)?[a-zA-Z0-9_-]{1,
  * The SHA-256 digest of a group request, as lowercase hex.
  */
 const DIGEST = String.repeat(64)('a');
+
+/**
+ * The draft the group belongs to.
+ */
+const DRAFT = DraftIdSchema.make('draft');
 
 describe('Group requests', () => {
   it.prop(
@@ -47,7 +53,7 @@ describe('Group requests', () => {
 
   it.effect('names as many distinct images as the request asks for, in the draft of the group', () => {
     return Effect.gen(function* () {
-      const members = yield* Effect.fromResult(groupRequestMembers('draft', DIGEST, 50));
+      const members = yield* Effect.fromResult(groupRequestMembers(DRAFT, DIGEST, 50));
 
       const distinct = HashSet.fromIterable(
         Array.map(members, (member) => {
@@ -58,7 +64,7 @@ describe('Group requests', () => {
       assert.strictEqual(HashSet.size(distinct), 50);
       assert.isTrue(
         Array.every(members, (member) => {
-          return member.draftId === 'draft';
+          return member.draftId === DRAFT;
         }),
       );
     });
@@ -66,7 +72,7 @@ describe('Group requests', () => {
 
   it.effect('names the images of a request so they sort in request order', () => {
     return Effect.gen(function* () {
-      const members = yield* Effect.fromResult(groupRequestMembers('draft', DIGEST, 12));
+      const members = yield* Effect.fromResult(groupRequestMembers(DRAFT, DIGEST, 12));
 
       const requestIds = Array.map(members, (member) => {
         return member.requestId;
@@ -77,6 +83,6 @@ describe('Group requests', () => {
   });
 
   it('names the same images when the same request is made again', () => {
-    assert.deepStrictEqual(groupRequestMembers('draft', DIGEST, 3), groupRequestMembers('draft', DIGEST, 3));
+    assert.deepStrictEqual(groupRequestMembers(DRAFT, DIGEST, 3), groupRequestMembers(DRAFT, DIGEST, 3));
   });
 });

@@ -12,7 +12,7 @@ import type { Images } from '#src/features/drafts/model/image-store.ts';
 import { ImageUpload } from '#src/features/drafts/model/image-upload.ts';
 import { requireReferenceBudget } from '#src/features/drafts/model/reference-budget.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import { newIdentifier } from '#src/shared/model/identifiers.ts';
+import { ImageIdSchema, newId } from '#src/shared/model/identifiers.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
 
 /**
@@ -60,7 +60,7 @@ const downloadImage = Effect.fnUntraced(function* (attachments: AttachmentServic
  * Stores a validated upload under a fresh image id and returns the reference the draft keeps.
  */
 const storeImage = Effect.fnUntraced(function* (services: AttachmentServices, image: ImageUpload) {
-  const imageId = yield* newIdentifier(services.random);
+  const imageId = yield* newId(ImageIdSchema, services.random);
   yield* services.images.put(imageId, image);
 
   return image.reference(imageId);

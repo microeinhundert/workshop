@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect } from 'effect';
 
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
@@ -10,7 +10,7 @@ import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 /**
  * Request ID of the addition a test makes.
  */
-const ADDITION = IdentifierSchema.make('more');
+const ADDITION = RequestIdSchema.make('more');
 
 /**
  * Resolutions of every submission the provider received, in submission order.
@@ -69,7 +69,7 @@ layer(applicationLayer, {
 
       const group = yield* app.addToGroup({
         ...ref,
-        additionRequestId: IdentifierSchema.make('more-again'),
+        additionRequestId: RequestIdSchema.make('more-again'),
         count: 1,
       });
 

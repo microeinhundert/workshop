@@ -16,7 +16,7 @@ import { Images } from '#src/features/drafts/model/image-store.ts';
 import type { StudioFocus } from '#src/features/drafts/model/studio-overview.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { perCall } from '#src/shared/lib/per-call.ts';
-import { newIdentifier } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, newId } from '#src/shared/model/identifiers.ts';
 
 /**
  * Resolves the services the draft use cases share once, when the service layer is built.
@@ -72,7 +72,7 @@ const createDraft = (dependencies: DraftDependencies) => {
   const save = saveDraft(dependencies);
 
   return Effect.fn('Drafts.create')(function* () {
-    const id = yield* newIdentifier(dependencies.random);
+    const id = yield* newId(DraftIdSchema, dependencies.random);
     const now = yield* DateTime.now;
 
     return yield* save(Composition.create(id, now));

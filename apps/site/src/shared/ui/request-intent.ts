@@ -2,13 +2,13 @@ import type { ComponentProgram } from '@studio/ui/lib/component-programs.ts';
 import { Effect, MutableRef, Option } from 'effect';
 import { SecureRandom, WebCrypto } from 'effect/crypto';
 
-import { type Identifier, newIdentifier } from '#src/shared/model/identifiers.ts';
+import { newId, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * A component's request intent, as {@link useRequestIntent} returns it.
  */
 export interface RequestIntent {
-  readonly requestId: Effect.Effect<Identifier>;
+  readonly requestId: Effect.Effect<RequestId>;
   readonly settle: ComponentProgram;
 }
 
@@ -23,7 +23,7 @@ const freshRequestId = Effect.gen(function* () {
     return crypto.getRandomValues(new Uint8Array(size));
   });
 
-  return yield* newIdentifier(random);
+  return yield* newId(RequestIdSchema, random);
 });
 
 /**
@@ -33,7 +33,7 @@ const freshRequestId = Effect.gen(function* () {
  * the ID, so it lives in the component's own reference instead of a rendered atom.
  */
 export const useRequestIntent = (): RequestIntent => {
-  const pending = MutableRef.make(Option.none<Identifier>());
+  const pending = MutableRef.make(Option.none<RequestId>());
 
   const requestId = Effect.suspend(() => {
     return Option.match(MutableRef.get(pending), {

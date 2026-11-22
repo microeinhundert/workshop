@@ -10,7 +10,7 @@ import type { GalleryPageSchema } from '#src/features/generations/model/gallery-
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
 import { GroupHeader } from '#src/features/generations/ui/group-header.tsx';
 import { Group } from '#src/features/generations/ui/group.tsx';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { galleryQuery, groupStatusQuery } from '#src/shared/rpc/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -44,12 +44,12 @@ const GALLERY_PAGE: typeof GalleryPageSchema.Type = {
   generations: [
     {
       created: DateTime.makeUnsafe('2026-11-18'),
-      draftId: IdentifierSchema.make('draft'),
+      draftId: DraftIdSchema.make('draft'),
       input: {
         prompt: 'A saved composition',
       },
       kind: 'single',
-      requestId: IdentifierSchema.make('job'),
+      requestId: RequestIdSchema.make('job'),
       resolution: '2k',
       status: 'Ready',
     },
@@ -132,8 +132,8 @@ describe('Deletion flow', () => {
       WORKER.serve({
         DeleteGeneration: Exit.succeed({
           deleted: true,
-          draftId: IdentifierSchema.make('draft'),
-          requestId: IdentifierSchema.make('job'),
+          draftId: DraftIdSchema.make('draft'),
+          requestId: RequestIdSchema.make('job'),
           status: 'Deleted',
         }),
         ListGenerations: Exit.succeed({
@@ -206,9 +206,9 @@ describe('Deletion flow', () => {
         DeleteGroup: Exit.succeed({
           count: 1,
           deleted: true,
-          draftId: IdentifierSchema.make('draft'),
+          draftId: DraftIdSchema.make('draft'),
           kind: 'group',
-          requestId: IdentifierSchema.make('group'),
+          requestId: RequestIdSchema.make('group'),
           status: 'Deleted',
           viewUrl: '/generations',
         }),

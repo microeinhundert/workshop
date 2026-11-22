@@ -5,7 +5,7 @@ import { DateTime, Number, Option, Schema, String } from 'effect';
 import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, groupProgress, promptPreview, viewLabel } from '#src/features/generations/model/gallery-display.ts';
 import type { GenerationCardSchema, GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Longest prompt excerpt a card shows.
@@ -30,12 +30,12 @@ const singleCard = ({
 } = {}): typeof GenerationCardSchema.Type => {
   return {
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     input: {
       prompt,
     },
     kind: 'single',
-    requestId: IdentifierSchema.make('job'),
+    requestId: RequestIdSchema.make('job'),
     resolution: '2k',
     status: 'Ready',
     ...overrides,
@@ -55,14 +55,14 @@ const groupCard = (): typeof GroupCardSchema.Type => {
       ready: 4,
       unknown: 0,
     },
-    coverRequestId: Option.some('job-1'),
+    coverRequestId: Option.some(RequestIdSchema.make('job-1')),
     created: DateTime.makeUnsafe('2026-03-04T10:00:00.000Z'),
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     input: {
       prompt: 'A person in the scene',
     },
     kind: 'group',
-    requestId: IdentifierSchema.make('group'),
+    requestId: RequestIdSchema.make('group'),
     resolution: '2k',
     status: 'Ready',
     viewUrl: '/groups/group',

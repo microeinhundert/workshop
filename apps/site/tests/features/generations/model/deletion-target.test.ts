@@ -1,23 +1,23 @@
 import { assert, describe, it } from '@effect/vitest';
 
 import { generationDeletion, groupDeletion, leavesPage } from '#src/features/generations/model/deletion-target.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Deleting a two-image group.
  */
 const GROUP = groupDeletion({
   count: 2,
-  draftId: IdentifierSchema.make('draft'),
-  requestId: IdentifierSchema.make('group'),
+  draftId: DraftIdSchema.make('draft'),
+  requestId: RequestIdSchema.make('group'),
 });
 
 /**
  * Deleting a single generation.
  */
 const GENERATION = generationDeletion({
-  draftId: IdentifierSchema.make('draft'),
-  requestId: IdentifierSchema.make('job'),
+  draftId: DraftIdSchema.make('draft'),
+  requestId: RequestIdSchema.make('job'),
 });
 
 describe('Deletion targets', () => {

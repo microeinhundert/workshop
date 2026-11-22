@@ -4,7 +4,7 @@ import type { GalleryPosition } from '#src/features/generations/model/gallery-vi
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
 import type { SaveOutcome } from '#src/features/generations/model/save-outcome.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { Operation, Page } from '#src/shared/model/operation.ts';
 
 /**
@@ -16,7 +16,7 @@ import type { Operation, Page } from '#src/shared/model/operation.ts';
 export interface GenerationRepository {
   readonly claim: (value: GenerationRecord) => Operation<boolean>;
   readonly get: (ref: GenerationRef) => Operation<Option.Option<GenerationRecord>>;
-  readonly list: (draft: string, position: GalleryPosition) => Operation<Page<ListedCard>>;
+  readonly list: (draftId: DraftId, position: GalleryPosition) => Operation<Page<ListedCard>>;
   readonly listAll: (position: GalleryPosition) => Operation<Page<ListedCard>>;
   readonly save: (value: GenerationRecord) => Operation<SaveOutcome>;
 }

@@ -6,7 +6,7 @@ import { render, type RenderResult } from 'remix/component/test';
 
 import type { GalleryPageSchema, GalleryPositionSchema } from '#src/features/generations/model/gallery-views.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { favoritesQuery } from '#src/shared/rpc/studio-queries.ts';
 
 import toolbar from '#src/features/generations/ui/collection-toolbar/collection-toolbar.module.css';
@@ -19,13 +19,13 @@ import pagination from '#src/features/generations/ui/gallery-pagination/gallery-
 const favorite = (requestId: string, favoritedAt: string) => {
   return {
     created: DateTime.makeUnsafe('2026-11-01'),
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     favoritedAt: DateTime.makeUnsafe(favoritedAt),
     input: {
       prompt: 'A favorite composition',
     },
     kind: 'single',
-    requestId: IdentifierSchema.make(requestId),
+    requestId: RequestIdSchema.make(requestId),
     resolution: '2k',
     status: 'Ready',
   } as const;

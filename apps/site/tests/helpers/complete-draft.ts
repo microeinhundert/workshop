@@ -1,7 +1,7 @@
 import { DateTime } from 'effect';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, ImageIdSchema } from '#src/shared/model/identifiers.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 
 /**
@@ -10,7 +10,7 @@ import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 export const image = (id: string) => {
   return {
     height: 256,
-    id,
+    id: ImageIdSchema.make(id),
     mime: 'image/png',
     width: 256,
   };
@@ -28,7 +28,7 @@ export const draft = () => {
       },
     },
     boxes: layout(),
-    id: IdentifierSchema.make('draft'),
+    id: DraftIdSchema.make('draft'),
     outfits: [],
     person: image('person-image'),
     prompt: CAPTION,

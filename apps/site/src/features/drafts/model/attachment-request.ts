@@ -1,6 +1,7 @@
 import { Effect, Schema } from 'effect';
 
 import { ImageRoleSchema } from '#src/features/drafts/model/image-role.ts';
+import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { AttachmentFileInputSchema } from '#src/shared/model/images.ts';
 
 /**
@@ -12,7 +13,7 @@ const OptionalReferenceText = Schema.String.pipe(Schema.withDecodingDefaultKey(E
  * Fields that name the draft and slot an attachment goes to, in the order the published schema requires them.
  */
 const TARGET_FIELDS = {
-  draftId: Schema.String,
+  draftId: DraftIdSchema,
   role: ImageRoleSchema,
 };
 

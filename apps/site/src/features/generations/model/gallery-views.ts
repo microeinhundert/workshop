@@ -6,6 +6,7 @@ import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { GroupProjectionSchema } from '#src/features/generations/model/group-projection.ts';
 import { shownInput } from '#src/features/generations/model/shown-input.ts';
+import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * Fields every gallery and history card shows: the generation, when and how it was made, its status and prompt, plus
@@ -113,7 +114,7 @@ const HistoryEntrySchema = Schema.Struct({
  * One page of a draft's generation history, with the draft's own parent and the cursor of the next page.
  */
 export const HistoryPageSchema = Schema.Struct({
-  draftId: Schema.String,
+  draftId: DraftIdSchema,
   generations: Schema.Array(Schema.Union([GroupCardSchema, HistoryEntrySchema])),
   nextCursor: Schema.OptionFromOptionalKey(Schema.String),
   parent: COMPOSITION_FIELDS.parent,

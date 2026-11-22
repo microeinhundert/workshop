@@ -9,7 +9,7 @@ import { PollOutcomeSchema, RepeatRequestSchema, SubmittedGenerationSummarySchem
 import { Generation } from '#src/features/generations/model/generation.ts';
 import type { LineageLinkSchema } from '#src/features/results/model/result-views.ts';
 import { Result } from '#src/features/results/ui/result.tsx';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { resultInfoQuery } from '#src/shared/rpc/studio-queries.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
@@ -41,11 +41,11 @@ const UNANSWERED = 'The stub has no answer for Repeat.';
 const submittedRepeat = Schema.encodeEffect(SubmittedGenerationSummarySchema)(
   Generation.make({
     created: DateTime.makeUnsafe('2026-11-18'),
-    draftId: IdentifierSchema.make('draft'),
-    groupId: IdentifierSchema.make('group'),
+    draftId: DraftIdSchema.make('draft'),
+    groupId: RequestIdSchema.make('group'),
     origin: 'repeat',
     repeatOf: ADDRESS.requestId,
-    requestId: IdentifierSchema.make('repeat'),
+    requestId: RequestIdSchema.make('repeat'),
     resolution: '2k',
     status: 'Pending',
   }),
@@ -57,21 +57,21 @@ const submittedRepeat = Schema.encodeEffect(SubmittedGenerationSummarySchema)(
 const repeatPolls = Effect.forEach(
   [
     {
-      draftId: IdentifierSchema.make('draft'),
+      draftId: DraftIdSchema.make('draft'),
       error: Option.none(),
       polling: {
         continuePolling: true,
       },
       progress: Option.none(),
-      requestId: IdentifierSchema.make('repeat'),
+      requestId: RequestIdSchema.make('repeat'),
       status: 'Generating' as const,
     },
     {
-      draftId: IdentifierSchema.make('draft'),
+      draftId: DraftIdSchema.make('draft'),
       polling: {
         continuePolling: false,
       },
-      requestId: IdentifierSchema.make('repeat'),
+      requestId: RequestIdSchema.make('repeat'),
       resolution: '2k' as const,
       result: {
         available: true,

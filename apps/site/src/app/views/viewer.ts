@@ -3,14 +3,14 @@ import { Context, type Effect, Stream } from 'effect';
 import type { StudioRequirements } from '#src/app/lib/studio-requirements.ts';
 import { asUser, streamAsUser } from '#src/app/lib/user-data.ts';
 import { studioLinks } from '#src/app/views/studio-links.ts';
-import type { Identifier } from '#src/shared/model/identifiers.ts';
+import type { UserId } from '#src/shared/model/identifiers.ts';
 
 /**
  * The signed-in user a request runs as and the public origin its links are built on.
  */
 interface RequestViewer {
   readonly origin: string;
-  readonly userId: Identifier;
+  readonly userId: UserId;
 }
 
 /**

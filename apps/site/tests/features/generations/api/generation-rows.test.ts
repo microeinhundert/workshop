@@ -3,7 +3,7 @@ import { Effect } from 'effect';
 
 import { recordRow } from '#src/features/generations/api/generation-rows.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 
@@ -13,9 +13,9 @@ import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-recor
 const groupMember = () => {
   return Generation.make({
     created: CREATED,
-    draftId: IdentifierSchema.make('draft'),
-    groupId: IdentifierSchema.make('group'),
-    requestId: IdentifierSchema.make('member'),
+    draftId: DraftIdSchema.make('draft'),
+    groupId: RequestIdSchema.make('group'),
+    requestId: RequestIdSchema.make('member'),
     resolution: '2k',
     status: 'Ready',
   });

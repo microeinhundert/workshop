@@ -7,7 +7,7 @@ import { GenerationStatusSchema } from '#src/features/generations/model/generati
 import { PollingGuidanceSchema } from '#src/features/generations/model/generation-views.ts';
 import { GroupOriginSchema } from '#src/features/generations/model/group-membership.ts';
 import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
-import { addressedInput, GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { addressedInput, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * One member of a generation group as shown on its group page, in creation order: how it joined and, for a repeat, the
@@ -22,7 +22,7 @@ export const GroupItemSchema = Schema.Struct({
   imageUrl: Schema.optionalKey(Schema.String),
   index: Schema.Int,
   origin: Schema.optionalKey(GroupOriginSchema),
-  repeatOf: Schema.optionalKey(IdentifierSchema),
+  repeatOf: Schema.optionalKey(RequestIdSchema),
   status: GenerationStatusSchema,
 });
 
@@ -75,7 +75,7 @@ export const GroupStartRequestSchema = addressedInput({
  * and how many images it adds.
  */
 export const GroupAdditionRequestSchema = addressedInput({
-  additionRequestId: IdentifierSchema,
+  additionRequestId: RequestIdSchema,
   count: GroupRequestCountSchema,
 });
 

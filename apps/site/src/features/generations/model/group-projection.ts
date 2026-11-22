@@ -3,6 +3,7 @@ import { Array, Option, Schema, Struct } from 'effect';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { GroupCountsSchema } from '#src/features/generations/model/group-counts.ts';
 import { countStatuses, groupStatus, GroupStatusSchema } from '#src/features/generations/model/group-status.ts';
+import { type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * What a group's card shows of its members: how many there are, how many are in each state, the member whose image
@@ -11,7 +12,7 @@ import { countStatuses, groupStatus, GroupStatusSchema } from '#src/features/gen
 export const GroupProjectionSchema = Schema.Struct({
   count: Schema.Int,
   counts: GroupCountsSchema,
-  coverRequestId: Schema.OptionFromOptionalKey(Schema.String),
+  coverRequestId: Schema.OptionFromOptionalKey(RequestIdSchema),
   status: GroupStatusSchema,
 });
 
@@ -25,7 +26,7 @@ export type GroupProjection = typeof GroupProjectionSchema.Type;
  */
 interface ProjectedMember {
   readonly isReady: boolean;
-  readonly requestId: string;
+  readonly requestId: RequestId;
   readonly status: typeof GenerationStatusSchema.Type;
 }
 

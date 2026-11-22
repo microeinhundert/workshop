@@ -3,6 +3,7 @@ import { Schema, Struct } from 'effect';
 import { Composition, CompositionChangesSchema } from '#src/features/drafts/model/composition.ts';
 import { ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
 import { StageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
+import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageReferenceSchema } from '#src/shared/model/images.ts';
 
 /**
@@ -24,7 +25,7 @@ export const DraftViewSchema = Schema.Struct(DRAFT_FIELDS);
  * The draft a call addresses, by its id.
  */
 export const DraftAddressSchema = Schema.Struct({
-  draftId: Schema.String,
+  draftId: DraftIdSchema,
 });
 
 /**

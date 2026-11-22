@@ -2,7 +2,7 @@ import { Context, type Option } from 'effect';
 
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
-import type { GenerationRef, Identifier } from '#src/shared/model/identifiers.ts';
+import type { GenerationRef, RequestId } from '#src/shared/model/identifiers.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
@@ -13,9 +13,9 @@ import type { Operation } from '#src/shared/model/operation.ts';
  * lists a group's members, tombstones included, in the order they were created.
  */
 export interface GroupMembershipRepository {
-  readonly groupOf: (ref: GenerationRef) => Operation<Option.Option<Identifier>>;
+  readonly groupOf: (ref: GenerationRef) => Operation<Option.Option<RequestId>>;
   readonly members: (group: GenerationRef) => Operation<readonly Generation[]>;
-  readonly start: (original: GenerationRef, group: GenerationGroup) => Operation<Option.Option<Identifier>>;
+  readonly start: (original: GenerationRef, group: GenerationGroup) => Operation<Option.Option<RequestId>>;
 }
 
 /**

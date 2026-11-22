@@ -1,4 +1,5 @@
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
+import type { UserId } from '#src/shared/model/identifiers.ts';
 
 /**
  * One user's records: the database they are stored in and the user every row a repository reads and writes belongs
@@ -6,5 +7,5 @@ import type { RecordDatabase } from '#src/shared/api/database/record-database.ts
  */
 export interface UserDatabase {
   readonly database: RecordDatabase;
-  readonly userId: string;
+  readonly userId: UserId;
 }

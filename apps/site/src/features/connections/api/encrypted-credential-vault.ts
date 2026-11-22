@@ -9,6 +9,7 @@ import type { CredentialVault } from '#src/features/connections/model/credential
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
+import { type UserId, UserIdSchema } from '#src/shared/model/identifiers.ts';
 import type { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -142,7 +143,7 @@ export class EncryptedCredentialVault implements CredentialVault {
 
   readonly sql: SqlClient;
 
-  readonly userId: string;
+  readonly userId: UserId;
 
   /**
    * Encrypts the key with a fresh random IV and saves the Base64 ciphertext with that IV.
@@ -171,7 +172,7 @@ export class EncryptedCredentialVault implements CredentialVault {
     execute: (userId: string) => {
       return this.sql`SELECT data, iv FROM credentials WHERE user_id = ${userId} AND provider = ${PROVIDER}`;
     },
-    Request: Schema.String,
+    Request: UserIdSchema,
     Result: EncryptedCredential,
   });
 

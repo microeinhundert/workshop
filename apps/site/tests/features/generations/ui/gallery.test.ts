@@ -9,7 +9,7 @@ import { render, type RenderResult } from 'remix/component/test';
 import type { GalleryPageSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
-import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { galleryQuery } from '#src/shared/rpc/studio-queries.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
@@ -32,12 +32,12 @@ type GalleryPage = typeof GalleryPageSchema.Type;
 const entry = (requestId: string, created: string, status: typeof GenerationStatusSchema.Type = 'Ready') => {
   return {
     created: DateTime.makeUnsafe(created),
-    draftId: IdentifierSchema.make('draft'),
+    draftId: DraftIdSchema.make('draft'),
     input: {
       prompt: 'A saved composition',
     },
     kind: 'single',
-    requestId: IdentifierSchema.make(requestId),
+    requestId: RequestIdSchema.make(requestId),
     resolution: '2k',
     status,
   } as const;
