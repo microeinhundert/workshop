@@ -17,6 +17,15 @@ import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/pro
 const TerminalStatus = Schema.Literals(['Error', 'Failed', 'Request Moderated', 'Content Moderated', 'Task not found']);
 
 /**
+ * One case per terminal status. The statuses are few, so every one is checked once instead of sampling them.
+ */
+const TERMINAL_CASES = Array.map(TerminalStatus.literals, (status) => {
+  return {
+    status,
+  };
+});
+
+/**
  * Clock whose sleeps advance the elapsed time by their duration and record it.
  */
 const advancingClock = (elapsed: Ref.Ref<number>, sleeps: Ref.Ref<readonly number[]>) => {
@@ -198,33 +207,27 @@ layer(applicationLayer, {
       });
     });
 
-    it.effect.prop(
-      'stops after the first check of a terminal status',
-      {
-        status: TerminalStatus,
-      },
-      ({ status }) => {
-        return Effect.gen(function* () {
-          const fixture = yield* ApplicationFixture;
-          forgetCalls(fixture.generator.poll);
-          answerAlways(
-            fixture.generator.poll,
-            Function.constant(
-              Effect.succeed(
-                ProviderObservationSchema.make({
-                  status,
-                }),
-              ),
+    it.effect.each(TERMINAL_CASES)('stops after the first check of the terminal status $status', ({ status }) => {
+      return Effect.gen(function* () {
+        const fixture = yield* ApplicationFixture;
+        forgetCalls(fixture.generator.poll);
+        answerAlways(
+          fixture.generator.poll,
+          Function.constant(
+            Effect.succeed(
+              ProviderObservationSchema.make({
+                status,
+              }),
             ),
-          );
+          ),
+        );
 
-          yield* waitForSubmitted(20);
+        yield* waitForSubmitted(20);
 
-          const checks = yield* statusChecks;
-          assert.strictEqual(checks, 1);
-        });
-      },
-    );
+        const checks = yield* statusChecks;
+        assert.strictEqual(checks, 1);
+      });
+    });
 
     it.effect('preserves the provider failure message', () => {
       return Effect.gen(function* () {
