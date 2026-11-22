@@ -5,7 +5,7 @@ description: Playbook for writing, reviewing or refactoring Studio code that use
 
 # Effect 4 playbook (Studio)
 
-Installed version: `effect@4.1.5` (with `effect/sql`), `@effect/sql-d1@4.1.5`, `@effect/vitest@4.1.5`, `@effect/platform-node@4.1.5` and `@effect/sql-sqlite-node@4.1.5` (tooling and tests only). The playbook covers the Site and every workspace package that uses Effect; a path without a package prefix (`src/…`, `tests/…`, `scripts/…`, `tooling/…`, `CONVENTIONS.md`) is the Site's, under `apps/site/`, and `node_modules/` is the repository root's. Every API name in this skill is an export of `node_modules/effect` 4.1.5; anything not checked is marked _(unverified)_. A note "verified in 4.1.4" names the version its behaviour was probed on.
+Installed version: `effect@4.1.5` (with `effect/sql`), `@effect/sql-d1@4.1.5`, `@effect/vitest@4.1.5`, `@effect/platform-node@4.1.5` and `@effect/sql-sqlite-node@4.1.5` (tooling and tests only). The playbook covers the Site and every workspace package that uses Effect; a path without a package prefix (`src/…`, `tests/…`, `scripts/…`, `tooling/…`, `CONVENTIONS.md`) is the Site's, under `apps/site/`, and `node_modules/` is the repository root's. Every API name in this skill is an export of `node_modules/effect` 4.1.5; anything not checked is marked _(unverified)_. A note "verified in <version>" names the version its behaviour was probed on.
 
 Authority order when sources disagree:
 
@@ -190,9 +190,11 @@ Verified in 4.1.4:
   `RequestIdSchema`, `ImageIdSchema` in `shared/model/identifiers.ts`), so ids of different kinds cannot be swapped and
   an input decodes its ids into their brands at the boundary; fresh ids come from `newId(DraftIdSchema, random)`.
   Other domain values that travel as text are branded the same way in the model file of their concept, with the
-  rule they follow as checks where a check can state it: `ReferenceKeySchema` (`features/drafts/model/reference-images.ts`),
-  `ListingCursorSchema` and `PreviewKeySchema` (`shared/model/`), `BflJobIdSchema` and `BflPollingUrlSchema`
-  (`features/generations/model/provider-outcome.ts`, the polling URL branded by `requirePollingUrl`).
+  rule they follow as checks where the model can state it: `ReferenceKeySchema` (`features/drafts/model/reference-images.ts`),
+  `LayoutElementIdSchema` (`features/drafts/model/layout-element-id.ts`, its pattern; uniqueness is a layout rule) and
+  `ListingCursorSchema` (`shared/model/`). A brand without a check marks provenance only: `PreviewKeySchema`
+  (`shared/model/`), `BflJobIdSchema` and `BflPollingUrlSchema` (`features/generations/model/provider-outcome.ts`; the
+  BFL adapter's `requirePollingUrl` checks the URL before every request that carries the API key). Verified in 4.1.5.
 - An absent optional echoed in an answer stays absent (`Schema.optionalKey` on both sides, spread the input), never
   `null`.
 

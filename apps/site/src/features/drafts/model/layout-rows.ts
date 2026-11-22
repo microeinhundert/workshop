@@ -17,11 +17,6 @@ const MAX_ROWS = 64;
 const MAX_DESCRIPTION_LENGTH = 4000;
 
 /**
- * Element ids are lowercase words ending in a numeric suffix such as `jacket_1`.
- */
-const ELEMENT_ID_PATTERN = /^[a-z][a-z0-9_]*_[0-9]+$/u;
-
-/**
  * One row of a composition's layout: what to place, from which image and where. The replacement row may also say
  * where the face of the scene person it replaces is (`faceBbox`), which never reaches the provider's layout line.
  */
@@ -67,10 +62,10 @@ const check = (isValid: boolean, message: string): Result.Result<void, Validatio
 const OPTIONAL_BOX_EQUIVALENCE = Option.makeEquivalence(Array.makeEquivalence(Number.Equivalence));
 
 /**
- * Whether a row id is well formed, not an image tag and not used by an earlier row.
+ * Whether a row id is not an image tag and not used by an earlier row.
  */
 const isFreshElementId = (id: LayoutElementId, seenIds: HashSet.HashSet<LayoutElementId>) => {
-  return ELEMENT_ID_PATTERN.test(id) && !ReferenceImages.isReservedName(id) && !HashSet.has(seenIds, id);
+  return !ReferenceImages.isReservedName(id) && !HashSet.has(seenIds, id);
 };
 
 /**
