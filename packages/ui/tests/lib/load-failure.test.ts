@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
 import { renderScoped, settled } from '@studio/test-kit/component-views.ts';
-import { Duration, Effect } from 'effect';
+import { Effect, Schedule } from 'effect';
 import { createElement, type Handle } from 'remix/component';
 
 import { useLoadFailure } from '#src/lib/load-failure.ts';
@@ -11,9 +11,7 @@ import { useLoadFailure } from '#src/lib/load-failure.ts';
  */
 const PictureProbe = (handle: Handle) => {
   const { failed, markFailed, retrying } = useLoadFailure(handle, {
-    retryDelay: () => {
-      return Duration.zero;
-    },
+    retrySchedule: Schedule.recurs(3),
   });
 
   return () => {
