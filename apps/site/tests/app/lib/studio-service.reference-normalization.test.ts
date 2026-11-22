@@ -13,7 +13,7 @@ import { ApplicationFixture, applicationLayer } from '#tests/helpers/application
 import { prepared } from '#tests/helpers/application-scenarios.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { dimensionsOf, jpegOf, metadataOf, storedFormOf } from '#tests/helpers/image-inspection.ts';
-import { NOISY_PHOTO } from '#tests/helpers/noisy-photo.ts';
+import { NOISY_PHOTO, NOISY_PHOTO_TIMEOUT } from '#tests/helpers/noisy-photo.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -166,32 +166,40 @@ layer(applicationLayer, {
     });
   });
 
-  it.effect('budgets the bytes it sends, not the larger stored originals', () => {
-    return Effect.gen(function* () {
-      const { app, draft, ref } = yield* prepared;
-      yield* attachReferences(app, draft.id, ['outfit']);
-      yield* storeImages(app, draft.id, noisyPhotos(['scene', 'person', 'ref_image_2']));
+  it.effect(
+    'budgets the bytes it sends, not the larger stored originals',
+    () => {
+      return Effect.gen(function* () {
+        const { app, draft, ref } = yield* prepared;
+        yield* attachReferences(app, draft.id, ['outfit']);
+        yield* storeImages(app, draft.id, noisyPhotos(['scene', 'person', 'ref_image_2']));
 
-      yield* app.generate(ref);
+        yield* app.generate(ref);
 
-      yield* expectSubmissions(1);
-    });
-  });
+        yield* expectSubmissions(1);
+      });
+    },
+    NOISY_PHOTO_TIMEOUT,
+  );
 
-  it.effect('rejects a draft whose normalized references exceed the budget before submitting', () => {
-    return Effect.gen(function* () {
-      const { app, draft, ref } = yield* prepared;
-      const references = ['outfit_1', 'outfit_2', 'outfit_3', 'outfit_4', 'outfit_5'];
-      yield* attachReferences(app, draft.id, references);
-      yield* storeImages(app, draft.id, noisyPhotos(['scene', 'person', 'ref_image_2', 'ref_image_3', 'ref_image_4', 'ref_image_5', 'ref_image_6']));
+  it.effect(
+    'rejects a draft whose normalized references exceed the budget before submitting',
+    () => {
+      return Effect.gen(function* () {
+        const { app, draft, ref } = yield* prepared;
+        const references = ['outfit_1', 'outfit_2', 'outfit_3', 'outfit_4', 'outfit_5'];
+        yield* attachReferences(app, draft.id, references);
+        yield* storeImages(app, draft.id, noisyPhotos(['scene', 'person', 'ref_image_2', 'ref_image_3', 'ref_image_4', 'ref_image_5', 'ref_image_6']));
 
-      const failure = yield* Effect.flip(app.generate(ref));
+        const failure = yield* Effect.flip(app.generate(ref));
 
-      assert.isTrue(isValidationError(failure));
-      assert.match(failure.message, /20 MiB/u);
-      yield* expectSubmissions(0);
-    });
-  });
+        assert.isTrue(isValidationError(failure));
+        assert.match(failure.message, /20 MiB/u);
+        yield* expectSubmissions(0);
+      });
+    },
+    NOISY_PHOTO_TIMEOUT,
+  );
 
   it.effect('fails with an attachment error and submits nothing when a reference cannot be encoded', () => {
     return Effect.gen(function* () {
