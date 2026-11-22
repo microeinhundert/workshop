@@ -1,4 +1,4 @@
-import { Array, DateTime, Effect, Option, Predicate, Schema } from 'effect';
+import { Array, Option, Predicate, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 
 import { type GenerationRecord, GenerationRecordSchema, isListedRecord, isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
@@ -15,14 +15,26 @@ export const PAGE_LIMIT = 50;
 export const RecordBodySchema = Schema.fromJsonString(GenerationRecordSchema);
 
 /**
- * Encodes a record as the JSON text of its row.
+ * The columns a record's row is written with, encoded for SQL: the body as JSON text, the creation time as ISO text
+ * and whether listings show the record as the 0 or 1 of its INTEGER column, since SQLite stores no booleans and a
+ * driver may refuse to bind one.
  */
-const encodeBody = Schema.encodeEffect(RecordBodySchema);
+const RecordColumnsSchema = Schema.Struct({
+  body: RecordBodySchema,
+  created: Schema.DateTimeUtcFromString,
+  draftId: Schema.String,
+  groupId: Schema.optionalKey(Schema.String),
+  isListed: Schema.BooleanFromBit,
+  kind: Schema.Literals(['generation', 'group']),
+  requestId: Schema.String,
+  status: Schema.String,
+  userId: Schema.String,
+});
 
 /**
- * Encodes the listing flag as the integer bit SQLite and D1 bind in the `is_listed` column.
+ * Encodes a record's columns for SQL.
  */
-const encodeListed = Schema.encodeEffect(Schema.BooleanFromBit);
+const encodeColumns = Schema.encodeEffect(RecordColumnsSchema);
 
 /**
  * The `group_id` column a record's row starts with: the group of a member, none for a group or a generation alone.
@@ -38,22 +50,22 @@ const groupColumn = (record: GenerationRecord) => {
 };
 
 /**
- * The row of a record: its keys, the columns listings filter and order by and its group, all derived from the
- * record, and its encoded body.
+ * The row of a record, encoded through `RecordColumnsSchema`: its keys, the columns listings filter and order by and
+ * its group, all derived from the record, and its body.
  */
-export const recordRow = Effect.fnUntraced(function* (userId: string, record: GenerationRecord) {
-  return {
+export const recordRow = (userId: string, record: GenerationRecord) => {
+  return encodeColumns({
     ...groupColumn(record),
-    body: yield* encodeBody(record),
-    created: DateTime.formatIso(record.created),
+    body: record,
+    created: record.created,
     draftId: record.draftId,
-    isListed: yield* encodeListed(isListedRecord(record)),
+    isListed: isListedRecord(record),
     kind: isSingleGeneration(record) ? 'generation' : 'group',
     requestId: record.requestId,
     status: record.status,
     userId,
-  };
-});
+  });
+};
 
 /**
  * A record row decoded into its record, with the keys a listing continues after.

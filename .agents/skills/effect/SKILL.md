@@ -272,7 +272,7 @@ Also: nested `Effect.provide` now reuses layers built by an enclosing provide; u
 
 ## SQL boolean columns
 
-`Schema.BooleanFromBit` encodes `true`/`false` as `1`/`0` (`node_modules/effect/src/Schema.ts`). Encode boolean columns in shared row construction before passing rows to `sql.insert`; the SQLite driver binds values directly and does not convert JavaScript booleans. Studio's `generation-rows.ts` shares this encoding across claims, saves, grouping and the R2 record copy.
+`Schema.BooleanFromBit` encodes `true`/`false` as `1`/`0` (`node_modules/effect/src/Schema.ts`); it is the encoding `Model.BooleanSqlite` uses. SQLite and D1 store no booleans, and whether a driver binds a JavaScript boolean depends on the runtime: `node:sqlite` of Node.js 26.0.0 refuses one, that of 26.13.1 binds it as 1 or 0. So a row is encoded through a column `Schema` before it reaches `sql.insert`, never bound as built: `RecordColumnsSchema` in `src/features/generations/api/generation-rows.ts` encodes every generation and group row (`is_listed` through `Schema.BooleanFromBit`) for claims, saves, grouping and the R2 record copy, and `tests/features/generations/api/generation-rows.test.ts` checks the encoded bits on any Node.js version.
 
 ## Cloudflare Workers notes
 
