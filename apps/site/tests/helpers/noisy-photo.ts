@@ -9,3 +9,9 @@ export const NOISY_PHOTO = png({
   noise: true,
   width: 1700,
 });
+
+/**
+ * How long a case that stores and re-encodes several noisy photos may take. Encoding them takes about 2.5 seconds
+ * alone, and longer than a case's default 5 seconds while the other suites load the machine.
+ */
+export const NOISY_PHOTO_TIMEOUT = 30_000;

@@ -8,7 +8,7 @@ import { McpSchema } from 'effect/ai';
 import { storedBytes } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { storedFormOf } from '#tests/helpers/image-inspection.ts';
-import { NOISY_PHOTO } from '#tests/helpers/noisy-photo.ts';
+import { NOISY_PHOTO, NOISY_PHOTO_TIMEOUT } from '#tests/helpers/noisy-photo.ts';
 import { prepared, referenceKeys, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
 import { imageKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
@@ -274,40 +274,44 @@ describe('Optional reference image attachments', () => {
     });
   });
 
-  it.effect('rejects the attachment that brings the stored image set over 20 MiB', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
+  it.effect(
+    'rejects the attachment that brings the stored image set over 20 MiB',
+    () => {
+      return Effect.gen(function* () {
+        const fixture = yield* studio();
 
-      for (const role of NOISY_ROLES) {
-        fixture.replaceImage(role, NOISY_PHOTO);
-      }
+        for (const role of NOISY_ROLES) {
+          fixture.replaceImage(role, NOISY_PHOTO);
+        }
 
-      const draft = yield* fixture.draftWithImages;
+        const draft = yield* fixture.draftWithImages;
 
-      yield* Effect.forEach(
-        Array.range(1, 4),
-        (index) => {
-          return fixture.tool(
-            'compose_attach_image',
-            upload(draft.id, {
-              referenceKey: `outfit_${index}`,
-            }),
-          );
-        },
-        {
-          concurrency: 1,
-          discard: true,
-        },
-      );
+        yield* Effect.forEach(
+          Array.range(1, 4),
+          (index) => {
+            return fixture.tool(
+              'compose_attach_image',
+              upload(draft.id, {
+                referenceKey: `outfit_${index}`,
+              }),
+            );
+          },
+          {
+            concurrency: 1,
+            discard: true,
+          },
+        );
 
-      const failure = yield* fixture.toolError(
-        'compose_attach_image',
-        upload(draft.id, {
-          referenceKey: 'outfit_5',
-        }),
-      );
+        const failure = yield* fixture.toolError(
+          'compose_attach_image',
+          upload(draft.id, {
+            referenceKey: 'outfit_5',
+          }),
+        );
 
-      assert.match(failure.message, /20 MiB/u);
-    });
-  });
+        assert.match(failure.message, /20 MiB/u);
+      });
+    },
+    NOISY_PHOTO_TIMEOUT,
+  );
 });
