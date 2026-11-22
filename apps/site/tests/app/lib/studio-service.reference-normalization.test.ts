@@ -6,6 +6,7 @@ import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Record, Schema } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
+import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
 import { AttachmentError } from '#src/shared/model/attachment-errors.ts';
 import type { DraftId } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
@@ -74,7 +75,7 @@ const attachReferences = Effect.fn('attachReferences')(function* (app: Studio, d
         draftId,
         file: {},
         purpose: 'Use the clothing cut and fabric',
-        referenceKey: key,
+        referenceKey: ReferenceKeySchema.make(key),
         role: 'reference',
       });
     },

@@ -3,7 +3,7 @@ import { answerAlways, answerNext, forgetCalls } from '@studio/test-kit/scripted
 import { Array, Clock, Duration, Effect, Function, Number, Option, Ref, Schema } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
-import { AcceptedSubmissionSchema, ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
+import { AcceptedSubmissionSchema, BflJobIdSchema, BflPollingUrlSchema, ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, submitted } from '#tests/helpers/application-scenarios.ts';
@@ -183,8 +183,8 @@ layer(applicationLayer, {
           Function.constant(
             Effect.succeed(
               AcceptedSubmissionSchema.make({
-                bflId: 'test-job',
-                pollingUrl: '',
+                bflId: BflJobIdSchema.make('test-job'),
+                pollingUrl: BflPollingUrlSchema.make(''),
               }),
             ),
           ),

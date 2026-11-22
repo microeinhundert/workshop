@@ -10,6 +10,7 @@ import type { GalleryPageSchema } from '#src/features/generations/model/gallery-
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { galleryQuery } from '#src/shared/rpc/studio-queries.ts';
 import { stubStudioWorker } from '#tests/helpers/worker-rpc-stub.ts';
 
@@ -95,7 +96,7 @@ describe('Gallery page', () => {
   it('links to the next page through its cursor when more generations exist', () => {
     const page = {
       generations: [entry('job', '2026-11-18')],
-      nextCursor: Option.some('next'),
+      nextCursor: Option.some(ListingCursorSchema.make('next')),
     };
 
     const view = renderGallery(page);

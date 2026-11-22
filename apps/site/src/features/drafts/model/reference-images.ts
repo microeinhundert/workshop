@@ -42,11 +42,46 @@ const MAX_PURPOSE_LENGTH = 500;
 const REFERENCE_KEY_PATTERN = /^[a-z][a-z0-9_-]{0,39}$/u;
 
 /**
+ * The rule every reference key follows, which a rejected key is told.
+ */
+const REFERENCE_KEY_RULE = 'Use a short lowercase reference key, such as outfit or shoes';
+
+/**
+ * Whether a name is reserved for a primary role or reads as a reference tag.
+ */
+const isReservedName = (name: string) => {
+  return Array.contains(PRIMARY_ROLES, name) || isReferenceTagLike(name);
+};
+
+/**
+ * Accepts a reference key that names no primary role and reads as no reference tag, and names the rule otherwise.
+ */
+const checkUnreservedKey = (key: string) => {
+  return !isReservedName(key) || REFERENCE_KEY_RULE;
+};
+
+/**
+ * The key an optional reference is attached under and the prompt names it by: a short lowercase identifier that is
+ * neither a primary role nor reads as a reference tag, so the reference map stays unambiguous.
+ */
+export const ReferenceKeySchema = Schema.String.check(
+  Schema.isPattern(REFERENCE_KEY_PATTERN, {
+    message: REFERENCE_KEY_RULE,
+  }),
+  Schema.makeFilter(checkUnreservedKey),
+).pipe(Schema.brand('ReferenceKey'));
+
+/**
+ * The key an optional reference is attached under and the prompt names it by.
+ */
+export type ReferenceKey = typeof ReferenceKeySchema.Type;
+
+/**
  * Additional reference image, which always carries its prompt key and purpose.
  */
 export const OptionalReferenceSchema = Schema.Struct({
   ...ImageReferenceSchema.fields,
-  key: Schema.String,
+  key: ReferenceKeySchema,
   purpose: Schema.String,
 });
 
@@ -136,32 +171,22 @@ const primaryImages = (images: Pick<ReferenceSet, 'person' | 'scene'>) => {
 };
 
 /**
- * Whether a name is reserved for a primary role or reads as a reference tag.
- */
-const isReservedName = (name: string) => {
-  return Array.contains(PRIMARY_ROLES, name) || isReferenceTagLike(name);
-};
-
-/**
  * Whether an optional reference with the given key is attached.
  */
-const hasReferenceKey = (references: readonly OptionalReference[], key: string) => {
+const hasReferenceKey = (references: readonly OptionalReference[], key: ReferenceKey) => {
   return Array.some(references, (reference) => {
     return reference.key === key;
   });
 };
 
 /**
- * Validates an optional reference key, rejecting primary roles and image tags that would
- * make the reference map ambiguous.
+ * Requires the key an optional reference is attached under, which a request for a primary image leaves out.
  */
-const requireReferenceKey = (key: string): Result.Result<string, ValidationError> => {
-  const isValidKey = REFERENCE_KEY_PATTERN.test(key) && !isReservedName(key);
-
-  if (!isValidKey) {
+const requireReferenceKey = (key: ReferenceKey | undefined): Result.Result<ReferenceKey, ValidationError> => {
+  if (Predicate.isUndefined(key)) {
     return Result.fail(
       ValidationError.make({
-        message: 'Use a short lowercase reference key, such as outfit or shoes',
+        message: REFERENCE_KEY_RULE,
       }),
     );
   }
@@ -190,7 +215,7 @@ const requireReferencePurpose = (purpose: string): Result.Result<string, Validat
  * Fails when a new reference key would exceed the reference limit; replacing an existing
  * key is always allowed.
  */
-const requireReferenceCapacity = (references: readonly OptionalReference[], key: string): Result.Result<void, MissingReferenceError | ValidationError> => {
+const requireReferenceCapacity = (references: readonly OptionalReference[], key: ReferenceKey): Result.Result<void, MissingReferenceError | ValidationError> => {
   if (Array.length(references) >= MAX_ADDITIONAL_REFERENCES && !hasReferenceKey(references, key)) {
     return Result.fail(
       ValidationError.make({
@@ -205,7 +230,7 @@ const requireReferenceCapacity = (references: readonly OptionalReference[], key:
 /**
  * Fails with MissingReferenceError when no reference with the given key is attached.
  */
-const requireReferenceExists = (references: readonly OptionalReference[], key: string): Result.Result<void, MissingReferenceError | ValidationError> => {
+const requireReferenceExists = (references: readonly OptionalReference[], key: ReferenceKey): Result.Result<void, MissingReferenceError | ValidationError> => {
   if (!hasReferenceKey(references, key)) {
     return Result.fail(
       MissingReferenceError.make({
@@ -275,7 +300,7 @@ export class ReferenceImages extends Schema.Class<
    * The entries that stay attached when an image is attached in the given role, or as an optional reference under
    * the given key: the image it replaces drops out.
    */
-  keptAfterAttaching(role: ImageRole, key: string) {
+  keptAfterAttaching(role: ImageRole, key: ReferenceKey | undefined) {
     return Array.filter(this.entries(), ([slot, image]) => {
       const isReplaced = slot === role || (role === 'reference' && image.key === key);
 
@@ -310,13 +335,10 @@ export class ReferenceImages extends Schema.Class<
   }
 
   /**
-   * Fails unless the key is valid and an optional reference is attached under it.
+   * Fails unless an optional reference is attached under the key.
    */
-  requireAttached(key: string) {
-    return Result.gen(this, function* () {
-      yield* requireReferenceKey(key);
-      yield* requireReferenceExists(this.references, key);
-    });
+  requireAttached(key: ReferenceKey) {
+    return requireReferenceExists(this.references, key);
   }
 
   /**
@@ -343,16 +365,19 @@ export class ReferenceImages extends Schema.Class<
   }
 
   /**
-   * Checks that an optional reference key and purpose are valid and that there is room for another reference
-   * (replacing a key always fits), and returns the trimmed purpose to store.
+   * Checks that an optional reference has its key and a valid purpose and that there is room for another reference
+   * (replacing a key always fits), and returns the key and the trimmed purpose to store.
    */
-  requireNewReference(key: string, purpose: string) {
+  requireNewReference(key: ReferenceKey | undefined, purpose: string) {
     return Result.gen(this, function* () {
-      yield* requireReferenceKey(key);
+      const validKey = yield* requireReferenceKey(key);
       const validPurpose = yield* requireReferencePurpose(purpose);
-      yield* requireReferenceCapacity(this.references, key);
+      yield* requireReferenceCapacity(this.references, validKey);
 
-      return validPurpose;
+      return {
+        key: validKey,
+        purpose: validPurpose,
+      };
     });
   }
 

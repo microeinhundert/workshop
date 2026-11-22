@@ -5,6 +5,7 @@ import { type GalleryFilterSchema, type GalleryPageSchema, GenerationCardSchema 
 import { isGenerationPending, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
+import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
 
 /**
  * A gallery card: one generation, or a group of them.
@@ -150,7 +151,7 @@ export const promptPreview = (card: GenerationCard) => {
 /**
  * Status line summarising how many generations a page shows and whether more exist.
  */
-export const collectionNotice = (count: number, nextCursor: Option.Option<string>) => {
+export const collectionNotice = (count: number, nextCursor: Option.Option<ListingCursor>) => {
   const more = Option.isSome(nextCursor) ? ' · more available' : '';
 
   return `${countedNoun(count, 'generation')} shown${more}`;

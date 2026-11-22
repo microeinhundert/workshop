@@ -1,6 +1,7 @@
 import { Array, Effect, type Record, Result, Schema, SchemaTransformation } from 'effect';
 
 import { DETAIL_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTH, GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
+import { type PreviewKey, PreviewKeySchema } from '#src/shared/model/preview-key.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -37,7 +38,7 @@ export type PreviewRequest = typeof PreviewRequestSchema.Type;
  * A resolved preview to render or serve: its view, width, JPEG quality and the storage key it is cached under.
  */
 export interface PreviewSpec {
-  readonly key: string;
+  readonly key: PreviewKey;
   readonly quality: number;
   readonly view: PreviewView;
   readonly width: number;
@@ -84,7 +85,7 @@ export const previewSpec = ({ view, width = VIEW_POLICIES[view].defaultWidth }: 
   }
 
   return Result.succeed({
-    key: `${PREVIEW_VERSION}/${view}-${width}`,
+    key: PreviewKeySchema.make(`${PREVIEW_VERSION}/${view}-${width}`),
     quality: policy.quality,
     view,
     width,

@@ -1,7 +1,7 @@
 import { Schema, Struct } from 'effect';
 
 import { Composition, CompositionChangesSchema } from '#src/features/drafts/model/composition.ts';
-import { ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
+import { ReferenceKeySchema, ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
 import { StageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageReferenceSchema } from '#src/shared/model/images.ts';
@@ -33,7 +33,7 @@ export const DraftAddressSchema = Schema.Struct({
  */
 export const ReferenceRemovalSchema = DraftAddressSchema.mapFields(
   Struct.assign({
-    referenceKey: Schema.String,
+    referenceKey: ReferenceKeySchema,
   }),
 );
 

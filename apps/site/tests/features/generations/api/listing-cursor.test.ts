@@ -3,6 +3,7 @@ import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { DateTime, Effect, Option } from 'effect';
 
 import { listingCursor, requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
@@ -19,7 +20,7 @@ describe('Listing cursor', () => {
     return Effect.gen(function* () {
       const cursor = yield* listingCursor(POSITION);
 
-      const position = requireListingPosition(cursor);
+      const position = requireListingPosition(ListingCursorSchema.make(cursor));
 
       assertSuccess(position, Option.some(POSITION));
     });
@@ -48,7 +49,7 @@ describe('Listing cursor', () => {
       cursor: 'eyJub3QiOiJhIHBvc2l0aW9uIn0',
     },
   ])('rejects the cursor $cursor, which Studio did not issue', ({ cursor }) => {
-    const position = requireListingPosition(cursor);
+    const position = requireListingPosition(ListingCursorSchema.make(cursor));
 
     assertFailure(
       position,

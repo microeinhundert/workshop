@@ -9,6 +9,7 @@ import { submissionRequest } from '#src/features/generations/api/bfl-requests.ts
 import { downloadOutcome, pollOutcome, submissionOutcome, verificationOutcome } from '#src/features/generations/api/bfl-responses.ts';
 import { requirePollingUrl, requireResultUrl } from '#src/features/generations/api/bfl-url-guard.ts';
 import { Generator, type ImageGenerator, type SubmissionInput } from '#src/features/generations/model/image-generator.ts';
+import type { BflPollingUrl } from '#src/features/generations/model/provider-outcome.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { BflError } from '#src/shared/model/bfl-errors.ts';
 
@@ -135,13 +136,14 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
   );
 
   /**
-   * Fetches the current status of a submitted job from its validated polling URL.
+   * Fetches the current status of a submitted job from its polling URL, which the polling URL guard checks again
+   * before the key is sent: a stored generation's URL is decoded without it.
    */
   readonly #pollStatus = Effect.fnUntraced(
     {
       self: this,
     },
-    function* (url: string, key: Redacted.Redacted) {
+    function* (url: BflPollingUrl, key: Redacted.Redacted) {
       const pollingUrl = yield* domain(() => {
         return requirePollingUrl(url);
       });
@@ -166,7 +168,7 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
   /**
    * Fetches the current status of a submitted job within the caller's timeout.
    */
-  poll(url: string, key: Redacted.Redacted, timeout: Duration.Duration = DEFAULT_POLL_TIMEOUT) {
+  poll(url: BflPollingUrl, key: Redacted.Redacted, timeout: Duration.Duration = DEFAULT_POLL_TIMEOUT) {
     return withDeadline({
       duration: timeout,
       message: 'Polling failed; resume the same job later',

@@ -7,6 +7,7 @@ import { Generation } from '#src/features/generations/model/generation.ts';
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
 import { SAVE_OUTCOME, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import { DraftIdSchema, RequestIdSchema, UserIdSchema } from '#src/shared/model/identifiers.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { CREATED, generation } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -211,7 +212,7 @@ describe('SQL generation repository', () => {
 
       const failure = yield* Effect.flip(
         generations.listAll({
-          cursor: 'not a cursor',
+          cursor: ListingCursorSchema.make('not a cursor'),
         }),
       );
 

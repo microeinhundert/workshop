@@ -11,7 +11,7 @@ import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
 import type { ImageGenerator } from '#src/features/generations/model/image-generator.ts';
-import { AcceptedSubmissionSchema, type ProviderObservation, ProviderObservationSchema, type ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
+import { AcceptedSubmissionSchema, BflJobIdSchema, BflPollingUrlSchema, type ProviderObservation, ProviderObservationSchema, type ProviderSubmission } from '#src/features/generations/model/provider-outcome.ts';
 import type { SceneFaceMasking } from '#src/features/generations/model/scene-face-mask.ts';
 import { R2Results } from '#src/features/results/api/r2-results.ts';
 import { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
@@ -61,8 +61,8 @@ const storedAsset = (image: ImageBytes): StoredAsset => {
 const pendingSubmission: ImageGenerator['submit'] = () => {
   return Effect.succeed(
     AcceptedSubmissionSchema.make({
-      bflId: 'test-job',
-      pollingUrl: 'test-poll',
+      bflId: BflJobIdSchema.make('test-job'),
+      pollingUrl: BflPollingUrlSchema.make('test-poll'),
     }),
   );
 };

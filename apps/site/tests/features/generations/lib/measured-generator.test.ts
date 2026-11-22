@@ -7,6 +7,7 @@ import { Effect, Redacted } from 'effect';
 import { DEFAULT_RESOLUTION } from '#src/features/drafts/model/resolution.ts';
 import { measuredGenerator } from '#src/features/generations/lib/measured-generator.ts';
 import type { ImageGenerator } from '#src/features/generations/model/image-generator.ts';
+import { BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -34,7 +35,7 @@ const REJECTING_PROVIDER: ImageGenerator = {
  */
 const CALLS = {
   download: Effect.asVoid(measuredGenerator(REJECTING_PROVIDER).download('https://provider.example/result.png')),
-  poll: Effect.asVoid(measuredGenerator(REJECTING_PROVIDER).poll('https://provider.example/poll', Redacted.make('key'))),
+  poll: Effect.asVoid(measuredGenerator(REJECTING_PROVIDER).poll(BflPollingUrlSchema.make('https://provider.example/poll'), Redacted.make('key'))),
   submit: Effect.asVoid(
     measuredGenerator(REJECTING_PROVIDER).submit(
       {

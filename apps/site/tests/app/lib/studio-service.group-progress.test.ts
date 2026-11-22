@@ -4,7 +4,7 @@ import { answerAlways, answerNext, recordedCalls } from '@studio/test-kit/script
 import { Array, Effect, Fiber, Function, MutableRef, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { AcceptedSubmissionSchema } from '#src/features/generations/model/provider-outcome.ts';
+import { AcceptedSubmissionSchema, BflJobIdSchema, BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
@@ -22,8 +22,8 @@ const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
 
     return Effect.succeed(
       AcceptedSubmissionSchema.make({
-        bflId: `job-${index}`,
-        pollingUrl: `poll-${index}`,
+        bflId: BflJobIdSchema.make(`job-${index}`),
+        pollingUrl: BflPollingUrlSchema.make(`poll-${index}`),
       }),
     );
   });

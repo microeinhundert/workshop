@@ -3,6 +3,7 @@ import { Option, Predicate } from 'effect';
 import type { Handle } from 'remix/component';
 
 import type { GalleryFilterSchema, GalleryQuery } from '#src/features/generations/model/gallery-views.ts';
+import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 import styles from '#src/features/generations/ui/gallery-pagination/gallery-pagination.module.css';
@@ -12,14 +13,14 @@ import styles from '#src/features/generations/ui/gallery-pagination/gallery-pagi
  * the shown page.
  */
 interface GalleryPaginationProps {
-  readonly next: Option.Option<string>;
+  readonly next: Option.Option<ListingCursor>;
   readonly query: GalleryQuery;
 }
 
 /**
  * Link to the gallery page with the given filter, if any, that starts at the given cursor, or at the newest page.
  */
-const pageHref = (filter: typeof GalleryFilterSchema.Type | undefined, cursor?: string) => {
+const pageHref = (filter: typeof GalleryFilterSchema.Type | undefined, cursor?: ListingCursor) => {
   return studioRoutes.pages.generations.href(null, {
     searchParams: {
       cursor,

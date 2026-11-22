@@ -1,7 +1,7 @@
 import { Option, Result, Schema } from 'effect';
 
-import { presentText } from '#src/shared/lib/present-text.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { type ListingCursor, ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -19,27 +19,27 @@ export const ListingPositionSchema = Schema.Struct({
 export type ListingPosition = typeof ListingPositionSchema.Type;
 
 /**
- * A listing cursor: the position the next page continues after, as base64url JSON text, so clients pass it back
- * without reading it.
+ * The position a listing cursor carries: the position the next page continues after, as base64url JSON text, so
+ * clients pass it back without reading it.
  */
-const ListingCursorSchema = Schema.StringFromBase64Url.pipe(Schema.decodeTo(Schema.fromJsonString(ListingPositionSchema)));
+const CursorPositionSchema = Schema.toType(ListingCursorSchema).pipe(Schema.decodeTo(Schema.StringFromBase64Url.pipe(Schema.decodeTo(Schema.fromJsonString(ListingPositionSchema)))));
 
 /**
  * Decodes a listing cursor into its position.
  */
-const decodeCursor = Schema.decodeResult(ListingCursorSchema);
+const decodeCursor = Schema.decodeResult(CursorPositionSchema);
 
 /**
  * Encodes a position as the cursor of the page that continues after it.
  */
-export const listingCursor = Schema.encodeEffect(ListingCursorSchema);
+export const listingCursor = Schema.encodeEffect(CursorPositionSchema);
 
 /**
  * Parses a listing cursor into the position it continues after; an absent cursor starts the listing, and a cursor
  * Studio did not issue fails validation.
  */
-export const requireListingPosition = (cursor: string | undefined): Result.Result<Option.Option<ListingPosition>, ValidationError> => {
-  return Option.match(presentText(cursor), {
+export const requireListingPosition = (cursor: ListingCursor | undefined): Result.Result<Option.Option<ListingPosition>, ValidationError> => {
+  return Option.match(Option.fromUndefinedOr(cursor), {
     onNone: () => {
       return Result.succeedNone;
     },

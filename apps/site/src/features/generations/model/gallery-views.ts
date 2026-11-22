@@ -7,6 +7,7 @@ import { Generation } from '#src/features/generations/model/generation.ts';
 import { GroupProjectionSchema } from '#src/features/generations/model/group-projection.ts';
 import { shownInput } from '#src/features/generations/model/shown-input.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 
 /**
  * Fields every gallery and history card shows: the generation, when and how it was made, its status and prompt, plus
@@ -46,16 +47,11 @@ export const SingleCardSchema = Schema.Struct({
 export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSchema]).pipe(Schema.toTaggedUnion('kind'));
 
 /**
- * Longest listing cursor accepted, rejecting oversized values before they reach storage listing.
- */
-const MAX_CURSOR_LENGTH = 4096;
-
-/**
  * Where the gallery or a draft's history starts: after the cursor it names, or at the newest generation when it names
- * none. A cursor is never empty nor longer than any cursor storage issues.
+ * none.
  */
 export const GalleryPositionSchema = Schema.Struct({
-  cursor: Schema.optionalKey(Schema.NonEmptyString.check(Schema.isMaxLength(MAX_CURSOR_LENGTH))),
+  cursor: Schema.optionalKey(ListingCursorSchema),
 });
 
 /**
@@ -98,7 +94,7 @@ export const galleryPosition = (query: GalleryQuery): GalleryPosition => {
  */
 export const GalleryPageSchema = Schema.Struct({
   generations: Schema.Array(GenerationCardSchema),
-  nextCursor: Schema.OptionFromOptionalKey(Schema.String),
+  nextCursor: Schema.OptionFromOptionalKey(ListingCursorSchema),
 });
 
 /**
@@ -116,6 +112,6 @@ const HistoryEntrySchema = Schema.Struct({
 export const HistoryPageSchema = Schema.Struct({
   draftId: DraftIdSchema,
   generations: Schema.Array(Schema.Union([GroupCardSchema, HistoryEntrySchema])),
-  nextCursor: Schema.OptionFromOptionalKey(Schema.String),
+  nextCursor: Schema.OptionFromOptionalKey(ListingCursorSchema),
   parent: COMPOSITION_FIELDS.parent,
 });

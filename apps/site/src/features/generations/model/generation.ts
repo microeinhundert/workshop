@@ -6,7 +6,7 @@ import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { GenerationStatusSchema, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import { type GroupMembership, GroupOriginSchema } from '#src/features/generations/model/group-membership.ts';
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
-import { type ProviderObservation, type ProviderSubmission, reportedError } from '#src/features/generations/model/provider-outcome.ts';
+import { BflJobIdSchema, BflPollingUrlSchema, type ProviderObservation, type ProviderSubmission, reportedError } from '#src/features/generations/model/provider-outcome.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { GenerationNotReadyError, NotFoundError } from '#src/shared/model/studio-failures.ts';
@@ -98,7 +98,7 @@ export class Generation extends Schema.Class<
   }
 >('Generation')({
   ...GenerationRefSchema.fields,
-  bflId: Schema.optionalKey(Schema.String),
+  bflId: Schema.optionalKey(BflJobIdSchema),
   cost: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   created: Schema.DateTimeUtcFromString,
   deletedAt: Schema.optionalKey(Schema.DateTimeUtcFromString),
@@ -108,7 +108,7 @@ export class Generation extends Schema.Class<
   input: Schema.optionalKey(GenerationInputSchema),
   message: Schema.optionalKey(Schema.String),
   origin: Schema.optionalKey(GroupOriginSchema),
-  pollingUrl: Schema.optionalKey(Schema.String),
+  pollingUrl: Schema.optionalKey(BflPollingUrlSchema),
   progress: Schema.OptionFromOptionalKey(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   repeatOf: Schema.optionalKey(RequestIdSchema),
   resolution: ResolutionSchema,

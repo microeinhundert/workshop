@@ -10,6 +10,7 @@ import type { GroupMembership } from '#src/features/generations/model/group-memb
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { DraftIdSchema, RequestIdSchema, type UserId, UserIdSchema } from '#src/shared/model/identifiers.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -235,7 +236,7 @@ describe('SQL generation favorites', () => {
 
       const failure = yield* Effect.flip(
         favorites.list({
-          cursor: 'not a cursor',
+          cursor: ListingCursorSchema.make('not a cursor'),
         }),
       );
 

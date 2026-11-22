@@ -6,6 +6,7 @@ import { cardState, cardTitle, collectionNotice, deleteLabel, groupImageCount, g
 import type { GenerationCardSchema, GroupCardSchema } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 
 /**
  * Longest prompt excerpt a card shows.
@@ -181,7 +182,7 @@ describe('Gallery display', () => {
     },
     {
       count: 1,
-      nextCursor: Option.some('next'),
+      nextCursor: Option.some(ListingCursorSchema.make('next')),
       notice: '1 generation shown · more available',
     },
     {
@@ -191,7 +192,7 @@ describe('Gallery display', () => {
     },
     {
       count: 3,
-      nextCursor: Option.some('next'),
+      nextCursor: Option.some(ListingCursorSchema.make('next')),
       notice: '3 generations shown · more available',
     },
   ])('summarises $count shown generations as "$notice"', ({ count, nextCursor, notice }) => {

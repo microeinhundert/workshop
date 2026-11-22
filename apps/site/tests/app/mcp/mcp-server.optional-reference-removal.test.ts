@@ -101,7 +101,7 @@ describe('Removing an optional reference', () => {
         referenceKey: 'scene',
       });
 
-      assert.strictEqual(failure.message, 'Use a short lowercase reference key, such as outfit or shoes');
+      assert.include(failure.message, 'Use a short lowercase reference key, such as outfit or shoes');
     });
   });
 });

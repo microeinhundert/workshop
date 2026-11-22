@@ -5,6 +5,7 @@ import type { Image } from 'purejsimage/browser';
 
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
+import { PreviewKeySchema } from '#src/shared/model/preview-key.ts';
 import { dimensionsOf, metadataOf, openImage } from '#tests/helpers/image-inspection.ts';
 
 /**
@@ -49,7 +50,7 @@ const countingSource = (data: Uint8Array, reads: Ref.Ref<number>) => {
  */
 const detailSpec = (width: number): PreviewSpec => {
   return {
-    key: 'test-detail',
+    key: PreviewKeySchema.make('test-detail'),
     quality: 80,
     view: 'detail',
     width,

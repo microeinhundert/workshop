@@ -6,6 +6,27 @@ import { Effect, Option, Predicate, Schema } from 'effect';
 export const ProviderStatusSchema = Schema.Literals(['Pending', 'Reasoning', 'Generating', 'Ready', 'Error', 'Failed', 'Content Moderated', 'Request Moderated', 'Task not found']);
 
 /**
+ * The id BFL gave a submitted job.
+ */
+export const BflJobIdSchema = Schema.String.pipe(Schema.brand('BflJobId'));
+
+/**
+ * The id BFL gave a submitted job.
+ */
+export type BflJobId = typeof BflJobIdSchema.Type;
+
+/**
+ * The URL BFL polls a submitted job's status at, as the BFL adapter accepted it: an HTTPS URL on a BFL host without
+ * embedded credentials, since the API key is sent to it.
+ */
+export const BflPollingUrlSchema = Schema.String.pipe(Schema.brand('BflPollingUrl'));
+
+/**
+ * The URL BFL polls a submitted job's status at, as the BFL adapter accepted it.
+ */
+export type BflPollingUrl = typeof BflPollingUrlSchema.Type;
+
+/**
  * A value the provider may not have reported: none until it reports one.
  */
 const ReportedValueSchema = Schema.Option(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone));
@@ -15,9 +36,9 @@ const ReportedValueSchema = Schema.Option(Schema.Unknown).pipe(Schema.withConstr
  * `Pending` status every accepted job starts in.
  */
 export const AcceptedSubmissionSchema = Schema.Struct({
-  bflId: Schema.String,
+  bflId: BflJobIdSchema,
   cost: ReportedValueSchema,
-  pollingUrl: Schema.String,
+  pollingUrl: BflPollingUrlSchema,
   status: Schema.tag('Pending'),
 });
 

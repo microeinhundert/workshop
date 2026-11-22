@@ -1,13 +1,14 @@
 import { Effect, Schema } from 'effect';
 
 import { ImageRoleSchema } from '#src/features/drafts/model/image-role.ts';
+import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { AttachmentFileInputSchema } from '#src/shared/model/images.ts';
 
 /**
- * A reference field the caller may omit; it decodes as the empty string, which names no reference.
+ * The purpose of a named reference, which the caller may omit; it decodes as the empty string, which names no purpose.
  */
-const OptionalReferenceText = Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed('')));
+const OptionalPurpose = Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed('')));
 
 /**
  * Fields that name the draft and slot an attachment goes to, in the order the published schema requires them.
@@ -18,11 +19,12 @@ const TARGET_FIELDS = {
 };
 
 /**
- * Fields of a named reference attachment, both optional on the wire.
+ * Fields of a named reference attachment, both optional on the wire: a request for a primary image leaves out the
+ * key, and a key it names is decoded into a reference key.
  */
 const REFERENCE_FIELDS = {
-  purpose: OptionalReferenceText,
-  referenceKey: OptionalReferenceText,
+  purpose: OptionalPurpose,
+  referenceKey: Schema.optionalKey(ReferenceKeySchema),
 };
 
 /**

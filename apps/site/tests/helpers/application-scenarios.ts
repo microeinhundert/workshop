@@ -18,7 +18,6 @@ export const prepared = Effect.gen(function* () {
         draftId: draft.id,
         file: {},
         purpose: '',
-        referenceKey: '',
         role,
       });
     },

@@ -1,5 +1,6 @@
 import type { Effect, Option } from 'effect';
 
+import type { ListingCursor } from '#src/shared/model/listing-cursor.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -12,5 +13,5 @@ export type Operation<Success> = Effect.Effect<Success, StudioFailure>;
  */
 export interface Page<Item> {
   readonly items: readonly Item[];
-  readonly nextCursor: Option.Option<string>;
+  readonly nextCursor: Option.Option<ListingCursor>;
 }

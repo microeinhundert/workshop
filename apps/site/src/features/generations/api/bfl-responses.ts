@@ -10,12 +10,13 @@ import { BflError, BflKeyRejected, BflRequestFailed, BflResponseInvalid } from '
 
 /**
  * BFL's answer to an accepted submission, decoded straight into the accepted submission: BFL's job `id` is the
- * `bflId` and its `polling_url` the `pollingUrl`, a cost BFL leaves out or reports as `null` is none, and the
- * `Pending` status BFL does not send is filled in.
+ * `bflId` and its `polling_url` the `pollingUrl`, which stays text until the polling URL guard accepts it, a cost BFL
+ * leaves out or reports as `null` is none, and the `Pending` status BFL does not send is filled in.
  */
 export const BflAcceptedSubmissionSchema = AcceptedSubmissionSchema.mapFields(
   Struct.assign({
     cost: Schema.OptionFromOptionalNullOr(Schema.Unknown),
+    pollingUrl: Schema.String,
     status: Schema.tagDefaultOmit('Pending'),
   }),
 ).pipe(
