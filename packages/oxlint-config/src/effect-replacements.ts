@@ -58,6 +58,10 @@ export const RESTRICTED_GLOBALS = [
     name: 'crypto',
   },
   {
+    message: 'Use UrlParams from effect/http; decode them with Schema.RecordFromUrlParams.',
+    name: 'URLSearchParams',
+  },
+  {
     message: 'Use Base64 from effect/encoding.',
     name: 'atob',
   },

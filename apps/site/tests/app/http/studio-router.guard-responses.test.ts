@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
+import { UrlParams } from 'effect/http';
 
 import { studio } from '#tests/helpers/studio-fixture.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
@@ -76,7 +77,7 @@ describe('HTTP guard responses', () => {
       const fixture = yield* studio();
 
       const response = yield* fixture.request('/actions/connection', {
-        body: new URLSearchParams({
+        body: UrlParams.fromInput({
           key: TEST_KEY,
         }),
         requestOrigin: UNTRUSTED_ORIGIN,

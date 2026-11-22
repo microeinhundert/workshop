@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, Result, Schema, Struct, Tuple } from 'effect';
+import { Url, UrlParams } from 'effect/http';
 
 import { type PreviewRequest, PreviewRequestSchema, previewSpec, PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
 import { GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
@@ -16,9 +17,16 @@ const RequestedWidth = Schema.Int.check(
 );
 
 /**
- * Decodes a preview URL's query text into the request it names.
+ * Decodes the parameters of a preview URL's query into the request it names, as the image route reads them.
  */
-const decodeQuery = Schema.decodeUnknownResult(Schema.fromURLSearchParams(PreviewRequestSchema));
+const decodeQuery = Schema.decodeResult(Schema.RecordFromUrlParams.pipe(Schema.decodeTo(PreviewRequestSchema)));
+
+/**
+ * The parameters of a preview URL with the given query text.
+ */
+const queryParams = (query: string) => {
+  return Url.urlParams(Result.getOrThrow(Url.fromString(`https://studio.example/image?${query}`)));
+};
 
 /**
  * The width a preview request resolves to, if Studio serves it.
@@ -57,7 +65,7 @@ describe('Preview spec', () => {
       return Option.exists(
         Result.getSuccess(
           decodeQuery(
-            new URLSearchParams({
+            UrlParams.fromInput({
               version: PREVIEW_VERSION,
               view,
               width: `${width}`,
@@ -73,7 +81,7 @@ describe('Preview spec', () => {
 
   it('reads a query without a view as the detail view at its default width', () => {
     const request = decodeQuery(
-      new URLSearchParams({
+      UrlParams.fromInput({
         version: PREVIEW_VERSION,
       }),
     );
@@ -129,6 +137,19 @@ describe('Preview spec', () => {
     );
   });
 
+  it('ignores parameters the request does not name, bracketed or not', () => {
+    const request = decodeQuery(queryParams(`view[]=gallery&width=320&version=${PREVIEW_VERSION}`));
+
+    assert.deepStrictEqual(
+      Result.getSuccess(request),
+      Option.some<PreviewRequest>({
+        version: PREVIEW_VERSION,
+        view: 'detail',
+        width: 320,
+      }),
+    );
+  });
+
   it.each([
     {
       query: `width=&version=${PREVIEW_VERSION}`,
@@ -170,7 +191,7 @@ describe('Preview spec', () => {
       query: 'width=320&version=v0',
     },
   ])('rejects the query $query', ({ query }) => {
-    const request = decodeQuery(new URLSearchParams(query));
+    const request = decodeQuery(queryParams(query));
 
     assert.isTrue(Result.isFailure(request));
   });

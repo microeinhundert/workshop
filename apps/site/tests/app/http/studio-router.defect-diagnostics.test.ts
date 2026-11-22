@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Layer, Option, Schema } from 'effect';
+import { UrlParams } from 'effect/http';
 
 import { KeyVerification } from '#src/features/connections/model/key-verification.ts';
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
@@ -79,7 +80,7 @@ const crashingConnectionRequest = Effect.gen(function* () {
   });
 
   const response = yield* fixture.request('/actions/connection', {
-    body: new URLSearchParams({
+    body: UrlParams.fromInput({
       key: TEST_KEY,
     }),
     method: 'POST',
