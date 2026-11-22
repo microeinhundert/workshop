@@ -40,7 +40,8 @@ separate release.
 4. From the **monorepo root**, run:
 
    ```sh
-   bash scripts/prepare-sites-checkout.sh /absolute/path/to/sites-checkout
+   npm ci
+   node packages/sites-checkout/src/cli.ts /absolute/path/to/sites-checkout
    ```
 
    This copies the transitive workspace packages into `vendor/`, rewrites their
