@@ -74,7 +74,7 @@ const renderGallery = () => {
   return renderScoped(
     createElement(Gallery, {
       hydration: galleryQuery.seed({}, GALLERY_PAGE),
-      position: {},
+      query: {},
     }),
   );
 };

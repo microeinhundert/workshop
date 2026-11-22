@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
-import { Array, Effect, Exit, Option } from 'effect';
+import { click, quiet, renderScoped, settled } from '@studio/test-kit/component-views.ts';
+import { Array, Effect, Exit, Option, Schema, Struct } from 'effect';
 import { createElement } from 'remix/component';
 
+import { GroupProgressSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { Group } from '#src/features/generations/ui/group.tsx';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 import { groupStatusQuery } from '#src/shared/rpc/studio-queries.ts';
@@ -23,6 +24,34 @@ const WORKER = stubStudioWorker();
 const GONE = NotFoundError.make({
   message: 'This group no longer exists.',
 });
+
+/**
+ * The address of a group whose saved state is still followed.
+ */
+const FOLLOWED = generationRef('draft', 'followed-group');
+
+/**
+ * A group the server saved while its members were still being polled, so the page follows its live progress.
+ */
+const followedGroup = () => {
+  return {
+    ...finishedGroup(FOLLOWED),
+    polling: {
+      continuePolling: true,
+    },
+  };
+};
+
+/**
+ * How often the page sent an RPC with the given tag.
+ */
+const callsOf = (tag: string) => {
+  return Array.length(
+    Array.filter(WORKER.called(), (called) => {
+      return called === tag;
+    }),
+  );
+};
 
 describe('Group page', () => {
   it.live('shows the saved group with the way back to the generations', () => {
@@ -72,6 +101,38 @@ describe('Group page', () => {
       assert.strictEqual(view.$('#page-notice')?.textContent, GONE.message);
       assert.isNull(view.$('#group-summary'));
       assert.isNotNull(view.$('footer'));
+    });
+  });
+
+  it.live('refreshes the saved group when a member is starred and leaves its live progress running', () => {
+    return Effect.gen(function* () {
+      const saved = yield* Schema.encodeEffect(GroupStateSchema)(finishedGroup(FOLLOWED));
+      const progress = yield* Schema.encodeEffect(GroupProgressSchema)(Struct.omit(followedGroup(), ['promptDetails']));
+      WORKER.serve({
+        Favorite: Exit.succeed(generationRef('draft', 'member')),
+        GroupProgress: [progress],
+        GroupStatus: Exit.succeed(saved),
+      });
+
+      const view = yield* renderScoped(
+        createElement(Group, {
+          address: FOLLOWED,
+          hydration: groupStatusQuery.seed(FOLLOWED, followedGroup()),
+        }),
+      );
+
+      yield* settled(() => {
+        return callsOf('GroupProgress') === 1 && view.$('button[aria-pressed]') !== null;
+      });
+
+      yield* click(view, 'button[aria-pressed]', () => {
+        return callsOf('GroupStatus') === 1;
+      });
+      yield* quiet(() => {
+        return callsOf('GroupProgress') > 1;
+      });
+
+      assert.deepStrictEqual(WORKER.called(), ['GroupProgress', 'Favorite', 'GroupStatus']);
     });
   });
 });

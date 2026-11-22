@@ -51,7 +51,7 @@ const renderGallery = (page: GalleryPage) => {
   const view = render(
     createElement(Gallery, {
       hydration: galleryQuery.seed({}, page),
-      position: {},
+      query: {},
     }),
   );
 
@@ -127,7 +127,7 @@ describe('Gallery page', () => {
       const view = yield* renderScoped(
         createElement(Gallery, {
           hydration: galleryQuery.seed({}, page),
-          position: {},
+          query: {},
         }),
       );
 

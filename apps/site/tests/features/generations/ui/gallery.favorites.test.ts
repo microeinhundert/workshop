@@ -37,9 +37,11 @@ const favorite = (requestId: string, favoritedAt: string) => {
 const renderFavorites = (page: typeof GalleryPageSchema.Type, position: typeof GalleryPositionSchema.Type = {}) => {
   const view = render(
     createElement(Gallery, {
-      filter: 'favorites',
       hydration: favoritesQuery.seed(position, page),
-      position,
+      query: {
+        ...position,
+        filter: 'favorites',
+      },
     }),
   );
 

@@ -2,20 +2,18 @@ import { ButtonLink } from '@studio/ui/components/button/button.tsx';
 import { Option, Predicate } from 'effect';
 import type { Handle } from 'remix/component';
 
-import type { GalleryFilterSchema } from '#src/features/generations/model/gallery-views.ts';
+import type { GalleryFilterSchema, GalleryQuery } from '#src/features/generations/model/gallery-views.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
-import type { GalleryPosition } from '#src/shared/rpc/studio-queries.ts';
 
 import styles from '#src/features/generations/ui/gallery-pagination/gallery-pagination.module.css';
 
 /**
- * Props of {@link GalleryPagination}: the filter of the shown generations, if any, the position the shown page starts
- * at and the cursor of the next page, if there is one.
+ * Props of {@link GalleryPagination}: the cursor of the next page, if there is one, and the gallery query that names
+ * the shown page.
  */
 interface GalleryPaginationProps {
-  readonly filter?: typeof GalleryFilterSchema.Type | undefined;
   readonly next: Option.Option<string>;
-  readonly position: GalleryPosition;
+  readonly query: GalleryQuery;
 }
 
 /**
@@ -35,17 +33,17 @@ const pageHref = (filter: typeof GalleryFilterSchema.Type | undefined, cursor?: 
  */
 export const GalleryPagination = (handle: Handle<GalleryPaginationProps>) => {
   return () => {
-    const { filter, next, position } = handle.props;
+    const { next, query } = handle.props;
 
     return (
       <div class={styles.pagination}>
-        {Predicate.isNotUndefined(position.cursor) && (
-          <ButtonLink data-rmx-prefetch="intent" href={pageHref(filter)} variant="secondary">
+        {Predicate.isNotUndefined(query.cursor) && (
+          <ButtonLink data-rmx-prefetch="intent" href={pageHref(query.filter)} variant="secondary">
             Back to newest
           </ButtonLink>
         )}
         {Option.isSome(next) && (
-          <ButtonLink data-rmx-prefetch="intent" href={pageHref(filter, next.value)} id="more" variant="secondary">
+          <ButtonLink data-rmx-prefetch="intent" href={pageHref(query.filter, next.value)} id="more" variant="secondary">
             Next generations <span aria-hidden="true">→</span>
           </ButtonLink>
         )}

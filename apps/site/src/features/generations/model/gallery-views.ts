@@ -77,6 +77,18 @@ export const GalleryQuerySchema = Schema.Struct({
 });
 
 /**
+ * What a gallery URL's query names.
+ */
+export type GalleryQuery = typeof GalleryQuerySchema.Type;
+
+/**
+ * Where the page a gallery query names starts, whichever generations it shows.
+ */
+export const galleryPosition = (query: GalleryQuery): typeof GalleryPositionSchema.Type => {
+  return Struct.omit(query, ['filter']);
+};
+
+/**
  * One page of the gallery and the cursor of the next page.
  */
 export const GalleryPageSchema = Schema.Struct({

@@ -1,4 +1,4 @@
-import { Effect, Function, Option, Struct } from 'effect';
+import { Effect, Function, Option } from 'effect';
 import { createElement } from 'remix/component';
 import { createController } from 'remix/router';
 
@@ -11,7 +11,7 @@ import { StudioService } from '#src/app/lib/studio-service.ts';
 import { PAGE_HYDRATION } from '#src/app/views/page-hydration.ts';
 import { connectionNotice } from '#src/features/connections/model/connection-view.ts';
 import { Connection } from '#src/features/connections/ui/connection/connection.tsx';
-import { type GalleryFilterSchema, GalleryQuerySchema } from '#src/features/generations/model/gallery-views.ts';
+import { type GalleryFilterSchema, galleryPosition, GalleryQuerySchema } from '#src/features/generations/model/gallery-views.ts';
 import { Gallery } from '#src/features/generations/ui/gallery.tsx';
 import { Group } from '#src/features/generations/ui/group.tsx';
 import { Result } from '#src/features/results/ui/result.tsx';
@@ -56,13 +56,11 @@ const galleryListing = (filter: typeof GalleryFilterSchema.Type | undefined) => 
 const galleryPage = Effect.fnUntraced(function* (page: PageRequest) {
   const query = yield* galleryQuery(page.url);
   const listing = galleryListing(query.filter);
-  const position = Struct.omit(query, ['filter']);
-  const hydration = yield* listing.hydration(position);
+  const hydration = yield* listing.hydration(galleryPosition(query));
 
   const node = createElement(Gallery, {
-    ...Struct.pick(query, ['filter']),
     hydration,
-    position,
+    query,
   });
 
   return yield* renderDocument(page, {

@@ -6,11 +6,11 @@ import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';
 
 import { isEmptyCollection } from '#src/features/generations/model/gallery-display.ts';
-import type { GalleryFilterSchema } from '#src/features/generations/model/gallery-views.ts';
+import { galleryPosition, type GalleryQuery } from '#src/features/generations/model/gallery-views.ts';
 import { DeletionFlow } from '#src/features/generations/ui/deletion-flow.tsx';
 import { GalleryContent } from '#src/features/generations/ui/gallery-content.tsx';
 import { GalleryEmptyState } from '#src/features/generations/ui/gallery-empty-state/gallery-empty-state.tsx';
-import { favoritesQuery, type GalleryPosition, galleryQuery } from '#src/shared/rpc/studio-queries.ts';
+import { favoritesQuery, galleryQuery } from '#src/shared/rpc/studio-queries.ts';
 import { studioClientEntry } from '#src/shared/ui/client-entry.ts';
 import { PAGE_TOPLINE, PageFrame } from '#src/shared/ui/page-frame/page-frame.tsx';
 
@@ -20,25 +20,24 @@ import { PAGE_TOPLINE, PageFrame } from '#src/shared/ui/page-frame/page-frame.ts
 const PLUGIN_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_sites_b692168177b881918f6176d47a06e9e5';
 
 /**
- * Props of {@link GalleryPage}: the position its page starts at, the filter of the generations it shows, if any, and
- * the query results the server loaded for it.
+ * Props of {@link GalleryPage}: the query results the server loaded for it and the gallery query its URL names, the
+ * position its page starts at and the filter of the generations it shows, if any.
  */
 interface GalleryProps {
-  readonly filter?: typeof GalleryFilterSchema.Type;
   readonly hydration: readonly Hydration.DehydratedAtom[];
-  readonly position: GalleryPosition;
+  readonly query: GalleryQuery;
 }
 
 /**
  * The query of the gallery page the props name: the favorites page under the favorites filter, otherwise the page of
  * all generations.
  */
-const pageQuery = (props: GalleryProps) => {
-  if (props.filter === 'favorites') {
-    return favoritesQuery.atom(props.position);
+const pageQuery = ({ query }: GalleryProps) => {
+  if (query.filter === 'favorites') {
+    return favoritesQuery.atom(galleryPosition(query));
   }
 
-  return galleryQuery.atom(props.position);
+  return galleryQuery.atom(galleryPosition(query));
 };
 
 /**
@@ -68,10 +67,10 @@ const GalleryPage = (handle: Handle<GalleryProps>) => {
       <DeletionFlow page="gallery">
         <PageFrame
           content={(page) => {
-            return <GalleryContent filter={handle.props.filter} page={page} position={handle.props.position} />;
+            return <GalleryContent page={page} query={handle.props.query} />;
           }}
           empty={{
-            placeholder: <GalleryEmptyState filter={handle.props.filter} />,
+            placeholder: <GalleryEmptyState filter={handle.props.query.filter} />,
             when: isEmptyCollection,
           }}
           heading={<GalleryHeading />}
