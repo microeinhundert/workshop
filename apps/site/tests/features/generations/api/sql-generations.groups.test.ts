@@ -5,6 +5,7 @@ import { Array, DateTime, Effect, Option, Schema, Struct } from 'effect';
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
+import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef, OWNER } from '#tests/helpers/addresses.ts';
 import { CREATED, generation } from '#tests/helpers/generation-records.ts';
@@ -167,6 +168,23 @@ describe('SQL generation groups', () => {
       const group = yield* generations.get(generationRef('draft', 'group'));
       assertNone(joined);
       assertNone(group);
+    });
+  });
+
+  it.effect('refuses a live save over a member’s tombstone and reports the tombstone as that member', () => {
+    return Effect.gen(function* () {
+      const generations = yield* ownerGenerations;
+      const tombstone = repeatOf('repeat', LATER).delete(LATER);
+      yield* generations.claim(tombstone);
+
+      const outcome = yield* generations.save(repeatOf('repeat', LATER));
+
+      assert.deepStrictEqual(
+        outcome,
+        SAVE_OUTCOME.Deleted({
+          tombstone,
+        }),
+      );
     });
   });
 

@@ -14,7 +14,7 @@ import { Generation } from '#src/features/generations/model/generation.ts';
 import type { GroupMembership } from '#src/features/generations/model/group-membership.ts';
 import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { Generator, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
-import { SaveOutcomeSchema } from '#src/features/generations/model/save-outcome.ts';
+import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import type { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -116,7 +116,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (ev
   const generations = yield* Generations;
   const outcome = yield* generations.save(generation);
 
-  if (SaveOutcomeSchema.guards.Deleted(outcome)) {
+  if (SAVE_OUTCOME.$is('Deleted')(outcome)) {
     return yield* domain(() => {
       return requireSingleGeneration(outcome.tombstone);
     });

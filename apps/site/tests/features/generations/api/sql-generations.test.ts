@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Option } from 'effect';
 
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { SaveOutcomeSchema, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
+import { SAVE_OUTCOME, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { CREATED, generation } from '#tests/helpers/generation-records.ts';
@@ -89,7 +89,7 @@ describe('SQL generation repository', () => {
 
       assert.deepStrictEqual(
         outcome,
-        SaveOutcomeSchema.cases.Deleted.make({
+        SAVE_OUTCOME.Deleted({
           tombstone,
         }),
       );

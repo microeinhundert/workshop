@@ -9,7 +9,7 @@ import { SqlGenerationGroups } from '#src/features/generations/api/sql-generatio
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
-import { type SaveOutcome, SaveOutcomeSchema, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
+import { SAVE_OUTCOME, type SaveOutcome, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
@@ -215,7 +215,7 @@ export class SqlGenerations implements GenerationRepository {
       Effect.mapBoth({
         onFailure: failure,
         onSuccess: (tombstone): SaveOutcome => {
-          return SaveOutcomeSchema.cases.Deleted.make({
+          return SAVE_OUTCOME.Deleted({
             tombstone,
           });
         },
