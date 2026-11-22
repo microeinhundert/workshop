@@ -3,6 +3,7 @@ import { definePlugin } from 'vite-plus/lint/plugins';
 import { consistentServiceDefinition } from './rules/consistent-service-definition.ts';
 import { effectFnSpanName } from './rules/effect-fn-span-name.ts';
 import { noArrayFilterMap } from './rules/no-array-filter-map.ts';
+import { noAsConst } from './rules/no-as-const.ts';
 import { noCatchCause } from './rules/no-catch-cause.ts';
 import { noChainedTypeAssertions } from './rules/no-chained-type-assertions.ts';
 import { noConditionalEmptyObjectSpread } from './rules/no-conditional-empty-object-spread.ts';
@@ -60,6 +61,7 @@ export default definePlugin({
     'consistent-service-definition': consistentServiceDefinition,
     'effect-fn-span-name': effectFnSpanName,
     'no-array-filter-map': noArrayFilterMap,
+    'no-as-const': noAsConst,
     'no-catch-cause': noCatchCause,
     'no-chained-type-assertions': noChainedTypeAssertions,
     'no-conditional-empty-object-spread': noConditionalEmptyObjectSpread,
