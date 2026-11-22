@@ -44,7 +44,7 @@ const storeThreePagesOfPreviews = (bucket: StoredBucket) => {
 const ownerResults = Effect.fn('ownerResults')(function* (bucket: StoredBucket) {
   const database = yield* migratedDatabase;
 
-  return ownerAdapters(bucket, database.sql).results;
+  return ownerAdapters(bucket, database).results;
 });
 
 describe('Scoped preview storage cleanup', () => {

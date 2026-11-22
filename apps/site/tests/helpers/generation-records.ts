@@ -24,15 +24,14 @@ export const generation = (status: typeof GenerationStatusSchema.Type) => {
 };
 
 /**
- * A queued group `group` of one member in draft `draft`.
+ * An empty group `group` in draft `draft`.
  */
-export const queuedGroup = () => {
+export const emptyGroup = () => {
   return GenerationGroup.make({
     created: CREATED,
     draftId: IdentifierSchema.make('draft'),
-    members: [IdentifierSchema.make('bgi_0')],
     requestId: IdentifierSchema.make('group'),
     resolution: '2k',
-    status: 'Queued',
+    status: 'Empty',
   });
 };

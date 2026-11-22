@@ -122,12 +122,12 @@ layer(seedingLayer, {
   );
 
   it.effect(
-    'shows a generation group of the batch size that is still generating',
+    'shows a generation group of the requested size that is still generating',
     () => {
       return Effect.gen(function* () {
         const pages = yield* seeded([
           {
-            builder: 'batch-in-progress',
+            builder: 'group-in-progress',
             size: 3,
           },
         ]);
@@ -170,7 +170,7 @@ layer(seedingLayer, {
             builder: 'failed-generation',
           },
           {
-            builder: 'batch-in-progress',
+            builder: 'group-in-progress',
             size: 2,
           },
         ]);

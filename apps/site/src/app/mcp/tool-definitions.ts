@@ -7,9 +7,8 @@ import { CompositionChangesSchema } from '#src/features/drafts/model/composition
 import { DraftReadSummarySchema, DraftViewSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
 import { GalleryPageSchema, GalleryPositionSchema, HistoryPageSchema } from '#src/features/generations/model/gallery-views.ts';
-import { GenerationDeletionSchema, PollOutcomeSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
-import { MAX_GROUP_COUNT } from '#src/features/generations/model/group-request.ts';
-import { GroupDeletionSchema, GroupProgressSchema } from '#src/features/generations/model/group-views.ts';
+import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
+import { GroupDeletionSchema, GroupProgressSchema, GroupRequestCountSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { MAX_POLL_WAIT_SECONDS } from '#src/features/generations/model/polling-policy.ts';
 import { ResultChunkSchema } from '#src/features/results/model/result-views.ts';
 import { addressedInput, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -253,23 +252,35 @@ export const ComposePoll = Tool.make('compose_poll', {
 }).annotateMerge(STUDIO_TOOL);
 
 /**
- * Submits the next members of a paid generation group.
+ * Repeats one generation into its group as a new paid generation.
  */
-export const ComposeGenerateBulk = Tool.make('compose_generate_bulk', {
+export const ComposeRepeat = Tool.make('compose_repeat', {
   description:
-    'Submit a user-requested group of 1–50 paid BFL images using one frozen draft snapshot. Starts at most three unsubmitted members per call. When submissionRemaining is true, call again with the SAME draftId, requestId and count. Each member has a stable ID; never replace a group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
+    'Submit one paid FLUX 3 Image repeat of an existing generation: its saved prompt, references, layout and resolution again under the new repeatRequestId, recorded as repeatOf. The repeat joins the original’s generation group; an original without a group starts a new group of the two. Only when the user asks for another version of that image. Calling again with the SAME repeatRequestId returns the same repeat without paying again; never retry with a different repeatRequestId after an uncertain response. Poll it with compose_poll using draftId and repeatRequestId.',
+  failure: ToolFailureSchema,
+  parameters: RepeatRequestSchema,
+  success: SubmittedGenerationSummarySchema,
+}).annotateMerge(PROVIDER_TOOL);
+
+/**
+ * Starts a paid generation group from a draft, or submits the next images of that request.
+ */
+export const ComposeGenerateGroup = Tool.make('compose_generate_group', {
+  description:
+    'Start a user-requested generation group of 1–50 paid BFL images from this draft’s current composition, which the group keeps for every image it adds. requestId names the group. Starts at most three images per call; when submissionRemaining is true, call again with the SAME draftId, requestId and count, which submits only the images not yet started. Never replace the group ID after an uncertain response. Count is required from the user; each image may incur a BFL charge.',
   failure: ToolFailureSchema,
   parameters: addressedInput({
-    count: boundedInteger(1, MAX_GROUP_COUNT),
+    count: GroupRequestCountSchema,
   }),
-  success: GroupProgressSchema,
+  success: GroupSubmissionSchema,
 }).annotateMerge(PROVIDER_TOOL);
 
 /**
  * Reads a saved generation group without contacting the provider.
  */
-export const ComposeBulkStatus = Tool.make('compose_bulk_status', {
-  description: 'Read one saved generation group, progress counts and ordered member IDs without contacting BFL or submitting anything. Returns its single Studio group detail URL.',
+export const ComposeGroupStatus = Tool.make('compose_group_status', {
+  description:
+    'Read one saved generation group: its members in creation order, each with its request ID, origin (bulk or repeat) and repeatOf, and progress counts, without contacting BFL or submitting anything. Returns its single Studio group detail URL.',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: GroupProgressSchema,
@@ -278,9 +289,9 @@ export const ComposeBulkStatus = Tool.make('compose_bulk_status', {
 /**
  * Deletes a generation group with all its members.
  */
-export const ComposeDeleteBulk = Tool.make('compose_delete_bulk', {
+export const ComposeDeleteGroup = Tool.make('compose_delete_group', {
   description:
-    'Delete a user-selected generation group and all its saved member images/history. Reserves all member IDs, including unsubmitted slots, to prevent future submission on retry. Does not cancel or refund provider jobs. Preserves drafts/references.',
+    'Delete a user-selected generation group and all its saved member images/history, repeats included. Nothing can be added to the deleted group afterwards, also not by resuming its request. Does not cancel or refund provider jobs. Preserves drafts/references.',
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: GroupDeletionSchema,
@@ -289,12 +300,12 @@ export const ComposeDeleteBulk = Tool.make('compose_delete_bulk', {
 /**
  * Checks the submitted members of a generation group.
  */
-export const ComposePollBulk = Tool.make('compose_poll_bulk', {
+export const ComposePollGroup = Tool.make('compose_poll_group', {
   description:
-    'Check up to three already-submitted members of a group. Never submits or charges. Continue with nextPollCursor while polling.continuePolling is true. Queued slots require compose_generate_bulk with the original count and IDs. Deliver the group viewUrl.',
+    'Check up to three generating members of a group. Never submits or charges. Continue with nextPollCursor while polling.continuePolling is true. Images of a group request not started yet require compose_generate_group with the original requestId and count. Deliver the group viewUrl.',
   failure: ToolFailureSchema,
   parameters: addressedInput({
-    pollCursor: boundedIntegerFromMinimum(0, MAX_GROUP_COUNT - 1),
+    pollCursor: Schema.Natural.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0))),
   }),
   success: GroupProgressSchema,
 }).annotateMerge(STUDIO_TOOL);

@@ -1,7 +1,6 @@
 import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Function, MutableHashMap, Option, Redacted } from 'effect';
 import { SecureRandom } from 'effect/crypto';
-import type { SqlClient } from 'effect/sql/SqlClient';
 
 import type { CredentialVault } from '#src/features/connections/model/credential-vault.ts';
 import type { KeyVerifier } from '#src/features/connections/model/key-verification.ts';
@@ -15,6 +14,7 @@ import type { SceneFaceMasking } from '#src/features/generations/model/scene-fac
 import { R2Results } from '#src/features/results/api/r2-results.ts';
 import { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
 import type { PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
+import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
@@ -269,7 +269,7 @@ const createCredentials = (): CredentialVault => {
  * `TestClock`. Generations and results use the production adapters over one `ScriptedBucket` and the given migrated
  * database, so their claim, tombstone, listing and range rules are the production ones.
  */
-export const createPorts = (bytes: Uint8Array, sql: SqlClient): Ports => {
+export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports => {
   const bucket = scriptedBucket();
   const storage = new UserStorage(bucket, 'alice');
 
@@ -279,7 +279,7 @@ export const createPorts = (bytes: Uint8Array, sql: SqlClient): Ports => {
     compositions: createCompositions(MutableHashMap.empty()),
     credentials: createCredentials(),
     faceMask: createFaceMask(),
-    generations: scriptedGenerations(sql, 'alice'),
+    generations: scriptedGenerations(database, 'alice'),
     generator: createGenerator(bytes),
     images: createImages(MutableHashMap.empty()),
     keyVerifier: {
@@ -287,6 +287,6 @@ export const createPorts = (bytes: Uint8Array, sql: SqlClient): Ports => {
     },
     previewRenderer: createPreviewRenderer(),
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
-    results: new R2Results(storage, new SqlPreviewDimensions(sql, 'alice')),
+    results: new R2Results(storage, new SqlPreviewDimensions(database.sql, 'alice')),
   };
 };

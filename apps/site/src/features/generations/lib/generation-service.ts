@@ -1,5 +1,5 @@
 import { Context, type Duration, Effect, Layer } from 'effect';
-import { SecureRandom } from 'effect/crypto';
+import { Digest, SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
@@ -8,11 +8,13 @@ import { favoriteOperations } from '#src/features/generations/lib/generation-fav
 import { historyOperation } from '#src/features/generations/lib/generation-history.ts';
 import { list } from '#src/features/generations/lib/generation-listing.ts';
 import { observeOperation } from '#src/features/generations/lib/generation-observation.ts';
+import { generationProgressOperation } from '#src/features/generations/lib/generation-progress.ts';
+import { repeatOperation } from '#src/features/generations/lib/generation-repeat.ts';
 import { submitOperations } from '#src/features/generations/lib/generation-submission.ts';
 import { waitForGeneration } from '#src/features/generations/lib/generation-wait.ts';
 import { groupProgressOperation, groupStatusOperation, pollGroupOperation } from '#src/features/generations/lib/group-polling.ts';
 import { refreshGroupOf } from '#src/features/generations/lib/group-records.ts';
-import { submitGroupOperation } from '#src/features/generations/lib/group-submission.ts';
+import { groupRequestOperations } from '#src/features/generations/lib/group-submission.ts';
 import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { GenerationEvents } from '#src/features/generations/model/generation-events.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
@@ -34,6 +36,7 @@ const STEPS = Effect.gen(function* () {
   const generator = yield* Generator;
 
   return {
+    digest: yield* Digest.Digest,
     drafts,
     observe: observeOperation({
       events: records.events,
@@ -57,28 +60,50 @@ const STEPS = Effect.gen(function* () {
 type Steps = Effect.Success<typeof STEPS>;
 
 /**
- * Builds the operations on an individual generation or group member, its favorite included. Polling and waiting
- * refresh the member's group once they are done, so the group's listing follows its members.
+ * Builds the checks of an individual generation or group member. Polling and waiting refresh the member's group once
+ * they are done, so the group's listing follows its members; following a generation repeats a wait without delay.
  */
-const generationOperations = (steps: Steps) => {
+const checkOperations = (steps: Steps) => {
+  /**
+   * Waits for the generation within the given seconds, then refreshes its group.
+   */
+  const wait = Effect.fn('Generations.wait')(function* (ref: GenerationRef, seconds: number) {
+    const response = yield* waitForGeneration(ref, seconds, steps.observe);
+    yield* refreshGroupOf(steps.records, ref);
+
+    return response;
+  });
+
   return {
-    ...favoriteOperations(steps.records),
-    delete: deleteOperation(steps.records),
-    history: historyOperation(steps.records.draftAccess),
-    list,
+    generationProgress: generationProgressOperation((ref) => {
+      return wait(ref, 0);
+    }),
     poll: Effect.fn('Generations.poll')(function* (ref: GenerationRef, timeout?: Duration.Duration) {
       const state = yield* steps.observe(ref, timeout);
       yield* refreshGroupOf(steps.records, ref);
 
       return state;
     }),
-    submit: steps.submission.submit,
-    wait: Effect.fn('Generations.wait')(function* (ref: GenerationRef, seconds: number) {
-      const response = yield* waitForGeneration(ref, seconds, steps.observe);
-      yield* refreshGroupOf(steps.records, ref);
+    wait,
+  };
+};
 
-      return response;
+/**
+ * Builds the operations on an individual generation or group member, its checks, favorite and repeat included.
+ */
+const generationOperations = (steps: Steps) => {
+  return {
+    ...checkOperations(steps),
+    ...favoriteOperations(steps.records),
+    delete: deleteOperation(steps.records),
+    history: historyOperation(steps.records.draftAccess),
+    list,
+    repeat: repeatOperation({
+      ...steps.records,
+      random: steps.random,
+      submitMember: steps.submission.submitMember,
     }),
+    submit: steps.submission.submit,
   };
 };
 
@@ -90,16 +115,16 @@ const groupOperations = (steps: Steps) => {
   const pollGroup = pollGroupOperation(steps.records, steps.observe);
 
   return {
+    ...groupRequestOperations({
+      ...steps.records,
+      digest: steps.digest,
+      drafts: steps.drafts,
+      submitMember: steps.submission.submitMember,
+    }),
     deleteGroup: deleteGroupOperation(steps.records),
     groupProgress: groupProgressOperation(pollGroup),
     groupStatus: groupStatusOperation(steps.records.draftAccess),
     pollGroup,
-    submitGroup: submitGroupOperation({
-      ...steps.records,
-      drafts: steps.drafts,
-      random: steps.random,
-      submitMember: steps.submission.submitMember,
-    }),
   };
 };
 
@@ -116,9 +141,10 @@ const make = Effect.gen(function* () {
 });
 
 /**
- * The generations module: submits, polls, waits for, lists, favorites and deletes generations and generation groups, addressed by
- * reference, and follows a group's progress as a stream. It keeps a group's saved summary current whenever one of its
- * members changes, so callers never maintain group projections themselves. The signed-in user's repositories come from each call's context.
+ * The generations module: submits, repeats, polls, waits for, lists, favorites and deletes generations and generation
+ * groups, addressed by reference, adds images to a group, and follows a generation's or a group's progress as a
+ * stream. It keeps a group's saved summary current whenever one of its members changes, so callers never maintain
+ * group projections themselves. The signed-in user's repositories come from each call's context.
  */
 export class GenerationService extends Context.Service<GenerationService>()('@studio/site/features/generations/lib/generation-service/GenerationService', {
   make,

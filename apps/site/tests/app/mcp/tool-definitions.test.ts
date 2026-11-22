@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { assertInclude } from '@effect/vitest/utils';
 import { Array, Effect, Schema, String } from 'effect';
 
 import { RESOLUTIONS } from '#src/features/drafts/model/resolution.ts';
@@ -43,20 +44,21 @@ const encodeJsonText = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.U
  */
 const STUDIO_TOOLS = [
   'compose_attach_image',
-  'compose_bulk_status',
   'compose_create',
-  'compose_delete_bulk',
   'compose_delete_generation',
+  'compose_delete_group',
   'compose_edit',
   'compose_generate',
-  'compose_generate_bulk',
+  'compose_generate_group',
   'compose_generations',
+  'compose_group_status',
   'compose_history',
   'compose_open',
   'compose_poll',
-  'compose_poll_bulk',
+  'compose_poll_group',
   'compose_read',
   'compose_remove_reference',
+  'compose_repeat',
   'compose_result',
   'compose_result_chunk',
   'compose_status',
@@ -176,6 +178,34 @@ describe('Public tool contracts', () => {
       });
 
       assert.deepStrictEqual(Array.sort(names, String.Order), STUDIO_TOOLS);
+    });
+  });
+
+  it.effect('requires the generation and the new request ID to repeat a generation', () => {
+    return Effect.gen(function* () {
+      const repeat = yield* contractOf('compose_repeat');
+
+      assert.deepStrictEqual(repeat.inputSchema.required, ['draftId', 'requestId', 'repeatRequestId']);
+    });
+  });
+
+  it.effect('marks a repeat as paid work for the external image provider', () => {
+    return Effect.gen(function* () {
+      const repeat = yield* contractOf('compose_repeat');
+
+      assert.isTrue(repeat.annotations?.openWorldHint);
+      assert.isFalse(repeat.annotations?.readOnlyHint);
+    });
+  });
+
+  it.effect('lists how each member joined its group on the group tools', () => {
+    return Effect.gen(function* () {
+      const status = yield* contractOf('compose_group_status');
+
+      const output = yield* encodeJsonText(status.outputSchema);
+
+      assertInclude(output, '"origin"');
+      assertInclude(output, '"repeatOf"');
     });
   });
 

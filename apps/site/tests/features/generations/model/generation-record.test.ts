@@ -4,7 +4,7 @@ import { isListedRecord } from '#src/features/generations/model/generation-recor
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
-import { CREATED, generation, queuedGroup } from '#tests/helpers/generation-records.ts';
+import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
 
 describe('Record listings', () => {
   it.prop(
@@ -19,11 +19,12 @@ describe('Record listings', () => {
 
   it('hides group members, which show through their group', () => {
     const member = Generation.make({
-      batchId: IdentifierSchema.make('group'),
-      batchIndex: 0,
       created: CREATED,
       draftId: IdentifierSchema.make('draft'),
-      requestId: IdentifierSchema.make('bgi_0'),
+      groupId: IdentifierSchema.make('group'),
+      origin: 'repeat',
+      repeatOf: IdentifierSchema.make('request'),
+      requestId: IdentifierSchema.make('repeat'),
       resolution: '2k',
       status: 'Ready',
     });
@@ -32,11 +33,11 @@ describe('Record listings', () => {
   });
 
   it('lists a live group', () => {
-    assert.isTrue(isListedRecord(queuedGroup()));
+    assert.isTrue(isListedRecord(emptyGroup()));
   });
 
   it('hides a deleted group', () => {
-    const deleted = queuedGroup().delete(CREATED);
+    const deleted = emptyGroup().delete(CREATED);
 
     assert.isFalse(isListedRecord(deleted));
   });

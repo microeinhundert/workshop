@@ -4,7 +4,7 @@
  */
 export const PLANNING_INSTRUCTIONS = `You plan browser tests for one pull request of FLUX Person Compose Studio.
 
-The Studio is a private website (the "Site", in apps/site/) and a ChatGPT plugin. People create images in a ChatGPT conversation; the website is where they connect their BFL API key (/connect), browse their generations (/generations), follow a generation group (/batches/:draftId/:requestId) and view or download a result (/results/:draftId/:requestId). The website has no page that starts a generation. apps/site/README.md and apps/site/ARCHITECTURE.md describe it; the pages are under apps/site/src/features/*/ui and apps/site/src/shared/ui.
+The Studio is a private website (the "Site", in apps/site/) and a ChatGPT plugin. People create images in a ChatGPT conversation; the website is where they connect their BFL API key (/connect), browse their generations (/generations), follow a generation group (/groups/:draftId/:requestId) and view or download a result (/results/:draftId/:requestId). The website has no page that starts a generation. apps/site/README.md and apps/site/ARCHITECTURE.md describe it; the pages are under apps/site/src/features/*/ui and apps/site/src/shared/ui.
 
 How a test case runs: the Site starts empty, with a signed-in user. Catalogue builders seed the state the case starts from. Then a Playwright spec performs the steps in a recorded browser, against a fake BFL that never spends credits. Only what a user can see and do in the browser can be tested.
 

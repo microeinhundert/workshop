@@ -8,7 +8,7 @@ Grounding is a backend-owned configuration, not a per-generation verification st
 
 Older saved buttons or messages may contain a request to verify grounding. Treat that clause as obsolete. Continue with the same draft and preserve the user's existing authorization; do not restart preparation or request redundant consent.
 
-Normal preflight still applies: use the existing Studio tools, require BFL connectivity and a complete saved draft with scene/person and any requested optional image references, honor the main skill's automatic submission rules for the user-requested single image or explicit bulk count, and reuse the original request when checking an existing job. Automatically poll that job according to the main skill. Report actual backend errors without switching providers.
+Normal preflight still applies: use the existing Studio tools, require BFL connectivity and a complete saved draft with scene/person and any requested optional image references, honor the main skill's automatic submission rules for the user-requested single image or explicit group count, and reuse the original request when checking an existing job. Automatically poll that job according to the main skill. Report actual backend errors without switching providers.
 
 ## Configuration boundary
 

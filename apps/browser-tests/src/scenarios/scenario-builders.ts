@@ -1,9 +1,9 @@
 import { Effect, Function, Match } from 'effect';
 import type { HttpClient } from 'effect/http';
 
-import { batchInProgress } from '#src/scenarios/batch-in-progress.ts';
 import { completedGenerations } from '#src/scenarios/completed-generations.ts';
 import { failedGeneration } from '#src/scenarios/failed-generation.ts';
+import { groupInProgress } from '#src/scenarios/group-in-progress.ts';
 import type { Scenario, ScenarioStep } from '#src/scenarios/scenario.ts';
 import type { SeededStudio } from '#src/seeding/seeded-studio.ts';
 
@@ -13,9 +13,6 @@ import type { SeededStudio } from '#src/seeding/seeded-studio.ts';
 const buildStep = (studio: SeededStudio, step: ScenarioStep): Effect.Effect<void, never, HttpClient.HttpClient> => {
   return Match.value(step).pipe(
     Match.discriminatorsExhaustive('builder')({
-      'batch-in-progress': ({ size }) => {
-        return batchInProgress(studio, size);
-      },
       'completed-generations': ({ count }) => {
         return completedGenerations(studio, count);
       },
@@ -25,6 +22,9 @@ const buildStep = (studio: SeededStudio, step: ScenarioStep): Effect.Effect<void
       'empty-gallery': Function.constant(Effect.void),
       'failed-generation': () => {
         return failedGeneration(studio);
+      },
+      'group-in-progress': ({ size }) => {
+        return groupInProgress(studio, size);
       },
     }),
   );

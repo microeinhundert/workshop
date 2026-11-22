@@ -7,3 +7,11 @@ Studio composes a person into a scene with FLUX image generation and keeps the u
 **Favorite**:
 A generation its owner starred to find it again; a deleted generation is never a favorite.
 _Avoid_: Bookmark, like, pin, starred item
+
+**Group**:
+A set of generations of one draft that share the composition the group saved, shown as one card; it grows as the images of a group request and repeats join it, and each member records how it joined.
+_Avoid_: Batch, bulk, set, collection
+
+**Repeat**:
+A new paid generation of a finished generation's saved input under its own request ID; it joins the original's group, or forms a new group with a standalone original.
+_Avoid_: Retry, rerun, regenerate, duplicate

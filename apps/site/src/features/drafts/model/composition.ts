@@ -243,6 +243,18 @@ export class Composition extends Schema.Class<
   }
 
   /**
+   * The draft a generation's saved input describes, ready to generate exactly that input again, as a repeat does.
+   */
+  static fromInput(id: Identifier, input: GenerationInput, now: DateTime.Utc) {
+    return Composition.make({
+      ...input,
+      id,
+      revisionPending: false,
+      updated: now,
+    });
+  }
+
+  /**
    * Places a scene or person image. A new primary image invalidates the layout, outfits and prompt written
    * for the previous one, so they are cleared.
    */

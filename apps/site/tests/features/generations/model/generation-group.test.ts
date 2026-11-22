@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, DateTime, Equal, Option, Schema } from 'effect';
+import { Array, DateTime, Equal, Function, Option, Schema } from 'effect';
 
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
@@ -17,33 +17,29 @@ const CREATED = DateTime.makeUnsafe('2026-01-01T00:00:00.000Z');
 const GROUP = generationRef('draft', 'group');
 
 /**
- * The submitted status of each member of a group, or `null` for a member not submitted yet.
+ * The status of each member of a group, in joining order.
  */
-const MemberStatuses = Schema.Array(Schema.NullOr(GenerationStatusSchema)).check(Schema.isMinLength(1), Schema.isMaxLength(12));
+const MemberStatuses = Schema.Array(GenerationStatusSchema).check(Schema.isMaxLength(12));
 
 /**
  * The request ID of a group's member at a position.
  */
 const memberId = (index: number) => {
-  return `bgi_${index}`;
+  return `member-${index}`;
 };
 
 /**
- * A group of members, queued or submitted with the given statuses, and the members' loaded generations.
+ * A group and its members in joining order, with the given statuses.
  */
 const groupOf = (statuses: typeof MemberStatuses.Type) => {
-  const members = Array.map(statuses, (_status, index) => {
-    return generationRef('draft', memberId(index)).requestId;
-  });
-
-  const jobs = Array.map(statuses, (status, index) => {
-    return Option.map(Option.fromNullOr(status), (submitted) => {
-      return Generation.make({
-        ...generationRef('draft', memberId(index)),
-        created: CREATED,
-        resolution: '2k',
-        status: submitted,
-      });
+  const members = Array.map(statuses, (status, index) => {
+    return Generation.make({
+      ...generationRef('draft', memberId(index)),
+      created: CREATED,
+      groupId: GROUP.requestId,
+      origin: 'bulk',
+      resolution: '2k',
+      status,
     });
   });
 
@@ -51,11 +47,10 @@ const groupOf = (statuses: typeof MemberStatuses.Type) => {
     group: GenerationGroup.make({
       ...GROUP,
       created: CREATED,
-      members,
       resolution: '2k',
-      status: 'Queued',
+      status: 'Empty',
     }),
-    jobs,
+    members,
   };
 };
 
@@ -63,9 +58,9 @@ const groupOf = (statuses: typeof MemberStatuses.Type) => {
  * The summary of a group whose members have the given statuses.
  */
 const summaryOf = (statuses: typeof MemberStatuses.Type) => {
-  const { group, jobs } = groupOf(statuses);
+  const { group, members } = groupOf(statuses);
 
-  return group.summary(jobs);
+  return group.summary(members);
 };
 
 describe('Group summaries', () => {
@@ -77,7 +72,17 @@ describe('Group summaries', () => {
     ({ statuses }) => {
       const { counts } = summaryOf(statuses);
 
-      return counts.active + counts.deleted + counts.failed + counts.queued + counts.ready + counts.unknown === statuses.length;
+      return counts.active + counts.deleted + counts.failed + counts.ready + counts.unknown === statuses.length;
+    },
+  );
+
+  it.prop(
+    'counts as many images as the group has members',
+    {
+      statuses: MemberStatuses,
+    },
+    ({ statuses }) => {
+      return summaryOf(statuses).count === statuses.length;
     },
   );
 
@@ -107,10 +112,6 @@ describe('Group summaries', () => {
 
   it.each([
     {
-      status: 'Queued',
-      statuses: [null, 'Unknown', 'Ready'],
-    },
-    {
       status: 'Needs attention',
       statuses: ['Submitting', 'Failed', 'Ready'],
     },
@@ -130,6 +131,10 @@ describe('Group summaries', () => {
       status: 'Empty',
       statuses: ['Deleted'],
     },
+    {
+      status: 'Empty',
+      statuses: [],
+    },
   ] as const)('reports a group as $status', ({ status, statuses }) => {
     const summary = summaryOf(statuses);
 
@@ -139,19 +144,43 @@ describe('Group summaries', () => {
 
 describe('Group polling guidance', () => {
   it('asks a client to check a group with an active member again after the check interval', () => {
-    const { group, jobs } = groupOf(['Generating', 'Ready']);
+    const { group, members } = groupOf(['Generating', 'Ready']);
 
-    assert.deepStrictEqual(group.detail(jobs).polling, {
+    assert.deepStrictEqual(group.detail(members).polling, {
       continuePolling: true,
       retryAfterSeconds: 2,
     });
   });
 
   it('gives a client no retry delay for a group it should stop checking', () => {
-    const { group, jobs } = groupOf(['Ready', 'Failed']);
+    const { group, members } = groupOf(['Ready', 'Failed']);
 
-    assert.deepStrictEqual(group.detail(jobs).polling, {
+    assert.deepStrictEqual(group.detail(members).polling, {
       continuePolling: false,
     });
+  });
+});
+
+describe('Group members', () => {
+  it('lists members in joining order with their positions and how they joined', () => {
+    const { group, members } = groupOf(['Ready', 'Generating']);
+
+    const items = group.items(members);
+
+    assert.deepStrictEqual(
+      Array.map(items, (item) => {
+        return `${item.index}. ${item.requestId} (${Option.getOrElse(Option.fromUndefinedOr(item.origin), Function.constant('alone'))})`;
+      }),
+      [`1. ${memberId(0)} (bulk)`, `2. ${memberId(1)} (bulk)`],
+    );
+  });
+
+  it('projects the size of the group as members join', () => {
+    const { group, members } = groupOf(['Ready']);
+    const { members: grown } = groupOf(['Ready', 'Generating', 'Ready']);
+
+    const observed = group.observe(members).observe(grown);
+
+    assert.strictEqual(observed.summary().count, 3);
   });
 });

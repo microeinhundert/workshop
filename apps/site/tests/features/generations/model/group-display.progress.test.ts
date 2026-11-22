@@ -24,31 +24,18 @@ describe('Group progress display', () => {
 
   it.each([
     {
-      case: 'a single queued submission',
+      case: 'a group without images first',
       state: group({
-        counts: counts({
-          queued: 1,
-        }),
-        submissionRemaining: true,
-      }),
-      text: '1 image is queued. Continue your ChatGPT conversation to submit the remaining items.',
-    },
-    {
-      case: 'queued submissions first',
-      state: group({
-        counts: counts({
-          queued: 2,
-          unknown: 1,
-        }),
+        count: 0,
+        counts: counts({}),
         pollErrors: [
           {
             index: 0,
             message: 'timeout',
           },
         ],
-        submissionRemaining: true,
       }),
-      text: '2 images are queued. Continue your ChatGPT conversation to submit the remaining items.',
+      text: 'This group has no images yet.',
     },
     {
       case: 'failed status checks next',

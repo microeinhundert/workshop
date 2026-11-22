@@ -3,13 +3,15 @@ import { Effect, Function, Layer } from 'effect';
 import { Reactivity } from 'effect/reactivity';
 
 import { Databases, type StudioDatabase } from '#src/app/request-database.ts';
+import type { AtomicStatements } from '#src/shared/api/database/record-database.ts';
 import { SCHEMA_MIGRATIONS } from '#src/shared/api/database/schema-migration-list.ts';
 import { SQL_NAMING } from '#src/shared/api/database/sql-naming.ts';
 import { SqlSchemaMigrator } from '#src/shared/api/database/sql-schema-migrator.ts';
 
 /**
- * A fresh in-memory SQLite database with Studio's column naming, closed with the calling scope. Its migrator applies
- * each migration in one transaction, the SQLite counterpart of the single D1 batch the Worker applies it in.
+ * A fresh in-memory SQLite database with Studio's column naming, closed with the calling scope. Its atomic runner, and
+ * so its migrator, applies statements in one transaction, the SQLite counterpart of the single D1 batch the Worker
+ * applies them in.
  */
 export const memoryDatabase = Effect.gen(function* () {
   const sql = yield* SqliteClient.make({
@@ -17,20 +19,26 @@ export const memoryDatabase = Effect.gen(function* () {
     filename: ':memory:',
   }).pipe(Effect.orDie);
 
+  /**
+   * Runs the statements as one SQLite transaction, as D1 runs them as one batch.
+   */
+  const atomically: AtomicStatements = (statements) => {
+    return sql.withTransaction(
+      Effect.forEach(statements, Function.identity, {
+        concurrency: 1,
+        discard: true,
+      }),
+    );
+  };
+
   const migrator = new SqlSchemaMigrator({
-    atomically: (statements) => {
-      return sql.withTransaction(
-        Effect.forEach(statements, Function.identity, {
-          concurrency: 1,
-          discard: true,
-        }),
-      );
-    },
+    atomically,
     migrations: SCHEMA_MIGRATIONS,
     sql,
   });
 
   return {
+    atomically,
     migrator,
     sql,
   } satisfies StudioDatabase;

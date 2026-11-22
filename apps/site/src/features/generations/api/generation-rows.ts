@@ -1,7 +1,7 @@
-import { Array, Option, Schema } from 'effect';
+import { Array, DateTime, Effect, Option, Predicate, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 
-import { type GenerationRecord, GenerationRecordSchema } from '#src/features/generations/model/generation-record.ts';
+import { type GenerationRecord, GenerationRecordSchema, isListedRecord, isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import type { Page } from '#src/shared/model/operation.ts';
 
 /**
@@ -15,6 +15,42 @@ export const PAGE_LIMIT = 50;
 export const RecordBodySchema = Schema.fromJsonString(GenerationRecordSchema);
 
 /**
+ * Encodes a record as the JSON text of its row.
+ */
+const encodeBody = Schema.encodeEffect(RecordBodySchema);
+
+/**
+ * The `group_id` column a record's row starts with: the group of a member, none for a group or a generation alone.
+ */
+const groupColumn = (record: GenerationRecord) => {
+  if (!isSingleGeneration(record) || Predicate.isUndefined(record.groupId)) {
+    return {};
+  }
+
+  return {
+    groupId: record.groupId,
+  };
+};
+
+/**
+ * The row of a record: its keys, the columns listings filter and order by and its group, all derived from the
+ * record, and its encoded body.
+ */
+export const recordRow = Effect.fnUntraced(function* (userId: string, record: GenerationRecord) {
+  return {
+    ...groupColumn(record),
+    body: yield* encodeBody(record),
+    created: DateTime.formatIso(record.created),
+    draftId: record.draftId,
+    isListed: isListedRecord(record),
+    kind: isSingleGeneration(record) ? 'generation' : 'group',
+    requestId: record.requestId,
+    status: record.status,
+    userId,
+  };
+});
+
+/**
  * A record row decoded into its record, with the keys a listing continues after.
  */
 export const RecordRowSchema = Schema.Struct({
@@ -24,11 +60,11 @@ export const RecordRowSchema = Schema.Struct({
 });
 
 /**
- * The record body a read selects: the stored body with the favorite time of its `favorited_at` column, which the merge
- * patch leaves out while the column is empty.
+ * The record body a read selects: the stored body with the favorite time of its `favorited_at` column and the group of
+ * its `group_id` column, each of which the merge patch leaves out while its column is empty.
  */
 export const recordBody = (sql: SqlClient) => {
-  return sql`json_patch(body, json_object('favoritedAt', favorited_at))`;
+  return sql`json_patch(body, json_object('favoritedAt', favorited_at, 'groupId', group_id))`;
 };
 
 /**

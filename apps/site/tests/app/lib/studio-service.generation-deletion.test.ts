@@ -1,11 +1,11 @@
-import { layer } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { Effect, Option } from 'effect';
 
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
-import { submitted } from '#tests/helpers/application-scenarios.ts';
+import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
 import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
 
 /**
@@ -14,6 +14,15 @@ import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
 const isReadySaveOf = (ref: GenerationRef) => {
   return (record: GenerationRecord) => {
     return record.requestId === ref.requestId && record.status === 'Ready';
+  };
+};
+
+/**
+ * Matches the save that records a generation's accepted submission.
+ */
+const isLiveSaveOf = (ref: GenerationRef) => {
+  return (record: GenerationRecord) => {
+    return record.requestId === ref.requestId && !record.isDeleted;
   };
 };
 
@@ -47,6 +56,30 @@ layer(applicationLayer, {
         }),
         'Deleted',
       );
+    });
+  });
+
+  it.effect('answers the deleted generation when the deletion lands while its submission is in flight', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* prepared;
+      const fixture = yield* ApplicationFixture;
+
+      const deletion = yield* detached((studio) => {
+        return studio.deleteGeneration(ref);
+      });
+
+      beforeFirstWrite(
+        {
+          operation: fixture.ports.generations.saves,
+          write: fixture.ports.generations.repository.save,
+        },
+        isLiveSaveOf(ref),
+        deletion,
+      );
+
+      const response = yield* app.generate(ref);
+
+      assert.strictEqual(response.status, 'Deleted');
     });
   });
 });

@@ -1,40 +1,24 @@
-import { Array, type DateTime, Effect, Option, Schema } from 'effect';
+import { Array, type DateTime, Effect, Option } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import { generationListingCursor, ListingPositionSchema, requireListingPosition } from '#src/features/generations/api/generation-listing-cursor.ts';
-import { PAGE_LIMIT, pageOf, recordBody, RecordBodySchema, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
+import { PAGE_LIMIT, pageOf, recordBody, recordRow, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
 import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
-import { type GenerationRecord, isListedRecord, isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
+import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
+import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
+import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
-import { type SaveOutcome, SaveOutcomeSchema, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
+import { SAVE_OUTCOME, type SaveOutcome, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
+import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import { type GenerationRef, GenerationRefSchema, requireIdentifier } from '#src/shared/model/identifiers.ts';
 
 /**
- * Encodes a record as the JSON text of its row.
- */
-const encodeBody = Schema.encodeEffect(RecordBodySchema);
-
-/**
- * The row of a record: its keys, the columns listings filter by, all derived from the record, and its encoded body.
- */
-const recordRow = Effect.fnUntraced(function* (userId: string, generation: GenerationRecord) {
-  return {
-    body: yield* encodeBody(generation),
-    draftId: generation.draftId,
-    isListed: isListedRecord(generation),
-    kind: isSingleGeneration(generation) ? 'generation' : 'group',
-    requestId: generation.requestId,
-    status: generation.status,
-    userId,
-  };
-});
-
-/**
  * Stores generation and group records in the `generations` table, scoped to one user. A request id names either a
- * generation or a group, never both, since both share the table's key.
+ * generation or a group, never both, since both share the table's key. Favorites and group memberships live in
+ * their own columns, which `SqlGenerationFavorites` and `SqlGenerationGroups` keep.
  */
 export class SqlGenerations implements GenerationRepository {
   /**
@@ -96,6 +80,11 @@ export class SqlGenerations implements GenerationRepository {
   });
 
   /**
+   * The group memberships of the same user's generations.
+   */
+  readonly groups: SqlGenerationGroups;
+
+  /**
    * Lists one draft's listed records.
    */
   readonly list = Effect.fn('SqlGenerations.list')(
@@ -137,7 +126,8 @@ export class SqlGenerations implements GenerationRepository {
   /**
    * Writes a record, replacing the stored one unless that is a deletion tombstone the record is not: such a save is
    * refused and reports the tombstone, so a late poll can never resurrect a deleted generation. A save keeps the
-   * stored favorite, except that a tombstone clears it in the same statement.
+   * stored favorite, except that a tombstone clears it in the same statement, and keeps the stored group, whose member
+   * stays out of listings.
    */
   readonly save = Effect.fn('SqlGenerations.save')(
     {
@@ -147,7 +137,8 @@ export class SqlGenerations implements GenerationRepository {
       const row = yield* recordRow(this.userId, generation);
 
       const written = yield* this.sql`INSERT INTO generations ${this.sql.insert(row)}
-        ON CONFLICT (user_id, draft_id, request_id) DO UPDATE SET kind = excluded.kind, status = excluded.status, is_listed = excluded.is_listed, body = excluded.body,
+        ON CONFLICT (user_id, draft_id, request_id) DO UPDATE SET kind = excluded.kind, status = excluded.status, body = excluded.body,
+          is_listed = CASE WHEN generations.group_id IS NULL THEN excluded.is_listed ELSE 0 END,
           favorited_at = CASE WHEN excluded.status = 'Deleted' THEN NULL ELSE generations.favorited_at END
         WHERE generations.status <> 'Deleted' OR excluded.status = 'Deleted'
         RETURNING request_id`;
@@ -162,11 +153,12 @@ export class SqlGenerations implements GenerationRepository {
   );
 
   /**
-   * Stores the given user's records through the given SQL client.
+   * Stores the given user's records in the given database.
    */
-  constructor(sql: SqlClient, userId: string) {
-    this.favorites = new SqlGenerationFavorites(sql, userId);
-    this.sql = sql;
+  constructor(database: RecordDatabase, userId: string) {
+    this.favorites = new SqlGenerationFavorites(database.sql, userId);
+    this.groups = new SqlGenerationGroups(database, userId);
+    this.sql = database.sql;
     this.userId = userId;
   }
 
@@ -208,6 +200,13 @@ export class SqlGenerations implements GenerationRepository {
   }
 
   /**
+   * Lists a group's members, tombstones included, in the order they were created.
+   */
+  members(group: GenerationRef) {
+    return this.groups.members(group);
+  }
+
+  /**
    * The outcome of a save the stored tombstone refused, carrying that tombstone.
    */
   refusal(ref: GenerationRef) {
@@ -216,12 +215,20 @@ export class SqlGenerations implements GenerationRepository {
       Effect.mapBoth({
         onFailure: failure,
         onSuccess: (tombstone): SaveOutcome => {
-          return SaveOutcomeSchema.cases.Deleted.make({
+          return SAVE_OUTCOME.Deleted({
             tombstone,
           });
         },
       }),
     );
+  }
+
+  /**
+   * Moves a live generation that belongs to no group into the new group, storing the group in the same atomic write,
+   * and answers the group it belongs to afterwards.
+   */
+  startGroup(original: GenerationRef, group: GenerationGroup) {
+    return this.groups.start(original, group);
   }
 
   /**

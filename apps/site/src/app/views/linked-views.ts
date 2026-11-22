@@ -1,34 +1,34 @@
-import { Effect, flow, type Schema, Stream } from 'effect';
+import { Effect, flow, type Schema } from 'effect';
 
 import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
 import type { UserPorts } from '#src/app/lib/user-data.ts';
 import {
-  ComposeBulkStatus,
   ComposeCreate,
-  ComposeDeleteBulk,
   ComposeDeleteGeneration,
+  ComposeDeleteGroup,
   ComposeEdit,
   ComposeGenerate,
-  ComposeGenerateBulk,
+  ComposeGenerateGroup,
   ComposeGenerations,
+  ComposeGroupStatus,
   ComposeHistory,
   ComposeOpen,
   ComposePoll,
-  ComposePollBulk,
+  ComposePollGroup,
   ComposeRead,
   ComposeRemoveReference,
+  ComposeRepeat,
   ComposeResult,
   ComposeResultChunk,
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
 import { loadDraftImages } from '#src/app/views/draft-image-loading.ts';
-import { linkGallery, linkGroup, linkGroupDeletion, linkHistory, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '#src/app/views/view-links.ts';
+import { linkGallery, linkGroup, linkGroupDeletion, linkGroupSubmission, linkHistory, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '#src/app/views/view-links.ts';
 import { Viewer } from '#src/app/views/viewer.ts';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { AttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
-import { Disconnect, Favorite, ListFavorites, ResultInfo, Unfavorite } from '#src/shared/rpc/studio-rpcs.ts';
+import { AddToGroup, Disconnect, Favorite, ListFavorites, ResultInfo, Unfavorite } from '#src/shared/rpc/studio-rpcs.ts';
 
 /**
  * A Studio query or command and the view it answers with: the schema of its input, as the contract it is called
@@ -79,6 +79,16 @@ const linkedView = <Input, Value, View>({ link, ...spec }: LinkSpec<Input, Value
  * to it.
  */
 export const LINKED_VIEWS = {
+  addToGroup: linkedView({
+    input: AddToGroup.payloadSchema,
+    link: linkGroupSubmission,
+    run: (studio, input) => {
+      return studio.addToGroup(input, {
+        count: input.count,
+        requestId: input.additionRequestId,
+      });
+    },
+  }),
   attachImage: plainView({
     input: AttachmentRequestSchema,
     run: (studio, request) => {
@@ -104,7 +114,7 @@ export const LINKED_VIEWS = {
     },
   }),
   deleteGroup: linkedView({
-    input: ComposeDeleteBulk.parametersSchema,
+    input: ComposeDeleteGroup.parametersSchema,
     link: linkGroupDeletion,
     run: (studio, ref) => {
       return studio.deleteGroup(ref);
@@ -135,7 +145,7 @@ export const LINKED_VIEWS = {
     },
   }),
   groupStatus: linkedView({
-    input: ComposeBulkStatus.parametersSchema,
+    input: ComposeGroupStatus.parametersSchema,
     link: linkGroup,
     run: (studio, ref) => {
       return studio.groupStatus(ref);
@@ -163,7 +173,7 @@ export const LINKED_VIEWS = {
     },
   }),
   pollGroup: linkedView({
-    input: ComposePollBulk.parametersSchema,
+    input: ComposePollGroup.parametersSchema,
     link: linkGroup,
     run: (studio, input) => {
       return studio.pollGroup(input, input.pollCursor);
@@ -180,6 +190,12 @@ export const LINKED_VIEWS = {
     input: ComposeRemoveReference.parametersSchema,
     run: (studio, input) => {
       return studio.removeReference(input.draftId, input.referenceKey);
+    },
+  }),
+  repeat: plainView({
+    input: ComposeRepeat.parametersSchema,
+    run: (studio, input) => {
+      return studio.repeat(input, input.repeatRequestId);
     },
   }),
   result: linkedView({
@@ -210,8 +226,8 @@ export const LINKED_VIEWS = {
     },
   }),
   submitGroup: linkedView({
-    input: ComposeGenerateBulk.parametersSchema,
-    link: linkGroup,
+    input: ComposeGenerateGroup.parametersSchema,
+    link: linkGroupSubmission,
     run: (studio, input) => {
       return studio.submitGroup(input, input.count);
     },
@@ -248,20 +264,3 @@ export const view = Effect.fnUntraced(function* <Input, Value, View>(linked: Lin
 
   return yield* linked.present(value, viewer.origin);
 });
-
-/**
- * Follows a group's progress for the viewer while its members generate, as the generations module streams it,
- * each state linked on the viewer's origin.
- */
-export const followGroup = (ref: GenerationRef) => {
-  return Stream.unwrap(
-    Effect.gen(function* () {
-      const studio = yield* StudioService;
-      const viewer = yield* Viewer;
-
-      return Stream.map(studio.groupProgress(ref), (group) => {
-        return linkGroup(group, viewer.origin);
-      });
-    }),
-  );
-};

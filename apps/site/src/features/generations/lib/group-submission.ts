@@ -1,56 +1,52 @@
-import { DateTime, Effect, Option, Result } from 'effect';
-import type { SecureRandom } from 'effect/crypto';
+import { Array, DateTime, Effect, HashSet, Option, Result } from 'effect';
+import { Digest } from 'effect/crypto';
 
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { MemberSubmission, SubmissionServices } from '#src/features/generations/lib/generation-submission.ts';
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
-import { GenerationGroup, requireMatchingGroupCount } from '#src/features/generations/model/generation-group.ts';
+import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { type GenerationRecord, requireGenerationGroup } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
-import { unsubmittedSlice } from '#src/features/generations/model/group-members.ts';
-import { requireGroupCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import { GROUP_WORK_PER_CALL } from '#src/features/generations/model/group-members.ts';
+import { type GroupRequest, groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import { type GenerationRef, newIdentifier } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, requireGenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
- * The collaborators a group submission uses: the record steps, draft references for the pre-claim checks, secure
- * randomness for member IDs and the member submission it repeats.
+ * The collaborators a group request uses: the record steps, draft references for the pre-claim checks, the digests
+ * that name the images it adds and the member submission it repeats.
  */
 interface GroupSubmissionServices<Failure, Requirements> extends RecordServices {
+  readonly digest: Digest.Digest['Service'];
   readonly drafts: SubmissionServices['drafts'];
-  readonly random: SecureRandom.SecureRandom['Service'];
   readonly submitMember: (ref: GenerationRef, member: MemberSubmission) => Effect.Effect<unknown, Failure, Requirements>;
 }
 
 /**
- * A new group to claim: its reference, the composition its members render and how many members it has.
+ * Fails unless a group request asks for a valid number of images under a request ID a caller may use.
  */
-interface GroupClaim {
-  readonly composition: Composition;
-  readonly count: number;
-  readonly ref: GenerationRef;
-}
-
-/**
- * Fails unless a group request has a valid size and does not reuse a reserved member ID.
- */
-const requireGroupRequest = (ref: GenerationRef, count: number) => {
+const requireGroupRequest = (draftId: string, request: GroupRequest) => {
   return Result.gen(function* () {
-    yield* requireGroupCount(count);
+    yield* requireGroupRequestCount(request.count);
+
+    const ref = yield* requireGenerationRef({
+      draftId,
+      requestId: request.requestId,
+    });
+
     yield* requireUnreservedRequestId(ref);
   });
 };
 
 /**
- * Fails unless the record is a visible group created with the same size the request asks for.
+ * Fails unless the record is a group that is still visible.
  */
-const requireResumableGroup = (found: Option.Option<GenerationRecord>, count: number) => {
+const requireLiveGroup = (found: Option.Option<GenerationRecord>) => {
   return Result.gen(function* () {
-    const record = yield* requireGeneration(found);
+    const record = yield* requireGeneration(found, 'Generation group not found');
     const group = yield* requireGenerationGroup(record);
-    yield* requireMatchingGroupCount(group, count);
     yield* requireVisibleGeneration(group);
 
     return group;
@@ -61,16 +57,13 @@ const requireResumableGroup = (found: Option.Option<GenerationRecord>, count: nu
  * Creates and claims a new group after the same pre-claim checks a single submission makes. A concurrent claim of the
  * same request ID wins silently.
  */
-const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, { composition, count, ref }: GroupClaim) {
+const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, composition: Composition, ref: GenerationRef) {
   yield* prepareSubmission(services.drafts, composition);
-  const memberIds = yield* Effect.replicateEffect(newIdentifier(services.random), count);
   const now = yield* DateTime.now;
 
   const candidate = yield* domain(() => {
     return GenerationGroup.create({
       composition,
-      count,
-      memberIds,
       now,
       ref,
     });
@@ -81,44 +74,74 @@ const claimGroup = Effect.fn('Generations.claimGroup')(function* <Failure, Requi
 });
 
 /**
- * Returns the stored record for the request ID, claiming a new group first when none exists.
+ * Returns the live group under the request ID, claiming a new group from its draft first when none exists.
  */
-const findOrClaim = Effect.fn('Generations.findOrClaim')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, ref: GenerationRef, count: number) {
+const findOrClaim = Effect.fn('Generations.findOrClaim')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, ref: GenerationRef) {
   const composition = yield* services.draftAccess.composition(ref.draftId);
   const generations = yield* Generations;
   const existing = yield* generations.get(ref);
 
-  if (Option.isSome(existing)) {
-    return existing;
+  if (Option.isNone(existing)) {
+    yield* claimGroup(services, composition, ref);
   }
 
-  yield* claimGroup(services, {
-    composition,
-    count,
-    ref,
-  });
+  const found = yield* generations.get(ref);
 
-  return yield* generations.get(ref);
+  return yield* domain(() => {
+    return requireLiveGroup(found);
+  });
 });
 
 /**
- * Submits the next slice of unsubmitted members, re-checking before each one that the group was not deleted.
+ * The references of the images a request adds to a group, named from the digest of the group's and the request's IDs.
  */
-const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, group: GenerationGroup) {
-  const jobs = yield* loadMembers(group);
+const requestMembers = Effect.fn('Generations.requestMembers')(function* (digest: Digest.Digest['Service'], group: GenerationGroup, request: GroupRequest) {
+  const requestDigest = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(`${group.requestId}/${request.requestId}`));
+
+  return yield* domain(() => {
+    return groupRequestMembers(group.draftId, requestDigest, request.count);
+  });
+});
+
+/**
+ * The images of a request that have not joined the group yet, in request order.
+ */
+const unsubmittedMembers = Effect.fn('Generations.unsubmittedMembers')(function* (digest: Digest.Digest['Service'], group: GenerationGroup, request: GroupRequest) {
+  const requested = yield* requestMembers(digest, group, request);
+  const members = yield* loadMembers(group);
+
+  const joined = HashSet.fromIterable(
+    Array.map(members, (member) => {
+      return member.requestId;
+    }),
+  );
+
+  return Array.filter(requested, (ref) => {
+    return !HashSet.has(joined, ref.requestId);
+  });
+});
+
+/**
+ * Submits the next slice of a request's images that have not joined the group yet, re-checking before each one that
+ * the group was not deleted, and answers whether any remain for a later call.
+ */
+const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, group: GenerationGroup, request: GroupRequest) {
+  const unsubmitted = yield* unsubmittedMembers(services.digest, group, request);
 
   const composition = yield* domain(() => {
     return group.requireInput();
   });
 
   yield* Effect.forEach(
-    unsubmittedSlice(group, jobs),
-    Effect.fnUntraced(function* (member) {
+    Array.take(unsubmitted, GROUP_WORK_PER_CALL),
+    Effect.fnUntraced(function* (ref) {
       yield* loadGroup(services.draftAccess, group.ref);
-      yield* services.submitMember(member.ref, {
-        batchId: group.ref.requestId,
-        batchIndex: member.index + 1,
+      yield* services.submitMember(ref, {
         composition,
+        membership: {
+          groupId: group.requestId,
+          origin: 'bulk',
+        },
       });
     }),
     {
@@ -126,24 +149,51 @@ const submitNextMembers = Effect.fn('Generations.submitNextMembers')(function* <
       discard: true,
     },
   );
+
+  return Array.length(unsubmitted) > GROUP_WORK_PER_CALL;
 });
 
 /**
- * Builds the operation that creates or resumes a group and submits its next slice of members.
+ * Submits the next slice of a request's images into the group and answers the projected group, with whether images of
+ * the request remain to be submitted by repeating it.
  */
-export const submitGroupOperation = <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>) => {
-  return Effect.fn('Generations.submitGroup')(function* (ref: GenerationRef, count: number) {
-    yield* domain(() => {
-      return requireGroupRequest(ref, count);
-    });
-    const found = yield* findOrClaim(services, ref, count);
+const growGroup = Effect.fn('Generations.growGroup')(function* <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>, group: GenerationGroup, request: GroupRequest) {
+  const submissionRemaining = yield* submitNextMembers(services, group, request);
+  const detail = yield* projectGroup(services.events, group);
 
-    const group = yield* domain(() => {
-      return requireResumableGroup(found, count);
-    });
+  return {
+    ...detail,
+    submissionRemaining,
+  };
+});
 
-    yield* submitNextMembers(services, group);
+/**
+ * Builds the group requests: starting a group of images from a draft, whose request ID names the group, and adding
+ * images to an existing group under a request ID of their own. Repeating either request with its ID submits only the
+ * images that have not joined yet.
+ */
+export const groupRequestOperations = <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>) => {
+  return {
+    addToGroup: Effect.fn('Generations.addToGroup')(function* (ref: GenerationRef, request: GroupRequest) {
+      yield* domain(() => {
+        return requireGroupRequest(ref.draftId, request);
+      });
+      const group = yield* loadGroup(services.draftAccess, ref);
 
-    return yield* projectGroup(services.events, group);
-  });
+      return yield* growGroup(services, group, request);
+    }),
+    submitGroup: Effect.fn('Generations.submitGroup')(function* (ref: GenerationRef, count: number) {
+      const request = {
+        count,
+        requestId: ref.requestId,
+      };
+
+      yield* domain(() => {
+        return requireGroupRequest(ref.draftId, request);
+      });
+      const group = yield* findOrClaim(services, ref);
+
+      return yield* growGroup(services, group, request);
+    }),
+  };
 };

@@ -1,11 +1,11 @@
-import { describe, it } from '@effect/vitest';
-import { Result, Schema, String } from 'effect';
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Effect, HashSet, Result, Schema, String } from 'effect';
 
-import { requireGroupCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import { groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 /**
- * Requested group sizes around the allowed range, whole or not.
+ * Requested image counts around the allowed range, whole or not.
  */
 const RequestedCount = Schema.Finite.check(
   Schema.isBetween({
@@ -15,28 +15,68 @@ const RequestedCount = Schema.Finite.check(
 );
 
 /**
- * Request IDs a generation outside a group can use, with or without the reserved member prefix.
+ * Request IDs a caller can use, with or without the prefix reserved for the images of a group request.
  */
-const RequestId = Schema.String.check(Schema.isPattern(/^(bgi_)?[a-zA-Z0-9_-]{1,40}$/u));
+const RequestId = Schema.String.check(Schema.isPattern(/^(grp_)?[a-zA-Z0-9_-]{1,40}$/u));
+
+/**
+ * The SHA-256 digest of a group request, as lowercase hex.
+ */
+const DIGEST = String.repeat(64)('a');
 
 describe('Group requests', () => {
   it.prop(
-    'accepts exactly the whole group sizes from 1 to 50',
+    'accepts exactly the whole image counts from 1 to 50',
     {
       count: RequestedCount,
     },
     ({ count }) => {
-      return Result.isSuccess(requireGroupCount(count)) === (Number.isInteger(count) && count >= 1 && count <= 50);
+      return Result.isSuccess(requireGroupRequestCount(count)) === (Number.isInteger(count) && count >= 1 && count <= 50);
     },
   );
 
   it.prop(
-    'reserves the member prefix for request IDs inside a group',
+    'reserves the member prefix for the images of a group request',
     {
       requestId: RequestId,
     },
     ({ requestId }) => {
-      return Result.isFailure(requireUnreservedRequestId(generationRef('draft', requestId))) === String.startsWith('bgi_')(requestId);
+      return Result.isFailure(requireUnreservedRequestId(generationRef('draft', requestId))) === String.startsWith('grp_')(requestId);
     },
   );
+
+  it.effect('names as many distinct images as the request asks for, in the draft of the group', () => {
+    return Effect.gen(function* () {
+      const members = yield* Effect.fromResult(groupRequestMembers('draft', DIGEST, 50));
+
+      const distinct = HashSet.fromIterable(
+        Array.map(members, (member) => {
+          return member.requestId;
+        }),
+      );
+
+      assert.strictEqual(HashSet.size(distinct), 50);
+      assert.isTrue(
+        Array.every(members, (member) => {
+          return member.draftId === 'draft';
+        }),
+      );
+    });
+  });
+
+  it.effect('names the images of a request so they sort in request order', () => {
+    return Effect.gen(function* () {
+      const members = yield* Effect.fromResult(groupRequestMembers('draft', DIGEST, 12));
+
+      const requestIds = Array.map(members, (member) => {
+        return member.requestId;
+      });
+
+      assert.deepStrictEqual(Array.sort(requestIds, String.Order), requestIds);
+    });
+  });
+
+  it('names the same images when the same request is made again', () => {
+    assert.deepStrictEqual(groupRequestMembers('draft', DIGEST, 3), groupRequestMembers('draft', DIGEST, 3));
+  });
 });

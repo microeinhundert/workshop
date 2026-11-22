@@ -11,11 +11,11 @@ const GROUP_REQUEST = 'group-request';
  * A connected key and one generation group of the given size, submitted to a BFL that accepts its members and
  * leaves them pending.
  */
-export const batchInProgress = Effect.fnUntraced(function* (studio: SeededStudio, size: number) {
+export const groupInProgress = Effect.fnUntraced(function* (studio: SeededStudio, size: number) {
   yield* studio.selectBflBehaviour('pending');
   const { ref } = yield* studio.prepared;
 
-  yield* studio.tool('compose_generate_bulk', {
+  yield* studio.tool('compose_generate_group', {
     count: size,
     draftId: ref.draftId,
     requestId: GROUP_REQUEST,

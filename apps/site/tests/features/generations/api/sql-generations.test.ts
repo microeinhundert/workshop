@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Option } from 'effect';
 
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { SaveOutcomeSchema, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
+import { SAVE_OUTCOME, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { CREATED, generation } from '#tests/helpers/generation-records.ts';
@@ -21,7 +21,7 @@ const DELETED = DateTime.makeUnsafe('2026-01-02T00:00:00.000Z');
 const ownerGenerations = Effect.gen(function* () {
   const database = yield* migratedDatabase;
 
-  return new SqlGenerations(database.sql, OWNER);
+  return new SqlGenerations(database, OWNER);
 });
 
 /**
@@ -89,7 +89,7 @@ describe('SQL generation repository', () => {
 
       assert.deepStrictEqual(
         outcome,
-        SaveOutcomeSchema.cases.Deleted.make({
+        SAVE_OUTCOME.Deleted({
           tombstone,
         }),
       );
@@ -169,9 +169,9 @@ describe('SQL generation repository', () => {
   it.effect('keeps every user to their own records', () => {
     return Effect.gen(function* () {
       const database = yield* migratedDatabase;
-      yield* new SqlGenerations(database.sql, 'bob').save(generation('Pending'));
+      yield* new SqlGenerations(database, 'bob').save(generation('Pending'));
 
-      const page = yield* new SqlGenerations(database.sql, OWNER).listAll();
+      const page = yield* new SqlGenerations(database, OWNER).listAll();
 
       assert.lengthOf(page.items, 0);
     });
