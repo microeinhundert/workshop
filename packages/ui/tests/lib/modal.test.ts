@@ -4,7 +4,7 @@ import { renderScoped } from '@studio/test-kit/component-views.ts';
 import { Effect } from 'effect';
 import { createElement, type Handle } from 'remix/component';
 
-import { modal } from '#src/binding/modal.ts';
+import { modal } from '#src/lib/modal.ts';
 
 /**
  * Props of {@link DialogProbe}: whether the dialog is shown.

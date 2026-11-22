@@ -3,7 +3,7 @@ import { assertExitFailure } from '@effect/vitest/utils';
 import { Cause, Effect } from 'effect';
 import { Atom, AtomRegistry } from 'effect/reactivity';
 
-import { mutate } from '#src/binding/atom-mutation.ts';
+import { mutate } from '#src/lib/atom-mutation.ts';
 
 /**
  * A mutation that doubles its input.

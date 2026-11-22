@@ -1,5 +1,5 @@
-import type { ComponentProgram } from '@studio/ui/binding/component-programs.ts';
 import { StatePill } from '@studio/ui/components/state-pill/state-pill.tsx';
+import type { ComponentProgram } from '@studio/ui/lib/component-programs.ts';
 import type { Handle } from 'remix/component';
 
 import { connectionLabel, connectionTone, type ConnectionView, noticeTone } from '#src/features/connections/model/connection-view.ts';

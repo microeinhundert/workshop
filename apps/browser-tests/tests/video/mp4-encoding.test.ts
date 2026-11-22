@@ -37,27 +37,37 @@ const describeVideo = Effect.fnUntraced(function* (file: string) {
   return probe.output;
 });
 
+/**
+ * How long one encoding case may take. Each case runs ffmpeg twice as real processes, which takes about 3 seconds
+ * alone but longer than a case's default 5 seconds while the other packages' suites load the machine.
+ */
+const ENCODING_TIMEOUT = 30_000;
+
 layer(NodeServices.layer)('MP4 encoding', (it) => {
-  it.effect('encodes a recording as a silent 1280×720 H.264 MP4 within the size limit', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const folder = yield* fileSystem.makeTempDirectoryScoped();
-      const source = path.join(folder, 'recording.webm');
-      yield* recordWebm(source);
+  it.effect(
+    'encodes a recording as a silent 1280×720 H.264 MP4 within the size limit',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const folder = yield* fileSystem.makeTempDirectoryScoped();
+        const source = path.join(folder, 'recording.webm');
+        yield* recordWebm(source);
 
-      const target = yield* encodeMp4({
-        source,
-        target: path.join(folder, 'case.mp4'),
+        const target = yield* encodeMp4({
+          source,
+          target: path.join(folder, 'case.mp4'),
+        });
+
+        const info = yield* fileSystem.stat(target);
+        const description = yield* describeVideo(target);
+        assert.isTrue(ByteSize.isLessThanOrEqualTo(info.size, VIDEO_SIZE_LIMIT));
+        assert.match(description, /Video: h264.*1280x720/u);
+        assert.notInclude(description, 'Audio:');
       });
-
-      const info = yield* fileSystem.stat(target);
-      const description = yield* describeVideo(target);
-      assert.isTrue(ByteSize.isLessThanOrEqualTo(info.size, VIDEO_SIZE_LIMIT));
-      assert.match(description, /Video: h264.*1280x720/u);
-      assert.notInclude(description, 'Audio:');
-    });
-  });
+    },
+    ENCODING_TIMEOUT,
+  );
 
   it.effect("fails with the encoder's output when the recording cannot be read", () => {
     return Effect.gen(function* () {

@@ -463,7 +463,7 @@ export const saveDraftAtom = StudioClient.mutation('SaveDraft');
 - Render `AsyncResult` exhaustively with `AsyncResult.match(result, { onInitial, onFailure, onSuccess })` ✅ (beep `App.tsx`). Use `AsyncResult.builder` ✅ for richer cases (waiting, interrupted).
 - Use a single `Atom.runtime(layer)` per app, so all atoms share one MemoMap (Barake).
 
-**Fit for Studio?** Yes. One registry per page, `pageRegistry` in `@studio/ui/binding/page-registry.ts`, disposed on pagehide by `app/ui/entry.ts`.
+**Fit for Studio?** Yes. One registry per page, `pageRegistry` in `@studio/ui/lib/page-registry.ts`, disposed on pagehide by `app/ui/entry.ts`.
 
 ### 6.3 Streaming RPC into atoms
 

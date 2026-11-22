@@ -1,6 +1,6 @@
-import { useState } from '@studio/ui/binding/component-atoms.ts';
-import { onEvent } from '@studio/ui/binding/component-programs.ts';
-import { progressFailure } from '@studio/ui/binding/mutation-progress.ts';
+import { useState } from '@studio/ui/lib/component-atoms.ts';
+import { onEvent } from '@studio/ui/lib/component-programs.ts';
+import { progressFailure } from '@studio/ui/lib/mutation-progress.ts';
 import { Effect, Function, Option, Struct } from 'effect';
 import { Atom } from 'effect/reactivity';
 import type { Handle } from 'remix/component';

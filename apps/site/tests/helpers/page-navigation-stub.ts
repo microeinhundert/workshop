@@ -1,5 +1,5 @@
 import { forgetCalls, scriptedOperation } from '@studio/test-kit/scripted-operation.ts';
-import { PageNavigation } from '@studio/ui/binding/page-navigation.ts';
+import { PageNavigation } from '@studio/ui/lib/page-navigation.ts';
 import { Layer } from 'effect';
 import { Atom } from 'effect/reactivity';
 

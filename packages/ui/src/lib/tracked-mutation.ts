@@ -1,10 +1,10 @@
 import { type Cause, Effect, type Option, Predicate } from 'effect';
 import { Atom, type AtomRegistry } from 'effect/reactivity';
 
-import { mutate } from '#src/binding/atom-mutation.ts';
-import { type ComponentHandle, useState } from '#src/binding/component-atoms.ts';
-import type { ComponentProgram } from '#src/binding/component-programs.ts';
-import { BUSY, failedFor, IDLE, isBusy, type MutationProgress, withoutFailure } from '#src/binding/mutation-progress.ts';
+import { mutate } from '#src/lib/atom-mutation.ts';
+import { type ComponentHandle, useState } from '#src/lib/component-atoms.ts';
+import type { ComponentProgram } from '#src/lib/component-programs.ts';
+import { BUSY, failedFor, IDLE, isBusy, type MutationProgress, withoutFailure } from '#src/lib/mutation-progress.ts';
 
 /**
  * A component's tracked mutation, as {@link useTrackedMutation} returns it, for mutations that fail with `Failure`.

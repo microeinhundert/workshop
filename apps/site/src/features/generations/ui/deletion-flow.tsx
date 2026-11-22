@@ -1,7 +1,7 @@
-import { mutate } from '@studio/ui/binding/atom-mutation.ts';
-import { useState } from '@studio/ui/binding/component-atoms.ts';
-import { type ComponentProgram, onEvent } from '@studio/ui/binding/component-programs.ts';
-import { navigateTo } from '@studio/ui/binding/page-navigation.ts';
+import { mutate } from '@studio/ui/lib/atom-mutation.ts';
+import { useState } from '@studio/ui/lib/component-atoms.ts';
+import { type ComponentProgram, onEvent } from '@studio/ui/lib/component-programs.ts';
+import { navigateTo } from '@studio/ui/lib/page-navigation.ts';
 import { Effect, Function, Option } from 'effect';
 import { Atom } from 'effect/reactivity';
 import type { Handle, RemixNode } from 'remix/component';

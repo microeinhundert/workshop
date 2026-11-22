@@ -1,4 +1,4 @@
-import { useQuery } from '@studio/ui/binding/component-atoms.ts';
+import { useQuery } from '@studio/ui/lib/component-atoms.ts';
 import { Struct } from 'effect';
 import type { Hydration } from 'effect/reactivity';
 import { clientEntry, type Handle } from 'remix/component';

@@ -1,7 +1,7 @@
 import { Atom } from 'effect/reactivity';
 
-import { type ComponentHandle, useState } from '#src/binding/component-atoms.ts';
-import { onEvent } from '#src/binding/component-programs.ts';
+import { type ComponentHandle, useState } from '#src/lib/component-atoms.ts';
+import { onEvent } from '#src/lib/component-programs.ts';
 
 /**
  * Tracks whether an element such as an image failed to load: `markFailed` is the mixin for the element, and `failed`

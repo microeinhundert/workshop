@@ -1,5 +1,5 @@
-import { type ComponentHandle, useAtom, useState } from '@studio/ui/binding/component-atoms.ts';
-import type { ComponentProgram } from '@studio/ui/binding/component-programs.ts';
+import { type ComponentHandle, useAtom, useState } from '@studio/ui/lib/component-atoms.ts';
+import type { ComponentProgram } from '@studio/ui/lib/component-programs.ts';
 import { Effect, Function, Option, Struct } from 'effect';
 import { AsyncResult, Atom } from 'effect/reactivity';
 

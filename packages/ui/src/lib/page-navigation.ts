@@ -19,7 +19,7 @@ export class NavigationError extends Schema.TaggedError<
  * How the page moves to another location: the Remix runtime's `navigate`, which a test replaces with its own through
  * a global layer of the atom runtime (`Atom.runtime.addGlobalLayer`).
  */
-export class PageNavigation extends Context.Reference<(href: string) => Promise<void>>('@studio/ui/binding/page-navigation/PageNavigation', {
+export class PageNavigation extends Context.Reference<(href: string) => Promise<void>>('@studio/ui/lib/page-navigation/PageNavigation', {
   defaultValue: () => {
     return navigate;
   },
