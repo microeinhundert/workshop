@@ -51,6 +51,6 @@ transactions: on a local D1 the Migrator dies with `transactions are not support
   answers 503 for user data.
 - The request that migrates changes the schema while other requests are served; the gate keeps them from reading a
   half-migrated database, and the batch keeps each migration all-or-nothing.
-- Records written to R2 before this change stay there until `studio-db copy-r2` (#70) copies them; #71 removes that
-  copy code and the old objects.
+- Records written to R2 before this change were copied into D1 once by a one-time copy step (#70), whose code #71
+  removed together with its progress table (migration `0005-drop-r2-copy-progress`).
 - `effect/sql/Migrator` can replace `SqlSchemaMigrator` once `@effect/sql-d1` runs migrations without transactions.

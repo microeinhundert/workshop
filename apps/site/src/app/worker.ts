@@ -8,9 +8,6 @@ import type { EffectBoundary } from '#src/app/http/effect-boundary.ts';
 import { serveStudio } from '#src/app/http/studio-router.ts';
 import { UserData } from '#src/app/lib/user-data.ts';
 import { mcpRoutes } from '#src/app/mcp/mcp-server.ts';
-import { R2RecordCopier } from '#src/app/r2-copy/api/r2-record-copier.ts';
-import { R2RecordDeleter } from '#src/app/r2-copy/api/r2-record-deleter.ts';
-import { R2Copies } from '#src/app/r2-copy/model/r2-copy.ts';
 import { requestBoundary } from '#src/app/request-boundary.ts';
 import { Databases } from '#src/app/request-database.ts';
 import { rpcRoutes } from '#src/app/rpc/rpc-server.ts';
@@ -56,10 +53,10 @@ const BROWSER_ASSETS = {
 };
 
 /**
- * The services one request brings to the application handlers: its user data opener, its schema migrations, its R2
- * copy and, as a reference with a default, its configuration provider.
+ * The services one request brings to the application handlers: its user data opener, its schema migrations and, as a
+ * reference with a default, its configuration provider.
  */
-type RequestContext = Context.Context<R2Copies | SchemaMigrations | UserData>;
+type RequestContext = Context.Context<SchemaMigrations | UserData>;
 
 /**
  * What serving one request needs from the application built once per isolate: the Effect boundary for the request's
@@ -72,7 +69,7 @@ interface SharedApplication {
   readonly databases: Databases['Service'];
   readonly gate: SchemaGate;
   readonly mcp: (request: Request, requestContext: RequestContext) => Promise<Response>;
-  readonly rpc: (request: Request, requestContext: Context.Context<R2Copies | SchemaMigrations | UserData | Viewer>) => Promise<Response>;
+  readonly rpc: (request: Request, requestContext: Context.Context<SchemaMigrations | UserData | Viewer>) => Promise<Response>;
 }
 
 /**
@@ -94,24 +91,7 @@ const requestMigrations = (databases: Databases['Service'], environment: Environ
 };
 
 /**
- * The copy of the R2 records of a request's bindings, opened only when its operator endpoint asks for it, once the
- * schema gate admits the database: the copy writes its progress to the table of the latest migration. The deletion of
- * the R2 records works on the request's bucket alone.
- */
-const requestR2Copies = (application: SharedApplication, environment: Environment) => {
-  return R2Copies.of({
-    copyPage: Effect.gen(function* () {
-      const database = yield* application.databases.open(environment);
-      yield* application.gate(database.migrator);
-
-      return yield* new R2RecordCopier(environment.BUCKET, database).copyPage;
-    }),
-    deletePage: new R2RecordDeleter(environment.BUCKET).deletePage,
-  });
-};
-
-/**
- * The request context of one request: its users' data, schema migrations and R2 copy on the request's bindings, and
+ * The request context of one request: its users' data and schema migrations on the request's bindings, and
  * the configuration provider every `Config` of the request reads.
  */
 const requestContextOf = (application: SharedApplication, environment: Environment): RequestContext => {
@@ -122,11 +102,7 @@ const requestContextOf = (application: SharedApplication, environment: Environme
     gate: application.gate,
   });
 
-  return Context.make(UserData, userData).pipe(
-    Context.add(SchemaMigrations, requestMigrations(application.databases, environment)),
-    Context.add(R2Copies, requestR2Copies(application, environment)),
-    Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)),
-  );
+  return Context.make(UserData, userData).pipe(Context.add(SchemaMigrations, requestMigrations(application.databases, environment)), Context.add(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)));
 };
 
 /**

@@ -2,8 +2,8 @@ import { Effect } from 'effect';
 import { SqlClient } from 'effect/sql/SqlClient';
 
 /**
- * The progress table of the one-time copy of the R2 JSON records into the database: one row whose body holds the
- * listing cursor the copy continues after, whether it finished, and its counts and unconvertible records so far.
+ * The progress table of the one-time copy of the R2 JSON records into the database: one row whose body held the
+ * listing cursor, whether the copy finished, and its counts and unconvertible records. Migration 0005 drops it.
  */
 const r2CopyProgressTable = (sql: SqlClient) => {
   return sql`CREATE TABLE r2_copy_progress (
@@ -13,7 +13,8 @@ const r2CopyProgressTable = (sql: SqlClient) => {
 };
 
 /**
- * R2 copy progress: the table `studio-db copy-r2` persists its cursor and totals in, so an interrupted copy resumes.
+ * R2 copy progress: the table the one-time R2 copy persisted its cursor and totals in. Applied on the hosted Site, so it
+ * stays in the list; migration 0005 drops the table.
  */
 export const r2CopyProgressMigration = Effect.gen(function* () {
   const sql = yield* SqlClient;

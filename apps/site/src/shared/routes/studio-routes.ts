@@ -2,7 +2,7 @@ import { get, post, route } from 'remix/routes';
 
 /**
  * The shared URL contract of every path the Worker serves, grouped by the controller that owns it: browser scripts
- * and the stylesheet, the operator's schema migrations, the pages' data calls, result files, native form actions, pages, the platform endpoints and the operator's copy of the R2 records. Links, forms,
+ * and the stylesheet, the operator's schema migrations, the pages' data calls, result files, native form actions, pages and the platform endpoints. Links, forms,
  * redirects, the RPC client and the router all build on it.
  */
 export const studioRoutes = route({
@@ -37,9 +37,5 @@ export const studioRoutes = route({
   },
   platform: {
     mcp: '/mcp',
-  },
-  r2Copy: {
-    copy: post('/admin/copy-r2'),
-    deleteRecords: post('/admin/delete-r2-records'),
   },
 });

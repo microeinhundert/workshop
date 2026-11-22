@@ -41,8 +41,6 @@ npm run fmt                       # format everything
 npm run dev                       # vp dev: the Worker in workerd with local R2 and D1 and emulated sign-in
 npm run db -- migrate             # studio-db: apply pending schema migrations (--target local|hosted, default local)
 npm run db -- status              # studio-db: list applied and pending schema migrations
-npm run db -- copy-r2             # studio-db: one-time copy of the R2 JSON records into D1 (removed by #71)
-npm run db -- delete-r2-records   # studio-db: dry run, then delete the copied R2 JSON records (removed by #71)
 ```
 
 A task whose inputs did not change replays its logs and outputs from the cache in `.turbo/cache` of the repository root. The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` reads whatever `dist/` holds.
@@ -88,34 +86,7 @@ Set `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` through the hosted secret 
 are entered privately through `/connect`, verified with BFL, and stored encrypted
 per user in D1. Records (drafts, generations, groups, preview dimensions, sealed keys) live in the D1 database
 `DB`; R2 (`BUCKET`) holds only uploaded images, results and previews. `MIGRATION_TOKEN` admits the `studio-db` CLI to
-`/admin/migrate`, `/admin/migrations`, `/admin/copy-r2` and `/admin/delete-r2-records`; without it (or with an empty value) those endpoints answer 404, and with surrounding whitespace, which no request header can match, 500. Do not place credentials in source, hosting manifests, logs or prompts.
-
-### One-time copy of the R2 records (removed by #71)
-
-Records written before D1 are JSON objects in R2: `users/<user>/drafts/<draft>`, `users/<user>/jobs/<draft>/<request>`
-(generations, bulk groups and tombstones), `users/<user>/credential` and `users/<user>/previews/<draft>/<request>/<version>/info`.
-`npm run db -- copy-r2 --target local|hosted` copies every user's records into D1 once, after `migrate`: it posts to
-`POST /admin/copy-r2` (`app/http/r2-copy-controller.ts`, guarded like `/admin/migrate`) until the answered progress is
-done. Each request lists one page of `R2_COPY_PAGE_SIZE` (20) bucket keys, converts the records among them
-(`src/app/r2-copy/`) and writes their rows together with the progress (cursor, counts, unconvertible records) in the
-`r2_copy_progress` row of migration `0004-r2-copy-progress` as one atomic batch, so an interrupted run resumes and a
-finished one changes nothing. Rows are only inserted (`ON CONFLICT DO NOTHING`), never replaced, and R2 is only read.
-The command prints the records copied per type and every unconvertible record with its key and reason.
-
-- Bulk groups become groups (`kind: 'group'`, no member list); each member gets `group_id`, `origin: 'bulk'` and keeps
-  its `created`, which orders the group; tombstones stay tombstones.
-- The options confirmed in `choices.workflow` (schemaVersion 2) become typed stage `answers`; other choices were
-  defaults and convert to nothing. A confirmed option that does not fit its catalog stage is dropped and reported;
-  when the stage catalog refuses the converted answers, the record is copied with `answers: {}` and reported.
-- A record that is not JSON or does not decode as its R2 shape is not copied and is reported.
-
-Once the copy is verified, `npm run db -- delete-r2-records --target local|hosted` lists the copied JSON records page
-by page through `POST /admin/delete-r2-records?mode=dry-run` (same guard) and prints their counts per kind
-(`credentials`, `drafts`, `jobs`, `previewDimensions`), the total and a sample of keys; it deletes nothing. A key
-counts only when it has the exact shape of a record (`recordKeyOf` in `src/app/r2-copy/model/r2-record-keys.ts`), so
-the image bytes that share the users' folders are never listed. `--delete --expected-total <n>` runs the dry run
-again, refuses unless its total is `<n>`, deletes the records page by page through `?mode=delete` (`R2_DELETION_PAGE_SIZE`,
-500 keys listed per request), prints how many remain, and fails unless it deleted exactly `<n>` records and none remain.
+`/admin/migrate` and `/admin/migrations`; without it (or with an empty value) those endpoints answer 404, and with surrounding whitespace, which no request header can match, 500. Do not place credentials in source, hosting manifests, logs or prompts.
 
 Completed results include a private `result.viewUrl` pointing to
 `/results/:draftId/:requestId`, a mobile-friendly Studio detail page with an image

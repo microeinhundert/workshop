@@ -235,7 +235,7 @@ export const GenerationState = Schema.Union([Queued, Running, Succeeded, Failed]
 
 **Rationale.** All codebases and guides agree:
 
-- Decode wire payloads, R2 JSON, env strings and MCP tool input once, where they enter. Use `Schema.decodeUnknownEffect` inside effects ✅.
+- Decode wire payloads, stored JSON, env strings and MCP tool input once, where they enter. Use `Schema.decodeUnknownEffect` inside effects ✅.
 - Use `Schema.fromJsonString(S)` / `Schema.UnknownFromJsonString` ✅. Never use `JSON.parse` / `stringify` (opencode, Barake, huly-mcp).
 - Derive types with `typeof S.Type`; never write a parallel interface (huly-mcp).
 
@@ -291,7 +291,7 @@ export default {
 - **Status.** This is ⚠️ unverified end-to-end on 4.1.4. Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
 - **Defensive variant.** If in doubt, copy alchemy: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))` ✅. Both exports exist.
 
-**Fit for Studio?** Yes, adopted. `src/app/worker.ts` builds `applicationLayer` once per isolate with one shared `MemoMap` (a `ManagedRuntime` for pages, `HttpRouter.toWebHandler` for the API), and each request provides only a `Context` holding `UserData` bound to that request's R2 binding. The rule "no request-bound values in module-scope layers" holds: bindings and identity enter through the per-request context, never through the cached layer. User-scoped use cases are marked `@effect-leakable-service` because their methods intentionally require the user's repositories.
+**Fit for Studio?** Yes, adopted. `src/app/worker.ts` builds `applicationLayer` once per isolate with one shared `MemoMap` (a `ManagedRuntime` for pages, `HttpRouter.toWebHandler` for the API), and each request provides only a `Context` holding `UserData` and `SchemaMigrations` bound to that request's D1 and R2 bindings. The rule "no request-bound values in module-scope layers" holds: bindings and identity enter through the per-request context, never through the cached layer. User-scoped use cases are marked `@effect-leakable-service` because their methods intentionally require the user's repositories.
 
 ### 4.2 One `Context.Service` per binding, built by a validated layer
 
