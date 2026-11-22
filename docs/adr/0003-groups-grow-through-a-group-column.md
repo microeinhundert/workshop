@@ -44,4 +44,4 @@ stored. ADR 0001 allows only single atomic statements, and one SQL statement can
 - Deleting a group tombstones its record and each member it lists from the column; repeats are deleted with it.
 - Migration `0003-groups` copies rows as they are and converts no record. No D1 database holds bulk groups in the
   0001–0002 shape: none was deployed before this change, and the project adds no data migrations (`apps/site/AGENTS.md`).
-  `studio-db copy-r2` (#70) writes the records it copies from R2 directly in this shape.
+  The one-time copy from R2 (#70) wrote the records it copied directly in this shape.

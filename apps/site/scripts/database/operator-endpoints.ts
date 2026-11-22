@@ -1,9 +1,7 @@
-import { Config, Duration, Effect, Option, Redacted, type Schema, Stream, String } from 'effect';
+import { Config, Duration, Effect, Redacted, type Schema, String } from 'effect';
 import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { OperatorRequestFailed } from '#scripts/database/operator-request-failed.ts';
-import { R2CopyProgressSchema } from '#src/app/r2-copy/model/r2-copy-progress.ts';
-import { addDeletionPage, EMPTY_DELETION_RUN, type R2DeletionPage, R2DeletionPageSchema, type R2DeletionQuery } from '#src/app/r2-copy/model/r2-record-deletion.ts';
 import { MigrationStatusSchema } from '#src/shared/model/schema-migrations.ts';
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
@@ -13,8 +11,7 @@ import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 const LOCAL_URL = 'http://localhost:5173';
 
 /**
- * How long an operator request may take, a migration or a page of the R2 copy included, before the command gives up
- * on the Site.
+ * How long an operator request may take, a migration included, before the command gives up on the Site.
  */
 const REQUEST_LIMIT = Duration.minutes(1);
 
@@ -152,65 +149,4 @@ export const migrateSite = (target: SiteTarget) => {
  */
 export const siteMigrationStatus = (target: SiteTarget) => {
   return operatorRequest(target, HttpClientRequest.get(studioRoutes.admin.migrations.href()), MigrationStatusSchema);
-};
-
-/**
- * Asks the targeted Site to copy its R2 records into its database, one bounded page per request, until it reports
- * the copy done, and answers the finished progress. Each page persists its cursor on the Site, so a run that stops
- * resumes where it stopped, and a run after the copy finished changes nothing.
- */
-export const copySiteR2Records = (target: SiteTarget) => {
-  return operatorRequest(target, HttpClientRequest.post(studioRoutes.r2Copy.copy.href()), R2CopyProgressSchema).pipe(
-    Effect.repeat({
-      until: (progress) => {
-        return progress.isDone;
-      },
-    }),
-  );
-};
-
-/**
- * Asks the targeted Site for the deletion page the query names.
- */
-const deletionPage = (target: SiteTarget, query: R2DeletionQuery) => {
-  const request = HttpClientRequest.post(studioRoutes.r2Copy.deleteRecords.href()).pipe(HttpClientRequest.setUrlParams(query));
-
-  return operatorRequest(target, request, R2DeletionPageSchema);
-};
-
-/**
- * The query of the page after the given one while the listing goes on.
- */
-const nextDeletionQuery = (query: R2DeletionQuery, page: R2DeletionPage) => {
-  return Option.map(Option.fromUndefinedOr(page.nextCursor), (cursor): R2DeletionQuery => {
-    return {
-      cursor,
-      mode: query.mode,
-    };
-  });
-};
-
-/**
- * Lists the R2 JSON records of the targeted Site page by page, deleting each page's records when the mode is
- * `delete`, and answers the whole run: its record keys and their counts by kind. Image keys are never listed or
- * deleted.
- */
-export const siteR2RecordDeletion = (target: SiteTarget, mode: R2DeletionQuery['mode']) => {
-  const firstPage: R2DeletionQuery = {
-    mode,
-  };
-
-  const pages = Stream.paginate(firstPage, (query) => {
-    return Effect.map(deletionPage(target, query), (page) => {
-      return [[page], nextDeletionQuery(query, page)] as const;
-    });
-  });
-
-  return Stream.runFold(
-    pages,
-    () => {
-      return EMPTY_DELETION_RUN;
-    },
-    addDeletionPage,
-  );
 };

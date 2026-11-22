@@ -62,11 +62,6 @@ export const STAGE_ANSWER_FIELDS = {
 };
 
 /**
- * The ID of a stage the user answers by selecting an option.
- */
-export type ChoiceStageId = keyof typeof STAGE_ANSWER_FIELDS;
-
-/**
  * The confirmed answers of a draft, by choice stage; a stage without an answer is absent.
  */
 export const StageAnswersSchema = Schema.Struct(Struct.map(STAGE_ANSWER_FIELDS, Schema.optionalKey));
