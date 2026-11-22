@@ -97,7 +97,7 @@ successful deployment, run from `apps/site/` of the monorepo:
 
 ```sh
 STUDIO_SITE_URL=https://flux-compose-studio.freecoast8.chatgpt.site \
-STUDIO_SITES_BYPASS_TOKEN=<OAI-Sites-Authorization value from get_site> \
+STUDIO_SITES_BYPASS_TOKEN=<OAI-Sites-Authorization token from get_site> \
 MIGRATION_TOKEN=<the hosted MIGRATION_TOKEN> \
 npm run db -- migrate --target hosted
 ```
@@ -105,7 +105,9 @@ npm run db -- migrate --target hosted
 The command posts once to `/admin/migrate`, which applies every pending
 migration within that request and prints the applied and pending migrations;
 re-running it changes nothing. `npm run db -- status --target hosted` lists them
-without applying. Pass the tokens through the environment only; never write them
+without applying. The CLI sends the bypass token as `OAI-Sites-Authorization:
+Bearer <token>`; the variable holds the token from `get_site`, with or without
+the `Bearer ` prefix. Pass the tokens through the environment only; never write them
 to a file or a command that is logged. See
 `docs/adr/0001-records-in-d1-with-a-studio-migrator.md`.
 

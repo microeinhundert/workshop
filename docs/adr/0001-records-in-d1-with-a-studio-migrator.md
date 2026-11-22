@@ -38,8 +38,9 @@ transactions: on a local D1 the Migrator dies with `transactions are not support
   the `studio-migration-token` header, compared in constant time over SHA-256 digests, take no other input and never
   log the token; without a configured token they answer 404, with an unusable one 500. Reading the status writes
   nothing: before `migrate` creates the ledger, every migration is pending. On the hosted Site the platform admits the request only with the Sites bypass
-  token (`OAI-Sites-Authorization`) or a signed-in user before the Worker sees it. The `studio-db` CLI
-  (`npm run db -- migrate|status --target local|hosted`) calls these endpoints on the `vp dev` preview or the hosted Site.
+  token (`OAI-Sites-Authorization: Bearer <token>`) or a signed-in user before the Worker sees it. The `studio-db` CLI
+  (`npm run db -- migrate|status --target local|hosted`) calls these endpoints on the `vp dev` preview or the hosted Site,
+  sending the token from `get_site` in `STUDIO_SITES_BYPASS_TOKEN` as that Bearer credential.
 - **A schema gate stops user data until the schema matches the code.** Opening a user's repositories first checks that
   no migration is pending; until then pages and RPCs answer 503 and MCP tools fail with `SchemaUpdatingError`. An isolate
   that has seen the schema current remembers it. No code reads two schema versions.

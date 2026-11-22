@@ -6,15 +6,25 @@ import { Array, Option, String } from 'effect';
 const TEST_FILE = /^tests\/((?:[a-z0-9-]+\/)*)([a-z0-9-]+)(?:\.[a-z0-9-]+)?\.test\.tsx?$/u;
 
 /**
- * Test directory whose tests mirror `tooling/` instead of `src/`.
+ * Test directories whose tests mirror the Node.js tooling at the same path instead of `src/`: `tooling/` and the
+ * command-line `scripts/`.
  */
-const TOOLING_DIRECTORY = 'tooling/';
+const TOOLING_DIRECTORIES = ['scripts/', 'tooling/'];
+
+/**
+ * Whether a module path lies in one of the Node.js tooling directories.
+ */
+const isToolingModule = (modulePath: string) => {
+  return Array.some(TOOLING_DIRECTORIES, (directory) => {
+    return String.startsWith(directory)(modulePath);
+  });
+};
 
 /**
  * The project paths a module of the source tree may have, given its path without an extension.
  */
 const moduleFiles = (modulePath: string) => {
-  if (String.startsWith(TOOLING_DIRECTORY)(modulePath)) {
+  if (isToolingModule(modulePath)) {
     return [`${modulePath}.ts`];
   }
 
@@ -23,8 +33,9 @@ const moduleFiles = (modulePath: string) => {
 
 /**
  * The source files a test file mirrors, one of which must exist: `tests/<path>/<module>[.<aspect>].test.ts`
- * tests `src/<path>/<module>.ts(x)`, and `tests/tooling/<path>/<module>[.<aspect>].test.ts` tests
- * `tooling/<path>/<module>.ts`. None when the path is not a test file.
+ * tests `src/<path>/<module>.ts(x)`, `tests/tooling/<path>/<module>[.<aspect>].test.ts` tests
+ * `tooling/<path>/<module>.ts` and `tests/scripts/<path>/<module>[.<aspect>].test.ts` tests `scripts/<path>/<module>.ts`.
+ * None when the path is not a test file.
  */
 export const mirroredSources = (testPath: string): Option.Option<readonly string[]> => {
   return String.match(TEST_FILE)(testPath).pipe(
