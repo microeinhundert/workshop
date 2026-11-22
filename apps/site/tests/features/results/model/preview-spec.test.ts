@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, Result, Schema, Struct, Tuple } from 'effect';
 
 import { type PreviewRequest, PreviewRequestSchema, previewSpec, PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
-import { GALLERY_PREVIEW_WIDTHS, PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
+import { GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 import { offeredWidths } from '#tests/helpers/preview-views.ts';
 
 /**
@@ -38,6 +38,7 @@ describe('Preview spec', () => {
       return (
         Option.isSome(
           servedWidth({
+            version: PREVIEW_VERSION,
             view,
             width,
           }),
@@ -57,6 +58,7 @@ describe('Preview spec', () => {
         Result.getSuccess(
           decodeQuery(
             new URLSearchParams({
+              version: PREVIEW_VERSION,
               view,
               width: `${width}`,
             }),
@@ -70,11 +72,16 @@ describe('Preview spec', () => {
   );
 
   it('reads a query without a view as the detail view at its default width', () => {
-    const request = decodeQuery(new URLSearchParams());
+    const request = decodeQuery(
+      new URLSearchParams({
+        version: PREVIEW_VERSION,
+      }),
+    );
 
     assert.deepStrictEqual(
       Result.getSuccess(request),
       Option.some({
+        version: PREVIEW_VERSION,
         view: 'detail',
       }),
     );
@@ -87,6 +94,7 @@ describe('Preview spec', () => {
           return Option.map(
             Result.getSuccess(
               previewSpec({
+                version: PREVIEW_VERSION,
                 view,
                 width,
               }),
@@ -114,6 +122,7 @@ describe('Preview spec', () => {
   )('serves the $view view at $width pixels when no width is given', ({ view, width }) => {
     assert.deepStrictEqual(
       servedWidth({
+        version: PREVIEW_VERSION,
         view,
       }),
       Option.some(width),
@@ -122,37 +131,43 @@ describe('Preview spec', () => {
 
   it.each([
     {
-      query: 'width=',
+      query: `width=&version=${PREVIEW_VERSION}`,
     },
     {
-      query: 'width=%20',
+      query: `width=%20&version=${PREVIEW_VERSION}`,
     },
     {
-      query: 'width=%20320',
+      query: `width=%20320&version=${PREVIEW_VERSION}`,
     },
     {
-      query: 'width=0x1E0',
+      query: `width=0x1E0&version=${PREVIEW_VERSION}`,
     },
     {
-      query: 'width=1e3',
+      query: `width=1e3&version=${PREVIEW_VERSION}`,
     },
     {
-      query: 'width=-480',
+      query: `width=-480&version=${PREVIEW_VERSION}`,
     },
     {
-      query: 'width=480.0',
+      query: `width=480.0&version=${PREVIEW_VERSION}`,
     },
     {
-      query: 'width=NaN',
+      query: `width=NaN&version=${PREVIEW_VERSION}`,
     },
     {
-      query: 'width=320px',
+      query: `width=320px&version=${PREVIEW_VERSION}`,
     },
     {
-      query: 'width=320&width=480',
+      query: `width=320&width=480&version=${PREVIEW_VERSION}`,
     },
     {
-      query: 'view=untrusted',
+      query: `view=untrusted&version=${PREVIEW_VERSION}`,
+    },
+    {
+      query: 'width=320',
+    },
+    {
+      query: 'width=320&version=v0',
     },
   ])('rejects the query $query', ({ query }) => {
     const request = decodeQuery(new URLSearchParams(query));

@@ -1,5 +1,6 @@
 import { Context, Effect, Layer, Option, Struct } from 'effect';
 
+import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
 import { type ReadyResult, StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { DerivedFileSchema } from '#src/features/generations/model/derived-file.ts';
 import { generationLineage } from '#src/features/generations/model/generation-lineage.ts';
@@ -17,6 +18,7 @@ import { ASSET_TYPE_AND_SIZE_KEYS } from '#src/shared/model/stored-asset.ts';
  * The services the preview use cases work with.
  */
 interface PreviewDependencies {
+  readonly generationAccess: (typeof GenerationAccess)['Service'];
   readonly renderer: PreviewRenderer;
   readonly results: ResultStore;
   readonly storedResult: (typeof StoredResult)['Service'];
@@ -80,8 +82,8 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
 };
 
 /**
- * Builds the operation that returns the cached preview for a view and width, rendering and caching it on
- * first request.
+ * Builds the operation that returns the cached preview for a view and width once the user's access to the generation
+ * is confirmed, rendering it from the original and caching it on first request.
  */
 const imageOperation = (dependencies: PreviewDependencies) => {
   return Effect.fn('Previews.image')(function* (ref: GenerationRef, request: PreviewRequest) {
@@ -89,13 +91,14 @@ const imageOperation = (dependencies: PreviewDependencies) => {
       return previewSpec(request);
     });
 
-    const ready = yield* dependencies.storedResult.ready(ref);
+    yield* dependencies.generationAccess.generation(ref);
     const saved = yield* dependencies.results.getPreview(ref, spec.key);
 
     if (Option.isSome(saved)) {
       return saved.value;
     }
 
+    const ready = yield* dependencies.storedResult.ready(ref);
     yield* renderAndCachePreview(dependencies, ready, spec);
     const cached = yield* dependencies.results.getPreview(ref, spec.key);
 
@@ -109,11 +112,13 @@ const imageOperation = (dependencies: PreviewDependencies) => {
  * Builds the preview use cases: the detail page description and the cached preview images.
  */
 const make = Effect.gen(function* () {
+  const generationAccess = yield* GenerationAccess;
   const renderer = yield* PreviewImages;
   const storedResult = yield* StoredResult;
 
   const dependencies = Effect.map(Effect.service(Results), (results): PreviewDependencies => {
     return {
+      generationAccess,
       renderer,
       results,
       storedResult,

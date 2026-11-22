@@ -239,11 +239,14 @@ re-encoding it. `/download/:draftId/:requestId` still streams the untouched
 original file, preserving its MIME type, resolution and byte content.
 
 The pinned purejsimage codec runs inside the existing Worker with bounded input,
-pixel and memory limits. R2 range reads are buffered in small blocks; expensive
-codec pipelines run serially per isolate. No external image service or public
+pixel and memory limits. R2 range reads are buffered in 8 MiB blocks, so a typical
+original is read in one request; expensive codec pipelines run serially per isolate. No external image service or public
 source URL is used. Variants are cached privately in R2 and their dimensions in D1, under the owning
-user and generation. Preview widths/view types are allowlisted. Browser caching
-uses private revalidation and ETags, with ownership/deletion checks before a 304.
+user and generation. Preview widths/view types are allowlisted, and every preview
+URL names the preview version (`version`), which the route requires to be current. A
+saved preview is served after the ownership/deletion check without reading the
+original, as `private, max-age=31536000, immutable`; ETags still answer a
+revalidation with a 304.
 Deleting a generation purges all preview variants and metadata; late writes are
 removed if deletion races a transform. Preview failures do not fall back to sending
 the full original, and never block the separate original download route.
