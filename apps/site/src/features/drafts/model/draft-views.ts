@@ -1,6 +1,6 @@
 import { Schema, Struct } from 'effect';
 
-import { Composition } from '#src/features/drafts/model/composition.ts';
+import { Composition, CompositionChangesSchema } from '#src/features/drafts/model/composition.ts';
 import { ReferenceMapEntrySchema } from '#src/features/drafts/model/reference-images.ts';
 import { StageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { ImageReferenceSchema } from '#src/shared/model/images.ts';
@@ -19,6 +19,28 @@ const DRAFT_FIELDS = {
  * A saved draft with its reference map.
  */
 export const DraftViewSchema = Schema.Struct(DRAFT_FIELDS);
+
+/**
+ * The draft a call addresses, by its id.
+ */
+export const DraftAddressSchema = Schema.Struct({
+  draftId: Schema.String,
+});
+
+/**
+ * A request to detach an optional named reference from a draft: the draft, and the key of the reference.
+ */
+export const ReferenceRemovalSchema = DraftAddressSchema.mapFields(
+  Struct.assign({
+    referenceKey: Schema.String,
+  }),
+);
+
+/**
+ * A request to revise a draft: the changes to its answers, layout, outfits, prompt and resolution, and the draft they
+ * apply to.
+ */
+export const DraftRevisionSchema = CompositionChangesSchema.mapFields(Struct.assign(DraftAddressSchema.fields));
 
 /**
  * A reference image of a read draft together with its bytes, which travel as base64.

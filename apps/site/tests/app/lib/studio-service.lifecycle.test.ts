@@ -68,7 +68,13 @@ layer(applicationLayer, {
           ),
         );
 
-        const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 20));
+        const fiber = yield* Effect.forkScoped(
+          app.waitForGeneration({
+            ...ref,
+            waitSeconds: 20,
+          }),
+        );
+
         yield* TestClock.adjust('2500 millis');
         const response = yield* Fiber.join(fiber);
 
@@ -81,7 +87,13 @@ layer(applicationLayer, {
         const { app, ref } = yield* submitted;
         yield* keepPending;
 
-        const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 20));
+        const fiber = yield* Effect.forkScoped(
+          app.waitForGeneration({
+            ...ref,
+            waitSeconds: 20,
+          }),
+        );
+
         yield* TestClock.adjust('1 second');
         yield* Fiber.interrupt(fiber);
         yield* TestClock.adjust('30 seconds');
@@ -96,7 +108,13 @@ layer(applicationLayer, {
         const { app, ref } = yield* submitted;
         yield* keepPending;
 
-        const fiber = yield* Effect.forkScoped(app.waitForGeneration(ref, 1));
+        const fiber = yield* Effect.forkScoped(
+          app.waitForGeneration({
+            ...ref,
+            waitSeconds: 1,
+          }),
+        );
+
         yield* TestClock.adjust('1 second');
         yield* Fiber.join(fiber);
 

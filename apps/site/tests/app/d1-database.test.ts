@@ -89,9 +89,9 @@ layer(NodeServices.layer, {
 
         yield* favorites.favorite(generation('Ready').ref, FAVORITED);
 
-        const page = yield* favorites.list();
+        const page = yield* favorites.list({});
         yield* generations.save(generation('Ready').delete(FAVORITED));
-        const afterDeletion = yield* favorites.list();
+        const afterDeletion = yield* favorites.list({});
         assert.deepStrictEqual(Array.map(Array.filter(page.items, Schema.is(ListedGenerationSchema)), Struct.get('favoritedAt')), [FAVORITED]);
         assert.lengthOf(afterDeletion.items, 0);
       });
@@ -114,7 +114,7 @@ layer(NodeServices.layer, {
         const joined = yield* groups.start(generation('Ready').ref, emptyGroup());
 
         const members = yield* groups.members(emptyGroup().ref);
-        const page = yield* generations.listAll();
+        const page = yield* generations.listAll({});
         assert.deepStrictEqual(Option.getOrUndefined(joined), emptyGroup().requestId);
         assert.deepStrictEqual(Array.map(members, Struct.get('requestId')), [generation('Ready').requestId]);
         assert.deepStrictEqual(Array.map(page.items, Struct.get('requestId')), [emptyGroup().requestId]);

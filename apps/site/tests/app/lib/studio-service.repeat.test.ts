@@ -2,6 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Effect, Option } from 'effect';
 
+import { IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
@@ -10,7 +11,7 @@ import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 /**
  * Request ID of the first repeat a test asks for.
  */
-const REPEAT = 'repeat-1';
+const REPEAT = IdentifierSchema.make('repeat-1');
 
 /**
  * Each member of a group as `requestId: origin`, with the generation a repeat repeats.
@@ -52,7 +53,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
-      const repeat = yield* app.repeat(ref, REPEAT);
+      const repeat = yield* app.repeat({
+        ...ref,
+        repeatRequestId: REPEAT,
+      });
 
       const groupId = yield* Effect.fromNullishOr(repeat.groupId);
       const group = yield* app.groupStatus(generationRef(ref.draftId, groupId));
@@ -64,9 +68,12 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
-      yield* app.repeat(ref, REPEAT);
+      yield* app.repeat({
+        ...ref,
+        repeatRequestId: REPEAT,
+      });
 
-      const { generations } = yield* app.listGenerations();
+      const { generations } = yield* app.listGenerations({});
       const card = yield* Effect.fromOption(Array.head(generations));
       assert.lengthOf(generations, 1);
       assert.deepInclude(card, {
@@ -81,10 +88,13 @@ layer(applicationLayer, {
       const { app, group, ref } = yield* startedGroup(2);
       const member = yield* memberRef(group, 1);
 
-      yield* app.repeat(member, REPEAT);
+      yield* app.repeat({
+        ...member,
+        repeatRequestId: REPEAT,
+      });
 
       const grown = yield* app.groupStatus(ref);
-      const { generations } = yield* app.listGenerations();
+      const { generations } = yield* app.listGenerations({});
       assert.deepStrictEqual(lineup(grown), [...lineup(group), `${REPEAT}: repeat of ${member.requestId}`]);
       assert.lengthOf(generations, 1);
     });
@@ -93,9 +103,16 @@ layer(applicationLayer, {
   it.effect('reuses the repeat instead of paying twice when called again with the same request ID', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
-      const first = yield* app.repeat(ref, REPEAT);
 
-      const again = yield* app.repeat(ref, REPEAT);
+      const first = yield* app.repeat({
+        ...ref,
+        repeatRequestId: REPEAT,
+      });
+
+      const again = yield* app.repeat({
+        ...ref,
+        repeatRequestId: REPEAT,
+      });
 
       assert.deepStrictEqual(again.ref, first.ref);
       yield* expectSubmissions(2);
@@ -105,7 +122,11 @@ layer(applicationLayer, {
   it.effect('pays once for concurrent repeats with the same request ID', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
-      const repeat = app.repeat(ref, REPEAT);
+
+      const repeat = app.repeat({
+        ...ref,
+        repeatRequestId: REPEAT,
+      });
 
       yield* Effect.all([repeat, repeat], {
         concurrency: 'unbounded',
@@ -119,11 +140,23 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
-      const repeats = yield* Effect.all([app.repeat(ref, 'repeat-a'), app.repeat(ref, 'repeat-b')], {
-        concurrency: 'unbounded',
-      });
+      const repeats = yield* Effect.all(
+        [
+          app.repeat({
+            ...ref,
+            repeatRequestId: IdentifierSchema.make('repeat-a'),
+          }),
+          app.repeat({
+            ...ref,
+            repeatRequestId: IdentifierSchema.make('repeat-b'),
+          }),
+        ],
+        {
+          concurrency: 'unbounded',
+        },
+      );
 
-      const { generations } = yield* app.listGenerations();
+      const { generations } = yield* app.listGenerations({});
       const card = yield* Effect.fromOption(Array.head(generations));
       assert.lengthOf(generations, 1);
       assert.deepInclude(card, {
@@ -137,11 +170,15 @@ layer(applicationLayer, {
   it.effect('submits the saved input of the original, not later edits of its draft', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* completed;
-      yield* app.update(draft.id, {
+      yield* app.update({
+        draftId: draft.id,
         resolution: '4k',
       });
 
-      yield* app.repeat(ref, REPEAT);
+      yield* app.repeat({
+        ...ref,
+        repeatRequestId: REPEAT,
+      });
 
       const resolutions = yield* submittedResolutions;
       assert.deepStrictEqual(resolutions, ['2k', '2k']);
@@ -152,7 +189,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
-      const repeat = yield* app.repeat(ref, REPEAT);
+      const repeat = yield* app.repeat({
+        ...ref,
+        repeatRequestId: REPEAT,
+      });
 
       assert.strictEqual(repeat.repeatOf, ref.requestId);
       assert.strictEqual(repeat.origin, 'repeat');
@@ -164,7 +204,12 @@ layer(applicationLayer, {
       const { app, ref } = yield* completed;
       yield* app.deleteGeneration(ref);
 
-      const failure = yield* Effect.flip(app.repeat(ref, REPEAT));
+      const failure = yield* Effect.flip(
+        app.repeat({
+          ...ref,
+          repeatRequestId: REPEAT,
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'NotFoundError');
       yield* expectSubmissions(1);
@@ -175,7 +220,12 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
-      const failure = yield* Effect.flip(app.repeat(ref, 'grp_repeat'));
+      const failure = yield* Effect.flip(
+        app.repeat({
+          ...ref,
+          repeatRequestId: IdentifierSchema.make('grp_repeat'),
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'ValidationError');
       yield* expectSubmissions(1);

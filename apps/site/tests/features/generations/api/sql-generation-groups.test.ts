@@ -144,7 +144,7 @@ describe('SQL generation groups', () => {
 
       yield* groups.start(generation('Ready').ref, groupNamed('group'));
 
-      const page = yield* generations.listAll();
+      const page = yield* generations.listAll({});
       assert.deepStrictEqual(Array.map(page.items, Struct.get('requestId')), ['group']);
     });
   });
@@ -158,7 +158,7 @@ describe('SQL generation groups', () => {
       yield* generations.save(generation('Ready'));
 
       const groupId = yield* storedGroupOf(generations, 'request');
-      const page = yield* generations.listAll();
+      const page = yield* generations.listAll({});
       assertSome(groupId, IdentifierSchema.make('group'));
       assert.deepStrictEqual(Array.map(page.items, Struct.get('requestId')), ['group']);
     });

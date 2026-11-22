@@ -120,7 +120,8 @@ layer(applicationLayer, {
   it.effect('generates added images from the group’s saved composition, not later draft edits', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* startedGroup(1);
-      yield* app.update(draft.id, {
+      yield* app.update({
+        draftId: draft.id,
         resolution: '4k',
       });
 

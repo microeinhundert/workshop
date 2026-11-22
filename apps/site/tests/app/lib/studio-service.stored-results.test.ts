@@ -57,8 +57,15 @@ layer(applicationLayer, {
       const fixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
 
-      const first = yield* app.resultChunk(ref, 0);
-      const last = yield* app.resultChunk(ref, first.nextOffset);
+      const first = yield* app.resultChunk({
+        ...ref,
+        offset: 0,
+      });
+
+      const last = yield* app.resultChunk({
+        ...ref,
+        offset: first.nextOffset,
+      });
 
       assert.deepStrictEqual(first.data, fixture.bytes);
       assert.lengthOf(last.data, 0);
@@ -70,7 +77,12 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
-      const failure = yield* Effect.flip(app.resultChunk(ref, -1));
+      const failure = yield* Effect.flip(
+        app.resultChunk({
+          ...ref,
+          offset: -1,
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'ValidationError');
     });

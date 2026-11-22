@@ -163,7 +163,7 @@ describe('SQL generation repository', () => {
       yield* generations.save(pendingRequest('b', 'tie', 30));
       yield* generations.save(pendingRequest('a', 'gone', 90).delete(DELETED));
 
-      const page = yield* generations.listAll();
+      const page = yield* generations.listAll({});
 
       assert.deepStrictEqual(keysOf(page.items), ['b/new', 'b/tie', 'a/tie', 'a/old']);
       assertNone(page.nextCursor);
@@ -175,8 +175,11 @@ describe('SQL generation repository', () => {
       const generations = yield* ownerGenerations;
       yield* saveIndexed(generations, alternatingDraft);
 
-      const first = yield* generations.listAll();
-      const second = yield* generations.listAll(Option.getOrUndefined(first.nextCursor));
+      const first = yield* generations.listAll({});
+
+      const second = yield* generations.listAll({
+        cursor: yield* Effect.fromOption(first.nextCursor),
+      });
 
       assert.deepStrictEqual(keysOf(first.items), indexedKeys(alternatingDraft, Array.reverse(Array.range(111, 160))));
       assert.deepStrictEqual(keysOf(second.items), indexedKeys(alternatingDraft, Array.reverse(Array.range(100, 110))));
@@ -190,8 +193,11 @@ describe('SQL generation repository', () => {
       yield* saveIndexed(generations, Function.constant('draft'));
       yield* generations.save(pendingRequest('other', 'request', 200));
 
-      const first = yield* generations.list('draft');
-      const second = yield* generations.list('draft', Option.getOrUndefined(first.nextCursor));
+      const first = yield* generations.list('draft', {});
+
+      const second = yield* generations.list('draft', {
+        cursor: yield* Effect.fromOption(first.nextCursor),
+      });
 
       assert.deepStrictEqual(keysOf(first.items), indexedKeys(Function.constant('draft'), Array.reverse(Array.range(111, 160))));
       assert.deepStrictEqual(keysOf(second.items), indexedKeys(Function.constant('draft'), Array.reverse(Array.range(100, 110))));
@@ -203,7 +209,11 @@ describe('SQL generation repository', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
 
-      const failure = yield* Effect.flip(generations.listAll('not a cursor'));
+      const failure = yield* Effect.flip(
+        generations.listAll({
+          cursor: 'not a cursor',
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'ValidationError');
     });
@@ -214,7 +224,7 @@ describe('SQL generation repository', () => {
       const database = yield* migratedDatabase;
       yield* new SqlGenerations(userRecords(database, 'bob')).save(generation('Pending'));
 
-      const page = yield* new SqlGenerations(userRecords(database, OWNER)).listAll();
+      const page = yield* new SqlGenerations(userRecords(database, OWNER)).listAll({});
 
       assert.lengthOf(page.items, 0);
     });

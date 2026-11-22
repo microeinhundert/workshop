@@ -1,6 +1,7 @@
-import { Schema, Struct } from 'effect';
+import { Effect, Schema, Struct } from 'effect';
 
 import { Generation } from '#src/features/generations/model/generation.ts';
+import { PollWaitSecondsSchema } from '#src/features/generations/model/poll-wait.ts';
 import { addressedInput, GenerationRefSchema, IdentifierSchema } from '#src/shared/model/identifiers.ts';
 import { ASSET_TYPE_AND_SIZE_FIELDS } from '#src/shared/model/stored-asset.ts';
 
@@ -29,6 +30,22 @@ export const SubmittedGenerationSummarySchema = Schema.Struct({
  */
 export const RepeatRequestSchema = addressedInput({
   repeatRequestId: IdentifierSchema,
+});
+
+/**
+ * A request to branch a fresh draft from a completed generation: the generation, and the instruction the new draft
+ * applies to it.
+ */
+export const EditRequestSchema = addressedInput({
+  instruction: Schema.String,
+});
+
+/**
+ * A request to check a generation: the generation, and how many seconds the check may wait for it to settle, none
+ * unless the request names a wait.
+ */
+export const PollRequestSchema = addressedInput({
+  waitSeconds: PollWaitSecondsSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0))),
 });
 
 /**

@@ -41,9 +41,15 @@ layer(applicationLayer, {
   it.effect('creates exactly the requested number of distinct members once every call is made', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(7);
-      yield* app.submitGroup(ref, 7);
+      yield* app.submitGroup({
+        ...ref,
+        count: 7,
+      });
 
-      const group = yield* app.submitGroup(ref, 7);
+      const group = yield* app.submitGroup({
+        ...ref,
+        count: 7,
+      });
 
       const distinct = HashSet.fromIterable(memberIds(group));
       assert.strictEqual(HashSet.size(distinct), 7);
@@ -85,7 +91,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(4);
 
-      yield* app.submitGroup(ref, 4);
+      yield* app.submitGroup({
+        ...ref,
+        count: 4,
+      });
 
       yield* expectSubmissions(4);
     });
@@ -95,7 +104,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(2);
 
-      yield* app.submitGroup(ref, 2);
+      yield* app.submitGroup({
+        ...ref,
+        count: 2,
+      });
 
       yield* expectSubmissions(2);
     });
@@ -105,7 +117,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, group, ref } = yield* startedGroup(2);
 
-      const repeated = yield* app.submitGroup(ref, 2);
+      const repeated = yield* app.submitGroup({
+        ...ref,
+        count: 2,
+      });
 
       assert.deepStrictEqual(memberIds(repeated), memberIds(group));
     });
@@ -137,7 +152,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(2);
 
-      yield* app.submitGroup(ref, 3);
+      yield* app.submitGroup({
+        ...ref,
+        count: 3,
+      });
 
       yield* expectSubmissions(3);
     });
@@ -147,7 +165,12 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, draft } = yield* prepared;
 
-      const failure = yield* Effect.flip(app.submitGroup(generationRef(draft.id, GROUP_REQUEST), 51));
+      const failure = yield* Effect.flip(
+        app.submitGroup({
+          ...generationRef(draft.id, GROUP_REQUEST),
+          count: 51,
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'ValidationError');
       yield* expectSubmissions(0);
@@ -157,11 +180,15 @@ layer(applicationLayer, {
   it.effect('submits later members with the resolution the group started with', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* startedGroup(4);
-      yield* app.update(draft.id, {
+      yield* app.update({
+        draftId: draft.id,
         resolution: '4k',
       });
 
-      yield* app.submitGroup(ref, 4);
+      yield* app.submitGroup({
+        ...ref,
+        count: 4,
+      });
 
       const resolutions = yield* submittedResolutions;
       assert.deepStrictEqual(resolutions, ['2k', '2k', '2k', '2k']);
@@ -171,13 +198,20 @@ layer(applicationLayer, {
   it.effect('leaves later draft edits in place when a group resumes', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* startedGroup(4);
-      yield* app.update(draft.id, {
+      yield* app.update({
+        draftId: draft.id,
         resolution: '4k',
       });
 
-      yield* app.submitGroup(ref, 4);
+      yield* app.submitGroup({
+        ...ref,
+        count: 4,
+      });
 
-      const stored = yield* app.read(draft.id);
+      const stored = yield* app.read({
+        draftId: draft.id,
+      });
+
       assert.strictEqual(stored.resolution, '4k');
     });
   });
@@ -185,7 +219,11 @@ layer(applicationLayer, {
   it.effect('submits each member once when the same group is requested concurrently', () => {
     return Effect.gen(function* () {
       const { app, draft } = yield* prepared;
-      const submit = app.submitGroup(generationRef(draft.id, GROUP_REQUEST), 3);
+
+      const submit = app.submitGroup({
+        ...generationRef(draft.id, GROUP_REQUEST),
+        count: 3,
+      });
 
       yield* Effect.all([submit, submit], {
         concurrency: 'unbounded',
@@ -210,10 +248,16 @@ layer(applicationLayer, {
           ),
         ),
       );
-      yield* app.submitGroup(ref, 4);
+      yield* app.submitGroup({
+        ...ref,
+        count: 4,
+      });
       forgetCalls(fixture.generator.submit);
 
-      yield* app.submitGroup(ref, 4);
+      yield* app.submitGroup({
+        ...ref,
+        count: 4,
+      });
 
       yield* expectSubmissions(0);
     });

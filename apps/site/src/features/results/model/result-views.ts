@@ -3,7 +3,7 @@ import { Schema, Struct } from 'effect';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { LineageRelationSchema } from '#src/features/generations/model/generation-lineage.ts';
 import { PromptDetailsSchema } from '#src/features/generations/model/prompt-details.ts';
-import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { addressedInput, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ASSET_TYPE_AND_SIZE_FIELDS } from '#src/shared/model/stored-asset.ts';
 
 /**
@@ -16,6 +16,14 @@ export const ResultChunkSchema = Schema.Struct({
   eof: Schema.Boolean,
   nextOffset: Schema.Int,
   offset: Schema.Int,
+});
+
+/**
+ * A request for one slice of a finished generation's stored result: the generation, and the byte offset the slice
+ * starts at.
+ */
+export const ResultChunkRequestSchema = addressedInput({
+  offset: Schema.Natural,
 });
 
 /**

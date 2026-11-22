@@ -98,7 +98,7 @@ export const LINKED_VIEWS = {
   connect: plainView({
     input: ConnectionRequestSchema,
     run: (studio, input) => {
-      return studio.connect(input.key);
+      return studio.connect(input);
     },
   }),
   create: plainView({
@@ -128,8 +128,8 @@ export const LINKED_VIEWS = {
   }),
   edit: plainView({
     input: ComposeEdit.parametersSchema,
-    run: (studio, source) => {
-      return studio.edit(source, source.instruction);
+    run: (studio, input) => {
+      return studio.edit(input);
     },
   }),
   favorite: plainView({
@@ -155,47 +155,47 @@ export const LINKED_VIEWS = {
     input: ComposeHistory.parametersSchema,
     link: linkHistory,
     run: (studio, input) => {
-      return studio.history(input.draftId, input.cursor);
+      return studio.history(input);
     },
   }),
   listFavorites: linkedView({
     input: ListFavorites.payloadSchema,
     link: linkGallery,
     run: (studio, input) => {
-      return studio.listFavorites(input.cursor);
+      return studio.listFavorites(input);
     },
   }),
   listGenerations: linkedView({
     input: ComposeGenerations.parametersSchema,
     link: linkGallery,
     run: (studio, input) => {
-      return studio.listGenerations(input.cursor);
+      return studio.listGenerations(input);
     },
   }),
   pollGroup: linkedView({
     input: ComposePollGroup.parametersSchema,
     link: linkGroup,
     run: (studio, input) => {
-      return studio.pollGroup(input, input.pollCursor);
+      return studio.pollGroup(input);
     },
   }),
   read: {
     input: ComposeRead.parametersSchema,
     present: loadDraftImages,
     run: (studio: Studio, input: typeof ComposeRead.parametersSchema.Type) => {
-      return studio.read(input.draftId);
+      return studio.read(input);
     },
   },
   removeReference: plainView({
     input: ComposeRemoveReference.parametersSchema,
     run: (studio, input) => {
-      return studio.removeReference(input.draftId, input.referenceKey);
+      return studio.removeReference(input);
     },
   }),
   repeat: plainView({
     input: ComposeRepeat.parametersSchema,
     run: (studio, input) => {
-      return studio.repeat(input, input.repeatRequestId);
+      return studio.repeat(input);
     },
   }),
   result: linkedView({
@@ -208,7 +208,7 @@ export const LINKED_VIEWS = {
   resultChunk: plainView({
     input: ComposeResultChunk.parametersSchema,
     run: (studio, input) => {
-      return studio.resultChunk(input, input.offset);
+      return studio.resultChunk(input);
     },
   }),
   resultInfo: linkedView({
@@ -237,7 +237,7 @@ export const LINKED_VIEWS = {
     input: ComposeGenerateGroup.parametersSchema,
     link: linkGroupSubmission,
     run: (studio, input) => {
-      return studio.submitGroup(input, input.count);
+      return studio.submitGroup(input);
     },
   }),
   unfavorite: plainView({
@@ -249,14 +249,14 @@ export const LINKED_VIEWS = {
   update: plainView({
     input: ComposeUpdate.parametersSchema,
     run: (studio, input) => {
-      return studio.update(input.draftId, input);
+      return studio.update(input);
     },
   }),
   waitForGeneration: linkedView({
     input: ComposePoll.parametersSchema,
     link: linkPoll,
     run: (studio, input) => {
-      return studio.waitForGeneration(input, input.waitSeconds);
+      return studio.waitForGeneration(input);
     },
   }),
 };

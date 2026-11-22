@@ -43,7 +43,7 @@ Controller actions run their programs on the shared runtime through the request'
 
 ## Linked views
 
-`app/views/` is the one transport-neutral path from a Studio query or command to the view an inbound adapter answers with, shared by the MCP tools, the RPC handlers and the page programs. `Viewer` is the signed-in user and public origin every adapter provides. `LINKED_VIEWS` pairs each facade operation with the input schema of the contract it is called through (never restated), its use case and its presentation. `view-links.ts` is the one place that builds absolute Studio links, so no component builds a Studio URL.
+`app/views/` is the one transport-neutral path from a Studio query or command to the view an inbound adapter answers with, shared by the MCP tools, the RPC handlers and the page programs. `Viewer` is the signed-in user and public origin every adapter provides. `LINKED_VIEWS` pairs each facade operation with the input schema of the contract it is called through (never restated), its use case and its presentation; the use case receives the decoded input unchanged as its one parameter. `view-links.ts` is the one place that builds absolute Studio links, so no component builds a Studio URL.
 
 ## Client data layer
 

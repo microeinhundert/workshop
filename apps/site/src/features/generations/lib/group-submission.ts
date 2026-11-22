@@ -11,7 +11,7 @@ import { type GenerationRecord, requireGenerationGroup } from '#src/features/gen
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GROUP_WORK_PER_CALL } from '#src/features/generations/model/group-members.ts';
 import { type GroupRequest, groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
-import type { GroupAdditionSchema } from '#src/features/generations/model/group-views.ts';
+import type { GroupAdditionSchema, GroupStartSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, requireGenerationRef } from '#src/shared/model/identifiers.ts';
 
@@ -169,9 +169,9 @@ const growGroup = Effect.fn('Generations.growGroup')(function* <Failure, Require
 });
 
 /**
- * Builds the group requests: starting a group of images from a draft, whose request ID names the group, and adding
- * images to an existing group, decoded as an addition, under a request ID of their own. Repeating either request with its ID submits only the
- * images that have not joined yet.
+ * Builds the group requests, each taking its decoded request: starting a group of images from a draft, whose request
+ * ID names the group, and adding images to an existing group under a request ID of their own. Repeating either request
+ * with its ID submits only the images that have not joined yet.
  */
 export const groupRequestOperations = <Failure, Requirements>(services: GroupSubmissionServices<Failure, Requirements>) => {
   return {
@@ -188,16 +188,16 @@ export const groupRequestOperations = <Failure, Requirements>(services: GroupSub
 
       return yield* growGroup(services, group, request);
     }),
-    submitGroup: Effect.fn('Generations.submitGroup')(function* (ref: GenerationRef, count: number) {
+    submitGroup: Effect.fn('Generations.submitGroup')(function* (start: typeof GroupStartSchema.Type) {
       const request = {
-        count,
-        requestId: ref.requestId,
+        count: start.count,
+        requestId: start.requestId,
       };
 
       yield* domain(() => {
-        return requireGroupRequest(ref.draftId, request);
+        return requireGroupRequest(start.draftId, request);
       });
-      const group = yield* findOrClaim(services, ref);
+      const group = yield* findOrClaim(services, start);
 
       return yield* growGroup(services, group, request);
     }),

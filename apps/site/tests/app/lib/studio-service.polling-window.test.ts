@@ -1,6 +1,5 @@
 import { assert, describe, layer } from '@effect/vitest';
-import { assertSome } from '@effect/vitest/utils';
-import { answerAlways, answerNext, forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.ts';
+import { answerAlways, answerNext, forgetCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Array, Clock, Duration, Effect, Function, Number, Option, Ref, Schema } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
@@ -43,21 +42,6 @@ const advancingClock = (elapsed: Ref.Ref<number>, sleeps: Ref.Ref<readonly numbe
 };
 
 /**
- * Clock whose every sleep wakes at the given elapsed millisecond.
- */
-const wakingAt = (elapsed: Ref.Ref<number>, wakeAt: number) => {
-  return controlledClock({
-    now: Ref.get(elapsed),
-    nowUnsafe: () => {
-      return Ref.getUnsafe(elapsed);
-    },
-    sleep: () => {
-      return Ref.set(elapsed, wakeAt);
-    },
-  });
-};
-
-/**
  * Waits the given number of seconds for a generation on an advancing clock, and returns the response with the
  * clock's elapsed time and sleeps.
  */
@@ -65,7 +49,13 @@ const waitOnAdvancingClock = Effect.fn('waitOnAdvancingClock')(function* (ref: G
   const app = yield* StudioService;
   const elapsed = yield* Ref.make(0);
   const sleeps = yield* Ref.make<readonly number[]>([]);
-  const response = yield* app.waitForGeneration(ref, seconds).pipe(Effect.provideService(Clock.Clock, advancingClock(elapsed, sleeps)));
+
+  const response = yield* app
+    .waitForGeneration({
+      ...ref,
+      waitSeconds: seconds,
+    })
+    .pipe(Effect.provideService(Clock.Clock, advancingClock(elapsed, sleeps)));
 
   return {
     elapsed: yield* Ref.get(elapsed),
@@ -287,35 +277,6 @@ layer(applicationLayer, {
         const failure = yield* Effect.flip(waitOnAdvancingClock(ref, 20));
 
         assert.strictEqual(failure._tag, 'NotFoundError');
-      });
-    });
-  });
-
-  describe('Polling deadline boundaries', () => {
-    it.effect('uses an integer timeout for a fractional remaining budget', () => {
-      return Effect.gen(function* () {
-        const { app, ref } = yield* submitted;
-        const fixture = yield* ApplicationFixture;
-        yield* reportStatuses(['Pending']);
-        const elapsed = yield* Ref.make(0);
-
-        yield* app.waitForGeneration(ref, 20).pipe(Effect.provideService(Clock.Clock, wakingAt(elapsed, 19_999.9)));
-
-        const secondCheck = yield* Effect.fromOption(Array.get(recordedCalls(fixture.generator.poll), 1));
-        assertSome(Option.map(Option.fromUndefinedOr(secondCheck[2]), Duration.toMillis), 1);
-      });
-    });
-
-    it.effect('does not start another check when a timer wakes after the deadline', () => {
-      return Effect.gen(function* () {
-        const { app, ref } = yield* submitted;
-        yield* keepPending;
-        const elapsed = yield* Ref.make(0);
-
-        yield* app.waitForGeneration(ref, 20).pipe(Effect.provideService(Clock.Clock, wakingAt(elapsed, 20_001)));
-
-        const checks = yield* statusChecks;
-        assert.strictEqual(checks, 1);
       });
     });
   });

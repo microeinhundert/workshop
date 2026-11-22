@@ -34,7 +34,11 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const app = yield* StudioService;
 
-      const failure = yield* Effect.flip(app.read('missing'));
+      const failure = yield* Effect.flip(
+        app.read({
+          draftId: 'missing',
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'NotFoundError');
     });

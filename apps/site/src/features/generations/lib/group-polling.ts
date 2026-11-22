@@ -3,6 +3,7 @@ import { Array, Duration, Effect, Option, Result, Schema, Stream } from 'effect'
 import { loadGroup, loadMembers, projectGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import type { PollingGuidanceSchema } from '#src/features/generations/model/generation-views.ts';
 import { type GroupMember, nextPollCursor, pendingSlice } from '#src/features/generations/model/group-members.ts';
+import type { GroupPollSchema } from '#src/features/generations/model/group-views.ts';
 import { POLL_CHECK_INTERVAL } from '#src/features/generations/model/polling-policy.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -104,12 +105,12 @@ const pollMembers = <Failure extends MemberFailure, Requirements>(observe: Obser
  * cursor for the following poll. Polling never submits anything.
  */
 export const pollGroupOperation = <Failure extends MemberFailure, Requirements>(services: RecordServices, observe: Observe<Failure, Requirements>) => {
-  return Effect.fn('Generations.pollGroup')(function* (ref: GenerationRef, requestedCursor: number) {
+  return Effect.fn('Generations.pollGroup')(function* (poll: typeof GroupPollSchema.Type) {
     const cursor = yield* domain(() => {
-      return requirePollCursor(requestedCursor);
+      return requirePollCursor(poll.pollCursor);
     });
 
-    const group = yield* loadGroup(services.draftAccess, ref);
+    const group = yield* loadGroup(services.draftAccess, poll);
     const members = yield* loadMembers(group);
     const selected = pendingSlice(members, cursor);
 
@@ -145,13 +146,17 @@ const followingPoll = (group: PolledGroup) => {
  * one per check interval, each resuming at the cursor the previous one returned, until the group settles. Like a
  * single poll it never submits anything; the stream lives only as long as its reader.
  */
-export const groupProgressOperation = <Group extends PolledGroup, Failure, Requirements>(pollGroup: (ref: GenerationRef, cursor: number) => Effect.Effect<Group, Failure, Requirements>) => {
+export const groupProgressOperation = <Group extends PolledGroup, Failure, Requirements>(pollGroup: (poll: typeof GroupPollSchema.Type) => Effect.Effect<Group, Failure, Requirements>) => {
   return (ref: GenerationRef) => {
     return Stream.paginate(
       FIRST_PROGRESS_POLL,
       Effect.fnUntraced(function* (poll: ProgressPoll) {
         yield* Effect.sleep(poll.delay);
-        const group = yield* pollGroup(ref, poll.cursor);
+
+        const group = yield* pollGroup({
+          ...ref,
+          pollCursor: poll.cursor,
+        });
 
         return [[group], followingPoll(group)] as const;
       }),

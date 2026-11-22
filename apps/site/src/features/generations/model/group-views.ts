@@ -1,4 +1,4 @@
-import { Schema, Struct } from 'effect';
+import { Effect, Schema, Struct } from 'effect';
 
 import { GroupRequestCountSchema } from '#src/features/drafts/model/group-request-count.ts';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
@@ -63,12 +63,28 @@ export const GroupSubmissionSchema = GroupProgressSchema.mapFields(
 );
 
 /**
+ * A request that starts a group of images from a draft, or submits its next images: the group, whose request ID names
+ * it and which repeating the request reuses, and how many images it holds.
+ */
+export const GroupStartSchema = addressedInput({
+  count: GroupRequestCountSchema,
+});
+
+/**
  * A request to add images to a group: the group, the request ID of the addition, which repeating the request reuses,
  * and how many images it adds.
  */
 export const GroupAdditionSchema = addressedInput({
   additionRequestId: IdentifierSchema,
   count: GroupRequestCountSchema,
+});
+
+/**
+ * A request to check a group's generating members: the group, and the member position the check starts at, the first
+ * unless the request names one.
+ */
+export const GroupPollSchema = addressedInput({
+  pollCursor: Schema.Natural.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0))),
 });
 
 /**

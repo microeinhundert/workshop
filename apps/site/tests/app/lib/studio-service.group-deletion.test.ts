@@ -96,7 +96,7 @@ layer(applicationLayer, {
 
       yield* app.deleteGroup(ref);
 
-      const { generations } = yield* app.listGenerations();
+      const { generations } = yield* app.listGenerations({});
       assert.deepStrictEqual(generations, []);
     });
   });
@@ -106,7 +106,12 @@ layer(applicationLayer, {
       const { app, ref } = yield* startedGroup(4);
 
       yield* app.deleteGroup(ref);
-      yield* Effect.exit(app.submitGroup(ref, 4));
+      yield* Effect.exit(
+        app.submitGroup({
+          ...ref,
+          count: 4,
+        }),
+      );
 
       yield* expectSubmissions(3);
     });
@@ -117,7 +122,12 @@ layer(applicationLayer, {
       const { app, ref } = yield* startedGroup(4);
       yield* deleteGroupAfterClaim(ref);
 
-      yield* Effect.exit(app.submitGroup(ref, 4));
+      yield* Effect.exit(
+        app.submitGroup({
+          ...ref,
+          count: 4,
+        }),
+      );
 
       yield* expectSubmissions(3);
     });
@@ -145,7 +155,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, group, ref } = yield* startedGroup(1);
       const member = yield* memberRef(group, 0);
-      yield* app.repeat(member, 'repeat-1');
+      yield* app.repeat({
+        ...member,
+        repeatRequestId: IdentifierSchema.make('repeat-1'),
+      });
 
       const deletion = yield* app.deleteGroup(ref);
 
@@ -169,7 +182,10 @@ layer(applicationLayer, {
   it.effect('removes every saved member image', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(2);
-      yield* app.pollGroup(ref, 0);
+      yield* app.pollGroup({
+        ...ref,
+        pollCursor: 0,
+      });
 
       yield* app.deleteGroup(ref);
 
@@ -184,7 +200,12 @@ layer(applicationLayer, {
       const member = yield* memberRef(group, 0);
       yield* deleteGroupDuringStatusCheck(ref);
 
-      const polled = yield* Effect.exit(app.pollGroup(ref, 0));
+      const polled = yield* Effect.exit(
+        app.pollGroup({
+          ...ref,
+          pollCursor: 0,
+        }),
+      );
 
       assert.isTrue(Exit.isFailure(polled));
       const tombstoned = yield* isTombstone(member);
@@ -201,7 +222,7 @@ layer(applicationLayer, {
 
       yield* app.deleteGeneration(member);
 
-      const { generations } = yield* app.listGenerations();
+      const { generations } = yield* app.listGenerations({});
       assert.lengthOf(generations, 1);
     });
   });
@@ -221,7 +242,10 @@ layer(applicationLayer, {
   it.effect('moves the listed group’s cover when its cover member is deleted', () => {
     return Effect.gen(function* () {
       const { app, group, ref } = yield* startedGroup(2);
-      yield* app.pollGroup(ref, 0);
+      yield* app.pollGroup({
+        ...ref,
+        pollCursor: 0,
+      });
       const member = yield* memberRef(group, 0);
       const remaining = yield* memberRef(group, 1);
 

@@ -28,8 +28,9 @@ export const prepared = Effect.gen(function* () {
     },
   );
 
-  yield* app.update(draft.id, {
+  yield* app.update({
     boxes: layout(),
+    draftId: draft.id,
     prompt: CAPTION,
   });
 
@@ -66,7 +67,11 @@ export const completed = Effect.gen(function* () {
 export const startedGroup = Effect.fn('startedGroup')(function* (count: number) {
   const setup = yield* prepared;
   const ref = generationRef(setup.draft.id, 'group-request');
-  const group = yield* setup.app.submitGroup(ref, count);
+
+  const group = yield* setup.app.submitGroup({
+    ...ref,
+    count,
+  });
 
   return {
     ...setup,
@@ -80,7 +85,10 @@ export const startedGroup = Effect.fn('startedGroup')(function* (count: number) 
  */
 export const requestedGroup = Effect.fnUntraced(function* (count: number) {
   const { app, ref } = yield* prepared;
-  yield* app.submitGroup(ref, count);
+  yield* app.submitGroup({
+    ...ref,
+    count,
+  });
 
   return ref;
 });
@@ -102,7 +110,7 @@ export const memberRef = <Member>(
  * members.
  */
 export const listedCover = Effect.fn('listedCover')(function* (app: Studio) {
-  const { generations } = yield* app.listGenerations();
+  const { generations } = yield* app.listGenerations({});
 
   const group = Array.findFirst(generations, (card) => {
     if (!('coverRequestId' in card)) {

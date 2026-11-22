@@ -72,7 +72,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* completed;
 
-      const edited = yield* app.edit(ref, EDIT_INSTRUCTION);
+      const edited = yield* app.edit({
+        ...ref,
+        instruction: EDIT_INSTRUCTION,
+      });
 
       assert.notStrictEqual(edited.id, draft.id);
     });
@@ -82,7 +85,10 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
 
-      const edited = yield* app.edit(ref, EDIT_INSTRUCTION);
+      const edited = yield* app.edit({
+        ...ref,
+        instruction: EDIT_INSTRUCTION,
+      });
 
       assertSome(edited.parent, ref);
     });
@@ -91,9 +97,15 @@ layer(applicationLayer, {
   it.effect('carries the original identity reference into an edit', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* completed;
-      const original = yield* app.read(draft.id);
 
-      const edited = yield* app.edit(ref, EDIT_INSTRUCTION);
+      const original = yield* app.read({
+        draftId: draft.id,
+      });
+
+      const edited = yield* app.edit({
+        ...ref,
+        instruction: EDIT_INSTRUCTION,
+      });
 
       assert.strictEqual(edited.person?.id, original.person?.id);
     });
@@ -102,9 +114,15 @@ layer(applicationLayer, {
   it.effect('retains the selected version’s layout when branching a revision', () => {
     return Effect.gen(function* () {
       const { app, draft, ref } = yield* completed;
-      const original = yield* app.read(draft.id);
 
-      const edited = yield* app.edit(ref, EDIT_INSTRUCTION);
+      const original = yield* app.read({
+        draftId: draft.id,
+      });
+
+      const edited = yield* app.edit({
+        ...ref,
+        instruction: EDIT_INSTRUCTION,
+      });
 
       assert.deepStrictEqual(edited.boxes, original.boxes);
     });
@@ -116,7 +134,10 @@ layer(applicationLayer, {
       const { app, ref } = yield* completed;
       forgetCalls(fixture.generator.submit);
 
-      yield* app.edit(ref, EDIT_INSTRUCTION);
+      yield* app.edit({
+        ...ref,
+        instruction: EDIT_INSTRUCTION,
+      });
 
       yield* expectSubmissions(0);
     });

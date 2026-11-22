@@ -1,5 +1,6 @@
 import { Context, type Option } from 'effect';
 
+import type { GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
 import type { SaveOutcome } from '#src/features/generations/model/save-outcome.ts';
@@ -8,15 +9,15 @@ import type { Operation, Page } from '#src/shared/model/operation.ts';
 
 /**
  * Port that stores the signed-in user's generation and group records: claims, reads and saves them, and lists the
- * cards of the listed ones page by page, newest first, across all drafts or within one draft. A save refuses to replace
+ * cards of the listed ones page by page from a gallery position, newest first, across all drafts or within one draft. A save refuses to replace
  * a deletion tombstone with a live record and reports the tombstone. Favorites (`Favorites`) and group memberships
  * (`GroupMemberships`) are kept by their own ports.
  */
 export interface GenerationRepository {
   readonly claim: (value: GenerationRecord) => Operation<boolean>;
   readonly get: (ref: GenerationRef) => Operation<Option.Option<GenerationRecord>>;
-  readonly list: (draft: string, cursor?: string) => Operation<Page<ListedCard>>;
-  readonly listAll: (cursor?: string) => Operation<Page<ListedCard>>;
+  readonly list: (draft: string, position: GalleryPosition) => Operation<Page<ListedCard>>;
+  readonly listAll: (position: GalleryPosition) => Operation<Page<ListedCard>>;
   readonly save: (value: GenerationRecord) => Operation<SaveOutcome>;
 }
 

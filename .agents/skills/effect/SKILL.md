@@ -169,8 +169,11 @@ Outbound wire shapes: return domain values from use cases and encode them at the
 Inbound wire shapes decode straight into the domain shape the use case takes; no mapping function sits between them.
 Verified in 4.1.4:
 
-- An input names its fields as the domain does, so a tool that addresses a generation and adds fields takes
-  `addressedInput({ … })` (`compose_edit`: `addressedInput({ instruction: Schema.String })`). Tool parameters and RPC
+- An input names its fields as the domain does and is a schema of its feature's `model/`, so a tool that addresses a
+  generation and adds fields takes a model schema built with `addressedInput({ … })` (`compose_edit`:
+  `EditRequestSchema = addressedInput({ instruction: Schema.String })` in
+  `features/generations/model/generation-views.ts`), and its use case takes the decoded value as its one parameter
+  (`FollowUps.edit(request: typeof EditRequestSchema.Type)`). Tool parameters and RPC
   payloads accept any `Schema.Constraint`, so they take a transformed schema directly, and the published JSON schema
   is its encoded side (keys keep the field order).
 - A domain value that inputs extend is a `Schema.Struct`, not a `Schema.Class`: a `Struct` Type is structural, so

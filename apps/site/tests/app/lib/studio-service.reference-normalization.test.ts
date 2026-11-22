@@ -43,7 +43,10 @@ const grayTaggedPng = () => {
  */
 const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: string, images: Record.ReadonlyRecord<string, ImageBytes>) {
   const fixture = yield* ApplicationFixture;
-  const read = yield* app.read(draftId);
+
+  const read = yield* app.read({
+    draftId,
+  });
 
   yield* Effect.forEach(
     Record.toEntries(images),
@@ -80,8 +83,9 @@ const attachReferences = Effect.fn('attachReferences')(function* (app: Studio, d
     },
   );
 
-  yield* app.update(draftId, {
+  yield* app.update({
     boxes: layout(),
+    draftId,
     prompt: CAPTION,
   });
 });

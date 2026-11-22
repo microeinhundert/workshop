@@ -62,8 +62,9 @@ const recordingTracer = () => {
 const withFaceBox = Effect.gen(function* () {
   const setup = yield* prepared;
 
-  yield* setup.app.update(setup.draft.id, {
+  yield* setup.app.update({
     boxes: [REPLACEMENT_ROW],
+    draftId: setup.draft.id,
     prompt: CAPTION,
   });
 
@@ -104,7 +105,10 @@ const lastSubmission = Effect.fn('lastSubmission')(function* (role: string) {
  * The upright JPEG a submission sends for the fixture's stored PNG in the given role.
  */
 const sentForm = Effect.fn('sentForm')(function* (setup: Effect.Success<typeof prepared>, role: string) {
-  const read = yield* setup.app.read(setup.draft.id);
+  const read = yield* setup.app.read({
+    draftId: setup.draft.id,
+  });
+
   const image = yield* Effect.fromOption(Record.get(read.images, role));
   const stored = yield* image.asset.readBytes;
 

@@ -7,6 +7,7 @@ import { recordBody } from '#src/features/generations/api/generation-rows.ts';
 import { requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
 import { ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
 import type { FavoriteRepository } from '#src/features/generations/model/favorite-repository.ts';
+import type { GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
@@ -78,21 +79,22 @@ export class SqlGenerationFavorites implements FavoriteRepository {
   });
 
   /**
-   * Lists the favorites' cards, newest favorite first.
+   * Lists the favorites' cards from the position, newest favorite first.
    */
   readonly list = Effect.fn('SqlGenerationFavorites.list')(
     {
       self: this,
     },
-    function* (cursor?: string) {
+    function* (position: GalleryPosition) {
       const after = yield* domain(() => {
-        return requireListingPosition(cursor);
+        return requireListingPosition(position.cursor);
       });
 
-      const rows = yield* this.favoriteRows(after).pipe(Effect.mapError(failure));
+      const rows = yield* this.favoriteRows(after);
 
-      return yield* pageOf(rows).pipe(Effect.mapError(failure));
+      return yield* pageOf(rows);
     },
+    Effect.mapError(failure),
   );
 
   readonly sql: SqlClient;

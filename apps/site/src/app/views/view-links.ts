@@ -86,7 +86,8 @@ const readyImageId = (shown: { readonly requestId: string; readonly status: stri
 };
 
 /**
- * Whether a card shows a generation group rather than a single generation, by its kind.
+ * Whether a card shows a generation group rather than a single generation, by its kind. The cards here are not linked
+ * yet, so `GenerationCardSchema.match` and its guards, which take linked cards, do not apply.
  */
 const isGroupCard = (card: GroupCard | SingleCard): card is GroupCard => {
   return card.kind === 'group';

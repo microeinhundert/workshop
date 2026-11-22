@@ -9,6 +9,7 @@ import { GenerationGroup } from '#src/features/generations/model/generation-grou
 import { requireStoredGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import type { RepeatRequestSchema } from '#src/features/generations/model/generation-views.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
@@ -145,9 +146,9 @@ const submitRepeat = Effect.fn('Generations.submitRepeat')(function* <Failure, R
  * paying again.
  */
 export const repeatOperation = <Failure, Requirements>(services: RepeatServices<Failure, Requirements>) => {
-  return Effect.fn('Generations.repeat')(function* (ref: GenerationRef, repeatRequestId: string) {
+  return Effect.fn('Generations.repeat')(function* (request: typeof RepeatRequestSchema.Type) {
     const repeatRef = yield* domain(() => {
-      return requireRepeatRef(ref, repeatRequestId);
+      return requireRepeatRef(request, request.repeatRequestId);
     });
 
     const existing = yield* findAddressedRecord(services.draftAccess, repeatRef);
@@ -158,6 +159,6 @@ export const repeatOperation = <Failure, Requirements>(services: RepeatServices<
       });
     }
 
-    return yield* submitRepeat(services, ref, repeatRef);
+    return yield* submitRepeat(services, request, repeatRef);
   });
 };

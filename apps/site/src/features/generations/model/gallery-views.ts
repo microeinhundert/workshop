@@ -1,6 +1,7 @@
 import { Schema, Struct } from 'effect';
 
 import { COMPOSITION_FIELDS } from '#src/features/drafts/model/composition-fields.ts';
+import { DraftAddressSchema } from '#src/features/drafts/model/draft-views.ts';
 import { GenerationInputSchema } from '#src/features/drafts/model/generation-input.ts';
 import { FAVORITE_FIELDS } from '#src/features/generations/model/favorite.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
@@ -64,6 +65,16 @@ export const GalleryPositionSchema = Schema.Struct({
 });
 
 /**
+ * Where the gallery or a draft's history starts.
+ */
+export type GalleryPosition = typeof GalleryPositionSchema.Type;
+
+/**
+ * Where a draft's history starts: the draft, and the position of its first entry.
+ */
+export const HistoryPositionSchema = GalleryPositionSchema.mapFields(Struct.assign(DraftAddressSchema.fields));
+
+/**
  * Which generations the gallery shows besides all of them: only the favorites.
  */
 export const GalleryFilterSchema = Schema.Literal('favorites');
@@ -84,7 +95,7 @@ export type GalleryQuery = typeof GalleryQuerySchema.Type;
 /**
  * Where the page a gallery query names starts, whichever generations it shows.
  */
-export const galleryPosition = (query: GalleryQuery): typeof GalleryPositionSchema.Type => {
+export const galleryPosition = (query: GalleryQuery): GalleryPosition => {
   return Struct.omit(query, ['filter']);
 };
 

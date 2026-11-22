@@ -6,6 +6,7 @@ import { generationRowKey } from '#src/features/generations/api/generation-row-k
 import { recordBody, recordRow, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
 import { requireListingPosition } from '#src/features/generations/api/listing-cursor.ts';
 import { ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter } from '#src/features/generations/api/listing-rows.ts';
+import type { GalleryPosition } from '#src/features/generations/model/gallery-views.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
 import { SAVE_OUTCOME, type SaveOutcome, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
@@ -87,41 +88,43 @@ export class SqlGenerations implements GenerationRepository {
   });
 
   /**
-   * Lists the cards of one draft's listed records, newest first.
+   * Lists the cards of one draft's listed records from the position, newest first.
    */
   readonly list = Effect.fn('SqlGenerations.list')(
     {
       self: this,
     },
-    function* (draft: string, cursor?: string) {
+    function* (draft: string, position: GalleryPosition) {
       const draftId = yield* domain(() => {
         return requireIdentifier(draft);
       });
 
-      const after = yield* this.cursorAfter(cursor);
+      const after = yield* this.positionAfter(position);
 
       const rows = yield* this.draftRows({
         after,
         draftId,
-      }).pipe(Effect.mapError(failure));
+      });
 
-      return yield* pageOf(rows).pipe(Effect.mapError(failure));
+      return yield* pageOf(rows);
     },
+    Effect.mapError(failure),
   );
 
   /**
-   * Lists the cards of the listed records across all drafts, newest first.
+   * Lists the cards of the listed records across all drafts from the position, newest first.
    */
   readonly listAll = Effect.fn('SqlGenerations.listAll')(
     {
       self: this,
     },
-    function* (cursor?: string) {
-      const after = yield* this.cursorAfter(cursor);
-      const rows = yield* this.allRows(after).pipe(Effect.mapError(failure));
+    function* (position: GalleryPosition) {
+      const after = yield* this.positionAfter(position);
+      const rows = yield* this.allRows(after);
 
-      return yield* pageOf(rows).pipe(Effect.mapError(failure));
+      return yield* pageOf(rows);
     },
+    Effect.mapError(failure),
   );
 
   /**
@@ -162,15 +165,6 @@ export class SqlGenerations implements GenerationRepository {
   }
 
   /**
-   * The position a listing continues after: the decoded cursor, or none at the start.
-   */
-  cursorAfter(cursor: string | undefined) {
-    return domain(() => {
-      return requireListingPosition(cursor);
-    });
-  }
-
-  /**
    * Reads one record, or none when it does not exist.
    */
   get(ref: GenerationRef) {
@@ -182,6 +176,15 @@ export class SqlGenerations implements GenerationRepository {
         }),
       }),
     );
+  }
+
+  /**
+   * The stored position a listing continues after: the decoded cursor of the gallery position, or none at the start.
+   */
+  positionAfter(position: GalleryPosition) {
+    return domain(() => {
+      return requireListingPosition(position.cursor);
+    });
   }
 
   /**

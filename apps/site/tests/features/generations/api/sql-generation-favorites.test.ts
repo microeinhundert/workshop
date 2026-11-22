@@ -141,7 +141,7 @@ describe('SQL generation favorites', () => {
       yield* generations.save(generation('Ready').delete(DELETED));
 
       const favoritedAt = yield* generations.get(generation('Ready').ref).pipe(Effect.map(favoriteTimeOf));
-      const page = yield* favorites.list();
+      const page = yield* favorites.list({});
       assertNone(favoritedAt);
       assert.lengthOf(page.items, 0);
     });
@@ -188,7 +188,7 @@ describe('SQL generation favorites', () => {
       yield* favorites.favorite(readyRequest('a', 'tie').ref, DELETED);
       yield* favorites.favorite(readyRequest('b', 'tie').ref, DELETED);
 
-      const page = yield* favorites.list();
+      const page = yield* favorites.list({});
 
       assert.deepStrictEqual(keysOf(page.items), ['b/tie', 'a/tie', 'a/member', 'a/first']);
       assertNone(page.nextCursor);
@@ -211,8 +211,11 @@ describe('SQL generation favorites', () => {
         },
       );
 
-      const first = yield* favorites.list();
-      const second = yield* favorites.list(Option.getOrUndefined(first.nextCursor));
+      const first = yield* favorites.list({});
+
+      const second = yield* favorites.list({
+        cursor: yield* Effect.fromOption(first.nextCursor),
+      });
 
       assert.lengthOf(first.items, 50);
       assert.isTrue(Option.isSome(first.nextCursor));
@@ -230,7 +233,11 @@ describe('SQL generation favorites', () => {
     return Effect.gen(function* () {
       const { favorites } = yield* ownerRepositories;
 
-      const failure = yield* Effect.flip(favorites.list('not a cursor'));
+      const failure = yield* Effect.flip(
+        favorites.list({
+          cursor: 'not a cursor',
+        }),
+      );
 
       assert.strictEqual(failure._tag, 'ValidationError');
     });
@@ -245,7 +252,7 @@ describe('SQL generation favorites', () => {
 
       const owner = repositoriesOf(database, OWNER);
       const marked = yield* owner.favorites.favorite(generation('Ready').ref, FAVORITED);
-      const page = yield* owner.favorites.list();
+      const page = yield* owner.favorites.list({});
 
       assertNone(marked);
       assert.lengthOf(page.items, 0);

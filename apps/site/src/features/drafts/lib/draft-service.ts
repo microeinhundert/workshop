@@ -9,8 +9,8 @@ import { saveDraft } from '#src/features/drafts/lib/draft-save.ts';
 import { loadSubmissionReferences } from '#src/features/drafts/lib/submission-references.ts';
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
-import { Composition, type CompositionChanges } from '#src/features/drafts/model/composition.ts';
-import { draftView } from '#src/features/drafts/model/draft-views.ts';
+import { Composition } from '#src/features/drafts/model/composition.ts';
+import { type DraftAddressSchema, type DraftRevisionSchema, draftView, type ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { ImageNormalizer } from '#src/features/drafts/model/image-normalizer.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import type { StudioFocus } from '#src/features/drafts/model/studio-overview.ts';
@@ -80,13 +80,13 @@ const createDraft = (dependencies: DraftDependencies) => {
 };
 
 /**
- * Builds the operation that reads a draft together with its loaded reference images.
+ * Builds the operation that reads the addressed draft together with its loaded reference images.
  */
 const readDraft = (dependencies: DraftDependencies) => {
   const loadReferences = loadDraftReferences(dependencies);
 
-  return Effect.fn('Drafts.read')(function* (id: string) {
-    const composition = yield* dependencies.access.composition(id);
+  return Effect.fn('Drafts.read')(function* (address: typeof DraftAddressSchema.Type) {
+    const composition = yield* dependencies.access.composition(address.draftId);
     const loadedImages = yield* loadReferences(composition.referenceImages);
 
     return {
@@ -97,16 +97,16 @@ const readDraft = (dependencies: DraftDependencies) => {
 };
 
 /**
- * Builds the operation that removes an optional reference from a draft and saves it.
+ * Builds the operation that removes the requested optional reference from its draft and saves it.
  */
 const removeDraftReference = (dependencies: DraftDependencies) => {
   const save = saveDraft(dependencies);
 
-  return Effect.fn('Drafts.removeReference')(function* (id: string, key: string) {
-    const composition = yield* dependencies.access.composition(id);
+  return Effect.fn('Drafts.removeReference')(function* (removal: typeof ReferenceRemovalSchema.Type) {
+    const composition = yield* dependencies.access.composition(removal.draftId);
 
     const revised = yield* domain(() => {
-      return composition.removeReference(key);
+      return composition.removeReference(removal.referenceKey);
     });
 
     return yield* save(revised);
@@ -114,17 +114,17 @@ const removeDraftReference = (dependencies: DraftDependencies) => {
 };
 
 /**
- * Builds the operation that applies validated prompt, layout and setting changes to a
- * draft and saves it.
+ * Builds the operation that applies a revision's validated prompt, layout and setting changes to its draft and saves
+ * it.
  */
 const updateDraft = (dependencies: DraftDependencies) => {
   const save = saveDraft(dependencies);
 
-  return Effect.fn('Drafts.update')(function* (id: string, changes: CompositionChanges) {
-    const composition = yield* dependencies.access.composition(id);
+  return Effect.fn('Drafts.update')(function* (revision: typeof DraftRevisionSchema.Type) {
+    const composition = yield* dependencies.access.composition(revision.draftId);
 
     const revised = yield* domain(() => {
-      return composition.revise(changes);
+      return composition.revise(revision);
     });
 
     return yield* save(revised);

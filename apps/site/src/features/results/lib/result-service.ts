@@ -2,6 +2,7 @@ import { Context, Effect, Layer, Struct } from 'effect';
 
 import { type ReadyResult, resultDescriptor, StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { CHUNK_BYTES, requireChunkOffset } from '#src/features/results/model/result-chunk-offset.ts';
+import type { ResultChunkRequestSchema } from '#src/features/results/model/result-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ASSET_TYPE_AND_SIZE_KEYS } from '#src/shared/model/stored-asset.ts';
@@ -39,15 +40,16 @@ const make = Effect.gen(function* () {
   });
 
   /**
-   * Returns one slice of a finished result, so MCP clients can download it in bounded responses.
+   * Returns the slice of a finished result that starts at the request's offset, so MCP clients can download it in
+   * bounded responses.
    */
-  const resultChunk = Effect.fn('Results.resultChunk')(function* (ref: GenerationRef, offset: number) {
+  const resultChunk = Effect.fn('Results.resultChunk')(function* (request: typeof ResultChunkRequestSchema.Type) {
     yield* domain(() => {
-      return requireChunkOffset(offset);
+      return requireChunkOffset(request.offset);
     });
-    const ready = yield* storedResult.ready(ref);
+    const ready = yield* storedResult.ready(request);
 
-    return yield* readChunk(ready, offset);
+    return yield* readChunk(ready, request.offset);
   });
 
   /**

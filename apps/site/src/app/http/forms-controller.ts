@@ -46,7 +46,7 @@ const connectKey = Effect.fnUntraced(function* (page: PageRequest) {
   }
 
   const studio = yield* StudioService;
-  const outcome = yield* Effect.result(studio.connect(form.success.key));
+  const outcome = yield* Effect.result(studio.connect(form.success));
 
   if (Result.isFailure(outcome)) {
     return yield* connectionPage(page, outcome.failure.message, errorResponse(outcome.failure).status);
