@@ -15,11 +15,21 @@ import { type PreviewLayout, previewSizes } from '#src/shared/ui/preview-sizes.t
 const GALLERY_PREVIEW = 'https://studio.example/image/draft/job?view=gallery&width=480';
 
 /**
+ * The selector of the image a preview presents, as opposed to the decorative blurred copy behind it.
+ */
+const PRESENTED_IMAGE = 'img:not([aria-hidden])';
+
+/**
+ * The selector of the decorative blurred copy behind a preview's image.
+ */
+const BACKDROP_IMAGE = 'img[aria-hidden="true"]';
+
+/**
  * The attributes of the rendered image that select and size its rendition.
  */
 const imageSources = (view: ComponentView) => {
   return Array.map(['src', 'srcset', 'sizes', 'width', 'height'], (name) => {
-    return view.$('img')?.getAttribute(name);
+    return view.$(PRESENTED_IMAGE)?.getAttribute(name);
   });
 };
 
@@ -66,6 +76,22 @@ describe('Preview image', () => {
     assert.deepStrictEqual(imageSources(view), ['/image?view=detail&width=960', previewSourceSet('/image', 'detail'), previewSizes(layout), '768', '1024']);
   });
 
+  it('backs the image with a decorative copy of the same rendition', () => {
+    const view = render(
+      createElement(PreviewImage, {
+        alt: 'Member',
+        src: '/image?view=detail&width=960',
+        variant: 'detail',
+      }),
+    );
+
+    onTestFinished(view.cleanup);
+
+    const backdrop = view.$(BACKDROP_IMAGE);
+
+    assert.deepStrictEqual([backdrop?.getAttribute('alt'), backdrop?.getAttribute('src'), backdrop?.getAttribute('srcset')], ['', '/image?view=detail&width=960', previewSourceSet('/image', 'detail')]);
+  });
+
   it('shows the placeholder while there is no image', () => {
     const view = render(
       createElement(PreviewImage, {
@@ -95,7 +121,7 @@ describe('Preview image', () => {
 
       yield* Effect.promise(() => {
         return view.act(() => {
-          view.$('img')?.dispatchEvent(new Event('error'));
+          view.$(PRESENTED_IMAGE)?.dispatchEvent(new Event('error'));
         });
       });
 

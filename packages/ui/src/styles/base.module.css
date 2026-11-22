@@ -1,6 +1,6 @@
-/*
- * Element defaults every page starts from, scoped to the document (`.document` is the class of `<html>`), in the
- * `base` layer that component modules outrank.
+/**
+ * Element defaults every page starts from, scoped to the document (`.document` is the class of `<html>`), in the `base`
+ * layer that component modules outrank.
  */
 @layer base {
   .document * {

@@ -1,5 +1,7 @@
-/* The viewport widths the Studio layout adapts at, named once for every module's media queries and for the preview
-   image `sizes` that `preview-sizes.ts` builds from these exported values. */
+/**
+ * The viewport widths the Studio layout adapts at, named once for every module's media queries and for the preview
+ * image `sizes` that `preview-sizes.ts` builds from these exported values.
+ */
 @value phone: (max-width: 480px);
 @value tablet: (max-width: 760px);
 @value small-laptop: (max-width: 1000px);

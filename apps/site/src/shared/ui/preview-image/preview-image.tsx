@@ -1,3 +1,4 @@
+import { classNames } from '@studio/ui/lib/class-names.ts';
 import { useLoadFailure } from '@studio/ui/lib/load-failure.ts';
 import { Function, Match } from 'effect';
 import type { Handle, Props, RemixNode } from 'remix/component';
@@ -37,11 +38,22 @@ const SOURCE_VIEWS = {
 };
 
 /**
- * The class of each variant's image, sizing it to its layout.
+ * The class of each variant's frame, shaping it to its layout: gallery cards and group members are tiles of a fixed
+ * aspect ratio; the result is a bordered stage around the image.
+ */
+const FRAME_CLASSES = {
+  detail: styles.tile,
+  gallery: styles.tile,
+  result: styles.stage,
+};
+
+/**
+ * The class of each variant's image, sizing it to its layout: a tile contains the whole image; the result shows it
+ * at its native aspect ratio, capped by its width and the viewport.
  */
 const IMAGE_CLASSES = {
-  detail: styles.detail,
-  gallery: styles.gallery,
+  detail: styles.contained,
+  gallery: styles.contained,
   result: styles.result,
 };
 
@@ -93,7 +105,22 @@ const loadingAttributes = (layout: PreviewLayout) => {
 };
 
 /**
- * The text a preview shows in place of its image, styled for its variant.
+ * The frame every preview is laid out in, shaped for its variant: it clips its content and backs it with the media
+ * color, which shows until the image loads and behind a fallback note.
+ */
+export const PreviewImageFrame = (
+  handle: Handle<{
+    readonly children: RemixNode;
+    readonly variant: PreviewLayout['variant'];
+  }>,
+) => {
+  return () => {
+    return <div class={classNames(styles.frame, FRAME_CLASSES[handle.props.variant])}>{handle.props.children}</div>;
+  };
+};
+
+/**
+ * The text a preview shows in its frame in place of its image, styled for its variant.
  */
 export const PreviewImageFallback = (
   handle: Handle<{
@@ -102,13 +129,19 @@ export const PreviewImageFallback = (
   }>,
 ) => {
   return () => {
-    return <span class={FALLBACK_CLASSES[handle.props.variant]}>{handle.props.children}</span>;
+    return (
+      <PreviewImageFrame variant={handle.props.variant}>
+        <span class={FALLBACK_CLASSES[handle.props.variant]}>{handle.props.children}</span>
+      </PreviewImageFrame>
+    );
   };
 };
 
 /**
  * A preview image in one of Studio's layouts, with the responsive `srcset` and `sizes` of its variant; until there is
- * an image it shows the placeholder, and once the image fails to load it explains that the preview is unavailable.
+ * an image it shows the placeholder, and once the image fails to load it explains that the preview is unavailable. Every
+ * variant lays its image over a blurred copy of it, which loads the same rendition and fills the frame around the image
+ * whatever its aspect ratio.
  */
 export const PreviewImage = (handle: Handle<PreviewImageProps>) => {
   const { failed, markFailed } = useLoadFailure(handle);
@@ -125,16 +158,17 @@ export const PreviewImage = (handle: Handle<PreviewImageProps>) => {
       return <PreviewImageFallback variant={props.variant}>{props.placeholder ?? unavailable}</PreviewImageFallback>;
     }
 
+    const sources = {
+      sizes: previewSizes(props),
+      src: props.src,
+      srcset: previewSourceSet(props.src, SOURCE_VIEWS[props.variant]),
+    };
+
     return (
-      <img
-        {...loadingAttributes(props)}
-        alt={props.alt}
-        class={IMAGE_CLASSES[props.variant]}
-        mix={markFailed}
-        sizes={previewSizes(props)}
-        src={props.src}
-        srcset={previewSourceSet(props.src, SOURCE_VIEWS[props.variant])}
-      />
+      <PreviewImageFrame variant={props.variant}>
+        <img {...LAZY_LOADING} {...sources} alt="" aria-hidden="true" class={styles.backdrop} />
+        <img {...loadingAttributes(props)} {...sources} alt={props.alt} class={IMAGE_CLASSES[props.variant]} mix={markFailed} />
+      </PreviewImageFrame>
     );
   };
 };

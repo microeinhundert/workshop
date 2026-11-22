@@ -5,8 +5,6 @@ import { itemStatusNote, previewUrl } from '#src/features/generations/model/grou
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.tsx';
 
-import styles from '#src/features/generations/ui/group-item-preview/group-item-preview.module.css';
-
 /**
  * The member's preview image, or explanatory text when it has none or the preview failed to load.
  */
@@ -18,10 +16,6 @@ export const GroupItemPreview = (
   return () => {
     const { item } = handle.props;
 
-    return (
-      <div class={styles.preview}>
-        <PreviewImage alt={`Generated composition ${item.index}`} placeholder={itemStatusNote(item)} src={Option.getOrUndefined(previewUrl(item))} variant="detail" />
-      </div>
-    );
+    return <PreviewImage alt={`Generated composition ${item.index}`} placeholder={itemStatusNote(item)} src={Option.getOrUndefined(previewUrl(item))} variant="detail" />;
   };
 };

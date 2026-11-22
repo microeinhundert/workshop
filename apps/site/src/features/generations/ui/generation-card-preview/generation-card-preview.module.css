@@ -1,14 +1,7 @@
-@value phone from '#breakpoints';
-
 .preview {
   position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4/5;
-  overflow: hidden;
-  background: var(--color-media);
+  display: block;
   text-decoration: none;
-  color: var(--color-muted);
 }
 
 .count {
@@ -20,10 +13,4 @@
   color: var(--color-on-ink);
   border-radius: var(--radius-pill);
   font-size: var(--font-size-note);
-}
-
-@media phone {
-  .preview {
-    aspect-ratio: 1;
-  }
 }

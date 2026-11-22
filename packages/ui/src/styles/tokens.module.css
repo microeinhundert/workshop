@@ -1,10 +1,10 @@
 @value laptop from '#breakpoints';
 
-/*
- * Studio design tokens: every color, type, spacing, size, radius, elevation and motion value the component
- * modules use, declared on the document root (`.tokens` is the class of `<html>`) and inherited by every element.
- * Modules reference these custom properties only; media query breakpoints are the one exception, because custom
- * properties cannot appear in media conditions.
+/**
+ * Studio design tokens: every color, type, spacing, size, radius, elevation and motion value the component modules use,
+ * declared on the document root (`.tokens` is the class of `<html>`) and inherited by every element. Modules reference
+ * these custom properties only; media query breakpoints are the one exception, because custom properties cannot appear
+ * in media conditions.
  *
  * Cascade layers: `tokens` and `base` are declared here, lowest first. Component modules stay unlayered, so they
  * outrank both layers regardless of the order in which the bundle concatenates them.
@@ -15,7 +15,9 @@
   .tokens {
     color-scheme: light;
 
-    /* Color: surfaces */
+    /**
+     * Color: surfaces
+     */
     --color-canvas: #f8f9f6;
     --color-surface: #fff;
     --color-soft: #eef1eb;
@@ -26,7 +28,9 @@
     --color-shimmer: #edf0e9;
     --color-shimmer-highlight: #f4f6f0;
 
-    /* Color: text and icons */
+    /**
+     * Color: text and icons
+     */
     --color-ink: #202723;
     --color-ink-hover: #38443b;
     --color-on-ink: #fff;
@@ -37,13 +41,17 @@
     --color-separator: #c2c9bd;
     --color-code: #465140;
 
-    /* Color: lines */
+    /**
+     * Color: lines
+     */
     --color-line: #e1e5de;
     --color-line-strong: #cbd2c6;
     --color-line-field: #d5dcd0;
     --color-line-code: #e8ece3;
 
-    /* Color: accent, success and danger */
+    /**
+     * Color: accent, success and danger
+     */
     --color-accent: #6f8069;
     --color-accent-line: #dbe2d5;
     --color-selection: #dce7d5;
@@ -57,15 +65,21 @@
     --color-danger-surface-hover: #fcf0ed;
     --color-danger-line: #ecd6d1;
 
-    /* Color: overlays */
+    /**
+     * Color: overlays
+     */
     --color-badge: #202723df;
     --color-backdrop: #16231d55;
 
-    /* Typography: families */
+    /**
+     * Typography: families
+     */
     --font-family-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    /* Typography: sizes */
+    /**
+     * Typography: sizes
+     */
     --font-size-micro: 8px;
     --font-size-caption: 9px;
     --font-size-label: 10px;
@@ -86,7 +100,9 @@
     --font-size-symbol-large: 52px;
     --font-size-display: clamp(32px, 3.3vw, 48px);
 
-    /* Typography: weights */
+    /**
+     * Typography: weights
+     */
     --font-weight-light: 300;
     --font-weight-regular: 400;
     --font-weight-medium: 500;
@@ -94,7 +110,9 @@
     --font-weight-heavy: 750;
     --font-weight-black: 800;
 
-    /* Typography: line heights */
+    /**
+     * Typography: line heights
+     */
     --line-height-none: 1;
     --line-height-display: 1.12;
     --line-height-brand: 1.15;
@@ -105,7 +123,9 @@
     --line-height-relaxed: 1.7;
     --line-height-loose: 1.8;
 
-    /* Typography: letter spacing */
+    /**
+     * Typography: letter spacing
+     */
     --tracking-brand: -0.075em;
     --tracking-display: -0.055em;
     --tracking-monogram: -0.04em;
@@ -116,7 +136,9 @@
     --tracking-caption: 0.035em;
     --tracking-label: 0.14em;
 
-    /* Spacing: a 4px grid, each step named by its multiple of 4px */
+    /**
+     * Spacing: a 4px grid, each step named by its multiple of 4px
+     */
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
@@ -135,11 +157,15 @@
     --space-20: 80px;
     --space-22: 88px;
 
-    /* Spacing: fluid steps that grow with the viewport between two grid steps */
+    /**
+     * Spacing: fluid steps that grow with the viewport between two grid steps
+     */
     --space-page-gutter: clamp(var(--space-7), 4.2vw, var(--space-17));
     --space-layout-gap: clamp(var(--space-9), 5vw, var(--space-20));
 
-    /* Sizes */
+    /**
+     * Sizes
+     */
     --size-border: 1px;
     --size-focus-ring: 2px;
     --size-mark: 4px;
@@ -167,34 +193,45 @@
     --size-prompt-preview: 40px;
     --size-mobile-chrome: 147px;
 
-    /* Sizes: shares of the viewport height */
+    /**
+     * Sizes: shares of the viewport height
+     */
     --size-viewport: 100svh;
     --size-result-viewport: 75vh;
     --size-result-viewport-compact: 65vh;
 
-    /* Radius */
+    /**
+     * Radius
+     */
     --radius-small: 6px;
     --radius-medium: 10px;
     --radius-large: 12px;
     --radius-pill: 20px;
     --radius-round: 50%;
 
-    /* Elevation */
+    /**
+     * Elevation
+     */
     --shadow-image: 0 3px 18px #1b231a0d;
     --shadow-card: 0 5px 22px #20272307;
     --shadow-dialog: 0 24px 80px #14201826;
     --blur-backdrop: 4px;
+    --blur-media: 24px;
     --layer-sidebar: 5;
     --layer-skip-link: 10;
 
-    /* Motion */
+    /**
+     * Motion
+     */
     --duration-fast: 150ms;
     --duration-base: 200ms;
     --duration-slow: 350ms;
     --duration-shimmer: 2s;
     --easing-standard: ease-in-out;
 
-    /* State */
+    /**
+     * State
+     */
     --opacity-disabled: 0.55;
   }
 

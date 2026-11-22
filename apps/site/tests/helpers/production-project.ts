@@ -86,7 +86,9 @@ const sourceModules = Effect.fn('sourceModules')(function* (root: string) {
 });
 
 /**
- * Import graph of the runtime bundles plus the type-only contract modules they do not import.
+ * Import graph of the runtime bundles plus the type-only contract modules they do not import. Every module is an entry
+ * point, so the build splits the code they share into chunks: without splitting, each entry point's output repeats its
+ * whole import graph and the build holds gigabytes of output in memory.
  */
 const buildGraph = Effect.fn('buildGraph')(function* (root: string, modules: readonly string[]) {
   const { metafile } = yield* esbuild({
@@ -100,6 +102,7 @@ const buildGraph = Effect.fn('buildGraph')(function* (root: string, modules: rea
     metafile: true,
     outdir: 'architecture-check',
     platform: 'neutral',
+    splitting: true,
     tsconfig: 'tsconfig.app.json',
     write: false,
   });
