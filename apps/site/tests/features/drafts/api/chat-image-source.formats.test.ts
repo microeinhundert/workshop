@@ -66,7 +66,9 @@ const downloadServing = Effect.fnUntraced(function* (bytes: Uint8Array) {
 
   const client = yield* stubClient(fetch.run);
 
-  return yield* new ChatImageSource(client).download(imageFile());
+  return yield* new ChatImageSource(client).download({
+    file: imageFile(),
+  });
 });
 
 /**

@@ -26,12 +26,26 @@ const DIAGNOSTIC_PROTOCOLS = HashSet.make('https:', 'http:');
 const DIAGNOSTIC_HOST_PATTERN = /^[a-z0-9.:[\]-]{1,253}$/iu;
 
 /**
- * Parses the download URL, failing with an attachment error when it is malformed.
+ * A rejection reason and the test that triggers it.
  */
-const parseDownloadUrl = (downloadUrl: string) => {
-  return Result.mapError(Url.fromString(downloadUrl), () => {
+export type UrlRejection = readonly [string, (url: URL) => boolean];
+
+/**
+ * The rules Studio checks a download URL against, and what the model should do when one rejects it.
+ */
+export interface UrlPolicy {
+  readonly advice: string;
+  readonly rejections: readonly UrlRejection[];
+}
+
+/**
+ * Parses the download URL, resolved against a base when one is given, failing with an attachment error when it is
+ * malformed.
+ */
+const parseDownloadUrl = (downloadUrl: string, base?: string) => {
+  return Result.mapError(Url.fromString(downloadUrl, base), () => {
     return AttachmentError.make({
-      message: 'Invalid chat image download URL',
+      message: 'Invalid image download URL',
       reason: AttachmentUrlInvalid.make(),
     });
   });
@@ -45,48 +59,65 @@ const isTrustedHost = (hostname: string) => {
 };
 
 /**
- * Rejection reasons for download URLs, each with the test that triggers it, in the order they are checked.
- * Only plain HTTPS URLs on trusted hosts are fetched, so a tool call cannot make the worker request
- * arbitrary URLs.
+ * Rejects every URL that is not plain HTTPS.
  */
-const URL_REJECTIONS: readonly (readonly [string, (url: URL) => boolean])[] = [
-  [
-    'non_https_url',
-    (url) => {
-      return url.protocol !== 'https:';
-    },
-  ],
-  [
-    'untrusted_host',
-    (url) => {
-      return !isTrustedHost(url.hostname);
-    },
-  ],
-  [
-    'embedded_credentials',
-    (url) => {
-      return hasCredentials(url);
-    },
-  ],
-  [
-    'nonstandard_port',
-    (url) => {
-      return url.port !== '';
-    },
-  ],
-  [
-    'url_fragment',
-    (url) => {
-      return url.hash !== '';
-    },
-  ],
+export const NON_HTTPS: UrlRejection = [
+  'non_https_url',
+  (url) => {
+    return url.protocol !== 'https:';
+  },
 ];
 
 /**
- * Reason a download URL is rejected, or none when Studio may fetch it.
+ * Rejects every URL that embeds a username or password.
  */
-const urlRejection = (url: URL): Option.Option<string> => {
-  const rejection = Array.findFirst(URL_REJECTIONS, ([, isRejected]) => {
+export const EMBEDDED_CREDENTIALS: UrlRejection = [
+  'embedded_credentials',
+  (url) => {
+    return hasCredentials(url);
+  },
+];
+
+/**
+ * Rejects every URL that names a port other than the HTTPS default.
+ */
+export const NONSTANDARD_PORT: UrlRejection = [
+  'nonstandard_port',
+  (url) => {
+    return url.port !== '';
+  },
+];
+
+/**
+ * Download URLs of ChatGPT chat attachments, in the order their rules are checked. Only plain HTTPS URLs on trusted
+ * hosts are fetched, so a tool call cannot make the worker request arbitrary URLs.
+ */
+const CHAT_FILE_POLICY: UrlPolicy = {
+  advice: 'Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.',
+  rejections: [
+    NON_HTTPS,
+    [
+      'untrusted_host',
+      (url) => {
+        return !isTrustedHost(url.hostname);
+      },
+    ],
+    EMBEDDED_CREDENTIALS,
+    NONSTANDARD_PORT,
+    [
+      'url_fragment',
+      (url) => {
+        return url.hash !== '';
+      },
+    ],
+  ],
+};
+
+/**
+ * Reason a download URL is rejected under the policy, or none when Studio may fetch it.
+ */
+const urlRejection = (policy: UrlPolicy, url: URL): Option.Option<string> => {
+  const rejection = Array.findFirst(policy.rejections, ([, isRejected]) => {
     return isRejected(url);
   });
 
@@ -131,11 +162,11 @@ const hostNote = (host: Option.Option<string>) => {
 /**
  * Diagnostic attachment error explaining why Studio refused to fetch a download URL.
  */
-const unsupportedUrl = (url: URL, rejection: string) => {
+const unsupportedUrl = (policy: UrlPolicy, url: URL, rejection: string) => {
   const host = diagnosticHost(url);
 
   return AttachmentError.make({
-    message: `Studio rejected the attachment URL: ${rejection}${hostNote(host)}. Use the native ChatGPT file input for the existing attachment. Report this diagnostic; uploading the same photo again will not fix the URL binding.`,
+    message: `Studio rejected the attachment URL: ${rejection}${hostNote(host)}. ${policy.advice}`,
     reason: AttachmentUrlRejected.make({
       ...reportedHost(host),
       rejection,
@@ -144,14 +175,26 @@ const unsupportedUrl = (url: URL, rejection: string) => {
 };
 
 /**
- * Fails with a diagnostic attachment error when the download URL is not allowed.
+ * Fails with a diagnostic attachment error when the policy does not allow the download URL.
  */
-const requireSupportedUrl = (url: URL): Result.Result<void, AttachmentError> => {
-  return Option.match(urlRejection(url), {
+const requireSupportedUrl = (policy: UrlPolicy, url: URL): Result.Result<void, AttachmentError> => {
+  return Option.match(urlRejection(policy, url), {
     onNone: Function.constant(Result.void),
     onSome: (rejection) => {
-      return Result.fail(unsupportedUrl(url, rejection));
+      return Result.fail(unsupportedUrl(policy, url, rejection));
     },
+  });
+};
+
+/**
+ * Parses a download URL, resolved against a base when one is given, and checks that the policy lets Studio fetch it.
+ */
+export const requireUrl = (policy: UrlPolicy, downloadUrl: string, base?: string): Result.Result<string, AttachmentError> => {
+  return Result.gen(function* () {
+    const url = yield* parseDownloadUrl(downloadUrl, base);
+    yield* requireSupportedUrl(policy, url);
+
+    return url.href;
   });
 };
 
@@ -159,11 +202,6 @@ const requireSupportedUrl = (url: URL): Result.Result<void, AttachmentError> => 
  * Extracts the download URL from a decoded native file input and checks that Studio may
  * fetch it.
  */
-export const requireAttachmentUrl = (binding: FileBinding): Result.Result<string, AttachmentError> => {
-  return Result.gen(function* () {
-    const url = yield* parseDownloadUrl(binding.download_url);
-    yield* requireSupportedUrl(url);
-
-    return url.href;
-  });
+export const requireAttachmentUrl = (binding: FileBinding) => {
+  return requireUrl(CHAT_FILE_POLICY, binding.download_url);
 };

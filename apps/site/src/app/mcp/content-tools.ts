@@ -4,9 +4,9 @@ import type { Studio } from '#src/app/lib/studio-service.ts';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '#src/app/mcp/attachment-diagnostics.ts';
 import { groupLink, referenceImages, resultLink } from '#src/app/mcp/content-blocks.ts';
 import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, withoutBlocks } from '#src/app/mcp/content-tool.ts';
-import { ComposeAttachImage, ComposeGenerateGroup, ComposeGroupStatus, ComposePollGroup, ComposeRead, ComposeResult, ComposeResultChunk } from '#src/app/mcp/tool-definitions.ts';
+import { ComposeAttachImage, ComposeAttachImageUrl, ComposeGenerateGroup, ComposeGroupStatus, ComposePollGroup, ComposeRead, ComposeResult, ComposeResultChunk } from '#src/app/mcp/tool-definitions.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
-import type { AttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
+import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
 import { ResultChunkPositionSchema } from '#src/features/results/model/result-views.ts';
 
 /**
@@ -17,6 +17,13 @@ const attachImage = Effect.fnUntraced(function* (studio: Studio, request: Attach
 
   return yield* LINKED_VIEWS.attachImage.run(studio, request).pipe(Effect.tapError(logAttachmentFailed));
 });
+
+/**
+ * Attaches a public web image, logging the attachment diagnostics on failure.
+ */
+const attachWebImage = (studio: Studio, request: WebAttachmentRequest) => {
+  return LINKED_VIEWS.attachWebImage.run(studio, request).pipe(Effect.tapError(logAttachmentFailed));
+};
 
 /**
  * The tools whose results carry images, resource links, a narrower summary or a machine-readable failure.
@@ -30,6 +37,16 @@ export const contentTools = Layer.mergeAll(
     view: {
       ...LINKED_VIEWS.attachImage,
       run: attachImage,
+    },
+  }),
+  contentTool({
+    ...outputs(ComposeAttachImageUrl.successSchema),
+    blocks: withoutBlocks,
+    failure: attachmentFailureResult,
+    tool: ComposeAttachImageUrl,
+    view: {
+      ...LINKED_VIEWS.attachWebImage,
+      run: attachWebImage,
     },
   }),
   contentTool({

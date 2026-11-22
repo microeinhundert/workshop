@@ -1,9 +1,19 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Predicate, Schema } from 'effect';
 
 import { ImageRoleSchema } from '#src/features/drafts/model/image-role.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { AttachmentFileInputSchema } from '#src/shared/model/images.ts';
+
+/**
+ * Longest public image URL an attach request may name.
+ */
+const MAX_IMAGE_URL_LENGTH = 2048;
+
+/**
+ * A public web image URL as an attach request names it; the adapter checks which URLs it may fetch.
+ */
+const ImageUrlSchema = Schema.NonEmptyString.check(Schema.isMaxLength(MAX_IMAGE_URL_LENGTH));
 
 /**
  * The purpose of a named reference, which the caller may omit; it decodes as the empty string, which names no purpose.
@@ -49,3 +59,30 @@ export const AttachmentRequestSchema = attachmentRequest(Schema.optionalKey(Atta
  * An attach request: the draft, the chat file, the role it fills and, for an optional reference, its key and purpose.
  */
 export type AttachmentRequest = typeof AttachmentRequestSchema.Type;
+
+/**
+ * An attach request for an image on the public web: the draft, the image URL, the role it fills and, for an optional
+ * reference, its key and purpose.
+ */
+export const WebAttachmentRequestSchema = Schema.Struct({
+  ...TARGET_FIELDS,
+  imageUrl: ImageUrlSchema,
+  ...REFERENCE_FIELDS,
+});
+
+/**
+ * An attach request for an image on the public web.
+ */
+export type WebAttachmentRequest = typeof WebAttachmentRequestSchema.Type;
+
+/**
+ * Where an attached image comes from: a native chat file or a public web image URL.
+ */
+export type ImageSource = Pick<AttachmentRequest, 'file'> | Pick<WebAttachmentRequest, 'imageUrl'>;
+
+/**
+ * Whether an image comes from a public web image URL rather than a native chat file.
+ */
+export const isWebImage = (source: ImageSource): source is Pick<WebAttachmentRequest, 'imageUrl'> => {
+  return Predicate.hasProperty(source, 'imageUrl');
+};

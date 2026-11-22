@@ -2,7 +2,7 @@ import { Context, Schema } from 'effect';
 import { Tool } from 'effect/ai';
 
 import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
-import { attachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
+import { attachmentRequest, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { DraftAddressSchema, DraftReadSummarySchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
@@ -48,9 +48,10 @@ const READING_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.Readonly, true));
 const DELETING_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.Destructive, true), Context.add(Tool.Idempotent, true));
 
 /**
- * Hints of a tool that submits paid work to the external image provider.
+ * Hints of a tool that reaches outside the Studio: paid work at the external image provider, or an image on the
+ * public web.
  */
-const PROVIDER_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.OpenWorld, true));
+const OPEN_WORLD_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.OpenWorld, true));
 
 /**
  * The native file reference the ChatGPT host passes for an uploaded image.
@@ -137,6 +138,17 @@ export const ComposeAttachImage = Tool.make('compose_attach_image', {
   });
 
 /**
+ * Attaches an image on the public web by its URL, for an image ChatGPT can link but the user did not upload.
+ */
+export const ComposeAttachImageUrl = Tool.make('compose_attach_image_url', {
+  description:
+    'Attach an image by its direct public HTTPS URL (an image found on the web or linked in the conversation, not a chat upload) to an existing draft as scene, person or an optional named reference (role reference, referenceKey and purpose). Follows up to 3 redirects; refuses IP addresses, local hosts, credentials and non-standard ports. Same formats, limits and upright JPEG storage as compose_attach_image; returns saved image ID and dimensions. Never generates or charges.',
+  failure: ToolFailureSchema,
+  parameters: WebAttachmentRequestSchema,
+  success: DraftViewSchema,
+}).annotateMerge(OPEN_WORLD_TOOL);
+
+/**
  * Detaches one optional named reference from a draft.
  */
 export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
@@ -197,7 +209,7 @@ export const ComposeGenerate = Tool.make('compose_generate', {
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: SubmittedGenerationSummarySchema,
-}).annotateMerge(PROVIDER_TOOL);
+}).annotateMerge(OPEN_WORLD_TOOL);
 
 /**
  * Links the private preview page of a finished generation.
@@ -239,7 +251,7 @@ export const ComposeRepeat = Tool.make('compose_repeat', {
   failure: ToolFailureSchema,
   parameters: RepeatRequestSchema,
   success: SubmittedGenerationSummarySchema,
-}).annotateMerge(PROVIDER_TOOL);
+}).annotateMerge(OPEN_WORLD_TOOL);
 
 /**
  * Starts a paid generation group from a draft, or submits the next images of that request.
@@ -250,7 +262,7 @@ export const ComposeGenerateGroup = Tool.make('compose_generate_group', {
   failure: ToolFailureSchema,
   parameters: GroupStartRequestSchema,
   success: GroupSubmissionSchema,
-}).annotateMerge(PROVIDER_TOOL);
+}).annotateMerge(OPEN_WORLD_TOOL);
 
 /**
  * Reads a saved generation group without contacting the provider.

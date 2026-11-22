@@ -8,19 +8,19 @@ import { AttachmentError, AttachmentHttpFailure } from '#src/shared/model/attach
  */
 const httpErrorMessage = (status: number) => {
   if (isRedirectStatus(status)) {
-    return `ChatGPT file access returned a redirect (HTTP ${status}). Studio did not follow it; report this error instead of requesting another upload.`;
+    return `The image host answered with a redirect (HTTP ${status}) that Studio does not follow; report this error instead of requesting another upload.`;
   }
 
   if (status === HttpStatus.fromLiteral('TooManyRequests')) {
-    return `ChatGPT file access returned HTTP ${status}. Wait before retrying file access.`;
+    return `The image host returned HTTP ${status}. Wait before retrying the same image.`;
   }
 
-  return `ChatGPT file access returned HTTP ${status}. Refresh file access for the same attachment before requesting another upload.`;
+  return `The image host returned HTTP ${status}. Refresh access to the same image before requesting another upload.`;
 };
 
 /**
- * The attachment error for a download that did not return a 2xx status. Redirects are not retryable because
- * following them is never allowed.
+ * The attachment error for a download that did not return a 2xx status. Redirects are not retryable because Studio
+ * follows only the vetted redirects of a web image, and none of a chat file.
  */
 export const attachmentHttpFailure = ({ status }: Pick<HttpClientResponse.HttpClientResponse, 'status'>) => {
   return AttachmentError.make({

@@ -2,7 +2,7 @@ import type { DownloadLimit } from '#src/shared/api/bounded-download.ts';
 import { AttachmentDownloadFailed, AttachmentError, AttachmentTooLarge } from '#src/shared/model/attachment-errors.ts';
 
 /**
- * Largest attachment Studio downloads from ChatGPT, in bytes (9 MiB).
+ * Largest image Studio downloads for an attachment, in bytes (9 MiB).
  */
 const MAX_ATTACHMENT_BYTES = 9 * 1024 * 1024;
 
@@ -11,7 +11,7 @@ const MAX_ATTACHMENT_BYTES = 9 * 1024 * 1024;
  */
 export const downloadFailed = () => {
   return AttachmentError.make({
-    message: 'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.',
+    message: 'Could not download the image. Retry the same image; keep the existing draft.',
     reason: AttachmentDownloadFailed.make(),
   });
 };

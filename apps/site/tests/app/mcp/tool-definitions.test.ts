@@ -53,6 +53,7 @@ const encodeJsonText = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.U
  */
 const STUDIO_TOOLS = [
   'compose_attach_image',
+  'compose_attach_image_url',
   'compose_create',
   'compose_delete_generation',
   'compose_delete_group',
@@ -122,6 +123,22 @@ describe('Public tool contracts', () => {
         required: ['download_url', 'file_id'],
         type: 'object',
       });
+    });
+  });
+
+  it.effect('requires a draft, role and image URL for a web image attachment', () => {
+    return Effect.gen(function* () {
+      const attachment = yield* contractOf('compose_attach_image_url');
+
+      assert.deepStrictEqual(attachment.inputSchema.required, ['draftId', 'role', 'imageUrl']);
+    });
+  });
+
+  it.effect('marks a web image attachment as reaching the open world', () => {
+    return Effect.gen(function* () {
+      const attachment = yield* contractOf('compose_attach_image_url');
+
+      assert.isTrue(attachment.annotations?.openWorldHint);
     });
   });
 
