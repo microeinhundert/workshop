@@ -82,7 +82,7 @@ const label = Job.match(job, {
 - Generic JSON values: `Schema.Json`, `Schema.JsonObject`, `Schema.MutableJson`.
 - JSON-safe codec for non-JSON types (Dates, BigInts, Uint8Arrays): `Schema.toCodecJson(S)`.
 - Form data: `Schema.fromFormData(Schema.toCodecStringTree(S))` turns `FormData` (with bracket paths like `b[c]`) into typed values (probed with `Schema.Int`). Prefer it over `HttpServerRequest.schemaBodyForm`, which needs `FileSystem`/`Path` (absent on Workers).
-- URL search params: `Schema.fromURLSearchParams(S)`, `Schema.RecordFromUrlParams`, `Schema.JsonFromUrlParamsField`.
+- URL search params: `Schema.RecordFromUrlParams.pipe(Schema.decodeTo(S))` decodes `UrlParams` (from `Url.urlParams(url)` of `effect/http`) into a flat record, a repeated key as a non-empty array and every key literal; it is what `HttpIncomingMessage.schemaBodyUrlParams` uses, and `HttpServerRequest.schemaSearchParams` decodes the same flat record for a request's query, bounding `S`'s Encoded to `Record<string, string | ReadonlyArray<string> | undefined>`. It is `@stability unstable`. `Schema.fromURLSearchParams(S)` (stable) instead parses bracket and dot paths (`b[c]`, `b[]`) into nested values and takes the platform's `URLSearchParams`, which `no-restricted-globals` bans in favour of `UrlParams`; the Studio's query schemas are flat, so it uses `RecordFromUrlParams` (`decodeQuery` in `apps/site/src/app/http/search-params.ts`). `Schema.JsonFromUrlParamsField` reads one JSON field.
 - Bytes/text: `Schema.StringFromBase64`, `Schema.StringFromBase64Url`, `Schema.StringFromHex`, `Schema.StringFromUriComponent`.
 
 ## Decoding and encoding API

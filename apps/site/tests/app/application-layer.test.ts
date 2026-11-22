@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { countOf } from '@studio/test-kit/metrics.ts';
 import { encodeJson } from '@studio/test-kit/wire.ts';
 import { Effect, Metric } from 'effect';
+import { UrlParams } from 'effect/http';
 
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -19,7 +20,7 @@ describe('Domain event log of the Worker', () => {
       const fixture = yield* studio();
 
       yield* fixture.request('/actions/connection', {
-        body: new URLSearchParams({
+        body: UrlParams.fromInput({
           key: 'mock-valid-key',
         }),
       });

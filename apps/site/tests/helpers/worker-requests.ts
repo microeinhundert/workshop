@@ -1,5 +1,6 @@
 import { encodeJson, type WireValue } from '@studio/test-kit/wire.ts';
 import { Effect, Option, Record, Schema, Tuple } from 'effect';
+import { UrlParams } from 'effect/http';
 
 import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
 
@@ -9,14 +10,9 @@ import { ORIGIN, OWNER } from '#tests/helpers/addresses.ts';
 const isFormData = Schema.is(Schema.instanceOf(FormData));
 
 /**
- * Whether a request body is a URL-encoded form.
+ * Body of a fixture request: a multipart form, URL-encoded form parameters, or any JSON value.
  */
-const isUrlEncodedForm = Schema.is(Schema.instanceOf(URLSearchParams));
-
-/**
- * Body of a fixture request: a native form, or any JSON value.
- */
-type RequestBody = FormData | URLSearchParams | WireValue;
+type RequestBody = FormData | UrlParams.UrlParams | WireValue;
 
 /**
  * How a fixture request is sent.
@@ -42,7 +38,7 @@ const contentType = (body: RequestBody): Option.Option<string> => {
     return Option.none();
   }
 
-  if (isUrlEncodedForm(body)) {
+  if (UrlParams.isUrlParams(body)) {
     return Option.some('application/x-www-form-urlencoded;charset=UTF-8');
   }
 
@@ -50,11 +46,16 @@ const contentType = (body: RequestBody): Option.Option<string> => {
 };
 
 /**
- * Encodes a request body; forms pass through and everything else is sent as JSON.
+ * Encodes a request body: multipart forms pass through, form parameters are URL-encoded and everything else is sent
+ * as JSON.
  */
 const encodeBody = (body: RequestBody) => {
-  if (isUrlEncodedForm(body) || isFormData(body)) {
+  if (isFormData(body)) {
     return Effect.succeed<BodyInit>(body);
+  }
+
+  if (UrlParams.isUrlParams(body)) {
+    return Effect.succeed<BodyInit>(UrlParams.toString(body));
   }
 
   return encodeJson(body);

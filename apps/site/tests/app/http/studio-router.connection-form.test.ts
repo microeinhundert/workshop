@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { answerAlways } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Function } from 'effect';
+import { UrlParams } from 'effect/http';
 
 import { responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
@@ -21,7 +22,7 @@ describe('Server-rendered connection form', () => {
       );
 
       const response = yield* fixture.request('/actions/connection', {
-        body: new URLSearchParams({
+        body: UrlParams.fromInput({
           key: 'mock-valid-key',
         }),
       });
@@ -35,7 +36,7 @@ describe('Server-rendered connection form', () => {
       const fixture = yield* studio();
 
       const response = yield* fixture.request('/actions/connection', {
-        body: new URLSearchParams({
+        body: UrlParams.fromInput({
           key: 'short',
         }),
       });
