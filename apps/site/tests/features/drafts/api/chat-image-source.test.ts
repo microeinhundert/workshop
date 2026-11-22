@@ -6,6 +6,7 @@ import { Array, Effect, MutableRef, Record, Tuple } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
 import { AttachmentError, AttachmentFormatUnsupported, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
+import type { AttachmentFileInput } from '#src/shared/model/images.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { dimensionsOf } from '#tests/helpers/image-inspection.ts';
 
@@ -27,17 +28,14 @@ const pngFile = () => {
 };
 
 /**
- * The native file binding a chat image download reads.
- */
-type FileBinding = Parameters<ChatImageSource['download']>[0];
-
-/**
  * Downloads the default native file through the given `fetch` stub, or another binding of it when given.
  */
-const downloadWith = Effect.fnUntraced(function* (fetch: FetchStub, file: FileBinding = imageFile()) {
+const downloadWith = Effect.fnUntraced(function* (fetch: FetchStub, file: AttachmentFileInput = imageFile()) {
   const client = yield* stubClient(fetch.run);
 
-  return yield* new ChatImageSource(client).download(file);
+  return yield* new ChatImageSource(client).download({
+    file,
+  });
 });
 
 /**
@@ -195,7 +193,7 @@ describe('Chat image source', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(downloadWith(failingNetwork()));
 
-      assert.strictEqual(failure.message, 'Could not download the attached photo from ChatGPT. Retry file access for the same attachment; keep the existing draft.');
+      assert.strictEqual(failure.message, 'Could not download the image. Retry the same image; keep the existing draft.');
     });
   });
 

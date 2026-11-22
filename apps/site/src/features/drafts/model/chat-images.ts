@@ -1,13 +1,14 @@
 import { Context } from 'effect';
 
-import type { AttachmentFileInput, ImageBytes } from '#src/shared/model/images.ts';
+import type { ImageSource } from '#src/features/drafts/model/attachment-request.ts';
+import type { ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
- * Port that downloads an image the user attached in the chat.
+ * Port that downloads an image ChatGPT hands to Studio: a file the user attached in the chat or a public web image.
  */
 export interface ChatImages {
-  readonly download: (file: AttachmentFileInput) => Operation<ImageBytes>;
+  readonly download: (source: ImageSource) => Operation<ImageBytes>;
 }
 
 /**

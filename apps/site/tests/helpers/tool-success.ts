@@ -3,6 +3,7 @@ import type { McpSchema } from 'effect/ai';
 
 import {
   ComposeAttachImage,
+  ComposeAttachImageUrl,
   ComposeCreate,
   ComposeDeleteGeneration,
   ComposeDeleteGroup,
@@ -30,6 +31,7 @@ import {
  */
 const TOOLS = {
   compose_attach_image: ComposeAttachImage,
+  compose_attach_image_url: ComposeAttachImageUrl,
   compose_create: ComposeCreate,
   compose_delete_generation: ComposeDeleteGeneration,
   compose_delete_group: ComposeDeleteGroup,
@@ -89,6 +91,7 @@ const structuredContentOf = <
  */
 const SUCCESS_DECODERS: SuccessDecoders = {
   compose_attach_image: structuredContentOf(TOOLS.compose_attach_image),
+  compose_attach_image_url: structuredContentOf(TOOLS.compose_attach_image_url),
   compose_create: structuredContentOf(TOOLS.compose_create),
   compose_delete_generation: structuredContentOf(TOOLS.compose_delete_generation),
   compose_delete_group: structuredContentOf(TOOLS.compose_delete_group),

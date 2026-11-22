@@ -6,9 +6,11 @@ import { decodeFileBinding } from '#src/features/drafts/api/attachment-file-bind
 import { attachmentHttpFailure } from '#src/features/drafts/api/attachment-http-failure.ts';
 import { requireAttachmentUrl } from '#src/features/drafts/api/attachment-url-guard.ts';
 import { normalizeImage } from '#src/features/drafts/api/upload-normalization.ts';
+import { requestWebImage } from '#src/features/drafts/api/web-image-redirects.ts';
+import { type ImageSource, isWebImage } from '#src/features/drafts/model/attachment-request.ts';
 import { Attachments, type ChatImages } from '#src/features/drafts/model/chat-images.ts';
 import { checkDownload, readDownload } from '#src/shared/api/bounded-download.ts';
-import { isSuccessfulStatus } from '#src/shared/api/http-status.ts';
+import { isRedirectStatus, isSuccessfulStatus } from '#src/shared/api/http-status.ts';
 import { outboundClient } from '#src/shared/api/outbound-http-client.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { AttachmentError } from '#src/shared/model/attachment-errors.ts';
@@ -20,21 +22,28 @@ import type { AttachmentFileInput } from '#src/shared/model/images.ts';
 const DOWNLOAD_TIMEOUT = '20 seconds';
 
 /**
- * The attachment host's HTTP client: transport failures become download failures, and any status other than 2xx,
- * redirects included, fails with an attachment HTTP diagnostic before the body is read.
+ * An image host's HTTP client: transport failures become download failures, and any status the given test refuses
+ * fails with an attachment HTTP diagnostic before the body is read.
  */
-const attachmentClient = (client: HttpClient.HttpClient) => {
+const imageHostClient = (client: HttpClient.HttpClient, isAnswered: (status: number) => boolean) => {
   return outboundClient(client).pipe(
     HttpClient.transformResponse(Effect.mapError(downloadFailed)),
     HttpClient.filterOrFail((response) => {
-      return isSuccessfulStatus(response.status);
+      return isAnswered(response.status);
     }, attachmentHttpFailure),
   );
 };
 
 /**
- * Downloads ChatGPT attachments, validates them as complete images of any format the codec library reads and
- * normalizes them to upright JPEGs.
+ * Whether a web image host answered with the image or a redirect toward it, which the download vets and follows.
+ */
+const isSuccessOrRedirect = (status: number) => {
+  return isSuccessfulStatus(status) || isRedirectStatus(status);
+};
+
+/**
+ * Downloads the images ChatGPT hands to Studio, native chat attachments and public web images, validates them as
+ * complete images of any format the codec library reads and normalizes them to upright JPEGs.
  */
 export class ChatImageSource implements ChatImages {
   /**
@@ -50,10 +59,10 @@ export class ChatImageSource implements ChatImages {
   readonly client: HttpClient.HttpClient.With<AttachmentError, Scope.Scope>;
 
   /**
-   * Downloads a native file input from a trusted host within the size limit and timeout. The file input arrives
-   * unparsed from the tool call, so it is decoded here, where its precise diagnostics belong.
+   * Requests a native file input from a trusted host. The file input arrives unparsed from the tool call, so it is
+   * decoded here, where its precise diagnostics belong.
    */
-  readonly fetchImage = Effect.fn('ChatImageSource.fetchImage')(
+  readonly requestChatFile = Effect.fnUntraced(
     {
       self: this,
     },
@@ -62,7 +71,37 @@ export class ChatImageSource implements ChatImages {
         return Result.flatMap(decodeFileBinding(file), requireAttachmentUrl);
       });
 
-      const response = yield* this.client.get(url);
+      return yield* this.client.get(url);
+    },
+  );
+
+  readonly webClient: HttpClient.HttpClient.With<AttachmentError, Scope.Scope>;
+
+  /**
+   * Requests an image from where it comes from: a public web image URL or a native file input.
+   */
+  readonly requestImage = Effect.fnUntraced(
+    {
+      self: this,
+    },
+    function* (source: ImageSource) {
+      if (isWebImage(source)) {
+        return yield* requestWebImage(this.webClient, source.imageUrl);
+      }
+
+      return yield* this.requestChatFile(source.file);
+    },
+  );
+
+  /**
+   * Downloads an image from a native file input or a public web image URL within the size limit and timeout.
+   */
+  readonly fetchImage = Effect.fn('ChatImageSource.fetchImage')(
+    {
+      self: this,
+    },
+    function* (source: ImageSource) {
+      const response = yield* this.requestImage(source);
       yield* checkDownload(response, ATTACHMENT_LIMIT);
 
       return yield* readDownload(response, ATTACHMENT_LIMIT);
@@ -76,15 +115,15 @@ export class ChatImageSource implements ChatImages {
   );
 
   /**
-   * Downloads a native file input, verifies the bytes decode as a valid image and returns its first frame normalized
-   * to an upright JPEG. The normalization runs after the download's timeout, under the codec permit's own bounded wait.
+   * Downloads an image, verifies the bytes decode as a valid image and returns its first frame normalized to an
+   * upright JPEG. The normalization runs after the download's timeout, under the codec permit's own bounded wait.
    */
   readonly download = Effect.fn('ChatImageSource.download')(
     {
       self: this,
     },
-    function* (file: AttachmentFileInput) {
-      const data = yield* this.fetchImage(file);
+    function* (source: ImageSource) {
+      const data = yield* this.fetchImage(source);
 
       return yield* normalizeImage(data);
     },
@@ -94,6 +133,7 @@ export class ChatImageSource implements ChatImages {
    * Uses the given HTTP client, which tests back with a stub.
    */
   constructor(client: HttpClient.HttpClient) {
-    this.client = attachmentClient(client);
+    this.client = imageHostClient(client, isSuccessfulStatus);
+    this.webClient = imageHostClient(client, isSuccessOrRedirect);
   }
 }

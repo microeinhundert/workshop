@@ -100,6 +100,14 @@ addition to the existing OpenAI file hosts. The hostname suffix includes a leadi
 dot to reject deceptive lookalikes; credentials, custom ports, fragments and
 redirects remain blocked.
 
+`compose_attach_image_url({draftId, role, imageUrl, referenceKey?, purpose?})` attaches an image ChatGPT can
+link but the user did not upload, such as one found on the web, to the same slots as `compose_attach_image`. Only
+plain public HTTPS URLs are fetched (`#src/features/drafts/api/web-image-url-policy.ts`): credentials, custom
+ports, IP-address hosts and single-label or local hosts (`.localhost`, `.local`, `.internal`, `.home.arpa`,
+`.lan`) are refused as `ATTACHMENT_URL_UNSUPPORTED`. Up to three redirects are followed, each target checked by
+the same policy before it is requested (`#src/features/drafts/api/web-image-redirects.ts`). The download shares
+the chat attachment's 9 MiB limit, timeout, image validation and upright JPEG storage.
+
 Attachments open with every stable purejsimage codec (`allCodecs`: JPEG, PNG, GIF,
 WebP, AVIF, TIFF, BMP, JPEG XL, JPEG 2000, HDR, ICO, Netpbm, QOI, TGA) and its
 experimental HEIC/HEIF codec (`#src/shared/api/opened-image.ts`); HEIC commonly
@@ -184,8 +192,8 @@ does not hold or a crop of an unattached image fails with a `ValidationError`. E
 reports `nextStage`, derived from the catalog, the attached images and the answers; answers to a stage that an
 earlier change made inapplicable are dropped.
 
-Optional user-requested images use the existing native `compose_attach_image`
-operation with `role:"reference"`, a stable `referenceKey` (such as `outfit`) and a
+Optional user-requested images use the native `compose_attach_image` (or, for a
+linked web image, `compose_attach_image_url`) operation with `role:"reference"`, a stable `referenceKey` (such as `outfit`) and a
 required `purpose`. Scene and person retain image positions 1 and 2; up to eight
 optional images follow in insertion order, matching BFL’s ten-reference limit
 (https://docs.bfl.ai/flux_3/flux3_image_overview). `referenceMap` returned on draft
