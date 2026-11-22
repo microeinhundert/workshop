@@ -1,17 +1,16 @@
 import { Array, Bytes, Effect, Function, Match, Option, Result, Stream } from 'effect';
 import { createImageLibrary, MemorySource } from 'purejsimage/browser';
+import { allCodecs } from 'purejsimage/codecs/all';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
-import { pngCodec } from 'purejsimage/codecs/png';
-import { webpCodec } from 'purejsimage/codecs/webp';
 
 import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-normalizer.ts';
 import { imageDimensions } from '#src/features/drafts/model/image-header.ts';
 
 /**
- * Image codecs that decode every format the renderer accepts.
+ * Image codecs that decode and encode every stable format purejsimage supports.
  */
 const CODECS = createImageLibrary({
-  codecs: [pngCodec, jpegCodec, webpCodec],
+  codecs: allCodecs,
 });
 
 /**

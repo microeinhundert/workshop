@@ -100,6 +100,13 @@ addition to the existing OpenAI file hosts. The hostname suffix includes a leadi
 dot to reject deceptive lookalikes; credentials, custom ports, fragments and
 redirects remain blocked.
 
+Attachments open with every stable purejsimage codec (`allCodecs`: JPEG, PNG, GIF,
+WebP, AVIF, TIFF, BMP, JPEG XL, JPEG 2000, HDR, ICO, Netpbm, QOI, TGA) and its
+experimental HEIC/HEIF codec (`#src/shared/api/opened-image.ts`); HEIC commonly
+carries HEVC/H.265 content that may be subject to third-party patent rights. The
+first frame, page or primary image is checked against the 256×256 to 16 megapixel
+size limits and stored as an upright JPEG (`#src/features/drafts/api/upload-normalization.ts`).
+
 `/generations` is the private generations gallery, linked from setup and result
 pages. It loads all of the signed-in user's job records in pages of 50, independent
 of the draft-list limit. Ready images link to their detail pages; pending and failed
@@ -192,7 +199,7 @@ attachment and removal require saving a complete reviewed prompt before submissi
 Generation snapshots retain optional references and their purposes for fresh
 follow-up versions. Captions and layout rows may cite attached ref_image_2 through
 ref_image_9; unattached tags are rejected. All reference images use the same safe
-attachment downloader and JPEG/PNG validation. Combined inputs are limited to
+attachment downloader and image validation. Combined inputs are limited to
 20 MiB to bound Worker memory; missing stored images and oversized input sets fail
 before reserving a paid request. Native uploads and reference removal never submit
 to BFL. Reference metadata includes `size` in bytes.

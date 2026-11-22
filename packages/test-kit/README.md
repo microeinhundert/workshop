@@ -6,22 +6,23 @@ Test support that knows nothing of the Site, for every package's tests: scripted
 
 Modules are imported by path with their extension: `@studio/test-kit/<module>.ts`.
 
-| Module                  | What it is                                                                                                                                   |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripted-operation.ts` | `scriptedOperation`, `answerNext`, `answerAlways`, `recordedCalls`, `forgetCalls`: a double of a port operation that records calls.          |
-| `fetch-stub.ts`         | `scriptedFetch` and `respondWith` (scripted `fetch` doubles that record calls) and the readers `createRequests`, `firstRequest`, `bodyText`. |
-| `http-client-stub.ts`   | `stubClient`: an `HttpClient` that sends through a given `fetch`, provided as `FetchHttpClient.Fetch`.                                       |
-| `recorded-console.ts`   | `recordedConsole`: a console that records the lines of the JSON logger by level.                                                             |
-| `structured-logs.ts`    | `structuredLogs`: the logger layer that writes message and annotations to `TestConsole`.                                                     |
-| `metric-registry.ts`    | `freshMetricRegistry`, `withFreshMetrics`: runs a case with its own `Metric.MetricRegistry`.                                                 |
-| `metrics.ts`            | `counted`, `countOf`: read counters by name and attributes.                                                                                  |
-| `png-images.ts`         | `png`: encodes test PNGs of a given size, color or noise, alpha and ICC profile.                                                             |
-| `jpeg-segments.ts`      | `withJpegSegments`, `jpegSegments`, `exifOrientation`, `iccSegments`, `XMP_WITH_GPS`, `IPTC_RECORD`: add and read JPEG marker segments.      |
-| `icc-profiles.ts`       | `iccProfile`: a valid ICC v2 RGB display profile of a given gamma, optionally padded past one JPEG APP2 segment.                             |
-| `big-endian.ts`         | `uint16`, `uint32`, `int32`: big-endian integer bytes for the image fixtures.                                                                |
-| `component-views.ts`    | `renderScoped`, `settled`, `quiet`, `interact`, `click`: render Remix components and wait for observable outcomes.                           |
-| `wire.ts`               | `WireValue`, `encodeJson`, `decodeJson`: untyped wire values for protocol tests.                                                             |
-| `unused-crypto.ts`      | `unusedCrypto`: real Web Crypto `Aead` and `SecureRandom` services for a test that never reaches encryption.                                 |
+| Module                  | What it is                                                                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `scripted-operation.ts` | `scriptedOperation`, `answerNext`, `answerAlways`, `recordedCalls`, `forgetCalls`: a double of a port operation that records calls.                          |
+| `fetch-stub.ts`         | `scriptedFetch` and `respondWith` (scripted `fetch` doubles that record calls) and the readers `createRequests`, `firstRequest`, `bodyText`.                 |
+| `http-client-stub.ts`   | `stubClient`: an `HttpClient` that sends through a given `fetch`, provided as `FetchHttpClient.Fetch`.                                                       |
+| `recorded-console.ts`   | `recordedConsole`: a console that records the lines of the JSON logger by level.                                                                             |
+| `structured-logs.ts`    | `structuredLogs`: the logger layer that writes message and annotations to `TestConsole`.                                                                     |
+| `metric-registry.ts`    | `freshMetricRegistry`, `withFreshMetrics`: runs a case with its own `Metric.MetricRegistry`.                                                                 |
+| `metrics.ts`            | `counted`, `countOf`: read counters by name and attributes.                                                                                                  |
+| `png-images.ts`         | `png`: encodes test PNGs of a given size, color or noise, alpha and ICC profile.                                                                             |
+| `heic-images.ts`        | `heic`: a 512×384 HEIC photo of one flat gray, encoded by macOS `sips`.                                                                                      |
+| `jpeg-segments.ts`      | `withJpegSegments`, `jpegSegments`, `exifOrientation`, `multiPictureIndex`, `iccSegments`, `XMP_WITH_GPS`, `IPTC_RECORD`: add and read JPEG marker segments. |
+| `icc-profiles.ts`       | `iccProfile`: a valid ICC v2 RGB display profile of a given gamma, optionally padded past one JPEG APP2 segment.                                             |
+| `big-endian.ts`         | `uint16`, `uint32`, `int32`: big-endian integer bytes for the image fixtures.                                                                                |
+| `component-views.ts`    | `renderScoped`, `settled`, `quiet`, `interact`, `click`: render Remix components and wait for observable outcomes.                                           |
+| `wire.ts`               | `WireValue`, `encodeJson`, `decodeJson`: untyped wire values for protocol tests.                                                                             |
+| `unused-crypto.ts`      | `unusedCrypto`: real Web Crypto `Aead` and `SecureRandom` services for a test that never reaches encryption.                                                 |
 
 A helper that knows the Site stays in `apps/site/tests/helpers/`, the R2 bucket doubles among them.
 

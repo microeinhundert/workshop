@@ -92,21 +92,6 @@ const isJpegStart = (data: Uint8Array) => {
 };
 
 /**
- * Detects PNG or JPEG from the leading bytes, ignoring any declared content type.
- */
-export const detectImageMime = (data: Uint8Array): Option.Option<string> => {
-  if (hasPngSignature(data)) {
-    return Option.some('image/png');
-  }
-
-  if (isJpegStart(data)) {
-    return Option.some('image/jpeg');
-  }
-
-  return Option.none();
-};
-
-/**
  * Reads width and height from the IHDR chunk of a PNG header.
  */
 const pngSize = (data: Uint8Array): ImageSize => {

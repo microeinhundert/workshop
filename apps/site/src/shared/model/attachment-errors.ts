@@ -70,7 +70,7 @@ export class AttachmentTooLarge extends Schema.TaggedError<
 >()('AttachmentTooLarge', {}) {}
 
 /**
- * The attachment is neither a JPEG nor a PNG.
+ * The attachment is in no image format the codec library reads.
  */
 export class AttachmentFormatUnsupported extends Schema.TaggedError<
   AttachmentFormatUnsupported,
@@ -80,7 +80,7 @@ export class AttachmentFormatUnsupported extends Schema.TaggedError<
 >()('AttachmentFormatUnsupported', {}) {}
 
 /**
- * The attachment does not decode completely as a single still image.
+ * The attachment does not decode completely as an image.
  */
 export class AttachmentImageInvalid extends Schema.TaggedError<
   AttachmentImageInvalid,

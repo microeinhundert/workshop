@@ -5,7 +5,7 @@ import { png } from '@studio/test-kit/png-images.ts';
 import { Array, Effect, MutableRef, Record, Tuple } from 'effect';
 
 import { ChatImageSource } from '#src/features/drafts/api/chat-image-source.ts';
-import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError, AttachmentFormatUnsupported, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { dimensionsOf } from '#tests/helpers/image-inspection.ts';
 
@@ -199,7 +199,7 @@ describe('Chat image source', () => {
     });
   });
 
-  it.effect('rejects HTML even when the server claims it is PNG', () => {
+  it.effect('rejects HTML as an unsupported format even when the server claims it is PNG', () => {
     return Effect.gen(function* () {
       const fetch = respondWith(() => {
         return new Response('<html>Not an image</html>', {
@@ -211,7 +211,13 @@ describe('Chat image source', () => {
 
       const failure = yield* Effect.flip(downloadWith(fetch));
 
-      assert.match(failure.message, /JPEG or PNG/u);
+      assert.deepStrictEqual(
+        failure,
+        AttachmentError.make({
+          message: "Studio can't read this image format. Attach a JPEG, PNG, HEIC, WebP, AVIF, GIF or TIFF image, or convert it to JPEG first.",
+          reason: AttachmentFormatUnsupported.make(),
+        }),
+      );
     });
   });
 

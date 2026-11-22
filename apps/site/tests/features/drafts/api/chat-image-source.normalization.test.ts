@@ -240,7 +240,7 @@ describe('Chat image source normalization', () => {
       assert.deepStrictEqual(
         failure,
         AttachmentError.make({
-          message: 'Use a complete, valid JPEG or PNG still photo in RGB or grayscale.',
+          message: 'Use a complete, valid still image.',
           reason: AttachmentImageInvalid.make(),
         }),
       );

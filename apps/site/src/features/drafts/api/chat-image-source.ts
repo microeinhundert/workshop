@@ -4,7 +4,6 @@ import { HttpClient } from 'effect/http';
 import { ATTACHMENT_LIMIT, downloadFailed } from '#src/features/drafts/api/attachment-download-limit.ts';
 import { decodeFileBinding } from '#src/features/drafts/api/attachment-file-binding.ts';
 import { attachmentHttpFailure } from '#src/features/drafts/api/attachment-http-failure.ts';
-import { requireAttachmentMime } from '#src/features/drafts/api/attachment-mime-guard.ts';
 import { requireAttachmentUrl } from '#src/features/drafts/api/attachment-url-guard.ts';
 import { normalizeImage } from '#src/features/drafts/api/upload-normalization.ts';
 import { Attachments, type ChatImages } from '#src/features/drafts/model/chat-images.ts';
@@ -34,7 +33,8 @@ const attachmentClient = (client: HttpClient.HttpClient) => {
 };
 
 /**
- * Downloads ChatGPT attachments, validates them as complete JPEG or PNG images and normalizes them to upright JPEGs.
+ * Downloads ChatGPT attachments, validates them as complete images of any format the codec library reads and
+ * normalizes them to upright JPEGs.
  */
 export class ChatImageSource implements ChatImages {
   /**
@@ -76,8 +76,8 @@ export class ChatImageSource implements ChatImages {
   );
 
   /**
-   * Downloads a native file input, verifies the bytes decode as a valid JPEG or PNG and returns them normalized to an
-   * upright JPEG. The normalization runs after the download's timeout, under the codec permit's own bounded wait.
+   * Downloads a native file input, verifies the bytes decode as a valid image and returns its first frame normalized
+   * to an upright JPEG. The normalization runs after the download's timeout, under the codec permit's own bounded wait.
    */
   readonly download = Effect.fn('ChatImageSource.download')(
     {
@@ -86,11 +86,7 @@ export class ChatImageSource implements ChatImages {
     function* (file: AttachmentFileInput) {
       const data = yield* this.fetchImage(file);
 
-      const mime = yield* domain(() => {
-        return requireAttachmentMime(data);
-      });
-
-      return yield* normalizeImage(data, mime);
+      return yield* normalizeImage(data);
     },
   );
 
