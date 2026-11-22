@@ -12,11 +12,12 @@ import { PreviewRequestSchema } from '#src/features/results/model/preview-spec.t
 import { studioRoutes } from '#src/shared/routes/studio-routes.ts';
 
 /**
- * Previews are revalidated on every view because they can be regenerated.
+ * Previews are private and never change under their URL, which names the preview version, so browsers keep them for
+ * good.
  */
 const PREVIEW_DELIVERY: FileDelivery = {
   baseName: 'flux-preview',
-  cacheControl: 'private, no-cache',
+  cacheControl: 'private, max-age=31536000, immutable',
   disposition: 'inline',
 };
 
@@ -30,9 +31,9 @@ const DOWNLOAD_DELIVERY: FileDelivery = {
 };
 
 /**
- * Decodes the view and width a preview URL's query names.
+ * Decodes the version, view and width a preview URL's query names.
  */
-const previewRequest = decodeQuery(PreviewRequestSchema, 'Use gallery or detail preview with a numeric width');
+const previewRequest = decodeQuery(PreviewRequestSchema, 'Use the current preview version with a gallery or detail view and a numeric width');
 
 /**
  * Serves a cached or freshly rendered preview of a finished generation.

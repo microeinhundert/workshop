@@ -3,6 +3,7 @@ import { forgetCalls, recordedCalls } from '@studio/test-kit/scripted-operation.
 import { Effect } from 'effect';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
+import { NARROW_PREVIEW } from '#tests/helpers/preview-requests.ts';
 import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -11,24 +12,27 @@ import { studio } from '#tests/helpers/studio-fixture.ts';
  */
 const PRIVATE_ROUTES = [
   {
+    query: '',
     route: 'results',
   },
   {
+    query: NARROW_PREVIEW,
     route: 'image',
   },
   {
+    query: '',
     route: 'download',
   },
 ];
 
 /**
- * Completes a generation and opens one of its pages as the given user.
+ * Completes a generation and opens one of its pages, with an optional query, as the given user.
  */
-const completedPage = Effect.fn('completedPage')(function* (route: string, user?: null | string) {
+const completedPage = Effect.fn('completedPage')(function* (route: string, query = '', user?: null | string) {
   const fixture = yield* studio();
   const { ref } = yield* fixture.completed;
 
-  return yield* fixture.get(generationPath(route, ref), {
+  return yield* fixture.get(generationPath(route, ref) + query, {
     user,
   });
 });
@@ -72,7 +76,7 @@ describe('Result pages and files', () => {
     return Effect.gen(function* () {
       const { html, ref } = yield* completedResultPage;
 
-      assert.include(html, `src="${ORIGIN}${generationPath('image', ref)}?view=detail&amp;width=960"`);
+      assert.include(html, `src="${ORIGIN}${generationPath('image', ref)}?view=detail&amp;width=960&amp;version=v1"`);
     });
   });
 
@@ -102,7 +106,7 @@ describe('Result pages and files', () => {
 
   it.effect('streams preview images inline', () => {
     return Effect.gen(function* () {
-      const response = yield* completedPage('image');
+      const response = yield* completedPage('image', NARROW_PREVIEW);
 
       assert.match(response.headers.get('content-disposition') ?? '', /^inline;/u);
     });
@@ -116,17 +120,17 @@ describe('Result pages and files', () => {
     });
   });
 
-  it.effect.each(PRIVATE_ROUTES)('denies another user access to /$route', ({ route }) => {
+  it.effect.each(PRIVATE_ROUTES)('denies another user access to /$route', ({ query, route }) => {
     return Effect.gen(function* () {
-      const response = yield* completedPage(route, 'bob');
+      const response = yield* completedPage(route, query, 'bob');
 
       assert.strictEqual(response.status, 404);
     });
   });
 
-  it.effect.each(PRIVATE_ROUTES)('requires sign-in for /$route', ({ route }) => {
+  it.effect.each(PRIVATE_ROUTES)('requires sign-in for /$route', ({ query, route }) => {
     return Effect.gen(function* () {
-      const response = yield* completedPage(route, null);
+      const response = yield* completedPage(route, query, null);
 
       assert.strictEqual(response.status, 401);
     });

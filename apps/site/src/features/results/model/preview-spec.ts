@@ -21,16 +21,17 @@ type PreviewView = typeof PreviewViewSchema.Type;
 const PixelWidthFromDigits = Schema.String.check(Schema.isPattern(/^[0-9]+$/u)).pipe(Schema.decodeTo(Schema.Int, SchemaTransformation.numberFromString));
 
 /**
- * A preview request as its query names it: the view, `detail` unless named, and the width in pixels, the view's
- * default unless named.
+ * A preview request as its query names it: the current preview version, which lets browsers keep a preview for good,
+ * the view, `detail` unless named, and the width in pixels, the view's default unless named.
  */
 export const PreviewRequestSchema = Schema.Struct({
+  version: Schema.Literal(PREVIEW_VERSION),
   view: PreviewViewSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('detail'))),
   width: Schema.optionalKey(PixelWidthFromDigits),
 });
 
 /**
- * A preview request: its view and, if named, its width.
+ * A preview request: its version, its view and, if named, its width.
  */
 export type PreviewRequest = typeof PreviewRequestSchema.Type;
 

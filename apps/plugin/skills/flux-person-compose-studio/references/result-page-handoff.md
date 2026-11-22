@@ -16,7 +16,7 @@ Do not link the main chat action directly to the binary `downloadUrl` or expose 
 ## Hosted routes
 
 - `GET /results/:draftId/:requestId`: authenticated HTML detail page with an image preview, actual format and size, and an explicit file-download button.
-- `GET /image/:draftId/:requestId`: authenticated stored bytes with actual image MIME and inline content disposition, used by the page's image element.
+- `GET /image/:draftId/:requestId?view=&width=&version=`: authenticated resized preview with inline content disposition, used by the page's image element; its URL names the preview version, so the browser keeps it without revalidating.
 - `GET /download/:draftId/:requestId`: existing authenticated file attachment with the actual image MIME and filename. Old download links remain valid. This is the button destination inside the detail page, not its main navigation target.
 
 Each route uses signed-in draft ownership. The HTML uses the same-origin stored-image endpoint rather than a temporary BFL URL. Refreshing or opening it does not submit or poll a generation. Do not imply the page is public or promise access for another account.

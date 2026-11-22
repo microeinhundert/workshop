@@ -6,6 +6,7 @@ import { StorageConflictError } from '#src/shared/model/studio-failures.ts';
 import { generationPath } from '#tests/helpers/addresses.ts';
 import { isStored } from '#tests/helpers/bucket.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
+import { NARROW_PREVIEW } from '#tests/helpers/preview-requests.ts';
 import { resultKey } from '#tests/helpers/storage-keys.ts';
 import { storedGenerationEncoded } from '#tests/helpers/stored-records.ts';
 import type { Studio } from '#tests/helpers/studio-fixture.ts';
@@ -160,19 +161,22 @@ describe('Individual generation deletion', () => {
 
   it.effect.each([
     {
+      query: '',
       route: 'results',
     },
     {
+      query: NARROW_PREVIEW,
       route: 'image',
     },
     {
+      query: '',
       route: 'download',
     },
-  ])('blocks the deleted generation’s /$route URL', ({ route }) => {
+  ])('blocks the deleted generation’s /$route URL', ({ query, route }) => {
     return Effect.gen(function* () {
       const { fixture, ref } = yield* deletedCompletion;
 
-      const response = yield* fixture.get(generationPath(route, ref));
+      const response = yield* fixture.get(generationPath(route, ref) + query);
 
       assert.strictEqual(response.status, 404);
     });

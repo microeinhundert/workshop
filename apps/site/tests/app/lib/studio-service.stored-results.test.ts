@@ -3,6 +3,7 @@ import { recordedCalls } from '@studio/test-kit/scripted-operation.ts';
 import { Effect, Schema, String } from 'effect';
 
 import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
+import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
@@ -14,6 +15,7 @@ import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
  * A request for the 320-pixel gallery preview.
  */
 const GALLERY_320: PreviewRequest = {
+  version: PREVIEW_VERSION,
   view: 'gallery',
   width: 320,
 };
@@ -142,6 +144,7 @@ layer(applicationLayer, {
 
       const failure = yield* Effect.flip(
         app.image(ref, {
+          version: PREVIEW_VERSION,
           view: 'detail',
           width: 999_999,
         }),

@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, String } from 'effect';
 
-import { GALLERY_PREVIEW_WIDTHS, PREVIEW_WIDTHS, previewImageUrl, previewSourceSet } from '#src/shared/lib/preview-images.ts';
+import { GALLERY_PREVIEW_WIDTHS, PREVIEW_VERSION, PREVIEW_WIDTHS, previewImageUrl, previewSourceSet } from '#src/shared/lib/preview-images.ts';
 
 describe('Preview images', () => {
-  it('replaces any query on the image URL', () => {
-    assert.strictEqual(previewImageUrl('/image?signature=signed', 320, 'gallery'), '/image?view=gallery&width=320');
+  it('replaces any query on the image URL with the view, width and current preview version', () => {
+    assert.strictEqual(previewImageUrl('/image?signature=signed', 320, 'gallery'), `/image?view=gallery&width=320&version=${PREVIEW_VERSION}`);
   });
 
   it.each([
